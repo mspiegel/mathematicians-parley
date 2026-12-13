@@ -101,6 +101,8 @@ public import Parley.Stdlib.Matrices.DeterminantOfALinearMatrix
 public import Parley.Stdlib.Matrices.EntrywisePolynomial
 public import Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrix
 public import Parley.Stdlib.Matrices.CoefficientsOfEqualMatrixPolynomials
+public import Parley.Stdlib.Matrices.TraceOfACombination
+public import Parley.Stdlib.Matrices.TraceOfAProduct
 public import Parley.Stdlib.Numbers.AbsBounds
 public import Parley.Stdlib.Polynomials.ProductOfLinearFactors
 public import Parley.Stdlib.Sets.SubsetAntisymmetric
@@ -1655,6 +1657,11 @@ public import Parley.Tests.Notations.Matrices.AProductOfMatrices
 public import Parley.Tests.Notations.Matrices.AMatrixTimesAVector
 public import Parley.Tests.Notations.Matrices.ADeterminant
 public import Parley.Tests.Notations.Matrices.AnAdjugate
+public import Parley.Tests.Notations.Matrices.ATranspose
+public import Parley.Tests.Notations.Matrices.AnInverse
+public import Parley.Tests.Notations.Matrices.ATrace
+public import Parley.Tests.Notations.Matrices.ARealTrace
+public import Parley.Tests.Notations.Matrices.AComplexTrace
 public import Parley.Tests.Notations.Matrices.AMinor
 public import Parley.Tests.Notations.Matrices.AMinorOfARectangularMatrix
 public import Parley.Tests.Notations.Matrices.AMinorOfAOneByOneMatrix
@@ -1947,6 +1954,15 @@ public import Parley.Tests.Stdlib.Matrices.AnEntryOfTheAdjugate
 public import Parley.Tests.Stdlib.Matrices.AMinorOfACombination
 public import Parley.Tests.Stdlib.Matrices.AnEntryOfASumOfMultiples
 public import Parley.Tests.Stdlib.Matrices.MatricesEqualEntryByEntry
+public import Parley.Tests.Stdlib.Matrices.AnEntryOfATranspose
+public import Parley.Tests.Stdlib.Matrices.ATransposeOfAProduct
+public import Parley.Tests.Stdlib.Matrices.ATransposeTwice
+public import Parley.Tests.Stdlib.Matrices.ADeterminantOfATranspose
+public import Parley.Tests.Stdlib.Matrices.AnInverseByTheAdjugate
+public import Parley.Tests.Stdlib.Matrices.AProductWithTheInverse
+public import Parley.Tests.Stdlib.Matrices.AnInverseTimesTheMatrix
+public import Parley.Tests.Stdlib.Matrices.ATraceOfACombination
+public import Parley.Tests.Stdlib.Matrices.ATraceOfAProduct
 public import Parley.Tests.Stdlib.Numbers.QuotientPositive
 public import Parley.Tests.Stdlib.Numbers.LessScaled
 public import Parley.Tests.Stdlib.Numbers.AbsNonneg

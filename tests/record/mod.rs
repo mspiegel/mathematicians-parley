@@ -818,6 +818,7 @@ fn shown_words(shown: &Shown, g: &Grammar) -> String {
         Shown::Determinant { matrix, .. } => {
             format!("the determinant of {}", g.print(matrix))
         }
+        Shown::Trace { matrix, .. } => format!("the trace of {}", g.print(matrix)),
     }
 }
 

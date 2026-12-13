@@ -6,6 +6,15 @@ import mundane theorem    stdlib/matrices/matrix-entry-of-a-sum-of-multiples
 import mundane theorem    stdlib/matrices/matrices-equal-by-entries
 import mundane theorem    stdlib/matrices/minor-of-a-combination
 import definition         stdlib/matrices/adjugate
+import definition         stdlib/matrices/transpose
+import theorem            stdlib/matrices/transpose-of-a-product
+import theorem            stdlib/matrices/transpose-twice
+import theorem            stdlib/matrices/determinant-of-a-transpose
+import definition         stdlib/matrices/inverse
+import theorem            stdlib/matrices/product-with-the-inverse
+import theorem            stdlib/matrices/inverse-times-the-matrix
+import theorem            stdlib/matrices/trace-of-a-combination
+import theorem            stdlib/matrices/trace-of-a-product
 
 theorem a-product-with-the-adjugate
   let n ∈ ℕ                                                           (H1)
@@ -90,3 +99,89 @@ theorem matrices-equal-entry-by-entry
 
 1.  X = Y
     mun:matrices-equal-by-entries, from H5
+
+theorem an-entry-of-a-transpose
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℂ                                     (H3)
+  let i ∈ {1, …, m}                                                   (H4)
+  let j ∈ {1, …, n}                                                   (H5)
+  then Aᵀ(i, j) = A(j, i)
+
+1.  Aᵀ(i, j) = A(j, i)
+    def:transpose, from H4, H5
+
+theorem a-transpose-of-a-product
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let p ∈ ℕ                                                           (H3)
+  let A be an n × m matrix over ℂ                                     (H4)
+  let B be an m × p matrix over ℂ                                     (H5)
+  then (A·B)ᵀ = Bᵀ·Aᵀ
+
+1.  (A·B)ᵀ = Bᵀ·Aᵀ
+    thm:transpose-of-a-product
+
+theorem a-transpose-twice
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℂ                                     (H3)
+  then (Aᵀ)ᵀ = A
+
+1.  (Aᵀ)ᵀ = A
+    thm:transpose-twice
+
+theorem a-determinant-of-a-transpose
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  then det(Aᵀ) = det(A)
+
+1.  det(Aᵀ) = det(A)
+    thm:determinant-of-a-transpose
+
+theorem an-inverse-by-the-adjugate
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  assume det(A) ≠ 0                                                   (H3)
+  then A⁻¹ = (1/det(A))·adj(A)
+
+1.  A⁻¹ = (1/det(A))·adj(A)
+    def:inverse, from H3
+
+theorem a-product-with-the-inverse
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  assume det(A) ≠ 0                                                   (H3)
+  then A·A⁻¹ = the n × n identity matrix
+
+1.  A·A⁻¹ = the n × n identity matrix
+    thm:product-with-the-inverse, from H3
+
+theorem an-inverse-times-the-matrix
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  assume det(A) ≠ 0                                                   (H3)
+  then A⁻¹·A = the n × n identity matrix
+
+1.  A⁻¹·A = the n × n identity matrix
+    thm:inverse-times-the-matrix, from H3
+
+theorem a-trace-of-a-combination
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℂ                                                           (H2)
+  let A be an n × n matrix over ℂ                                     (H3)
+  let B be an n × n matrix over ℂ                                     (H4)
+  then tr(c·A + B) = c·tr(A) + tr(B)
+
+1.  tr(c·A + B) = c·tr(A) + tr(B)
+    thm:trace-of-a-combination
+
+theorem a-trace-of-a-product
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℂ                                     (H3)
+  let B be an m × n matrix over ℂ                                     (H4)
+  then tr(A·B) = tr(B·A)
+
+1.  tr(A·B) = tr(B·A)
+    thm:trace-of-a-product

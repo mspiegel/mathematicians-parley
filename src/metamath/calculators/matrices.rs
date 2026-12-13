@@ -143,6 +143,13 @@ struct Minor {
     column: Rpn,
 }
 
+/// The parts of a matrix's inverse, `( ( invr ` ( size Mat R ) ) ` of )`.
+struct Inverse {
+    of: Rpn,
+    /// The numbers of its rows and of its columns, ( 1 ... n ).
+    size: Rpn,
+}
+
 /// ( scope -> from = to.term ), for the `from` the caller holds.
 struct Rewritten {
     to: Held,
@@ -735,6 +742,9 @@ impl<'a> Elaborator<'a> {
             };
             return self.cases_held(term, &cases, field, scope, facts);
         }
+        if let Some([of]) = applied(&t, "ctpos").map(|c| [&c[0]]) {
+            return self.transpose_held(term, &self.rpn(of), field, scope, facts);
+        }
         if let Some([x, y, op]) = applied(&t, "co").map(|c| [&c[0], &c[1], &c[2]]) {
             let (x, y) = (self.rpn(x), self.rpn(y));
             if op.label() == Some("cgsu") {
@@ -865,6 +875,24 @@ impl<'a> Elaborator<'a> {
             }
         }
         if let Some([x, f]) = applied(&t, "cfv").map(|c| [&c[0], &c[1]]) {
+            if let Some([m, ring]) = applied(f, "cfv")
+                .filter(|c| c[1].label() == Some("cinvr"))
+                .and_then(|c| applied(&c[0], "co"))
+                .filter(|c| c[2].label() == Some("cmat"))
+                .map(|c| [&c[0], &c[1]])
+            {
+                if field == Field::Complex && ring.label() == Some(Field::Real.ring()) {
+                    return self.raised_held(term, scope, facts);
+                }
+                if ring.label() != Some(field.ring()) {
+                    return Ok(Route::no("an inverse over another field"));
+                }
+                let inverse = Inverse {
+                    of: self.rpn(x),
+                    size: self.rpn(m),
+                };
+                return self.inverse_held(term, &inverse, field, scope, facts);
+            }
             if let Some([m, ring, _]) = applied(f, "co")
                 .filter(|c| c[2].label() == Some("cmadu"))
                 .map(|c| [&c[0], &c[1], &c[2]])
@@ -1025,6 +1053,88 @@ impl<'a> Elaborator<'a> {
                 rows: less_one(&m),
                 cols: less_one(&n),
             },
+            field,
+            form: Form::Letter,
+            proof,
+        }))
+    }
+
+    /// The transpose `tpos A` of A in ( numbers ^m ( rows X. cols ) ): in
+    /// ( numbers ^m ( cols X. rows ) ) (`tposmap`), a word algebra does not
+    /// take apart.
+    fn transpose_held(
+        &mut self,
+        term: &Rpn,
+        of: &Rpn,
+        field: Field,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let of = take!(self.matrix_held(of, field, scope, facts)?);
+        let domain = Domain {
+            rows: of.domain.cols.clone(),
+            cols: of.domain.rows.clone(),
+        };
+        let law = self.b.ap(
+            "tposmap",
+            &binds! {
+                "A" => &of.term,
+                "B" => t!(field.numbers()),
+                "I" => &of.domain.rows,
+                "J" => &of.domain.cols,
+            },
+            &[],
+        );
+        let proof = self.b.ap(
+            "syl",
+            &binds! {
+                "ph" => scope,
+                "ps" => of.membership(),
+                "ch" => t!(term, domain.space(field), "wcel"),
+            },
+            &[&of.proof, &law],
+        );
+        Ok(Built(Held {
+            term: term.clone(),
+            domain,
+            field,
+            form: Form::Letter,
+            proof,
+        }))
+    }
+
+    /// The inverse of a square matrix A whose determinant a fact says is
+    /// not 0: of A's size (`gminvcl`, from `matunit`), a word algebra does
+    /// not take apart.
+    fn inverse_held(
+        &mut self,
+        term: &Rpn,
+        inverse: &Inverse,
+        field: Field,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let of = take!(self.matrix_held(&inverse.of, field, scope, facts)?);
+        let m = &inverse.size;
+        if of.domain.rows != *m || of.domain.cols != *m {
+            return Ok(Route::no("an inverse of a matrix of another size"));
+        }
+        let determinant = t!(&of.term, m, field.ring(), "cmdat", "co", "cfv");
+        let Some(nonzero) = self.held(facts, &t!(&determinant, "cc0", "wne"), scope)?
+        else {
+            return Ok(Route::no(
+                "an inverse whose determinant no fact says is not 0",
+            ));
+        };
+        let fin = take!(self.finite_range(m, scope)?);
+        let proof = self.b.ap(
+            &field.lemma("gminvcl"),
+            &binds! {"ph" => scope, "M" => m, "X" => &of.term},
+            &[&fin, &of.proof, &nonzero],
+        );
+        Ok(Built(Held {
+            term: term.clone(),
+            domain: of.domain,
             field,
             form: Form::Letter,
             proof,
@@ -1297,6 +1407,34 @@ impl<'a> Elaborator<'a> {
             space: held.domain.space(field),
             proof: held.proof,
         }))
+    }
+
+    /// ( scope -> sum_ u e. rows ( u M u ) e. numbers ) for a square matrix
+    /// term the engine holds with entries in `numbers`, RR or CC: its trace,
+    /// a finite sum of its diagonal entries (`gmtrcl`, `gmctrcl`).
+    pub(in crate::metamath) fn trace_in_numbers(
+        &mut self,
+        matrix: &Rpn,
+        numbers: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let field = match self.to_term(numbers).label() {
+            Some("cc") => Field::Complex,
+            Some("cr") => Field::Real,
+            _ => return Ok(Route::no("a trace in neither ℝ nor ℂ")),
+        };
+        let held = take!(self.matrix_held(matrix, field, scope, facts)?);
+        let m = &held.domain.rows;
+        if held.domain.cols != *m {
+            return Ok(Route::no("a trace of a matrix that is not square"));
+        }
+        let fin = take!(self.finite_range(m, scope)?);
+        Ok(Built(self.b.ap(
+            &field.lemma("gmtrcl"),
+            &binds! {"ph" => scope, "M" => m, "X" => &held.term},
+            &[&fin, &held.proof],
+        )))
     }
 
     /// Whether the engine holds `term` itself: anything but a value of a

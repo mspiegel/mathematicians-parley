@@ -967,6 +967,10 @@ impl Shower<'_> {
                 })
             }
             Ask::NotZero(k) => self.leaf(*k, Sign::NotZero),
+            Ask::NotZeroOf(term) => {
+                let term = filled(term, self.put, self.reading.known);
+                self.term_shown(&term, Sign::NotZero)
+            }
             Ask::Positive(k) => self.leaf(*k, Sign::Positive),
             Ask::AtLeastZero(k) => self.leaf(*k, Sign::AtLeastZero),
             Ask::Whole(k) => self.leaf(*k, Sign::Whole),

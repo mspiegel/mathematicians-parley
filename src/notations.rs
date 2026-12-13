@@ -157,4 +157,7 @@ notations! {
     PERMUTATIONS = 125, "permutations";
     SIGN = 126, "sign";
     MINOR = 127, "minor";
+    TRANSPOSE = 128, "transpose";
+    MATRIX_INVERSE = 129, "matrix-inverse";
+    TRACE = 130, "trace";
 }

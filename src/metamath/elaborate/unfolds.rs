@@ -1343,6 +1343,9 @@ impl<'a> Elaborator<'a> {
             Shown::Determinant { matrix, .. } => {
                 self.derived_determinant(&said, matrix, &set, scope, facts)
             }
+            Shown::Trace { matrix, entries } => {
+                self.derived_trace(&said, matrix, *entries, &set, scope, facts)
+            }
             // A sum by its terms at each index, each as the derivation has
             // it.
             Shown::Summed {
@@ -1682,11 +1685,13 @@ impl<'a> Elaborator<'a> {
         self.entry_in_space(said, &a, in_space, set, scope, facts)
     }
 
-    /// `said ∈ set` for an entry of a matrix the page writes as a function's
-    /// value, C(k)(x, y) with `C : {0, …, d} → the n × n matrices over ℂ`,
-    /// where no record names the entry: a part of a term the build took
-    /// apart at a letter it fixed. By the set the matrix engine holds the
-    /// matrix in, as `derived_entry` builds an entry the record shows.
+    /// `said ∈ set` for an entry of a matrix letter, A(g, h), or of a matrix
+    /// the page writes as a function's value, C(k)(x, y) with `C : {0, …,
+    /// d} → the n × n matrices over ℂ`, where no record names the entry: a
+    /// part of a term the build took apart at a letter it fixed, as a
+    /// define's map is held at letters of its own (`map_held`). By the set
+    /// the matrix engine holds the matrix in, as `derived_entry` builds an
+    /// entry the record shows.
     pub(in crate::metamath) fn entry_of_value(
         &mut self,
         said: &Rpn,
@@ -1698,7 +1703,7 @@ impl<'a> Elaborator<'a> {
         let ([_, _, matrix], Some("co")) = (term.children(), term.label()) else {
             return Ok(None);
         };
-        if matrix.variable().is_some() || matrix.label() != Some("cfv") {
+        if matrix.variable().is_none() && matrix.label() != Some("cfv") {
             return Ok(None);
         }
         let a = self.rpn(matrix);
@@ -2084,6 +2089,29 @@ impl<'a> Elaborator<'a> {
             &[&held.proof, &law],
         );
         self.value_carried(said, &reals, set, made, scope)
+    }
+
+    /// `said ∈ set` for tr(M) (`Shown::Trace`): M held with entries in the
+    /// numbers its `let` lines give, whose trace is in them too
+    /// (`trace_in_numbers`).
+    fn derived_trace(
+        &mut self,
+        said: &Rpn,
+        matrix: &Node,
+        entries: System,
+        set: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let m = self.term(matrix)?;
+        let numbers = Rpn::read(match entries {
+            System::R => "cr",
+            _ => "cc",
+        });
+        let Built(made) = self.trace_in_numbers(&m, &numbers, scope, facts)? else {
+            return Ok(None);
+        };
+        self.value_carried(said, &numbers, set, made, scope)
     }
 
     /// ( scope -> M ∈ ( RR ^m ( ( 1 ... n ) X. ( 1 ... n ) ) ) ) for a

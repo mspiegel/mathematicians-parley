@@ -26,10 +26,10 @@ use crate::notations::{
     ADDITIVE, ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
     COMPLEX_VECTORS, DETERMINANT, EQUALITY, EQUAL_CHAIN, FOR_ALL, FUNCTIONS_FROM,
     FUNCTION_TYPE, IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE, MATRIX_ENTRY,
-    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR,
-    MEMBERSHIP, MINOR, MINUS, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, REAL_MATRICES,
-    REAL_VECTORS, SCALAR_TIMES_MATRIX, THERE_IS, UNARY_MINUS, VECTOR_ENTRY,
-    ZERO_MATRIX,
+    MATRIX_INVERSE, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM,
+    MATRIX_TIMES_VECTOR, MEMBERSHIP, MINOR, MINUS, MULTIPLICATIVE, NUMBER_SYSTEMS,
+    NUMERAL, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, THERE_IS, TRACE,
+    TRANSPOSE, UNARY_MINUS, VECTOR_ENTRY, ZERO_MATRIX,
 };
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
@@ -430,14 +430,27 @@ impl Shapes {
                     entries: wider(entries, column.entries()),
                 }
             }
-            (DETERMINANT, [a]) => {
+            (DETERMINANT | TRACE, [a]) => {
                 if let Some(matrix) = self.of(a, g, at)? {
                     self.square(&matrix, node, g, at)?;
                 }
                 return Ok(None);
             }
-            // adj(A), of a square matrix and of its size.
-            (ADJUGATE, [a]) => {
+            // Aᵀ, of any size: its rows are A's columns.
+            (TRANSPOSE, [a]) => match self.of(a, g, at)? {
+                Some(Shape::Matrix {
+                    rows,
+                    columns,
+                    entries,
+                }) => Shape::Matrix {
+                    rows: columns,
+                    columns: rows,
+                    entries,
+                },
+                _ => return Ok(None),
+            },
+            // adj(A) and A⁻¹, of a square matrix and of its size.
+            (ADJUGATE | MATRIX_INVERSE, [a]) => {
                 let Some(matrix) = self.of(a, g, at)? else {
                     return Ok(None);
                 };
@@ -636,7 +649,9 @@ impl Shapes {
             (SCALAR_TIMES_MATRIX, [c, a]) => {
                 Some(wider(self.scalar_entries(c), self.entries_of(a)?))
             }
-            (MATRIX_POWER | ADJUGATE | MINOR, [a, ..]) => self.entries_of(a),
+            (MATRIX_POWER | ADJUGATE | MINOR | TRANSPOSE | MATRIX_INVERSE, [a, ..]) => {
+                self.entries_of(a)
+            }
             (MATRIX_SIGMA, [_, _, _, term]) => self.entries_of(term),
             (APPLICATION, [f, _]) if f.is_name() => {
                 self.values.get(f.text().as_str()).map(Shape::entries)
@@ -647,7 +662,8 @@ impl Shapes {
 
     /// Real where the number `c` is built by `+`, `−`, `·` and `/` from
     /// numerals, the letters a `let` puts in ℝ or within it
-    /// (`real_numbers`), and the entries and determinants of real matrices;
+    /// (`real_numbers`), and the entries, determinants and traces of real
+    /// matrices;
     /// complex otherwise, which a real number is as well.
     pub fn scalar_entries(&self, c: &Node) -> Entries {
         let real = match (c.notation(), c.children()) {
@@ -656,7 +672,7 @@ impl Shapes {
             (ADDITIVE | MULTIPLICATIVE | UNARY_MINUS, parts) => parts
                 .iter()
                 .all(|p| self.scalar_entries(p) == Entries::Real),
-            (MATRIX_ENTRY | VECTOR_ENTRY | DETERMINANT, [m, ..]) => {
+            (MATRIX_ENTRY | VECTOR_ENTRY | DETERMINANT | TRACE, [m, ..]) => {
                 self.entries_of(m) == Some(Entries::Real)
             }
             _ => false,

@@ -5,8 +5,13 @@ public import Matrices
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Group.Basic
+public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Monoid
+public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Algebra.GroupWithZero.Defs
+public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
@@ -32,12 +37,16 @@ public import Mathlib.Data.Set.Operations
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.BigOperators
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
+public import Mathlib.Tactic.NormNum.Inv
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Positivity.Finset
@@ -131,5 +140,45 @@ theorem mun_matrix_sum_of_multiples (c : ℤ → ℂ) (n : ℤ) (h1 : 0 < n) (a 
 theorem mun_matrix_power_step (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (m : ℤ) (h2 : 0 ≤ m) :
     A ^ (m + 1).toNat = A ^ m.toNat * A :=
   LeanBridges.Matrices.matrix_power_step n h1 A m h2
+
+theorem def_transpose (n : ℤ) (h1 : 0 < n) (m : ℤ) (h2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (i : ℤ) (h3 : i ∈ Finset.Icc (1 : ℤ) m) (j : ℤ) (h4 : j ∈ Finset.Icc (1 : ℤ) n) :
+    LeanBridges.Matrices.entry (Matrix.transpose A) i j = LeanBridges.Matrices.entry A j i :=
+  LeanBridges.Matrices.transpose n h1 m h2 A i h3 j h4
+
+theorem thm_transpose_of_a_product (n : ℤ) (h1 : 0 < n) (m : ℤ) (h2 : 0 < m) (p : ℤ) (h3 : 0 < p) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) p) ℂ) :
+    Matrix.transpose (A * B) = Matrix.transpose B * Matrix.transpose A :=
+  Matrix.transpose_mul A B
+
+theorem thm_transpose_twice (n : ℤ) (h1 : 0 < n) (m : ℤ) (h2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) :
+    Matrix.transpose (Matrix.transpose A) = A :=
+  Matrix.transpose_transpose A
+
+theorem thm_determinant_of_a_transpose (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
+    Matrix.det (Matrix.transpose A) = Matrix.det A :=
+  Matrix.det_transpose A
+
+theorem def_inverse (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (h2 : Matrix.det A ≠ 0) :
+    A⁻¹ = (1 / Matrix.det A) • Matrix.adjugate A :=
+  by rw [Matrix.inv_def, Ring.inverse_eq_inv', one_div]
+
+theorem thm_product_with_the_inverse (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (h2 : Matrix.det A ≠ 0) :
+    A * A⁻¹ = (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :=
+  Matrix.mul_nonsing_inv A h2.isUnit
+
+theorem thm_inverse_times_the_matrix (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (h2 : Matrix.det A ≠ 0) :
+    A⁻¹ * A = (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :=
+  Matrix.nonsing_inv_mul A h2.isUnit
+
+theorem def_trace (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
+    Matrix.trace A = (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry A i i : ℂ)) :=
+  LeanBridges.Matrices.trace n h1 A
+
+theorem mun_matrix_entry_of_a_product (n : ℤ) (h1 : 0 < n) (m : ℤ) (h2 : 0 < m) (p : ℤ) (h3 : 0 < p) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) p) ℂ) (i : ℤ) (h4 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h5 : j ∈ Finset.Icc (1 : ℤ) p) :
+    LeanBridges.Matrices.entry (A * B) i j = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry A i k * LeanBridges.Matrices.entry B k j : ℂ)) :=
+  LeanBridges.Matrices.matrix_entry_of_a_product n h1 m h2 p h3 A B i h4 j h5
+
+theorem mun_sum_of_entries_swapped (n : ℤ) (h1 : 0 < n) (m : ℤ) (h2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) :
+    (∑ i ∈ Finset.Icc (1 : ℤ) n, (∑ j ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry A i j : ℂ) : ℂ)) = (∑ j ∈ Finset.Icc (1 : ℤ) m, (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry A i j : ℂ) : ℂ)) :=
+  LeanBridges.Matrices.sum_of_entries_swapped n h1 m h2 A
 
 end Parley.Items.Stdlib.Matrices

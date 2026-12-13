@@ -426,6 +426,43 @@ notation adjugate
   note        The transposed matrix of cofactors (`DATABASE.md`), of a square
               matrix, and of its size.
 
+notation transpose
+  pattern     _ᵀ
+  sort        matrix → matrix
+  level       power
+  reads       the transpose of
+  metamath-syntax tpos, the pairs of the matrix's domain turned round
+  metamath-builds _1 ctpos
+  note        Aᵀ, A with its rows written as columns: entry (i, j) of Aᵀ is
+              entry (j, i) of A, and an n × m matrix gives an m × n one.
+              set.mm's matrix is a function on pairs, and tpos turns each
+              pair round (`ovtpos`).
+
+notation matrix-inverse
+  pattern     _⁻¹
+  sort        matrix → matrix
+  level       power
+  reads       the inverse of the matrix
+  metamath-syntax invr of the square matrices over the field of the entries
+  metamath-builds _1 @rows1 @ring1 cmat co cinvr cfv cfv
+  condition   det(_1) ≠ 0
+  note        A⁻¹, of a square matrix whose determinant is not 0, which the
+              condition asks: then A·A⁻¹ and A⁻¹·A are the identity. The
+              pattern is the inverse of a function's and a group element's,
+              told apart by what it inverts. A matrix's power keeps its
+              exponent in ℕ₀, so A^(−1) is not written.
+
+notation trace
+  pattern     tr(_)
+  sort        matrix → number
+  reads       the trace of
+  metamath-syntax the sum of the diagonal entries, csu over ( 1 ... n )
+  metamath-builds @rows1 vu cv vu cv _1 co vu csu
+  note        tr(A), the sum of the entries on the diagonal, of a square
+              matrix. set.mm names no trace, so the term is the sum itself,
+              sum_ u e. ( 1 ... n ) ( u A u ); `u` is the row it runs over,
+              not a hole.
+
 notation matrix-sum
   pattern     _ + _
   sort        matrix, matrix → matrix

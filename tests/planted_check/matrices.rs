@@ -391,5 +391,55 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "A ∈ the n × n matrices over ℝ is not built from what step 1 cites",
         ),
+        // An inverse asks det(A) ≠ 0 of the line writing it.
+        case(
+            "an inverse with nothing saying its determinant is not 0",
+            vec![edit(
+                FILE,
+                Some("    algebra, from H4, H5".to_string()),
+                "    algebra, from H5".to_string(),
+            )],
+            "step 1 writes A⁻¹, which asks det(A) ≠ 0, and nothing it cites or requires says so",
+        ),
+        case(
+            "an inverse of a matrix that is not square",
+            vec![edit(
+                FILE,
+                Some(
+                    "  let A be an n × n matrix over ℂ                                     (H2)\n  let B be an n × n matrix over ℂ                                     (H3)\n  assume det(A) ≠ 0"
+                        .to_string(),
+                ),
+                "  let A be an n × 2 matrix over ℂ                                     (H2)\n  let B be an n × n matrix over ℂ                                     (H3)\n  assume n ≠ 0"
+                    .to_string(),
+            )],
+            "A⁻¹ takes a square matrix, and this one is n × 2",
+        ),
+        case(
+            "a trace of a matrix that is not square",
+            vec![edit(
+                FILE,
+                Some(
+                    "  let A be an n × n matrix over ℝ                                     (H2)\n  assume tr(A) = 2"
+                        .to_string(),
+                ),
+                "  let A be an n × 2 matrix over ℝ                                     (H2)\n  assume tr(A) = 2"
+                    .to_string(),
+            )],
+            "tr(A) takes a square matrix, and this one is n × 2",
+        ),
+        // Aᵀ of an n × m matrix is m × n.
+        case(
+            "a transpose equated with a matrix of its own size",
+            vec![edit(
+                FILE,
+                Some(
+                    "  let B be an m × n matrix over ℝ                                     (H4)\n  assume B = Aᵀ"
+                        .to_string(),
+                ),
+                "  let B be an n × m matrix over ℝ                                     (H4)\n  assume B = Aᵀ"
+                    .to_string(),
+            )],
+            "equates a n × m matrix and a m × n matrix",
+        ),
     ]
 }

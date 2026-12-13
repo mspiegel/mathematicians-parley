@@ -331,3 +331,137 @@ mundane theorem matrix-power-step
   note        One more factor of A, taken on the right, as exponent-step
               says of numbers.
   lean-proof  lean-bridges/matrices/matrix-power-step
+
+definition transpose
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℂ                                     (H3)
+  let i ∈ {1, …, m}                                                   (H4)
+  let j ∈ {1, …, n}                                                   (H5)
+  then        Aᵀ(i, j) = A(j, i)
+  metamath-proof ovtpos
+  metamath-hypotheses none
+  note        The rows of A written as columns: entry (i, j) of Aᵀ is
+              entry (j, i) of A, and an n × m matrix gives an m × n one.
+  lean-proof  lean-bridges/matrices/transpose
+
+theorem transpose-of-a-product
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let p ∈ ℕ                                                           (H3)
+  let A be an n × m matrix over ℂ                                     (H4)
+  let B be an m × p matrix over ℂ                                     (H5)
+  then        (A·B)ᵀ = Bᵀ·Aᵀ
+  metamath-proof metamath-bridges/matrices/gmctposmul
+  metamath-hypotheses none, none, none, none, none
+  note        Entry (i, j) of either side is row j of A against column i
+              of B.
+  lean-proof  Matrix.transpose_mul A B
+
+theorem transpose-twice
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℂ                                     (H3)
+  then        (Aᵀ)ᵀ = A
+  metamath-proof metamath-bridges/matrices/gmctpostpos
+  metamath-hypotheses H1, H2, none
+  note        Rows written as columns, and back.
+  lean-proof  Matrix.transpose_transpose A
+
+theorem determinant-of-a-transpose
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  then        det(Aᵀ) = det(A)
+  metamath-proof metamath-bridges/matrices/gmcdettpos
+  metamath-hypotheses none, none
+  note        A permutation's term in the one sum is its inverse's term in
+              the other, with the same sign.
+  lean-proof  Matrix.det_transpose A
+
+definition inverse
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  assume det(A) ≠ 0                                                   (H3)
+  then        A⁻¹ = (1/det(A))·adj(A)
+  metamath-proof metamath-bridges/matrices/gmcinvadj
+  metamath-hypotheses none, none, H3
+  note        The matrix that A times gives the identity, on either side:
+              the adjugate over the determinant, by product-with-the-
+              adjugate. A matrix whose determinant is 0 has none.
+  lean-proof  by rw [Matrix.inv_def, Ring.inverse_eq_inv', one_div]
+
+theorem product-with-the-inverse
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  assume det(A) ≠ 0                                                   (H3)
+  then        A·A⁻¹ = the n × n identity matrix
+  metamath-proof metamath-bridges/matrices/gmcinvr
+  metamath-hypotheses none, none, H3
+  note        A unit of the ring of n × n matrices times its inverse.
+  lean-proof  Matrix.mul_nonsing_inv A h2.isUnit
+
+theorem inverse-times-the-matrix
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  assume det(A) ≠ 0                                                   (H3)
+  then        A⁻¹·A = the n × n identity matrix
+  metamath-proof metamath-bridges/matrices/gmcinvl
+  metamath-hypotheses none, none, H3
+  note        The inverse is the inverse on the left too.
+  lean-proof  Matrix.nonsing_inv_mul A h2.isUnit
+
+definition trace
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  then        tr(A) = Σ(i = 1 to n) A(i, i)
+  metamath-proof cbvsumv
+  metamath-hypotheses none
+  note        The sum of the entries on the diagonal. set.mm has no trace
+              of its own, and tr(A) is written as that sum.
+  lean-proof  lean-bridges/matrices/trace
+
+mundane theorem matrix-entry-of-a-product
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let p ∈ ℕ                                                           (H3)
+  let A be an n × m matrix over ℂ                                     (H4)
+  let B be an m × p matrix over ℂ                                     (H5)
+  let i ∈ {1, …, n}                                                   (H6)
+  let j ∈ {1, …, p}                                                   (H7)
+  then        (A·B)(i, j) = Σ(k = 1 to m) A(i, k)·B(k, j)
+  metamath-proof metamath-bridges/matrices/gmcmulent
+  metamath-hypotheses none, none, none, none, none, H6, H7
+  note        Row i of A against column j of B.
+  lean-proof  lean-bridges/matrices/matrix-entry-of-a-product
+
+mundane theorem sum-of-entries-swapped
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℂ                                     (H3)
+  then        Σ(i = 1 to n) Σ(j = 1 to m) A(i, j) = Σ(j = 1 to m) Σ(i = 1 to n) A(i, j)
+  metamath-proof metamath-bridges/matrices/gmcsumcom
+  metamath-hypotheses none, none, none
+  note        The entries summed row by row, or column by column.
+  lean-proof  lean-bridges/matrices/sum-of-entries-swapped
+
+theorem trace-of-a-combination
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℂ                                                           (H2)
+  let A be an n × n matrix over ℂ                                     (H3)
+  let B be an n × n matrix over ℂ                                     (H4)
+  then        tr(c·A + B) = c·tr(A) + tr(B)
+  metamath-proof stdlib/matrices/trace-of-a-combination
+  note        The trace is linear: the diagonal of c·A + B is c times A's
+              and B's added.
+  lean-proof  stdlib/matrices/trace-of-a-combination
+
+theorem trace-of-a-product
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℂ                                     (H3)
+  let B be an m × n matrix over ℂ                                     (H4)
+  then        tr(A·B) = tr(B·A)
+  metamath-proof stdlib/matrices/trace-of-a-product
+  note        Both are the sum of A(i, k)·B(k, i) over every row i of A
+              and column k, taken in one order or the other.
+  lean-proof  stdlib/matrices/trace-of-a-product

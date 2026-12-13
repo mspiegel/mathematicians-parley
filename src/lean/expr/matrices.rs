@@ -10,14 +10,15 @@
 
 use super::*;
 use crate::lean::doc::bridges::BridgeModule;
-use crate::lean::doc::{Arg, Op, Quant, Source, TermKind};
+use crate::lean::doc::{Arg, Op, PostfixMark, Quant, Source, TermKind};
 use crate::lean::names;
 use crate::lean::sets::decided_cases;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
     COMPLEX_VECTORS, DETERMINANT, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY,
-    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR, MINOR,
-    REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, VECTOR_ENTRY, ZERO_MATRIX,
+    MATRIX_INVERSE, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM,
+    MATRIX_TIMES_VECTOR, MINOR, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX,
+    TRACE, TRANSPOSE, VECTOR_ENTRY, ZERO_MATRIX,
 };
 
 /// Where the bridges' matrix definitions are.
@@ -523,6 +524,50 @@ impl Writer<'_> {
                     ty,
                 ))
             }
+            // `Matrix.transpose A`, its rows A's columns. Mathlib's `Aᵀ` is
+            // scoped to the namespace, which no generated file opens.
+            (TRANSPOSE, [a]) => {
+                let a = match self.matrix_term(a) {
+                    Route::Built(a) => a,
+                    declined => return declined,
+                };
+                let Some(LeanType::Matrix {
+                    rows,
+                    columns,
+                    entries,
+                }) = a.ty.clone()
+                else {
+                    return Route::no("a transpose of a term that is no matrix");
+                };
+                let ty = LeanType::Matrix {
+                    rows: columns,
+                    columns: rows,
+                    entries,
+                };
+                Route::Built(Printed::applied(
+                    "Matrix.transpose",
+                    Source::Mathlib,
+                    vec![a],
+                    ty,
+                ))
+            }
+            // `A⁻¹`, Mathlib's inverse of a square matrix, of A's type.
+            (MATRIX_INVERSE, [a]) => {
+                let a = match self.matrix_term(a) {
+                    Route::Built(a) => a,
+                    declined => return declined,
+                };
+                let Some(ty) = a.ty.clone() else {
+                    return Route::no("an inverse of a term of no type");
+                };
+                Route::Built(Printed::of(
+                    TermKind::Postfix {
+                        mark: PostfixMark::Inverse,
+                        inner: Box::new(a),
+                    },
+                    ty,
+                ))
+            }
             // A value of a map into a set of matrices, `B k`.
             (APPLICATION, [f, x]) => self.matrix_value(f, x),
             // B(k) if k ∈ {0, …, n − 1}, the zero matrix otherwise: Lean's
@@ -625,8 +670,8 @@ impl Writer<'_> {
     }
 
     /// A number a matrix or a vector gives, with its type: an entry,
-    /// `entry A i j` or `vectorEntry b i`, and a determinant, `Matrix.det
-    /// A`. None for any other term.
+    /// `entry A i j` or `vectorEntry b i`, a determinant, `Matrix.det A`,
+    /// and a trace, `Matrix.trace A`. None for any other term.
     pub fn matrix_number(&self, node: &Node) -> Option<Route<(Printed, Num)>> {
         let (name, source, of, indices): (&str, Source, &Node, &[Node]) =
             match (node.notation(), node.children()) {
@@ -637,6 +682,7 @@ impl Writer<'_> {
                     ("LeanBridges.Matrices.vectorEntry", BRIDGE, b, rest)
                 }
                 (DETERMINANT, [a]) => ("Matrix.det", Source::Mathlib, a, &[]),
+                (TRACE, [a]) => ("Matrix.trace", Source::Mathlib, a, &[]),
                 _ => return None,
             };
         let held = match self.matrix_term(of) {

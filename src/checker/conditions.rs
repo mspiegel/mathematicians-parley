@@ -47,6 +47,9 @@ pub struct Condition {
 pub enum Ask {
     /// `_k ≠ 0`.
     NotZero(usize),
+    /// `t ≠ 0` of a term built from the holes, `det(_1) ≠ 0`; `t` is as
+    /// the record writes it, its holes not filled.
+    NotZeroOf(Node),
     /// `_k > 0`.
     Positive(usize),
     /// `_k ≥ 0`.
@@ -78,7 +81,9 @@ impl Ask {
                 return Ask::Both(Box::new(Ask::of(a)), Box::new(Ask::of(b)))
             }
             (LOGICAL_NOT, _, [inner]) => match (inner.notation(), inner.children()) {
-                (EQUALITY, [h, z]) if zero(z) => hole(h).map(Ask::NotZero),
+                (EQUALITY, [h, z]) if zero(z) => Some(
+                    hole(h).map_or_else(|| Ask::NotZeroOf(h.clone()), Ask::NotZero),
+                ),
                 _ => None,
             },
             (_, GREATER, [h, z]) if zero(z) => hole(h).map(Ask::Positive),

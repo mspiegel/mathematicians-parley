@@ -105,6 +105,65 @@ theorem an-adjugate
 1.  A · B + B = A · adj(A) + adj(A)
     algebra, from H4
 
+theorem a-transpose
+  note        Aᵀ is A with its rows written as columns: an n × m matrix
+              gives an m × n one.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let B be an m × n matrix over ℝ                                     (H4)
+  assume B = Aᵀ                                                       (H5)
+  then Aᵀ = B
+
+1.  Aᵀ = B
+    restate H5
+
+theorem an-inverse
+  note        A⁻¹ is the inverse of a square matrix whose determinant is
+              not 0, of its size; a line writing it cites the line saying
+              det(A) ≠ 0.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let B be an n × n matrix over ℂ                                     (H3)
+  assume det(A) ≠ 0                                                   (H4)
+  assume B = A⁻¹                                                      (H5)
+  then A · A⁻¹ + B = A · B + A⁻¹
+
+1.  A · A⁻¹ + B = A · B + A⁻¹
+    algebra, from H4, H5
+
+theorem a-trace
+  note        tr(A) is the sum of A's diagonal entries, a number, of a
+              square matrix.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  assume tr(A) = 2                                                    (H3)
+  then tr(A) + 1 = 3
+
+1.  tr(A) + 1 = 3
+    algebra, from H3
+
+theorem a-real-trace
+  note        The trace of a real matrix is real, said once by the
+              matrix's `let` line.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then tr(A)·tr(A) ∈ ℝ
+
+1.  tr(A)·tr(A) ∈ ℝ
+    membership
+
+theorem a-complex-trace
+  note        The trace of a complex matrix is complex, and a real one's
+              is complex too.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let B be an n × n matrix over ℂ                                     (H3)
+  then tr(A) + tr(B) ∈ ℂ
+
+1.  tr(A) + tr(B) ∈ ℂ
+    membership
+
 theorem a-minor
   note        A with row i and column j removed is a square matrix one row
               and one column smaller, so it has a determinant.

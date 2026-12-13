@@ -75,6 +75,8 @@ $d x y S $.  $d x y M $.  $d x y R $.  $d x y I $.  $d x y J $.  $d x y k $.
 $d k I $.  $d k J $.  $d k A $.  $d x y V $.  $d x y K $.  $d x y N $.
 $d i j x y $.  $d k w y z $.  $d w y z A $.  $d w y z Q $.
 $d p x $.  $d p A $.  $d p N $.  $d p ph $.  $d w y z ph $.  $d w Y $.
+$d i j k M $.  $d i j k N $.  $d i j k P $.  $d i j k X $.  $d i j k Y $.
+$d j I $.  $d u M $.  $d u X $.  $d u ph $.
 lemma gmdetmul
   |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) ) )
   1 eqid |- ( ( 1 ... N ) Mat RRfld ) = ( ( 1 ... N ) Mat RRfld )
@@ -2098,3 +2100,374 @@ lemma gsgncl
   16 mp2an 13 14 15 |- { 1 , -u 1 } C_ CC
   17 sselid 16 12 |- ( ph -> ( ( pmSgn ` ( 1 ... N ) ) ` F ) e. CC )
   18 eqeltrd 7 17 |- ( ph -> ( ( pmSgn ` dom F ) ` F ) e. CC )
+
+# The determinant of a square matrix, not 0, is a unit of the field
+# (`drngunit`): RRfld and CCfld are division rings.
+lemma gmdetunit
+  hypothesis gmdetunit.1 |- ( ph -> M e. Fin )
+  hypothesis gmdetunit.2 |- ( ph -> X e. ( RR ^m ( M X. M ) ) )
+  hypothesis gmdetunit.3 |- ( ph -> ( ( M maDet RRfld ) ` X ) =/= 0 )
+  |- ( ph -> ( ( M maDet RRfld ) ` X ) e. ( Unit ` RRfld ) )
+  1 eqid |- ( M Mat RRfld ) = ( M Mat RRfld )
+  2 eqid |- ( M maDet RRfld ) = ( M maDet RRfld )
+  3 eqid |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( M Mat RRfld ) )
+  4 eqid |- ( Unit ` RRfld ) = ( Unit ` RRfld )
+  5 rebase |- RR = ( Base ` RRfld )
+  6 re0g |- 0 = ( 0g ` RRfld )
+  7 drngunit 5 4 6 |- ( RRfld e. DivRing -> ( ( ( M maDet RRfld ) ` X ) e. ( Unit ` RRfld ) <-> ( ( ( M maDet RRfld ) ` X ) e. RR /\ ( ( M maDet RRfld ) ` X ) =/= 0 ) ) )
+  8 refld |- RRfld e. Field
+  9 isfld |- ( RRfld e. Field <-> ( RRfld e. DivRing /\ RRfld e. CRing ) )
+  10 mpbi 8 9 |- ( RRfld e. DivRing /\ RRfld e. CRing )
+  11 simpli 10 |- RRfld e. DivRing
+  12 ax-mp 11 7 |- ( ( ( M maDet RRfld ) ` X ) e. ( Unit ` RRfld ) <-> ( ( ( M maDet RRfld ) ` X ) e. RR /\ ( ( M maDet RRfld ) ` X ) =/= 0 ) )
+  13 a1i 12 |- ( ph -> ( ( ( M maDet RRfld ) ` X ) e. ( Unit ` RRfld ) <-> ( ( ( M maDet RRfld ) ` X ) e. RR /\ ( ( M maDet RRfld ) ` X ) =/= 0 ) ) )
+  14 mdetcl 2 1 3 5 |- ( ( RRfld e. CRing /\ X e. ( Base ` ( M Mat RRfld ) ) ) -> ( ( M maDet RRfld ) ` X ) e. RR )
+  15 gmrecrng |- RRfld e. CRing
+  16 a1i 15 |- ( ph -> RRfld e. CRing )
+  17 gmrering |- RRfld e. Ring
+  18 a1i 17 |- ( ph -> RRfld e. Ring )
+  19 matbas2 1 5 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  20 syl2anc gmdetunit.1 18 19 |- ( ph -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  21 eleqtrd gmdetunit.2 20 |- ( ph -> X e. ( Base ` ( M Mat RRfld ) ) )
+  22 syl2anc 16 21 14 |- ( ph -> ( ( M maDet RRfld ) ` X ) e. RR )
+  23 mpbir2and 22 gmdetunit.3 13 |- ( ph -> ( ( M maDet RRfld ) ` X ) e. ( Unit ` RRfld ) )
+
+lemma gmcdetunit
+  hypothesis gmcdetunit.1 |- ( ph -> M e. Fin )
+  hypothesis gmcdetunit.2 |- ( ph -> X e. ( CC ^m ( M X. M ) ) )
+  hypothesis gmcdetunit.3 |- ( ph -> ( ( M maDet CCfld ) ` X ) =/= 0 )
+  |- ( ph -> ( ( M maDet CCfld ) ` X ) e. ( Unit ` CCfld ) )
+  1 eqid |- ( M Mat CCfld ) = ( M Mat CCfld )
+  2 eqid |- ( M maDet CCfld ) = ( M maDet CCfld )
+  3 eqid |- ( Base ` ( M Mat CCfld ) ) = ( Base ` ( M Mat CCfld ) )
+  4 eqid |- ( Unit ` CCfld ) = ( Unit ` CCfld )
+  5 cnfldbas |- CC = ( Base ` CCfld )
+  6 cnfld0 |- 0 = ( 0g ` CCfld )
+  7 drngunit 5 4 6 |- ( CCfld e. DivRing -> ( ( ( M maDet CCfld ) ` X ) e. ( Unit ` CCfld ) <-> ( ( ( M maDet CCfld ) ` X ) e. CC /\ ( ( M maDet CCfld ) ` X ) =/= 0 ) ) )
+  8 cndrng |- CCfld e. DivRing
+  9 ax-mp 8 7 |- ( ( ( M maDet CCfld ) ` X ) e. ( Unit ` CCfld ) <-> ( ( ( M maDet CCfld ) ` X ) e. CC /\ ( ( M maDet CCfld ) ` X ) =/= 0 ) )
+  10 a1i 9 |- ( ph -> ( ( ( M maDet CCfld ) ` X ) e. ( Unit ` CCfld ) <-> ( ( ( M maDet CCfld ) ` X ) e. CC /\ ( ( M maDet CCfld ) ` X ) =/= 0 ) ) )
+  11 mdetcl 2 1 3 5 |- ( ( CCfld e. CRing /\ X e. ( Base ` ( M Mat CCfld ) ) ) -> ( ( M maDet CCfld ) ` X ) e. CC )
+  12 cncrng |- CCfld e. CRing
+  13 a1i 12 |- ( ph -> CCfld e. CRing )
+  14 cnring |- CCfld e. Ring
+  15 a1i 14 |- ( ph -> CCfld e. Ring )
+  16 matbas2 1 5 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  17 syl2anc gmcdetunit.1 15 16 |- ( ph -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  18 eleqtrd gmcdetunit.2 17 |- ( ph -> X e. ( Base ` ( M Mat CCfld ) ) )
+  19 syl2anc 13 18 11 |- ( ph -> ( ( M maDet CCfld ) ` X ) e. CC )
+  20 mpbir2and 19 gmcdetunit.3 10 |- ( ph -> ( ( M maDet CCfld ) ` X ) e. ( Unit ` CCfld ) )
+
+# A square matrix whose determinant is not 0 is a unit of the matrix ring
+# (`matunit`).
+lemma gmunit
+  hypothesis gmunit.1 |- ( ph -> M e. Fin )
+  hypothesis gmunit.2 |- ( ph -> X e. ( RR ^m ( M X. M ) ) )
+  hypothesis gmunit.3 |- ( ph -> ( ( M maDet RRfld ) ` X ) =/= 0 )
+  |- ( ph -> X e. ( Unit ` ( M Mat RRfld ) ) )
+  1 eqid |- ( M Mat RRfld ) = ( M Mat RRfld )
+  2 eqid |- ( M maDet RRfld ) = ( M maDet RRfld )
+  3 eqid |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( M Mat RRfld ) )
+  4 eqid |- ( Unit ` ( M Mat RRfld ) ) = ( Unit ` ( M Mat RRfld ) )
+  5 eqid |- ( Unit ` RRfld ) = ( Unit ` RRfld )
+  6 matunit 1 2 3 4 5 |- ( ( RRfld e. CRing /\ X e. ( Base ` ( M Mat RRfld ) ) ) -> ( X e. ( Unit ` ( M Mat RRfld ) ) <-> ( ( M maDet RRfld ) ` X ) e. ( Unit ` RRfld ) ) )
+  7 gmrecrng |- RRfld e. CRing
+  8 a1i 7 |- ( ph -> RRfld e. CRing )
+  9 gmrering |- RRfld e. Ring
+  10 a1i 9 |- ( ph -> RRfld e. Ring )
+  11 rebase |- RR = ( Base ` RRfld )
+  12 matbas2 1 11 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  13 syl2anc gmunit.1 10 12 |- ( ph -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  14 eleqtrd gmunit.2 13 |- ( ph -> X e. ( Base ` ( M Mat RRfld ) ) )
+  15 syl2anc 8 14 6 |- ( ph -> ( X e. ( Unit ` ( M Mat RRfld ) ) <-> ( ( M maDet RRfld ) ` X ) e. ( Unit ` RRfld ) ) )
+  16 gmdetunit gmunit.1 gmunit.2 gmunit.3 |- ( ph -> ( ( M maDet RRfld ) ` X ) e. ( Unit ` RRfld ) )
+  17 mpbird 16 15 |- ( ph -> X e. ( Unit ` ( M Mat RRfld ) ) )
+
+lemma gmcunit
+  hypothesis gmcunit.1 |- ( ph -> M e. Fin )
+  hypothesis gmcunit.2 |- ( ph -> X e. ( CC ^m ( M X. M ) ) )
+  hypothesis gmcunit.3 |- ( ph -> ( ( M maDet CCfld ) ` X ) =/= 0 )
+  |- ( ph -> X e. ( Unit ` ( M Mat CCfld ) ) )
+  1 eqid |- ( M Mat CCfld ) = ( M Mat CCfld )
+  2 eqid |- ( M maDet CCfld ) = ( M maDet CCfld )
+  3 eqid |- ( Base ` ( M Mat CCfld ) ) = ( Base ` ( M Mat CCfld ) )
+  4 eqid |- ( Unit ` ( M Mat CCfld ) ) = ( Unit ` ( M Mat CCfld ) )
+  5 eqid |- ( Unit ` CCfld ) = ( Unit ` CCfld )
+  6 matunit 1 2 3 4 5 |- ( ( CCfld e. CRing /\ X e. ( Base ` ( M Mat CCfld ) ) ) -> ( X e. ( Unit ` ( M Mat CCfld ) ) <-> ( ( M maDet CCfld ) ` X ) e. ( Unit ` CCfld ) ) )
+  7 cncrng |- CCfld e. CRing
+  8 a1i 7 |- ( ph -> CCfld e. CRing )
+  9 cnring |- CCfld e. Ring
+  10 a1i 9 |- ( ph -> CCfld e. Ring )
+  11 cnfldbas |- CC = ( Base ` CCfld )
+  12 matbas2 1 11 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  13 syl2anc gmcunit.1 10 12 |- ( ph -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  14 eleqtrd gmcunit.2 13 |- ( ph -> X e. ( Base ` ( M Mat CCfld ) ) )
+  15 syl2anc 8 14 6 |- ( ph -> ( X e. ( Unit ` ( M Mat CCfld ) ) <-> ( ( M maDet CCfld ) ` X ) e. ( Unit ` CCfld ) ) )
+  16 gmcdetunit gmcunit.1 gmcunit.2 gmcunit.3 |- ( ph -> ( ( M maDet CCfld ) ` X ) e. ( Unit ` CCfld ) )
+  17 mpbird 16 15 |- ( ph -> X e. ( Unit ` ( M Mat CCfld ) ) )
+
+# The inverse of a square matrix whose determinant is not 0 is a matrix of
+# its size (`ringinvcl`), held as a word in algebra.
+lemma gminvcl
+  hypothesis gminvcl.1 |- ( ph -> M e. Fin )
+  hypothesis gminvcl.2 |- ( ph -> X e. ( RR ^m ( M X. M ) ) )
+  hypothesis gminvcl.3 |- ( ph -> ( ( M maDet RRfld ) ` X ) =/= 0 )
+  |- ( ph -> ( ( invr ` ( M Mat RRfld ) ) ` X ) e. ( RR ^m ( M X. M ) ) )
+  1 gmunit gminvcl.1 gminvcl.2 gminvcl.3 |- ( ph -> X e. ( Unit ` ( M Mat RRfld ) ) )
+  2 eqid |- ( Unit ` ( M Mat RRfld ) ) = ( Unit ` ( M Mat RRfld ) )
+  3 eqid |- ( invr ` ( M Mat RRfld ) ) = ( invr ` ( M Mat RRfld ) )
+  4 eqid |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( M Mat RRfld ) )
+  5 ringinvcl 2 3 4 |- ( ( ( M Mat RRfld ) e. Ring /\ X e. ( Unit ` ( M Mat RRfld ) ) ) -> ( ( invr ` ( M Mat RRfld ) ) ` X ) e. ( Base ` ( M Mat RRfld ) ) )
+  6 eqid |- ( M Mat RRfld ) = ( M Mat RRfld )
+  7 matring 6 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( M Mat RRfld ) e. Ring )
+  8 gmrering |- RRfld e. Ring
+  9 a1i 8 |- ( ph -> RRfld e. Ring )
+  10 syl2anc gminvcl.1 9 7 |- ( ph -> ( M Mat RRfld ) e. Ring )
+  11 syl2anc 10 1 5 |- ( ph -> ( ( invr ` ( M Mat RRfld ) ) ` X ) e. ( Base ` ( M Mat RRfld ) ) )
+  12 rebase |- RR = ( Base ` RRfld )
+  13 matbas2 6 12 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  14 syl2anc gminvcl.1 9 13 |- ( ph -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  15 eleqtrrd 11 14 |- ( ph -> ( ( invr ` ( M Mat RRfld ) ) ` X ) e. ( RR ^m ( M X. M ) ) )
+
+lemma gmcinvcl
+  hypothesis gmcinvcl.1 |- ( ph -> M e. Fin )
+  hypothesis gmcinvcl.2 |- ( ph -> X e. ( CC ^m ( M X. M ) ) )
+  hypothesis gmcinvcl.3 |- ( ph -> ( ( M maDet CCfld ) ` X ) =/= 0 )
+  |- ( ph -> ( ( invr ` ( M Mat CCfld ) ) ` X ) e. ( CC ^m ( M X. M ) ) )
+  1 gmcunit gmcinvcl.1 gmcinvcl.2 gmcinvcl.3 |- ( ph -> X e. ( Unit ` ( M Mat CCfld ) ) )
+  2 eqid |- ( Unit ` ( M Mat CCfld ) ) = ( Unit ` ( M Mat CCfld ) )
+  3 eqid |- ( invr ` ( M Mat CCfld ) ) = ( invr ` ( M Mat CCfld ) )
+  4 eqid |- ( Base ` ( M Mat CCfld ) ) = ( Base ` ( M Mat CCfld ) )
+  5 ringinvcl 2 3 4 |- ( ( ( M Mat CCfld ) e. Ring /\ X e. ( Unit ` ( M Mat CCfld ) ) ) -> ( ( invr ` ( M Mat CCfld ) ) ` X ) e. ( Base ` ( M Mat CCfld ) ) )
+  6 eqid |- ( M Mat CCfld ) = ( M Mat CCfld )
+  7 matring 6 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( M Mat CCfld ) e. Ring )
+  8 cnring |- CCfld e. Ring
+  9 a1i 8 |- ( ph -> CCfld e. Ring )
+  10 syl2anc gmcinvcl.1 9 7 |- ( ph -> ( M Mat CCfld ) e. Ring )
+  11 syl2anc 10 1 5 |- ( ph -> ( ( invr ` ( M Mat CCfld ) ) ` X ) e. ( Base ` ( M Mat CCfld ) ) )
+  12 cnfldbas |- CC = ( Base ` CCfld )
+  13 matbas2 6 12 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  14 syl2anc gmcinvcl.1 9 13 |- ( ph -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  15 eleqtrrd 11 14 |- ( ph -> ( ( invr ` ( M Mat CCfld ) ) ` X ) e. ( CC ^m ( M X. M ) ) )
+
+# A square matrix times its inverse, on either side, is the identity
+# (`unitrinv`, `unitlinv`), the page's identity being the real one
+# (`gmc1r`).
+lemma gmcinvr
+  hypothesis gmcinvr.1 |- ( ph -> M e. Fin )
+  hypothesis gmcinvr.2 |- ( ph -> X e. ( CC ^m ( M X. M ) ) )
+  hypothesis gmcinvr.3 |- ( ph -> ( ( M maDet CCfld ) ` X ) =/= 0 )
+  |- ( ph -> ( X ( CCfld maMul <. M , M , M >. ) ( ( invr ` ( M Mat CCfld ) ) ` X ) ) = ( 1r ` ( M Mat RRfld ) ) )
+  1 gmcunit gmcinvr.1 gmcinvr.2 gmcinvr.3 |- ( ph -> X e. ( Unit ` ( M Mat CCfld ) ) )
+  2 eqid |- ( Unit ` ( M Mat CCfld ) ) = ( Unit ` ( M Mat CCfld ) )
+  3 eqid |- ( invr ` ( M Mat CCfld ) ) = ( invr ` ( M Mat CCfld ) )
+  4 eqid |- ( .r ` ( M Mat CCfld ) ) = ( .r ` ( M Mat CCfld ) )
+  5 eqid |- ( 1r ` ( M Mat CCfld ) ) = ( 1r ` ( M Mat CCfld ) )
+  6 unitrinv 2 3 4 5 |- ( ( ( M Mat CCfld ) e. Ring /\ X e. ( Unit ` ( M Mat CCfld ) ) ) -> ( X ( .r ` ( M Mat CCfld ) ) ( ( invr ` ( M Mat CCfld ) ) ` X ) ) = ( 1r ` ( M Mat CCfld ) ) )
+  7 eqid |- ( M Mat CCfld ) = ( M Mat CCfld )
+  8 matring 7 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( M Mat CCfld ) e. Ring )
+  9 cnring |- CCfld e. Ring
+  10 a1i 9 |- ( ph -> CCfld e. Ring )
+  11 syl2anc gmcinvr.1 10 8 |- ( ph -> ( M Mat CCfld ) e. Ring )
+  12 syl2anc 11 1 6 |- ( ph -> ( X ( .r ` ( M Mat CCfld ) ) ( ( invr ` ( M Mat CCfld ) ) ` X ) ) = ( 1r ` ( M Mat CCfld ) ) )
+  13 eqid |- ( CCfld maMul <. M , M , M >. ) = ( CCfld maMul <. M , M , M >. )
+  14 matmulr 7 13 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( CCfld maMul <. M , M , M >. ) = ( .r ` ( M Mat CCfld ) ) )
+  15 syl2anc gmcinvr.1 10 14 |- ( ph -> ( CCfld maMul <. M , M , M >. ) = ( .r ` ( M Mat CCfld ) ) )
+  16 oveqd 15 |- ( ph -> ( X ( CCfld maMul <. M , M , M >. ) ( ( invr ` ( M Mat CCfld ) ) ` X ) ) = ( X ( .r ` ( M Mat CCfld ) ) ( ( invr ` ( M Mat CCfld ) ) ` X ) ) )
+  17 eqtrd 16 12 |- ( ph -> ( X ( CCfld maMul <. M , M , M >. ) ( ( invr ` ( M Mat CCfld ) ) ` X ) ) = ( 1r ` ( M Mat CCfld ) ) )
+  18 gmc1r gmcinvr.1 |- ( ph -> ( 1r ` ( M Mat RRfld ) ) = ( 1r ` ( M Mat CCfld ) ) )
+  19 eqtr4d 17 18 |- ( ph -> ( X ( CCfld maMul <. M , M , M >. ) ( ( invr ` ( M Mat CCfld ) ) ` X ) ) = ( 1r ` ( M Mat RRfld ) ) )
+
+lemma gmcinvl
+  hypothesis gmcinvl.1 |- ( ph -> M e. Fin )
+  hypothesis gmcinvl.2 |- ( ph -> X e. ( CC ^m ( M X. M ) ) )
+  hypothesis gmcinvl.3 |- ( ph -> ( ( M maDet CCfld ) ` X ) =/= 0 )
+  |- ( ph -> ( ( ( invr ` ( M Mat CCfld ) ) ` X ) ( CCfld maMul <. M , M , M >. ) X ) = ( 1r ` ( M Mat RRfld ) ) )
+  1 gmcunit gmcinvl.1 gmcinvl.2 gmcinvl.3 |- ( ph -> X e. ( Unit ` ( M Mat CCfld ) ) )
+  2 eqid |- ( Unit ` ( M Mat CCfld ) ) = ( Unit ` ( M Mat CCfld ) )
+  3 eqid |- ( invr ` ( M Mat CCfld ) ) = ( invr ` ( M Mat CCfld ) )
+  4 eqid |- ( .r ` ( M Mat CCfld ) ) = ( .r ` ( M Mat CCfld ) )
+  5 eqid |- ( 1r ` ( M Mat CCfld ) ) = ( 1r ` ( M Mat CCfld ) )
+  6 unitlinv 2 3 4 5 |- ( ( ( M Mat CCfld ) e. Ring /\ X e. ( Unit ` ( M Mat CCfld ) ) ) -> ( ( ( invr ` ( M Mat CCfld ) ) ` X ) ( .r ` ( M Mat CCfld ) ) X ) = ( 1r ` ( M Mat CCfld ) ) )
+  7 eqid |- ( M Mat CCfld ) = ( M Mat CCfld )
+  8 matring 7 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( M Mat CCfld ) e. Ring )
+  9 cnring |- CCfld e. Ring
+  10 a1i 9 |- ( ph -> CCfld e. Ring )
+  11 syl2anc gmcinvl.1 10 8 |- ( ph -> ( M Mat CCfld ) e. Ring )
+  12 syl2anc 11 1 6 |- ( ph -> ( ( ( invr ` ( M Mat CCfld ) ) ` X ) ( .r ` ( M Mat CCfld ) ) X ) = ( 1r ` ( M Mat CCfld ) ) )
+  13 eqid |- ( CCfld maMul <. M , M , M >. ) = ( CCfld maMul <. M , M , M >. )
+  14 matmulr 7 13 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( CCfld maMul <. M , M , M >. ) = ( .r ` ( M Mat CCfld ) ) )
+  15 syl2anc gmcinvl.1 10 14 |- ( ph -> ( CCfld maMul <. M , M , M >. ) = ( .r ` ( M Mat CCfld ) ) )
+  16 oveqd 15 |- ( ph -> ( ( ( invr ` ( M Mat CCfld ) ) ` X ) ( CCfld maMul <. M , M , M >. ) X ) = ( ( ( invr ` ( M Mat CCfld ) ) ` X ) ( .r ` ( M Mat CCfld ) ) X ) )
+  17 eqtrd 16 12 |- ( ph -> ( ( ( invr ` ( M Mat CCfld ) ) ` X ) ( CCfld maMul <. M , M , M >. ) X ) = ( 1r ` ( M Mat CCfld ) ) )
+  18 gmc1r gmcinvl.1 |- ( ph -> ( 1r ` ( M Mat RRfld ) ) = ( 1r ` ( M Mat CCfld ) ) )
+  19 eqtr4d 17 18 |- ( ph -> ( ( ( invr ` ( M Mat CCfld ) ) ` X ) ( CCfld maMul <. M , M , M >. ) X ) = ( 1r ` ( M Mat RRfld ) ) )
+
+# The inverse is the adjugate divided by the determinant (`matinv`): the
+# field's inverse of a complex number not 0 is 1 over it (`cnfldinv`), and
+# the ring's number times a matrix is taken entry by entry (`matvsca2`).
+lemma gmcinvadj
+  hypothesis gmcinvadj.1 |- ( ph -> M e. Fin )
+  hypothesis gmcinvadj.2 |- ( ph -> X e. ( CC ^m ( M X. M ) ) )
+  hypothesis gmcinvadj.3 |- ( ph -> ( ( M maDet CCfld ) ` X ) =/= 0 )
+  |- ( ph -> ( ( invr ` ( M Mat CCfld ) ) ` X ) = ( ( ( M X. M ) X. { ( 1 / ( ( M maDet CCfld ) ` X ) ) } ) oF x. ( ( M maAdju CCfld ) ` X ) ) )
+  1 eqid |- ( M Mat CCfld ) = ( M Mat CCfld )
+  2 eqid |- ( M maAdju CCfld ) = ( M maAdju CCfld )
+  3 eqid |- ( M maDet CCfld ) = ( M maDet CCfld )
+  4 eqid |- ( Base ` ( M Mat CCfld ) ) = ( Base ` ( M Mat CCfld ) )
+  5 eqid |- ( Unit ` ( M Mat CCfld ) ) = ( Unit ` ( M Mat CCfld ) )
+  6 eqid |- ( Unit ` CCfld ) = ( Unit ` CCfld )
+  7 eqid |- ( invr ` CCfld ) = ( invr ` CCfld )
+  8 eqid |- ( invr ` ( M Mat CCfld ) ) = ( invr ` ( M Mat CCfld ) )
+  9 eqid |- ( .s ` ( M Mat CCfld ) ) = ( .s ` ( M Mat CCfld ) )
+  10 matinv 1 2 3 4 5 6 7 8 9 |- ( ( CCfld e. CRing /\ X e. ( Base ` ( M Mat CCfld ) ) /\ ( ( M maDet CCfld ) ` X ) e. ( Unit ` CCfld ) ) -> ( X e. ( Unit ` ( M Mat CCfld ) ) /\ ( ( invr ` ( M Mat CCfld ) ) ` X ) = ( ( ( invr ` CCfld ) ` ( ( M maDet CCfld ) ` X ) ) ( .s ` ( M Mat CCfld ) ) ( ( M maAdju CCfld ) ` X ) ) ) )
+  11 cncrng |- CCfld e. CRing
+  12 a1i 11 |- ( ph -> CCfld e. CRing )
+  13 cnring |- CCfld e. Ring
+  14 a1i 13 |- ( ph -> CCfld e. Ring )
+  15 cnfldbas |- CC = ( Base ` CCfld )
+  16 matbas2 1 15 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  17 syl2anc gmcinvadj.1 14 16 |- ( ph -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  18 eleqtrd gmcinvadj.2 17 |- ( ph -> X e. ( Base ` ( M Mat CCfld ) ) )
+  19 gmcdetunit gmcinvadj.1 gmcinvadj.2 gmcinvadj.3 |- ( ph -> ( ( M maDet CCfld ) ` X ) e. ( Unit ` CCfld ) )
+  20 syl3anc 12 18 19 10 |- ( ph -> ( X e. ( Unit ` ( M Mat CCfld ) ) /\ ( ( invr ` ( M Mat CCfld ) ) ` X ) = ( ( ( invr ` CCfld ) ` ( ( M maDet CCfld ) ` X ) ) ( .s ` ( M Mat CCfld ) ) ( ( M maAdju CCfld ) ` X ) ) ) )
+  21 simprd 20 |- ( ph -> ( ( invr ` ( M Mat CCfld ) ) ` X ) = ( ( ( invr ` CCfld ) ` ( ( M maDet CCfld ) ` X ) ) ( .s ` ( M Mat CCfld ) ) ( ( M maAdju CCfld ) ` X ) ) )
+  22 mdetcl 3 1 4 15 |- ( ( CCfld e. CRing /\ X e. ( Base ` ( M Mat CCfld ) ) ) -> ( ( M maDet CCfld ) ` X ) e. CC )
+  23 syl2anc 12 18 22 |- ( ph -> ( ( M maDet CCfld ) ` X ) e. CC )
+  24 cnfldinv |- ( ( ( ( M maDet CCfld ) ` X ) e. CC /\ ( ( M maDet CCfld ) ` X ) =/= 0 ) -> ( ( invr ` CCfld ) ` ( ( M maDet CCfld ) ` X ) ) = ( 1 / ( ( M maDet CCfld ) ` X ) ) )
+  25 syl2anc 23 gmcinvadj.3 24 |- ( ph -> ( ( invr ` CCfld ) ` ( ( M maDet CCfld ) ` X ) ) = ( 1 / ( ( M maDet CCfld ) ` X ) ) )
+  26 oveq1d 25 |- ( ph -> ( ( ( invr ` CCfld ) ` ( ( M maDet CCfld ) ` X ) ) ( .s ` ( M Mat CCfld ) ) ( ( M maAdju CCfld ) ` X ) ) = ( ( 1 / ( ( M maDet CCfld ) ` X ) ) ( .s ` ( M Mat CCfld ) ) ( ( M maAdju CCfld ) ` X ) ) )
+  27 eqtrd 21 26 |- ( ph -> ( ( invr ` ( M Mat CCfld ) ) ` X ) = ( ( 1 / ( ( M maDet CCfld ) ` X ) ) ( .s ` ( M Mat CCfld ) ) ( ( M maAdju CCfld ) ` X ) ) )
+  28 cnfldmul |- x. = ( .r ` CCfld )
+  29 eqid |- ( M X. M ) = ( M X. M )
+  30 matvsca2 1 4 15 9 28 29 |- ( ( ( 1 / ( ( M maDet CCfld ) ` X ) ) e. CC /\ ( ( M maAdju CCfld ) ` X ) e. ( Base ` ( M Mat CCfld ) ) ) -> ( ( 1 / ( ( M maDet CCfld ) ` X ) ) ( .s ` ( M Mat CCfld ) ) ( ( M maAdju CCfld ) ` X ) ) = ( ( ( M X. M ) X. { ( 1 / ( ( M maDet CCfld ) ` X ) ) } ) oF x. ( ( M maAdju CCfld ) ` X ) ) )
+  31 reccld 23 gmcinvadj.3 |- ( ph -> ( 1 / ( ( M maDet CCfld ) ` X ) ) e. CC )
+  32 gmcadjcl gmcinvadj.1 gmcinvadj.2 |- ( ph -> ( ( M maAdju CCfld ) ` X ) e. ( CC ^m ( M X. M ) ) )
+  33 eleqtrd 32 17 |- ( ph -> ( ( M maAdju CCfld ) ` X ) e. ( Base ` ( M Mat CCfld ) ) )
+  34 syl2anc 31 33 30 |- ( ph -> ( ( 1 / ( ( M maDet CCfld ) ` X ) ) ( .s ` ( M Mat CCfld ) ) ( ( M maAdju CCfld ) ` X ) ) = ( ( ( M X. M ) X. { ( 1 / ( ( M maDet CCfld ) ` X ) ) } ) oF x. ( ( M maAdju CCfld ) ` X ) ) )
+  35 eqtrd 27 34 |- ( ph -> ( ( invr ` ( M Mat CCfld ) ) ` X ) = ( ( ( M X. M ) X. { ( 1 / ( ( M maDet CCfld ) ` X ) ) } ) oF x. ( ( M maAdju CCfld ) ` X ) ) )
+
+# The transpose of a product is the product of the transposes, the other
+# way round (`mamutpos`), at any sizes that fit.
+lemma gmctposmul
+  hypothesis gmctposmul.1 |- ( ph -> M e. Fin )
+  hypothesis gmctposmul.2 |- ( ph -> N e. Fin )
+  hypothesis gmctposmul.3 |- ( ph -> P e. Fin )
+  hypothesis gmctposmul.4 |- ( ph -> X e. ( CC ^m ( M X. N ) ) )
+  hypothesis gmctposmul.5 |- ( ph -> Y e. ( CC ^m ( N X. P ) ) )
+  |- ( ph -> tpos ( X ( CCfld maMul <. M , N , P >. ) Y ) = ( tpos Y ( CCfld maMul <. P , N , M >. ) tpos X ) )
+  1 eqid |- ( CCfld maMul <. M , N , P >. ) = ( CCfld maMul <. M , N , P >. )
+  2 eqid |- ( CCfld maMul <. P , N , M >. ) = ( CCfld maMul <. P , N , M >. )
+  3 cnfldbas |- CC = ( Base ` CCfld )
+  4 cncrng |- CCfld e. CRing
+  5 a1i 4 |- ( ph -> CCfld e. CRing )
+  6 mamutpos 1 2 3 5 gmctposmul.1 gmctposmul.2 gmctposmul.3 gmctposmul.4 gmctposmul.5 |- ( ph -> tpos ( X ( CCfld maMul <. M , N , P >. ) Y ) = ( tpos Y ( CCfld maMul <. P , N , M >. ) tpos X ) )
+
+# A matrix transposed twice is itself (`tpostpos2`): it is a relation, on
+# pairs. Its sizes are named, so that a step citing it says which.
+lemma gmctpostpos
+  hypothesis gmctpostpos.1 |- ( ph -> N e. NN )
+  hypothesis gmctpostpos.2 |- ( ph -> M e. NN )
+  hypothesis gmctpostpos.3 |- ( ph -> X e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) )
+  |- ( ph -> tpos tpos X = X )
+  1 elmapi |- ( X e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) -> X : ( ( 1 ... N ) X. ( 1 ... M ) ) --> CC )
+  2 syl gmctpostpos.3 1 |- ( ph -> X : ( ( 1 ... N ) X. ( 1 ... M ) ) --> CC )
+  3 frel |- ( X : ( ( 1 ... N ) X. ( 1 ... M ) ) --> CC -> Rel X )
+  4 syl 2 3 |- ( ph -> Rel X )
+  5 fdmd 2 |- ( ph -> dom X = ( ( 1 ... N ) X. ( 1 ... M ) ) )
+  6 releqd 5 |- ( ph -> ( Rel dom X <-> Rel ( ( 1 ... N ) X. ( 1 ... M ) ) ) )
+  7 relxp |- Rel ( ( 1 ... N ) X. ( 1 ... M ) )
+  8 mpbiri 7 6 |- ( ph -> Rel dom X )
+  9 tpostpos2 |- ( ( Rel X /\ Rel dom X ) -> tpos tpos X = X )
+  10 syl2anc 4 8 9 |- ( ph -> tpos tpos X = X )
+
+# A square matrix and its transpose have one determinant (`mdettpos`).
+lemma gmcdettpos
+  hypothesis gmcdettpos.1 |- ( ph -> M e. Fin )
+  hypothesis gmcdettpos.2 |- ( ph -> X e. ( CC ^m ( M X. M ) ) )
+  |- ( ph -> ( ( M maDet CCfld ) ` tpos X ) = ( ( M maDet CCfld ) ` X ) )
+  1 eqid |- ( M maDet CCfld ) = ( M maDet CCfld )
+  2 eqid |- ( M Mat CCfld ) = ( M Mat CCfld )
+  3 eqid |- ( Base ` ( M Mat CCfld ) ) = ( Base ` ( M Mat CCfld ) )
+  4 mdettpos 1 2 3 |- ( ( CCfld e. CRing /\ X e. ( Base ` ( M Mat CCfld ) ) ) -> ( ( M maDet CCfld ) ` tpos X ) = ( ( M maDet CCfld ) ` X ) )
+  5 cncrng |- CCfld e. CRing
+  6 a1i 5 |- ( ph -> CCfld e. CRing )
+  7 cnring |- CCfld e. Ring
+  8 a1i 7 |- ( ph -> CCfld e. Ring )
+  9 cnfldbas |- CC = ( Base ` CCfld )
+  10 matbas2 2 9 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  11 syl2anc gmcdettpos.1 8 10 |- ( ph -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  12 eleqtrd gmcdettpos.2 11 |- ( ph -> X e. ( Base ` ( M Mat CCfld ) ) )
+  13 syl2anc 6 12 4 |- ( ph -> ( ( M maDet CCfld ) ` tpos X ) = ( ( M maDet CCfld ) ` X ) )
+
+# Entry (I, K) of a product is row I of the one against column K of the
+# other (`mamufv`), the group sum over the complex field being a finite
+# sum (`gsumfsum`).
+lemma gmcmulent
+  hypothesis gmcmulent.1 |- ( ph -> M e. Fin )
+  hypothesis gmcmulent.2 |- ( ph -> N e. Fin )
+  hypothesis gmcmulent.3 |- ( ph -> P e. Fin )
+  hypothesis gmcmulent.4 |- ( ph -> X e. ( CC ^m ( M X. N ) ) )
+  hypothesis gmcmulent.5 |- ( ph -> Y e. ( CC ^m ( N X. P ) ) )
+  hypothesis gmcmulent.6 |- ( ph -> I e. M )
+  hypothesis gmcmulent.7 |- ( ph -> K e. P )
+  |- ( ph -> ( I ( X ( CCfld maMul <. M , N , P >. ) Y ) K ) = sum_ j e. N ( ( I X j ) x. ( j Y K ) ) )
+  1 eqid |- ( CCfld maMul <. M , N , P >. ) = ( CCfld maMul <. M , N , P >. )
+  2 cnfldbas |- CC = ( Base ` CCfld )
+  3 cnfldmul |- x. = ( .r ` CCfld )
+  4 cnring |- CCfld e. Ring
+  5 a1i 4 |- ( ph -> CCfld e. Ring )
+  6 mamufv 1 2 3 5 gmcmulent.1 gmcmulent.2 gmcmulent.3 gmcmulent.4 gmcmulent.5 gmcmulent.6 gmcmulent.7 |- ( ph -> ( I ( X ( CCfld maMul <. M , N , P >. ) Y ) K ) = ( CCfld gsum ( j e. N |-> ( ( I X j ) x. ( j Y K ) ) ) ) )
+  7 elmapi |- ( X e. ( CC ^m ( M X. N ) ) -> X : ( M X. N ) --> CC )
+  8 syl gmcmulent.4 7 |- ( ph -> X : ( M X. N ) --> CC )
+  9 adantr 8 |- ( ( ph /\ j e. N ) -> X : ( M X. N ) --> CC )
+  10 adantr gmcmulent.6 |- ( ( ph /\ j e. N ) -> I e. M )
+  11 simpr |- ( ( ph /\ j e. N ) -> j e. N )
+  12 fovcdmd 9 10 11 |- ( ( ph /\ j e. N ) -> ( I X j ) e. CC )
+  13 elmapi |- ( Y e. ( CC ^m ( N X. P ) ) -> Y : ( N X. P ) --> CC )
+  14 syl gmcmulent.5 13 |- ( ph -> Y : ( N X. P ) --> CC )
+  15 adantr 14 |- ( ( ph /\ j e. N ) -> Y : ( N X. P ) --> CC )
+  16 adantr gmcmulent.7 |- ( ( ph /\ j e. N ) -> K e. P )
+  17 fovcdmd 15 11 16 |- ( ( ph /\ j e. N ) -> ( j Y K ) e. CC )
+  18 mulcld 12 17 |- ( ( ph /\ j e. N ) -> ( ( I X j ) x. ( j Y K ) ) e. CC )
+  19 gsumfsum gmcmulent.2 18 |- ( ph -> ( CCfld gsum ( j e. N |-> ( ( I X j ) x. ( j Y K ) ) ) ) = sum_ j e. N ( ( I X j ) x. ( j Y K ) ) )
+  20 eqtrd 6 19 |- ( ph -> ( I ( X ( CCfld maMul <. M , N , P >. ) Y ) K ) = sum_ j e. N ( ( I X j ) x. ( j Y K ) ) )
+
+# The entries of a matrix summed by rows and then columns, or the other
+# way (`fsumcom`).
+lemma gmcsumcom
+  hypothesis gmcsumcom.1 |- ( ph -> M e. Fin )
+  hypothesis gmcsumcom.2 |- ( ph -> N e. Fin )
+  hypothesis gmcsumcom.3 |- ( ph -> X e. ( CC ^m ( M X. N ) ) )
+  |- ( ph -> sum_ j e. M sum_ k e. N ( j X k ) = sum_ k e. N sum_ j e. M ( j X k ) )
+  1 elmapi |- ( X e. ( CC ^m ( M X. N ) ) -> X : ( M X. N ) --> CC )
+  2 syl gmcsumcom.3 1 |- ( ph -> X : ( M X. N ) --> CC )
+  3 adantr 2 |- ( ( ph /\ ( j e. M /\ k e. N ) ) -> X : ( M X. N ) --> CC )
+  4 simprl |- ( ( ph /\ ( j e. M /\ k e. N ) ) -> j e. M )
+  5 simprr |- ( ( ph /\ ( j e. M /\ k e. N ) ) -> k e. N )
+  6 fovcdmd 3 4 5 |- ( ( ph /\ ( j e. M /\ k e. N ) ) -> ( j X k ) e. CC )
+  7 fsumcom gmcsumcom.1 gmcsumcom.2 6 |- ( ph -> sum_ j e. M sum_ k e. N ( j X k ) = sum_ k e. N sum_ j e. M ( j X k ) )
+
+# The trace of a square matrix, the sum of its diagonal entries, is in the
+# numbers its entries are in (`fsumrecl`, `fsumcl`).
+lemma gmtrcl
+  hypothesis gmtrcl.1 |- ( ph -> M e. Fin )
+  hypothesis gmtrcl.2 |- ( ph -> X e. ( RR ^m ( M X. M ) ) )
+  |- ( ph -> sum_ u e. M ( u X u ) e. RR )
+  1 elmapi |- ( X e. ( RR ^m ( M X. M ) ) -> X : ( M X. M ) --> RR )
+  2 syl gmtrcl.2 1 |- ( ph -> X : ( M X. M ) --> RR )
+  3 adantr 2 |- ( ( ph /\ u e. M ) -> X : ( M X. M ) --> RR )
+  4 simpr |- ( ( ph /\ u e. M ) -> u e. M )
+  5 fovcdmd 3 4 4 |- ( ( ph /\ u e. M ) -> ( u X u ) e. RR )
+  6 fsumrecl gmtrcl.1 5 |- ( ph -> sum_ u e. M ( u X u ) e. RR )
+
+lemma gmctrcl
+  hypothesis gmctrcl.1 |- ( ph -> M e. Fin )
+  hypothesis gmctrcl.2 |- ( ph -> X e. ( CC ^m ( M X. M ) ) )
+  |- ( ph -> sum_ u e. M ( u X u ) e. CC )
+  1 elmapi |- ( X e. ( CC ^m ( M X. M ) ) -> X : ( M X. M ) --> CC )
+  2 syl gmctrcl.2 1 |- ( ph -> X : ( M X. M ) --> CC )
+  3 adantr 2 |- ( ( ph /\ u e. M ) -> X : ( M X. M ) --> CC )
+  4 simpr |- ( ( ph /\ u e. M ) -> u e. M )
+  5 fovcdmd 3 4 4 |- ( ( ph /\ u e. M ) -> ( u X u ) e. CC )
+  6 fsumcl gmctrcl.1 5 |- ( ph -> sum_ u e. M ( u X u ) e. CC )

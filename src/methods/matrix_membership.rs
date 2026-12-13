@@ -21,9 +21,9 @@ use crate::formula::Node;
 use crate::matching;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COMPLEX_MATRICES, EQUALITY, FOR_ALL,
-    FUNCTION_TYPE, IDENTITY_MATRIX, MAP_OF_TWO, MATRIX_DIFFERENCE, MATRIX_POWER,
-    MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MEMBERSHIP, REAL_MATRICES,
-    SCALAR_TIMES_MATRIX, ZERO_MATRIX,
+    FUNCTION_TYPE, IDENTITY_MATRIX, MAP_OF_TWO, MATRIX_DIFFERENCE, MATRIX_INVERSE,
+    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MEMBERSHIP, REAL_MATRICES,
+    SCALAR_TIMES_MATRIX, TRANSPOSE, ZERO_MATRIX,
 };
 use crate::rules::System;
 use crate::sorts::introduction::Entries;
@@ -245,7 +245,11 @@ fn built(term: &Node, within: Within, facts: &Facts, carry: usize) -> Option<Siz
             }
             size(a).filter(|a| a.square(facts))
         }
-        (ADJUGATE, [a]) => size(a).filter(|a| a.square(facts)),
+        (ADJUGATE | MATRIX_INVERSE, [a]) => size(a).filter(|a| a.square(facts)),
+        (TRANSPOSE, [a]) => size(a).map(|a| Size {
+            rows: a.columns,
+            columns: a.rows,
+        }),
         (IDENTITY_MATRIX | ZERO_MATRIX, [rows, columns]) => Some(Size {
             rows: rows.clone(),
             columns: columns.clone(),

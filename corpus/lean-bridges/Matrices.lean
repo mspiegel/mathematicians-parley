@@ -4,6 +4,7 @@ public import Lean.Parser.Command
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.RowCol
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Data.Int.Interval
@@ -389,5 +390,45 @@ theorem permutation_value (n : ℤ) (_h1 : 0 ≤ n)
     simp [LeanBridges.Functions.valueOf, hx, he]
   rw [hv]
   exact Finset.mem_Icc.mpr (e ⟨x, hx⟩).2
+
+/-- `def:stdlib/matrices/transpose`: entry (i, j) of the transpose is entry
+(j, i) of the matrix (`Matrix.transpose_apply`). -/
+theorem transpose (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m)
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
+    (i : ℤ) (h4 : i ∈ Finset.Icc (1 : ℤ) m) (j : ℤ) (h5 : j ∈ Finset.Icc (1 : ℤ) n) :
+    entry (Matrix.transpose A) i j = entry A j i := by
+  simp [entry, h4, h5]
+
+/-- `def:stdlib/matrices/trace`: the trace, Mathlib's sum of the diagonal
+over the rows as a type, is the sum of the diagonal entries over the
+numbers 1 to n (`Finset.sum_coe_sort`). -/
+theorem trace (n : ℤ) (_h1 : 0 < n)
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
+    Matrix.trace A = ∑ i ∈ Finset.Icc (1 : ℤ) n, entry A i i := by
+  rw [← Finset.sum_coe_sort (Finset.Icc (1 : ℤ) n)]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  simp [entry, Matrix.diag, x.2]
+
+/-- `mun:stdlib/matrices/matrix-entry-of-a-product`: entry (i, j) of a
+product is row i against column j (`Matrix.mul_apply`), summed over the
+numbers 1 to m. -/
+theorem matrix_entry_of_a_product (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m)
+    (p : ℤ) (_h3 : 0 < p)
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
+    (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) p) ℂ)
+    (i : ℤ) (h6 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h7 : j ∈ Finset.Icc (1 : ℤ) p) :
+    entry (A * B) i j = ∑ k ∈ Finset.Icc (1 : ℤ) m, entry A i k * entry B k j := by
+  rw [eq_comm, ← Finset.sum_coe_sort (Finset.Icc (1 : ℤ) m)]
+  simp only [entry, h6, h7, and_self, dite_true, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  simp [x.2]
+
+/-- `mun:stdlib/matrices/sum-of-entries-swapped`: the entries summed by
+rows and then columns, or the other way (`Finset.sum_comm`). -/
+theorem sum_of_entries_swapped (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m)
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) :
+    ∑ i ∈ Finset.Icc (1 : ℤ) n, ∑ j ∈ Finset.Icc (1 : ℤ) m, entry A i j
+      = ∑ j ∈ Finset.Icc (1 : ℤ) m, ∑ i ∈ Finset.Icc (1 : ℤ) n, entry A i j :=
+  Finset.sum_comm
 
 end LeanBridges.Matrices
