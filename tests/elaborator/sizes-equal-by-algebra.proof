@@ -1,0 +1,24 @@
+theorem a-minor-one-size-smaller
+  note        A row and a column removed from an (n + 1) × (n + 1) matrix
+              leave an (n + 1) − 1 × (n + 1) − 1 one, which is n × n.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n + 1 × n + 1 matrix over ℝ                             (H2)
+  let B be an n × n matrix over ℝ                                     (H3)
+  let i ∈ {1, …, n + 1}                                               (H4)
+  assume B = A with row i and column i removed                        (H5)
+  then A with row i and column i removed = B
+
+1.  A with row i and column i removed = B
+    restate H5
+
+theorem a-product-of-sizes-spelt-apart
+  note        A 2·n × 2·n matrix times an (n + n) × (n + n) one: the two
+              sizes are one by algebra.
+  let n ∈ ℕ                                                           (H1)
+  let A be a 2·n × 2·n matrix over ℝ                                  (H2)
+  let B be an n + n × n + n matrix over ℝ                             (H3)
+  assume A·B = B                                                      (H4)
+  then A·B + B = 2·B
+
+1.  A·B + B = 2·B
+    algebra, from H4

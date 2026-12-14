@@ -12,7 +12,7 @@ use rustc_hash::FxHashMap;
 
 use super::citations;
 use super::record::{CheckedTheorem, FirstAt, PageReading, PartKey};
-use super::shapes::Shapes;
+use super::shapes::{ShapeReading, Shapes};
 use super::structure::{labels_in_scope, Declared};
 use crate::citing::{
     self, at_a_member, conjuncts_in, finished, implied_by, introduction, said_once,
@@ -343,8 +343,18 @@ impl<'a> Known<'a> {
     /// The shape of each matrix and vector the theorem's `let` lines and
     /// defines name (`Shapes::of_theorem`).
     pub fn shapes(&self) -> &Shapes {
-        self.shapes
-            .get_or_init(|| Shapes::of_theorem(self.thm, self.env, &self.sorts))
+        self.shapes.get_or_init(|| {
+            Shapes::of_theorem(self.thm, self.env, &self.sorts, self.targets)
+        })
+    }
+
+    /// What `Shapes::of` reads a term with.
+    pub fn shape_reading(&self) -> ShapeReading<'_> {
+        ShapeReading {
+            g: self.env.g,
+            targets: self.targets,
+            met: None,
+        }
     }
 
     /// Each defined name the theorem may write that stands for a number

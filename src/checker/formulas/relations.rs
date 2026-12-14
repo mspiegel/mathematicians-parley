@@ -5,7 +5,10 @@ use super::super::record::{
     Scaled,
 };
 use super::*;
+use crate::checker::equal_by_algebra::{values_as_one, ValuesAsOne};
+use crate::checker::record::EqualByAlgebra;
 use crate::checker::shapes::{Shape, WrittenAt};
+use crate::formula::node::walk;
 use crate::methods::matrix_algebra::{Side, Words};
 use std::{iter, slice};
 
@@ -44,6 +47,9 @@ pub(super) struct AlgebraDecided {
     /// Of a claim that two pairs differ, the coordinate a cited difference
     /// shows them apart at (`algebra::apart_at`).
     pub(super) pair_apart: Option<Coordinate>,
+    /// The claim, then the facts, as decided (`as_one_read`), and the
+    /// arguments found one.
+    pub(super) as_one: ValuesAsOne,
 }
 
 /// Whether a step reads its sums as linear: where some term of its claim
@@ -75,14 +81,16 @@ pub(super) fn algebra_decided(
     // in sentences or joined by "and", asks only of the ones combined. Each
     // is decided with its identity elements dropped, as the claim is
     // (`SYNTAX.md`, "An identity element goes without saying"): F(0 + 1) and
-    // F(1) are one atom.
+    // F(1) are one atom. So are two values of a function at arguments equal
+    // by algebra, f(n + 1 − 1) and f(n) (`values_as_one`).
     let ctx = &known.ctx;
     let facts: Vec<Node> = read.lines.iter().flat_map(|n| known.conjuncts(n)).collect();
-    let cited: Vec<Term> = facts
+    let as_one = as_one_read(&read.claimed, &facts, known, targets);
+    let claimed = term_of_node(&as_one.nodes[0], targets);
+    let cited: Vec<Term> = as_one.nodes[1..]
         .iter()
-        .map(|n| term_of_node(&matching::bare(n, ctx), targets))
+        .map(|n| term_of_node(n, targets))
         .collect();
-    let claimed = term_of_node(&matching::bare(&read.claimed, ctx), targets);
     let linear = reads_sums_linearly(&read.claimed, &facts, known, targets);
     // A claim relating matrices or vectors is read by its notations, the
     // matrices never reordered (`METHODS.md`, Matrices).
@@ -102,26 +110,41 @@ pub(super) fn algebra_decided(
         verdict,
         linear,
         pair_apart,
+        as_one,
     })
+}
+
+/// The claim, then each fact, with identity elements dropped
+/// (`matching::bare`) and each function value written as the first of its
+/// function at arguments equal by algebra (`values_as_one`): the terms an
+/// `algebra` step is decided on.
+fn as_one_read(
+    claimed: &Node,
+    facts: &[Node],
+    known: &Known,
+    targets: &Targets,
+) -> ValuesAsOne {
+    let bare: Vec<Node> = iter::once(claimed)
+        .chain(facts)
+        .map(|n| matching::bare(n, known.ctx))
+        .collect();
+    values_as_one(&bare, targets)
 }
 
 /// How each `algebra` equation is the sum of the equations it cites, by
 /// the line its reason is on (`CheckedTheorem::combinations`): a step's, a
 /// requires line's, and a calculation's or a substitution's row, as
 /// `cleared` keys them.
-pub fn combinations(
-    thm: &Theorem,
-    known: &Known,
-    library: &Library,
-) -> IndexMap<usize, AlgebraMade> {
-    let mut out = IndexMap::new();
+pub fn combinations(thm: &Theorem, known: &Known, library: &Library) -> Combinations {
+    let mut out = Combinations {
+        made: IndexMap::new(),
+        met: IndexMap::new(),
+    };
     let carried = thm.carried_requires();
     for step in &thm.steps {
         if step.just.head.is(Method::Algebra) {
             let whole = ClosureClaim::step(step);
-            if let Some(made) = combination_at(thm, &whole, known, library) {
-                out.insert(step.just.line, made);
-            }
+            out.take(step.just.line, combination_at(thm, &whole, known, library));
         }
     }
     // A requires line of a let or an `assume` is one of the step it would
@@ -140,9 +163,7 @@ pub fn combinations(
             if !req.is(Method::Algebra) {
                 continue;
             }
-            if let Some(made) = combination_at(thm, &at, known, library) {
-                out.insert(by.line, made);
-            }
+            out.take(by.line, combination_at(thm, &at, known, library));
         }
     }
     out
@@ -171,13 +192,14 @@ fn combination_at(
     at: &ClosureClaim,
     known: &Known,
     library: &Library,
-) -> Option<AlgebraMade> {
+) -> Option<CombinationFound> {
     let targets = &library.targets;
     let AlgebraDecided {
         read,
         facts,
         verdict: algebra::Verdict::Holds { made, .. },
         linear,
+        as_one,
         ..
     } = algebra_decided(at, known, targets)?
     else {
@@ -192,14 +214,12 @@ fn combination_at(
     // atom: what a multiplier is written in.
     let labels = FloatLabels::new(IndexMap::new());
     let mut atoms: IndexMap<Rpn, Node> = IndexMap::new();
-    for n in iter::once(&read.claimed).chain(&facts) {
-        for part in matching::bare(n, known.ctx).walk() {
-            let atom = term_of_node(&part, targets).rpn(&labels);
-            atoms.entry(atom).or_insert(part);
-        }
+    for part in walk(&as_one.nodes) {
+        let atom = term_of_node(&part, targets).rpn(&labels);
+        atoms.entry(atom).or_insert(part);
     }
-    let claimed = term_of_node(&matching::bare(&read.claimed, known.ctx), targets);
-    MadeReading {
+    let claimed = term_of_node(&as_one.nodes[0], targets);
+    let made = MadeReading {
         thm,
         at,
         known,
@@ -210,7 +230,42 @@ fn combination_at(
         linear,
         claimed: &read.claimed,
     }
-    .made(&made, &claimed)
+    .made(&made, &claimed)?;
+    Some(CombinationFound {
+        made,
+        met: as_one.met,
+    })
+}
+
+/// What `combination_at` finds of one `algebra` claim.
+struct CombinationFound {
+    /// How the claim is made of the lines it cites.
+    made: AlgebraMade,
+    /// The function values the claim was decided with as one
+    /// (`values_as_one`).
+    met: Vec<EqualByAlgebra>,
+}
+
+/// What `combinations` finds of a theorem's `algebra` claims.
+pub struct Combinations {
+    /// How each claim is made, by the line its reason is on.
+    pub made: IndexMap<usize, AlgebraMade>,
+    /// The function values each claim was decided with as one
+    /// (`values_as_one`), by the same line.
+    pub met: IndexMap<usize, Vec<EqualByAlgebra>>,
+}
+
+impl Combinations {
+    /// `found`, made at `line`, taken in.
+    fn take(&mut self, line: usize, found: Option<CombinationFound>) {
+        let Some(found) = found else {
+            return;
+        };
+        self.made.insert(line, found.made);
+        if !found.met.is_empty() {
+            self.met.insert(line, found.met);
+        }
+    }
 }
 
 /// What `combination_at` reads a combination with: the claim's place, the
@@ -363,7 +418,7 @@ impl MadeReading<'_> {
             line: self.at.line,
         };
         let shape_of = |relation: &Node| match relation.children() {
-            [left, _] => self.known.shapes().of(left, self.known.env.g, at),
+            [left, _] => self.known.shapes().of(left, self.known.shape_reading(), at),
             _ => Ok(None),
         };
         let shape = match shape_of(fact) {
@@ -808,6 +863,9 @@ pub(super) struct Combines<'a> {
     /// Whether the step reads its sums as linear
     /// (`field::says_something_linear`).
     pub(super) linear: bool,
+    /// The function values the step was decided with as one
+    /// (`values_as_one`): each is asked of as it was read.
+    pub(super) as_one: &'a ValuesAsOne,
 }
 
 /// What an `algebra` step that holds leaves unsaid of its hypotheses
@@ -827,16 +885,17 @@ pub(super) fn algebra_unsaid(
         facts,
         combined,
         linear,
+        as_one,
     } = combines;
     let held = MembershipIn::of(at, read, known);
     let given = held.given(targets, known);
-    let mut relations = vec![read.claimed.clone()];
+    let mut relations = vec![as_one.read(&read.claimed)];
     relations.extend(
         combined
             .iter()
             .filter_map(|&i| facts.get(i))
             .filter(|n| algebra_relation(n))
-            .cloned(),
+            .map(|n| as_one.read(n)),
     );
     for relation in &relations {
         // A matrix side asks of each function's value it writes that the

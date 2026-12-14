@@ -72,6 +72,11 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     ("cop", &[0], "opeq1d"),
     ("cop", &[1], "opeq2d"),
     ("cop", &[0, 1], "opeq12d"),
+    // A triple, as a product of matrices holds the sizes it is taken at.
+    ("cotp", &[0], "oteq1d"),
+    ("cotp", &[1], "oteq2d"),
+    ("cotp", &[2], "oteq3d"),
+    ("cotp", &[0, 1, 2], "oteq123d"),
     ("wceq", &[0], "eqeq1d"),
     ("wceq", &[1], "eqeq2d"),
     ("wceq", &[0, 1], "eqeq12d"),

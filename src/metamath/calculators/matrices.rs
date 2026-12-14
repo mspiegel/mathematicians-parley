@@ -343,7 +343,10 @@ impl<'a> Elaborator<'a> {
             ));
         };
         let written = self.term(&at.written)?;
-        let node = self.to_term(&written);
+        let node = match &out.read.respelt {
+            Some(respelt) => self.as_paired(&self.to_term(&written), &respelt.pairs),
+            None => self.to_term(&written),
+        };
         let Some([a, b]) = applied(&node, "wceq").map(|c| [&c[0], &c[1]]) else {
             return Ok(Route::no("a cited fact that is no equation"));
         };
@@ -719,10 +722,63 @@ impl<'a> Elaborator<'a> {
         )))
     }
 
+    /// `matrix_as_written`, and a letter held at its sizes written as the
+    /// record's pairs' firsts where the step being decided is written so
+    /// (`Elaborator::respelling`): B of `let B be an n + n × n + n matrix`
+    /// in ( RR ^m ( ( 1 ... ( 2 x. n ) ) X. ( 1 ... ( 2 x. n ) ) ) ). A
+    /// term built of parts is written with its sizes so already.
+    fn matrix_held(
+        &mut self,
+        term: &Rpn,
+        field: Field,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let held = take!(self.matrix_as_written(term, field, scope, facts)?);
+        let Some(respelt) = self
+            .respelling
+            .clone()
+            .filter(|_| matches!(held.form, Form::Letter))
+        else {
+            return Ok(Built(held));
+        };
+        let respelt_range = |me: &Self, range: &Rpn| {
+            me.rpn(&me.as_paired(&me.to_term(range), &respelt.pairs))
+        };
+        let to = Domain {
+            rows: respelt_range(self, &held.domain.rows),
+            cols: respelt_range(self, &held.domain.cols),
+        };
+        if to == held.domain {
+            return Ok(Built(held));
+        }
+        let sets = take!(self.respelt_carried_class(
+            &held.domain.set(),
+            &to.set(),
+            scope,
+            &respelt.equations
+        )?);
+        let spaces = self.b.ap(
+            "oveq2d",
+            &binds! {"ph" => scope, "A" => held.domain.set(), "B" => to.set(), "C" => held.field.numbers(), "F" => "cmap"},
+            &[&sets],
+        );
+        let proof = self.b.ap(
+            "eleqtrd",
+            &binds! {"ph" => scope, "A" => &held.term, "B" => held.domain.space(held.field), "C" => to.space(held.field)},
+            &[&held.proof, &spaces],
+        );
+        Ok(Built(Held {
+            domain: to,
+            proof,
+            ..held
+        }))
+    }
+
     /// A matrix term taken apart as `Form` says, each part held in the
     /// step's field. A matrix built in a way the engine does not take
     /// apart, and a product or a power over another field, decline.
-    fn matrix_held(
+    fn matrix_as_written(
         &mut self,
         term: &Rpn,
         field: Field,

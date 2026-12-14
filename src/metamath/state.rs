@@ -14,6 +14,7 @@ use std::rc::Rc;
 
 use indexmap::{IndexMap, IndexSet};
 
+use super::calculators::Respelt;
 use super::matcher::ItemHypotheses;
 use super::{Facts, Lines, Written};
 use crate::checker::record::{AlgebraMade, CheckedTheorem, HeldByLines, NotZero};
@@ -422,6 +423,10 @@ pub struct Elaborator<'a> {
     /// from a + 0 ∈ ℂ asks the law for a ∈ ℂ, and reaching that from
     /// a + 0 ∈ ℂ again never ends.
     pub tidying: IndexSet<Rpn>,
+    /// The record's pairs the step being decided is written with
+    /// (`calculators::Respelt`), while it is: a matrix letter is held at its
+    /// sizes written so.
+    pub(in crate::metamath) respelling: Option<Respelt>,
     /// Terms the one membership rule is putting in a system now
     /// (`member_by_rule`), so that carrying a line the derivation takes a
     /// part from does not ask the rule of the same term again inside it.
@@ -710,6 +715,7 @@ impl<'a> Elaborator<'a> {
             requires_made: IndexMap::new(),
             equating: IndexSet::new(),
             tidying: IndexSet::new(),
+            respelling: None,
             ruling: IndexSet::new(),
             bridges: None,
             standards: IndexMap::new(),

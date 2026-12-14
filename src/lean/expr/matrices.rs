@@ -10,9 +10,10 @@
 
 use super::*;
 use crate::lean::doc::bridges::BridgeModule;
-use crate::lean::doc::{Arg, Op, PostfixMark, Quant, Source, TermKind};
+use crate::lean::doc::{Arg, Op, PostfixMark, Proof, Quant, Source, TermKind};
 use crate::lean::names;
 use crate::lean::sets::decided_cases;
+use crate::lean::tactics as t;
 use crate::matching::matrix_domains;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
@@ -90,7 +91,8 @@ pub fn letter_type_of(ty: &LeanType) -> Option<LetterType> {
     }
 }
 
-/// The type of a sum of two matrices of one size: their sizes, with the
+/// The type two matrices of one size meet at, in a sum or an equation:
+/// each size as the simpler of its two spellings (`simpler`), with the
 /// wider of their entries. None where either is no matrix.
 fn widest(a: &Printed, b: &Printed) -> Option<LeanType> {
     match (a.ty.as_ref()?, b.ty.as_ref()?) {
@@ -100,13 +102,30 @@ fn widest(a: &Printed, b: &Printed) -> Option<LeanType> {
                 columns,
                 entries: left,
             },
-            LeanType::Matrix { entries: right, .. },
+            LeanType::Matrix {
+                rows: other_rows,
+                columns: other_columns,
+                entries: right,
+            },
         ) => Some(LeanType::Matrix {
-            rows: rows.clone(),
-            columns: columns.clone(),
+            rows: Box::new(simpler(rows, other_rows).clone()),
+            columns: Box::new(simpler(columns, other_columns).clone()),
             entries: (*left).max(*right),
         }),
         _ => None,
+    }
+}
+
+/// Of two spellings of one size, the one a matrix is moved to where the
+/// two meet (`resized`): the one of fewer parts, and of two as large the
+/// first in a fixed order. Which side of a sum or an equation a spelling
+/// stands on does not choose it, so `B = M` and `M = B` are written alike
+/// but turned.
+fn simpler<'p>(a: &'p Printed, b: &'p Printed) -> &'p Printed {
+    let key = |p: &Printed| (p.walk().len(), format!("{p:?}"));
+    match key(b) < key(a) {
+        true => b,
+        false => a,
     }
 }
 
@@ -157,6 +176,51 @@ fn raised(m: Printed, entries: Scalars) -> Printed {
                 entries,
             },
         ),
+        _ => m,
+    }
+}
+
+/// `m` at the sizes of the ranges `rows` and `columns`, which the checker
+/// took as its own though written apart from them
+/// (`CheckedTheorem::equal_by_algebra`): `(resized (by ring) (by ring) m :
+/// Matrix rows columns R)`, since Lean types a matrix by its sizes. `m`
+/// itself where its ranges are written as those, or where it is no matrix.
+fn resized(m: Printed, rows: &Printed, columns: &Printed) -> Printed {
+    let Some(LeanType::Matrix {
+        rows: own_rows,
+        columns: own_columns,
+        entries,
+    }) = m.ty.clone()
+    else {
+        return m;
+    };
+    if *own_rows == *rows && *own_columns == *columns {
+        return m;
+    }
+    let by_ring = || t::by_term(Proof::By(t::call("ring", vec![])));
+    let to = LeanType::Matrix {
+        rows: Box::new(rows.clone()),
+        columns: Box::new(columns.clone()),
+        entries,
+    };
+    // The sizes moved to are said by the ascription alone, so that the
+    // statement writes each size as often as the page does.
+    Printed::cast(
+        Printed::applied(
+            "LeanBridges.Matrices.resized",
+            BRIDGE,
+            vec![by_ring(), by_ring(), m],
+            to.clone(),
+        ),
+        to,
+    )
+}
+
+/// `m` at the sizes of the matrix type `ty` (`resized`); `m` itself for a
+/// type that is no matrix's.
+fn at_sizes_of(m: Printed, ty: &LeanType) -> Printed {
+    match ty {
+        LeanType::Matrix { rows, columns, .. } => resized(m, rows, columns),
         _ => m,
     }
 }
@@ -323,24 +387,29 @@ impl Writer<'_> {
                         return Route::Declined(d)
                     }
                 };
-                let ty = match (a.ty.clone(), b.ty.clone()) {
-                    (
-                        Some(LeanType::Matrix {
-                            rows,
-                            entries: left,
-                            ..
-                        }),
-                        Some(LeanType::Matrix {
-                            columns,
-                            entries: right,
-                            ..
-                        }),
-                    ) => LeanType::Matrix {
+                let (
+                    Some(LeanType::Matrix {
                         rows,
+                        columns: left_between,
+                        entries: left,
+                    }),
+                    Some(LeanType::Matrix {
+                        rows: right_between,
                         columns,
-                        entries: left.max(right),
-                    },
-                    _ => return Route::no("a product of terms that are no matrices"),
+                        entries: right,
+                    }),
+                ) = (a.ty.clone(), b.ty.clone())
+                else {
+                    return Route::no("a product of terms that are no matrices");
+                };
+                // A's columns and B's rows at the size they meet at.
+                let between = simpler(&left_between, &right_between).clone();
+                let (a, b) =
+                    (resized(a, &rows, &between), resized(b, &between, &columns));
+                let ty = LeanType::Matrix {
+                    rows,
+                    columns,
+                    entries: left.max(right),
                 };
                 let entries = entries_in(&ty).unwrap_or(Scalars::Of(Num::Real));
                 let (a, b) = (raised(a, entries), raised(b, entries));
@@ -464,6 +533,7 @@ impl Writer<'_> {
                     return Route::no("a sum of terms that are no matrices");
                 };
                 let entries = entries_in(&ty).unwrap_or(Scalars::Of(Num::Real));
+                let (a, b) = (at_sizes_of(a, &ty), at_sizes_of(b, &ty));
                 let (a, b) = (raised(a, entries), raised(b, entries));
                 let op = match node.notation() {
                     MATRIX_SUM => Op::PLUS,
@@ -795,7 +865,12 @@ impl Writer<'_> {
             return None;
         }
         Some(match (self.matrix_term(left), self.matrix_term(right)) {
-            (Route::Built(l), Route::Built(r)) => relation_of("=", l, r),
+            // Both sides at the sizes they meet at, where the two are
+            // written apart.
+            (Route::Built(l), Route::Built(r)) => match widest(&l, &r) {
+                Some(ty) => relation_of("=", at_sizes_of(l, &ty), at_sizes_of(r, &ty)),
+                None => relation_of("=", l, r),
+            },
             (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
         })
     }

@@ -75,42 +75,38 @@ theorem a_sine_less_a_cosine_in_the_second_quadrant (x : ℝ) (hH2 : Real.pi / 2
   have s11 : Real.cos (x - Real.pi / 2 + Real.pi / 2) = Real.cos (x - Real.pi / 2) * Real.cos (Real.pi / 2) - Real.sin (x - Real.pi / 2) * Real.sin (Real.pi / 2) := by
     have hI : Real.cos (x - Real.pi / 2 + Real.pi / 2) = Real.cos (x - Real.pi / 2) * Real.cos (Real.pi / 2) - Real.sin (x - Real.pi / 2) * Real.sin (Real.pi / 2) := by exact_mod_cast ((Parley.Items.Stdlib.Trigonometry.thm_cos_add (a := (x : ℂ) - (Real.pi : ℂ) / 2) (b := (Real.pi : ℂ) / 2)))
     exact hI
-  -- 12. algebra
-  have s12 : x - Real.pi / 2 + Real.pi / 2 = x := by ring1
-  -- 13. substitute (x − π/2) + π/2 = x (line 12)
-  have s13 : Real.cos (x - Real.pi / 2 + Real.pi / 2) = Real.cos x := congrArg (fun t : ℝ => Real.cos t) s12
-  -- 14. real arithmetic
-  have s14a : Real.cos (Real.pi / 2) = 0 := by
+  -- 12. real arithmetic
+  have s12a : Real.cos (Real.pi / 2) = 0 := by
     have hv1 : Real.cos (Real.pi / 2) = -(0) := by rw [congrArg Real.cos (show Real.pi / 2 = 0 + Real.pi / 2 by ring1), Real.cos_add_pi_div_two, Real.sin_zero]
     linear_combination hv1
-  have s14b : Real.sin (Real.pi / 2) = 1 := by
+  have s12b : Real.sin (Real.pi / 2) = 1 := by
     have hv1 : Real.sin (Real.pi / 2) = 1 := by rw [congrArg Real.sin (show Real.pi / 2 = 0 + Real.pi / 2 by ring1), Real.sin_add_pi_div_two, Real.cos_zero]
     linear_combination hv1
-  -- 15. substitute cos(π/2) = 0 (line 14)
-  have s15 : Real.cos (x - Real.pi / 2) * Real.cos (Real.pi / 2) - Real.sin (x - Real.pi / 2) * Real.sin (Real.pi / 2) = Real.cos (x - Real.pi / 2) * 0 - Real.sin (x - Real.pi / 2) * Real.sin (Real.pi / 2) := congrArg (fun t : ℝ => Real.cos (x - Real.pi / 2) * t - Real.sin (x - Real.pi / 2) * Real.sin (Real.pi / 2)) s14a
-  -- 16. substitute sin(π/2) = 1 (line 14)
-  have s16 : Real.cos (x - Real.pi / 2) * 0 - Real.sin (x - Real.pi / 2) * Real.sin (Real.pi / 2) = Real.cos (x - Real.pi / 2) * 0 - Real.sin (x - Real.pi / 2) * 1 := congrArg (fun t : ℝ => Real.cos (x - Real.pi / 2) * 0 - Real.sin (x - Real.pi / 2) * t) s14b
-  -- 17. algebra, from 11, 13, 15, 16
-  have s17 : Real.cos x = -Real.sin (x - Real.pi / 2) := by linear_combination (norm := ring_nf) s11 + (-1) * s13 + s15 + s16
-  -- 18. algebra, from 17
-  have s18 : Real.sin (x - Real.pi / 2) = -Real.cos x := by linear_combination s17
-  -- 19. transitivity, from 10, 18
-  have s19 : 0 ≤ -Real.cos x := by exact LE.le.trans_eq s10 s18
-  -- 20. inequalities, from 5, 19
-  have s20 : 0 ≤ Real.sin x - Real.cos x := by linarith only [s5, s19]
-  -- 21. mun:product-nonneg x := sin(x), y := sin(x − π/2), from 5, 10
-  have s21 : Real.sin x * Real.sin (x - Real.pi / 2) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := Real.sin x) (y := Real.sin (x - Real.pi / 2)) s5 s10)
-  -- 22. mun:sin-cos-squares a := x
-  have s22 : Real.sin x ^ 2 + Real.cos x ^ 2 = 1 := by
+  -- 13. substitute cos(π/2) = 0 (line 12)
+  have s13 : Real.cos (x - Real.pi / 2) * Real.cos (Real.pi / 2) - Real.sin (x - Real.pi / 2) * Real.sin (Real.pi / 2) = Real.cos (x - Real.pi / 2) * 0 - Real.sin (x - Real.pi / 2) * Real.sin (Real.pi / 2) := congrArg (fun t : ℝ => Real.cos (x - Real.pi / 2) * t - Real.sin (x - Real.pi / 2) * Real.sin (Real.pi / 2)) s12a
+  -- 14. substitute sin(π/2) = 1 (line 12)
+  have s14 : Real.cos (x - Real.pi / 2) * 0 - Real.sin (x - Real.pi / 2) * Real.sin (Real.pi / 2) = Real.cos (x - Real.pi / 2) * 0 - Real.sin (x - Real.pi / 2) * 1 := congrArg (fun t : ℝ => Real.cos (x - Real.pi / 2) * 0 - Real.sin (x - Real.pi / 2) * t) s12b
+  -- 15. algebra, from 11, 13, 14
+  have s15 : Real.cos x = -Real.sin (x - Real.pi / 2) := by linear_combination (norm := (rw [show Real.cos (x - Real.pi / 2 + Real.pi / 2) = Real.cos x by ring_nf]; ring_nf)) s11 + s13 + s14
+  -- 16. algebra, from 15
+  have s16 : Real.sin (x - Real.pi / 2) = -Real.cos x := by linear_combination s15
+  -- 17. transitivity, from 10, 16
+  have s17 : 0 ≤ -Real.cos x := by exact LE.le.trans_eq s10 s16
+  -- 18. inequalities, from 5, 17
+  have s18 : 0 ≤ Real.sin x - Real.cos x := by linarith only [s5, s17]
+  -- 19. mun:product-nonneg x := sin(x), y := sin(x − π/2), from 5, 10
+  have s19 : Real.sin x * Real.sin (x - Real.pi / 2) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := Real.sin x) (y := Real.sin (x - Real.pi / 2)) s5 s10)
+  -- 20. mun:sin-cos-squares a := x
+  have s20 : Real.sin x ^ 2 + Real.cos x ^ 2 = 1 := by
     have hI : Real.sin x ^ 2 + Real.cos x ^ 2 = 1 := by exact_mod_cast ((Parley.Items.Stdlib.Trigonometry.mun_sin_cos_squares (a := (x : ℂ))))
     exact hI
-  -- 23. algebra, from 17, 22
-  have s23 : 1 + 2 * Real.sin x * Real.sin (x - Real.pi / 2) = (Real.sin x - Real.cos x) ^ 2 := by linear_combination (2 * Real.sin x) * s17 + (-1) * s22
-  -- 24. inequalities
-  have s24 : 1 ^ 2 ≤ 1 + 2 * Real.sin x * Real.sin (x - Real.pi / 2) := by linarith only [s21]
-  -- 25. transitivity, from 23, 24
-  have s25 : 1 ^ 2 ≤ (Real.sin x - Real.cos x) ^ 2 := by exact LE.le.trans_eq s24 s23.symm.symm
-  -- 26. mun:square-le x := 1, y := sin(x) − cos(x), from 20, 25
-  exact ((Parley.Items.Stdlib.Numbers.mun_square_le (x := (1 : ℝ)) (y := Real.sin x - Real.cos x) (by norm_num) s20)).mpr s25
+  -- 21. algebra, from 15, 20
+  have s21 : 1 + 2 * Real.sin x * Real.sin (x - Real.pi / 2) = (Real.sin x - Real.cos x) ^ 2 := by linear_combination (2 * Real.sin x) * s15 + (-1) * s20
+  -- 22. inequalities
+  have s22 : 1 ^ 2 ≤ 1 + 2 * Real.sin x * Real.sin (x - Real.pi / 2) := by linarith only [s19]
+  -- 23. transitivity, from 21, 22
+  have s23 : 1 ^ 2 ≤ (Real.sin x - Real.cos x) ^ 2 := by exact LE.le.trans_eq s22 s21.symm.symm
+  -- 24. mun:square-le x := 1, y := sin(x) − cos(x), from 18, 23
+  exact ((Parley.Items.Stdlib.Numbers.mun_square_le (x := (1 : ℝ)) (y := Real.sin x - Real.cos x) (by norm_num) s18)).mpr s23
 
 end Parley.Tests.Elaborator.ASineLessACosineInTheSecondQuadrant.ASineLessACosineInTheSecondQuadrant

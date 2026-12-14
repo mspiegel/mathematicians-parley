@@ -92,6 +92,7 @@ const ATOM: &str = "§";
 
 /// The notations' targets, by notation and literal, as the build reads them
 /// (`targets::terms`).
+#[derive(Clone, Default)]
 pub struct Targets {
     terms: FxIndexMap<NotationId, Vec<Option<String>>>,
     /// Each record's spellings, in the order its `metamath-builds` entries take.
@@ -113,6 +114,7 @@ pub struct Targets {
 /// How a node holds more children than its pattern's holes: the holes the
 /// pattern writes, and what each further child adds to the term the ones
 /// before it built, `_` standing for that child.
+#[derive(Clone)]
 struct Repeats {
     holes: usize,
     building: String,

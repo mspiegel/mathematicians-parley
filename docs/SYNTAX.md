@@ -1270,7 +1270,11 @@ moving a number past a matrix but never one matrix past another, so A·B =
 B·A is a claim to prove (`METHODS.md`). Two letters side by side never multiply (`juxtaposition`), so `AB`
 is one name. The sizes must fit: A·B needs as many columns in A as rows in
 B and has A's rows and B's columns, A·x needs x as long as A has columns,
-and A + B needs one size on both sides. A product or sum whose sizes do not
+and A + B needs one size on both sides. Two sizes are one size where algebra
+shows them equal with nothing cited: an ((n + 1) − 1) × ((n + 1) − 1) matrix
+is an n × n one, and 2·n and n + n are one size, as are n/2 + n/2 and n.
+Sizes equal only by a line, m of `assume m = n`, are two sizes. A product
+or sum whose sizes do not
 fit is refused. So is `=` or `≠` between matrices or vectors of two sizes,
 and a membership putting a matrix in a set of matrices of another size.
 
@@ -1643,6 +1647,16 @@ product, terms are not reordered, and an element is never supposed where
 none is written, to read x as x + 0. And an equation whose two sides are
 then the same needs no line, as a set-builder's "t = a·m + b·n" at t :=
 a·x + b·y with m := x and n := y.
+
+**Two values of a function at arguments equal by algebra are one value in
+`algebra`.** f(n + 1 − 1) and f(n) are one, and so are g(x/2 + x/2) and
+g(x) and A(i + 0, j) and A(i, j). The arguments must be equal by algebra
+with nothing cited, as sizes are. This holds for a function's value, a
+define's value and a matrix's or vector's entry, and only inside an
+`algebra` step. Of two such values the step is read with the one of fewer
+parts, so f(n) ∈ ℝ is the membership it asks. A line that only changes
+such an argument, cos((x − π/2) + π/2) = cos(x), is then not needed by an
+`algebra` step that cites it.
 
 An identity law holds of a number, so dropping an element asks that what is
 left be one. That is said once where it is a letter's or a numeral's

@@ -485,6 +485,10 @@ is an atom and the step is only `x + x = x·2`. In
 the method cannot connect them. That is why `mun:stdlib/numbers/exponent-step` exists and why
 the subsets proof was wrong to fold it in.
 
+Two values of one function whose arguments are equal by algebra with no
+facts are one atom: f(n + 1 − 1) and f(n), s(n + j + 1) and s(n + (j + 1))
+(`SYNTAX.md`). The atom is the value of fewer parts.
+
 **A finite sum is linear.** A sum over a range {a, …, b} is read through its
 summand: each term of the summand, as a polynomial, is split into what is
 free of the sum's letter and what holds it, and Σ(k) of the whole is the sum
@@ -674,6 +678,9 @@ numbers, except that matrices do not commute with each other. It decides
 **equality of matrix expressions whose sizes fit, with the numbers as
 scalars**. The checker has already asked that every product and sum fits
 (`SYNTAX.md`), and `algebra` rests on that.
+
+Sizes are compared by algebra with no facts (`SYNTAX.md`): a 2·n × 2·n
+matrix times an (n + n) × (n + n) one fits.
 
 **Atoms.** A matrix atom is a maximal subterm not built from `+`, `−`, a
 number times a matrix `c·A`, a product of matrices `A·B`, a power with a

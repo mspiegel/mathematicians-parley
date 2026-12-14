@@ -24,7 +24,7 @@ use super::doc::{
 use super::expr::{Printed, Writer};
 use super::tactics as t;
 use super::templates::Num;
-use crate::checker::record::Scaled;
+use crate::checker::record::{EqualByAlgebra, Scaled};
 use crate::formula::Node;
 use crate::methods::algebra;
 use crate::methods::algebra::{denominators, readings};
@@ -436,6 +436,7 @@ fn unequal(
     };
     let reading = AlgebraReading {
         inside_terms,
+        values: &[],
         divisors: &[],
         worked_in: None,
         commuted: false,
@@ -511,6 +512,11 @@ pub struct AlgebraReading<'a> {
     /// the check is then `ring_nf`, which normalises inside them, where
     /// `ring1` takes each as its own atom.
     pub inside_terms: bool,
+    /// The values of a function the checker took as one that the step's
+    /// lines write apart, f(n + 1 − 1) and f(n)
+    /// (`CheckedTheorem::equal_by_algebra`): each written as the other
+    /// before the check (`values_rewritten`).
+    pub values: &'a [EqualByAlgebra],
     /// The parts the step divides by, with how each is not 0
     /// (`CheckedTheorem::cleared`).
     pub divisors: &'a [NotZero],
@@ -539,6 +545,7 @@ pub fn algebra(
 ) -> Route<Proof> {
     let AlgebraReading {
         inside_terms,
+        values,
         divisors,
         worked_in,
         commuted,
@@ -620,7 +627,24 @@ pub fn algebra(
         (false, false) => t::call("ring1", vec![]),
     };
     if cited.is_empty() {
-        return Route::Built(Proof::By(identity()));
+        let written = match values_written(writer, values, own, &[claim]) {
+            Route::Built(w) => w,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        // A claim whose sides are one once its values are read as one is
+        // closed by the rewriting itself.
+        let alike = match sides_at(writer, claim, own) {
+            Route::Built([l, r]) => {
+                printed_as_one(&l, &written).untyped()
+                    == printed_as_one(&r, &written).untyped()
+            }
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        return Route::Built(Proof::By(match values_rewritten(&written) {
+            Some(rw) if alike => rw,
+            Some(rw) => Tactic::Seq(vec![rw, identity()]),
+            None => identity(),
+        }));
     }
     let Some(want) = field::equation(&claimed, &labels) else {
         return Route::no("algebra whose claim is no equation");
@@ -812,30 +836,127 @@ pub fn algebra(
             Route::Declined(d) => return Route::Declined(d),
         }
     }
-    steps.push(match divided {
-        true => t::call(
+    // The normal form the combination is checked by, after the values the
+    // checker took as one are written so (`values_rewritten`).
+    let equations: Vec<&Node> = iter::once(claim)
+        .chain(cited.iter().map(|c| &c.node))
+        .collect();
+    let rewritten = match values_written(writer, values, at, &equations) {
+        Route::Built(w) => values_rewritten(&w),
+        Route::Declined(d) => return Route::Declined(d),
+    };
+    let norm = match (rewritten, divided, inside_terms) {
+        (None, true, _) => Some(Tactic::Group(Box::new(cleared()))),
+        (None, false, true) => Some(t::call("ring_nf", vec![])),
+        (None, false, false) => None,
+        (Some(rw), divided, inside_terms) => {
+            let then = match (divided, inside_terms) {
+                (true, _) => cleared(),
+                (false, true) => t::call("ring_nf", vec![]),
+                (false, false) => t::call("ring1", vec![]),
+            };
+            Some(Tactic::Group(Box::new(Tactic::Seq(vec![rw, then]))))
+        }
+    };
+    steps.push(match norm {
+        Some(norm) => t::call(
             "linear_combination",
             vec![
                 TacticArg::Setting {
                     key: "norm",
-                    value: Box::new(Tactic::Group(Box::new(cleared()))),
+                    value: Box::new(norm),
                 },
                 TacticArg::Term(sum),
             ],
         ),
-        false if inside_terms => t::call(
-            "linear_combination",
-            vec![
-                TacticArg::Setting {
-                    key: "norm",
-                    value: Box::new(t::call("ring_nf", vec![])),
-                },
-                TacticArg::Term(sum),
-            ],
-        ),
-        false => t::linear_combination(sum),
+        None => t::linear_combination(sum),
     });
     Route::Built(Proof::By(Tactic::Seq(steps)))
+}
+
+/// A value the checker took as another, as Lean prints the two
+/// (`values_written`).
+struct ValueRewrite {
+    other: Printed,
+    one: Printed,
+}
+
+/// The values of `values` as Lean prints them in `at`, each kept where its
+/// `other` stands in one of `equations`, the step's claim and lines: a
+/// define the page applies is printed written out, as the lines are.
+fn values_written(
+    writer: &Writer,
+    values: &[EqualByAlgebra],
+    at: Num,
+    equations: &[&Node],
+) -> Route<Vec<ValueRewrite>> {
+    if values.is_empty() {
+        return Route::Built(Vec::new());
+    }
+    let mut sides = Vec::new();
+    for equation in equations {
+        match sides_at(writer, equation, at) {
+            Route::Built(s) => sides.extend(s),
+            Route::Declined(d) => return Route::Declined(d),
+        }
+    }
+    let mut out = Vec::new();
+    for pair in values {
+        let (other, one) =
+            match (writer.number(&pair.other, at), writer.number(&pair.one, at)) {
+                (Route::Built(other), Route::Built(one)) => (other, one),
+                (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                    return Route::Declined(d)
+                }
+            };
+        let wanted = other.untyped();
+        if sides
+            .iter()
+            .any(|s| s.walk().iter().any(|w| w.untyped() == wanted))
+        {
+            out.push(ValueRewrite { other, one });
+        }
+    }
+    Route::Built(out)
+}
+
+/// `rw [show f (n + 1 - 1) = f n by ring_nf, …]`: each value written as
+/// the value the checker took it as; None where there is none.
+fn values_rewritten(values: &[ValueRewrite]) -> Option<Tactic> {
+    if values.is_empty() {
+        return None;
+    }
+    let rules = values
+        .iter()
+        .map(|v| {
+            let says = Printed::infix(
+                Op::EQUALS,
+                v.other.clone(),
+                v.one.clone(),
+                LeanType::Prop,
+            );
+            t::forwards(Printed::of(
+                TermKind::Show {
+                    says: Box::new(says),
+                    proof: Box::new(t::by_term(Proof::By(t::call("ring_nf", vec![])))),
+                },
+                LeanType::Prop,
+            ))
+        })
+        .collect();
+    Some(t::call("rw", vec![TacticArg::Rules(rules)]))
+}
+
+/// `term` with each part printed as a value's `other` printed as its `one`.
+fn printed_as_one(term: &Printed, values: &[ValueRewrite]) -> Printed {
+    if let Some(v) = values.iter().find(|v| v.other.untyped() == term.untyped()) {
+        return v.one.clone();
+    }
+    let mut out = term.clone();
+    for child in out.children_mut() {
+        *child = printed_as_one(child, values);
+    }
+    out
 }
 
 /// `over` divided by the product of `under`, as a Lean term of type `at`:

@@ -16,10 +16,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::expr::Writer;
 use crate::formula::Node;
 use crate::notations::{
-    CONDITIONAL, COSET, DIVIDED, FOR_ALL, FUNCTION_LIMIT, FUNCTION_TYPE,
-    GROUP_OPERATION, IMPLICATION, MATRIX_DIFFERENCE, MATRIX_POWER, MATRIX_PRODUCT,
-    MATRIX_SUM, MEMBERSHIP, MINUS, PLUS, POWER, REAL_POWER, SUPERSCRIPT, THERE_IS,
-    TIMES, UNARY_MINUS,
+    COMPLEX_MATRICES, COMPLEX_VECTORS, CONDITIONAL, COSET, DIVIDED, FOR_ALL,
+    FUNCTION_LIMIT, FUNCTION_TYPE, GROUP_OPERATION, IMPLICATION, MATRIX_DIFFERENCE,
+    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SUM, MEMBERSHIP, MINUS, PLUS, POWER,
+    REAL_MATRICES, REAL_POWER, REAL_VECTORS, SUPERSCRIPT, THERE_IS, TIMES, UNARY_MINUS,
 };
 use crate::outcome::Route;
 
@@ -78,6 +78,24 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
     if matches!(node.notation(), MEMBERSHIP | FOR_ALL | THERE_IS) {
         if let Route::Built(p) = writer.formula(node) {
             if p.text() == "True" {
+                // A letter's membership in a set of matrices or vectors is
+                // the letter's type, `B : Matrix (Finset.Icc 1 (n - 1)) …`,
+                // which writes the sizes of the set once. Of any other term
+                // the type is its own, and the claim writes nothing.
+                if let (MEMBERSHIP, [member, set]) = (node.notation(), node.children())
+                {
+                    if member.is_name()
+                        && matches!(
+                            set.notation(),
+                            REAL_MATRICES
+                                | COMPLEX_MATRICES
+                                | REAL_VECTORS
+                                | COMPLEX_VECTORS
+                        )
+                    {
+                        count(writer, set, out);
+                    }
+                }
                 return;
             }
             // A quantifier the writer states with its body `True`, ∀ x ∈

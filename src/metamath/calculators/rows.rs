@@ -135,6 +135,7 @@ impl<'a> Elaborator<'a> {
             read: LinesRead {
                 letter: letter.clone(),
                 bare: false,
+                respelt: None,
             },
         };
         // A distance's two points stand in no order, and the methods read a
@@ -182,6 +183,7 @@ impl<'a> Elaborator<'a> {
             read: LinesRead {
                 letter,
                 bare: false,
+                respelt: None,
             },
         }))
     }
@@ -265,8 +267,8 @@ impl<'a> Elaborator<'a> {
             facts: facts_out,
             lines: lines_out,
             read: LinesRead {
-                letter: out.read.letter.clone(),
                 bare: true,
+                ..out.read.clone()
             },
         }))
     }
@@ -277,6 +279,10 @@ impl<'a> Elaborator<'a> {
     pub(super) fn read_alike(&mut self, term: &Term, read: &LinesRead) -> Term {
         let names = self.recorded_defines();
         let out = self.written_out(term, &names, read.letter.as_deref());
+        let out = match &read.respelt {
+            Some(respelt) => self.as_paired(&out, &respelt.pairs),
+            None => out,
+        };
         match read.bare {
             true => self.without_identities(&out),
             false => out,

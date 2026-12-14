@@ -31,6 +31,7 @@ pub use crate::methods::inequalities::{Added, Multiple, Weighed};
 pub use crate::methods::matrix_algebra::Side;
 pub use crate::methods::membership::{InDomain, Shown, ShownPart};
 use crate::methods::pairs::Coordinate;
+use crate::methods::terms::Targets;
 use crate::notations::{THERE_IS, THERE_IS_SOME};
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
@@ -228,6 +229,47 @@ pub struct LibraryReading {
     /// the item's full name and the property's letter: ℕ of `P be a
     /// property of the elements of ℕ`.
     pub property_domains: IndexMap<String, IndexMap<String, Node>>,
+    /// The notations' and library functions' targets, which the build reads
+    /// a size by as a term of algebra, as the checker does
+    /// (`checker::shapes::ShapeReading`).
+    pub targets: Targets,
+}
+
+/// Two terms the checker took as one, written apart and equal by algebra
+/// with no facts (`CheckedTheorem::equal_by_algebra`).
+#[derive(Clone, Debug)]
+pub struct EqualByAlgebra {
+    pub one: Node,
+    pub other: Node,
+}
+
+impl EqualByAlgebra {
+    /// Whether this pair is `a` and `b`, either way round.
+    pub fn pairs(&self, a: &Node, b: &Node) -> bool {
+        (self.one.spelt_alike(a) && self.other.spelt_alike(b))
+            || (self.one.spelt_alike(b) && self.other.spelt_alike(a))
+    }
+}
+
+/// The terms the checker took as one where the page writes them apart
+/// (`CheckedTheorem::equal_by_algebra`).
+#[derive(Clone, Debug, Default)]
+pub struct TakenAsOne {
+    /// Two sizes of matrices, wherever the page meets them: (n + 1) − 1
+    /// and n, 2·n and n + n.
+    pub sizes: Vec<EqualByAlgebra>,
+    /// Two values of a function an `algebra` reason was decided with as one
+    /// value, f(n) and f(n + 1 − 1), their arguments pairwise spelt alike
+    /// or equal by algebra, by the line the reason is on
+    /// (`CheckedTheorem::combinations`).
+    pub values: IndexMap<usize, Vec<EqualByAlgebra>>,
+}
+
+impl TakenAsOne {
+    /// The values the reason on `line` took as one.
+    pub fn values_at(&self, line: usize) -> &[EqualByAlgebra] {
+        self.values.get(&line).map_or(&[], Vec::as_slice)
+    }
 }
 
 /// What one group of an item says of its terms, read as a theorem's lines
@@ -332,6 +374,10 @@ pub struct CheckedTheorem {
     /// `let A be an n × m matrix over ℝ` (`checker::shapes`): what a backend
     /// that builds a product of matrices at its sizes builds it at.
     pub shapes: Shapes,
+    /// The terms the checker took as one where the page writes them apart,
+    /// each pair equal by algebra with no facts (`checker::equal_by_algebra`).
+    /// A backend proves each pair equal where it needs the two one.
+    pub equal_by_algebra: TakenAsOne,
     /// The number system each set letter of numbers holds, D of `D ⊆ ℝ` or
     /// c of `{1, …, i} ∖ c` (`citing::number_sets::set_letter_systems`):
     /// what a backend whose sets are typed gives the letter.

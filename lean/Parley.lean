@@ -1125,6 +1125,9 @@ public import Parley.Tests.Elaborator.AnOrderClaimedWithAnIdentity.AnOrderClaime
 public import Parley.Tests.Elaborator.AnOtherFormRestatedUnderForAll.APartRestatedUnderForAll
 public import Parley.Tests.Elaborator.AnOtherFormRestatedUnderForAll.APointRestatedUnderForAll
 public import Parley.Tests.Elaborator.AnOtherFormRestatedUnderForAll.APointOffALineRestatedUnderForAll
+public import Parley.Tests.Elaborator.ArgumentsEqualByAlgebra.ValuesAtArgumentsEqualByAlgebra
+public import Parley.Tests.Elaborator.ArgumentsEqualByAlgebra.ValuesAtHalvesAdded
+public import Parley.Tests.Elaborator.ArgumentsEqualByAlgebra.AValueUnequalAtAnArgumentSubstituted
 public import Parley.Tests.Elaborator.BothDirections.OneMore
 public import Parley.Tests.Elaborator.BoundNames.SeriesUnderItsOwnLetters
 public import Parley.Tests.Elaborator.BoundNames.CitationUnderABoundName
@@ -1575,6 +1578,8 @@ public import Parley.Tests.Elaborator.SignedDivisibility.BothNegativeAndDenied
 public import Parley.Tests.Elaborator.SignedDivisibility.ASideWorkedBelowZero
 public import Parley.Tests.Elaborator.SignedDivisibility.ANegativeEven
 public import Parley.Tests.Elaborator.SignedDivisibility.TheOddOnesOfASignedList
+public import Parley.Tests.Elaborator.SizesEqualByAlgebra.AMinorOneSizeSmaller
+public import Parley.Tests.Elaborator.SizesEqualByAlgebra.AProductOfSizesSpeltApart
 public import Parley.Tests.Elaborator.SubstituteRows.SubstituteRows
 public import Parley.Tests.Elaborator.SubstituteRows.SubstituteRowsFromALine
 public import Parley.Tests.Elaborator.SubstituteRows.SubstituteRowsChangingASum

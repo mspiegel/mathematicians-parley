@@ -706,7 +706,7 @@ fn names_put(
             path: &known.thm.path,
             line: reading.at.line,
         };
-        let Ok(Some(shape)) = known.shapes().of(term, known.env.g, at) else {
+        let Ok(Some(shape)) = known.shapes().of(term, known.shape_reading(), at) else {
             return None;
         };
         let size = match part.word {

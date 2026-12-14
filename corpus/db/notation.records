@@ -431,7 +431,7 @@ notation transpose
   sort        matrix → matrix
   level       power
   reads       the transpose of
-  metamath-syntax tpos, the pairs of the matrix's domain turned round
+  metamath-syntax tpos of the matrix, each pair of its domain turned round
   metamath-builds _1 ctpos
   note        Aᵀ, A with its rows written as columns: entry (i, j) of Aᵀ is
               entry (j, i) of A, and an n × m matrix gives an m × n one.

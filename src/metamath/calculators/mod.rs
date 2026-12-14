@@ -39,6 +39,7 @@ use crate::term::Term;
 use crate::{binds, pf, t, take};
 
 pub(in crate::metamath) use matrices::SpaceHeld;
+pub(in crate::metamath) use respelt::Respelt;
 pub(in crate::metamath) use sums::{RecordedTerms, TermsBy};
 
 mod algebra;
@@ -47,6 +48,7 @@ mod matrices;
 mod ordering;
 mod polynomials;
 mod recorded;
+mod respelt;
 mod rows;
 mod sums;
 mod values;
@@ -340,6 +342,9 @@ struct LinesRead {
     letter: Option<String>,
     /// Whether identity elements are dropped (`without_identities`).
     bare: bool,
+    /// The record's pairs each term of which is written as its pair's
+    /// first, where the step writes one apart (`equals_written_out`).
+    respelt: Option<Respelt>,
 }
 
 /// What a sum read as linear is shown at a member, each under the member's

@@ -840,6 +840,17 @@ out at that step.
   disequality rescaling a cited one by a number, with how its claim is read
   back (`Rescaled`); or pairs compared coordinate by coordinate (`Pairs`).
   Both backends write the making recorded and search for none.
+- `equal_by_algebra`: terms the checker took as one where the page writes
+  them apart, each pair equal by algebra with no facts
+  (`checker::equal_by_algebra`, `TakenAsOne`).
+  - `sizes` holds the theorem's sizes of matrices met so, (n + 1) − 1 and
+    n.
+  - `values` holds, by the line an `algebra` reason is on, the values of a
+    function it read as one, f(n) and f(n + 1 − 1), the one it was read
+    with first.
+
+  Each backend proves the pairs equal where it needs them one, and finds no
+  pair for itself.
 - `interval_ends`: each closed interval a line lets a letter range over,
   with how its ends are numbers (`IntervalEnds`). Metamath proves a member
   real from it (`out_of_interval`).

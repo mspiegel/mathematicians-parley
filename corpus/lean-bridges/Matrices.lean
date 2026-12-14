@@ -120,6 +120,56 @@ attribute [coe] complexOf
   unfold complexOf
   exact (RingHom.map_det Complex.ofRealHom A).symm
 
+/-- `A` at sizes `n'` and `m'` equal to its own `n` and `m`: Lean types a
+matrix by its sizes, so two sizes the page takes as one, (n + 1) − 1 and n,
+equal by algebra, are two types until `A` is moved to the other's. The new
+sizes are the type's to say, as where it stands or by an ascription. -/
+def resized {n m n' m' : ℤ} (hn : n = n') (hm : m = m')
+    (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R) :
+    Matrix (Finset.Icc 1 n') (Finset.Icc 1 m') R := by
+  subst hn
+  subst hm
+  exact A
+
+/-! `resized` goes inside sums, multiples and products, so that `algebra`
+between matrices (`matrix_expand`) meets one atom wherever a matrix is moved
+to the same sizes. -/
+
+theorem resized_add [Add R] {n m n' m' : ℤ} (hn : n = n') (hm : m = m')
+    (A B : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R) :
+    resized hn hm (A + B) = resized hn hm A + resized hn hm B := by
+  subst hn
+  subst hm
+  rfl
+
+theorem resized_sub [Sub R] {n m n' m' : ℤ} (hn : n = n') (hm : m = m')
+    (A B : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R) :
+    resized hn hm (A - B) = resized hn hm A - resized hn hm B := by
+  subst hn
+  subst hm
+  rfl
+
+theorem resized_smul {S : Type*} [SMul S R] {n m n' m' : ℤ} (hn : n = n') (hm : m = m')
+    (c : S) (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R) :
+    resized hn hm (c • A) = c • resized hn hm A := by
+  subst hn
+  subst hm
+  rfl
+
+theorem resized_mul [NonUnitalNonAssocSemiring R] {n m k n' k' : ℤ} (hn : n = n')
+    (hk : k = k') (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R)
+    (B : Matrix (Finset.Icc 1 m) (Finset.Icc 1 k) R) :
+    resized hn hk (A * B) = resized hn (rfl : m = m) A * resized (rfl : m = m) hk B := by
+  subst hn
+  subst hk
+  rfl
+
+/-- A matrix moved to its own sizes is itself. -/
+theorem resized_self {n m : ℤ} (hn : n = n) (hm : m = m)
+    (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R) :
+    resized hn hm A = A := by
+  rfl
+
 /-- The entry of `b` numbered `i`; 0 off the vector. -/
 def vectorEntry [Zero R] {n : ℤ} (b : ↥(Finset.Icc 1 n) → R) (i : ℤ) : R :=
   if h : i ∈ Finset.Icc 1 n then b ⟨i, h⟩ else 0
@@ -265,7 +315,8 @@ macro "matrix_expand" : tactic =>
   `(tactic| (simp -failIfUnchanged only [Matrix.mul_add, Matrix.add_mul,
     Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
     Matrix.mul_assoc, Matrix.one_mul, Matrix.mul_one, Matrix.mul_zero,
-    Matrix.zero_mul, pow_zero, pow_succ]; module))
+    Matrix.zero_mul, pow_zero, pow_succ, resized_add, resized_sub,
+    resized_smul, resized_mul, resized_self]; module))
 
 /-- `mun:stdlib/matrices/matrix-entry-of-a-combination`: entry (i, j) of
 c·X − Y, the operations taken entry by entry. -/

@@ -285,6 +285,17 @@ pub fn written_out(
                 .chain(p.split.iter_mut())
                 .chain(p.restates.as_mut().map(|r| &mut r.by))
         });
+    // The terms taken as one, s(n + j + 1) and s(n + (j + 1)), written as
+    // the lines that write them are.
+    let taken = &mut written.equal_by_algebra;
+    for pair in taken
+        .sizes
+        .iter_mut()
+        .chain(taken.values.values_mut().flatten())
+    {
+        pair.one = out(&pair.one);
+        pair.other = out(&pair.other);
+    }
     let mut made_facts = Vec::new();
     for made in written.combinations.values_mut() {
         for m in made_parts(made, &mut made_facts) {

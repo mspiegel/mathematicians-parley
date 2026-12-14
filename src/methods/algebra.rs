@@ -275,6 +275,31 @@ pub fn parts(term: &Term) -> Vec<Term> {
     out
 }
 
+/// Whether `a` and `b` are equal by algebra from the equations `facts`,
+/// each a polynomial that vanishes (`field::equation`): read as `field`
+/// reads a term, dividing by numbers alone, their difference is a
+/// combination of the facts, and with none it vanishes outright. Two sizes
+/// of matrices are one size by it, (n + 1) − 1 and n, and two values of one
+/// function one value where their arguments are, f(n + 1 − 1) and f(n).
+pub fn equal_by_algebra(
+    a: &Term,
+    b: &Term,
+    facts: &[Poly],
+    labels: &FloatLabels,
+) -> bool {
+    let (one, other) = (field::read(a, labels), field::read(b, labels));
+    // Dividing by a term with a letter in it asks that it not be zero, which
+    // is a fact of its own.
+    if one.under.constant_value().is_none() || other.under.constant_value().is_none() {
+        return false;
+    }
+    let difference = one
+        .over
+        .times(&other.under)
+        .minus(&other.over.times(&one.under));
+    field::follows(facts, &difference).is_some()
+}
+
 /// What the cited polynomial is multiplied by to become the claim's: two
 /// disequalities say one thing when one polynomial is the other scaled.
 pub fn rescales(cited: Option<&Poly>, claim: Option<&Poly>) -> Option<Q> {

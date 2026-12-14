@@ -91,6 +91,7 @@ mod bounds;
 mod citations;
 pub mod conditions;
 mod database;
+pub mod equal_by_algebra;
 mod formulas;
 mod intervals;
 mod library;
@@ -452,6 +453,7 @@ fn library_reading(c: &Checking<'_>, records: &[Record]) -> LibraryReading {
         statement_shapes: c.library.all_statement_shapes(),
         item_facts,
         property_domains: property_domains(c, records),
+        targets: c.library.targets.clone(),
     }
 }
 
@@ -1692,7 +1694,9 @@ fn theorem_record(
     record.cleared = formulas::cleared(thm, &c.known[i], c.library);
     record.conditions =
         formulas::conditions(thm, &c.known[i], &c.library.targets, c.partial);
-    record.combinations = formulas::combinations(thm, &c.known[i], c.library);
+    let combinations = formulas::combinations(thm, &c.known[i], c.library);
+    record.combinations = combinations.made;
+    record.equal_by_algebra.values = combinations.met;
     record.interval_ends = intervals::interval_ends(thm, &c.known[i]);
     record.rests_on = rests::rests_on(thm, &c.known[i], c.library);
     record.defines_read = formulas::defines_read(thm, &c.known[i]);
@@ -1819,6 +1823,7 @@ fn theorem_record(
     record.outside = c.known[i].outside_definitions().clone();
     record.said_finite = finite_of(&c.library.ctx, thm, &record);
     record.shapes = c.known[i].shapes().clone();
+    record.equal_by_algebra.sizes = shapes::sizes_met(thm, &c.known[i]);
     record.finite_under = formulas::finite_under(&record.page);
     // A define's name is a finite set at a step where the lines in scope
     // make its value one: U = {S ⊆ X ∖ {a} : |S| = j} after `assume |X| =

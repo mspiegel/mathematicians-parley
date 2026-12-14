@@ -9,19 +9,23 @@
 //! fit: A·B has as many columns in A as rows in B, and det(A) is of a
 //! square A. A term whose parts do not fit is a defect of the page.
 //!
-//! Two sizes are one where they are written alike: n and n, 3 and 3. The
-//! checker records each letter's shape (`CheckedTheorem::shapes`), and a
+//! Two sizes are one where they are equal by algebra with no facts, as
+//! `algebra` decides an identity: n and n, (n + 1) − 1 and n. The checker
+//! records each letter's shape (`CheckedTheorem::shapes`), and a
 //! backend that builds a product at its sizes asks the same rules.
 
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
 use indexmap::IndexMap;
 
+use super::equal_by_algebra;
 use crate::corpus::{Intro, Theorem};
 use crate::formula::page::Written;
 use crate::formula::{Grammar, Node, Sort, Sorts};
 use crate::matching::Defined;
+use crate::methods::terms::Targets;
 use crate::notations::{
     ADDITIVE, ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
     COMPLEX_VECTORS, DETERMINANT, EQUALITY, EQUAL_CHAIN, FOR_ALL, FUNCTIONS_FROM,
@@ -37,6 +41,7 @@ use crate::sorts::introduction::{Entries, Form, Introduction};
 use crate::sorts::{cited_defines, Env};
 
 use super::library::Known;
+use super::record::EqualByAlgebra;
 use super::Report;
 
 /// The notations of a square matrix of a written size, `the n × n identity
@@ -104,11 +109,12 @@ impl Shape {
     }
 
     /// Whether `other` is of this size: as many rows and as many columns,
-    /// or as long, written alike. What the entries are does not count.
-    pub fn same_size(&self, other: &Shape) -> bool {
-        self.rows().spelt_alike(other.rows())
+    /// or as long (`ShapeReading::same_number`). What the entries are does
+    /// not count.
+    pub fn same_size(&self, other: &Shape, r: ShapeReading) -> bool {
+        r.same_number(self.rows(), other.rows())
             && match (self.columns(), other.columns()) {
-                (Some(a), Some(b)) => a.spelt_alike(b),
+                (Some(a), Some(b)) => r.same_number(a, b),
                 (None, None) => true,
                 _ => false,
             }
@@ -128,10 +134,6 @@ impl Shape {
     }
 }
 
-/// The wider of two kinds of entries: a product of a real and a complex
-/// matrix has complex entries.
-/// Whether a set a `let` line puts a number letter in holds only real
-/// numbers: ℝ or a system within it, or a range of integers.
 /// The letters the binders of a theorem's claims bind, `for all t ∈ S` and
 /// `there is t ∈ S`, sorted by their set.
 #[derive(Default)]
@@ -159,6 +161,8 @@ impl BoundLetters {
     }
 }
 
+/// Whether a set a `let` line puts a number letter in holds only real
+/// numbers: ℝ or a system within it, or a range of integers.
 fn real_set(set: &Node) -> bool {
     match set.notation() {
         NUMBER_SYSTEMS => {
@@ -180,11 +184,38 @@ pub fn less_one(size: &Node) -> Node {
     )
 }
 
+/// The wider of two kinds of entries: a product of a real and a complex
+/// matrix has complex entries.
 fn wider(a: Entries, b: Entries) -> Entries {
     if a == Entries::Real && b == Entries::Real {
         Entries::Real
     } else {
         Entries::Complex
+    }
+}
+
+/// What `Shapes::of` reads a term with: the grammar a misfit is printed
+/// by, and the targets a size is read by as a term of algebra
+/// (`same_number`).
+#[derive(Clone, Copy)]
+pub struct ShapeReading<'a> {
+    pub g: &'a Grammar,
+    pub targets: &'a Targets,
+    /// Where the sizes found one but written apart are noted, for the
+    /// record (`CheckedTheorem::equal_by_algebra`); None where nothing
+    /// is recorded.
+    pub met: Option<&'a RefCell<Vec<EqualByAlgebra>>>,
+}
+
+impl ShapeReading<'_> {
+    /// Whether two sizes are one size: equal by algebra with no facts
+    /// (`algebra::equal_by_algebra`), (n + 1) − 1 and n, 2·n and n + n.
+    pub fn same_number(&self, a: &Node, b: &Node) -> bool {
+        let same = equal_by_algebra::equal(a, b, self.targets);
+        if let Some(met) = self.met.filter(|_| same) {
+            equal_by_algebra::note(&mut met.borrow_mut(), a, b);
+        }
+        same
     }
 }
 
@@ -230,7 +261,17 @@ impl Shapes {
 
     /// The shapes of the letters `thm`'s `let` lines introduce, and of the
     /// names its defines give a matrix or a vector.
-    pub fn of_theorem(thm: &Theorem, env: Env, sorts: &Sorts) -> Shapes {
+    pub fn of_theorem(
+        thm: &Theorem,
+        env: Env,
+        sorts: &Sorts,
+        targets: &Targets,
+    ) -> Shapes {
+        let r = ShapeReading {
+            g: env.g,
+            targets,
+            met: None,
+        };
         let mut out = Shapes::default();
         let lets = thm
             .hypotheses
@@ -294,7 +335,7 @@ impl Shapes {
                 // term is checked (`check_shapes`).
                 match defined {
                     Defined::Term(term) => {
-                        if let Ok(Some(shape)) = out.of(&term, env.g, at) {
+                        if let Ok(Some(shape)) = out.of(&term, r, at) {
                             out.letters.insert(name, shape);
                         }
                     }
@@ -319,7 +360,7 @@ impl Shapes {
                         // if k ∈ {0, …, n − 1} and O otherwise: the shape of
                         // its values, as a map a `let` line types into
                         // matrices.
-                        } else if let Ok(Some(shape)) = out.of(&rule.body, env.g, at) {
+                        } else if let Ok(Some(shape)) = out.of(&rule.body, r, at) {
                             out.values.insert(name, shape);
                         // A function whose values are numbers built from
                         // real ones, w(k) = c(k) − C(k)(x, y): real, as a
@@ -409,9 +450,10 @@ impl Shapes {
     pub fn of(
         &self,
         node: &Node,
-        g: &Grammar,
+        r: ShapeReading,
         at: WrittenAt,
     ) -> Checked<Option<Shape>> {
+        let g = r.g;
         let misfit = |why: String| Problem::new(at.path, at.line, why);
         let shown = |n: &Node| g.print(n);
         if node.is_name() {
@@ -421,7 +463,7 @@ impl Shapes {
         Ok(Some(match (node.notation(), parts) {
             (MATRIX_PRODUCT, [a, b]) => {
                 let (Some(left), Some(right)) =
-                    (self.of(a, g, at)?, self.of(b, g, at)?)
+                    (self.of(a, r, at)?, self.of(b, r, at)?)
                 else {
                     return Ok(None);
                 };
@@ -429,7 +471,7 @@ impl Shapes {
                 else {
                     return Ok(None);
                 };
-                if !between.spelt_alike(right.rows()) {
+                if !r.same_number(between, right.rows()) {
                     return Err(misfit(format!(
                         "{} multiplies a matrix of {} columns by one of {} rows; a product of matrices needs as many columns in the first as rows in the second",
                         shown(node),
@@ -445,14 +487,14 @@ impl Shapes {
             }
             (MATRIX_TIMES_VECTOR, [a, x]) => {
                 let (Some(left), Some(right)) =
-                    (self.of(a, g, at)?, self.of(x, g, at)?)
+                    (self.of(a, r, at)?, self.of(x, r, at)?)
                 else {
                     return Ok(None);
                 };
                 let Some(columns) = left.columns() else {
                     return Ok(None);
                 };
-                if !columns.spelt_alike(right.rows()) {
+                if !r.same_number(columns, right.rows()) {
                     return Err(misfit(format!(
                         "{} multiplies a matrix of {} columns by a vector of {} numbers; the vector needs as many numbers as the matrix has columns",
                         shown(node),
@@ -466,7 +508,7 @@ impl Shapes {
                 }
             }
             (IDENTITY_MATRIX, [rows, columns]) => {
-                if !rows.spelt_alike(columns) {
+                if !r.same_number(rows, columns) {
                     return Err(misfit(format!(
                         "{} is not square; an identity matrix is n × n",
                         shown(node)
@@ -480,12 +522,12 @@ impl Shapes {
             }
             (COLUMN_REPLACED, [a, _, b]) => {
                 let (Some(matrix), Some(column)) =
-                    (self.of(a, g, at)?, self.of(b, g, at)?)
+                    (self.of(a, r, at)?, self.of(b, r, at)?)
                 else {
                     return Ok(None);
                 };
-                self.square(&matrix, node, g, at)?;
-                if !matrix.rows().spelt_alike(column.rows()) {
+                self.square(&matrix, node, r, at)?;
+                if !r.same_number(matrix.rows(), column.rows()) {
                     return Err(misfit(format!(
                         "{} puts a vector of {} numbers in a column of {} entries",
                         shown(node),
@@ -508,13 +550,13 @@ impl Shapes {
                 }
             }
             (DETERMINANT | TRACE, [a]) => {
-                if let Some(matrix) = self.of(a, g, at)? {
-                    self.square(&matrix, node, g, at)?;
+                if let Some(matrix) = self.of(a, r, at)? {
+                    self.square(&matrix, node, r, at)?;
                 }
                 return Ok(None);
             }
             // Aᵀ, of any size: its rows are A's columns.
-            (TRANSPOSE, [a]) => match self.of(a, g, at)? {
+            (TRANSPOSE, [a]) => match self.of(a, r, at)? {
                 Some(Shape::Matrix {
                     rows,
                     columns,
@@ -528,22 +570,22 @@ impl Shapes {
             },
             // adj(A) and A⁻¹, of a square matrix and of its size.
             (ADJUGATE | MATRIX_INVERSE, [a]) => {
-                let Some(matrix) = self.of(a, g, at)? else {
+                let Some(matrix) = self.of(a, r, at)? else {
                     return Ok(None);
                 };
-                self.square(&matrix, node, g, at)?;
+                self.square(&matrix, node, r, at)?;
                 matrix
             }
             // A with row i and column j removed: one row and one column
             // fewer, its sizes written n − 1 (`less_one`).
             (MINOR, [a, i, j]) => {
-                self.of(i, g, at)?;
-                self.of(j, g, at)?;
+                self.of(i, r, at)?;
+                self.of(j, r, at)?;
                 let Some(Shape::Matrix {
                     rows,
                     columns,
                     entries,
-                }) = self.of(a, g, at)?
+                }) = self.of(a, r, at)?
                 else {
                     return Ok(None);
                 };
@@ -555,7 +597,7 @@ impl Shapes {
             }
             (MATRIX_SUM | MATRIX_DIFFERENCE, [a, b]) => {
                 let (Some(left), Some(right)) =
-                    (self.of(a, g, at)?, self.of(b, g, at)?)
+                    (self.of(a, r, at)?, self.of(b, r, at)?)
                 else {
                     return Ok(None);
                 };
@@ -564,8 +606,8 @@ impl Shapes {
                 else {
                     return Ok(None);
                 };
-                if !left.rows().spelt_alike(right.rows())
-                    || !left_columns.spelt_alike(right_columns)
+                if !r.same_number(left.rows(), right.rows())
+                    || !r.same_number(left_columns, right_columns)
                 {
                     return Err(misfit(format!(
                         "{} joins a {} × {} matrix and a {} × {} one; a sum or difference of matrices needs one size",
@@ -583,12 +625,12 @@ impl Shapes {
                 }
             }
             (SCALAR_TIMES_MATRIX, [c, a]) => {
-                self.of(c, g, at)?;
+                self.of(c, r, at)?;
                 let Some(Shape::Matrix {
                     rows,
                     columns,
                     entries,
-                }) = self.of(a, g, at)?
+                }) = self.of(a, r, at)?
                 else {
                     return Ok(None);
                 };
@@ -599,11 +641,11 @@ impl Shapes {
                 }
             }
             (MATRIX_POWER, [a, k]) => {
-                self.of(k, g, at)?;
-                let Some(matrix) = self.of(a, g, at)? else {
+                self.of(k, r, at)?;
+                let Some(matrix) = self.of(a, r, at)? else {
                     return Ok(None);
                 };
-                self.square(&matrix, node, g, at)?;
+                self.square(&matrix, node, r, at)?;
                 matrix
             }
             (ZERO_MATRIX, [rows, columns]) => Shape::Matrix {
@@ -614,13 +656,13 @@ impl Shapes {
             // A value by cases, B(k) if k ∈ {0, …, n − 1} and O otherwise:
             // the shape of each case, one shape in every case.
             (BY_CASES, [first, condition, otherwise]) => {
-                self.of(condition, g, at)?;
+                self.of(condition, r, at)?;
                 let (Some(first_shape), Some(other_shape)) =
-                    (self.of(first, g, at)?, self.of(otherwise, g, at)?)
+                    (self.of(first, r, at)?, self.of(otherwise, r, at)?)
                 else {
                     return Ok(None);
                 };
-                if !first_shape.same_size(&other_shape) {
+                if !first_shape.same_size(&other_shape, r) {
                     return Err(misfit(format!(
                         "{} is a matrix of one size in one case and of another in another",
                         shown(node)
@@ -647,17 +689,17 @@ impl Shapes {
             }
             // A value of a function into a set of matrices or vectors.
             (APPLICATION, [f, x]) if f.is_name() => {
-                self.of(x, g, at)?;
+                self.of(x, r, at)?;
                 return Ok(self.values.get(f.text().as_str()).cloned());
             }
             // A sum of square matrices, summed in their ring (`matrix-sigma`).
             (MATRIX_SIGMA, [_, from, to, term]) => {
-                self.of(from, g, at)?;
-                self.of(to, g, at)?;
-                let Some(matrix) = self.of(term, g, at)? else {
+                self.of(from, r, at)?;
+                self.of(to, r, at)?;
+                let Some(matrix) = self.of(term, r, at)? else {
                     return Ok(None);
                 };
-                self.square(&matrix, node, g, at)?;
+                self.square(&matrix, node, r, at)?;
                 matrix
             }
             // A = B, A ≠ B and A = B = C, of matrices or vectors of one
@@ -666,11 +708,11 @@ impl Shapes {
             (EQUALITY | EQUAL_CHAIN, _) => {
                 let mut shapes = Vec::with_capacity(parts.len());
                 for part in parts {
-                    shapes.push(self.of(part, g, at)?);
+                    shapes.push(self.of(part, r, at)?);
                 }
                 for pair in shapes.windows(2) {
                     if let [Some(left), Some(right)] = pair {
-                        if !left.same_size(right) {
+                        if !left.same_size(right, r) {
                             return Err(misfit(format!(
                                 "{} equates {} and {}; two matrices or vectors are equal only at one size",
                                 shown(node),
@@ -684,10 +726,10 @@ impl Shapes {
             }
             // A ∈ the n × m matrices over ℝ, of a term of that size.
             (MEMBERSHIP, [term, set]) => {
-                let own = self.of(term, g, at)?;
-                self.of(set, g, at)?;
+                let own = self.of(term, r, at)?;
+                self.of(set, r, at)?;
                 if let (Some(own), Some(held)) = (own, Shape::held_by(set)) {
-                    if !own.same_size(&held) {
+                    if !own.same_size(&held, r) {
                         return Err(misfit(format!(
                             "{} says {} is one of {}",
                             shown(node),
@@ -700,7 +742,7 @@ impl Shapes {
             }
             _ => {
                 for part in parts {
-                    self.of(part, g, at)?;
+                    self.of(part, r, at)?;
                 }
                 return Ok(None);
             }
@@ -774,11 +816,12 @@ impl Shapes {
         &self,
         shape: &Shape,
         node: &Node,
-        g: &Grammar,
+        r: ShapeReading,
         at: WrittenAt,
     ) -> Checked<()> {
+        let g = r.g;
         match shape.columns() {
-            Some(columns) if columns.spelt_alike(shape.rows()) => Ok(()),
+            Some(columns) if r.same_number(columns, shape.rows()) => Ok(()),
             _ => Err(Problem::new(
                 at.path,
                 at.line,
@@ -800,6 +843,31 @@ impl Shapes {
 /// A theorem with no matrix letter is checked too: the identity, the zero
 /// matrix and a function's matrix values have sizes of their own.
 pub fn check_shapes(report: &mut Report, thm: &Theorem, known: &Known) {
+    report.problems.extend(walked(thm, known).problems);
+}
+
+/// The sizes the page writes apart that the checker took as one
+/// (`CheckedTheorem::equal_by_algebra`).
+pub fn sizes_met(thm: &Theorem, known: &Known) -> Vec<EqualByAlgebra> {
+    walked(thm, known).met
+}
+
+/// What reading the shape of every term on the page finds.
+struct Walked {
+    /// The terms whose parts do not fit.
+    problems: Vec<Problem>,
+    /// The sizes written apart found one (`ShapeReading::same_number`).
+    met: Vec<EqualByAlgebra>,
+}
+
+/// The shape of every term on the page read (`check_shapes`).
+fn walked(thm: &Theorem, known: &Known) -> Walked {
+    let met = RefCell::new(Vec::new());
+    let mut problems = Vec::new();
+    let r = ShapeReading {
+        met: Some(&met),
+        ..known.shape_reading()
+    };
     let shapes = known.shapes();
     let mut written: Vec<Written> = thm
         .hypotheses
@@ -821,8 +889,8 @@ pub fn check_shapes(report: &mut Report, thm: &Theorem, known: &Known) {
             let Ok(node) = known.parse(&sentence) else {
                 continue; // `check_formulas` says it does not read
             };
-            if let Err(problem) = shapes.of(&node, known.env.g, at) {
-                report.problems.push(problem);
+            if let Err(problem) = shapes.of(&node, r, at) {
+                problems.push(problem);
             }
         }
     }
@@ -837,9 +905,13 @@ pub fn check_shapes(report: &mut Report, thm: &Theorem, known: &Known) {
                 Defined::Term(term) => term,
                 Defined::Rule(rule) => rule.body,
             };
-            if let Err(problem) = shapes.of(&term, known.env.g, at) {
-                report.problems.push(problem);
+            if let Err(problem) = shapes.of(&term, r, at) {
+                problems.push(problem);
             }
         }
+    }
+    Walked {
+        problems,
+        met: met.into_inner(),
     }
 }

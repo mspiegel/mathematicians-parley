@@ -1470,6 +1470,25 @@ be use the row:
 - **A calculation's link** citing a line that says it with an element the
   link leaves out, or the other way about (`link_held`).
 
+#### Terms the checker took as one
+
+An `algebra` step is decided with each term of the record's pairs
+(`equal_by_algebra`) written as its pair's first, in its claim and in the
+lines it cites, and the proof is carried back by the congruence walk over
+the equations between them (`Row::Held`, `respelt.rs`).
+
+- Two sizes, or two arguments, are shown equal as one polynomial
+  (`same_polynomial`).
+- Two values are shown equal by carrying their arguments' equations
+  through the value.
+- A matrix letter is held at its sizes as respelt (`matrix_held`, by
+  `eleqtrd`).
+- A pair is used only where its letters are bound: j of an induction step
+  is not bound in its base case.
+
+A product's sizes stand in an ordered triple, which `oteq1d`, `oteq2d`,
+`oteq3d` and `oteq123d` carry a change through.
+
 #### A fact in its other form
 
 `X ⊆ A` and `X ∈ 𝒫A`, and `P is on line AB` and `P ∈ line AB` with

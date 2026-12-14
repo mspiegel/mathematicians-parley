@@ -1186,6 +1186,10 @@ impl<'a> Proof<'a> {
                 let print = |n: &Node| self.writer.grammar.print(n);
                 let mut inside_terms = numerals_in_an_argument(&claim)
                     || cited.iter().any(|c| numerals_in_an_argument(&c.node));
+                // Two values of a function the record says the step took
+                // as one, f(n + 1 − 1) and f(n)
+                // (`CheckedTheorem::equal_by_algebra`).
+                let values = self.rec.equal_by_algebra.values_at(just.line);
                 let bared = matching::bare(&claim, ctx);
                 inside_terms |= print(&bared) != print(&claim);
                 let claim = bared;
@@ -1218,6 +1222,7 @@ impl<'a> Proof<'a> {
                     making,
                     super::super::algebra::AlgebraReading {
                         inside_terms,
+                        values,
                         divisors: &divisors,
                         worked_in: self.worked_in.get().or(stated_in),
                         commuted: self.commuted_here(just.line),

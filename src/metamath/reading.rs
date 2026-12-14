@@ -19,7 +19,7 @@ use std::rc::Rc;
 
 use super::state::{Elaborator, PhraseMeaning, SPARE_VARS};
 use crate::checker::record::Cited;
-use crate::checker::shapes::{Shapes, WrittenAt};
+use crate::checker::shapes::{ShapeReading, Shapes, WrittenAt};
 use crate::corpus::proof::{visible, Visible};
 use crate::corpus::{
     DefineLine, Intro, Item, RecordKind, Recursion, ScopeId, Step, Theorem,
@@ -525,6 +525,15 @@ impl<'a> Elaborator<'a> {
         Some((f.builds.clone(), &node.children()[1..]))
     }
 
+    /// Whether every name `node` writes is one `term` has a kernel term for
+    /// here: a letter in scope, or a define's.
+    pub fn names_in_scope(&self, node: &Node) -> bool {
+        node.names().iter().all(|name| {
+            self.names.contains_key(name.as_str())
+                || self.from_outside.contains_key(name.as_str())
+        })
+    }
+
     /// A tree as the kernel term it stands for.
     pub fn term(&mut self, node: &Node) -> Checked<Rpn> {
         if let Some(rpn) = node.rpn() {
@@ -695,7 +704,14 @@ impl<'a> Elaborator<'a> {
                 .checked_sub(1)
                 .and_then(|i| node.children().get(i));
             let shape = match child {
-                Some(child) => self.shapes_now().of(child, self.g, at)?,
+                Some(child) => {
+                    let r = ShapeReading {
+                        g: self.g,
+                        targets: &self.library_read.targets,
+                        met: None,
+                    };
+                    self.shapes_now().of(child, r, at)?
+                }
                 None => None,
             };
             let Some(shape) = shape else {
