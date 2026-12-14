@@ -106,6 +106,22 @@ impl Phases {
     }
 }
 
+/// Tells the thread watching for slow checks that checking has ended, when
+/// it is dropped: at the end of checking, and as a panic in a checking
+/// thread unwinds past it, where the watcher left waiting would hold the
+/// scope open and the test would never end.
+struct CheckingEnded<'a> {
+    done: &'a AtomicBool,
+    watcher: &'a thread::Thread,
+}
+
+impl Drop for CheckingEnded<'_> {
+    fn drop(&mut self) {
+        self.done.store(true, Ordering::Relaxed);
+        self.watcher.unpark();
+    }
+}
+
 /// The seed the order of the mutants is shuffled by where `MUTATION_SEED`
 /// does not say another.
 const SEED: u64 = 20_261_011;
@@ -905,6 +921,10 @@ fn a_wrong_proof_is_refused_and_never_verified() {
                 }
             }
         });
+        let ended = CheckingEnded {
+            done: &done,
+            watcher: watching.thread(),
+        };
         let out = in_order_slots(
             SLOTS,
             &(0..shares.len()).collect::<Vec<usize>>(),
@@ -924,8 +944,7 @@ fn a_wrong_proof_is_refused_and_never_verified() {
                 said
             },
         );
-        done.store(true, Ordering::Relaxed);
-        watching.thread().unpark();
+        drop(ended);
         out.into_iter().flatten().collect()
     });
     phases.ended("checking");

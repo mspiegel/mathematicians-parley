@@ -2261,7 +2261,8 @@ pub(super) fn faced(
 /// justification names it, and a requires line whose reason does, read as
 /// the step it would be (`requires_as_step`), its justification on the
 /// requires line. A reason the reader could not cut is `check_citations`'s
-/// to report.
+/// to report, and one matching no production `check_justification_form`'s;
+/// neither has a reading, so neither is taken.
 fn steps_by(thm: &Theorem, method: Method) -> Vec<Step> {
     let mut out = Vec::new();
     for step in &thm.steps {
@@ -2274,6 +2275,7 @@ fn steps_by(thm: &Theorem, method: Method) -> Vec<Step> {
             }
         }
     }
+    out.retain(|s| s.just.unproduced.is_none());
     out
 }
 
@@ -2287,10 +2289,12 @@ pub fn check_transitivity(
     known: &Known,
     targets: &Targets,
 ) {
+    // A justification matching no production has no chain, and
+    // `check_justification_form` says so.
     for step in thm
         .steps
         .iter()
-        .filter(|s| s.just.head.is(Method::Transitivity))
+        .filter(|s| s.just.head.is(Method::Transitivity) && s.just.unproduced.is_none())
     {
         let checked = cited_links(thm, step, known, "transitivity")
             .and_then(|links| chain_of(thm, step, &links, known).map(|c| (links, c)));
