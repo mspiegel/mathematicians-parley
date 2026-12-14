@@ -2012,6 +2012,9 @@ pub struct Checking<'a> {
     clashes: &'a [Vec<infer::Clash>],
     env: Env<'a>,
     library: &'a Library<'a>,
+    /// Every record: a citation of an item a Parley proof proves rests on
+    /// that proof (`structure::check_citation_cycles`).
+    records: &'a [Record],
     scopes: &'a [FileScope],
     words: &'a IndexSet<String>,
     /// Each definition's word, and the methods its record says decide it.
@@ -2117,14 +2120,21 @@ impl<'a> Checking<'a> {
         let Some(at) = self.scopes.iter().position(|s| s.path == cut.path) else {
             return vec![format!("{} is not a proof file of the corpus", cut.path)];
         };
-        let theorems = match parse_proof(&cut.path, &cut.text, at) {
-            Ok((_, found)) => found,
+        let theorems: Vec<Arc<Theorem>> = match parse_proof(&cut.path, &cut.text, at) {
+            Ok((_, found)) => found.into_iter().map(Arc::new).collect(),
             Err(p) => return vec![p.to_string()],
         };
         let Some(thm) = theorems.iter().find(|t| t.name == cut.theorem) else {
             return vec![format!("{} has no theorem {}", cut.path, cut.theorem)];
         };
-        self.problems_of(thm, Asked::Page)
+        let mut said = self.problems_of(thm, Asked::Page);
+        // A cut can close a cycle of citations, which no check of one
+        // theorem sees. The cycles followed run within one file, so the
+        // cut file's theorems are all the check reads.
+        let mut cycles = Report::default();
+        structure::check_citation_cycles(&mut cycles, &theorems, self.records);
+        said.extend(cycles.problems.iter().map(|p| p.to_string()));
+        said
     }
 
     /// Whether `thm`, a theorem with a line taken away, holds as written
@@ -2990,6 +3000,7 @@ fn prepared_in<T>(
         clashes: &clashes,
         env,
         library: &library,
+        records,
         scopes,
         words: &words,
         defined: &defined,

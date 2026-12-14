@@ -58,7 +58,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use std::{env, panic, thread};
+use std::{env, fs, panic, thread};
 
 use parley::checker::{check_cuts, Cut};
 use parley::citing::largest_search;
@@ -1081,5 +1081,33 @@ fn a_wrong_proof_is_refused_and_never_verified() {
         faults.is_empty(),
         "mutants the tools took wrongly:\n{}",
         faults.join("\n")
+    );
+}
+
+/// A cut whose theorem cites itself is refused, as the whole page is: the
+/// cycle is the corpus check's to find, and a cut is asked it too.
+#[test]
+fn a_cut_whose_theorem_cites_itself_is_refused() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let clean = Memory::copy(&Disk::new(root), &["corpus", "proofs", "tests"]).unwrap();
+    let path = "proofs/wiedijk/pythagoras.proof";
+    let text = fs::read_to_string(root.join(path)).unwrap();
+    let was = "    thm:angle-angle-similar, from H7, H8, H9, H10\n";
+    assert!(text.contains(was), "{path} cites angle-angle-similar");
+    let cut = Cut {
+        path: path.to_string(),
+        text: text.replacen(
+            was,
+            "    thm:similar-triangles, from H7, H8, H9, H10\n",
+            1,
+        ),
+        theorem: "similar-triangles".to_string(),
+    };
+    let said = check_cuts(&clean, &[cut]).expect("the corpus checks");
+    assert!(
+        said[0]
+            .iter()
+            .any(|p| p.ends_with("theorem similar-triangles cites itself")),
+        "the cut was not refused for citing itself: {said:?}"
     );
 }
