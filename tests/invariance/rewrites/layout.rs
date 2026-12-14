@@ -413,12 +413,12 @@ pub(super) fn layout(thm: &Theorem, lines: &[String], end: usize) -> Layout {
             checked.insert(l);
         }
     }
-    // A step's requires lines, and those under a let's reason.
+    // A step's requires lines, and those under a let's reason or an assume.
     for r in thm
         .steps
         .iter()
         .flat_map(|s| s.requires.iter().chain(&s.requires_within))
-        .chain(thm.let_requires())
+        .chain(thm.unstepped_requires())
     {
         let l = at(r.line);
         let c = chars(&lines[l]);

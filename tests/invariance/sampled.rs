@@ -473,6 +473,7 @@ fn a_proof_means_what_it_says_in_any_mix_of_spellings() {
         checker::bound_there(&clean).expect("the corpus reads"),
         checker::said_once_there(&clean).expect("the corpus reads"),
         checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
+        checker::conditioned_there(&clean).expect("the corpus reads"),
     );
     // The files in an order shuffled by the seed, and a sequence drawn for
     // each until enough files have one: a file no change fits is passed by.

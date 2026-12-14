@@ -58,13 +58,21 @@
 #
 # Formatting is checked first; it takes a moment and needs no build. A line
 # says when each step starts and how it ends, with how long it took. Each
-# lane's full output is kept in a log and printed when the lane ends. The
-# first failure stops the run: a later lane does not start.
+# lane's full output is kept in a log and printed when the lane ends.
+#
+# Every step runs, whatever failed before it, so that one run reports every
+# failure; nextest runs every test past a failure (--no-fail-fast) at both
+# levels. The one exception is the release compile, cargo test --release
+# --no-run: without it there is no parley and no test binary of this tree,
+# and what ran would be an earlier compile's, so every step after it is
+# skipped and said to be. A failed parley build is no such stop: the gate
+# builds afresh and compares, so stale files are its failure to report.
+# The run ends with what failed and what was skipped.
 #
 # The tests read the built files, and parley build rewrites any that are out
 # of date. A file it changes is one the commit would leave out, so that is
-# reported as a failure before the tests run: rebuilt artifacts are to be
-# committed, and the script run again.
+# reported as a failure: rebuilt artifacts are to be committed, and the
+# script run again. The tests still run, on the files as rebuilt.
 #
 # Usage:  scripts/precommit.sh [--branch]   (from anywhere in the working tree)
 # Exits non-zero when anything fails.
@@ -113,8 +121,14 @@ trap 'rm -rf "$logs"' EXIT
 # each lane's own output goes to its log.
 exec 3>&1
 
+# What failed and what was skipped, each as the summary says it. A lane runs
+# in this shell with its output sent to its log, so what it adds is kept.
+failed=()
+skipped=()
+
 # Run one step of a lane: say on the terminal that it started and how it
-# ended, with how long it took, and put what it prints in the lane's log.
+# ended, with how long it took, and put what it prints in the lane's log. A
+# failure is kept for the summary, and the caller goes on.
 step() {
     local lane=$1 name=$2
     shift 2
@@ -125,16 +139,25 @@ step() {
         echo "[$lane] $name ok ($((SECONDS - began))s)" >&3
     else
         echo "[$lane] $name FAILED ($((SECONDS - began))s)" >&3
+        failed+=("$name")
         return 1
     fi
 }
 
+# A step that cannot run, and why.
+skip() {
+    local lane=$1 name=$2 why=$3
+    echo "[$lane] $name SKIPPED: $why" >&3
+    skipped+=("$name: $why")
+}
+
 echo "[start] cargo fmt --check ..."
-if ! cargo fmt --check; then
-    echo "NOT READY: formatting (run cargo fmt)"
-    exit 1
+if cargo fmt --check; then
+    echo "[start] cargo fmt --check ok"
+else
+    echo "[start] cargo fmt --check FAILED (run cargo fmt)"
+    failed+=("cargo fmt --check (run cargo fmt)")
 fi
-echo "[start] cargo fmt --check ok"
 
 # The build's report is kept apart as well, to see whether it changed files.
 parley_build() {
@@ -153,40 +176,70 @@ parley_build_lean() {
 }
 
 debug_lane() {
-    step debug "cargo clippy" cargo clippy --all-targets -- -D warnings || return 1
+    step debug "cargo clippy" cargo clippy --all-targets -- -D warnings
 }
 
+# Whether the release compile made this tree's parley and test binaries,
+# which every later step runs.
+compiled=""
+no_compile="the release compile failed, so its binaries are an earlier tree's"
+
+# Whether each parley build ran to its end, so that its count of changed
+# files is one to read.
+built_metamath=""
+built_lean=""
+
 release_lane() {
-    step release "cargo test --release --no-run" cargo test --release --no-run || return 1
-    step release "parley build metamath" parley_build || return 1
-    step release "parley build lean" parley_build_lean || return 1
+    if step release "cargo test --release --no-run" cargo test --release --no-run; then
+        compiled=yes
+    fi
+    local checker="parley gate" each
+    [ -n "$branch" ] && checker="parley check"
+    if [ -z "$compiled" ]; then
+        for each in "parley build metamath" "parley build lean" "$checker"; do
+            skip release "$each" "$no_compile"
+        done
+        return
+    fi
+    step release "parley build metamath" parley_build && built_metamath=yes
+    step release "parley build lean" parley_build_lean && built_lean=yes
     if [ -n "$branch" ]; then
         step release "parley check" \
-            env PARLEY_THREADS="$threads" ./target/release/parley check || return 1
+            env PARLEY_THREADS="$threads" ./target/release/parley check
     else
         step release "parley gate" \
-            env PARLEY_THREADS="$threads" ./target/release/parley gate || return 1
+            env PARLEY_THREADS="$threads" ./target/release/parley gate
     fi
 }
 
-# nextest runs $threads tests at once, each on one thread.
+# nextest runs $threads tests at once, each on one thread, and every test
+# past a failure, so that one run reports all of them.
 run_tests() {
-    PARLEY_THREADS=1 cargo nextest run --release \
+    PARLEY_THREADS=1 cargo nextest run --release --no-fail-fast \
         --build-jobs "$threads" --test-threads "$threads" "$@"
 }
 
 test_lane() {
-    # At the branch level every test runs past a failure, so that one run
-    # reports all of them.
+    local names each
     if [ -n "$branch" ]; then
-        step test "cargo nextest run --release (all but the slowest)" \
-            run_tests --no-fail-fast -E "not ($slow)" || return 1
+        names=("cargo nextest run --release (all but the slowest)")
     else
-        step test "cargo nextest run --release" run_tests || return 1
-        step test "the decision methods' oracle" \
-            run_tests --run-ignored only -E "test(=$oracle)" || return 1
+        names=("cargo nextest run --release" "the decision methods' oracle")
     fi
-    step test "$mutants mutants" run_mutants || return 1
+    names+=("$mutants mutants")
+    if [ -z "$compiled" ]; then
+        for each in "${names[@]}"; do
+            skip test "$each" "$no_compile"
+        done
+        return
+    fi
+    if [ -n "$branch" ]; then
+        step test "${names[0]}" run_tests -E "not ($slow)"
+    else
+        step test "${names[0]}" run_tests
+        step test "${names[1]}" run_tests --run-ignored only -E "test(=$oracle)"
+    fi
+    step test "$mutants mutants" run_mutants
 }
 
 # The mutation test over $mutants mutants, alone, with the whole budget.
@@ -194,43 +247,44 @@ run_mutants() {
     MUTANTS=$mutants run_tests --run-ignored only -E "test(=$mutation)"
 }
 
-# Stop at the first failure: what failed is reported, and nothing after it
-# runs.
-not_ready() {
-    echo
-    echo "NOT READY: $1"
-    exit 1
-}
-
-# Run one lane, its log printed once it ends; a lane that fails stops the
-# run.
+# Run one lane, its log printed once it ends. It runs in this shell, so what
+# its steps add to `failed` and `skipped` is kept.
 run_lane() {
     local name=$1 lane=$2
     "$lane" >"$logs/$name.log" 2>&1
-    local status=$?
     cat "$logs/$name.log"
-    [ $status -eq 0 ] || not_ready "$name"
 }
 
 run_lane debug-lane debug_lane
 run_lane release-lane release_lane
 
-# A build that changed files leaves out of the commit what the tests would
-# read: stop before the tests.
-if [ -f "$logs/build.out" ] && ! grep -q " 0 changed$" "$logs/build.out"; then
+# A build that changed files leaves out of the commit what the tests read.
+# The tests still run, on the files as rebuilt.
+if [ -n "$built_metamath" ] && ! grep -q " 0 changed$" "$logs/build.out"; then
     echo
     echo "parley build rewrote artifacts: commit them and run this again"
-    not_ready "artifacts-changed"
+    failed+=("parley build rewrote artifacts (commit them)")
 fi
-if [ -f "$logs/build-lean.out" ] && ! grep -q " 0 changed$" "$logs/build-lean.out"; then
+if [ -n "$built_lean" ] && ! grep -q " 0 changed$" "$logs/build-lean.out"; then
     echo
     echo "parley build lean rewrote Lean files: commit them and run this again"
-    not_ready "lean-files-changed"
+    failed+=("parley build lean rewrote Lean files (commit them)")
 fi
 
 run_lane test-lane test_lane
 
 echo
+if [ ${#failed[@]} -gt 0 ] || [ ${#skipped[@]} -gt 0 ]; then
+    for f in "${failed[@]}"; do
+        echo "FAILED:  $f"
+    done
+    for s in "${skipped[@]}"; do
+        echo "SKIPPED: $s"
+    done
+    echo
+    echo "NOT READY"
+    exit 1
+fi
 if [ -n "$branch" ]; then
     echo "ready to commit to a branch; run scripts/precommit.sh before merging to main"
 else

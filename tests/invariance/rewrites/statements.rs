@@ -57,7 +57,7 @@ pub(super) fn citations_of(
         .steps
         .iter()
         .flat_map(|s| s.requires.iter().chain(&s.requires_within))
-        .chain(thm.let_requires())
+        .chain(thm.unstepped_requires())
         .chain(&reasons)
     {
         let l = r.line - 1;

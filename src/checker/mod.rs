@@ -2285,6 +2285,56 @@ pub fn said_once_there(source: &dyn Source) -> Result<Vec<SaidOnceThere>, Outcom
     .map(|(_, _, said)| said)
 }
 
+/// A step whose claim writes a partial operation, `1/x` asking `x ≠ 0`,
+/// whose condition is shown by a line the step cites or requires
+/// (`CheckedTheorem::conditions`): stated as an `assume`, which cites
+/// nothing, the claim would ask a condition nothing there shows.
+pub struct ConditionedThere {
+    pub path: String,
+    /// The line of the step making the claim.
+    pub line: usize,
+}
+
+/// Each step, in every theorem, whose claim's condition rests on a line it
+/// cites or requires.
+pub fn conditioned_there(
+    source: &dyn Source,
+) -> Result<Vec<ConditionedThere>, Outcome> {
+    prepared(source, |_, c| {
+        let mut out = Vec::new();
+        for (thm, k) in c.theorems.iter().zip(c.known) {
+            let asked = formulas::conditions(thm, k, &c.library.targets, c.partial);
+            for step in &thm.steps {
+                let Some(shown) = asked.get(&step.just.line) else {
+                    continue;
+                };
+                // The step as an `assume` stands: citing nothing, with no
+                // requires line, its conditions shown by what is left.
+                let mut bare = step.clone();
+                bare.just.refs.clear();
+                bare.requires.clear();
+                bare.requires_within.clear();
+                let alone = Theorem {
+                    steps: vec![bare],
+                    ..(**thm).clone()
+                };
+                let shown_bare =
+                    formulas::conditions(&alone, k, &c.library.targets, c.partial)
+                        .get(&step.just.line)
+                        .map_or(0, Vec::len);
+                if shown_bare < shown.len() {
+                    out.push(ConditionedThere {
+                        path: thm.path.clone(),
+                        line: step.line,
+                    });
+                }
+            }
+        }
+        out
+    })
+    .map(|(_, _, said)| said)
+}
+
 /// A step a later step cites and needs: with the citation taken away, the
 /// checks find something wrong with the citing step that they do not find
 /// with it there, as a requires line does work (`check_requires_work`).

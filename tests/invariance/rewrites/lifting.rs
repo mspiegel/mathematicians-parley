@@ -248,12 +248,12 @@ pub(super) fn renumbered(
         }
         changed += renumbered_hypothesis(other, lines, map);
     }
-    // A define's reason, and each of its requires lines, cites lines as a
-    // step's does.
+    // A define's reason, each of its requires lines, and each of an
+    // assume's, cites lines as a step's does.
     let reasons = thm.defines.iter().filter_map(|d| d.reason.as_ref());
     let under = reasons
         .map(|r| r.line)
-        .chain(thm.let_requires().map(|r| r.line));
+        .chain(thm.unstepped_requires().map(|r| r.line));
     for at in under {
         let mut cited = vec![at - 1];
         cited.extend(continued(lines, at - 1, end));
@@ -1110,6 +1110,15 @@ pub(super) fn lemma_of(
         if !is_cited && !names_used {
             continue;
         }
+        // The lemma's `assume` of the step would ask the conditions of the
+        // partial operations its claim writes, and one the step shows by a
+        // line it cites or requires is shown by nothing an `assume` has
+        // (`GRAMMAR.md`, requires lines); the rewrite writes no requires line.
+        if is_cited && ctx.conditioned.contains(&(thm.path.clone(), t.line)) {
+            return Err(format!(
+                "it cites {number}, whose claim's condition rests on a line it cites or requires, which as an assume it would not have"
+            ));
+        }
         // A name the step obtains is introduced by `let`, as its membership,
         // its function's type or its sort. What the step says is assumed in
         // one line, as the step says it in one, memberships and all: a
@@ -1345,6 +1354,12 @@ pub(super) fn lemma_of(
         }
     }
     let hyp_line = |text: &str, label: &str| format!("  {:<66}  ({label})", text);
+    let kept_labels: BTreeSet<String> = hypotheses
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| kept.contains(i))
+        .filter_map(|(_, h)| h.label.clone())
+        .collect();
     for (i, h) in hypotheses.iter().enumerate() {
         if !kept.contains(&i) {
             continue;
@@ -1368,6 +1383,19 @@ pub(super) fn lemma_of(
                 }
             }
             None => out.push(format!("  {text}")),
+        }
+        // An `assume`'s requires lines say what it asks, so they go with it,
+        // and each line they cite has to be one the lemma keeps.
+        for r in &h.requires {
+            if let Some(gone) = r.lines().iter().find(|c| !kept_labels.contains(*c)) {
+                return Err(format!(
+                    "a requires line under {} cites {gone}, which the lemma does not keep",
+                    h.label.as_deref().unwrap_or("an assume")
+                ));
+            }
+            let mut at = vec![r.line - 1];
+            at.extend(continued(lines, r.line - 1, end));
+            out.extend(at.into_iter().map(|l| lines[l].clone()));
         }
     }
     for a in &above {
