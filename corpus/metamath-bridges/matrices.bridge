@@ -4138,21 +4138,3 @@ lemma gminvcrec
   2 simpr |- ( ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ ( ( ( 1 ... N ) maDet RRfld ) ` A ) =/= 0 ) -> ( ( ( 1 ... N ) maDet RRfld ) ` A ) =/= 0 )
   3 gminvcre 1 2 |- ( ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ ( ( ( 1 ... N ) maDet RRfld ) ` A ) =/= 0 ) -> ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) = ( ( invr ` ( ( 1 ... N ) Mat CCfld ) ) ` A ) )
   4 ex 3 |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) =/= 0 -> ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) = ( ( invr ` ( ( 1 ... N ) Mat CCfld ) ) ` A ) ) )
-
-# gmamucl of the product written over ℂ, as the build writes it.
-lemma gcamucl
-  |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
-  1 simpl |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
-  2 simpr |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
-  3 gmmamucre 1 2 |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) = ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) )
-  4 gmamucl |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
-  5 eqeltrrd 3 4 |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
-
-# gmarepvcl of the column replaced over ℂ, as the build writes it.
-lemma gcarepvcl
-  |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> ( ( M ( ( 1 ... N ) matRepV CCfld ) C ) ` K ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
-  1 simp1 |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
-  2 simp2 |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> C e. ( RR ^m ( 1 ... N ) ) )
-  3 gmmatrepvcre 1 2 |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> ( ( M ( ( 1 ... N ) matRepV RRfld ) C ) ` K ) = ( ( M ( ( 1 ... N ) matRepV CCfld ) C ) ` K ) )
-  4 gmarepvcl |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> ( ( M ( ( 1 ... N ) matRepV RRfld ) C ) ` K ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
-  5 eqeltrrd 3 4 |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> ( ( M ( ( 1 ... N ) matRepV CCfld ) C ) ` K ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )

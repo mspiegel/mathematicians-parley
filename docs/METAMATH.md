@@ -1214,9 +1214,12 @@ The hypotheses each law asks are side conditions:
   `mamucl` and the `oF` closure laws. Every matrix operation is written
   over `CCfld`, whatever the entries, so that one record per law serves
   real and complex matrices alike. A real matrix is taken into the complex
-  ones by `gmrcmapss`, `( RR ^m A ) C_ ( CC ^m A )`. Where a product or a
-  column replaced must stay real, its `gc…cl` lemma (`gcamucl`,
-  `gcarepvcl`) gives the real closure of the operation written over ℂ;
+  ones by `gmrcmapss`, `( RR ^m A ) C_ ( CC ^m A )`. A matrix the checker
+  records as real (`Shapes::entries_of`) is held real by the same engine:
+  the operation written over ℂ is written over ℝ, held by the real ring's
+  closure law, and carried back by that operation's rule in
+  `rules::STANDARD` (`gmmamucrec`, `gmmatrepvcrec`, …), which asks only
+  that its matrices be real;
 - each number is in ℂ.
 
 A matrix a define writes entry by entry, E of `let E(x, y) = …, for x ∈ {1,

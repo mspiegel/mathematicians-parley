@@ -18,10 +18,9 @@ use crate::metamath::cited::Subset;
 use crate::metamath::matcher::{Held, ItemFact, Reads, RecordedHypotheses};
 use crate::metamath::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::metamath::tables::{self, Row};
-use crate::notations::{
-    COLUMN_REPLACED, FOR_ALL, IDENTITY_MATRIX, MATRIX_PRODUCT, PROPERTY_OF,
-};
+use crate::notations::{FOR_ALL, PROPERTY_OF};
 use crate::rules::System;
+use crate::sorts::introduction::Entries;
 
 /// A square real matrix term held under a scope
 /// (`Elaborator::real_matrix_held`).
@@ -2116,107 +2115,33 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> M ∈ ( RR ^m ( ( 1 ... n ) X. ( 1 ... n ) ) ) ) for a
-    /// square real matrix term: a letter by its `let` line, a column
-    /// replaced (`gcarepvcl`), a product (`gcamucl`), each written over ℂ
-    /// as the build writes them, or the identity (`gmat1cl`). None for any
-    /// other term, and for a complex matrix.
+    /// square matrix term the checker records as real (`Shapes::entries_of`),
+    /// as the matrix engine holds it over ℝ (`matrix_in_space`): an
+    /// operation the build writes over ℂ is held real by the real ring's
+    /// closure law and its rule of `rules::STANDARD`. None for a term the
+    /// record does not say is real, and for one that is not square.
     pub(in crate::metamath) fn real_matrix_held(
         &mut self,
         matrix: &Node,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<HeldMatrix>> {
-        let m = self.term(matrix)?;
-        if matrix.is_name() {
-            let letter = matrix.text().to_string();
-            let Some(space) = self.sets.get(&letter).map(|s| s.set.clone()) else {
-                return Ok(None);
-            };
-            let Some(size) = self.real_square_size(&space) else {
-                return Ok(None);
-            };
-            let Some(proof) =
-                self.introduced_held(&m, &letter, &space, scope, facts)?
-            else {
-                return Ok(None);
-            };
-            return Ok(Some(HeldMatrix { proof, space, size }));
+        if self.shapes_now().entries_of(matrix) != Some(Entries::Real) {
+            return Ok(None);
         }
-        let made = match (matrix.notation(), matrix.children()) {
-            (IDENTITY_MATRIX, [n, _]) => {
-                let size = self.term(n)?;
-                let law = self.b.ap("gmat1cl", &binds! {"N" => &size}, &[]);
-                let space = real_square_space(&size);
-                let proof = self.b.ap(
-                    "a1i",
-                    &binds! {"ph" => t!(&m, &space, "wcel"), "ps" => scope},
-                    &[&law],
-                );
-                HeldMatrix { proof, space, size }
-            }
-            (MATRIX_PRODUCT, [a, b]) => {
-                let Some(left) = self.real_matrix_held(a, scope, facts)? else {
-                    return Ok(None);
-                };
-                let Some(right) = self.real_matrix_held(b, scope, facts)? else {
-                    return Ok(None);
-                };
-                if left.size != right.size {
-                    return Ok(None);
-                }
-                let (x, y) = (self.term(a)?, self.term(b)?);
-                let law = self.b.ap(
-                    "gcamucl",
-                    &binds! {"X" => &x, "Y" => &y, "N" => &left.size},
-                    &[],
-                );
-                let proof = self.b.ap(
-                    "syl2anc",
-                    &binds! {"ph" => scope, "ps" => t!(&x, &left.space, "wcel"), "ch" => t!(&y, &left.space, "wcel"), "th" => t!(&m, &left.space, "wcel")},
-                    &[&left.proof, &right.proof, &law],
-                );
-                HeldMatrix { proof, ..left }
-            }
-            (COLUMN_REPLACED, [a, k, b]) => {
-                let Some(inner) = self.real_matrix_held(a, scope, facts)? else {
-                    return Ok(None);
-                };
-                if !b.is_name() {
-                    return Ok(None);
-                }
-                let letter = b.text().to_string();
-                let column = t!("cr", t!("c1", &inner.size, "cfz", "co"), "cmap", "co");
-                if self.sets.get(&letter).map(|s| &s.set) != Some(&column) {
-                    return Ok(None);
-                }
-                let c = self.term(b)?;
-                let Some(vector) =
-                    self.introduced_held(&c, &letter, &column, scope, facts)?
-                else {
-                    return Ok(None);
-                };
-                let index = self.term(k)?;
-                let range = t!("c1", &inner.size, "cfz", "co");
-                let Some(in_range) = self.index_held(&index, &range, scope, facts)?
-                else {
-                    return Ok(None);
-                };
-                let a_term = self.term(a)?;
-                let law = self.b.ap(
-                    "gcarepvcl",
-                    &binds! {"M" => &a_term, "C" => &c, "K" => &index, "N" => &inner.size},
-                    &[],
-                );
-                let proof = self.b.ap(
-                    "syl3anc",
-                    &binds! {"ph" => scope, "ps" => t!(&a_term, &inner.space, "wcel"), "ch" => t!(&c, &column, "wcel"), "th" => t!(&index, &range, "wcel"), "ta" => t!(&m, &inner.space, "wcel")},
-                    &[&inner.proof, &vector, &in_range, &law],
-                );
-                HeldMatrix { proof, ..inner }
-            }
-            _ => return Ok(None),
+        let m = self.term(matrix)?;
+        let Built(held) = self.matrix_in_space(&m, &Rpn::read("cr"), scope, facts)?
+        else {
+            return Ok(None);
         };
-        Ok(Some(made))
+        let Some(size) = self.real_square_size(&held.space) else {
+            return Ok(None);
+        };
+        Ok(Some(HeldMatrix {
+            proof: held.proof,
+            space: held.space,
+            size,
+        }))
     }
 
     /// n, where `space` is the real n × n matrices,

@@ -1360,6 +1360,20 @@ impl<'a> Elaborator<'a> {
             if let Built(p) = self.matrix_member(&member, &set, where_, held)? {
                 return Ok(Some(p));
             }
+            // A vector the engine does not take: by the `let` line putting
+            // its letter in the set, x ∈ ( RR ^m ( 1 ... n ) ).
+            let letter = self
+                .names
+                .iter()
+                .find(|(_, r)| **r == member)
+                .map(|(k, _)| k.clone());
+            if let Some(letter) = letter {
+                if let Some(p) =
+                    self.introduced_held(&member, &letter, &set, where_, held)?
+                {
+                    return Ok(Some(p));
+                }
+            }
         }
         let setvar = member
             .tokens()

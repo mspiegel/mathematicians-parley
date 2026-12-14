@@ -215,8 +215,10 @@ The two backends meet the citation differently, because their targets hold
   needs no conversion and a law over ℂ applies to it by its membership.
   Every matrix operation is written over `CCfld`, whatever its entries. A
   real matrix is taken into the complex ones by `gmrcmapss`, `( RR ^m A )
-  C_ ( CC ^m A )`. Where a result must stay real, the `gc…cl` lemmas give
-  the real closure of an operation written over ℂ (`METAMATH.md`).
+  C_ ( CC ^m A )`. Where a result must stay real, the operation is written
+  over ℝ, held there by the real closure law, and carried to its form over
+  ℂ by that operation's rule in `rules::STANDARD`, one rule per operation
+  (`METAMATH.md`).
 - **Lean follows the type system.** In Lean ℝ and ℂ are two types, and a
   real is not a complex number without a cast. So a law is written over
   any ring or field of its kind wherever Mathlib's form allows: `{K :

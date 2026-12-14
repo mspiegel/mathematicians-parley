@@ -6381,15 +6381,5 @@ $d k F $.
     wceq wa simpl simpr gminvcre ex )
     ACDBEFZUDGZHFZIZAUDJKFZLZMNZAUDJOFPLLAUDQOFPLLRUGUJSABUGUJTUGUJUAUBUC $.
 
-  gcamucl $p |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) $=
-    ( cr c1 cfz co cxp cmap wcel wa crefld cotp cmmul ccnfld simpl simpr
-    gmmamucre gmamucl eqeltrrd )
-    BDEAFGZUAHZIGZJZCUCJZKZBCLUAUAUAMZNGGBCOUGNGGUCUFAAABCUDUEPUDUEQRABCST $.
-
-  gcarepvcl $p |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> ( ( M ( ( 1 ... N ) matRepV CCfld ) C ) ` K ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) $=
-    ( cr c1 cfz co cxp cmap wcel w3a crefld cmatrepV cfv ccnfld simp1 simp2
-    gmmatrepvcre gmarepvcl eqeltrrd )
-    CEFDGHZUBIZJHZKZAEUBJHZKZBUBKZLZBCAUBMNHHOBCAUBPNHHOUDUIBDCAUEUGUHQUEUGUHRSABCDTUA $.
-
 $}
 

@@ -157,6 +157,16 @@ struct Minor {
     column: Rpn,
 }
 
+/// The parts of a square matrix with a column replaced, `( ( of ( rows
+/// matRepV R ) column ) ` index )`.
+struct Replaced {
+    of: Rpn,
+    /// The vector put in its place.
+    column: Rpn,
+    /// The number of the column replaced.
+    index: Rpn,
+}
+
 /// The parts of a matrix's inverse, `( ( invr ` ( size Mat R ) ) ` of )`.
 struct Inverse {
     of: Rpn,
@@ -930,6 +940,31 @@ impl<'a> Elaborator<'a> {
                     proof,
                 }));
             }
+            if let Some([of, column, op]) = applied(f, "co")
+                .filter(|c| {
+                    applied(&c[2], "co")
+                        .is_some_and(|o| o[2].label() == Some("cmatrepV"))
+                })
+                .map(|c| [&c[0], &c[1], &c[2]])
+            {
+                let ring = applied(op, "co").map(|o| o[1].label());
+                // set.mm has the closure of a column replaced over ℝ alone: a
+                // complex step holds it as a real one raised, and a real
+                // step written over ℂ as its real twin.
+                if field == Field::Complex {
+                    return self.raised_held(term, scope, facts);
+                }
+                if ring == Some(Some(Field::Complex.ring())) {
+                    let twin = t!(self.rpn(x), over_reals(&self.rpn(f)), "cfv");
+                    return self.lowered_held(term, &twin, scope, facts);
+                }
+                let replaced = Replaced {
+                    of: self.rpn(of),
+                    column: self.rpn(column),
+                    index: self.rpn(x),
+                };
+                return self.replaced_held(term, &replaced, scope, facts);
+            }
             let f = self.rpn(f);
             let function = self
                 .names
@@ -1058,6 +1093,84 @@ impl<'a> Elaborator<'a> {
                 cols: less_one(&n),
             },
             field,
+            form: Form::Letter,
+            proof,
+        }))
+    }
+
+    /// A real square matrix with a column replaced by a real vector, over
+    /// ℝ: of its size (`gmarepvcl`), from the matrix's membership, the
+    /// vector's `let` line and the index in range. A word algebra does not
+    /// take apart.
+    fn replaced_held(
+        &mut self,
+        term: &Rpn,
+        replaced: &Replaced,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let of = take!(self.matrix_held(&replaced.of, Field::Real, scope, facts)?);
+        if of.domain.rows != of.domain.cols {
+            return Ok(Route::no(
+                "a column replaced in a matrix that is not square",
+            ));
+        }
+        let rows = of.domain.rows.clone();
+        let rt = self.to_term(&rows);
+        let Some(n) = applied(&rt, "co")
+            .filter(|c| c[0].label() == Some("c1") && c[2].label() == Some("cfz"))
+            .map(|c| self.rpn(&c[1]))
+        else {
+            return Ok(Route::no(
+                "a column replaced in a matrix not indexed from 1",
+            ));
+        };
+        let column_space = t!("cr", &rows, "cmap", "co");
+        let letter = self
+            .names
+            .iter()
+            .find(|(_, r)| **r == replaced.column)
+            .map(|(k, _)| k.clone());
+        let Some(letter) = letter else {
+            return Ok(Route::no("a column replaced by a vector no letter names"));
+        };
+        let Some(vector) = self.introduced_held(
+            &replaced.column,
+            &letter,
+            &column_space,
+            scope,
+            facts,
+        )?
+        else {
+            return Ok(Route::no("a vector whose real let line is not in hand"));
+        };
+        let Some(in_range) = self.index_held(&replaced.index, &rows, scope, facts)?
+        else {
+            return Ok(Route::no(
+                "a column replaced whose number no fact puts in range",
+            ));
+        };
+        let space = of.domain.space(Field::Real);
+        let law = self.b.ap(
+            "gmarepvcl",
+            &binds! {"M" => &replaced.of, "C" => &replaced.column, "K" => &replaced.index, "N" => &n},
+            &[],
+        );
+        let proof = self.b.ap(
+            "syl3anc",
+            &binds! {
+                "ph" => scope,
+                "ps" => t!(&replaced.of, &space, "wcel"),
+                "ch" => t!(&replaced.column, &column_space, "wcel"),
+                "th" => t!(&replaced.index, &rows, "wcel"),
+                "ta" => t!(term, &space, "wcel"),
+            },
+            &[&of.proof, &vector, &in_range, &law],
+        );
+        Ok(Built(Held {
+            term: term.clone(),
+            domain: of.domain,
+            field: Field::Real,
             form: Form::Letter,
             proof,
         }))

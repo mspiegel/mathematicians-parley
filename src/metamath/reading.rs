@@ -199,7 +199,7 @@ impl<'a> Elaborator<'a> {
     /// inside it. An item's hypotheses are written in its own names.
     /// The shapes the letters being read have: a cited item's own, while
     /// its statement is read (`in_its_names`), and the theorem's otherwise.
-    fn shapes_now(&self) -> &Shapes {
+    pub(in crate::metamath) fn shapes_now(&self) -> &Shapes {
         self.cited_shapes.unwrap_or(&self.checked.shapes)
     }
 
