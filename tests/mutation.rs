@@ -56,7 +56,7 @@ use std::ops::{Bound, Range};
 use std::panic::AssertUnwindSafe;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 use std::{env, fs, panic, thread};
 
@@ -1082,6 +1082,37 @@ fn a_wrong_proof_is_refused_and_never_verified() {
         "mutants the tools took wrongly:\n{}",
         faults.join("\n")
     );
+}
+
+/// A panic while checking ends the watch for slow checks, so the scope
+/// closes and the panic fails the test, where a watcher left waiting would
+/// hold the scope open for ever. The scope runs on a thread of its own, and
+/// a watch that does not end is a timeout here.
+#[test]
+fn a_panic_while_checking_ends_the_watch() {
+    let (sent, said) = mpsc::channel();
+    thread::spawn(move || {
+        let done = AtomicBool::new(false);
+        let checked = panic::catch_unwind(AssertUnwindSafe(|| {
+            thread::scope(|scope| {
+                let watching = scope.spawn(|| {
+                    while !done.load(Ordering::Relaxed) {
+                        thread::park_timeout(Duration::from_secs(5));
+                    }
+                });
+                let _ended = CheckingEnded {
+                    done: &done,
+                    watcher: watching.thread(),
+                };
+                panic!("a checking thread panicked");
+            })
+        }));
+        sent.send(checked.is_err()).unwrap();
+    });
+    let unwound = said
+        .recv_timeout(Duration::from_secs(60))
+        .expect("the watch ended after the panic, and the scope closed");
+    assert!(unwound, "the panic reached the test");
 }
 
 /// A cut whose theorem cites itself is refused, as the whole page is: the
