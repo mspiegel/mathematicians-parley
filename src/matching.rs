@@ -25,11 +25,12 @@ use sha2::{Digest, Sha256};
 use crate::corpus::{Param, Record, RecordKind};
 use crate::formula::grammar::Grammar;
 use crate::formula::node::CachedStandard;
-use crate::formula::notation_id::{NotationId, Spelling};
+use crate::formula::notation_id::{NotationId, Spelling, NO_LITERAL};
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, ByShape, Node, NodeId, Notation, Sort, Sorts};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_TWO, MAP, MAP_OF_TWO, NAME, NUMERAL, PROPERTY_OF,
+    APPLICATION, APPLICATION_TO_TWO, INTEGER_RANGE, MAP, MAP_OF_TWO, MATRIX_ENTRY,
+    NAME, NUMERAL, PROPERTY_OF,
 };
 use crate::targets::Commutes;
 use crate::{regex, rules, targets};
@@ -261,7 +262,7 @@ impl<'a> Reading<'a> {
         let head = match node.is_name() {
             true => node,
             false
-                if matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
+                if applies(node)
                     && node.children().len() >= 2
                     && node.children()[0].is_name() =>
             {
@@ -316,6 +317,11 @@ fn head_put<'a>(node: &Node, ctx: Reading<'a>) -> Option<HeadPut<'a>> {
     let (name, defined) = ctx.define_at(node)?;
     let (written, read) = match (defined, node.is_name()) {
         (Defined::Term(term), true) => (Cow::Borrowed(term), term.clone()),
+        // A matrix's define read out is its map of two arguments.
+        (Defined::Rule(rule), true) if rule.matrix_size().is_some() => {
+            let map = rule.matrix_map()?;
+            (Cow::Owned(map.clone()), map)
+        }
         (Defined::Rule(rule), true) => {
             let [param] = rule.params.as_slice() else {
                 return None;
@@ -369,7 +375,7 @@ fn applications_placed(written: &Node, read: &Node) -> Vec<Node> {
 
 /// The place of each application in `node`, which stands at `at`.
 fn application_places(node: &Node, at: &mut Vec<usize>, out: &mut Vec<Vec<usize>>) {
-    if matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO) {
+    if applies(node) {
         out.push(at.clone());
     }
     for (k, child) in node.children().iter().enumerate() {
@@ -1239,6 +1245,36 @@ pub fn standardized(node: &Node, ctx: &Context) -> Option<Arc<Standardized>> {
 /// spelling alone (`Node::spelt_cache`).
 pub fn spelt_standardized(node: &Node, ctx: &Context) -> Option<Arc<Standardized>> {
     put_standard(node, ctx, Form::Spelling)
+}
+
+/// Whether `a` and `b` are one statement, and not two a lemma or a
+/// definition makes equivalent: spelt alike once each spelling is put in
+/// its notation's standard order or filled (`Rewrite::Turned`,
+/// `Rewrite::Filled`), which build one formula, and with the same facts
+/// read in another form and the same maps applied. `n ≥ n` is `n ≤ n`;
+/// `t ⊆ A` is not `t ∈ 𝒫A`, `R is between T and S` is not `R is between
+/// S and T`, nor is a map applied to x its rule at x.
+pub fn same_statement(a: &Node, b: &Node, ctx: &Context) -> bool {
+    let spelt = |n: &Node| -> (Node, Vec<Rewrite>) {
+        match spelt_standardized(n, ctx) {
+            Some(s) => (
+                s.node.clone(),
+                s.notes
+                    .iter()
+                    .map(|r| r.rewrite.clone())
+                    .filter(|r| {
+                        !matches!(r, Rewrite::Turned { .. } | Rewrite::Filled { .. })
+                    })
+                    .collect(),
+            ),
+            None => (n.clone(), Vec::new()),
+        }
+    };
+    let ((a, mut a_read), (b, mut b_read)) = (spelt(a), spelt(b));
+    let key = |r: &Rewrite| format!("{r:?}");
+    a_read.sort_by_key(key);
+    b_read.sort_by_key(key);
+    a.spelt_alike(&b) && a_read == b_read
 }
 
 /// The cache of `node` that holds its `form`.
@@ -3669,6 +3705,84 @@ impl Rule {
     pub fn applied_at(&self, values: &[Node]) -> Option<Vec<Node>> {
         Some(applications_placed(&self.body, &self.at(values)?))
     }
+
+    /// The size of the matrix the rule defines, where it is one: a
+    /// function of two arguments, the first on {1, …, n} and the second on
+    /// {1, …, m}, whose value is a number, is an n × m matrix (`SYNTAX.md`,
+    /// a matrix is a function of two arguments). None for any other rule.
+    pub fn matrix_size(&self) -> Option<MatrixSize> {
+        // A value by cases, `1 if x = r and y = s, 0 otherwise`, is read
+        // before its sort is settled.
+        if !matches!(self.body.sort().name(), Some("number" | "any")) {
+            return None;
+        }
+        let domains: Vec<&Node> = self.read.iter().map(|p| &p.domain).collect();
+        matrix_domains(&domains)
+    }
+
+    /// The map of two arguments a matrix's define names, `the map sending x
+    /// ∈ {1, …, n}, y ∈ {1, …, m} to …`: what the name standing alone reads
+    /// as, as a function of one argument reads as its rule. None for a rule
+    /// that is no matrix.
+    pub fn matrix_map(&self) -> Option<Node> {
+        self.matrix_size()?;
+        let [row, column] = self.read.as_slice() else {
+            return None;
+        };
+        Some(Node::of(
+            Spelling::new(MAP_OF_TWO, NO_LITERAL),
+            Sort::of("matrix"),
+            vec![
+                row.name.clone(),
+                row.domain.clone(),
+                column.name.clone(),
+                column.domain.clone(),
+                self.body.clone(),
+            ],
+        ))
+    }
+}
+
+/// The size of the matrix a function on `domains` is, where its value is a
+/// number: two domains {1, …, n} and {1, …, m} give an n × m matrix. None
+/// for any other domains.
+pub fn matrix_domains(domains: &[&Node]) -> Option<MatrixSize> {
+    let [row, column] = domains else {
+        return None;
+    };
+    Some(MatrixSize {
+        rows: counted_from_one(row)?.clone(),
+        columns: counted_from_one(column)?.clone(),
+    })
+}
+
+/// Whether `node` applies its first part to the rest, as a define is
+/// applied: f(x), G(a, n), and E(x, y) of a matrix a define writes entry by
+/// entry (`Rule::matrix_size`), whose entry is its rule at x and y.
+pub fn applies(node: &Node) -> bool {
+    matches!(
+        node.notation(),
+        APPLICATION | APPLICATION_TO_TWO | MATRIX_ENTRY
+    )
+}
+
+/// The rows and columns of a matrix a define of two arguments names.
+#[derive(Clone, Debug)]
+pub struct MatrixSize {
+    pub rows: Node,
+    pub columns: Node,
+}
+
+/// The n of a range {1, …, n}; None for any other set.
+fn counted_from_one(domain: &Node) -> Option<&Node> {
+    match (domain.notation(), domain.children()) {
+        (INTEGER_RANGE, [first, last])
+            if first.notation() == NUMERAL && first.text() == "1" =>
+        {
+            Some(last)
+        }
+        _ => None,
+    }
 }
 
 /// What a defined name stands for: a term, or a function's rule.
@@ -3706,7 +3820,13 @@ fn expand_to(node: &Node, definitions: &Definitions, depth: i32) -> Node {
         match definitions.get(node.text().as_str()) {
             // A function of one argument standing alone is its rule, a
             // property with the argument as its hole. One of two has no such
-            // reading, and its name stands as written.
+            // reading, and its name stands as written, unless it is a matrix,
+            // which is its map of two arguments (`Rule::matrix_map`).
+            Some(Defined::Rule(rule)) if rule.matrix_size().is_some() => {
+                if let Some(map) = rule.matrix_map() {
+                    return expand_to(&map, definitions, depth - 1);
+                }
+            }
             Some(Defined::Rule(rule)) if rule.params.len() == 1 => {
                 return Node::property(
                     &rule.params[0].name,
@@ -3717,10 +3837,7 @@ fn expand_to(node: &Node, definitions: &Definitions, depth: i32) -> Node {
             _ => {}
         }
     }
-    if matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
-        && node.children().len() >= 2
-        && node.children()[0].is_name()
-    {
+    if applies(node) && node.children().len() >= 2 && node.children()[0].is_name() {
         if let Some(Defined::Rule(rule)) =
             definitions.get(node.children()[0].text().as_str())
         {

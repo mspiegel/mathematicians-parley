@@ -1144,6 +1144,7 @@ pub fn defines_lowered(ctx: &Context, path: &str, text: &str) -> Rewritten {
             region.push(lines[i].clone());
             i += 1;
         }
+        count += defines_numbered_in_order(&mut region);
         lines.splice(thm.line - 1..end, region);
         theorems.push(thm.qualified());
     }
@@ -1153,4 +1154,42 @@ pub fn defines_lowered(ctx: &Context, path: &str, text: &str) -> Rewritten {
         theorems,
         declined,
     }
+}
+
+/// The defines' labels of a theorem's lines numbered in the order they are
+/// written, as a writer numbers them (`SYNTAX.md`: the labels of one letter
+/// are numbered 1, 2, 3, … in the order written), with every line citing
+/// one: a define lowered above one that stays takes the lower number. The
+/// numbers given are the ones the theorem had. The lines changed.
+fn defines_numbered_in_order(region: &mut [String]) -> usize {
+    let label_re = re(r"\(D(\d+)\)\s*$");
+    let written: Vec<u32> = region
+        .iter()
+        .filter_map(|l| label_re.captures(l)?[1].parse().ok())
+        .collect();
+    let mut numbers = written.clone();
+    numbers.sort_unstable();
+    let map: BTreeMap<u32, u32> = written
+        .into_iter()
+        .zip(numbers)
+        .filter(|(old, new)| old != new)
+        .collect();
+    if map.is_empty() {
+        return 0;
+    }
+    let cited_re = re(r"\bD(\d+)\b");
+    let mut changed = 0;
+    for line in region.iter_mut() {
+        let new = cited_re
+            .replace_all(line, |c: &regex::Captures| {
+                let old: u32 = c[1].parse().unwrap_or(0);
+                format!("D{}", map.get(&old).copied().unwrap_or(old))
+            })
+            .into_owned();
+        if new != *line {
+            *line = new;
+            changed += 1;
+        }
+    }
+    changed
 }

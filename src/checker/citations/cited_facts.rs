@@ -4,7 +4,8 @@ use std::ptr;
 
 use super::*;
 use crate::checker::record::{
-    requires_label, BodyPart, ChainTerms, MetTrees, Narrowed, Pointwise, SubsetLine,
+    requires_label, BodyPart, ChainTerms, MatrixPointwise, MetTrees, Narrowed,
+    Pointwise, SubsetLine,
 };
 use crate::corpus::proof;
 use crate::matching::{Definitions, Meeting};
@@ -170,12 +171,21 @@ pub(super) fn requires_parts(
     parts.unfolds = Some(Arc::new(matching::Unfolds {
         defines: (*cited).clone(),
     }));
+    if let Some((named, _)) = req.cited_item() {
+        citing::shaped_seed(
+            &mut parts,
+            &step.just.item(&named),
+            known.shapes(),
+            library,
+        );
+    }
     let typed = super::super::library::typed_in_scope(known, step);
     said_once(
         &mut parts,
         &in_scope,
         &super::super::library::points_introduced(known, step),
         &typed,
+        known.shapes(),
         library,
         &known.sorts,
     );
@@ -325,6 +335,10 @@ pub fn at_member(
     let mut out = IndexMap::new();
     for step in &thm.steps {
         at_member_of(step, library, known, instantiated, &mut out);
+    }
+    // A requires line of a let or an `assume` is one of the step it would
+    // be.
+    for step in thm.steps.iter().chain(&thm.carried_requires()) {
         for req in &step.requires {
             if let Some(as_step) = requires_read_as_step(step, req) {
                 at_member_of(&as_step, library, known, instantiated, &mut out);
@@ -846,6 +860,7 @@ pub(super) fn item_letters(
         ranged: IndexMap::new(),
         typed: &typed,
         in_sums: &in_sums,
+        shapes: known.shapes(),
         targets: &library.targets,
         ctx: known.ctx,
     };
@@ -894,7 +909,7 @@ pub fn requires_cited(
             }
         }
     }
-    for under in let_reasons(thm, known) {
+    for under in lines_read_as_steps(thm, known) {
         for req in &under.requires {
             if let Some(read) = cited_requires(&under, req, library, known) {
                 out.insert(req.line, read);
@@ -904,25 +919,38 @@ pub fn requires_cited(
     out
 }
 
-/// Whether `step`, one of `let_reasons`, is a let with no reason read as
-/// the step it would be.
-pub(in crate::checker) fn without_reason(thm: &Theorem, step: &Step) -> bool {
-    step.reason_of.as_ref().is_some_and(|label| {
-        thm.defines
+/// Whether `step`, one of `lines_read_as_steps`, is the line itself read as
+/// the step it would be, its requires lines that step's: a let with no
+/// reason, or an `assume` of the statement.
+pub(in crate::checker) fn read_whole(thm: &Theorem, step: &Step) -> bool {
+    match &step.reason_of {
+        Some(ReadAs::Let(label)) => thm
+            .defines
             .iter()
-            .any(|d| &d.label == label && d.reason.is_none())
-    })
+            .any(|d| &d.label == label && d.reason.is_none()),
+        Some(ReadAs::Assume(_)) => true,
+        None => false,
+    }
 }
 
-/// The step each `let` with a reason or requires lines is read under: for
-/// a let with a reason (`Reason::under`), the step below it, with the let's
-/// requires lines and then its reason as requires lines, each resting on
-/// those above it; for a let that says no kind, the step it would be, its
-/// requires lines that step's (`DefineLine::as_step`). A let whose kind does
-/// not read is reported where the checker judges the let, and the build
-/// builds nothing with a problem.
-pub(in crate::checker) fn let_reasons(thm: &Theorem, known: &Known) -> Vec<Step> {
-    let mut out = Vec::new();
+/// The step each line with a reason or requires lines, and no step of its
+/// own, is read as. For a let with a reason (`Reason::under`), the step
+/// below it, with the let's requires lines and then its reason as requires
+/// lines, each resting on those above it; for a let that says no kind, the
+/// step it would be, its requires lines that step's (`DefineLine::as_step`);
+/// for an `assume` of the statement with requires lines, the step it would
+/// be (`Theorem::assumed_steps`). A let whose kind does not read is
+/// reported where the checker judges the let, and the build builds nothing
+/// with a problem.
+pub(in crate::checker) fn lines_read_as_steps(
+    thm: &Theorem,
+    known: &Known,
+) -> Vec<Step> {
+    let mut out: Vec<Step> = thm
+        .assumed_steps()
+        .into_iter()
+        .filter(|s| !s.requires.is_empty())
+        .collect();
     for d in &thm.defines {
         let Some(after) = thm.step_after(d.line) else {
             continue;
@@ -1331,11 +1359,12 @@ pub fn restatements(
     known: &Known,
 ) -> IndexMap<usize, Restated> {
     let mut out = IndexMap::new();
-    // A let that says no kind is read as the step it would be, and its
-    // requires lines are that step's; a let with a reason is below.
-    let lets: Vec<Step> = let_reasons(thm, known)
+    // A let that says no kind, and an `assume` of the statement, are read
+    // as the step each would be, and their requires lines are that step's;
+    // a let with a reason is below.
+    let lets: Vec<Step> = lines_read_as_steps(thm, known)
         .into_iter()
-        .filter(|s| without_reason(thm, s))
+        .filter(|s| read_whole(thm, s))
         .collect();
     for step in thm.steps.iter().chain(&lets) {
         if step.just.head.is(Method::Restate) && step.claim.sentences().len() == 1 {
@@ -1892,14 +1921,17 @@ pub(super) fn supplied_at(
                     // line saying its term at every point, and where none
                     // does, by the one membership rule.
                     let typed_at = substitute_apart(&want, binding, ctx);
-                    if let Some(by) =
-                        rule_said_pointwise(&typed_at, step, known, &suppliers)
+                    if let Some(by) = rule_said_pointwise(&typed_at, known, &suppliers)
                     {
                         by
                     } else if let Some(rule) =
                         rule_typed(&typed_at, step, known, library, &suppliers)
                     {
                         SuppliedBy::Pointwise(rule)
+                    } else if let Some(rule) =
+                        rule_matrix_typed(&typed_at, step, known, library, &suppliers)
+                    {
+                        SuppliedBy::MatrixPointwise(rule)
                     } else {
                         typed_on_a_set(
                             &typed_at, step, below, known, library, &suppliers,
@@ -1969,11 +2001,10 @@ fn rule_typed(
         domain,
         codomain,
     };
-    // The rule's term from the lines the step cites and its requires lines,
-    // which a backend holds at the step, besides numerals, the letter in its
-    // domain and the types in scope: a fact the checker works out is no
-    // line a backend can name.
-    let lines = cited_line_facts(step, known);
+    // The rule's term from what the citation holds, which a backend holds
+    // there, besides numerals, the letter in its domain and the types in
+    // scope: a fact the checker works out is no line a backend can name.
+    let lines = held_at_citation(suppliers);
     let made = rule_term_shown(&at, step, &lines, known, library)?;
     let within = made.within.map(|inside| SubsetLine {
         system: inside.system,
@@ -1990,6 +2021,44 @@ fn rule_typed(
     })
 }
 
+/// Why a function's type the citation's values give as a rule into a set
+/// of square matrices holds, `(k ↦ t^k·F(k)) : {0, …, n} → the n × n
+/// matrices over ℂ`: the rule's term in the set at its letter, put in the
+/// domain, by the matrix membership rule (`rule_matrix_held`), from what
+/// the citation holds (`held_at_citation`). None for any other fact, or
+/// where the rule does not hold the term.
+fn rule_matrix_typed(
+    fact: &Node,
+    step: &Step,
+    known: &Known,
+    library: &Library,
+    suppliers: &Suppliers,
+) -> Option<MatrixPointwise> {
+    let (FUNCTION_TYPE, [rule, domain, set]) = (fact.notation(), fact.children())
+    else {
+        return None;
+    };
+    if rule.notation() != PROPERTY_OF {
+        return None;
+    }
+    let [term] = rule.children() else {
+        return None;
+    };
+    let at = PointOfASet {
+        term,
+        letter: &rule.text(),
+        domain,
+        codomain: set,
+    };
+    let lines = held_at_citation(suppliers);
+    rule_matrix_held(&at, step, &lines, known, library).then(|| MatrixPointwise {
+        letter: rule.text().to_string(),
+        term: term.clone(),
+        domain: domain.clone(),
+        set: set.clone(),
+    })
+}
+
 /// A rule's type `(k ↦ e) : D → E` held by a line the step names saying e
 /// at every point of a set holding D, `for all k ∈ {0, …, m}, C(m, k)·
 /// x^((m + 1) − k)·y^k ∈ ℝ`, as `AskedType::said_pointwise` accepts it for
@@ -1997,7 +2066,6 @@ fn rule_typed(
 /// it, or the fact is no rule's type.
 fn rule_said_pointwise(
     fact: &Node,
-    step: &Step,
     known: &Known,
     suppliers: &Suppliers,
 ) -> Option<SuppliedBy> {
@@ -2014,7 +2082,7 @@ fn rule_said_pointwise(
         rule: None,
     };
     let ctx = known.ctx;
-    let line = cited_line_facts(step, known)
+    let line = held_at_citation(suppliers)
         .into_iter()
         .find(|f| asked.said_pointwise(f, ctx))?;
     let domain = fact.children().get(1)?;
@@ -2221,11 +2289,13 @@ fn declared_on_a_part(
         })
 }
 
-/// What the lines a step cites write, the step's and its requires lines',
-/// and the requires lines themselves, as written: the facts a backend holds
-/// at the step (`library::sums_said_once` reads the same). A rule's term is
-/// judged from these, by the check and the record alike (`terms_unsaid`,
-/// `rule_typed`).
+/// What the lines a step's reason cites write, and the step's requires
+/// lines themselves, as written: the facts a backend holds at the step,
+/// which are what the step may rest on (`RestsOn::steps`). The lines a
+/// requires line cites are its own reason's and not the step's: a backend
+/// holds the requires line's claim, proved from them, and not what else
+/// they say. A rule's term is judged from these, by the check and the
+/// record alike (`terms_unsaid`, `rule_typed`).
 pub(super) fn cited_line_facts(step: &Step, known: &Known) -> Vec<Node> {
     let scope = known.scope(step);
     let mut out: Vec<Node> = step
@@ -2234,12 +2304,38 @@ pub(super) fn cited_line_facts(step: &Step, known: &Known) -> Vec<Node> {
         .flat_map(|r| r.fact.sentences())
         .filter_map(|s| known.read_as_written(&s))
         .collect();
-    let refs = step
-        .just
-        .refs
+    for r in &step.just.refs {
+        if let Some(stated) = scope.get(r) {
+            out.extend(known.writes(stated));
+        }
+    }
+    out
+}
+
+/// What a citation holds, as `cited_line_facts` gives a step's own: the
+/// lines its `refs` name, and the requires lines it reads, all of the step's
+/// for the step's own citation and those above it for one on the requires
+/// line `below` (`Suppliers`), as written. A citation on a requires line
+/// holds the lines that line cites, and the step's citation does not.
+fn held_at_citation(suppliers: &Suppliers) -> Vec<Node> {
+    let Suppliers {
+        step,
+        refs,
+        below,
+        known,
+        ..
+    } = suppliers;
+    let read: Vec<&Requires> = match below {
+        Some(line) => step.requires_under(*line).collect(),
+        None => step.requires.iter().collect(),
+    };
+    let mut out: Vec<Node> = read
         .iter()
-        .chain(step.requires.iter().flat_map(|r| r.refs()));
-    for r in refs {
+        .flat_map(|r| r.fact.sentences())
+        .filter_map(|s| known.read_as_written(&s))
+        .collect();
+    let scope = known.scope(step);
+    for r in refs.iter() {
         if let Some(stated) = scope.get(r) {
             out.extend(known.writes(stated));
         }

@@ -3,7 +3,7 @@
 //! them), by the build's own tables and nothing looked for.
 
 use super::*;
-use crate::metamath::numerals;
+use crate::metamath::{numerals, tables};
 use crate::Problem;
 
 /// Why an entry naming an item hypothesis the step supplies no fact for
@@ -57,15 +57,18 @@ impl Elaborator<'_> {
         binding: Binding,
         variables: &Vars,
         at: &Rpn,
-    ) -> Binding {
+    ) -> Checked<Binding> {
         let Some(entries) = self.lemma_entries(label, at) else {
-            return binding;
+            return Ok(binding);
         };
         let Some(given) = self.item_facts.clone() else {
-            return binding;
+            return Ok(binding);
         };
         let hypotheses: Vec<Term> = asks.iter().flat_map(conjuncts_of).collect();
         let mut binding = binding;
+        // Each item letter a value names, and the letter nothing holds that
+        // stands for it in the lemma.
+        let mut moved: Binding = Binding::new();
         for (ask, entry) in hypotheses.iter().zip(&entries.asks) {
             let Ask::Items(labels) = entry else { continue };
             let [label] = labels.as_slice() else { continue };
@@ -91,19 +94,46 @@ impl Elaborator<'_> {
             if let Some(more) = fit(said, &self.to_term(&item.said), &binding, &letters)
             {
                 // A bound letter keeps the lemma's own, renamed where it is
-                // read (`renaming`).
+                // read (`renaming`), unless a value fixed here names the
+                // item's letter in its place: `gcoefeq`'s A read as a(j)
+                // under the item's sum over j asks its scope's k to stand
+                // where j does. That letter is one nothing holds
+                // (`letters_unheld`), and the value is spelt with it, A as
+                // a(k′): the item's j may be bound in the scope too, by
+                // the hypothesis itself where it is assumed.
+                let bound: Vec<(Symbol, Symbol)> = more
+                    .iter()
+                    .filter(|(letter, _)| {
+                        self.is_setvar(&self.float_of(letter.as_str()))
+                    })
+                    .filter_map(|(letter, value)| {
+                        Some((*letter, value.variable_symbol()?))
+                    })
+                    .collect();
                 for (letter, value) in more.iter() {
-                    let bound = self.is_setvar(&self.float_of(letter.as_str()));
-                    if !variables.contains(letter)
-                        && !binding.contains_key(letter)
-                        && !bound
+                    if variables.contains(letter)
+                        || binding.contains_key(letter)
+                        || bound.iter().any(|(own, _)| own == letter)
                     {
-                        binding.insert(*letter, value.clone());
+                        continue;
                     }
+                    for (own, item_letter) in &bound {
+                        if value.names().contains(item_letter)
+                            && !variables.contains(own)
+                            && !binding.contains_key(own)
+                        {
+                            if !moved.contains_key(item_letter) {
+                                let fresh = self.spare_var()?;
+                                moved.insert(*item_letter, self.var_of(&fresh));
+                            }
+                            binding.insert(*own, moved[item_letter].clone());
+                        }
+                    }
+                    binding.insert(*letter, value.substitute(&moved));
                 }
             }
         }
-        binding
+        Ok(binding)
     }
 
     /// ( scope -> ask ) for a hypothesis the lemma states, an essential, by
@@ -812,14 +842,38 @@ impl Elaborator<'_> {
             return Ok(self.no("{} is not {}", &[said, &want]));
         };
         let (term, at) = (self.rpn(term), self.rpn(at));
-        let Some(from) = self.rpn(from).alone().map(str::to_string) else {
-            return Ok(self.no("{} is not {}", &[said, &want]));
-        };
         if term != at {
             return Ok(self.no("{} is not {}", &[said, &want]));
         }
+        if let Some(p) = self.matrices_widened(&term, from, to, proof.clone(), scope) {
+            return Ok(Built(p));
+        }
+        let Some(from) = self.rpn(from).alone().map(str::to_string) else {
+            return Ok(self.no("{} is not {}", &[said, &want]));
+        };
         let to = self.rpn(to);
         self.carried_within(&term, &from, &to, proof, scope)
+    }
+
+    /// ( scope -> term e. to ) from `proof` of ( scope -> term e. from ),
+    /// `from` the real matrices or vectors of a size and `to` the complex
+    /// ones of it (`gmrcmapss`), by `sseldd`. None where they are not.
+    fn matrices_widened(
+        &mut self,
+        term: &Rpn,
+        from: &Term,
+        to: &Term,
+        proof: Proof,
+        scope: &Rpn,
+    ) -> Option<Proof> {
+        let (small, big) = (self.rpn(from), self.rpn(to));
+        if !tables::real_in_complex(&small, &big) {
+            return None;
+        }
+        let indices = self.rpn(&from.children()[1]);
+        let law = self.b.ap("gmrcmapss", &binds! {"A" => &indices}, &[]);
+        let within = pf!(self.b; t!(&small, &big, "wss"), scope, law, "a1i");
+        Some(pf!(self.b; scope, small, big, term, within, proof, "sseldd"))
     }
 
     /// ( scope -> wanted ) by the one lemma `rules::PHRASINGS` names for its
@@ -1099,6 +1153,38 @@ impl Elaborator<'_> {
         )
     }
 
+    /// ( scope -> term ∈ system ) for a value ( F ` k ) of a function a `let`
+    /// line types, B(k) of `let B : {0, …, d} → the n × n matrices over ℂ`:
+    /// the scope's conjuncts, the `let` lines among them, held as facts
+    /// (`know_conjuncts`), and the value by its type (`function_value`).
+    /// None where the term is no value of a function the page names.
+    fn value_by_let(
+        &mut self,
+        term: &Rpn,
+        system: &Rpn,
+        scope: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        let t = self.to_term(term);
+        let (Some("cfv"), [_, function]) = (t.label(), t.children()) else {
+            return Ok(None);
+        };
+        let function = self.rpn(function);
+        if !self.names.values().any(|kernel| *kernel == function) {
+            return Ok(None);
+        }
+        let facts = self.scope_facts(scope);
+        self.function_value(term, system, scope, &facts)
+    }
+
+    /// The scope's conjuncts, the `let` lines among them, held as facts
+    /// (`know_conjuncts`).
+    pub(in crate::metamath) fn scope_facts(&mut self, scope: &Rpn) -> Facts {
+        let facts = Facts::new();
+        let whole = pf!(self.b; scope, "id");
+        self.know_conjuncts(&facts, scope, &whole, scope);
+        facts
+    }
+
     /// ( scope -> part ) for a membership in a number system the page says
     /// once: the membership rule from the letters' introductions alone, no
     /// line in hand (`introduced_membership`); or for a class being a set,
@@ -1119,6 +1205,71 @@ impl Elaborator<'_> {
             }
             // A constructor's parts are sets as their own `let` lines say.
             return self.made_a_set(part, scope, &sethoods.with(&given));
+        }
+        // A matrix or a vector is in the set its `let` puts it in, said once
+        // as a letter's number system is (`Shapes::letters`).
+        let shaped = self
+            .names
+            .iter()
+            .find(|(name, kernel)| {
+                **kernel == term
+                    && self.checked.shapes.letters.contains_key(name.as_str())
+            })
+            .map(|(name, _)| name.clone());
+        // A real one is a complex one of its size (`matrices_widened`).
+        if let Some(letter) = shaped {
+            if let Some(own) = self.sets.get(&letter).map(|s| s.set.clone()) {
+                let widens = tables::real_in_complex(&own, &system);
+                if own == system || widens {
+                    if let Some(p) = self.introduced_held(
+                        &term,
+                        &letter,
+                        &own,
+                        scope,
+                        &Facts::new(),
+                    )? {
+                        if own == system {
+                            return Ok(Built(p));
+                        }
+                        let (from, to) = (self.to_term(&own), self.to_term(&system));
+                        if let Some(w) =
+                            self.matrices_widened(&term, &from, &to, p, scope)
+                        {
+                            return Ok(Built(w));
+                        }
+                    }
+                }
+            }
+        }
+        // A matrix built from others, the identity with a column replaced,
+        // is a real matrix as its parts are, read as the page writes it, and
+        // so a complex one.
+        if let Some(node) = self.page_node(&self.to_term(&term))? {
+            if let Some(held) = self.real_matrix_held(&node, scope, &Facts::new())? {
+                if held.space == system {
+                    return Ok(Built(held.proof));
+                }
+                let (from, to) = (self.to_term(&held.space), self.to_term(&system));
+                if let Some(w) =
+                    self.matrices_widened(&term, &from, &to, held.proof, scope)
+                {
+                    return Ok(Built(w));
+                }
+            }
+        }
+        // A matrix built from others in a set of matrices is held by the
+        // engine, as `membership` holds it: t·P − Q of P and Q, and a sum
+        // of B(k), each by B's type in the scope.
+        if self.holds_matrices(&system) && self.engine_takes(&term) {
+            let facts = self.scope_facts(scope);
+            return self.matrix_member(&term, &system, scope, &facts);
+        }
+        // A value of a function the page names, B(k) of B : {0, …, d} → the
+        // n × n matrices over ℂ, by the function's type in the scope.
+        if self.holds_matrices(&system) {
+            if let Some(p) = self.value_by_let(&term, &system, scope)? {
+                return Ok(Built(p));
+            }
         }
         self.introduced_membership(&term, &system, scope, &Facts::new())
     }

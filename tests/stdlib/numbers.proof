@@ -57,6 +57,16 @@ import mundane theorem    stdlib/numbers/factor-positive as numbers-factor-posit
 import theorem            stdlib/numbers/triangle-inequality as numbers-triangle-inequality
 import mundane theorem    stdlib/numbers/power-exponent-le as numbers-power-exponent-le
 import mundane theorem    stdlib/numbers/nat-plus-nat0 as numbers-nat-plus-nat0
+import definition         stdlib/numbers/conj
+import mundane theorem    stdlib/numbers/conj-complex
+import mundane theorem    stdlib/numbers/conj-real
+import mundane theorem    stdlib/numbers/conj-sum
+import mundane theorem    stdlib/numbers/conj-product
+import mundane theorem    stdlib/numbers/conj-twice
+import mundane theorem    stdlib/numbers/product-with-conjugate-real
+import mundane theorem    stdlib/numbers/sum-with-conjugate-real
+import mundane theorem    stdlib/numbers/complex-parts
+import mundane theorem    stdlib/numbers/conj-of-parts
 
 theorem quotient-positive
   let x ∈ ℝ                                                           (H1)
@@ -560,3 +570,69 @@ theorem nat-plus-nat0
 
 1.  p + q ∈ ℕ
     mun:numbers-nat-plus-nat0 a := p, b := q
+
+theorem a-conjugate-is-complex
+  let z ∈ ℂ                                                           (H1)
+  then conj(z) ∈ ℂ
+
+1.  conj(z) ∈ ℂ
+    mun:conj-complex
+
+theorem a-real-number-is-its-own-conjugate
+  let x ∈ ℝ                                                           (H1)
+  then conj(x) = x
+
+1.  conj(x) = x
+    mun:conj-real
+
+theorem a-conjugate-of-a-sum
+  let z ∈ ℂ                                                           (H1)
+  let w ∈ ℂ                                                           (H2)
+  then conj(z + w) = conj(z) + conj(w)
+
+1.  conj(z + w) = conj(z) + conj(w)
+    mun:conj-sum
+
+theorem a-conjugate-of-a-product
+  let z ∈ ℂ                                                           (H1)
+  let w ∈ ℂ                                                           (H2)
+  then conj(z·w) = conj(z)·conj(w)
+
+1.  conj(z·w) = conj(z)·conj(w)
+    mun:conj-product
+
+theorem a-conjugate-twice
+  let z ∈ ℂ                                                           (H1)
+  then conj(conj(z)) = z
+
+1.  conj(conj(z)) = z
+    mun:conj-twice
+
+theorem a-product-with-the-conjugate
+  let z ∈ ℂ                                                           (H1)
+  then z·conj(z) ∈ ℝ
+
+1.  z·conj(z) ∈ ℝ
+    mun:product-with-conjugate-real
+
+theorem a-sum-with-the-conjugate
+  let z ∈ ℂ                                                           (H1)
+  then z + conj(z) ∈ ℝ
+
+1.  z + conj(z) ∈ ℝ
+    mun:sum-with-conjugate-real
+
+theorem a-complex-number-in-its-parts
+  let z ∈ ℂ                                                           (H1)
+  then there are a, b ∈ ℝ with z = a + i·b
+
+1.  there are a, b ∈ ℝ with z = a + i·b
+    mun:complex-parts
+
+theorem a-conjugate-of-parts
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  then conj(a + i·b) = a − i·b
+
+1.  conj(a + i·b) = a − i·b
+    mun:conj-of-parts

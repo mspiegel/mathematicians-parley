@@ -551,12 +551,15 @@ fn members(
 }
 
 /// The sorts a term may have to fill any hole: every sort of a term.
-pub const TERM_SORTS: [&str; 8] = [
+pub const TERM_SORTS: [&str; 11] = [
     "number",
+    "function",
     "set",
     "point",
     "pair",
     "group-element",
+    "matrix",
+    "vector",
     "group-set",
     "set-of-sets",
     "any",
@@ -576,11 +579,12 @@ pub fn holds(sort: &Sort) -> Option<Sort> {
 /// says "any term"; as what a notation yields, as application does, it says
 /// "whatever came back", which is exactly a value of no known sort.
 pub fn fits(hole: &str, sort: &Sort) -> bool {
-    // Except a group element's hole: `k·m` with neither sort known is a
-    // product of numbers, as it always was, and a letter is a group element
-    // only where the page says so or says what it ranges over.
+    // Except a group element's, a matrix's or a vector's hole: `k·m` with
+    // neither sort known is a product of numbers, as it always was, and a
+    // letter is one of those only where the page says so or says what it
+    // ranges over.
     if sort.is_unsorted() {
-        return hole != "group-element";
+        return !matches!(hole, "group-element" | "matrix" | "vector");
     }
     let Some(name) = sort.name() else {
         return false;
@@ -653,7 +657,8 @@ pub fn wanted_reading(g: &Grammar, node: &Node, want: &str) -> Option<Node> {
 /// one way (`GOALS.md` decision 18).
 ///
 /// It declines where the reading waits on the sort of a letter nothing has
-/// given one (`Stop::Waits`).
+/// given one (`Stop::Waits`), and a sentence no reading takes whole is a
+/// defect.
 pub(super) fn parse(
     text: &str,
     lexing: Lexing,
@@ -662,16 +667,50 @@ pub(super) fn parse(
     path: &str,
     line: usize,
 ) -> Checked<Route<Node>> {
-    let tokens = g.tokens(text, lexing, path, line)?;
+    match parse_whole(text, lexing, g, sorts, path, line)? {
+        Parse::Read(node) => Ok(Built(node)),
+        Parse::Waits(why) => Ok(Declined(why)),
+        Parse::Unread(problem) => Err(problem),
+    }
+}
+
+/// What reading a sentence comes to, short of a defect in the text.
+pub(super) enum Parse {
+    Read(Node),
+    /// The reading waits on the sort of a letter nothing has given one.
+    Waits(Decline),
+    /// No reading takes the sentence whole, for the reason the problem says
+    /// (`Stop::Unread`).
+    Unread(Problem),
+}
+
+/// `parse`, with a sentence no reading takes whole given back as such: of
+/// a tree a tool printed, that is the page not writing the tree as itself,
+/// which the tool asks (`page::read_back`).
+pub(super) fn parse_whole(
+    text: &str,
+    lexing: Lexing,
+    g: &Grammar,
+    sorts: &Sorts,
+    path: &str,
+    line: usize,
+) -> Checked<Parse> {
+    // Text with no token at some place is text no reading takes, the one
+    // way cutting it into tokens fails (`tokenise`).
+    let tokens = match g.tokens(text, lexing, path, line) {
+        Ok(tokens) => tokens,
+        Err(uncut) => return Ok(Parse::Unread(uncut)),
+    };
     let found = g
         .readings
         .find(text, |kept| kept.found(sorts, &g.phrases).cloned());
     if let Some(found) = found {
-        return Ok(Built(found));
+        return Ok(Parse::Read(found));
     }
     let node = match read(text, &tokens, g, sorts, path, line) {
         Ok(node) => node,
-        Err(Stop::Waits(why)) => return Ok(Declined(why)),
+        Err(Stop::Waits(why)) => return Ok(Parse::Waits(why)),
+        Err(Stop::Unread(problem)) => return Ok(Parse::Unread(problem)),
         Err(Stop::Defect(problem)) => return Err(problem),
     };
     g.readings.change(
@@ -679,7 +718,7 @@ pub(super) fn parse(
         || SentenceReadings::of(&tokens),
         |kept| kept.keep(node.clone(), sorts, &g.phrases),
     );
-    Ok(Built(node))
+    Ok(Parse::Read(node))
 }
 
 /// Read the sentence's tokens into one node, or say why there is none.
@@ -736,12 +775,14 @@ fn read(
     // tried along the way gave.
     if read.is_none() || p.i != tokens.len() {
         if let Some(why) = &p.unimported {
-            return Err(
-                Problem::new(path, line, format!("{}: {why}", repr(text))).into()
-            );
+            return Err(Stop::Unread(Problem::new(
+                path,
+                line,
+                format!("{}: {why}", repr(text)),
+            )));
         }
         if let Some(hyphen) = stray_hyphen(tokens) {
-            return Err(Problem::new(
+            return Err(Stop::Unread(Problem::new(
                 path,
                 line,
                 format!(
@@ -749,12 +790,11 @@ fn read(
                     repr(text),
                     repr(&near_token(text, hyphen))
                 ),
-            )
-            .into());
+            )));
         }
     }
     let Some(node) = read else {
-        return Err(Problem::new(path, line, p.why()).into());
+        return Err(Stop::Unread(Problem::new(path, line, p.why())));
     };
     if p.i != tokens.len() {
         // A reading that went further than the one that stopped here, and
@@ -763,9 +803,11 @@ fn read(
         if let Some((at, why)) = &p.refused {
             if *at > p.i {
                 let why = why.said();
-                return Err(
-                    Problem::new(path, line, format!("{}: {why}", repr(text))).into()
-                );
+                return Err(Stop::Unread(Problem::new(
+                    path,
+                    line,
+                    format!("{}: {why}", repr(text)),
+                )));
             }
         }
         // Where the rest starts inside a word, the word is named whole
@@ -778,7 +820,7 @@ fn read(
                 "contradicting" | "which" => "; a step reaching the opposite of an earlier line names it after its reasons on its method line, as `inequalities, from 3.1, contradicting 3.4`, and `, which is impossible` follows only a closed claim",
                 _ => "",
             };
-            return Err(Stop::Defect(Problem::new(
+            return Err(Stop::Unread(Problem::new(
                 path,
                 line,
                 format!(
@@ -788,7 +830,7 @@ fn read(
                 ),
             )));
         }
-        return Err(Stop::Defect(Problem::new(
+        return Err(Stop::Unread(Problem::new(
             path,
             line,
             format!(
@@ -1191,7 +1233,17 @@ fn set_read(
     at: usize,
     found: &Found,
 ) -> Result<Option<Sort>, Stop> {
-    let end = set_end(sentence.tokens, at);
+    set_read_to(sentence, at, set_end(sentence.tokens, at), found)
+}
+
+/// `set_read` of the tokens from `at` up to, not including, `end`: the X
+/// and Y of `f : X → Y`, which the arrow and not a word ends.
+fn set_read_to(
+    sentence: &Sentence,
+    at: usize,
+    end: usize,
+    found: &Found,
+) -> Result<Option<Sort>, Stop> {
     if end <= at {
         return Ok(None);
     }
@@ -1218,7 +1270,52 @@ fn set_read(
         Err(Stop::Waits(_)) => return Ok(None),
         Err(defect) => return Err(defect),
     };
-    Ok(read.map(|node| node.sort().clone()).filter(is_set))
+    Ok(read
+        .map(|node| sort_in_full(sentence.g, &node))
+        .filter(is_set))
+}
+
+/// The sort of `node` in full: the one the reading gave it, or where that
+/// is only a category, what its notation's `sort` field says it yields,
+/// `set of function from α to α` of `the permutations of X`. Where the
+/// field leaves a part open, the sorts of what fills the holes settle it
+/// (`Signature::settled`): `S ∖ Y` is a set of what S holds, and `{a}` a
+/// set of what a is.
+pub fn sort_in_full(g: &Grammar, node: &Node) -> Sort {
+    if node.sort().full().is_some() {
+        return node.sort().clone();
+    }
+    let yielded = g
+        .notations
+        .iter()
+        .find(|m| m.wanted.is_none() && m.spelling() == node.spelling())
+        .and_then(|m| m.yields_whole.as_ref())
+        .and_then(|whole| Sort::of_whole(whole.clone()))
+        .filter(|full| full.name() == node.sort().name());
+    let open = yielded
+        .as_ref()
+        .and_then(Sort::full)
+        .is_some_and(Whole::has_open);
+    if open {
+        if let Some(settled) = settled_by_holes(g, node) {
+            return settled;
+        }
+    }
+    yielded.unwrap_or_else(|| node.sort().clone())
+}
+
+/// The sort the node's signature yields, from the sorts in full of what
+/// fills its holes; None where they leave it open or the node has no
+/// signature.
+fn settled_by_holes(g: &Grammar, node: &Node) -> Option<Sort> {
+    let sorts = g.notation_sorts();
+    let signature = sorts.signature(node.notation())?;
+    let filled: Vec<Sort> =
+        node.children().iter().map(|c| sort_in_full(g, c)).collect();
+    let filled: Vec<&Sort> = filled.iter().collect();
+    signature
+        .settled(&filled)
+        .filter(|s| s.name() == node.sort().name())
 }
 
 /// The sort of each letter the tokens put in a set that says what it holds,
@@ -1346,7 +1443,23 @@ fn bound_sorts(
             .filter(|_| tokens[i + 2].kind == TokenKind::Name);
         let to = single(arrow + 1, tokens.get(arrow + 2));
         let whole = |set: &str| holds(&sort_of(set)).and_then(|s| s.full().cloned());
-        let sort = match (from.and_then(whole), to.and_then(whole)) {
+        // A side written out, `{0, …, n − 1}` or `the n × n matrices over
+        // ℂ`, by what the set it reads as holds.
+        let found = Found { sorts, bound: &out };
+        let read_whole = |at: usize, end: usize| -> Result<Option<Whole>, Stop> {
+            Ok(set_read_to(sentence, at, end, &found)?
+                .and_then(|s| holds(&s))
+                .and_then(|s| s.full().cloned()))
+        };
+        let from = match from.and_then(whole) {
+            Some(a) => Some(a),
+            None => read_whole(i + 2, arrow)?,
+        };
+        let to = match to.and_then(whole) {
+            Some(b) => Some(b),
+            None => read_whole(arrow + 1, type_end(tokens, arrow + 1))?,
+        };
+        let sort = match (from, to) {
             (Some(a), Some(b)) => {
                 Sort::whole(Whole::Function(Arc::new(a), Arc::new(b)))
                     .unwrap_or_default()
@@ -1356,6 +1469,21 @@ fn bound_sorts(
         out.entry(f.text).or_insert(sort);
     }
     Ok(out.into_iter().collect())
+}
+
+/// Where the Y of `f : X → Y` written from `at` ends: at the first `with`
+/// or comma outside the brackets it opens, or at the end of the sentence.
+fn type_end(tokens: &[Token], at: usize) -> usize {
+    let mut depth = 0i32;
+    for (j, t) in tokens.iter().enumerate().skip(at) {
+        match t.text.as_str() {
+            "(" | "{" | "[" => depth += 1,
+            ")" | "}" | "]" => depth -= 1,
+            "with" | "," if depth == 0 => return j,
+            _ => {}
+        }
+    }
+    tokens.len()
 }
 
 /// Whether a notation is tried where the text may write it (`apply`),
@@ -1421,8 +1549,8 @@ enum Refusal<'a> {
         letter: Option<Symbol>,
         sort: Sort,
         pattern: &'a str,
-        /// The category the hole takes.
-        wants: &'a str,
+        /// The categories the hole takes, of each notation written so.
+        wants: Vec<&'a str>,
     },
     /// A reason already written out.
     Said(String),
@@ -1441,10 +1569,12 @@ impl Refusal<'_> {
                     Some(letter) => letter.to_string(),
                     None => format!("what stands before `{pattern}`"),
                 };
+                let wanted: Vec<String> =
+                    wants.iter().map(|w| describe_category(w)).collect();
                 format!(
                     "{what} is {}, and `{pattern}` wants {}",
                     sort.describe(),
-                    describe_category(wants)
+                    wanted.join(" or ")
                 )
             }
             Refusal::Said(why) => why.clone(),
@@ -1498,6 +1628,11 @@ type Reading = Result<Option<Node>, Stop>;
 enum Stop {
     /// The text is wrong whatever its letters are: a defect.
     Defect(Problem),
+    /// No reading takes the text whole, for the reason said: tokens left
+    /// over, or a reading turned away. Of the page's text a defect; of a
+    /// tree a tool printed and reads back, the answer that the page does
+    /// not write the tree as itself (`page::read_back`).
+    Unread(Problem),
     /// The text reads several ways, and what would tell them apart is the
     /// sort of a letter nothing has given one yet. Where the sorts are
     /// still being found (`sorts::infer`) that is the ordinary course of a
@@ -1555,6 +1690,34 @@ impl<'a> Parser<'a> {
 
     /// Keep the furthest place a notation the text writes was turned away by
     /// the sort of what stood in a hole, and why.
+    /// Whether a notation written as `n` is, of another sort, takes `sort`
+    /// in hole `hole`: then that notation is the one the text means, `k +
+    /// 1` of numbers and not of matrices, and whatever stops its reading is
+    /// what to say, not that `n` wants another sort there.
+    fn alike_takes(&self, n: &Notation, hole: usize, sort: &Sort) -> bool {
+        self.g.notations.iter().any(|other| {
+            other.pattern == n.pattern
+                && other.holes.get(hole).is_some_and(|w| fits(w, sort))
+        })
+    }
+
+    /// The categories hole `hole` takes in each notation written as `n` is,
+    /// each once, in the order the notations are declared.
+    fn alike_wants(&self, n: &Notation, hole: usize) -> Vec<&'a str> {
+        let mut out: Vec<&'a str> = Vec::new();
+        for other in &self.g.notations {
+            if other.pattern != n.pattern {
+                continue;
+            }
+            if let Some(w) = other.holes.get(hole) {
+                if !out.contains(&w.as_str()) {
+                    out.push(w.as_str());
+                }
+            }
+        }
+        out
+    }
+
     fn refuse(&mut self, at: usize, why: Refusal<'a>) {
         if self.refused.as_ref().is_none_or(|(was, _)| at > *was) {
             self.refused = Some((at, why));
@@ -1969,12 +2132,14 @@ impl<'a> Parser<'a> {
                 // The tokens after it are the pattern's own, so the text
                 // writes this notation and only the sort of what stands
                 // before it turns it away: say so, in case nothing reads.
-                if self.writes_run(n.following()) {
+                if self.writes_run(n.following())
+                    && !self.alike_takes(n, 0, left.sort())
+                {
                     let why = Refusal::Sort {
                         letter: left.is_name().then_some(left.text()),
                         sort: left.sort().clone(),
                         pattern: &n.pattern,
-                        wants: want,
+                        wants: self.alike_wants(n, 0),
                     };
                     self.refuse(self.i + n.following().len(), why);
                 }
@@ -2309,6 +2474,9 @@ impl<'a> Parser<'a> {
             }
             let kid = &kids[i];
             if !fits(want, kid.sort()) {
+                if self.alike_takes(n, i, kid.sort()) {
+                    return Ok(None);
+                }
                 let what = match span {
                     _ if kid.is_name() => kid.text().to_string(),
                     Some(TokensTaken { from, to }) => repr(&self.written(*from, *to)),

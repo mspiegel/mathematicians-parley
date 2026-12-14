@@ -31,6 +31,7 @@ mod defines;
 mod geometry;
 mod imports;
 mod library;
+mod matrices;
 mod methods;
 mod numbers;
 mod reading;
@@ -567,7 +568,7 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     (
         "substitute",
         "proofs/setmm/halves-series.proof",
-        "          substitute Σ(k = 1 to m) 1/2^k = 1 − 1/2^m (IH) into line 2.2",
+        "          substitute Σ(k = 1 to m) 1/2^k = 1 − 1/2^m (IH) into line 1.2",
     ),
     (
         "instantiate",
@@ -593,7 +594,7 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     (
         "transitivity",
         "proofs/setmm/halves-series.proof",
-        "                  transitivity, from A2, 3.2.2",
+        "                  transitivity, from A2, 2.2.2",
     ),
     (
         "antisymmetry",
@@ -613,7 +614,7 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     (
         "join",
         "proofs/setmm/halves-series.proof",
-        "                  join 3.2.7, 3.2.10",
+        "                  join 2.2.7, 2.2.10",
     ),
     (
         "restate",
@@ -965,6 +966,7 @@ fn cases() -> Vec<Case> {
     all.extend(calculations::cases());
     all.extend(methods::cases());
     all.extend(numbers::cases());
+    all.extend(matrices::cases());
     all.extend(geometry::cases());
     all
 }

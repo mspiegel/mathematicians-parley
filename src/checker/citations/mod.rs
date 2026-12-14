@@ -26,7 +26,7 @@ use crate::citing::{
     CodomainAsk, Concluded, FirstFact, Group, Introduced, Library, Parts, Sites,
     Supplying, Taken, Way, Ways,
 };
-use crate::corpus::proof::{chain_reasons, reason_as_step, Requires};
+use crate::corpus::proof::{chain_reasons, reason_as_step, ReadAs, Requires};
 use crate::corpus::skeleton::Source;
 use crate::corpus::{
     define_parts, DefineParts, FileScope, Head, Intro, Item, Method, Step, Theorem,
@@ -39,10 +39,10 @@ use crate::matching::{
     Context, FxIndexMap, FxIndexSet, Unfolds,
 };
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_TWO, BICONDITIONAL, CONDITIONAL, CONGRUENT_MOD,
-    EQUALITY, FOR_ALL, FOR_ALL_SETS, FUNCTION_ON, FUNCTION_TYPE, IMPLICATION, IN,
-    INTEGER_RANGE, LOGICAL_NOT, MAP, MEMBERSHIP, NUMBER_SYSTEMS, NUMERAL, ORDER, PLUS,
-    POWERSET, PROPERTY_OF, SUBSET, THERE_IS, THERE_IS_SOME, WITHOUT,
+    APPLICATION, BICONDITIONAL, CONDITIONAL, CONGRUENT_MOD, EQUALITY, FOR_ALL,
+    FOR_ALL_SETS, FUNCTION_ON, FUNCTION_TYPE, IMPLICATION, IN, INTEGER_RANGE,
+    LOGICAL_NOT, MAP, MEMBERSHIP, NUMBER_SYSTEMS, NUMERAL, ORDER, PLUS, POWERSET,
+    PROPERTY_OF, SUBSET, THERE_IS, THERE_IS_SOME, WITHOUT,
 };
 use crate::outcome::{Built, Declined, Route};
 use crate::rules::{self, System};
@@ -54,7 +54,7 @@ pub use self::cited_facts::{
     restated_sentences, restatements,
 };
 pub(super) use self::cited_facts::{
-    define_facing, facing_of, fact_at, fact_in_requires, let_reasons, placed,
+    define_facing, facing_of, fact_at, fact_in_requires, lines_read_as_steps, placed,
 };
 use self::defined::*;
 pub use self::defined::{
@@ -80,7 +80,9 @@ use self::kinds::*;
 pub use self::kinds::{check_kinds, check_requires};
 pub(super) use self::kinds::{domains_asked, DomainsAsked};
 pub(super) use self::repeated::membership_said_once;
-pub use self::repeated::{check_from_lines, check_repeated, check_surplus};
+pub use self::repeated::{
+    check_from_lines, check_item_restates, check_repeated, check_surplus,
+};
 pub use self::substitutes::{
     check_obtained, check_obtained_claims, check_substitutes, obtained_parts,
     row_substitutions, sentence_substitutions, substitute_cases, substitute_values,

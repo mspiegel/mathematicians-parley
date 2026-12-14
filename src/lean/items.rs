@@ -21,19 +21,26 @@ use super::statement::{binders, Asked, Binder, MapDomain, StatedAt};
 use super::templates::Num;
 use crate::checker::{written, CheckedCorpus};
 use crate::citing::things::ThingTypes;
-use crate::citing::{finite, number_sets, Group, Want};
+use crate::citing::{finite, number_sets, Group, HypothesisAt, Want};
 use crate::corpus::{Called, ItemKind, Record};
 use crate::formula::notation_id::NotationId;
+use crate::formula::symbol::Symbol;
 use crate::formula::{Binds, Node, Sort, Sorts, Whole};
 use crate::notations::{
     ABSOLUTE_VALUE, ADDITIVE, APPLICATION, BICONDITIONAL, CARDINALITY,
     COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION, DISJUNCTION, DIVIDED, EMPTY_SET,
-    EQUALITY, FINITE, FLOOR, FOR_ALL, FUNCTION_TYPE, IMPLICATION, INCIDENT,
-    INTEGER_RANGE, INTEGRAL, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO, LOGICAL_NOT,
-    MEMBERSHIP, MULTIPLICATIVE, NAME, NUMBER_SYSTEMS, NUMERAL, ONE_TO_ONE,
-    ONE_TO_ONE_ONTO, ONTO, ORDER, POWER, POWERSET, PRODUCT, PRODUCT_OVER,
+    EQUALITY, FINITE, FLOOR, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE, IMPLICATION,
+    INCIDENT, INTEGER_RANGE, INTEGRAL, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO,
+    LOGICAL_NOT, MEMBERSHIP, MULTIPLICATIVE, NAME, NUMBER_SYSTEMS, NUMERAL, ONE_TO_ONE,
+    ONE_TO_ONE_ONTO, ONTO, ORDER, PERMUTATIONS, POWER, POWERSET, PRODUCT, PRODUCT_OVER,
     SET_OPERATIONS, SINGLETON, SUBSET, SUM, SUM_OVER, SUPERSCRIPT, THERE_ARE,
     THERE_ARE_TWO, THERE_IS, UNARY_MINUS,
+};
+use crate::notations::{
+    ADJUGATE, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT,
+    IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_INVERSE, MATRIX_POWER,
+    MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR, MINOR,
+    SCALAR_TIMES_MATRIX, SIGN, TRACE, TRANSPOSE, VECTOR_ENTRY, ZERO_MATRIX,
 };
 use crate::outcome::Route;
 use crate::sorts::introduction::{Form, Introduction};
@@ -173,20 +180,74 @@ const ALGEBRAIC: &[NotationId] = &[
     INTEGER_RANGE,
 ];
 
+/// The matrices an item has: the sets its matrix and vector letters are
+/// in, and those its maps into matrices give values in.
+struct ItemMatrices<'n> {
+    /// `the n × m matrices over ℂ` of each letter's or map's line.
+    sets: Vec<&'n Node>,
+    /// The letters of its maps into matrices, B of `B : {0, …, d} → the n ×
+    /// n matrices over ℂ`, which it applies.
+    maps: Vec<String>,
+}
+
+/// The matrix notations an item over K may use: each is Mathlib's or a
+/// bridge's over any field (`corpus/lean-bridges/Matrices.lean`), and the
+/// sets of matrices and vectors over ℂ, which K stands for. Those over ℝ
+/// are not among them (`general_kind`).
+const MATRIX_ALGEBRA: &[NotationId] = &[
+    MATRIX_ENTRY,
+    VECTOR_ENTRY,
+    MATRIX_PRODUCT,
+    MATRIX_TIMES_VECTOR,
+    MATRIX_SUM,
+    MATRIX_DIFFERENCE,
+    SCALAR_TIMES_MATRIX,
+    MATRIX_POWER,
+    MATRIX_SIGMA,
+    IDENTITY_MATRIX,
+    ZERO_MATRIX,
+    COLUMN_REPLACED,
+    MINOR,
+    DETERMINANT,
+    ADJUGATE,
+    TRANSPOSE,
+    MATRIX_INVERSE,
+    TRACE,
+    COMPLEX_MATRICES,
+    COMPLEX_VECTORS,
+    // A determinant's sum over the permutations, each signed: the
+    // permutations of a set of integers and their signs, integers too.
+    PERMUTATIONS,
+    SIGN,
+];
+
 /// Whether an item's sentence holds of any ring of a kind, and which: where
 /// the record puts a letter in ℂ or ℝ and the sentence uses only arithmetic,
 /// order and connectives, it is said of any commutative ring, a field where
 /// it divides, ordered where it orders, as Mathlib states such facts. A
-/// citation then applies it in the citing claim's own type.
+/// citation then applies it in the citing claim's own type. So with
+/// matrices over ℂ and what the bridges say of matrices over any field, a
+/// product or a determinant: a real matrix cites it at ℝ.
 fn general_kind(
     w: &Writer,
     group: &Group,
     says: &Node,
     functions: &[Node],
     free: &[FreeLetter],
+    matrices: &ItemMatrices<'_>,
 ) -> Option<General> {
     // A letter a notation reads at ℝ itself holds the item to ℝ.
     if free.iter().any(|f| f.fixed) {
+        return None;
+    }
+    // So do real matrices: a record over them may say what holds of ℝ
+    // alone, that a characteristic polynomial's coefficients are real.
+    let matrix_nums: Vec<Num> = matrices
+        .sets
+        .iter()
+        .filter_map(|s| super::expr::entries_of(s))
+        .collect();
+    if matrix_nums.contains(&Num::Real) {
         return None;
     }
     let nodes: Vec<&Node> = group.asked().chain(iter::once(says)).collect();
@@ -202,6 +263,7 @@ fn general_kind(
         .map(|(_, s)| super::expr::letter_type(s))
         .chain(given)
         .chain(free.iter().map(|f| f.num))
+        .chain(matrix_nums)
         .collect();
     let num = if systems.contains(&Num::Complex) {
         Num::Complex
@@ -228,11 +290,26 @@ fn general_kind(
                 _ => None,
             }
         });
+    // So is a letter a sum or a product runs over the permutations of a
+    // set of integers, σ of a determinant's terms: what it gives is an
+    // integer.
+    let permutations = nodes.iter().flat_map(|n| n.walk()).filter_map(|p| {
+        match (p.notation(), p.children()) {
+            (SUM_OVER | PRODUCT_OVER, [x, set, _])
+                if x.is_name() && set.notation() == PERMUTATIONS =>
+            {
+                Some(x.text().to_string())
+            }
+            _ => None,
+        }
+    });
     let own: Vec<String> = functions
         .iter()
         .filter_map(|n| function_gives(w, n))
         .map(|(f, _)| f)
         .chain(maps)
+        .chain(matrices.maps.iter().cloned())
+        .chain(permutations)
         .collect();
     let applies_own = |p: &Node| {
         p.notation() == APPLICATION
@@ -241,10 +318,11 @@ fn general_kind(
                 .is_some_and(|f| own.iter().any(|o| *o == *f.text()))
     };
     let parts: Vec<Node> = nodes.iter().flat_map(|n| n.walk()).collect();
-    if !parts
-        .iter()
-        .all(|p| ALGEBRAIC.contains(&p.notation()) || applies_own(p))
-    {
+    if !parts.iter().all(|p| {
+        ALGEBRAIC.contains(&p.notation())
+            || MATRIX_ALGEBRA.contains(&p.notation())
+            || applies_own(p)
+    }) {
         return None;
     }
     // A quotient asks a field, and so does a power to an integer letter or
@@ -276,10 +354,12 @@ fn general_kind(
         .filter(|p| p.notation() == NUMBER_SYSTEMS)
         .collect();
     let cast = !systems_named.is_empty();
+    // So do matrices: the bridges state their laws over a field.
     let field = parts
         .iter()
         .any(|p| p.spelling() == DIVIDED || integer_power(p))
-        || systems_named.iter().any(|s| &*s.text() == "ℚ");
+        || systems_named.iter().any(|s| &*s.text() == "ℚ")
+        || !matrices.sets.is_empty();
     let floor = parts.iter().any(|p| p.notation() == FLOOR);
     // An order between integers, b + 1 ≥ a of a range's ends, is an order
     // of ℤ and asks nothing of the ring.
@@ -327,6 +407,32 @@ fn map_into_things(w: &Writer, node: &Node) -> Option<(String, LetterType)> {
             from @ super::expr::Members::Numbers(_),
             to @ super::expr::Members::Things(_),
         ) => Some((f.text().to_string(), LetterType::Map { from, to })),
+        _ => None,
+    }
+}
+
+/// A letter an item lets in a set of maps, typed once the numbers the set
+/// is made of are (`holds_maps`).
+struct MapMember {
+    name: String,
+    set: Node,
+}
+
+/// Whether the set's members are maps: the permutations of a set, or the
+/// functions from one set to another.
+fn holds_maps(set: &Node) -> bool {
+    matches!(set.notation(), PERMUTATIONS | FUNCTIONS_FROM)
+}
+
+/// The letter of a line `X : D → the n × m matrices over ℂ`, a map into a
+/// set of matrices; None for any other line. The line is typed with the
+/// hypotheses, after the numbers the sizes are made of
+/// (`statement::introduces_in_set`).
+fn map_into_matrices(w: &Writer, node: &Node) -> Option<Symbol> {
+    match (node.notation(), node.children()) {
+        (FUNCTION_TYPE, [f, _, to]) if f.is_name() && w.matrix_letter(to).is_some() => {
+            Some(f.text())
+        }
         _ => None,
     }
 }
@@ -712,6 +818,30 @@ fn point_letters(record: &Record) -> Vec<String> {
         .collect()
 }
 
+/// A letter the record's lines let as a matrix or a vector, with what its
+/// line says of it, `A ∈ the n × n matrices over ℝ`.
+struct ShapedLetter {
+    name: String,
+    member: Node,
+    /// The record's hypothesis that lets it.
+    line: usize,
+}
+
+/// The letters the record's lines let as matrices and vectors
+/// (`ShapedLetter`), as the checker read them (`LibraryReading::shapes`).
+fn shaped_letters(said: &[Want]) -> Vec<ShapedLetter> {
+    said.iter()
+        .filter_map(|want| match (want.tree.notation(), want.tree.children()) {
+            (MEMBERSHIP, [x, _]) if x.is_name() => Some(ShapedLetter {
+                name: x.text().to_string(),
+                member: want.tree.clone(),
+                line: want.at.line,
+            }),
+            _ => None,
+        })
+        .collect()
+}
+
 pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<Item> {
     let full = format!("{}/{}", record.module(), record.name);
     let Some(Some(groups)) = checked.library.groups.get(&full) else {
@@ -955,6 +1085,10 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     }
                 }
             }
+            // A member of a set of maps whose set is made of numbers no line
+            // has typed yet, σ of `σ ∈ the permutations of {1, …, n}`, is a
+            // map and never a number: it is typed once the numbers are.
+            let mut of_maps: Vec<MapMember> = Vec::new();
             for n in said.iter().flat_map(|n| n.walk()) {
                 let [x, set] = n.children() else {
                     continue;
@@ -965,9 +1099,16 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     && !sets.iter().any(|(s, _)| *s == *x.text());
                 // Typed as it is met, so that a later set made of it, the gH
                 // of u ∈ gH after g ∈ G, has a type too.
-                if let Some(m) = member.then(|| w.members_of(set)).flatten() {
-                    w.letters.insert(x.text().to_string(), m.letter());
-                    sets.push((x.text().to_string(), m.letter()));
+                match member.then(|| w.members_of(set)) {
+                    Some(Some(m)) => {
+                        w.letters.insert(x.text().to_string(), m.letter());
+                        sets.push((x.text().to_string(), m.letter()));
+                    }
+                    Some(None) if holds_maps(set) => of_maps.push(MapMember {
+                        name: x.text().to_string(),
+                        set: set.clone(),
+                    }),
+                    _ => {}
                 }
             }
             // The letters left are numbers. A group's own, its name and its
@@ -979,16 +1120,50 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     || matches!(sort, Some(Whole::Set(m))
                         if matches!(**m, Whole::GroupElement))
             };
+            // A matrix or a vector is typed after the numbers its sizes are.
+            let shaped = shaped_letters(
+                checked.library.shapes.get(&full).map_or(&[], Vec::as_slice),
+            );
+            // So is a map from numbers into a set of matrices, X : {a, …, b}
+            // → the n × n matrices over ℂ.
+            let into_matrices: Vec<&Want> = typed
+                .iter()
+                .filter(|t| map_into_matrices(&w, &t.tree).is_some())
+                .collect();
             let free: Vec<FreeLetter> = free
                 .into_iter()
                 .filter(|f| !sets.iter().any(|(s, _)| *s == f.name))
+                .filter(|f| !shaped.iter().any(|s| s.name == f.name))
+                .filter(|f| !of_maps.iter().any(|m| m.name == f.name))
+                .filter(|f| {
+                    !into_matrices.iter().any(|t| {
+                        map_into_matrices(&w, &t.tree)
+                            .is_some_and(|m| m.as_str() == f.name)
+                    })
+                })
                 .filter(|f| !w.letters.contains_key(&f.name) && !of_group(&f.name))
                 .collect();
-            let kind = general_kind(&w, group, says, functions, &free);
+            let matrices = ItemMatrices {
+                sets: shaped
+                    .iter()
+                    .filter_map(|s| s.member.children().get(1))
+                    .chain(
+                        into_matrices
+                            .iter()
+                            .filter_map(|t| t.tree.children().get(2)),
+                    )
+                    .collect(),
+                maps: into_matrices
+                    .iter()
+                    .filter_map(|t| map_into_matrices(&w, &t.tree))
+                    .map(|m| m.to_string())
+                    .collect(),
+            };
+            let kind = general_kind(&w, group, says, functions, &free, &matrices);
             w.general = kind.map(|k| k.num);
             // A group line is the group's binder, not a fact asked
             // (`group_lines`).
-            let asked: Vec<Asked> = group
+            let mut asked: Vec<Asked> = group
                 .wants
                 .iter()
                 .enumerate()
@@ -999,6 +1174,35 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     at: want.at,
                 })
                 .collect();
+            // A matrix's or a vector's `let`, which the groups leave out as
+            // a citation supplies nothing for it, introduces its letter at
+            // its own line, as a theorem's `let` of one does
+            // (`statement::introduces_in_set`).
+            for s in &shaped {
+                asked.push(Asked {
+                    node: &s.member,
+                    name: format!("h{}", s.line + 1),
+                    at: HypothesisAt {
+                        line: s.line,
+                        sentence: 0,
+                    },
+                });
+            }
+            // So does a map into a set of matrices, and the line is the fact
+            // that it maps the one set into the other, named for the map as
+            // the other maps' facts are, since the asked facts' numbers
+            // count the group's wants and not the record's lines.
+            for t in &into_matrices {
+                let Some(map) = map_into_matrices(&w, &t.tree) else {
+                    continue;
+                };
+                asked.push(Asked {
+                    node: &t.tree,
+                    name: format!("h{}", super::names::letter(&map)),
+                    at: t.at,
+                });
+            }
+            asked.sort_by_key(|a| (a.at.line, a.at.sentence));
             // A letter of the item that stands for a statement, the P of
             // "P or Q", is a proposition it is stated for.
             let mut statements: Vec<Binder> = groups_let
@@ -1163,6 +1367,21 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     general: !letter.fixed && w.general == Some(letter.num),
                 });
             }
+            // A member of a set of maps, now that the numbers its set is
+            // made of have their types.
+            for m in &of_maps {
+                let Some(members) = w.members_of(&m.set) else {
+                    continue;
+                };
+                let ty = members.letter();
+                w.letters.insert(m.name.clone(), ty.clone());
+                statements.push(Binder::Letter {
+                    name: super::names::letter(&m.name),
+                    page: m.name.clone(),
+                    ty,
+                    general: false,
+                });
+            }
             let domains: Vec<MapDomain> = maps
                 .iter()
                 .filter_map(|m| match m.tree.children() {
@@ -1174,6 +1393,9 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 Route::Built(b) => statements.into_iter().chain(b).collect(),
                 Route::Declined(d) => return Route::Declined(d),
             };
+            // The types written as a guard beside the function, which the
+            // statement's arithmetic counts.
+            let mut guarded: Vec<Node> = Vec::new();
             for typed in maps {
                 let [f, from, to] = typed.tree.children() else {
                     continue;
@@ -1214,6 +1436,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     at: Some(StatedAt::Hypothesis(typed.at)),
                 });
                 w.domains.insert(f.text().to_string(), a);
+                guarded.push(typed.tree.clone());
             }
             let prop = match w.formula(says) {
                 Route::Built(p) => p,
@@ -1233,7 +1456,11 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             } else {
                 format!("{base}_{}", sentences.len() + 1)
             };
+            // What the statement writes: the group's facts, each map's guard,
+            // and a map into a set of matrices, whose line is its fact.
             let mut stated: Vec<Node> = group.asked().cloned().collect();
+            stated.extend(guarded);
+            stated.extend(into_matrices.iter().map(|t| t.tree.clone()));
             stated.push(says.clone());
             let arithmetic = super::readback::page_arithmetic(&w, &stated);
             sentences.push(Sentence {

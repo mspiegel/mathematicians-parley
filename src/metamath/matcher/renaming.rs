@@ -95,7 +95,10 @@ impl<'a> Elaborator<'a> {
             // The cross lemma keeps the new letter apart from the old body
             // and the old letter apart from the new: a class inside that
             // binds either is moved to a spare letter first, on its side,
-            // and the three renamings joined.
+            // and the three renamings joined. A class inside binding the
+            // side's own letter again, the map of `∀x ∈ ℝ, ((x ∈ ℝ ↦ F(x))(x))
+            // ∈ ℝ`, is moved to a second spare letter, or once the bodies
+            // agree the new letter is bound in the old body.
             let y = self.rpn(&renamed);
             let (Some(x_name), Some(y_name)) =
                 (variable.variable(), renamed.variable())
@@ -109,12 +112,17 @@ impl<'a> Elaborator<'a> {
                     .tokens()
                     .iter()
                     .any(|t| *t == x.to_string());
-            if caught {
+            if caught || binds_inside(given, &x_name) || binds_inside(want, &y_name) {
                 let Some(spare) = self.unheld(&[given, want]) else {
                     return Ok(None);
                 };
-                let given_moved = inner_moved(given, &y_name, &spare);
-                let want_moved = inner_moved(want, &x_name, &spare);
+                let Some(again) = self.unheld(&[given, want, &spare]) else {
+                    return Ok(None);
+                };
+                let given_moved =
+                    inner_moved(&inner_moved(given, &y_name, &spare), &x_name, &again);
+                let want_moved =
+                    inner_moved(&inner_moved(want, &x_name, &spare), &y_name, &again);
                 if self.rpn(&given_moved) == self.rpn(given)
                     && self.rpn(&want_moved) == self.rpn(want)
                 {

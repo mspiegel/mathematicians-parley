@@ -8,7 +8,9 @@
 //! document says each takes, each is worked out by an oracle of the test's
 //! own that shares none of the method's code (`oracle/judge.rs` for
 //! `arithmetic`, `algebra.rs`, `order.rs`, `member.rs`, `inspect.rs` and
-//! `said.rs` for the others, and `rows.rs` for an inequalities step's rows,
+//! `said.rs` for the others, `matrices.rs` for `algebra` between matrices,
+//! `matrix_member.rs` for `membership` in a set of matrices,
+//! and `rows.rs` for an inequalities step's rows,
 //! `transitivity` and `antisymmetry`), and each is written as a theorem of
 //! one step and asked of the tools:
 //!
@@ -64,6 +66,10 @@ mod gen;
 mod inspect;
 #[path = "oracle/judge.rs"]
 mod judge;
+#[path = "oracle/matrices.rs"]
+mod matrices;
+#[path = "oracle/matrix_member.rs"]
+mod matrix_member;
 #[path = "oracle/member.rs"]
 mod member;
 #[path = "oracle/order.rs"]
@@ -137,6 +143,12 @@ import definition         stdlib/divisibility/congruent-mod
             false_said: "is not an identity",
         },
         Method {
+            name: "algebra-matrices",
+            draw: matrices::claim,
+            imports: "",
+            false_said: matrices::NOT_FOLLOWING,
+        },
+        Method {
             name: "inequalities",
             draw: order::claim,
             imports: "",
@@ -147,6 +159,12 @@ import definition         stdlib/divisibility/congruent-mod
             draw: member::claim,
             imports: "",
             false_said: "is not built from what step 1 cites",
+        },
+        Method {
+            name: "membership-matrices",
+            draw: matrix_member::claim,
+            imports: "",
+            false_said: matrix_member::NOT_BUILT,
         },
         Method {
             name: "inspection",

@@ -28,8 +28,8 @@ use self::steps::*;
 pub use self::steps::{
     fmt, DefineLine, Forbid, FunctionImport, Head, Hypothesis, Import, Intro,
     ItemImport, ItemKind, Justification, Kinded, Manipulation, Method, Names, Opener,
-    PartBy, PartOpening, Range, Reason, Requires, Step, StepNo, StepPlace, ITEM_KINDS,
-    METHODS,
+    PartBy, PartOpening, Range, ReadAs, Reason, Requires, Step, StepNo, StepPlace,
+    ITEM_KINDS, METHODS,
 };
 use self::theorem::*;
 pub use self::theorem::{

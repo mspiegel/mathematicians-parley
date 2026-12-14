@@ -38,6 +38,7 @@ use crate::sorts::types_a_function;
 use super::library::Library;
 use super::parts::{Parts, SaidOnceFact};
 use crate::checker::record::{StatedAt, SuppliedBy};
+use crate::checker::shapes::Shapes;
 use crate::formula::page;
 use crate::matching::Context;
 use crate::methods::reals::{trig_value, Trig};
@@ -138,7 +139,8 @@ pub fn range_row(range: &Node) -> Option<&'static rules::RangeWithin> {
 /// They are added after what a membership implies is read (`finished`), so
 /// that `let k ∈ ℕ` gives k ∈ ℝ here and never k ≥ 1. A sum is said once
 /// by its term at every index, with the function types in scope, `typed`
-/// (`sum_said_once`).
+/// (`sum_said_once`), and an entry of a matrix or vector by the system its
+/// `let` line gives its entries, by `shapes`.
 ///
 /// What a term is said once to be is what the term it names is, so where
 /// the citation keeps its defines by name (`Parts::unfolds`) the walk reads
@@ -149,6 +151,7 @@ pub fn said_once(
     introduced: &Introduced,
     in_plane: &BTreeSet<String>,
     typed: &[Node],
+    shapes: &Shapes,
     library: &Library,
     sorts: &Sorts,
 ) {
@@ -166,7 +169,9 @@ pub fn said_once(
         unfolds: None,
     };
     let before = view.facts.len();
-    said_once_read(&mut view, introduced, in_plane, typed, library, sorts);
+    said_once_read(
+        &mut view, introduced, in_plane, typed, shapes, library, sorts,
+    );
     parts.facts.extend(view.facts.drain(before..));
     parts.said_once.extend(view.said_once);
 }
@@ -177,6 +182,7 @@ fn said_once_read(
     introduced: &Introduced,
     in_plane: &BTreeSet<String>,
     typed: &[Node],
+    shapes: &Shapes,
     library: &Library,
     sorts: &Sorts,
 ) {
@@ -212,6 +218,7 @@ fn said_once_read(
         ranged: IndexMap::new(),
         typed: &cited_types,
         in_sums: typed,
+        shapes,
         targets: &library.targets,
         ctx,
     };
@@ -436,6 +443,7 @@ pub fn a_number(
         ranged: IndexMap::new(),
         typed: &typed,
         in_sums: &[],
+        shapes: Shapes::none(),
         targets: &library.targets,
         ctx: &library.ctx,
     };
@@ -467,6 +475,9 @@ pub enum OnceReason {
     /// A sine, cosine or exponential of an argument in ℝ for the reason
     /// given, which is in ℝ and ℂ.
     Applied(Box<OnceReason>),
+    /// conj(z) of a z in ℂ for the reason given, which is in ℂ. Of a real z
+    /// it is z itself, which a line says by `conj-real`.
+    Conjugate(Box<OnceReason>),
     /// n! of an n in ℕ₀ for the reason given, which is in ℕ and every
     /// system containing it.
     Factorial(Box<OnceReason>),
@@ -558,6 +569,8 @@ pub enum Shape<'t, T> {
     /// The library's sine, cosine or exponential of this argument, where
     /// `real arithmetic` does not work it out whole.
     Applied(&'t T),
+    /// The library's complex conjugate of this number.
+    Conjugate(&'t T),
     /// n! of this n.
     Factorial(&'t T),
     /// The absolute value |x| of a number x.
@@ -674,6 +687,12 @@ pub fn reason<A: OnceAsk>(
                 return None;
             }
             Some(OnceReason::Applied(Box::new(reason(ask, a, System::R)?)))
+        }
+        Shape::Conjugate(z) => {
+            if system != System::C {
+                return None;
+            }
+            Some(OnceReason::Conjugate(Box::new(reason(ask, z, System::C)?)))
         }
         Shape::Factorial(n) => {
             Some(OnceReason::Factorial(Box::new(reason(ask, n, System::N0)?)))
@@ -887,6 +906,15 @@ impl OnceAsk for PageOnce<'_> {
             {
                 Shape::Applied(a)
             }
+            // The library's conj: one the theorem introduces as a letter of
+            // its own is not it.
+            (APPLICATION, _, [head, z])
+                if head.is_name()
+                    && head.text() == "conj"
+                    && !self.letters.contains_key("conj") =>
+            {
+                Shape::Conjugate(z)
+            }
             (n, _, [p, q, r]) if n == NotationId::of("angle") => Shape::Angle(p, q, r),
             (FACTORIAL, _, [n]) => Shape::Factorial(n),
             (ABSOLUTE_VALUE, _, [x]) => Shape::Absolute(x),
@@ -942,6 +970,7 @@ pub fn sum_said_once(
     system: System,
     letters: &Introduced,
     typed: &[Node],
+    shapes: &Shapes,
     targets: &Targets,
     ctx: &Context,
 ) -> bool {
@@ -954,6 +983,7 @@ pub fn sum_said_once(
         ranged: IndexMap::new(),
         typed: &[],
         in_sums: typed,
+        shapes,
         targets,
         ctx,
     };
@@ -1097,6 +1127,12 @@ pub fn closed_nonzero(divisor: &Node) -> bool {
     value(divisor).is_some_and(|v| !v.is_zero())
 }
 
+/// The value of a term of numerals alone as `arithmetic` works it out, 1
+/// of 1^(−2); None where a letter stands in it, or it has no value.
+pub fn closed_value(term: &Node) -> Option<BigRational> {
+    value(term)
+}
+
 /// Whether a term of numerals alone is positive, or at least 0 where
 /// `strict` is false: 3, 2·5, 0 of the second. False for a term with a
 /// letter in it.
@@ -1150,6 +1186,26 @@ pub fn stated_nonzero<'f>(
         })
 }
 
+/// The term a line of the shapes `stated_nonzero` finds says is not zero,
+/// d of `d ≠ 0`, `0 ≠ d`, `0 < d`, `d > 0`, `d < 0` or `0 > d`; None for
+/// a line of no such shape.
+pub fn nonzero_subject(line: &Node) -> Option<&Node> {
+    let zero = |n: &Node| n.notation() == NUMERAL && n.text() == "0";
+    let pair = match (line.spelling(), line.notation(), line.children()) {
+        (_, LOGICAL_NOT, [inner]) => match (inner.notation(), inner.children()) {
+            (EQUALITY, [a, b]) => [a, b],
+            _ => return None,
+        },
+        (LESS | GREATER, _, [a, b]) => [a, b],
+        _ => return None,
+    };
+    match pair {
+        [a, b] if zero(b) => Some(a),
+        [a, b] if zero(a) => Some(b),
+        _ => None,
+    }
+}
+
 /// The value of a term built from numerals alone, worked out exactly; None
 /// where a letter stands in it, or a division by zero.
 fn value(term: &Node) -> Option<BigRational> {
@@ -1164,13 +1220,25 @@ fn value(term: &Node) -> Option<BigRational> {
             let d = value(b)?;
             (!d.is_zero()).then(|| value(a)).flatten().map(|n| n / d)
         }
+        // A whole exponent, below 0 too, as `arithmetic` works it out: 2^(−1)
+        // is 1/2, and a power of 0 below 0 has no value.
         (POWER | SUPERSCRIPT, _, [a, e]) => {
             let e = value(e)?;
-            let k = e.is_integer().then(|| e.to_integer().to_u32()).flatten()?;
+            if !e.is_integer() {
+                return None;
+            }
+            let k = e.to_integer().magnitude().to_u32()?;
             // Past a few hundred the number is not one a page writes, and
             // working it out is not the point.
             let base = value(a)?;
-            (k <= 512).then(|| pow(base, k as usize))
+            if k > 512 {
+                return None;
+            }
+            let raised = pow(base, k as usize);
+            match e.is_negative() {
+                false => Some(raised),
+                true => (!raised.is_zero()).then(|| raised.recip()),
+            }
         }
         // The operations whose records say `decided arithmetic`, worked out
         // where `arithmetic` works them out (`methods::field::closed_value`):

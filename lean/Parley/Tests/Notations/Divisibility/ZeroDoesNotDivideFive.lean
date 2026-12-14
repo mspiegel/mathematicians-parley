@@ -27,9 +27,7 @@ theorem zero_does_not_divide_five :
     ¬ (0 : ℤ) ∣ (5 : ℤ) := by
   -- 1. mun:zero-divides n := 5
   have s1 : (0 : ℤ) ∣ (5 : ℤ) ↔ (5 : ℤ) = 0 := by exact (Parley.Items.Stdlib.Divisibility.mun_zero_divides (n := (5 : ℤ)))
-  -- 2. arithmetic
-  have s2 : (5 : ℤ) ≠ 0 := by norm_num
-  -- 3. mun:iff-not-from-right, from 1, 2
-  exact (Parley.Items.Stdlib.Reasoning.mun_iff_not_from_right (P := (0 : ℤ) ∣ (5 : ℤ)) (Q := (5 : ℤ) = 0) s1 s2)
+  -- 2. mun:iff-not-from-right, from 1
+  exact (Parley.Items.Stdlib.Reasoning.mun_iff_not_from_right (P := (0 : ℤ) ∣ (5 : ℤ)) (Q := (5 : ℤ) = 0) s1 (by norm_num))
 
 end Parley.Tests.Notations.Divisibility.ZeroDoesNotDivideFive

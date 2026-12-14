@@ -1966,7 +1966,7 @@ pub fn check_steps_used(report: &mut Report, thm: &Theorem, relied: &BTreeSet<St
             cites(by, &mut cited);
         }
     }
-    for r in thm.let_requires() {
+    for r in thm.unstepped_requires() {
         if let Ok(by) = &r.by {
             cites(by, &mut cited);
         }
@@ -1980,7 +1980,12 @@ pub fn check_steps_used(report: &mut Report, thm: &Theorem, relied: &BTreeSet<St
             continue;
         }
         let depth = step.number.depth();
-        let parent = step.number.prefix(depth - 1);
+        // A step at the theorem's own place stands in no block, so no step
+        // follows it there.
+        let Some(above) = depth.checked_sub(1) else {
+            continue;
+        };
+        let parent = step.number.prefix(above);
         let followed = thm.steps[i + 1..].iter().any(|s| {
             s.number.depth() == depth
                 && s.number.prefix(depth - 1) == parent
@@ -2233,7 +2238,10 @@ pub fn check_function_names(
             let said = Introduction::read(Written::new(body, &thm.path, no));
             let function = matches!(
                 said.form,
-                Form::Function | Form::FunctionBeing { .. } | Form::FunctionOn { .. }
+                Form::Function
+                    | Form::FunctionBeing { .. }
+                    | Form::FunctionOn { .. }
+                    | Form::Polynomial { .. }
             );
             if let (true, Some(name)) = (function, said.name()) {
                 say(&thm.path, no, name, &imported);
@@ -2586,7 +2594,7 @@ pub fn check_definitions(
             )
             .chain(
                 thms.iter()
-                    .flat_map(|t| t.let_requires())
+                    .flat_map(|t| t.unstepped_requires())
                     .flat_map(|r| r.lines().to_vec()),
             )
             .collect();

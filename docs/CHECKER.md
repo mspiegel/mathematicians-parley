@@ -114,7 +114,8 @@ out at that step.
   or `WITHIN` (`OnAPart`, `Narrowed`); a defined function's type on a set,
   said of its values there by a line, `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ`
   of `q : {1, …, m + 1} → ℝ` (`DefinedValues`), with where that line
-  stands; Metamath reads both, and Lean, which proves the guard over the
+  stands, which on the define's own domain the step accepts only with the
+  define cited beside it (`check_defined_types`); Metamath reads both, and Lean, which proves the guard over the
   whole type, does not; a fact numerals alone settle in plain arithmetic,
   `0 < 1/3` (`Numerals`, `citing::numerals_hold`), which Metamath proves
   as it proves a step citing `real arithmetic`, and Lean by `norm_num`; an
@@ -697,8 +698,14 @@ out at that step.
   written, what its condition asks there (`n − 2 ≠ 0`), and how each part
   is shown (`ConditionBy`): a line the claim rests on (`Stated`, placed as
   `cleared`'s are), the line itself (`Opened`, another sentence or what a
-  binder it opens says), numerals alone, or the membership rule (`Member`,
-  with the derivation). `cleared` is narrower: it is what an `algebra` or
+  binder it opens says), numerals alone, the membership rule (`Member`,
+  with the derivation), a letter in the range its introducing line puts
+  it in (`Introduced`), a permutation's value σ(x) ∈ X (`Permuted`, with
+  how σ ∈ the permutations of X and how x ∈ X are each shown), or a
+  member of a part of the set (`Within`: τ ∈ S from τ ∈ Y and Y ⊆ S,
+  a ∈ S from a ∈ S ∖ Y, τ ∈ Y ∪ {a} from both). Metamath reads
+  `Numerals`, and `Permuted` with the `Within` inside it. `cleared` is
+  narrower: it is what an `algebra` or
   `inequalities` reason multiplies through by, which may also be a
   denominator of a line it combines.
 - `held_by_lines`: the parts of the terms each reason writes, and of the
@@ -833,6 +840,17 @@ out at that step.
   disequality rescaling a cited one by a number, with how its claim is read
   back (`Rescaled`); or pairs compared coordinate by coordinate (`Pairs`).
   Both backends write the making recorded and search for none.
+- `equal_by_algebra`: terms the checker took as one where the page writes
+  them apart, each pair equal by algebra with no facts
+  (`checker::equal_by_algebra`, `TakenAsOne`).
+  - `sizes` holds the theorem's sizes of matrices met so, (n + 1) − 1 and
+    n.
+  - `values` holds, by the line an `algebra` reason is on, the values of a
+    function it read as one, f(n) and f(n + 1 − 1), the one it was read
+    with first.
+
+  Each backend proves the pairs equal where it needs them one, and finds no
+  pair for itself.
 - `interval_ends`: each closed interval a line lets a letter range over,
   with how its ends are numbers (`IntervalEnds`). Metamath proves a member
   real from it (`out_of_interval`).

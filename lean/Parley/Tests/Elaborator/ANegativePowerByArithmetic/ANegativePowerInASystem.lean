@@ -29,6 +29,8 @@ namespace Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerInASy
 theorem a_negative_power_in_a_system :
     (∃ m : ℤ, 0 < m ∧ (m : ℚ) = 1 ^ (-1 : ℤ)) := by
   -- 1. arithmetic
-  norm_num
+  have whole1 : (1 ^ (-1 : ℤ) : ℚ) = (1 : ℚ) := by norm_num
+  refine ⟨(((1 : ℤ)) : ℤ), ?_, by (push_cast; simp only [whole1])⟩
+  (norm_num)
 
 end Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerInASystem

@@ -24,6 +24,7 @@ use indexmap::IndexMap;
 
 use crate::corpus::records::LEAN_BUILDS;
 use crate::corpus::{Record, RecordKind};
+use crate::lean::expr::GENERAL;
 use crate::outcome::{Checked, Problem};
 
 /// A number type, in the order each holds the one before it.
@@ -57,6 +58,42 @@ impl Num {
             "ℝ" => Some(Num::Real),
             "ℂ" => Some(Num::Complex),
             _ => None,
+        }
+    }
+}
+
+/// What a matrix's or a vector's entries are in Lean: numbers of one type,
+/// or an item's general type `K` (`items::General`), standing where its
+/// record says the matrices are over `num`. A citation gives K the type of
+/// the matrices it gives, as it gives a general number's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Scalars {
+    Of(Num),
+    General(Num),
+}
+
+impl Scalars {
+    /// The number type the entries are, or K stands for.
+    pub fn num(self) -> Num {
+        match self {
+            Scalars::Of(n) | Scalars::General(n) => n,
+        }
+    }
+
+    /// How Lean writes the type of the entries.
+    pub fn lean(self) -> &'static str {
+        match self {
+            Scalars::Of(n) => n.lean(),
+            Scalars::General(_) => GENERAL,
+        }
+    }
+
+    /// The wider of two, as a sum of the two takes them: K where either is
+    /// K, which an item holds beside no other matrices.
+    pub fn max(self, other: Scalars) -> Scalars {
+        match (self, other) {
+            (Scalars::General(n), _) | (_, Scalars::General(n)) => Scalars::General(n),
+            (Scalars::Of(a), Scalars::Of(b)) => Scalars::Of(a.max(b)),
         }
     }
 }

@@ -3,6 +3,8 @@
 use std::collections::BTreeSet;
 use std::{mem, ptr};
 
+use num_traits::Signed;
+
 use super::super::algebra::{NotZero, NotZeroBy};
 use super::super::doc::{LeanType, Location, Op, Quant, Tactic, TacticArg, TermKind};
 use super::super::templates::Num;
@@ -12,7 +14,8 @@ use crate::checker::record::{
     requires_label, HeldByLines, NonzeroBy, Restated, SentenceFinite, Shown, ShownBy,
 };
 use crate::citing::{
-    reason_within, speaks_of_claim_letter, under_claim_binders, Introduced, OnceReason,
+    closed_value, nonzero_subject, reason_within, speaks_of_claim_letter,
+    under_claim_binders, Introduced, OnceReason,
 };
 use crate::corpus::DefineParts;
 use crate::formula::{page, Sort};
@@ -506,7 +509,7 @@ impl<'a> Proof<'a> {
 
     /// The requires lines of define `d`, each a `have` above the let: read
     /// as the step the let would be, standing where the step below it
-    /// stands, as the checker reads them (`let_reasons`). They show the
+    /// stands, as the checker reads them (`lines_read_as_steps`). They show the
     /// conditions its rule asks, `|OB| ≠ 0` of a quotient over |OB|, and
     /// what a kind's reason rests on.
     pub(super) fn let_requires(&mut self, d: usize, depth: usize) -> Route<()> {
@@ -528,6 +531,44 @@ impl<'a> Proof<'a> {
             self.requires_haves(i, &step, line.line, false, depth, &Spot::Statement);
         self.step_now.set(was);
         made.map(|_| ())
+    }
+
+    /// The requires lines of the statement's `assume` lines, each a `have`
+    /// read as the step the `assume` would be (`Theorem::assumed_steps`),
+    /// standing where the first step stands, as the checker reads them
+    /// (`lines_read_as_steps`). They show the conditions its operations ask,
+    /// `x − 2 ≠ 0` of a quotient over x − 2, and hold of the hypothesis
+    /// alone: no step finds them.
+    pub(super) fn assumed_requires(&mut self, depth: usize) -> Route<()> {
+        for step in self.thm.assumed_steps() {
+            if step.requires.is_empty() {
+                continue;
+            }
+            let Some(i) = self
+                .thm
+                .steps
+                .first()
+                .and_then(|first| CheckedTheorem::index_of(self.thm, first))
+            else {
+                return Route::no(
+                    "an assume with requires lines and no step to stand at",
+                );
+            };
+            let was = self.step_now.replace(Some(i));
+            let made = self.requires_haves(
+                i,
+                &step,
+                step.just.line,
+                false,
+                depth,
+                &Spot::Statement,
+            );
+            self.step_now.set(was);
+            if let Route::Declined(d) = made {
+                return Route::Declined(d);
+            }
+        }
+        Route::Built(())
     }
 
     pub(super) fn step(&mut self, i: usize, depth: usize) -> Route<()> {
@@ -928,7 +969,9 @@ impl<'a> Proof<'a> {
     ) -> Route<doc::Proof> {
         let (intros, body, inner) = self.peel(node);
         let outer = mem::replace(&mut self.writer, inner);
+        let kept = mem::replace(&mut *self.intros_now.borrow_mut(), intros.clone());
         let proof = self.proof_of(reason, k, body);
+        *self.intros_now.borrow_mut() = kept;
         self.writer = outer;
         proof.map(|p| match intros.is_empty() {
             true => p,
@@ -1708,6 +1751,10 @@ impl<'a> Proof<'a> {
         }
         let mut out = Vec::new();
         for part in self.rec.cleared.get(&line).into_iter().flatten() {
+            // The proof a line gives is of the term it writes, which the
+            // check read as the part: 1·y of `1·y ≠ 0` for y. Its parts are
+            // taken from that term, the 1 left out as numerals are.
+            let mut term = part.term.clone();
             let by = match &part.by {
                 NonzeroBy::Numerals => continue,
                 NonzeroBy::Positive { shown, stated_at } => match shown.as_held() {
@@ -1758,18 +1805,27 @@ impl<'a> Proof<'a> {
                         }
                     },
                 },
-                NonzeroBy::Stated { from, place, .. } => match self.line_nonzero(
+                NonzeroBy::Stated {
+                    line: said,
                     from,
-                    place.as_ref(),
-                ) {
-                    Route::Built(by) => by,
-                    Route::Declined(d) => return Route::Declined(d),
-                },
+                    place,
+                    ..
+                } => {
+                    let Some(subject) = nonzero_subject(said) else {
+                        return Route::no(format!(
+                            "a divisor's ≠ 0 the checker read from {}, which says no term is \
+                             not zero",
+                            self.writer.grammar.print(said)
+                        ));
+                    };
+                    term = subject.clone();
+                    match self.line_nonzero(from, place.as_ref()) {
+                        Route::Built(by) => by,
+                        Route::Declined(d) => return Route::Declined(d),
+                    }
+                }
             };
-            out.push(NotZero {
-                term: part.term.clone(),
-                by,
-            });
+            out.push(NotZero { term, by });
         }
         Route::Built(out)
     }
@@ -2296,6 +2352,39 @@ impl<'a> Proof<'a> {
                 return kids.iter().zip(parts).all(|(kid, part)| {
                     self.atoms_of(kid, part, whole, top, facts, out)
                 });
+            }
+            // Numerals alone whose value is whole, which Lean computes in a
+            // wider type, 1^(−2) in ℚ: the value, and its equation with the
+            // term by `norm_num`. The equation puts the value for the term,
+            // where every other one puts the term for the number: rewriting
+            // 1 to 1^(−1) would not end, since the term holds the value.
+            (OnceReason::Numeral, _, _) => {
+                let Some(v) = closed_value(term).filter(|v| v.is_integer()) else {
+                    return false;
+                };
+                let digits = page::numeral(&v.to_integer().magnitude().to_string());
+                let number = match v.is_negative() {
+                    false => digits,
+                    true => {
+                        match page::made_as(self.writer.grammar, "−_", vec![digits]) {
+                            Some(negated) => negated,
+                            None => return false,
+                        }
+                    }
+                };
+                let (Some(written), Some(cast)) = (
+                    self.writer.number_fixed(&number, whole).built(),
+                    self.writer.number_fixed(&number, at).built(),
+                ) else {
+                    return false;
+                };
+                let says = Printed::infix(Op::EQUALS, value, cast, LeanType::Prop);
+                let have = Tactic::Have {
+                    name: name.clone(),
+                    says,
+                    proof: Box::new(doc::Proof::By(t::call("norm_num", vec![]))),
+                };
+                (have, Some(written))
             }
             _ => return false,
         };

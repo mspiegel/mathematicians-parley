@@ -38,6 +38,9 @@ pub const INVERSE: &str = "LeanBridges.Functions.inverse";
 /// The functions from X to Y, in the bridges: functions on X itself.
 const FUNCTIONS_FROM: &str = "LeanBridges.Functions.functions_from";
 
+/// The permutations of X, in the bridges: functions on X itself.
+const PERMUTATIONS: &str = "LeanBridges.Functions.permutations";
+
 /// The polynomial functions with complex coefficients, set.mm's `Poly ℂ`,
 /// in the bridges: a page's polynomial is a function from ℂ to ℂ it holds.
 const POLYNOMIALS: &str = "LeanBridges.Polynomials.polynomials";
@@ -131,6 +134,34 @@ pub fn set_type_in(
     })
 }
 
+/// `a if c, b otherwise` as the notation's template writes it of numbers,
+/// `@ite _ c (Classical.propDecidable c) a b`, the condition decided
+/// classically; of the type `a` is.
+pub fn decided_cases(c: Printed, a: Printed, b: Printed) -> Printed {
+    let decided = Printed::applied(
+        "Classical.propDecidable",
+        Source::Mathlib,
+        vec![c.clone()],
+        LeanType::Prop,
+    );
+    let ty = a.ty.clone();
+    let args = [
+        Printed::of(TermKind::Elided, LeanType::Universe),
+        c,
+        decided,
+        a,
+        b,
+    ];
+    Printed {
+        kind: TermKind::App {
+            head: Box::new(Printed::head("ite", Source::Core)),
+            args: args.into_iter().map(super::doc::Arg::Explicit).collect(),
+            explicit: true,
+        },
+        ty,
+    }
+}
+
 /// The Lean type of a letter of this sort where it is a set, a member of
 /// one or a map between sets, its things of the first type variable; None
 /// for any other sort.
@@ -204,6 +235,18 @@ impl Writer<'_> {
                     to: Box::new(self.set_members(to)?),
                 })
             }
+            // The permutations of X hold functions on X itself into X.
+            notations::PERMUTATIONS => {
+                let [on] = node.children() else {
+                    return None;
+                };
+                let members = self.set_members(on)?;
+                Some(Members::Maps {
+                    on: Box::new(self.set_term(on).built()?),
+                    from: Box::new(members.clone()),
+                    to: Box::new(members),
+                })
+            }
             SINGLETON | LISTED_TWO | LISTED_THREE | LISTED_FOUR => node
                 .children()
                 .iter()
@@ -273,6 +316,9 @@ impl Writer<'_> {
         // A range, {a, …, b}, holds integers.
         if node.notation() == INTEGER_RANGE {
             return Some(Members::Numbers(Num::Int));
+        }
+        if let Some(Route::Built(ty)) = self.matrix_letter(node) {
+            return Some(Members::Matrices(Box::new(ty.lean_type())));
         }
         self.members_of(node).or_else(|| {
             (node.notation() == NUMBER_SYSTEMS)
@@ -414,6 +460,13 @@ impl Writer<'_> {
 
     /// A set, a member of one, or a map, as Lean writes it.
     pub fn set_term(&self, node: &Node) -> Route<Printed> {
+        // A set of matrices of one size is all of their Lean type.
+        if let Some(Route::Built(ty)) = self.matrix_letter(node) {
+            return Route::Built(Printed::cast(
+                Printed::head("Set.univ", Source::Mathlib),
+                LeanType::Set(Box::new(ty.lean_type())),
+            ));
+        }
         if node.is_name() {
             let name = super::names::letter(&node.text());
             return match self.letters.get(node.text().as_str()) {
@@ -548,32 +601,7 @@ impl Writer<'_> {
                         return Route::Declined(d)
                     }
                 };
-                let c = match self.formula(condition) {
-                    Route::Built(c) => c,
-                    Route::Declined(d) => return Route::Declined(d),
-                };
-                let decided = Printed::applied(
-                    "Classical.propDecidable",
-                    Source::Mathlib,
-                    vec![c.clone()],
-                    LeanType::Prop,
-                );
-                let ty = a.ty.clone();
-                let args = [
-                    Printed::of(TermKind::Elided, LeanType::Universe),
-                    c,
-                    decided,
-                    a,
-                    b,
-                ];
-                return Route::Built(Printed {
-                    kind: TermKind::App {
-                        head: Box::new(Printed::head("ite", Source::Core)),
-                        args: args.into_iter().map(super::doc::Arg::Explicit).collect(),
-                        explicit: true,
-                    },
-                    ty,
-                });
+                return self.formula(condition).map(|c| decided_cases(c, a, b));
             }
             _ => {}
         }
@@ -843,6 +871,7 @@ impl Writer<'_> {
             SET_IMAGE => self.set_image(node),
             APPLICATION => self.map_applied(node),
             notations::FUNCTIONS_FROM => self.functions_set(node),
+            notations::PERMUTATIONS => self.permutations_set(node),
             other => Route::no(format!("{} as a set", other.name())),
         }
     }
@@ -868,6 +897,26 @@ impl Writer<'_> {
             )),
             (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
         }
+    }
+
+    /// The permutations of X as a set: functions on X itself, as the
+    /// functions from X to Y are, that take X one-to-one onto X, the
+    /// bridges' `permutations X`.
+    fn permutations_set(&self, node: &Node) -> Route<Printed> {
+        let [set] = node.children() else {
+            return Route::no("the permutations of other than one set");
+        };
+        let Some(members) = self.members_of(node) else {
+            return Route::no("the permutations of a set with no Lean type");
+        };
+        self.set_term(set).map(|x| {
+            Printed::applied(
+                PERMUTATIONS,
+                Source::Bridge(BridgeModule::Functions),
+                vec![x],
+                LeanType::Set(Box::new(members.member_type())),
+            )
+        })
     }
 
     /// The map letter whose inverse an image is taken under, the f of
@@ -1851,8 +1900,11 @@ impl Writer<'_> {
         };
         // A number system compared as a set, ℤ ⊆ ℤ, is one here. Members
         // that are numbers, f(c) of f into a set of numbers, are compared as
-        // numbers are.
-        let not_number = |m: Members| (!matches!(m, Members::Numbers(_))).then_some(m);
+        // numbers are, and members that are matrices, F(k) of F into a set
+        // of matrices, as matrices are (`matrix_relation`).
+        let not_number = |m: Members| {
+            (!matches!(m, Members::Numbers(_) | Members::Matrices(_))).then_some(m)
+        };
         // Two pairs written out are compared coordinate by coordinate, each
         // at the type that holds it on both sides (`Writer::pair_types`).
         if super::expr::pair_coordinates(a).is_some()

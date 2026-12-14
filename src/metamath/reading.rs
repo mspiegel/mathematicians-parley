@@ -19,6 +19,7 @@ use std::rc::Rc;
 
 use super::state::{Elaborator, PhraseMeaning, SPARE_VARS};
 use crate::checker::record::Cited;
+use crate::checker::shapes::{ShapeReading, Shapes, WrittenAt};
 use crate::corpus::proof::{visible, Visible};
 use crate::corpus::{
     DefineLine, Intro, Item, RecordKind, Recursion, ScopeId, Step, Theorem,
@@ -39,6 +40,7 @@ use crate::outcome::Checked;
 use crate::rules::NUMERALS;
 use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::GraphLine;
+use crate::targets::ShapeWord;
 use crate::term::Rpn;
 use crate::text::repr;
 use crate::{checker, t, targets};
@@ -116,8 +118,9 @@ impl<'a> Elaborator<'a> {
     /// `let x be an element` then says nothing of it: `x = x`, which
     /// introduces x as a hypothesis line does and claims nothing. A function
     /// with a property has both its type and the property: an image under f
-    /// asks the type (`fex`), a one-to-one lemma the property. A part, a
-    /// function on a set and a polynomial say what they assert
+    /// asks the type (`fex`), a one-to-one lemma the property; so has a
+    /// polynomial, its type and that it is one. A part, a function on a
+    /// set, a matrix and a vector say what they assert
     /// (`Introduction::asserted`).
     pub fn hypothesis_node(&self, kind: Intro, body: &Written) -> Checked<Node> {
         if kind != Intro::Let {
@@ -147,9 +150,14 @@ impl<'a> Elaborator<'a> {
                 let mut being = asserted()?;
                 Ok(both(typed, being.remove(0)))
             }
-            Form::Part { .. } | Form::FunctionOn { .. } | Form::Polynomial(_) => {
-                Ok(asserted()?.remove(0))
+            Form::Polynomial { typed, .. } => {
+                let typed = named(typed)?;
+                Ok(both(typed, asserted()?.remove(0)))
             }
+            Form::Part { .. }
+            | Form::FunctionOn { .. }
+            | Form::Matrix { .. }
+            | Form::Vector { .. } => Ok(asserted()?.remove(0)),
             Form::Set(name) => is_a("x exists", &named(name)?),
             Form::Point(name) => is_a("x is a point", &named(name)?),
             _ => self.read_one(body),
@@ -189,6 +197,12 @@ impl<'a> Elaborator<'a> {
     /// A name is what says which of two notations sharing a pattern is meant,
     /// and `|_|` is cardinality or absolute value according to what stands
     /// inside it. An item's hypotheses are written in its own names.
+    /// The shapes the letters being read have: a cited item's own, while
+    /// its statement is read (`in_its_names`), and the theorem's otherwise.
+    pub(in crate::metamath) fn shapes_now(&self) -> &Shapes {
+        self.cited_shapes.unwrap_or(&self.checked.shapes)
+    }
+
     pub fn in_its_names<T>(
         &mut self,
         item: Item<'a>,
@@ -196,6 +210,12 @@ impl<'a> Elaborator<'a> {
     ) -> T {
         let kept = self.sorts_now.clone();
         let kept_written = self.from_outside.clone();
+        let kept_shapes = self.cited_shapes;
+        let name = match item {
+            Item::Theorem(t) => t.qualified(),
+            Item::Record(r) => r.qualified(),
+        };
+        let shapes = self.library_read.statement_shapes.get(&name);
         let (written, sorts) = match item {
             Item::Theorem(t) => {
                 let Some(cited) = self.library_read.cited.get(&t.qualified()) else {
@@ -235,9 +255,32 @@ impl<'a> Elaborator<'a> {
         // proof's k.
         self.sorts_now = sorts;
         self.from_outside = written;
+        self.cited_shapes = Some(shapes.unwrap_or(Shapes::none()));
         let out = f(self);
         self.sorts_now = kept;
         self.from_outside = kept_written;
+        self.cited_shapes = kept_shapes;
+        out
+    }
+
+    /// `f` with the shapes of a cited item's letters and nothing else of
+    /// its names: a sentence read in the item's names and made a term in the
+    /// step's, where the B of `t^k·B(k)` has the item's shape whatever the
+    /// page calls it, and a define the page writes stays the page's.
+    pub fn in_its_shapes<T>(
+        &mut self,
+        item: Item<'a>,
+        f: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let kept = self.cited_shapes;
+        let name = match item {
+            Item::Theorem(t) => t.qualified(),
+            Item::Record(r) => r.qualified(),
+        };
+        let shapes = self.library_read.statement_shapes.get(&name);
+        self.cited_shapes = Some(shapes.unwrap_or(Shapes::none()));
+        let out = f(self);
+        self.cited_shapes = kept;
         out
     }
 
@@ -482,6 +525,15 @@ impl<'a> Elaborator<'a> {
         Some((f.builds.clone(), &node.children()[1..]))
     }
 
+    /// Whether every name `node` writes is one `term` has a kernel term for
+    /// here: a letter in scope, or a define's.
+    pub fn names_in_scope(&self, node: &Node) -> bool {
+        node.names().iter().all(|name| {
+            self.names.contains_key(name.as_str())
+                || self.from_outside.contains_key(name.as_str())
+        })
+    }
+
     /// A tree as the kernel term it stands for.
     pub fn term(&mut self, node: &Node) -> Checked<Rpn> {
         if let Some(rpn) = node.rpn() {
@@ -613,7 +665,7 @@ impl<'a> Elaborator<'a> {
             }
             Ok(holes)
         })?;
-        let mut pattern = self.pattern(node)?;
+        let mut pattern = self.shaped(node, &self.pattern(node)?)?;
         // A list longer than the pattern writes builds each further element
         // on what the ones before it built (`repeats`).
         let repeat = self
@@ -626,6 +678,91 @@ impl<'a> Elaborator<'a> {
             pattern = targets::repeated(&pattern, &r.building, written, holes.len());
         }
         Ok(targets::fill(&pattern, &holes))
+    }
+
+    /// `pattern` with each shape part it takes written in: `@rows1` as the
+    /// set of row numbers of the matrix in hole 1, ( 1 ... n ), and `@ring1`
+    /// as the field of the term's entries, or of hole 1's where the term is
+    /// a number, by the shapes the checker records
+    /// (`checker::shapes`).
+    fn shaped(&mut self, node: &Node, pattern: &str) -> Checked<String> {
+        let tokens: Vec<String> = targets::shape_parts(pattern)
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+        let mut out = pattern.to_string();
+        for token in tokens {
+            let Some(part) = targets::shape_part(&token) else {
+                continue;
+            };
+            let at = WrittenAt {
+                path: &self.thm.path,
+                line: self.at,
+            };
+            let child = part
+                .hole
+                .checked_sub(1)
+                .and_then(|i| node.children().get(i));
+            let shape = match child {
+                Some(child) => {
+                    let r = ShapeReading {
+                        g: self.g,
+                        targets: &self.library_read.targets,
+                        met: None,
+                    };
+                    self.shapes_now().of(child, r, at)?
+                }
+                None => None,
+            };
+            let Some(shape) = shape else {
+                return Err(self.unreached(
+                    self.at,
+                    format!(
+                        "{} in {} takes the shape of hole {}, which the checker records none of",
+                        node.notation_name(),
+                        self.g.print(node),
+                        part.hole
+                    ),
+                ));
+            };
+            let numbers = |me: &mut Self, size: &Node| -> Checked<String> {
+                Ok(format!("c1 {} cfz co", me.term(size)?))
+            };
+            let stands = match part.word {
+                ShapeWord::Rows => numbers(self, shape.rows())?,
+                ShapeWord::Columns => match shape.columns() {
+                    Some(columns) => numbers(self, columns)?,
+                    None => {
+                        return Err(self.unreached(
+                            self.at,
+                            format!(
+                                "{} takes the columns of a vector in hole {}",
+                                node.notation_name(),
+                                part.hole
+                            ),
+                        ))
+                    }
+                },
+                // The term's own entries where it is a matrix or a vector,
+                // the wider of its parts', as R·A is complex though R is
+                // real; the hole's where it is a number, det(A).
+                ShapeWord::Ring => "ccnfld".to_string(),
+                ShapeWord::Set => {
+                    return Err(self.unreached(
+                        self.at,
+                        format!(
+                            "{} builds the set hole {} permutes, which no shape holds",
+                            node.notation_name(),
+                            part.hole
+                        ),
+                    ))
+                }
+            };
+            let alone = Regex::new(&format!(r"(?<!\S){}(?!\S)", escape(&token)))
+                .expect("a token as a pattern");
+            out = alone.replace_all(&out, NoExpand(&stands)).into_owned();
+        }
+        Ok(out)
     }
 
     /// The `target` entry of the pattern this node was built from.
@@ -791,7 +928,7 @@ impl<'a> Elaborator<'a> {
                 }
                 if node.notation() == MEMBERSHIP {
                     let set = self.term(&node.children()[1])?;
-                    self.let_into(introduced.text().to_string(), set);
+                    self.let_into(introduced.text().to_string(), set)?;
                 }
             }
             nodes.push(node);
@@ -1317,8 +1454,20 @@ impl<'a> Elaborator<'a> {
 
     /// The tree with its leaves turned into the terms they stand for, so a
     /// definition's body means what it meant before the names change back.
-    /// A binder's own variable is left alone: it stands for itself.
+    /// A binder's own variable is left alone: it stands for itself. So is a
+    /// matrix or vector letter, which the theorem's own `let` fixes and no
+    /// later name changes, and whose shape a term built on it is written
+    /// by (`shaped`).
     pub fn freeze(&mut self, node: &Node) -> Checked<Node> {
+        if node.is_name()
+            && self
+                .checked
+                .shapes
+                .letters
+                .contains_key(node.text().as_str())
+        {
+            return Ok(node.clone());
+        }
         if node.children().is_empty() {
             let said = self.term(node)?;
             return Ok(literal(&said));

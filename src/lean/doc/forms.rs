@@ -685,6 +685,12 @@ pub enum Meets {
     /// Alike once the identity elements are dropped, `x + 0` as `x`, by the
     /// rewrites named: `simpa only [..] using` it.
     Identities(Vec<&'static str>),
+    /// Alike once each entry of a matrix written entry by entry, `entry
+    /// (ofEntries f) i j`, is read as `f i j`: a matrix a define of two
+    /// gives, cited where a line says its entries written out. Lean's entry
+    /// is `f i j` only for i and j in range, which the "for all"s the two
+    /// are under say: `simpa +contextual only [entry_ofEntries] using` it.
+    Entries,
     /// Alike once each integer range the one writes as a finite set,
     /// `Finset.Icc a b`, is read as the set the other writes, `Set.Icc a
     /// b`: `simpa only [Finset.mem_Icc, Set.mem_Icc] using` it.
@@ -831,6 +837,12 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
     }
     if ranges_as_sets(&given) == ranges_as_sets(&line) {
         return Some(Meets::Ranges);
+    }
+    let entries = |t: &Term| renamed_bound(&entries_read(t), &mut 0).untyped();
+    let (given_entries, line_entries) = (entries(&given), entries(&line));
+    if given_entries == line_entries && (given_entries != given || line_entries != line)
+    {
+        return Some(Meets::Entries);
     }
     // A member of a set-builder over the whole of a type is read as what
     // the set-builder says of it once the whole is read away.
@@ -1264,6 +1276,52 @@ pub struct MapsOpened {
     pub says: Term,
     /// The equations of the maps, which `simp only` rewrites by.
     pub equations: Vec<String>,
+}
+
+/// The term with each `entry (ofEntries f) i j` read as `f i j` and reduced,
+/// as `entry_ofEntries` rewrites it for i and j in range (`Meets::Entries`).
+fn entries_read(term: &Term) -> Term {
+    let mut out = term.clone();
+    for c in out.children_mut() {
+        *c = entries_read(c);
+    }
+    let named =
+        |t: &Term, name: &str| matches!(&t.kind, TermKind::Const(c) if c.name == name);
+    let TermKind::App { head, args, .. } = &out.kind else {
+        return out;
+    };
+    let [Arg::Explicit(matrix), i, j] = args.as_slice() else {
+        return out;
+    };
+    if !named(head, "LeanBridges.Matrices.entry") {
+        return out;
+    }
+    let mut matrix = matrix.clone();
+    while let TermKind::Paren(inner) = matrix.kind {
+        matrix = *inner;
+    }
+    let TermKind::App {
+        head: of_entries,
+        args: rule,
+        ..
+    } = &matrix.kind
+    else {
+        return out;
+    };
+    let [Arg::Explicit(f)] = rule.as_slice() else {
+        return out;
+    };
+    if !named(of_entries, "LeanBridges.Matrices.ofEntries") {
+        return out;
+    }
+    reduced(&Term {
+        kind: TermKind::App {
+            head: Box::new(f.clone()),
+            args: vec![i.clone(), j.clone()],
+            explicit: false,
+        },
+        ty: out.ty.clone(),
+    })
 }
 
 /// The term with each function written by its rule applied, `(fun k => b) t`,
@@ -1713,6 +1771,19 @@ fn naturals_read(term: &Term) -> Term {
         _ => None,
     };
     natural.unwrap_or(out)
+}
+
+/// The procedures `simp only` needs, beside the `set` equations, to work
+/// out the numerals the values put under a `toNat` (`to_nat_rules`): `t ^
+/// Int.toNat 0` of `fun k => t ^ k.toNat` at 0.
+pub fn set_values_worked_out(
+    a: &Term,
+    b: &Term,
+    values: &Values,
+) -> BTreeSet<&'static str> {
+    let mut out = to_nat_rules(&reduced(&with_values(a, values, 8)));
+    out.extend(to_nat_rules(&reduced(&with_values(b, values, 8))));
+    out
 }
 
 /// Whether Lean casts a letter a `set` names, or a term with one in it, to

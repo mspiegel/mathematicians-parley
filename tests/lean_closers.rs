@@ -68,8 +68,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Setmm/HalvesSeries/HalvesSeries.lean",
-        step: "3.2.5",
-        holds: "have h := (Rat.cast_le (K := ℝ)).mpr s3_2_4; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h",
+        step: "2.2.5",
+        holds: "have h := (Rat.cast_le (K := ℝ)).mpr s2_2_4; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h",
         list: false,
         why: "a link of ℚ taken to ℝ: the relation cast whole, then pushed down by ℚ's cast lemmas, never through ℕ as exact_mod_cast would",
     },
@@ -96,8 +96,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Harmonic/HarmonicUnbounded.lean",
-        step: "5",
-        holds: "by linarith only [s3b]",
+        step: "4",
+        holds: "by linarith only [s2b]",
         list: false,
         why: "rows from a line, each a linear move: linear arithmetic on the line the first row writes out, as the checker recorded it (`orders`)",
     },
@@ -145,7 +145,7 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Harmonic/HarmonicBlock.lean",
-        step: "14",
+        step: "13",
         holds: "push_cast at h ⊢; exact h)",
         list: false,
         why: "a citation whose item, at its values, casts a compound term the step's lines write pushed down, ((2 ^ (j + 1).toNat : ℤ) : ℚ) beside 2 ^ (j + 1).toNat in ℚ: the casts pushed, then the item (`spelling::casts_pushed`)",
@@ -187,14 +187,14 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/BinomialDiagonalSumIsFibonacci/BinomialDiagonalSumIsFibonacci.lean",
-        step: "2.3",
+        step: "2.2",
         holds: ":= by exact ((Parley.Items.Stdlib.Sums.mun_sum_single",
         list: false,
         why: "an item Lean takes as the step's spelling of it, (fun k => choose (0 - k) k) b beside choose (0 - b) b: the item itself (`forms::one_term_once_set`)",
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/BinomialSumWithPowersOfTwo/BinomialSumWithPowersOfTwo.lean",
-        step: "5",
+        step: "3",
         holds: "rify; exact_mod_cast h)",
         list: false,
         why: "an item in ℝ cited at a step in ℚ alone: the step lifted to ℝ, then the item's casts moved to meet it",
@@ -243,7 +243,7 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Harmonic/HarmonicUnbounded.lean",
-        step: "2.2",
+        step: "1.2",
         holds: "simpa only [div_one, Int.cast_one] using hI",
         list: false,
         why: "the identity the checker's meeting names, 1 / 1, all that stands apart, its 1 written cast up by the function applied: div_one beside the cast lemma of 1",
@@ -846,7 +846,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Hammack/RationalSequenceLimit/RationalSequenceLimit.lean",
         step: "2.10",
-        holds: "have hz2 : 3 * (n : ℝ) - 1 ≠ 0 := (by exact_mod_cast r69_1)",
+        holds: "have hz2 : 3 * (n : ℝ) - 1 ≠ 0 := (by exact_mod_cast r",
         list: false,
         why: "a divisor whose factors the goal names in the page's order keeps it, 3 met before n (`FieldOrder`)",
     },
@@ -971,20 +971,20 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LiouvilleNumber.lean",
-        step: "10.7",
-        holds: "have s10_7 : ∃ m : ℤ, (m : ℚ) = (d : ℚ) * (∑",
+        step: "9.7",
+        holds: "have s9_7 : ∃ m : ℤ, (m : ℚ) = (d : ℚ) * (∑",
         list: false,
         why: "a membership in ℤ of a term in ℚ, d·s(r) ∈ ℤ, printed as the integer the term is (`member_form`, Witness): \
               the writer learns that d·s(r) is an integer only from this line, so before it the term is wider than ℤ",
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LiouvilleNumber.lean",
-        step: "10.8",
-        holds: "(Classical.choose s10_7 : ℤ)",
+        step: "9.8",
+        holds: "(Classical.choose s9_7 : ℤ)",
         list: false,
-        why: "a value said an integer by an earlier line, p := d·s(r) of 10.7, is that line's witness, as the line was printed \
+        why: "a value said an integer by an earlier line, p := d·s(r) of 9.7, is that line's witness, as the line was printed \
               (`integer_line` reads the printed line): `member_form` asked here would say the term is in ℤ by its type, \
-              as the writer has learnt from 10.7, and so not the shape Lean stated 10.7 in",
+              as the writer has learnt from 9.7, and so not the shape Lean stated 9.7 in",
     },
 ];
 

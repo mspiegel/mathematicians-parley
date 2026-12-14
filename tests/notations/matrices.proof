@@ -1,0 +1,270 @@
+theorem an-entry-of-a-matrix
+  note        A(i, j) is the entry of A in row i and column j: A is a
+              matrix, not a function, and the entry is a number.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let i ∈ {1, …, n}                                                   (H4)
+  let j ∈ {1, …, m}                                                   (H5)
+  assume A(i, j) = 2                                                  (H6)
+  then A(i, j) + 1 = 3
+
+1.  A(i, j) + 1 = 3
+    algebra, from H6
+
+theorem an-entry-is-a-number
+  note        An entry of a matrix over ℝ is a real number, said once by
+              the matrix's let line, as a letter's number system is.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let i ∈ {1, …, n}                                                   (H3)
+  then A(i, i) + A(i, i) = 2·A(i, i)
+
+1.  A(i, i) + A(i, i) = 2·A(i, i)
+    algebra
+
+theorem an-entry-in-a-sum
+  note        Σ(j = 1 to m) A(i, j)·x(j) is entry i of A·x: the sum's index
+              j is a column of A and an entry of x.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let x be a vector of m real numbers                                 (H4)
+  let i ∈ {1, …, n}                                                   (H5)
+  assume Σ(j = 1 to m) A(i, j)·x(j) = 2                               (H6)
+  then Σ(j = 1 to m) A(i, j)·x(j) + 1 = 3
+
+1.  Σ(j = 1 to m) A(i, j)·x(j) + 1 = 3
+    algebra, from H6
+
+theorem an-entry-at-numerals
+  note        A(1, 2) is the entry in row 1 and column 2 of a 2 × 3 matrix.
+  let A be a 2 × 3 matrix over ℝ                                      (H1)
+  then A(1, 2) + A(1, 2) = 2·A(1, 2)
+
+1.  A(1, 2) + A(1, 2) = 2·A(1, 2)
+    algebra
+
+theorem an-entry-of-a-vector
+  note        b(i) is the i-th entry of b.
+  let n ∈ ℕ                                                           (H1)
+  let b be a vector of n complex numbers                              (H2)
+  let i ∈ {1, …, n}                                                   (H3)
+  assume b(i) = 2                                                     (H4)
+  then 2·b(i) = 4
+
+1.  2·b(i) = 4
+    algebra, from H4
+
+theorem a-product-of-matrices
+  note        A·B is the product of an n × m and an m × p matrix, an n × p
+              matrix; it is not a product of numbers.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let p ∈ ℕ                                                           (H3)
+  let A be an n × m matrix over ℝ                                     (H4)
+  let B be an m × p matrix over ℝ                                     (H5)
+  let C be an n × p matrix over ℝ                                     (H6)
+  assume C = A·B                                                      (H7)
+  then A·B = C
+
+1.  A·B = C
+    restate H7
+
+theorem a-matrix-times-a-vector
+  note        A·x is a vector as long as A has rows.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℂ                                     (H3)
+  let x be a vector of m complex numbers                              (H4)
+  let b be a vector of n complex numbers                              (H5)
+  assume b = A·x                                                      (H6)
+  then A·x = b
+
+1.  A·x = b
+    restate H6
+
+theorem a-determinant
+  note        det(A) is a number, of a square matrix.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  assume det(A) = 2                                                   (H3)
+  then det(A) + 1 = 3
+
+1.  det(A) + 1 = 3
+    algebra, from H3
+
+theorem an-adjugate
+  note        adj(A) is a matrix of A's size, of a square matrix.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let B be an n × n matrix over ℂ                                     (H3)
+  assume B = adj(A)                                                   (H4)
+  then A · B + B = A · adj(A) + adj(A)
+
+1.  A · B + B = A · adj(A) + adj(A)
+    algebra, from H4
+
+theorem a-transpose
+  note        Aᵀ is A with its rows written as columns: an n × m matrix
+              gives an m × n one.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let B be an m × n matrix over ℝ                                     (H4)
+  assume B = Aᵀ                                                       (H5)
+  then Aᵀ = B
+
+1.  Aᵀ = B
+    restate H5
+
+theorem an-inverse
+  note        A⁻¹ is the inverse of a square matrix whose determinant is
+              not 0, of its size; a line writing it cites the line saying
+              det(A) ≠ 0.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let B be an n × n matrix over ℂ                                     (H3)
+  assume det(A) ≠ 0                                                   (H4)
+  assume B = A⁻¹                                                      (H5)
+  then A · A⁻¹ + B = A · B + A⁻¹
+
+1.  A · A⁻¹ + B = A · B + A⁻¹
+    algebra, from H4, H5
+
+theorem a-trace
+  note        tr(A) is the sum of A's diagonal entries, a number, of a
+              square matrix.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  assume tr(A) = 2                                                    (H3)
+  then tr(A) + 1 = 3
+
+1.  tr(A) + 1 = 3
+    algebra, from H3
+
+theorem a-real-trace
+  note        The trace of a real matrix is real, said once by the
+              matrix's `let` line.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then tr(A)·tr(A) ∈ ℝ
+
+1.  tr(A)·tr(A) ∈ ℝ
+    membership
+
+theorem a-complex-trace
+  note        The trace of a complex matrix is complex, and a real one's
+              is complex too.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let B be an n × n matrix over ℂ                                     (H3)
+  then tr(A) + tr(B) ∈ ℂ
+
+1.  tr(A) + tr(B) ∈ ℂ
+    membership
+
+theorem a-minor
+  note        A with row i and column j removed is a square matrix one row
+              and one column smaller, so it has a determinant.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let i ∈ {1, …, n}                                                   (H3)
+  let j ∈ {1, …, n}                                                   (H4)
+  assume det(A with row i and column j removed) = 2                   (H5)
+  then det(A with row i and column j removed) + 1 = 3
+
+1.  det(A with row i and column j removed) + 1 = 3
+    algebra, from H5
+
+theorem a-minor-of-a-rectangular-matrix
+  note        A row and a column removed from a matrix of any size leave
+              one row and one column fewer: an n × m matrix leaves an
+              (n − 1) × (m − 1) one.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let B be an n − 1 × m − 1 matrix over ℝ                             (H4)
+  let i ∈ {1, …, n}                                                   (H5)
+  let j ∈ {1, …, m}                                                   (H6)
+  assume B = A with row i and column j removed                        (H7)
+  then A with row i and column j removed = B
+
+1.  A with row i and column j removed = B
+    restate H7
+
+theorem a-minor-of-a-one-by-one-matrix
+  note        The one row and column of a 1 × 1 matrix removed leave a
+              0 × 0 matrix, which has a determinant.
+  let A be a 1 × 1 matrix over ℝ                                      (H1)
+  assume det(A with row 1 and column 1 removed) = 1                   (H2)
+  then det(A with row 1 and column 1 removed) + 1 = 2
+
+1.  det(A with row 1 and column 1 removed) + 1 = 2
+    algebra, from H2
+
+theorem a-column-replaced
+  note        A with column i replaced by b is A with b for its column i.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let b be a vector of n real numbers                                 (H3)
+  let i ∈ {1, …, n}                                                   (H4)
+  let I = the n × n identity matrix                                   (D1)
+         reads the identity matrix
+  assume det(I with column i replaced by b) = det(A)                  (H5)
+  then det(A) = det(I with column i replaced by b)
+
+1.  det(A) = det(I with column i replaced by b)
+    restate H5
+
+theorem a-sum-of-matrices
+  note        A + B and A − B are matrices of the size of A and B, entry by
+              entry.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let B be an n × m matrix over ℝ                                     (H4)
+  let C be an n × m matrix over ℝ                                     (H5)
+  assume C = A + B − A                                                (H6)
+  then A + B − A = C
+
+1.  A + B − A = C
+    restate H6
+
+theorem a-number-times-a-matrix
+  note        t·A is A with each entry times t, a matrix; with t complex,
+              its entries are complex.
+  let n ∈ ℕ                                                           (H1)
+  let t ∈ ℂ                                                           (H2)
+  let A be an n × n matrix over ℂ                                     (H3)
+  let B be an n × n matrix over ℂ                                     (H4)
+  assume B = t·A                                                      (H5)
+  then t·A = B
+
+1.  t·A = B
+    restate H5
+
+theorem a-power-of-a-matrix
+  note        A^k is A times itself k times, of a square A.
+  let n ∈ ℕ                                                           (H1)
+  let k ∈ ℕ₀                                                          (H2)
+  let A be an n × n matrix over ℝ                                     (H3)
+  let B be an n × n matrix over ℝ                                     (H4)
+  assume B = A^k                                                      (H5)
+  then A^k = B
+
+1.  A^k = B
+    restate H5
+
+theorem the-zero-matrix
+  note        The n × m zero matrix has every entry 0.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let O = the n × m zero matrix                                       (D1)
+         reads the zero matrix
+  assume A = O                                                        (H4)
+  then O = A
+
+1.  O = A
+    restate H4

@@ -41,7 +41,7 @@ use std::thread;
 use indexmap::{IndexMap, IndexSet};
 
 use crate::citing::{Introduced, Library, Proved};
-use crate::corpus::proof::{chain_reasons, reason_as_step};
+use crate::corpus::proof::{chain_reasons, reason_as_step, ReadAs};
 use crate::corpus::{
     index, link_definitions, link_functions, module_of, parse_database, parse_proof,
     proof_files, record_files, Called, Corpus, FileScope, Intro, Item, Method, Record,
@@ -91,11 +91,13 @@ mod bounds;
 mod citations;
 pub mod conditions;
 mod database;
+pub mod equal_by_algebra;
 mod formulas;
 mod intervals;
 mod library;
 pub mod record;
 mod rests;
+pub mod shapes;
 mod structure;
 pub mod written;
 
@@ -447,8 +449,11 @@ fn library_reading(c: &Checking<'_>, records: &[Record]) -> LibraryReading {
         cited: c.cited.clone(),
         groups,
         function_types,
+        shapes: c.library.all_shapes_said(),
+        statement_shapes: c.library.all_statement_shapes(),
         item_facts,
         property_domains: property_domains(c, records),
+        targets: c.library.targets.clone(),
     }
 }
 
@@ -940,7 +945,7 @@ pub fn part_bounds_of(
         }
         // The requires lines of each let above it, which are read as the
         // step the let would be, standing where this step stands
-        // (`citations::let_reasons`).
+        // (`citations::lines_read_as_steps`).
         for d in &thm.defines {
             if thm.step_after(d.line).is_some_and(|s| s.line == step.line) {
                 sentences.extend(d.requires.iter().flat_map(|r| r.fact.sentences()));
@@ -1689,7 +1694,9 @@ fn theorem_record(
     record.cleared = formulas::cleared(thm, &c.known[i], c.library);
     record.conditions =
         formulas::conditions(thm, &c.known[i], &c.library.targets, c.partial);
-    record.combinations = formulas::combinations(thm, &c.known[i], c.library);
+    let combinations = formulas::combinations(thm, &c.known[i], c.library);
+    record.combinations = combinations.made;
+    record.equal_by_algebra.values = combinations.met;
     record.interval_ends = intervals::interval_ends(thm, &c.known[i]);
     record.rests_on = rests::rests_on(thm, &c.known[i], c.library);
     record.defines_read = formulas::defines_read(thm, &c.known[i]);
@@ -1815,6 +1822,8 @@ fn theorem_record(
     }
     record.outside = c.known[i].outside_definitions().clone();
     record.said_finite = finite_of(&c.library.ctx, thm, &record);
+    record.shapes = c.known[i].shapes().clone();
+    record.equal_by_algebra.sizes = shapes::sizes_met(thm, &c.known[i]);
     record.finite_under = formulas::finite_under(&record.page);
     // A define's name is a finite set at a step where the lines in scope
     // make its value one: U = {S ⊆ X ∖ {a} : |S| = j} after `assume |X| =
@@ -1879,11 +1888,11 @@ fn theorem_record(
     record
 }
 
-/// What every requires line of the theorem says, a step's or one under a
-/// naming `let`'s reason, each sentence read as written.
+/// What every requires line of the theorem says, a step's, a naming
+/// `let`'s or an `assume`'s, each sentence read as written.
 fn requires_lines(thm: &Theorem, known: &Known) -> Vec<Node> {
     let steps = thm.steps.iter().flat_map(|s| s.requires.iter());
-    let lets = thm.let_requires();
+    let lets = thm.unstepped_requires();
     steps
         .chain(lets)
         .flat_map(|r| r.fact.sentences())
@@ -1892,9 +1901,23 @@ fn requires_lines(thm: &Theorem, known: &Known) -> Vec<Node> {
 }
 
 fn check_nth(report: &mut Report, c: &mut Checking<'_>, i: usize) {
-    let (thm, k) = (&c.theorems[i], &c.known[i]);
+    let (theorems, known, clashes) = (c.theorems, c.known, c.clashes);
+    check_page(report, c, &theorems[i], &known[i], &clashes[i]);
+}
+
+/// Everything checked of a theorem as a page writes it: `check_theorem`,
+/// and of one that finds clean, whether each pair naming a letter for
+/// itself does work (`check_pairs_needed`). A theorem of the corpus
+/// (`check_nth`) and one an edit made (`check_cuts`) are asked the same.
+fn check_page(
+    report: &mut Report,
+    c: &mut Checking<'_>,
+    thm: &Theorem,
+    k: &Known<'_>,
+    clashes: &[infer::Clash],
+) {
     let before = report.problems.len();
-    check_theorem(report, c, thm, k, &c.clashes[i]);
+    check_theorem(report, c, thm, k, clashes);
     if report.problems.len() == before {
         check_pairs_needed(report, c, thm, k);
     }
@@ -2101,19 +2124,19 @@ impl<'a> Checking<'a> {
         let Some(thm) = theorems.iter().find(|t| t.name == cut.theorem) else {
             return vec![format!("{} has no theorem {}", cut.path, cut.theorem)];
         };
-        self.problems_of(thm, check_theorem)
+        self.problems_of(thm, Asked::Page)
     }
 
     /// Whether `thm`, a theorem with a line taken away, holds as written
     /// (`check_holds`). Whether each of its lines does work is not asked:
     /// what is asked is whether the line taken away did.
     fn holds(&mut self, thm: &Theorem) -> bool {
-        self.problems_of(thm, check_holds).is_empty()
+        self.problems_of(thm, Asked::Holds).is_empty()
     }
 
-    /// What `checks` find of `thm`, its lines read afresh: a theorem the
+    /// What `asked` finds of `thm`, its lines read afresh: a theorem the
     /// corpus does not hold as written, one with a line taken away.
-    fn problems_of(&mut self, thm: &Theorem, checks: TheoremChecks) -> Vec<String> {
+    fn problems_of(&mut self, thm: &Theorem, asked: Asked) -> Vec<String> {
         let reader = formulas::read_with_citations(
             thm,
             self.env,
@@ -2129,9 +2152,21 @@ impl<'a> Checking<'a> {
             &library.targets,
         );
         let mut report = Report::default();
-        checks(&mut report, self, thm, &k, &reader.clashes);
+        match asked {
+            Asked::Holds => check_holds(&mut report, self, thm, &k, &reader.clashes),
+            Asked::Page => check_page(&mut report, self, thm, &k, &reader.clashes),
+        }
         report.problems.iter().map(|p| p.to_string()).collect()
     }
+}
+
+/// What `Checking::problems_of` asks of a theorem read afresh.
+#[derive(Clone, Copy)]
+enum Asked {
+    /// Whether it holds as written (`check_holds`).
+    Holds,
+    /// Everything a page is checked for (`check_page`).
+    Page,
 }
 
 /// What the item each obtain cites says there is, at the step
@@ -3098,11 +3133,9 @@ fn check_proofs_state_records(
     }
 }
 
-/// A set of checks of one theorem: `check_theorem`, or `check_holds`.
-type TheoremChecks =
-    fn(&mut Report, &Checking<'_>, &Theorem, &Known<'_>, &[infer::Clash]);
-
-/// Everything checked of one theorem, given the corpus read once.
+/// What one theorem is checked for, given the corpus read once, but for
+/// the pairs a page gives letters for themselves (`check_page`): a
+/// theorem the tools write for themselves is asked this alone.
 fn check_theorem(
     report: &mut Report,
     c: &Checking<'_>,
@@ -3113,6 +3146,7 @@ fn check_theorem(
     check_holds(report, c, thm, k, clashes);
     check_requires_work(report, c, thm, k, clashes);
     check_let_requires(report, c, thm, k, clashes);
+    check_assumed_requires(report, c, thm, k, clashes);
 }
 
 /// A let's requires lines are checked as a step's are (`GRAMMAR.md`, a
@@ -3143,7 +3177,7 @@ fn check_let_requires(
                 };
                 Step {
                     requires: d.requires.clone(),
-                    reason_of: Some(d.label.clone()),
+                    reason_of: Some(ReadAs::Let(d.label.clone())),
                     ..reason_as_step(after, &kinded.shown, by)
                 }
             }
@@ -3176,6 +3210,39 @@ fn check_let_requires(
         requires_passes(&mut seen, c, &alone, k);
         check_requires_work(&mut seen, c, &alone, k, clashes);
         let at: BTreeSet<usize> = d.requires.iter().map(|r| r.line).collect();
+        report.problems.extend(
+            seen.problems
+                .into_iter()
+                .filter(|p| p.path == thm.path && at.contains(&p.line.line)),
+        );
+    }
+}
+
+/// The requires lines under the statement's `assume` lines, each checked as
+/// a step's is, of the `assume` read as the step it would be
+/// (`Theorem::assumed_steps`). What the `assume` says is assumed, so its
+/// own claim answers to no check here; what the checks find at a requires
+/// line is said there.
+fn check_assumed_requires(
+    report: &mut Report,
+    c: &Checking<'_>,
+    thm: &Theorem,
+    k: &Known<'_>,
+    clashes: &[infer::Clash],
+) {
+    for step in thm.assumed_steps() {
+        if step.requires.is_empty() {
+            continue;
+        }
+        let at: BTreeSet<usize> = step.requires.iter().map(|r| r.line).collect();
+        let alone = Theorem {
+            steps: vec![step],
+            ..thm.clone()
+        };
+        let mut seen = Report::default();
+        requires_passes(&mut seen, c, &alone, k);
+        check_requires_work(&mut seen, c, &alone, k, clashes);
+        check_reasons_as_steps(&mut seen, c, &alone, k);
         report.problems.extend(
             seen.problems
                 .into_iter()
@@ -3518,7 +3585,7 @@ fn reasons_as_steps(thm: &Theorem, k: &Known<'_>) -> Vec<ReadAsStep> {
 /// that step stands, so that it sees what is in scope there.
 fn under_let(after: &Step, label: &str, req: &Requires, by: &Justification) -> Step {
     Step {
-        reason_of: Some(label.to_string()),
+        reason_of: Some(ReadAs::Let(label.to_string())),
         line: after.line,
         ..reason_as_step(after, req, by)
     }
@@ -3597,6 +3664,8 @@ fn method_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known
     citations::check_exhibited(report, thm, library, k, c.partial);
     citations::check_instantiated(report, thm, library, k);
     citations::check_instance_claimed(report, thm, library, k);
+    // A requires line uses each line its method cites, as a step does.
+    formulas::check_method_cites_used(report, thm, library, k, c.scopes, c.partial);
 }
 
 /// The checks a step's justification answers to, which a chain line's own
@@ -3704,6 +3773,7 @@ fn check_passes(
     }
     angles::check_angle_points(report, thm, k);
     intervals::check_interval_ends(report, thm, k);
+    shapes::check_shapes(report, thm, k);
     citations::check_hypotheses(report, thm, library, k);
     citations::check_conclusion(report, thm, library, k);
     citations::check_recursions_cited(report, thm, library, k);
@@ -3724,6 +3794,7 @@ fn check_passes(
     // the line than that its term is not the step's.
     formulas::check_requires_combined(report, thm, k, targets);
     citations::check_repeated(report, thm, library, k);
+    citations::check_item_restates(report, thm, library, k);
     citations::check_from_lines(report, thm, library, k, scopes, c.partial);
     citations::check_exhibited(report, thm, library, k, c.partial);
     citations::check_instantiated(report, thm, library, k);

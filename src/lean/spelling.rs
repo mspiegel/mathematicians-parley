@@ -205,6 +205,20 @@ fn spelling(said: &Printed, written: &Printed) -> Spelling {
                     Arg::Named { .. } => false,
                 });
             }
+            // An entry of a real matrix an item over ℂ is given raised,
+            // `entry (complexOf E) x y`, which the step writes as the real
+            // entry cast, `↑(entry E x y)`.
+            TermKind::App { head, args, .. }
+                if is_const(head, "LeanBridges.Matrices.entry")
+                    && args.iter().any(|a| match a {
+                        Arg::Explicit(m) => matches!(&m.kind,
+                            TermKind::App { head, .. }
+                                if is_const(head, "LeanBridges.Matrices.complexOf")),
+                        Arg::Named { .. } => false,
+                    }) =>
+            {
+                add_facts(&mut at_item, &["LeanBridges.Matrices.entry_complexOf"]);
+            }
             _ => {}
         }
     }

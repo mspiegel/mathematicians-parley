@@ -4,16 +4,18 @@ use std::slice;
 use std::sync::Arc;
 
 use super::*;
-use crate::checker::citations::let_reasons;
+use crate::checker::citations::lines_read_as_steps;
 use crate::checker::library;
-use crate::checker::record::{DefineSide, Facing, PassedCondition, TakenCase};
+use crate::checker::record::{
+    requires_label, DefineSide, Facing, PassedCondition, TakenCase,
+};
 use crate::citing::ReadAtMember;
 use crate::corpus::proof;
 use crate::matching;
 use crate::matching::{Defined, Definitions, Reading, Tree, Unfolds};
 use crate::methods::pairs::Coordinate;
 use crate::methods::surds::Verdict as Surd;
-use crate::methods::{field, pairs};
+use crate::methods::{field, matrix_membership, pairs};
 
 /// A claim a closure method is asked of: a step's own, or a requires line's
 /// read as the step it would be, with the requires lines above it among what
@@ -376,7 +378,7 @@ pub fn defines_read(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<String>
     }
     // A let's requires lines, and the reason under a let that says a kind,
     // each read as a requires line of the step the let is read as.
-    for under in let_reasons(thm, known) {
+    for under in lines_read_as_steps(thm, known) {
         for req in &under.requires {
             if let Ok(by) = &req.by {
                 put(by.line, &ClosureClaim::requires(&under, req));
@@ -949,8 +951,9 @@ pub fn check_closed_by_arithmetic(
     check_closed_by(report, thm, Method::Arithmetic, &worked);
 }
 
-/// `membership` claims that a term is in a number system, and nothing else
-/// (`METHODS.md`), or that every member of a set has a term in one.
+/// `membership` claims that a term is in a number system or a set of square
+/// matrices, and nothing else (`METHODS.md`), or that every member of a set
+/// has a term in one.
 pub fn check_membership_claims(report: &mut Report, thm: &Theorem, known: &Known) {
     for step in &thm.steps {
         if !step.just.head.is(Method::Membership) {
@@ -964,8 +967,8 @@ pub fn check_membership_claims(report: &mut Report, thm: &Theorem, known: &Known
 
 /// Why a `membership` step's claim is none the method makes, or None where
 /// it is one, or does not read (`check_formulas` says so). One line, one
-/// step: a membership step says one term is in a number system, and two,
-/// as sentences or joined by "and", are two steps.
+/// step: a membership step says one term is in a number system or a set of
+/// square matrices, and two, as sentences or joined by "and", are two steps.
 pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<String> {
     fn says_membership(node: &Node) -> bool {
         if node.notation() == FOR_ALL && node.children().len() == 3 {
@@ -973,11 +976,12 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
         }
         node.notation() == MEMBERSHIP
             && node.children().len() == 2
-            && node.children()[1].notation() == NUMBER_SYSTEMS
+            && (node.children()[1].notation() == NUMBER_SYSTEMS
+                || matrix_membership::decides(&node.children()[1]))
     }
     let many = |count: usize| {
         format!(
-            "{} claims {count} sentences by membership, which says one term is in a number system; each is a step of its own",
+            "{} claims {count} sentences by membership, which says one term is in a number system or a set of matrices; each is a step of its own",
             step.called()
         )
     };
@@ -995,7 +999,7 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
         }
         if !says_membership(&node) {
             return Some(format!(
-                "{} names membership for {sentence}, which says no term is in a number system",
+                "{} names membership for {sentence}, which says no term is in a number system or a set of matrices",
                 step.called()
             ));
         }
@@ -1277,6 +1281,7 @@ pub fn check_chain_links(
                 &introduced,
                 &points,
                 &typed,
+                known.shapes(),
                 library,
                 &known.sorts,
             );
@@ -2072,8 +2077,10 @@ pub fn define_sides(
         let Some(EquationSides { left, right }) = equation_sides(&written) else {
             continue;
         };
+        // E(r, s) of a matrix a define writes entry by entry applies it as
+        // f(x) does (`matching::applies`).
         let heads = |side: &Node| match side.notation() {
-            APPLICATION => side
+            _ if matching::applies(side) => side
                 .children()
                 .first()
                 .is_some_and(|f| f.is_name() && names.contains(&f.text().to_string())),
@@ -2241,19 +2248,34 @@ struct FactMet {
 fn fact_met(step: &Step, fact: &Node, known: &Known) -> Option<FactMet> {
     let scope = known.scope(step);
     let unfolds = known.unfolds_step(step);
-    step.just.refs.iter().find_map(|r| {
-        let stated = scope.get(r)?;
+    let met_on = |line: &str, stated: &library::Stated| {
         let says = known.says(stated);
         let s = says.iter().find(|s| {
             known
                 .alike_through(&s.written, fact, Some(&unfolds))
                 .is_some()
         })?;
-        let at =
-            super::super::citations::placed(r, s, &says, known.sentence_count(stated))?;
+        let at = super::super::citations::placed(
+            line,
+            s,
+            &says,
+            known.sentence_count(stated),
+        )?;
         Some(FactMet {
             at,
             written: s.written.clone(),
         })
-    })
+    };
+    // The lines the step names, then its requires lines, under the
+    // record's names for them (`requires_label`).
+    step.just
+        .refs
+        .iter()
+        .find_map(|r| met_on(r, scope.get(r)?))
+        .or_else(|| {
+            step.requires.iter().find_map(|r| {
+                let stated = library::Stated::Written(r.fact.clone());
+                met_on(&requires_label(r.line), &stated)
+            })
+        })
 }

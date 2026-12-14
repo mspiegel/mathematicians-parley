@@ -559,22 +559,21 @@ pub fn check_instantiated(
         if !judged || wants.is_empty() {
             continue;
         }
-        let defines: BTreeSet<&str> =
-            thm.defines.iter().map(|d| d.label.as_str()).collect();
-        for r in step
-            .just
-            .refs
-            .iter()
-            .filter(|r| **r != target && !defines.contains(r.as_str()))
-        {
+        for r in step.just.refs.iter().filter(|r| **r != target) {
             let mut lighter = step.clone();
             lighter.just.refs.retain(|x| x != r);
             let left = known.parts(&lighter, library);
-            if wants.iter().all(|w| {
-                left.facts.iter().any(|f| {
-                    known.alike_through(f, w, left.unfolds.as_deref()).is_some()
+            // A define the claim is read through does work, `e` of line 1
+            // read as a + 1 in the claim, though no value needs it.
+            let claimed = instance_reading(&lighter, library, known)
+                .is_some_and(|read| read.faults.is_empty());
+            if claimed
+                && wants.iter().all(|w| {
+                    left.facts.iter().any(|f| {
+                        known.alike_through(f, w, left.unfolds.as_deref()).is_some()
+                    })
                 })
-            }) {
+            {
                 report.say(
                     &thm.path,
                     step.just.line,

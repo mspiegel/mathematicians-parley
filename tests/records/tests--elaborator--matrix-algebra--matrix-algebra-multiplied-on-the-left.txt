@@ -1,0 +1,19 @@
+theorem tests/elaborator/matrix-algebra/matrix-algebra-multiplied-on-the-left
+step 1 has letters n at H1 sentence 0, m at H2 sentence 0, t at H3 sentence 0
+step 1 is the matrix sum of H7 sentence 0 times A − t · the n × n identity matrix on the Left
+read 14: A · X − t · X = A · Z − t · Z  as  equality:=(matrix-difference:−(matrix-product:·(name:A, name:X), scalar-times-matrix:·(name:t, name:X)), matrix-difference:−(matrix-product:·(name:A, name:Z), scalar-times-matrix:·(name:t, name:Z)))  a statement
+read 16: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 17: m ∈ ℕ  as  membership:∈(name:m, number-systems:ℕ)  a statement
+read 18: t ∈ ℝ  as  membership:∈(name:t, number-systems:ℝ)  a statement
+read 19: A  as  name:A  a matrix
+read 19: n  as  name:n  a number
+read 20: X  as  name:X  a matrix
+read 20: m  as  name:m  a number
+read 20: n  as  name:n  a number
+read 21: Z  as  name:Z  a matrix
+read 21: m  as  name:m  a number
+read 21: n  as  name:n  a number
+read 22: X = Z  as  equality:=(name:X, name:Z)  a statement
+read 23: A · X − t · X = A · Z − t · Z  as  equality:=(matrix-difference:−(matrix-product:·(name:A, name:X), scalar-times-matrix:·(name:t, name:X)), matrix-difference:−(matrix-product:·(name:A, name:Z), scalar-times-matrix:·(name:t, name:Z)))  a statement
+read 25: A · X − t · X = A · Z − t · Z  as  equality:=(matrix-difference:−(matrix-product:·(name:A, name:X), scalar-times-matrix:·(name:t, name:X)), matrix-difference:−(matrix-product:·(name:A, name:Z), scalar-times-matrix:·(name:t, name:Z)))  a statement
+step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

@@ -37,6 +37,7 @@ public import Mathlib.Topology.UniformSpace.Defs
 public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Proofs.Wiedijk.Leibniz.OnePlusSquarePositive
 
 /-! Written from proofs/wiedijk/leibniz.proof by parley build lean. -/
 
@@ -46,6 +47,7 @@ namespace Parley.Proofs.Wiedijk.Leibniz.IntegrandContinuous
 
 lemma integrand_continuous (n : ℤ) (hH1 : 0 ≤ n) (g : ℝ → ℝ) (hH2 : Set.MapsTo g (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) (Set.univ : Set ℝ)) (hH3 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), g x = x ^ (2 * n).toNat / (1 + x ^ 2)) :
     ContinuousOn g (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by
+  have r217_1 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), 1 + x ^ 2 > 0 := by intro x h_x; (exact (Parley.Proofs.Wiedijk.Leibniz.OnePlusSquarePositive.one_plus_square_positive (x := x)))
   set u : ℝ → ℝ := fun x : ℝ => x ^ (2 * n).toNat with hD1
   set o : ℝ → ℝ := fun x : ℝ => (1 : ℝ) with hD2
   set s : ℝ → ℝ := fun x : ℝ => x ^ 2 with hD3
@@ -98,11 +100,11 @@ lemma integrand_continuous (n : ℤ) (hH1 : 0 ≤ n) (g : ℝ → ℝ) (hH2 : Se
     -- 18.5. substitute v(x) = 1 + x² (line 18.4) into line 18.3
     exact Eq.subst (motive := (fun t : ℝ => t ≠ 0)) s18_4.symm s18_3
   -- 19. proof
-  have r295_1 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), v x ≠ 0 := by exact s18
+  have r306_1 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), v x ≠ 0 := by exact s18
   have s19 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), g x = u x / v x := by
     intro x hK2
     -- 19.1. instantiate x := x in H3, from D1, D4, K2
-    have r300_1 : v x ≠ 0 := by exact (s18 x hK2)
+    have r311_1 : v x ≠ 0 := by exact (s18 x hK2)
     exact (hH3 x hK2)
   -- 20. thm:continuous-quotient D := [0, 1], F := g, f := u, g := v, from 1, 7, 13, 14, 17, 18, 19
   exact (Parley.Items.Stdlib.Calculus.thm_continuous_quotient (F := g) (f := u) (g := v) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) s1 s18 s19 s14 s17)

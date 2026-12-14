@@ -2,7 +2,7 @@ import mundane theorem    stdlib/sums/sum-constant
 import mundane theorem    stdlib/sums/sum-single
 import mundane theorem    stdlib/sums/sum-extended
 import theorem            stdlib/sums/product-factor
-import mundane theorem    stdlib/sums/product-extended
+import mundane theorem    stdlib/sums/product-extended-set
 import mundane theorem    stdlib/sums/product-real
 
 theorem a-constant-summed
@@ -98,14 +98,14 @@ theorem a-product-over-a-range-worked-out
     arithmetic
 
 theorem a-product-over-a-range-split-at-its-last
-  note        product-extended is stated over {a, …, n + 1}, and the range
+  note        product-extended-set is stated over {a, …, n + 1}, and the range
               written from 1 to n + 1 is the same product.
   let n ∈ ℕ                                                           (H1)
   let t : {1, …, n + 1} → ℝ                                           (H2)
   then ∏(k = 1 to n + 1) t(k) = (∏(k = 1 to n) t(k))·t(n + 1)
 
 1.  ∏(k = 1 to n + 1) t(k) = (∏(k = 1 to n) t(k))·t(n + 1)
-    mun:product-extended a := 1
+    mun:product-extended-set a := 1
     requires n ≥ 1: from H1
 
 theorem a-product-over-a-range-is-real

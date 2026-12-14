@@ -1,0 +1,40 @@
+theorem values-at-arguments-equal-by-algebra
+  note        f(n + 1 − 1) and f(n) are one value: their arguments are
+              equal by algebra.
+  let n ∈ ℕ                                                           (H1)
+  let f : ℕ → ℝ                                                       (H2)
+  then f(n + 1 − 1) + f(n) = 2·f(n)
+
+1.  f(n + 1 − 1) + f(n) = 2·f(n)
+    algebra
+    requires f(n) ∈ ℝ: from H2
+
+theorem values-at-halves-added
+  note        x/2 + x/2 is x, a numeral denominator being one algebra
+              divides by with no fact.
+  let x ∈ ℝ                                                           (H1)
+  let g : ℝ → ℝ                                                       (H2)
+  assume g(x) = 3                                                     (H3)
+  then g(x/2 + x/2) = 3
+
+1.  g(x/2 + x/2) = 3
+    algebra, from H3
+
+theorem a-value-unequal-at-an-argument-substituted
+  note        A rescaled ≠ is decided with no values written apart, and the
+              argument is then changed by substituting an equation of
+              numbers.
+  let n ∈ ℕ                                                           (H1)
+  let f : ℕ → ℝ                                                       (H2)
+  assume 2·f(n) ≠ 6                                                   (H3)
+  then f(n + 1 − 1) ≠ 3
+
+1.  f(n) ≠ 3
+    algebra, from H3
+    requires f(n) ∈ ℝ: from H2
+
+2.  n = n + 1 − 1
+    algebra
+
+3.  f(n + 1 − 1) ≠ 3
+    substitute n = n + 1 − 1 (line 2) into line 1

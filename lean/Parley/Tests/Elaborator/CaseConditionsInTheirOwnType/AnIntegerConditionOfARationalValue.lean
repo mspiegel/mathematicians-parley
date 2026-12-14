@@ -25,6 +25,6 @@ namespace Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.AnIntegerConditio
 theorem an_integer_condition_of_a_rational_value (n : ℤ) (f : ℤ → ℚ) (hD1 : ∀ k : ℤ, f k = (@ite _ (k = 0) (Classical.propDecidable (k = 0)) (1 / 2) (1 / 3) : ℚ)) (hH2 : n = 0) :
     f n = 1 / 2 := by
   -- 1. D1, from H2
-  simp (disch := omega) only [hD1 _, ite_eq_left hH2]
+  simp (disch := omega) only [hD1 _, ↓ite_eq_left hH2]
 
 end Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.AnIntegerConditionOfARationalValue

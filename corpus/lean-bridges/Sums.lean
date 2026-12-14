@@ -74,8 +74,14 @@ theorem product_single {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : �
     (∏ k ∈ Finset.Icc a a, (t k : K)) = t a :=
   by simp
 
-/-- `mun:stdlib/sums/product-extended`. -/
+/-- `mun:stdlib/sums/product-extended-set`. -/
 theorem product_extended {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (n : ℤ) (h3 : a ≤ n) :
+    (∏ k ∈ Finset.Icc a (n + 1), (t k : K)) = (∏ k ∈ Finset.Icc a n, (t k : K)) * t (n + 1) :=
+  by rw [show Finset.Icc a (n + 1) = insert (n + 1) (Finset.Icc a n) by ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega, Finset.prod_insert (by simp), mul_comm]
+
+/-- `mun:stdlib/sums/product-extended` and its copy over ℂ: from the empty
+product on. -/
+theorem product_extended_from {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (n : ℤ) (h3 : a ≤ n + 1) :
     (∏ k ∈ Finset.Icc a (n + 1), (t k : K)) = (∏ k ∈ Finset.Icc a n, (t k : K)) * t (n + 1) :=
   by rw [show Finset.Icc a (n + 1) = insert (n + 1) (Finset.Icc a n) by ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega, Finset.prod_insert (by simp), mul_comm]
 

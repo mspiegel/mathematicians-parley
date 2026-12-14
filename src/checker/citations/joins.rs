@@ -1,13 +1,15 @@
 //! Recursions cited, joins, function types and codomains.
 
 use super::*;
+use crate::checker::shapes::Shape;
 use crate::citing;
 use crate::corpus::{proof, DefineLine, Recursion};
 use crate::formula::page::chain_links;
 use crate::formula::Sorts;
 use crate::matching;
-use crate::methods::membership;
 use crate::methods::membership::Range;
+use crate::methods::{matrix_membership, membership};
+use crate::sorts::introduction::Entries;
 
 /// A theorem stated over a sequence it defines by recursion speaks of that
 /// sequence, and a step citing it speaks of its own sequence of the name,
@@ -581,13 +583,13 @@ pub fn check_function_types(
         }
         let asks = family_asks(step, known, library);
         let cited = known.parts(step, library).facts.clone();
-        codomains_unmet(report, thm, step, &item, &asks, &cited, known);
         let what = step.called();
         let at = AskedAt {
             step,
             line: step.just.line,
             what: &what,
         };
+        codomains_unmet(report, thm, &at, &item, &asks, &cited, known);
         types_unstated(report, thm, &at, &asks, &defines, library, known);
         terms_unsaid(report, thm, step, step.just.line, &what, library, known);
     }
@@ -607,6 +609,13 @@ pub fn check_function_types(
                 line: req.line,
                 what: &what,
             };
+            // The item the requires line's reason names, with the codomain
+            // it asks met by the declaration as a step's is.
+            let Some(item) = as_step.just.cited_item() else {
+                continue;
+            };
+            let cited = known.parts(&as_step, library).facts.clone();
+            codomains_unmet(report, thm, &at, &item, &asks, &cited, known);
             types_unstated(report, thm, &at, &asks, &defines, library, known);
             terms_unsaid(report, thm, &as_step, req.line, &what, library, known);
         }
@@ -639,8 +648,54 @@ pub(super) fn types_unstated(
     let Some(item) = at.step.just.cited_item() else {
         return;
     };
-    let parts = known.parts(at.step, library);
-    let declared = typed_in_scope(known, at.step);
+    let what = at.what;
+    for unstated in unstated_types(at.step, asks, defines, library, known) {
+        let TypeUnstated {
+            asked,
+            function,
+            declared,
+        } = unstated;
+        let message = match declared {
+            Some(line) => format!(
+                "{what} cites {item}, which asks {}, and {} is declared {}, whose domain does not hold {}; say its values there in a requires line, {}, from a line saying them",
+                known.print(&asked),
+                known.print(&function),
+                known.print(&line),
+                known.print(&asked.children()[1]),
+                values_everywhere(&asked, known)
+            ),
+            None => format!(
+                "{what} cites {item}, which asks {}, and no line the step names gives {} a type; cite the line stating it, or say it in a requires line",
+                known.print(&asked),
+                known.print(&function)
+            ),
+        };
+        report.say(&thm.path, at.line, message);
+    }
+}
+
+/// A function type a citation asks that no line the step names states
+/// (`types_unstated`).
+pub(super) struct TypeUnstated {
+    /// The type asked, `t : {1, …, m} → ℝ`.
+    pub(super) asked: Node,
+    pub(super) function: Node,
+    /// The `let` declaring the function on a domain that does not hold the
+    /// set asked; None where no `let` types it.
+    pub(super) declared: Option<Node>,
+}
+
+/// `types_unstated`, each found.
+pub(super) fn unstated_types(
+    step: &Step,
+    asks: &FamilyAsks,
+    defines: &BTreeSet<String>,
+    library: &Library,
+    known: &Known,
+) -> Vec<TypeUnstated> {
+    let parts = known.parts(step, library);
+    let declared = typed_in_scope(known, step);
+    let mut out = Vec::new();
     for t in &asks.types {
         let function = &t.asked.children()[0];
         if !function.is_name() || defines.contains(function.text().as_str()) {
@@ -657,35 +712,16 @@ pub(super) fn types_unstated(
         {
             continue;
         }
-        let what = at.what;
-        if let Some(line) = declared
-            .iter()
-            .find(|d| d.children()[0].text() == function.text())
-        {
-            report.say(
-                &thm.path,
-                at.line,
-                format!(
-                    "{what} cites {item}, which asks {}, and {} is declared {}, whose domain does not hold {}; say its values there in a requires line, {}, from a line saying them",
-                    known.print(&t.asked),
-                    known.print(function),
-                    known.print(line),
-                    known.print(&t.asked.children()[1]),
-                    values_everywhere(&t.asked, known)
-                ),
-            );
-            continue;
-        }
-        report.say(
-            &thm.path,
-            at.line,
-            format!(
-                "{what} cites {item}, which asks {}, and no line the step names gives {} a type; cite the line stating it, or say it in a requires line",
-                known.print(&t.asked),
-                known.print(function)
-            ),
-        );
+        out.push(TypeUnstated {
+            asked: t.asked.clone(),
+            function: function.clone(),
+            declared: declared
+                .iter()
+                .find(|d| d.children()[0].text() == function.text())
+                .cloned(),
+        });
     }
+    out
 }
 
 /// An item's function type asked of a function a `let` declares into a set
@@ -699,19 +735,19 @@ pub(super) fn types_unstated(
 pub(super) fn codomains_unmet(
     report: &mut Report,
     thm: &Theorem,
-    step: &Step,
+    at: &AskedAt,
     item: &str,
     asks: &FamilyAsks,
     cited: &[Node],
     known: &Known,
 ) {
-    for unmet in unmet_codomains(step, asks, cited, known) {
+    for unmet in unmet_codomains(at.step, asks, cited, known) {
         report.say(
             &thm.path,
-            step.just.line,
+            at.line,
             format!(
                 "{} cites {item}, which asks {}, and {} is declared {}, whose values need not be in {}",
-                step.called(),
+                at.what,
                 known.print(&unmet.asked),
                 known.print(&unmet.function),
                 known.print(&unmet.declared),
@@ -805,6 +841,22 @@ impl CodomainAsk for PageCodomains<'_, '_> {
             .iter()
             .any(|p| self.known.alike(&p.small, small) && self.known.alike(&p.big, big))
     }
+
+    fn real_in_complex(&self, small: &Node, big: &Node) -> bool {
+        let (Some(small), Some(big)) = (Shape::held_by(small), Shape::held_by(big))
+        else {
+            return false;
+        };
+        let columns_alike = match (small.columns(), big.columns()) {
+            (Some(a), Some(b)) => self.known.alike(a, b),
+            (None, None) => true,
+            _ => false,
+        };
+        small.entries() == Entries::Real
+            && big.entries() == Entries::Complex
+            && self.known.alike(small.rows(), big.rows())
+            && columns_alike
+    }
 }
 
 /// Whether every type `declared` gives the function of `asked` holds the
@@ -865,8 +917,56 @@ pub(super) fn terms_unsaid(
     let Some(item) = step.just.cited_item() else {
         return;
     };
+    for unsaid in unsaid_terms(thm, step, library, known) {
+        let TermUnsaid {
+            letter,
+            term,
+            domain,
+            codomain,
+            fixed,
+        } = unsaid;
+        let why = match fixed {
+            true => "no line the step names says so",
+            false => "it is no number by what the page says once",
+        };
+        report.say(
+            &thm.path,
+            line,
+            format!(
+                "{what} cites {item}, which asks that every term {} is in {}, and {why}; cite a line saying for all {letter} ∈ {}, {} ∈ {}",
+                known.print(&term),
+                known.print(&codomain),
+                known.print(&domain),
+                known.print(&term),
+                known.print(&codomain),
+            ),
+        );
+    }
+}
+
+/// A sum item's term no line the citation names says at every point
+/// (`terms_unsaid`).
+pub(super) struct TermUnsaid {
+    /// The type's letter, k of `k ↦ 1/k`.
+    pub(super) letter: String,
+    pub(super) term: Node,
+    pub(super) domain: Node,
+    pub(super) codomain: Node,
+    /// Whether the codomain is a set the citation fixes, which only a line
+    /// saying the term lies there gives.
+    pub(super) fixed: bool,
+}
+
+/// `terms_unsaid`, each found.
+pub(super) fn unsaid_terms(
+    thm: &Theorem,
+    step: &Step,
+    library: &Library,
+    known: &Known,
+) -> Vec<TermUnsaid> {
     let asks = family_asks(step, known, library);
     let parts = known.parts(step, library);
+    let mut out = Vec::new();
     for t in &asks.types {
         let Some((letter, term)) = t.pointwise() else {
             continue;
@@ -923,23 +1023,15 @@ pub(super) fn terms_unsaid(
         if !needs_saying && term_built(t, step, &lines, known, library) {
             continue;
         }
-        let why = match fixed {
-            true => "no line the step names says so",
-            false => "it is no number by what the page says once",
-        };
-        report.say(
-            &thm.path,
-            line,
-            format!(
-                "{what} cites {item}, which asks that every term {} is in {}, and {why}; cite a line saying for all {letter} ∈ {}, {} ∈ {}",
-                known.print(term),
-                known.print(codomain),
-                known.print(domain),
-                known.print(term),
-                known.print(codomain),
-            ),
-        );
+        out.push(TermUnsaid {
+            letter: letter.to_string(),
+            term: term.clone(),
+            domain: domain.clone(),
+            codomain: codomain.clone(),
+            fixed,
+        });
     }
+    out
 }
 
 /// Whether a cited type's codomain is the item's own letter, which the
@@ -1057,6 +1149,7 @@ pub(super) fn said_over_any_set(
         ranged: IndexMap::new(),
         typed,
         in_sums: &[],
+        shapes: known.shapes(),
         targets: known.targets,
         ctx: known.ctx,
     };
@@ -1085,6 +1178,7 @@ pub(super) fn term_built(
         codomain,
     };
     rule_term_shown(&at, step, facts, known, library).is_some()
+        || rule_matrix_held(&at, step, facts, known, library)
 }
 
 /// How a rule's term is in the codomain a function's type asks, by the
@@ -1123,76 +1217,133 @@ pub(super) fn rule_term_shown(
     known: &Known,
     library: &Library,
 ) -> Option<RuleShown> {
-    let PointOfASet {
-        term,
-        letter,
-        domain,
-        codomain,
-    } = *at;
+    let codomain = at.codomain;
     let system = (codomain.notation() == NUMBER_SYSTEMS)
         .then(|| System::of_sign(&codomain.text()))
         .flatten()?;
-    // A fact with the rule's letter free speaks of the page's letter of
-    // that name, one point, and not of every point the rule is asked at:
-    // `Σ(k = 1 to n) 1/k ∈ ℝ` of the page's n says nothing of the rule
-    // n ↦ Σ(k = 1 to n) 1/k at the other points of ℕ. One binding the
-    // letter itself, Σ(k = 0 to m) t(k) ∈ ℝ, says nothing of any k.
-    let binders = known.env.g.binders();
-    let facts: Vec<Node> = facts
-        .iter()
-        .filter(|f| !matching::free_names(f, &binders).contains(letter))
-        .cloned()
-        .collect();
-    let mut letters = super::super::library::introduced(known, step);
-    let mut ranged = IndexMap::new();
-    let mut within = None;
-    match (domain.notation(), domain.children()) {
-        (NUMBER_SYSTEMS, _) => {
-            if let Some(s) = System::of_sign(&domain.text()) {
-                letters.insert(letter.to_string(), s);
-            }
-        }
-        (INTEGER_RANGE, [start, end]) => {
-            if let Some(s) = range_system(domain) {
-                letters.insert(letter.to_string(), s);
-            }
-            ranged.insert(
-                letter.to_string(),
-                Range {
-                    start: start.clone(),
-                    end: end.clone(),
-                },
-            );
-        }
-        // The rule's letter is no letter of the page's, whatever the page
-        // introduced under its name.
-        _ => match domain_within(domain, &facts, known) {
-            Some(inside) => {
-                letters.insert(letter.to_string(), inside.system);
-                within = Some(inside);
-            }
-            None => {
-                letters.shift_remove(letter);
-            }
-        },
-    }
-    let mut typed = typed_in_scope(known, step);
-    typed.extend(facts.iter().filter(|f| types_a_function(f)).cloned());
-    let given = crate::methods::membership::Facts {
-        facts: &facts,
-        letters,
-        ranged,
-        typed: &typed,
-        in_sums: &typed,
-        targets: &library.targets,
-        ctx: known.ctx,
-    };
-    let shown = membership::shown(term, system, &given)?;
+    let given = RuleGiven::of(at, step, facts, known);
+    let shown = membership::shown(at.term, system, &given.facts(known, library))?;
     Some(RuleShown {
         system,
         shown,
-        within,
+        within: given.within,
     })
+}
+
+/// Whether a rule's term is in the set of matrices the codomain a
+/// function's type asks names, its letter at a point of the domain, by the
+/// matrix membership rule (`methods::matrix_membership`), from `facts`,
+/// what the citation is given: `t^k·F(k)` at every k of {0, …, n}, from a
+/// line saying F(k) is a matrix at every k ∈ ℤ. False where the codomain is
+/// no set of square matrices, or the rule does not show it.
+pub(super) fn rule_matrix_held(
+    at: &PointOfASet<'_>,
+    step: &Step,
+    facts: &[Node],
+    known: &Known,
+    library: &Library,
+) -> bool {
+    if !matrix_membership::decides(at.codomain) {
+        return false;
+    }
+    let given = RuleGiven::of(at, step, facts, known);
+    matrix_membership::holds_in(at.term, at.codomain, &given.facts(known, library))
+}
+
+/// What a membership rule is given to judge a rule's term at its letter: the
+/// facts that do not speak of the letter, the letters in their systems with
+/// the rule's letter in its domain's, the letter's range where the domain
+/// is one, and the function types in reach.
+struct RuleGiven {
+    facts: Vec<Node>,
+    letters: Introduced,
+    ranged: IndexMap<String, Range>,
+    typed: Vec<Node>,
+    /// Over a domain that is neither a range nor a number system, the line
+    /// putting it inside the system the letter is in (`domain_within`).
+    within: Option<DomainWithin>,
+}
+
+impl RuleGiven {
+    fn of(
+        at: &PointOfASet<'_>,
+        step: &Step,
+        facts: &[Node],
+        known: &Known,
+    ) -> RuleGiven {
+        let PointOfASet { letter, domain, .. } = *at;
+        // A fact with the rule's letter free speaks of the page's letter of
+        // that name, one point, and not of every point the rule is asked
+        // at: `Σ(k = 1 to n) 1/k ∈ ℝ` of the page's n says nothing of the
+        // rule n ↦ Σ(k = 1 to n) 1/k at the other points of ℕ. One binding
+        // the letter itself, Σ(k = 0 to m) t(k) ∈ ℝ, says nothing of any k.
+        let binders = known.env.g.binders();
+        let facts: Vec<Node> = facts
+            .iter()
+            .filter(|f| !matching::free_names(f, &binders).contains(letter))
+            .cloned()
+            .collect();
+        let mut letters = super::super::library::introduced(known, step);
+        let mut ranged = IndexMap::new();
+        let mut within = None;
+        match (domain.notation(), domain.children()) {
+            (NUMBER_SYSTEMS, _) => {
+                if let Some(s) = System::of_sign(&domain.text()) {
+                    letters.insert(letter.to_string(), s);
+                }
+            }
+            (INTEGER_RANGE, [start, end]) => {
+                if let Some(s) = range_system(domain) {
+                    letters.insert(letter.to_string(), s);
+                }
+                ranged.insert(
+                    letter.to_string(),
+                    Range {
+                        start: start.clone(),
+                        end: end.clone(),
+                    },
+                );
+            }
+            // The rule's letter is no letter of the page's, whatever the
+            // page introduced under its name.
+            _ => match domain_within(domain, &facts, known) {
+                Some(inside) => {
+                    letters.insert(letter.to_string(), inside.system);
+                    within = Some(inside);
+                }
+                None => {
+                    letters.shift_remove(letter);
+                }
+            },
+        }
+        let mut typed = typed_in_scope(known, step);
+        typed.extend(facts.iter().filter(|f| types_a_function(f)).cloned());
+        RuleGiven {
+            facts,
+            letters,
+            ranged,
+            typed,
+            within,
+        }
+    }
+
+    /// The facts as the membership rules read them.
+    fn facts<'g>(
+        &'g self,
+        known: &'g Known,
+        library: &'g Library,
+    ) -> membership::Facts<'g> {
+        membership::Facts {
+            facts: &self.facts,
+            letters: self.letters.clone(),
+            ranged: self.ranged.clone(),
+            typed: &self.typed,
+            in_sums: &self.typed,
+            shapes: known.shapes(),
+            targets: &library.targets,
+            ctx: known.ctx,
+        }
+    }
 }
 
 /// The line among `facts` saying `domain` lies inside a number system,

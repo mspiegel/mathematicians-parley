@@ -54,8 +54,9 @@ theorem even-square
   function known by its domain alone, `let f : A → B` for a
   function with its domain and codomain, `let f : A → B be one-to-one`, `be
   onto` or `be one-to-one and onto` for such a function with a property,
-  `let p be a polynomial` for a
-  polynomial with complex coefficients, and `let G be a group with
+  `let p : ℂ → ℂ be a polynomial` for a polynomial on a stated domain,
+  `let A be an n × m matrix over ℝ` for a matrix, `let b be a vector of n
+  real numbers` for a vector, and `let G be a group with
   operation · and identity e` for a group. A library item may also write `let P be a
   property of the elements of X`, for a property a statement can be
   written about; a theorem in a proof may not, because the elaborator
@@ -72,25 +73,26 @@ theorem even-square
   does `for all X ⊆ A`, `there is X ⊆ A with`, `{X ⊆ A : …}` and a
   define ending `for X ⊆ A`: each is the power-set form written in the
   words a school reader has, and builds the same formula.
-  Those eleven are all the forms a `let` line has. It carries an
+  Those thirteen are all the forms a `let` line has. It carries an
   introduction, which names something and says what it is, and never a
   formula; `assume` is the line that asserts. The one thing a `let`
   asserts is what `be` says of a function, "be" being how English says
   "is" after "let": `let f : A → B be one-to-one` asserts that f is
-  one-to-one, and `let p be a polynomial` that p is one, and a citation of
-  an item written so must supply it. A polynomial is said in words
-  throughout, "p is a polynomial" and "there is a polynomial q with …",
-  and each is the membership or the "there is" of set.mm's polynomials
-  with complex coefficients, a set the page never writes (`GRAMMAR.md`,
-  `fills`). In the same way "there is f : X → Y with …" is the "there is"
-  of the functions from X to Y, which the page never writes either, and an
+  one-to-one, and `let p : ℂ → ℂ be a polynomial` that p is one, and a
+  citation of an item written so must supply it. A polynomial is said in
+  words throughout, "p is a polynomial" and "there is a polynomial q with
+  …", and what it means is below ("A polynomial says what it takes").
+  "There is f : X → Y with …" is the "there is" of the functions from X to
+  Y, a set the page never writes (`GRAMMAR.md`, `fills`), and an
   obtain from it states f : X → Y as the membership of f.
   In the same way "for all f : X → Y, …" is the "for all" of the
   functions from X to Y. A proof of one is a block that opens with
   `let f : X → Y`, and a step citing one for a function g needs
-  g : X → Y. For example, `for all g : X → Y, if g(a) = f(a) for all
-  a ∈ X then g = f` says that a function from X to Y is fixed by its
-  values.
+  g : X → Y.
+  A function stands as a term only where a set of functions holds it, so
+  far: as a member of one, τ ∈ the permutations of X, or of a part of
+  one, {a}, Y ∪ {a} or S ∖ Y beside Y ⊆ S. `f = g` and `{f, g}` are not
+  read yet.
   `let G be a finite group with operation · and identity e` asserts that G
   is finite, and a step citing the line has that.
   A group's line names its set, its operation and its identity. G is the set
@@ -870,13 +872,28 @@ of
   `let a : {1, …, n} → ℝ`. A term dividing by anything but a positive
   integer, as above, is not said once this way.
 
+A sum's term that is a matrix is met the same way. Where a cited item asks
+for a function into a set of matrices, and the citation's values give that
+function as a rule, as `M := t·I − A` gives `k ↦ (t·I − A)·(t^k·F(k))` in
+`mun:matrix-sum-left-product`, the term is in the set at every point of the
+domain by the membership rule for matrices (`METHODS.md`, Sets of
+matrices). The rule works from the lines the step names: `from 7`, where 7
+says `for all k ∈ ℤ, F(k) ∈ the n × n matrices over ℂ`. No line says the
+term at every point. A function the page names, `G` of `let G(k) = …`, is
+not a rule: its values are said by a line, as any function's are.
+
 `let k ∈ ℕ` is still cited for k ≥ 1 and k ≠ 0, which the line says beyond
 the membership. A citation made only for one of these memberships is a line
 doing no work, in a step's citation and in a requires line's reason alike,
 and the checker reports both. A step resting on a method uses each line it
 cites in the same sense: taken away, the method no longer decides the
 claim, or leaves one of its hypotheses unsaid
-(`checker::formulas::check_method_cites_used`).
+(`checker::formulas::check_method_cites_used`). An item cited for a step
+does work the same way: a step whose claim a line it cites already makes,
+`t ⊆ A  def:subset, from 3.4` where 3.4 says t ⊆ A, is refused, and
+`restate` is the word for it. Only the one statement is meant: n ≥ n is
+n ≤ n, but t ∈ 𝒫A from a line saying t ⊆ A, or R between T and S from R
+between S and T, is the item at work.
 
 **A notation's places are in the systems its definition lets them in.** A
 step writing a notation whose definition lets a place in ℕ, ℕ₀ or ℤ (d and n
@@ -1021,6 +1038,14 @@ though each f(n) is a natural number. A line saying only that each value is
 in wider numbers, `L(k) ∈ ℝ` of rational values, is a fact of the values and
 gives the function no type.
 
+A line saying the values on the define's own domain gives the function its
+type there only beside the define: `for all x ∈ ℝ, f(x) ∈ ℝ` says what f
+gives on ℝ, and `let f(x) = F(x), for x ∈ ℝ (D1)` that f is a function on ℝ,
+with no input outside it. A step citing an item that asks `f : ℝ → ℝ` cites
+both, `from D1, 2`. On a part of the domain, `q : {1, …, m} → ℝ` of a q
+defined on ℕ, the type stands for the values there, and the line saying them
+is enough.
+
 The numbers here are the integers, the rationals, the reals and the complex
 numbers; ℕ and ℕ₀ are sets of integers. The same holds of a map a define
 names, `let f = (x ∈ ℝ ↦ F(x))`. The checker reads every line of the page and
@@ -1151,8 +1176,17 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
        reads the integrand of J(n)
 ```
 
-A let in the theorem's statement is the statement's, and is not asked, as
-its hypotheses are not.
+**The statement's lines show their conditions.** An `assume` line, and a
+let in the statement, asks what a step's claim asks: a divisor that is not
+zero, a root of a number that is not negative. The page says it once, or a
+requires line under the line says it. Such a requires line rests only on
+the statement's lines above it, and one that speaks of the letter the line
+says "for all" of speaks of a member:
+
+```proof
+  assume for all x ∈ ℝ ∖ {2}, f(x) = (5x + 1)/(x − 2)                (H2)
+         requires x ≠ 2: mun:remove-member u := x, Y := ℝ, a := 2
+```
 
 **A statement speaks only of values its defines give.** Each argument the
 theorem's hypotheses or its conclusion give a function a define gives is in
@@ -1194,6 +1228,89 @@ says once. It may be given for an item's function letter, `thm:mean-value f
 := (the map sending x ∈ [a, b] to F(x))`, and what the item says of f(x) is
 then said of F(x). A map of two arguments, `the map sending i ∈ I, j ∈ J to
 e`, is read the same way at two values.
+
+**A matrix is declared with its size.** `let A be an n × m matrix over ℝ`
+introduces A, with n rows and m columns, and `over ℂ` gives it complex
+entries. Its entry in row i and column j is `A(i, j)`, for i in {1, …, n}
+and j in {1, …, m}. That i and j are in range is the entry's condition,
+asked as a quotient's divisor is. Numerals show it, as do a line saying it,
+a sum whose index runs over the range, and the `let` line that put the
+letter there, `let i ∈ {1, …, n}`, which is said once. An entry of a matrix
+over ℝ is a real number, said once by the matrix's `let` line. So is det(A),
+and the determinant of a matrix built from others, `det(A with column i
+replaced by b)`, is in the system of their entries: real when all are real,
+complex otherwise. A matrix is a function of two arguments, so a map of
+two arguments written out, `the map sending i ∈ {1, …, n}, j ∈ {1, …, m} to
+e`, is one. So is a define of two arguments on those ranges, `let E(i, j) =
+e, for i ∈ {1, …, n}, j ∈ {1, …, m}`. A step saying E is a matrix cites the
+define (`membership, from D1`), and E(i, j) is its entry, read by citing the
+define as any value of a define is. `the n × m matrices over ℝ` is the set of them, written where a
+set is wanted: a function's type, a define's domain, "for all" and "there
+is". A real matrix is a complex one too, so it stands wherever a matrix
+over ℂ is wanted: a law stated over ℂ is cited with real matrices as it is
+written. The other way round, a complex matrix whose entries are all real
+is a real matrix by `mun:matrix-with-real-entries`. For example, `B : {0, …, n − 1} → the n × n matrices over ℂ` is a list
+of n matrices. A matrix is square when its two sizes are the same letter or
+number, as in `n × n`.
+
+**A vector is declared with its length.** `let b be a vector of n real
+numbers` introduces b, with entries `b(i)` for i in {1, …, n}, and `of n
+complex numbers` gives complex entries. It is declared with a phrase and not
+as `b ∈ ℝⁿ`, because ℝ² would then be two sets: the pairs of ℝ × ℝ and the
+vectors of two numbers, and `(3, 4) ∈ ℝ²` would be false. A statement over
+vectors says so in words: `for all vectors x of n real numbers, …` and
+`there is a vector x of n real numbers with …`.
+
+**Matrices multiply with the dot.** `A·B` is the product of two matrices,
+`A·x` a matrix times a vector, `c·A` a number times a matrix, and `A + B`
+and `A^k` are the sum and the power. Which product a dot is depends on what
+it joins, as it does for a group's operation. A matrix product is not
+commutative. `algebra` expands and collects matrices as it does numbers,
+moving a number past a matrix but never one matrix past another, so A·B =
+B·A is a claim to prove (`METHODS.md`). Two letters side by side never multiply (`juxtaposition`), so `AB`
+is one name. The sizes must fit: A·B needs as many columns in A as rows in
+B and has A's rows and B's columns, A·x needs x as long as A has columns,
+and A + B needs one size on both sides. Two sizes are one size where algebra
+shows them equal with nothing cited: an ((n + 1) − 1) × ((n + 1) − 1) matrix
+is an n × n one, and 2·n and n + n are one size, as are n/2 + n/2 and n.
+Sizes equal only by a line, m of `assume m = n`, are two sizes. A product
+or sum whose sizes do not
+fit is refused. So is `=` or `≠` between matrices or vectors of two sizes,
+and a membership putting a matrix in a set of matrices of another size.
+
+**The identity and the zero matrix are named on the page:** `let I = the n ×
+n identity matrix` and `let O = the n × n zero matrix`. No letter is kept
+for them, and a page using I for something else names the identity
+otherwise.
+
+**A matrix with a column replaced, or a row and a column removed.** `A with
+column i replaced by b` is A with b for its column i, as Cramer's rule
+writes it: `x(i) = det(A with column i replaced by b)/det(A)`. `A with row i
+and column j removed` is the matrix left, one row and one column smaller,
+when they are struck out, renumbered so that its rows and columns run 1, …, n − 1. With
+A the matrix whose rows are (1, 2, 3), (4, 5, 6) and (7, 8, 9), `A with row
+2 and column 1 removed` is the matrix whose rows are (2, 3) and (8, 9): old
+row 3 is now row 2.
+
+**det, adj, tr and the inverse are written `det(A)`, `adj(A)`, `tr(A)` and
+`A⁻¹`**, for A square, and the transpose `Aᵀ` for A of any size: an n × m
+matrix gives an m × n one. An entry of the adjugate is `adj(A)(i, j)`, and
+of the transpose `Aᵀ(i, j)`. What they mean is in their definitions
+(`DATABASE.md`): det is the sum over permutations, adj is the transposed
+matrix of cofactors, tr(A) is Σ(i = 1 to n) A(i, i), Aᵀ(i, j) is A(j, i),
+and A⁻¹ is (1/det(A))·adj(A). A line writing A⁻¹ shows det(A) ≠ 0, as a
+line writing a quotient shows its divisor is not 0. `A^(−1)` is not
+written: a matrix power takes an exponent in ℕ₀.
+
+**A polynomial says what it takes.** `let p : ℂ → ℂ be a polynomial` says
+what p's argument ranges over, and so does a define: `let p(t) = det(t·I −
+A), for t ∈ ℂ`. p is a polynomial when there are n ∈ ℕ₀ and c : {0, …, n} →
+ℂ with p(t) = Σ(k = 0 to n) c(k)·t^k for every t in p's domain. A step
+citing the definition obtains the coefficients. p is applied only to
+members of its domain, so p(A) of a matrix A is not written. The page
+writes the sum with A, Σ(k = 0 to n) c(k)·A^k, which is how Cayley–Hamilton
+is stated. A function that takes matrices is a define of its own: `let q(X)
+= X·X + I, for X ∈ the n × n matrices over ℝ`.
 
 **A function may be defined by cases**, one case to a line, as a textbook
 prints it inside a brace:
@@ -1530,6 +1647,16 @@ product, terms are not reordered, and an element is never supposed where
 none is written, to read x as x + 0. And an equation whose two sides are
 then the same needs no line, as a set-builder's "t = a·m + b·n" at t :=
 a·x + b·y with m := x and n := y.
+
+**Two values of a function at arguments equal by algebra are one value in
+`algebra`.** f(n + 1 − 1) and f(n) are one, and so are g(x/2 + x/2) and
+g(x) and A(i + 0, j) and A(i, j). The arguments must be equal by algebra
+with nothing cited, as sizes are. This holds for a function's value, a
+define's value and a matrix's or vector's entry, and only inside an
+`algebra` step. Of two such values the step is read with the one of fewer
+parts, so f(n) ∈ ℝ is the membership it asks. A line that only changes
+such an argument, cos((x − π/2) + π/2) = cos(x), is then not needed by an
+`algebra` step that cites it.
 
 An identity law holds of a number, so dropping an element asks that what is
 left be one. That is said once where it is a letter's or a numeral's

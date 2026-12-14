@@ -54,7 +54,7 @@ theorem irrational-between-rationals
       0 < s − r       adding −r
 
 let u = r + (s − r)·((1/2)·√2), a real number                             (D1)
-    membership, from 1
+    membership
     reads the point half of √2 of the way from r to s
 
 10. (s − r)·((1/2)·√2) > 0

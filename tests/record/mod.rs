@@ -814,6 +814,11 @@ fn shown_words(shown: &Shown, g: &Grammar) -> String {
         Shown::Beside {
             other, other_shown, ..
         } => format!("beside {} {}", g.print(other), shown_words(other_shown, g)),
+        Shown::Entry { matrix, .. } => format!("an entry of {}", g.print(matrix)),
+        Shown::Determinant { matrix, .. } => {
+            format!("the determinant of {}", g.print(matrix))
+        }
+        Shown::Trace { matrix, .. } => format!("the trace of {}", g.print(matrix)),
     }
 }
 
@@ -924,6 +929,24 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 .collect();
             format!("by coordinate: {}", each.join("; "))
         }
+        AlgebraMade::Matrices(terms) => {
+            let terms: Vec<String> = terms
+                .iter()
+                .map(|t| {
+                    format!(
+                        "{} times {} on the {:?}",
+                        order_fact(&t.fact),
+                        g.print(&t.multiplier),
+                        t.side
+                    )
+                })
+                .collect();
+            let terms = match terms.is_empty() {
+                true => "nothing".to_string(),
+                false => terms.join(" + "),
+            };
+            format!("the matrix sum of {terms}")
+        }
     }
 }
 
@@ -978,7 +1001,8 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
         }
         SuppliedBy::Bound { letter } => format!("bound {letter}"),
         SuppliedBy::Identity(met) => format!("identity {met:?}"),
-        SuppliedBy::Numerals => "numerals".to_string(),
+        SuppliedBy::Numerals { apart: None } => "numerals".to_string(),
+        SuppliedBy::Numerals { apart: Some(at) } => format!("numerals apart at {at:?}"),
         SuppliedBy::Either { side, by } => {
             format!("either {side:?} by {}", supplier(g, by))
         }
@@ -997,6 +1021,13 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
             rule.letter,
             g.print(&rule.domain),
             rule.system
+        ),
+        SuppliedBy::MatrixPointwise(rule) => format!(
+            "matrices pointwise {} at {} in {} in {}",
+            g.print(&rule.term),
+            rule.letter,
+            g.print(&rule.domain),
+            g.print(&rule.set)
         ),
         SuppliedBy::OnAPart {
             declared,

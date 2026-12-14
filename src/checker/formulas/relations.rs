@@ -1,9 +1,15 @@
 //! What an algebra step leaves unsaid, relations and orders.
 
 use super::super::record::{
-    AlgebraMade, Combination, Combined, NonzeroBy, NotZero, Rescaled, Scaled,
+    AlgebraMade, Combination, Combined, MatrixCombined, NonzeroBy, NotZero, Rescaled,
+    Scaled,
 };
 use super::*;
+use crate::checker::equal_by_algebra::{values_as_one, ValuesAsOne};
+use crate::checker::record::EqualByAlgebra;
+use crate::checker::shapes::{Shape, WrittenAt};
+use crate::formula::node::walk;
+use crate::methods::matrix_algebra::{Side, Words};
 use std::{iter, slice};
 
 use crate::checker::record::PageReading;
@@ -16,8 +22,13 @@ use crate::formula::page;
 use crate::matching::Defined;
 use crate::methods::field::{Poly, Q};
 use crate::methods::pairs::Coordinate;
-use crate::methods::{field, pairs};
-use crate::notations::{DIVIDED, MINUS, PLUS, POWER, TIMES, UNARY_MINUS};
+use crate::methods::{field, matrix_algebra, matrix_membership, pairs};
+use crate::notations::{
+    DIVIDED, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_PRODUCT, MATRIX_SUM, MINUS,
+    PLUS, POWER, SCALAR_TIMES_MATRIX, TIMES, UNARY_MINUS,
+};
+use crate::outcome::Route;
+use crate::sorts::introduction::Entries;
 use crate::term::Rpn;
 use crate::{citing, matching, rules};
 use num_traits::{One, Signed};
@@ -36,6 +47,25 @@ pub(super) struct AlgebraDecided {
     /// Of a claim that two pairs differ, the coordinate a cited difference
     /// shows them apart at (`algebra::apart_at`).
     pub(super) pair_apart: Option<Coordinate>,
+    /// The claim, then the facts, as decided (`as_one_read`), and the
+    /// arguments found one.
+    pub(super) as_one: ValuesAsOne,
+}
+
+/// Whether a step reads its sums as linear: where some term of its claim
+/// or of the facts it cites is linear in something, as the build reads them
+/// (`field::says_something_linear`).
+pub(super) fn reads_sums_linearly(
+    claimed: &Node,
+    facts: &[Node],
+    known: &Known,
+    targets: &Targets,
+) -> bool {
+    let labels = FloatLabels::new(IndexMap::new());
+    iter::once(claimed).chain(facts).any(|n| {
+        let term = term_of_node(&matching::bare(n, known.ctx), targets);
+        field::says_something_linear(&term, &labels)
+    })
 }
 
 /// The `algebra` decision of one claim; None where the claim does not read.
@@ -51,21 +81,26 @@ pub(super) fn algebra_decided(
     // in sentences or joined by "and", asks only of the ones combined. Each
     // is decided with its identity elements dropped, as the claim is
     // (`SYNTAX.md`, "An identity element goes without saying"): F(0 + 1) and
-    // F(1) are one atom.
+    // F(1) are one atom. So are two values of a function at arguments equal
+    // by algebra, f(n + 1 − 1) and f(n) (`values_as_one`).
     let ctx = &known.ctx;
     let facts: Vec<Node> = read.lines.iter().flat_map(|n| known.conjuncts(n)).collect();
-    let cited: Vec<Term> = facts
+    let as_one = as_one_read(&read.claimed, &facts, known, targets);
+    let claimed = term_of_node(&as_one.nodes[0], targets);
+    let cited: Vec<Term> = as_one.nodes[1..]
         .iter()
-        .map(|n| term_of_node(&matching::bare(n, ctx), targets))
+        .map(|n| term_of_node(n, targets))
         .collect();
-    let claimed = term_of_node(&matching::bare(&read.claimed, ctx), targets);
-    // Sums are read as linear where some term of the step is linear in
-    // something, as the build reads them (`field::says_something_linear`).
-    let linear = iter::once(&claimed)
-        .chain(&cited)
-        .any(|t| field::says_something_linear(t, &labels));
-    let verdict =
-        field::reading_sums(linear, || algebra::decide(&claimed, &cited, &labels));
+    let linear = reads_sums_linearly(&read.claimed, &facts, known, targets);
+    // A claim relating matrices or vectors is read by its notations, the
+    // matrices never reordered (`METHODS.md`, Matrices).
+    let reader = matrix_algebra::Reader { ctx, targets };
+    let verdict = match reader.decide(&read.claimed, &facts) {
+        Route::Built(verdict) => verdict,
+        Route::Declined(_) => {
+            field::reading_sums(linear, || algebra::decide(&claimed, &cited, &labels))
+        }
+    };
     let pair_apart = pairs::relation(&claimed)
         .filter(|p| p.apart)
         .and_then(|p| algebra::apart_at(&p, &cited, &labels));
@@ -75,26 +110,46 @@ pub(super) fn algebra_decided(
         verdict,
         linear,
         pair_apart,
+        as_one,
     })
+}
+
+/// The claim, then each fact, with identity elements dropped
+/// (`matching::bare`) and each function value written as the first of its
+/// function at arguments equal by algebra (`values_as_one`): the terms an
+/// `algebra` step is decided on.
+fn as_one_read(
+    claimed: &Node,
+    facts: &[Node],
+    known: &Known,
+    targets: &Targets,
+) -> ValuesAsOne {
+    let bare: Vec<Node> = iter::once(claimed)
+        .chain(facts)
+        .map(|n| matching::bare(n, known.ctx))
+        .collect();
+    values_as_one(&bare, targets)
 }
 
 /// How each `algebra` equation is the sum of the equations it cites, by
 /// the line its reason is on (`CheckedTheorem::combinations`): a step's, a
 /// requires line's, and a calculation's or a substitution's row, as
 /// `cleared` keys them.
-pub fn combinations(
-    thm: &Theorem,
-    known: &Known,
-    library: &Library,
-) -> IndexMap<usize, AlgebraMade> {
-    let mut out = IndexMap::new();
+pub fn combinations(thm: &Theorem, known: &Known, library: &Library) -> Combinations {
+    let mut out = Combinations {
+        made: IndexMap::new(),
+        met: IndexMap::new(),
+    };
+    let carried = thm.carried_requires();
     for step in &thm.steps {
         if step.just.head.is(Method::Algebra) {
             let whole = ClosureClaim::step(step);
-            if let Some(made) = combination_at(thm, &whole, known, library) {
-                out.insert(step.just.line, made);
-            }
+            out.take(step.just.line, combination_at(thm, &whole, known, library));
         }
+    }
+    // A requires line of a let or an `assume` is one of the step it would
+    // be, and a row is a step's alone.
+    for step in thm.steps.iter().chain(&carried) {
         let rows = row_reasons(thm, step);
         let claims = step
             .requires
@@ -108,9 +163,7 @@ pub fn combinations(
             if !req.is(Method::Algebra) {
                 continue;
             }
-            if let Some(made) = combination_at(thm, &at, known, library) {
-                out.insert(by.line, made);
-            }
+            out.take(by.line, combination_at(thm, &at, known, library));
         }
     }
     out
@@ -139,13 +192,14 @@ fn combination_at(
     at: &ClosureClaim,
     known: &Known,
     library: &Library,
-) -> Option<AlgebraMade> {
+) -> Option<CombinationFound> {
     let targets = &library.targets;
     let AlgebraDecided {
         read,
         facts,
         verdict: algebra::Verdict::Holds { made, .. },
         linear,
+        as_one,
         ..
     } = algebra_decided(at, known, targets)?
     else {
@@ -160,14 +214,12 @@ fn combination_at(
     // atom: what a multiplier is written in.
     let labels = FloatLabels::new(IndexMap::new());
     let mut atoms: IndexMap<Rpn, Node> = IndexMap::new();
-    for n in iter::once(&read.claimed).chain(&facts) {
-        for part in matching::bare(n, known.ctx).walk() {
-            let atom = term_of_node(&part, targets).rpn(&labels);
-            atoms.entry(atom).or_insert(part);
-        }
+    for part in walk(&as_one.nodes) {
+        let atom = term_of_node(&part, targets).rpn(&labels);
+        atoms.entry(atom).or_insert(part);
     }
-    let claimed = term_of_node(&matching::bare(&read.claimed, known.ctx), targets);
-    MadeReading {
+    let claimed = term_of_node(&as_one.nodes[0], targets);
+    let made = MadeReading {
         thm,
         at,
         known,
@@ -176,8 +228,44 @@ fn combination_at(
         line_of: &line_of,
         atoms: &atoms,
         linear,
+        claimed: &read.claimed,
     }
-    .made(&made, &claimed)
+    .made(&made, &claimed)?;
+    Some(CombinationFound {
+        made,
+        met: as_one.met,
+    })
+}
+
+/// What `combination_at` finds of one `algebra` claim.
+struct CombinationFound {
+    /// How the claim is made of the lines it cites.
+    made: AlgebraMade,
+    /// The function values the claim was decided with as one
+    /// (`values_as_one`).
+    met: Vec<EqualByAlgebra>,
+}
+
+/// What `combinations` finds of a theorem's `algebra` claims.
+pub struct Combinations {
+    /// How each claim is made, by the line its reason is on.
+    pub made: IndexMap<usize, AlgebraMade>,
+    /// The function values each claim was decided with as one
+    /// (`values_as_one`), by the same line.
+    pub met: IndexMap<usize, Vec<EqualByAlgebra>>,
+}
+
+impl Combinations {
+    /// `found`, made at `line`, taken in.
+    fn take(&mut self, line: usize, found: Option<CombinationFound>) {
+        let Some(found) = found else {
+            return;
+        };
+        self.made.insert(line, found.made);
+        if !found.met.is_empty() {
+            self.met.insert(line, found.met);
+        }
+    }
 }
 
 /// What `combination_at` reads a combination with: the claim's place, the
@@ -192,6 +280,9 @@ struct MadeReading<'a> {
     line_of: &'a [usize],
     atoms: &'a IndexMap<Rpn, Node>,
     linear: bool,
+    /// The claim as the page writes it, whose sides size an identity a
+    /// multiplier of a cited equation of numbers writes.
+    claimed: &'a Node,
 }
 
 impl MadeReading<'_> {
@@ -243,7 +334,109 @@ impl MadeReading<'_> {
                 }
                 Some(AlgebraMade::Pairs(out))
             }
+            algebra::Made::Matrices(taken) => {
+                let mut terms = Vec::new();
+                for t in taken {
+                    let fact = self.equation(t.line, 0)?;
+                    terms.push(MatrixCombined {
+                        fact: self.placed(t.line, &fact)?,
+                        multiplier: self.matrix_written(
+                            &t.multiplier,
+                            &fact,
+                            t.side,
+                        )?,
+                        side: t.side,
+                    });
+                }
+                Some(AlgebraMade::Matrices(terms))
+            }
         }
+    }
+
+    /// A matrix multiplier as a term of the page's: a number where it has
+    /// no matrix in it, and otherwise a sum of products of the atoms the
+    /// step writes, each times its number, the identity sized by the side
+    /// of `fact` it multiplies. None where an atom is one the step does not
+    /// write, or the term does not read back as the multiplier.
+    fn matrix_written(&self, m: &Words, fact: &Node, side: Side) -> Option<Node> {
+        let g = self.known.env.g;
+        let by_word = m.by_word();
+        if by_word.keys().all(Vec::is_empty) {
+            return self.written(by_word.values().next()?);
+        }
+        let mut out: Option<Node> = None;
+        for (word, p) in &by_word {
+            let product = match word.is_empty() {
+                true => self.identity_beside(fact, side)?,
+                false => word
+                    .iter()
+                    .map(|a| self.atoms.get(a).cloned())
+                    .collect::<Option<Vec<Node>>>()?
+                    .into_iter()
+                    .reduce(|a, b| page::made_by_name(g, MATRIX_PRODUCT, vec![a, b]))?,
+            };
+            let negative = out.is_some() && p.terms.values().all(Signed::is_negative);
+            let size = match negative {
+                true => p.scaled(&field::q(-1)),
+                false => p.clone(),
+            };
+            let term = match size == field::one() {
+                true => product,
+                false => page::made_by_name(
+                    g,
+                    SCALAR_TIMES_MATRIX,
+                    vec![self.written(&size)?, product],
+                ),
+            };
+            out = Some(match (out, negative) {
+                (None, _) => term,
+                (Some(sum), true) => {
+                    page::made_by_name(g, MATRIX_DIFFERENCE, vec![sum, term])
+                }
+                (Some(sum), false) => {
+                    page::made_by_name(g, MATRIX_SUM, vec![sum, term])
+                }
+            });
+        }
+        let node = out?;
+        let reader = matrix_algebra::Reader {
+            ctx: self.known.ctx,
+            targets: &self.library.targets,
+        };
+        let read = reader.side(&node);
+        (read.over == m.times(&Words::number(&read.under))).then_some(node)
+    }
+
+    /// The identity a multiplier writes, as many rows as `fact`'s side has
+    /// where it multiplies on the left, and as many columns on the right;
+    /// of a cited equation of numbers, the claim's size, which the
+    /// multiplier then has. The shapes are checked before (`check_shapes`),
+    /// which reports a misfit; None where neither is a matrix.
+    fn identity_beside(&self, fact: &Node, side: Side) -> Option<Node> {
+        let at = WrittenAt {
+            path: &self.thm.path,
+            line: self.at.line,
+        };
+        let shape_of = |relation: &Node| match relation.children() {
+            [left, _] => self.known.shapes().of(left, self.known.shape_reading(), at),
+            _ => Ok(None),
+        };
+        let shape = match shape_of(fact) {
+            Ok(None) => shape_of(self.claimed),
+            found => found,
+        };
+        let Ok(Some(Shape::Matrix { rows, columns, .. })) = shape else {
+            return None;
+        };
+        let size = match side {
+            Side::Left => rows,
+            Side::Right => columns,
+        };
+        Some(page::made_by_name(
+            self.known.env.g,
+            IDENTITY_MATRIX,
+            vec![size.clone(), size],
+        ))
     }
 
     fn sum(&self, sum: &algebra::Sum) -> Option<Combination> {
@@ -660,38 +853,80 @@ fn nonzero_in(
     out
 }
 
+/// What an `algebra` step that holds combines, as `algebra_unsaid` asks of
+/// it.
+pub(super) struct Combines<'a> {
+    /// The cited lines' facts one by one.
+    pub(super) facts: &'a [Node],
+    /// The facts the verdict combined, by their place among `facts`.
+    pub(super) combined: &'a [usize],
+    /// Whether the step reads its sums as linear
+    /// (`field::says_something_linear`).
+    pub(super) linear: bool,
+    /// The function values the step was decided with as one
+    /// (`values_as_one`): each is asked of as it was read.
+    pub(super) as_one: &'a ValuesAsOne,
+}
+
 /// What an `algebra` step that holds leaves unsaid of its hypotheses
 /// (`METHODS.md`, algebra): every atom of its claim and of the cited lines
-/// it combines, `combined` by their place among `facts`, the cited lines'
-/// facts one by one, is a number, said once or by a line the step names,
-/// and every divisor they write other than a numeral is not zero by such a
-/// line. None where both are said.
+/// it combines is a number, said once or by a line the step names, and
+/// every divisor they write other than a numeral is not zero by such a
+/// line. None where both are said. A sum the step reads as linear is no
+/// atom: its parts are asked of (`linear_atoms`).
 pub(super) fn algebra_unsaid(
     at: &ClosureClaim,
     read: &ClosureRead,
-    facts: &[Node],
-    combined: &[usize],
+    combines: &Combines,
     known: &Known,
     targets: &Targets,
 ) -> Option<String> {
+    let Combines {
+        facts,
+        combined,
+        linear,
+        as_one,
+    } = combines;
     let held = MembershipIn::of(at, read, known);
     let given = held.given(targets, known);
-    let mut relations = vec![read.claimed.clone()];
+    let mut relations = vec![as_one.read(&read.claimed)];
     relations.extend(
         combined
             .iter()
             .filter_map(|&i| facts.get(i))
             .filter(|n| algebra_relation(n))
-            .cloned(),
+            .map(|n| as_one.read(n)),
     );
     for relation in &relations {
-        let sides = sides_of(relation)
+        // A matrix side asks of each function's value it writes that the
+        // value is a matrix of its size, as a number side asks of its atoms
+        // (`matrix_membership::value_held`).
+        let unsaid_value = sides_of(relation)
             .into_iter()
+            .flat_map(matrix_algebra::matrix_atoms)
+            .find(|a| !matrix_membership::value_held(a, &given));
+        if let Some(value) = unsaid_value {
+            return Some(unsaid_matrix_value(&value, known));
+        }
+        // A matrix side asks of the numbers it is multiplied by.
+        let numbers: Vec<Node> = sides_of(relation)
+            .into_iter()
+            .flat_map(matrix_algebra::numbers_in)
+            .collect();
+        let sides = numbers
+            .iter()
             .flat_map(|side| coordinates_of(side, targets));
         for side in sides {
             let parts = methods_membership::Parts::of(side);
-            if let Some(atom) = parts
+            let atoms: Vec<Node> = parts
                 .atoms
+                .iter()
+                .flat_map(|a| match linear {
+                    true => linear_atoms(a, known, targets),
+                    false => vec![a.clone()],
+                })
+                .collect();
+            if let Some(atom) = atoms
                 .iter()
                 .find(|a| !methods_membership::atom_held(a, System::C, &given))
             {
@@ -716,6 +951,72 @@ pub(super) fn algebra_unsaid(
         }
     }
     None
+}
+
+/// The message for a function's value an `algebra` step treats as a matrix
+/// and nothing says is one: `nothing says F(k − 1) ∈ the n × n matrices
+/// over ℂ, which this step needs`, the set the function's values are in
+/// (`Shapes::values`).
+fn unsaid_matrix_value(value: &Node, known: &Known) -> String {
+    let set = match value
+        .children()
+        .first()
+        .and_then(|f| known.shapes().values.get(f.text().as_str()))
+    {
+        Some(Shape::Matrix {
+            rows,
+            columns,
+            entries,
+        }) => {
+            let over = match entries {
+                Entries::Real => "ℝ",
+                Entries::Complex => "ℂ",
+            };
+            format!(
+                " ∈ the {} × {} matrices over {over}",
+                known.print(rows),
+                known.print(columns)
+            )
+        }
+        _ => " a matrix".to_string(),
+    };
+    format!(
+        "nothing says {}{set}, which this step needs",
+        known.print(value)
+    )
+}
+
+/// What a step reading its sums as linear asks of `atom` (`METHODS.md`, A
+/// finite sum is linear): of a sum the build splits (`field::linear_sum`),
+/// each atom of its summand free of the sum's letter, and the sum of each
+/// one holding it, Σ(k = 1 to n) w(k) of Σ(k = 1 to n) w(k)·P, which is a
+/// number at each index as a sum's membership is; of any other atom, the
+/// atom.
+pub(super) fn linear_atoms(atom: &Node, known: &Known, targets: &Targets) -> Vec<Node> {
+    let Some(sum) = methods_membership::Summed::of(atom) else {
+        return vec![atom.clone()];
+    };
+    let labels = FloatLabels::new(IndexMap::new());
+    let term = term_of_node(&matching::bare(atom, known.ctx), targets);
+    if field::linear_sum(&term, &labels).is_none() {
+        return vec![atom.clone()];
+    }
+    let [index, start, end, _] = atom.children() else {
+        return vec![atom.clone()];
+    };
+    methods_membership::Parts::of(sum.body)
+        .atoms
+        .into_iter()
+        .map(|part| match part.names().contains(sum.index) {
+            true => atom.with_children(vec![
+                index.clone(),
+                start.clone(),
+                end.clone(),
+                part,
+            ]),
+            false => part,
+        })
+        .collect()
 }
 
 /// What an `inequalities` step that holds leaves unsaid of its hypotheses
@@ -1457,14 +1758,7 @@ pub fn order_steps(
     library: &Library,
 ) -> IndexMap<usize, OrderStep> {
     let mut out = IndexMap::new();
-    // A let's requires lines are those of the step it would be
-    // (`DefineLine::as_step`).
-    let lets: Vec<Step> = thm
-        .defines
-        .iter()
-        .filter(|d| !d.requires.is_empty())
-        .filter_map(|d| d.as_step(thm.step_after(d.line)?, &thm.names))
-        .collect();
+    let carried = thm.carried_requires();
     for step in &thm.steps {
         if step.just.head.is(Method::Inequalities) {
             let recorded = match step.just.rows.is_empty() {
@@ -1477,7 +1771,7 @@ pub fn order_steps(
         }
         requires_orders(thm, step, known, library, &mut out);
     }
-    for step in &lets {
+    for step in &carried {
         requires_orders(thm, step, known, library, &mut out);
     }
     out

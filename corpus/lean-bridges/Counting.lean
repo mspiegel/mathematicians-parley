@@ -45,7 +45,7 @@ theorem pascal (n : ℤ) (h1 : 0 ≤ n) (k : ℤ) :
   rcases lt_trichotomy k 0 with hk | rfl | hk
   · have h1 : ¬ (0 ≤ k - 1) := by omega
     have h2 : ¬ (0 ≤ k) := by omega
-    simp only [choose, if_neg h1, if_neg h2]
+    simp only [choose, ite_eq_right h1, ite_eq_right h2]
     simp
   · simp [choose]
   · obtain ⟨j, rfl⟩ : ∃ j : ℕ, k = (j : ℤ) + 1 := ⟨(k - 1).toNat, by omega⟩
@@ -138,7 +138,7 @@ theorem factorial_divisible (n : ℤ) (h1 : 0 < n) (m : ℤ) (h2 : 0 < m) (h3 : 
   simpa using Int.natCast_dvd_natCast.mpr (Nat.dvd_factorial (by exact_mod_cast h2) (show m ≤ n by exact_mod_cast h3))
 
 /-- `def:stdlib/counting/C`, its sentence 1. -/
-theorem C_1 (n : ℤ) (h1 : 0 ≤ n) :
+theorem C_1 (n : ℤ) (_h1 : 0 ≤ n) :
     (LeanBridges.Counting.choose n (-1 : ℤ) : ℤ) = 0 :=
   by simp [LeanBridges.Counting.choose]
 
@@ -179,7 +179,7 @@ theorem binomial_two (n : ℤ) (h1 : 0 ≤ n) :
   simp [LeanBridges.Counting.choose, Nat.cast_choose_two]
 
 /-- `mun:stdlib/counting/binomial-nat0`. -/
-theorem binomial_nat0 (n : ℤ) (h1 : 0 ≤ n) (k : ℤ) :
+theorem binomial_nat0 (n : ℤ) (_h1 : 0 ≤ n) (k : ℤ) :
     0 ≤ (LeanBridges.Counting.choose n k : ℤ) :=
   by positivity
 

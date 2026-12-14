@@ -72,6 +72,11 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     ("cop", &[0], "opeq1d"),
     ("cop", &[1], "opeq2d"),
     ("cop", &[0, 1], "opeq12d"),
+    // A triple, as a product of matrices holds the sizes it is taken at.
+    ("cotp", &[0], "oteq1d"),
+    ("cotp", &[1], "oteq2d"),
+    ("cotp", &[2], "oteq3d"),
+    ("cotp", &[0, 1, 2], "oteq123d"),
     ("wceq", &[0], "eqeq1d"),
     ("wceq", &[1], "eqeq2d"),
     ("wceq", &[0, 1], "eqeq12d"),
@@ -92,7 +97,11 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     ("cpw", &[0], "pweqd"),
     ("csn", &[0], "sneqd"),
     ("cneg", &[0], "negeqd"),
+    // A transpose, (A·B)ᵀ with its product written over another field.
+    ("ctpos", &[0], "tposeqd"),
     ("crn", &[0], "rneqd"),
+    // A domain, as the sign of a permutation is built: pmSgn of its own.
+    ("cdm", &[0], "dmeqd"),
     ("cun", &[0], "uneq1d"),
     ("cun", &[1], "uneq2d"),
     ("cun", &[0, 1], "uneq12d"),
@@ -106,6 +115,10 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     ("cin", &[0], "ineq1d"),
     ("cin", &[1], "ineq2d"),
     ("cin", &[0, 1], "ineq12d"),
+    // A constant map, as a scalar times a matrix holds its scalar.
+    ("cxp", &[0], "xpeq1d"),
+    ("cxp", &[1], "xpeq2d"),
+    ("cxp", &[0, 1], "xpeq12d"),
     ("wss", &[0], "sseq1d"),
     ("wss", &[1], "sseq2d"),
     ("wss", &[0, 1], "sseq12d"),
@@ -267,6 +280,10 @@ pub const LETTER_PLACE: &[(&str, usize)] = &[
 // rule over `i` and the same sum a line writes over `j`.
 pub const CLASS_BOUND: &[(&str, &str)] = &[
     ("cmpt", "cbvmptv"),
+    // A map of two arguments, a matrix a define writes entry by entry,
+    // renamed in both its letters at once through the rule with the first
+    // renamed (`class_alpha`).
+    ("cmpo", "cbvmpov"),
     ("crab", "cbvrabv"),
     ("csu", "cbvsumv"),
     ("cprod", "cbvprodv"),
@@ -1639,10 +1656,21 @@ pub enum Side {
 // restriction in the body back to set.mm's restriction in the domain,
 // because the other way would have to invent the larger set. What a rule
 // asks — `rexss` a subset, `exp0` a complex number — is settled where it is
-// applied.
+// applied. The `gm…crec` rules are the matrix bridges' (`proved.mm`): an
+// operation on real matrices that set.mm takes in a field (det, adj, A·B,
+// A·x, a column replaced, A⁻¹, A^k, Σ) is written over ℂ, the field a law
+// stated over ℂ writes it in, asking that the matrices be real.
 pub const STANDARD: &[(&str, Side)] = &[
     ("df-3or", Side::Right),
     ("df-ne", Side::Right),
+    ("gmaducrec", Side::Right),
+    ("gmdetcrec", Side::Right),
+    ("gmexpcrec", Side::Right),
+    ("gmgsumcrem", Side::Right),
+    ("gminvcrec", Side::Right),
+    ("gmmamucrec", Side::Right),
+    ("gmmatrepvcrec", Side::Right),
+    ("gmmvmulcrec", Side::Right),
     ("ralrp", Side::Right),
     ("rexrp", Side::Right),
     ("rexss", Side::Left),

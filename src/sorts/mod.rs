@@ -118,7 +118,7 @@ pub fn theorem_tokens(thm: &Theorem, g: &Grammar) -> Vec<Arc<Vec<Token>>> {
             out.extend(by.values.tokens(g));
         }
     }
-    for r in thm.let_requires() {
+    for r in thm.unstepped_requires() {
         if let Ok(by) = &r.by {
             out.extend(by.values.tokens(g));
         }
@@ -153,7 +153,7 @@ pub fn written_formulas(thm: &Theorem) -> Vec<Written> {
     for d in &thm.defines {
         out.extend(define_formulas(d));
     }
-    out.extend(thm.let_requires().map(|r| r.fact.clone()));
+    out.extend(thm.unstepped_requires().map(|r| r.fact.clone()));
     for step in &thm.steps {
         out.push(step.claim.clone());
         for o in step.openers.iter().filter(|o| !o.is_hypothesis) {
@@ -547,6 +547,11 @@ pub fn definition_sorts(definitions: &Definitions) -> Sorts {
 /// pair, and H(m) := {1, …, m} is a set, which `|H(m)|` asks of it to read
 /// as a size and not as an absolute value.
 fn rule_sort(rule: &Rule) -> Sort {
+    // A function of two arguments on {1, …, n} and {1, …, m} with number
+    // values is a matrix, read as one wherever its name stands.
+    if rule.matrix_size().is_some() {
+        return Sort::of("matrix");
+    }
     let read = &rule.body.sort();
     let value = read
         .full()

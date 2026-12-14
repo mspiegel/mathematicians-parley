@@ -966,6 +966,23 @@ impl<'a> Elaborator<'a> {
                 scope,
             )));
         }
+        // The conjugate of a complex number is complex (`cjcl`).
+        if node.variable().is_none()
+            && node.label() == Some("cfv")
+            && node.children().len() == 2
+            && self.rpn(&node.children()[1]).alone() == Some("ccj")
+            && system_label == "cc"
+        {
+            let z = self.rpn(&node.children()[0]);
+            let pz = take!(parts(self, &z, system)?);
+            return Ok(Built(self.closure(
+                "cjcl",
+                &[("A", &z)],
+                &[(t!(z, system, "wcel"), pz)],
+                &t!(said, system, "wcel"),
+                scope,
+            )));
+        }
         // A value by cases is in a system where the value of each case is.
         if node.variable().is_none()
             && node.label() == Some("cif")

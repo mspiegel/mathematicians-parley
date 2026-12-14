@@ -118,7 +118,8 @@ fn supplied_written(by: &mut super::record::SuppliedBy, out: &impl Fn(&Node) -> 
         SuppliedBy::Bound { .. }
         | SuppliedBy::Identity(_)
         | SuppliedBy::Pointwise(_)
-        | SuppliedBy::Numerals
+        | SuppliedBy::MatrixPointwise(_)
+        | SuppliedBy::Numerals { .. }
         | SuppliedBy::Unstated => {}
     }
 }
@@ -284,6 +285,17 @@ pub fn written_out(
                 .chain(p.split.iter_mut())
                 .chain(p.restates.as_mut().map(|r| &mut r.by))
         });
+    // The terms taken as one, s(n + j + 1) and s(n + (j + 1)), written as
+    // the lines that write them are.
+    let taken = &mut written.equal_by_algebra;
+    for pair in taken
+        .sizes
+        .iter_mut()
+        .chain(taken.values.values_mut().flatten())
+    {
+        pair.one = out(&pair.one);
+        pair.other = out(&pair.other);
+    }
     let mut made_facts = Vec::new();
     for made in written.combinations.values_mut() {
         for m in made_parts(made, &mut made_facts) {
@@ -522,6 +534,13 @@ fn made_parts<'m>(
         AlgebraMade::Pairs(each) => each
             .iter_mut()
             .flat_map(|(_, one)| made_parts(one, facts))
+            .collect(),
+        AlgebraMade::Matrices(terms) => terms
+            .iter_mut()
+            .map(|t| {
+                facts.push(&mut t.fact);
+                &mut t.multiplier
+            })
             .collect(),
     }
 }

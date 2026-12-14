@@ -26,6 +26,6 @@ namespace Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ARealConditionFro
 theorem a_real_condition_from_an_integer_line (n : ℤ) (f : ℝ → ℝ) (hD1 : ∀ t : ℝ, f t = @ite _ (t = 0) (Classical.propDecidable (t = 0)) (Real.sqrt (2 : ℝ)) 1) (hH2 : n = 0) :
     f (n : ℝ) = Real.sqrt (2 : ℝ) := by
   -- 1. D1, from H2
-  simp (disch := omega) only [hD1 _, ite_eq_left (by exact_mod_cast hH2 : (n : ℝ) = 0)]
+  simp (disch := omega) only [hD1 _, ↓ite_eq_left (by exact_mod_cast hH2 : (n : ℝ) = 0)]
 
 end Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ARealConditionFromAnIntegerLine

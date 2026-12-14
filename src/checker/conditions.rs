@@ -47,12 +47,18 @@ pub struct Condition {
 pub enum Ask {
     /// `_k ≠ 0`.
     NotZero(usize),
+    /// `t ≠ 0` of a term built from the holes, `det(_1) ≠ 0`; `t` is as
+    /// the record writes it, its holes not filled.
+    NotZeroOf(Node),
     /// `_k > 0`.
     Positive(usize),
     /// `_k ≥ 0`.
     AtLeastZero(usize),
     /// `_k ∈ ℕ₀`.
     Whole(usize),
+    /// `_k` in any other set, `_2 ∈ {1, …, @rows1}`; `set` is as the
+    /// record writes it, its holes not filled.
+    Member { hole: usize, set: Node },
     /// Either of two, `_2 ∈ ℕ₀ or _1 ≠ 0`.
     Either(Box<Ask>, Box<Ask>),
     /// Both of two, `_1 ≥ 0 and _2 > 0`.
@@ -75,7 +81,9 @@ impl Ask {
                 return Ask::Both(Box::new(Ask::of(a)), Box::new(Ask::of(b)))
             }
             (LOGICAL_NOT, _, [inner]) => match (inner.notation(), inner.children()) {
-                (EQUALITY, [h, z]) if zero(z) => hole(h).map(Ask::NotZero),
+                (EQUALITY, [h, z]) if zero(z) => Some(
+                    hole(h).map_or_else(|| Ask::NotZeroOf(h.clone()), Ask::NotZero),
+                ),
                 _ => None,
             },
             (_, GREATER, [h, z]) if zero(z) => hole(h).map(Ask::Positive),
@@ -83,6 +91,10 @@ impl Ask {
             (MEMBERSHIP, _, [h, set]) if set.spelling() == NATURALS0 => {
                 hole(h).map(Ask::Whole)
             }
+            (MEMBERSHIP, _, [h, set]) => hole(h).map(|hole| Ask::Member {
+                hole,
+                set: set.clone(),
+            }),
             _ => None,
         };
         shaped.unwrap_or_else(|| Ask::Closed(formula.clone()))
@@ -113,7 +125,7 @@ pub fn read(records: &[Record], g: &Grammar) -> (Conditions, Vec<Problem>) {
         let holes = hole_sorts(r);
         match r.kind {
             RecordKind::Notation => {
-                let entries = split_entries(said);
+                let entries = entries_of(said);
                 let patterns: Vec<Spelling> = g
                     .notations
                     .iter()
@@ -166,20 +178,68 @@ pub fn read(records: &[Record], g: &Grammar) -> (Conditions, Vec<Problem>) {
     (out, problems)
 }
 
+/// The entries of a `condition` field, one per pattern: its parts between
+/// the commas outside every bracket, as a formula's own commas, `{1, …,
+/// n}` or `[0, 1)`, stand inside one. A bracket of either kind opens or
+/// closes, so a half-open interval counts as one.
+fn entries_of(value: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut depth = 0usize;
+    let mut start = 0;
+    for (at, c) in value.char_indices() {
+        match c {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                out.push(value[start..at].trim());
+                start = at + c.len_utf8();
+            }
+            _ => {}
+        }
+    }
+    out.push(value[start..].trim());
+    out.retain(|p| !p.is_empty());
+    out
+}
+
 /// Each hole's name and sort, by the record's `sort` field: `number,
-/// number → number` gives `_1` and `_2` numbers.
+/// number → number` gives `_1` and `_2` numbers. A matrix in hole k gives
+/// its sizes as numbers too, `@rowsk` and `@colsk`, a vector its length,
+/// `@rowsk`, and a map the set it permutes, `@setk`
+/// (`targets::shape_part`).
 fn hole_sorts(r: &Record) -> Sorts {
     let Some(sort) = r.field("sort") else {
         return Sorts::new();
     };
     let taken = sort.split_once('→').map_or(sort, |(taken, _)| taken);
-    split_entries(taken)
+    let mut out = Sorts::new();
+    let holes = split_entries(taken)
         .into_iter()
         .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .enumerate()
-        .map(|(i, s)| (Symbol::of(&format!("_{}", i + 1)), Sort::of(s)))
-        .collect()
+        .filter(|s| !s.is_empty());
+    for (i, s) in holes.enumerate() {
+        let k = i + 1;
+        // A map's category is a function's, whatever it maps between.
+        let category = match s.starts_with("function from") {
+            true => "function",
+            false => s,
+        };
+        out.insert(Symbol::of(&format!("_{k}")), Sort::of(category));
+        let sizes: &[&str] = match s {
+            "matrix" => &["rows", "cols"],
+            "vector" => &["rows"],
+            _ => &[],
+        };
+        for size in sizes {
+            out.insert(Symbol::of(&format!("@{size}{k}")), Sort::of("number"));
+        }
+        // A map of a set to itself in hole k, σ of sgn(σ): the set it
+        // permutes, `@setk`, which the facts where it is written name.
+        if s.starts_with("function from") {
+            out.insert(Symbol::of(&format!("@set{k}")), Sort::of("set"));
+        }
+    }
+    out
 }
 
 /// One entry read, with every name it writes a hole of the operation.

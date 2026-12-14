@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.stdlib.counting.functions-counted $p |- ( ( ( ( A e. _V /\ B e. _V ) /\ A e. Fin ) /\ B e. Fin ) -> ( # ` ( B ^m A ) ) = ( ( # ` B ) ^ ( # ` A ) ) ) $=
-    ( cvv wcel wa cfn simpl simpr syl gmapcnt ) ACDZBCDZEZAFDZEZBFDZEZABQONOPGMNHIOPHJ $.
+    ( cvv wcel wa cfn chash cfv cn0 cmap co cexp wceq simpl simpr syl hashcl gmapcnt jca simprd ) ACDZBCDZEZAFDZEZBFDZEZAGHZIDZBAJKZGHZBGHZUHLKZMZUGUIUNUGUDUIUGUEUDUEUFNZUCUDOZPZAQPUGABUQUEUFORST $.
 $}

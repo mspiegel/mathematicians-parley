@@ -30,7 +30,7 @@ pub struct Drawn {
 
 /// A term of numerals, and for `algebra` of letters: what a method works
 /// out.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Expr {
     Num(BigInt),
     Letter(&'static str),

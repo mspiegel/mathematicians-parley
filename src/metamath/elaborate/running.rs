@@ -539,6 +539,7 @@ impl<'a> Elaborator<'a> {
             if !named_hypotheses {
                 named_hypotheses = true;
                 self.hypotheses_named(&hypotheses, &nodes, &scope, &facts)?;
+                self.assumed_requires_shown(&scope, &facts)?;
             }
             if !step.openers.is_empty() || !step.parts.is_empty() {
                 let mut block = self.open_block(&step, &scope, &facts)?;
@@ -1027,6 +1028,7 @@ impl<'a> Elaborator<'a> {
             Built(Some(p)) => p,
         };
         let said = self.said(step)?;
+        let proof = self.tied(proof, &term, scope, step);
         let proof = self.check_step(proof, step, number, false)?;
         self.lines
             .set(number, Line::new(term.clone(), proof.clone(), said.clone()));
@@ -1237,13 +1239,16 @@ impl<'a> Elaborator<'a> {
                     let made = me.names_and_sets_kept(|me| {
                         if let Some((page, _)) = &letter {
                             me.names.insert(page.clone(), fixed.clone());
-                            me.let_into(page.clone(), within.clone());
+                            me.let_into(page.clone(), within.clone())?;
                         }
                         me.with_requires(how, step, node, &at, inner, lifted, lines)
                     });
                     me.member = kept;
+                    // The requires lines speak of the member and are proved
+                    // under its scope, so they are tied in here, before the
+                    // claim is generalised away from it.
                     Ok(match made? {
-                        Built(Some(p)) => Built(p),
+                        Built(Some(p)) => Built(me.tied(p, &at, inner, step)),
                         Built(None) => Route::no("the step gives no proof at a member"),
                         Declined(d) => Declined(d),
                     })

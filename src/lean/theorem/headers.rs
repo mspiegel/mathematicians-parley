@@ -782,9 +782,11 @@ pub(super) fn header_reading(
     };
     let x = Node::name(Sort::none(), &param.name);
     let member = Node::of(IN, Sort::none(), vec![x, domain.clone()]);
+    // The value is read with the header's own names written out, as the
+    // statement is: the I of p(t) = det(t·I − A) is the identity.
     Route::Built(HeaderReading {
         domain,
-        body: body.clone(),
+        body: defined_out(body, rec),
         takes,
         member,
     })
@@ -837,6 +839,23 @@ pub(super) fn header_function(
     // that type, as continuity and derivatives read it: a step of 0 and 1
     // on [0, 1] is a function into ℝ.
     let value = match &takes {
+        // Values that are matrices: a map into their type, as a `let` line's
+        // `B : {0, …, n} → the n × n matrices over ℂ` is.
+        m if body.sort().is("matrix") => match inside.matrix_term(body) {
+            Route::Built(v) => match v.ty.clone() {
+                Some(ty) => Route::Built((
+                    LetterType::Map {
+                        from: m.clone(),
+                        to: super::super::expr::Members::Matrices(Box::new(ty)),
+                    },
+                    v,
+                )),
+                None => {
+                    Route::no("a function the header lets whose value has no Lean type")
+                }
+            },
+            Route::Declined(why) => Route::Declined(why),
+        },
         // Values that are sets: a map to sets of the value's members.
         m if set_valued(rec, &def.name) => match inside.members_of(body) {
             Some(members) => inside.set_term(body).map(|v| {

@@ -144,6 +144,12 @@ pub enum Leaf {
     RealArithmetic { what: String },
 }
 
+/// Whether `small` is a set of real matrices and `big` the complex ones of
+/// the same size, as `citing::codomain_reason` reads kernel codomains.
+pub(in crate::metamath) fn real_in_complex(small: &Rpn, big: &Rpn) -> bool {
+    (KernelCodomains { parts: &[] }).real_in_complex(small, big)
+}
+
 /// The build's codomains as `citing::codomain_reason` asks of them: kernel
 /// terms, and the parts the facts in scope state.
 struct KernelCodomains<'p> {
@@ -175,6 +181,19 @@ impl CodomainAsk for KernelCodomains<'_> {
         self.parts
             .iter()
             .any(|p| p.small == *small && p.big == *big)
+    }
+
+    fn real_in_complex(&self, small: &Rpn, big: &Rpn) -> bool {
+        let (s, b) = (small.tokens(), big.tokens());
+        let [first, between @ .., map, co] = s else {
+            return false;
+        };
+        first == "cr"
+            && map == "cmap"
+            && co == "co"
+            && b.first().is_some_and(|x| x == "cc")
+            && b[1..] == s[1..]
+            && !between.is_empty()
     }
 }
 
@@ -304,6 +323,9 @@ impl OnceAsk for BuildOnce<'_, '_> {
                     _ => Shape::Absolute(&kids[0]),
                 }
             }
+            (Some("cfv"), 2) if self.me.rpn(&kids[1]).alone() == Some("ccj") => {
+                Shape::Conjugate(&kids[0])
+            }
             (Some("cfv"), 2) if self.me.rpn(&kids[1]).alone() == Some("cfa") => {
                 Shape::Factorial(&kids[0])
             }
@@ -392,7 +414,11 @@ impl OnceAsk for BuildOnce<'_, '_> {
 /// their letter in their body and not in the domain, which keeps any letter
 /// of its own spelt as it is; any other binder has the letter moved
 /// throughout.
-fn moved_letter(term: &Term, place: usize, fresh: &Term) -> Option<Term> {
+pub(in crate::metamath) fn moved_letter(
+    term: &Term,
+    place: usize,
+    fresh: &Term,
+) -> Option<Term> {
     let letter = term.children()[place].variable()?.to_string();
     // The parts a binder holds outside the letter's reach, its domain, a
     // sum's range, an integral's ends, keep their letters.

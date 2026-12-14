@@ -11,19 +11,22 @@ use super::super::record::{
     ConditionBy, ConditionPart, PartialCondition, Sign, StatedIn,
 };
 use super::*;
-use crate::checker::library::part_pair;
+use crate::checker::library::{membership_places, part_pair, part_places};
+use crate::checker::shapes::WrittenAt;
 use crate::citing::{self, Introduced, NonzeroHow};
 use crate::corpus::DefineLine;
 use crate::formula::page;
 use crate::matching::Defined;
 use crate::methods::membership::{self as members, Facts, Range, Summed};
 use crate::notations::{
-    AT_MOST, CLOSED_INTERVAL, CONDITIONAL, DERIVATIVE, EQUALITY, FUNCTION_LIMIT,
-    IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS, LOGICAL_NOT, MAP, MEMBERSHIP,
-    MINUS, NATURALS0, NTH_DERIVATIVE, OPEN_INTERVAL, REAL_POWER, SERIES, SUM_OVER,
-    TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS,
+    APPLICATION, AT_MOST, CLOSED_INTERVAL, CONDITIONAL, DERIVATIVE, EMPTY_SET,
+    EQUALITY, FUNCTION_LIMIT, IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS,
+    LOGICAL_NOT, MAP, MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS0, NTH_DERIVATIVE,
+    OPEN_INTERVAL, PERMUTATIONS, REAL_POWER, SERIES, SINGLETON, SUM_OVER, TENDS_TO,
+    THERE_IS, THERE_IS_SOME, UNARY_MINUS, UNION, WITHOUT,
 };
 use crate::sorts;
+use crate::targets::{shape_part, ShapeWord};
 use std::ptr;
 use std::slice;
 
@@ -216,12 +219,25 @@ fn asked(
     for step in &thm.steps {
         step_asked(step, &thm.path, known, targets, table, &mut out);
     }
-    // A define in the statement is the statement's, which is not asked, as
-    // its hypotheses are not.
-    for d in thm.defines.iter().filter(|d| d.line > thm.conclusion_line) {
+    statement_asked(thm, known, targets, table, &mut out);
+    for d in &thm.defines {
         define_asked(d, thm, known, targets, table, &mut out);
     }
     out
+}
+
+/// The operations the statement's `assume` lines write, and their requires
+/// lines, each read as the step it would be (`Theorem::assumed_steps`).
+fn statement_asked(
+    thm: &Theorem,
+    known: &Known,
+    targets: &Targets,
+    table: &Conditions,
+    out: &mut Vec<Asked>,
+) {
+    for step in thm.assumed_steps() {
+        step_asked(&step, &thm.path, known, targets, table, out);
+    }
 }
 
 /// The operations a naming let's rule writes, and its requires lines, read
@@ -240,12 +256,15 @@ fn define_asked(
     table: &Conditions,
     out: &mut Vec<Asked>,
 ) {
-    let Some(step) = thm
+    let Some(mut step) = thm
         .step_after(d.line)
         .and_then(|after| d.as_step(after, &thm.names))
     else {
         return;
     };
+    // A let in the statement rests on the statement's lines above it, as
+    // an `assume` there does (`Theorem::assumed_steps`).
+    step.just.refs.extend(thm.statement_above(d.line));
     let Some(rule) = rule_read(d, thm, known) else {
         return;
     };
@@ -473,7 +492,7 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
         return walk(node, &inner, &unopened, out);
     }
     if let Some((condition, holes)) = applied(node, reading.table, reading.known) {
-        out.push(ask(node, condition, &holes, place, reading));
+        out.extend(ask(node, condition, &holes, place, reading));
     }
     let known = reading.known;
     let kids = node.children();
@@ -493,8 +512,16 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
             return;
         }
     }
+    // A sum, a product or a "for all" over the empty set has no member to
+    // take its body at, so nothing in the body is asked: Σ(τ ∈ ∅) sgn(τ)
+    // asks no τ ∈ the permutations of X.
+    if let (FOR_ALL | SUM_OVER | PRODUCT_OVER, [_, set, _]) = (node.notation(), kids) {
+        if set.notation() == EMPTY_SET {
+            return;
+        }
+    }
     let opened_at: Option<(usize, Place)> = match (node.notation(), kids) {
-        (SUM | PRODUCT, [index, start, end, _]) if index.is_name() => {
+        (SUM | PRODUCT | MATRIX_SIGMA, [index, start, end, _]) if index.is_name() => {
             let mut inner = place.clone();
             if let Some(system) = citing::index_system(start) {
                 inner.letters.insert(index.text().to_string(), system);
@@ -581,14 +608,15 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
 }
 
 /// What `condition` asks of the operation `node` applies, its holes
-/// `holes`, and how that is shown at `place`.
+/// `holes`, and how that is shown at `place`; None where it asks of a
+/// size the page gives no matrix (`names_put`).
 fn ask(
     node: &Node,
     condition: &Condition,
     holes: &[&Node],
     place: &Place,
     reading: &Reading,
-) -> Asked {
+) -> Option<Asked> {
     let known = reading.known;
     let mut facts = reading.held.facts.clone();
     facts.extend(place.opened.iter().cloned());
@@ -609,12 +637,14 @@ fn ask(
         facts.extend(said);
         &wider
     };
+    let put = names_put(&condition.formula, holes, &facts, reading)?;
     let given = Facts {
         facts: &facts,
         letters: place.letters.clone(),
         ranged: place.ranged.clone(),
         typed: &reading.held.typed,
         in_sums: &reading.held.in_sums,
+        shapes: known.shapes(),
         targets: reading.targets,
         ctx: known.ctx,
     };
@@ -623,20 +653,194 @@ fn ask(
         place,
         reading,
         holes,
+        put: &put,
     };
     let parts = if complex_power(node, holes, &given) {
         Some(Vec::new())
     } else {
         shown.ask(&condition.ask)
     };
-    let asks = filled(&condition.formula, holes, known);
-    Asked {
+    let asks = filled(&condition.formula, &put, known);
+    Some(Asked {
         line: reading.at.line,
         what: reading.what.to_string(),
         applied: node.clone(),
         asks,
         parts,
+    })
+}
+
+/// What each name a condition writes stands for where its operation is
+/// applied: a hole, the term in it; a size of the matrix or vector in a
+/// hole, `@rows1`, that size, by the term's shape (`Known::shapes`). None
+/// where the term has no shape: a matrix whose parts do not fit, which
+/// `check_shapes` reports. Every matrix the page names has one, by its
+/// `let` line or its define.
+fn names_put(
+    formula: &Node,
+    holes: &[&Node],
+    facts: &[Node],
+    reading: &Reading,
+) -> Option<Binding> {
+    let known = reading.known;
+    let mut put = Binding::new();
+    for (i, hole) in holes.iter().enumerate() {
+        put.insert(Symbol::of(&format!("_{}", i + 1)), (*hole).clone());
     }
+    for name in free_names(formula, &known.env.g.binders()) {
+        let Some(part) = shape_part(&name) else {
+            continue;
+        };
+        let term = holes.get(part.hole.checked_sub(1)?)?;
+        // The set a map permutes is what a fact where it is written says,
+        // σ ∈ the permutations of X. Where none says it, the name stays
+        // unput, and the condition is one nothing shows.
+        if part.word == ShapeWord::Set {
+            let said = with_introduced(facts, known, reading.at.step);
+            if let Some(set) = permuted_by(term, &said, known) {
+                put.insert(Symbol::of(&name), set);
+            }
+            continue;
+        }
+        let at = WrittenAt {
+            path: &known.thm.path,
+            line: reading.at.line,
+        };
+        let Ok(Some(shape)) = known.shapes().of(term, known.shape_reading(), at) else {
+            return None;
+        };
+        let size = match part.word {
+            ShapeWord::Rows => shape.rows(),
+            ShapeWord::Columns => shape.columns()?,
+            ShapeWord::Ring | ShapeWord::Set => return None,
+        };
+        put.insert(Symbol::of(&name), size.clone());
+    }
+    Some(put)
+}
+
+/// `facts`, then what the lines introducing a letter in scope at `step` say,
+/// `let a ∈ S ∖ Y` and `let Y ⊆ S`: what a set's members are members of is
+/// read from both.
+fn with_introduced(facts: &[Node], known: &Known, step: &Step) -> Vec<Node> {
+    let introduced = membership_places(known, step)
+        .into_iter()
+        .chain(part_places(known, step));
+    facts
+        .iter()
+        .cloned()
+        .chain(introduced.map(|at| at.written))
+        .collect()
+}
+
+/// How many parts deep `within` and `permutations_holding` read: Y ∪ {a}
+/// with a ∈ S ∖ Y and Y ⊆ S is three.
+const PART_DEPTH: usize = 4;
+
+/// The set X a fact among `facts` says `term` is a permutation of: `term ∈
+/// the permutations of X`, or `term` in a set within them
+/// (`permutations_holding`). None where no fact says so.
+fn permuted_by(term: &Node, facts: &[Node], known: &Known) -> Option<Node> {
+    facts.iter().find_map(|fact| {
+        let (MEMBERSHIP, [x, set]) = (fact.notation(), fact.children()) else {
+            return None;
+        };
+        if !x.spelt_alike(term) {
+            return None;
+        }
+        let permutations = permutations_holding(set, facts, known, PART_DEPTH)?;
+        permutations.children().first().cloned()
+    })
+}
+
+/// The permutations of a set that `set` is within, by what `within` reads:
+/// `set` itself, the first set of a difference, the parts of a union, the
+/// member of a singleton by a fact putting it in a set, or a set a fact says
+/// `set` is part of. None where none of these reaches one.
+fn permutations_holding(
+    set: &Node,
+    facts: &[Node],
+    known: &Known,
+    depth: usize,
+) -> Option<Node> {
+    if set.notation() == PERMUTATIONS {
+        return Some(set.clone());
+    }
+    let depth = depth.checked_sub(1)?;
+    if let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
+        return permutations_holding(from, facts, known, depth);
+    }
+    if let ([left, right], true) = (set.children(), set.spelling() == UNION) {
+        let whole = permutations_holding(left, facts, known, depth)?;
+        within(right, &whole, facts, known, depth)?;
+        return Some(whole);
+    }
+    if let (SINGLETON, [x]) = (set.notation(), set.children()) {
+        return facts.iter().find_map(|f| {
+            let (MEMBERSHIP, [y, w]) = (f.notation(), f.children()) else {
+                return None;
+            };
+            known
+                .alike(x, y)
+                .then(|| permutations_holding(w, facts, known, depth))
+                .flatten()
+        });
+    }
+    facts.iter().find_map(|f| {
+        let p = part_pair(f, known.ctx)?;
+        known
+            .alike(&p.small, set)
+            .then(|| permutations_holding(&p.big, facts, known, depth))
+            .flatten()
+    })
+}
+
+/// The facts that show every member of `set` is a member of `whole`: none
+/// where the two are one set; for a difference, its first set's; for a
+/// union, both parts'; for a singleton {a}, a fact a ∈ W and W's; and for
+/// a set a fact says is part of W, Y ⊆ W, that fact and W's. None where
+/// `facts` do not show it within `depth` steps.
+fn within(
+    set: &Node,
+    whole: &Node,
+    facts: &[Node],
+    known: &Known,
+    depth: usize,
+) -> Option<Vec<Node>> {
+    if known.alike(set, whole) {
+        return Some(Vec::new());
+    }
+    let depth = depth.checked_sub(1)?;
+    if let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
+        return within(from, whole, facts, known, depth);
+    }
+    if let ([left, right], true) = (set.children(), set.spelling() == UNION) {
+        let mut shown = within(left, whole, facts, known, depth)?;
+        shown.extend(within(right, whole, facts, known, depth)?);
+        return Some(shown);
+    }
+    if let (SINGLETON, [x]) = (set.notation(), set.children()) {
+        return facts.iter().find_map(|f| {
+            let (MEMBERSHIP, [y, w]) = (f.notation(), f.children()) else {
+                return None;
+            };
+            if !known.alike(x, y) {
+                return None;
+            }
+            let mut shown = within(w, whole, facts, known, depth)?;
+            shown.push(f.clone());
+            Some(shown)
+        });
+    }
+    facts.iter().find_map(|f| {
+        let p = part_pair(f, known.ctx)?;
+        if !known.alike(&p.small, set) {
+            return None;
+        }
+        let mut shown = within(&p.big, whole, facts, known, depth)?;
+        shown.push(f.clone());
+        Some(shown)
+    })
 }
 
 /// What a line the claim rests on says at every member of `set`, read at
@@ -744,13 +948,9 @@ fn number_valued(fact: &Node) -> Option<&Node> {
     real.then_some(term)
 }
 
-/// The condition's formula at the operation's inputs.
-fn filled(formula: &Node, holes: &[&Node], known: &Known) -> Node {
-    let mut put = Binding::new();
-    for (i, hole) in holes.iter().enumerate() {
-        put.insert(Symbol::of(&format!("_{}", i + 1)), (*hole).clone());
-    }
-    substitute_apart_by(formula, &put, &known.env.g.binders())
+/// The condition's formula at the operation's inputs (`names_put`).
+fn filled(formula: &Node, put: &Binding, known: &Known) -> Node {
+    substitute_apart_by(formula, put, &known.env.g.binders())
 }
 
 /// What shows a condition at one place.
@@ -759,6 +959,8 @@ struct Shower<'s> {
     place: &'s Place,
     reading: &'s Reading<'s>,
     holes: &'s [&'s Node],
+    /// What the condition's names stand for here (`names_put`).
+    put: &'s Binding,
 }
 
 impl Shower<'_> {
@@ -771,7 +973,7 @@ impl Shower<'_> {
                 Some(parts)
             }
             Ask::Closed(formula) => {
-                let fact = filled(formula, self.holes, self.reading.known);
+                let fact = filled(formula, self.put, self.reading.known);
                 self.closed_holds(&fact).then(|| {
                     vec![ConditionPart {
                         term: fact,
@@ -781,10 +983,121 @@ impl Shower<'_> {
                 })
             }
             Ask::NotZero(k) => self.leaf(*k, Sign::NotZero),
+            Ask::NotZeroOf(term) => {
+                let term = filled(term, self.put, self.reading.known);
+                self.term_shown(&term, Sign::NotZero)
+            }
             Ask::Positive(k) => self.leaf(*k, Sign::Positive),
             Ask::AtLeastZero(k) => self.leaf(*k, Sign::AtLeastZero),
             Ask::Whole(k) => self.leaf(*k, Sign::Whole),
+            Ask::Member { hole, set } => self.member(*hole, set),
         }
+    }
+
+    /// A membership asked of the term in hole `k`: numerals alone placing
+    /// it, `2 ∈ {1, …, 3}`; a line saying it; a sum's index in the sum's
+    /// range, j in Σ(j = 1 to n); or a letter in the range its introducing
+    /// line puts it in, said once (`ConditionBy::Introduced`).
+    fn member(&self, k: usize, set: &Node) -> Option<Vec<ConditionPart>> {
+        let known = self.reading.known;
+        let term = self.holes.get(k)?;
+        let set = filled(set, self.put, known);
+        let fact =
+            page::made_as(known.env.g, "_ ∈ _", vec![(*term).clone(), set.clone()])?;
+        let by = self.member_by(term, &set, &fact)?;
+        Some(vec![ConditionPart {
+            term: fact,
+            sign: Sign::Member,
+            by,
+        }])
+    }
+
+    /// How `fact`, `term ∈ set`, is shown here (`Shower::member`).
+    fn member_by(&self, term: &Node, set: &Node, fact: &Node) -> Option<ConditionBy> {
+        let known = self.reading.known;
+        if numerals_place(fact, known, self.reading.targets) {
+            return Some(ConditionBy::Numerals);
+        }
+        if let Some(line) = self.given.facts.iter().find(|f| known.alike(f, fact)) {
+            if let Some(by) = self.stated(line) {
+                return Some(by);
+            }
+        }
+        if let Some(by) = self.permuted_value(term, set) {
+            return Some(by);
+        }
+        if let Some(by) = self.within_part(term, set) {
+            return Some(by);
+        }
+        // A letter in a range, or a permutation of a set, as its
+        // introducing line puts it, is said once there.
+        if !term.is_name() || !matches!(set.notation(), INTEGER_RANGE | PERMUTATIONS) {
+            return None;
+        }
+        if let [start, end] = set.children() {
+            let summed = self
+                .place
+                .ranged
+                .get(term.text().as_str())
+                .is_some_and(|r| {
+                    known.alike(&r.start, start) && known.alike(&r.end, end)
+                });
+            if summed {
+                return Some(ConditionBy::Opened { line: fact.clone() });
+            }
+        }
+        membership_places(known, self.reading.at.step)
+            .into_iter()
+            .find(|at| known.alike(&known.systems_read(at.written.clone()), fact))
+            .map(|at| ConditionBy::Introduced { at })
+    }
+
+    /// `term ∈ set` where a fact here or a line introducing a letter puts
+    /// `term` in a set within `set` (`within`): τ ∈ Y beside Y ⊆ S, τ ∈ Y ∪
+    /// {a} beside those and a ∈ S ∖ Y. None where none does.
+    fn within_part(&self, term: &Node, set: &Node) -> Option<ConditionBy> {
+        let known = self.reading.known;
+        let said = with_introduced(self.given.facts, known, self.reading.at.step);
+        said.iter().find_map(|member| {
+            let (MEMBERSHIP, [x, part]) = (member.notation(), member.children()) else {
+                return None;
+            };
+            if !known.alike(x, term) || known.alike(part, set) {
+                return None;
+            }
+            let parts = within(part, set, &said, known, PART_DEPTH)?;
+            Some(ConditionBy::Within {
+                member: member.clone(),
+                parts,
+            })
+        })
+    }
+
+    /// `σ(x) ∈ set` where a fact here says σ ∈ the permutations of `set`,
+    /// shown as that membership and x ∈ `set` are: a permutation maps the
+    /// set it permutes to itself. None for any other term.
+    fn permuted_value(&self, term: &Node, set: &Node) -> Option<ConditionBy> {
+        let known = self.reading.known;
+        let (APPLICATION, [map, argument]) = (term.notation(), term.children()) else {
+            return None;
+        };
+        let said = with_introduced(self.given.facts, known, self.reading.at.step);
+        let permuted = permuted_by(map, &said, known)?;
+        if !known.alike(&permuted, set) {
+            return None;
+        }
+        let g = known.env.g;
+        let permutations =
+            page::made_as(g, "the permutations of _", vec![set.clone()])?;
+        let permutation =
+            page::made_as(g, "_ ∈ _", vec![map.clone(), permutations.clone()])?;
+        let map = self.member_by(map, &permutations, &permutation)?;
+        let fact = page::made_as(g, "_ ∈ _", vec![argument.clone(), set.clone()])?;
+        let argument = self.member_by(argument, set, &fact)?;
+        Some(ConditionBy::Permuted {
+            map: Box::new(map),
+            argument: Box::new(argument),
+        })
     }
 
     /// A sign asked of the term in hole `k`: numerals alone deciding the
@@ -829,7 +1142,7 @@ impl Shower<'_> {
                     },
                 }])
             }
-            Sign::Closed => None,
+            Sign::Closed | Sign::Member => None,
         }
     }
 
@@ -855,7 +1168,7 @@ impl Shower<'_> {
                 "_ ∈ _",
                 vec![term.clone(), page::made(g, NATURALS0, Vec::new())],
             )?,
-            Sign::Closed => return None,
+            Sign::Closed | Sign::Member => return None,
         };
         self.closed_holds(&fact).then_some(fact)
     }

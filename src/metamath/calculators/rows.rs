@@ -3,6 +3,7 @@
 use std::mem;
 
 use super::*;
+use crate::checker::record::HeldByLines;
 use crate::matching::Tree;
 use crate::metamath::matcher::Reads;
 use crate::metamath::tables::Holds;
@@ -134,6 +135,7 @@ impl<'a> Elaborator<'a> {
             read: LinesRead {
                 letter: letter.clone(),
                 bare: false,
+                respelt: None,
             },
         };
         // A distance's two points stand in no order, and the methods read a
@@ -181,6 +183,7 @@ impl<'a> Elaborator<'a> {
             read: LinesRead {
                 letter,
                 bare: false,
+                respelt: None,
             },
         }))
     }
@@ -264,8 +267,8 @@ impl<'a> Elaborator<'a> {
             facts: facts_out,
             lines: lines_out,
             read: LinesRead {
-                letter: out.read.letter.clone(),
                 bare: true,
+                ..out.read.clone()
             },
         }))
     }
@@ -276,6 +279,10 @@ impl<'a> Elaborator<'a> {
     pub(super) fn read_alike(&mut self, term: &Term, read: &LinesRead) -> Term {
         let names = self.recorded_defines();
         let out = self.written_out(term, &names, read.letter.as_deref());
+        let out = match &read.respelt {
+            Some(respelt) => self.as_paired(&out, &respelt.pairs),
+            None => out,
+        };
         match read.bare {
             true => self.without_identities(&out),
             false => out,
@@ -311,7 +318,7 @@ impl<'a> Elaborator<'a> {
         let claim = self.to_term(term);
         let supplied = self.supplied(Some(step), scope, facts)?;
         let cited = self.with_cited(Some(step), scope, &supplied, None)?;
-        let known = facts.with(&cited);
+        let known = self.cited_let_requires(step, scope, &facts.with(&cited))?;
         // A cited define that says its kind of number keeps its name: its
         // kind gives the value's membership, u(x) ∈ ℝ of `let u(x) = …, a
         // real number`, as the checker reads the step.
@@ -379,8 +386,28 @@ impl<'a> Elaborator<'a> {
         // each membership the facts hold: a line saying a defined name is
         // real is then a line about what the claim, read, holds.
         let known = &self.read_memberships(scope, known, step)?;
-        let made = if whole.variable().is_none() && whole.label() == Some("csu") {
+        // A matrix in a set of matrices is the matrix engine's to hold; a
+        // value of a function the page names is held by the function's type,
+        // B(k) of `B : {0, …, n} → the n × n matrices over ℂ`, and otherwise
+        // by the number procedure, which the engine asks of its words.
+        let matrices = self.holds_matrices(&self.rpn(&system));
+        let typed = match matrices && !self.engine_takes(&self.rpn(&whole)) {
+            true => self.function_value(
+                &self.rpn(&whole),
+                &self.rpn(&system),
+                scope,
+                known,
+            )?,
+            false => None,
+        };
+        let made = if let Some(typed) = typed {
+            Built(typed)
+        } else if matrices && self.engine_takes(&self.rpn(&whole)) {
+            self.matrix_member(&self.rpn(&whole), &self.rpn(&system), scope, known)?
+        } else if whole.variable().is_none() && whole.label() == Some("csu") {
             self.summed_as_recorded(&whole, &system, scope, known, step)?
+        } else if let Some(beside) = self.recorded_beside(&whole, &system)? {
+            self.beside_as_recorded(&whole, &beside, scope, known, step)?
         } else {
             self.part(&self.rpn(&whole), &self.rpn(&system), scope, known)?
         };
@@ -426,6 +453,48 @@ impl<'a> Elaborator<'a> {
         Ok(match made {
             Some(p) => Built(p),
             None => self.no("{} is not built from its recorded terms", &[&sum]),
+        })
+    }
+
+    /// The record's derivation of `whole` in `system` where it is by a cited
+    /// equation (`Shown::Beside`): (t·P − Q)(x, τ(x)) ∈ ℂ beside t·P(x,
+    /// τ(x)) − Q(x, τ(x)), which no closure lemma holds as it stands. None
+    /// where the record derives it otherwise, or not at all.
+    fn recorded_beside(
+        &mut self,
+        whole: &Term,
+        system: &Term,
+    ) -> Checked<Option<HeldByLines>> {
+        let set = self.rpn(system);
+        let Some(within) = set.alone().and_then(System::of_label) else {
+            return Ok(None);
+        };
+        let recorded = self.recorded_hold(&self.rpn(whole), within, Holds::Any)?;
+        Ok(recorded.filter(|h| matches!(h.shown, Shown::Beside { .. })))
+    }
+
+    /// ( scope -> whole ∈ system ) by the equation the record names
+    /// (`recorded_beside`).
+    fn beside_as_recorded(
+        &mut self,
+        whole: &Term,
+        held: &HeldByLines,
+        scope: &Rpn,
+        known: &Facts,
+        step: Option<&Step>,
+    ) -> Checked<Route<Proof>> {
+        let term = self.rpn(whole);
+        let made = self.derived_membership_as(
+            step,
+            &term,
+            held.system,
+            &held.shown,
+            scope,
+            known,
+        )?;
+        Ok(match made {
+            Some(p) => Built(p),
+            None => self.no("{} is not built from its recorded equation", &[&term]),
         })
     }
 

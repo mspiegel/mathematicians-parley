@@ -15,7 +15,8 @@ use std::rc::Rc;
 use indexmap::IndexMap;
 
 use super::doc::LeanType;
-use super::templates::{Num, Slot, Template, Templates};
+use super::templates::{Num, Scalars, Slot, Template, Templates};
+use crate::checker::shapes::Shapes;
 use crate::citing::bounds::{self, PartBounds, SaidBounds};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
@@ -34,16 +35,21 @@ use crate::citing::number_sets::Between;
 use crate::citing::things::{ThingTypes, Things};
 use crate::citing::Introduced;
 use crate::formula::node::{ByShape, Whole};
-use crate::notations::{PRODUCT, REAL_POWER, SQUARE_ROOT, SUM, SUM_OVER_CONDITION};
+use crate::notations::{
+    MATRIX_SIGMA, PRODUCT, REAL_POWER, SQUARE_ROOT, SUM, SUM_OVER_CONDITION,
+};
 use crate::rules::System as S;
 use crate::{citing, rules};
 pub use formulas::{pair_coordinates, pair_type};
 use indexmap::IndexSet;
+pub use matrices::{entries_of, letter_type_of, EntrywiseMap};
 
 mod arguments;
 mod formulas;
 mod graphs;
+mod matrices;
 mod operators;
+mod permutations;
 
 /// What a letter is in Lean.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -81,6 +87,16 @@ pub enum LetterType {
         vertex: Members,
         edge: Members,
     },
+    /// A matrix of the page's sizes, `Matrix (Finset.Icc 1 n) (Finset.Icc
+    /// 1 m) ℝ` (`LEAN.md`, matrices): `rows` and `columns` are the two
+    /// ranges, as Lean writes them.
+    Matrix {
+        rows: Printed,
+        columns: Printed,
+        entries: Scalars,
+    },
+    /// A vector of the page's length, `↥(Finset.Icc 1 n) → ℝ`.
+    Vector { length: Printed, entries: Scalars },
 }
 
 /// What the members of a set are in Lean: things of a type variable, as
@@ -112,6 +128,10 @@ pub enum Members {
         first: Box<Members>,
         second: Box<Members>,
     },
+    /// Matrices or vectors of one size, the members of `the n × n
+    /// matrices over ℂ`: their Lean type, `Matrix (Finset.Icc 1 n)
+    /// (Finset.Icc 1 n) ℂ`.
+    Matrices(Box<LeanType>),
 }
 
 /// The type variable a theorem's sets of things are sets of.
@@ -185,6 +205,7 @@ impl Members {
                 Box::new(first.member_type()),
                 Box::new(second.member_type()),
             ),
+            Members::Matrices(ty) => (**ty).clone(),
         }
     }
 
@@ -198,6 +219,9 @@ impl Members {
     pub fn letter(&self) -> LetterType {
         match self {
             Members::Numbers(n) => LetterType::Number(*n),
+            Members::Matrices(ty) => {
+                letter_type_of(ty).unwrap_or_else(|| LetterType::Member(self.clone()))
+            }
             other => LetterType::Member(other.clone()),
         }
     }
@@ -219,7 +243,9 @@ impl Members {
                 out.extend(second.things_vars());
                 out
             }
-            Members::Numbers(_) | Members::Elements(_) => Vec::new(),
+            Members::Numbers(_) | Members::Elements(_) | Members::Matrices(_) => {
+                Vec::new()
+            }
         }
     }
 
@@ -263,6 +289,21 @@ impl LetterType {
         self.lean_type().text()
     }
 
+    /// Whether it is made of matrices over an item's general type K: a
+    /// matrix or a vector over K, or a map into them.
+    pub fn over_general(&self) -> bool {
+        match self {
+            LetterType::Map {
+                to: Members::Matrices(ty),
+                ..
+            } => ty.open(),
+            LetterType::Matrix { entries, .. } | LetterType::Vector { entries, .. } => {
+                matches!(entries, Scalars::General(_))
+            }
+            _ => false,
+        }
+    }
+
     /// The type in the document model.
     pub fn lean_type(&self) -> super::doc::LeanType {
         let fun = |from: LeanType, to: LeanType| LeanType::Fun {
@@ -286,6 +327,19 @@ impl LetterType {
                 edge.member_type(),
                 LeanType::Sym2(Box::new(vertex.member_type())),
             ),
+            LetterType::Matrix {
+                rows,
+                columns,
+                entries,
+            } => LeanType::Matrix {
+                rows: Box::new(rows.clone()),
+                columns: Box::new(columns.clone()),
+                entries: *entries,
+            },
+            LetterType::Vector { length, entries } => LeanType::Vector {
+                length: Box::new(length.clone()),
+                entries: *entries,
+            },
         }
     }
 
@@ -527,7 +581,7 @@ pub struct SaidInteger {
 /// ∏(k = a to b) t, which the writer reads alike; or one over a set that is
 /// a range, ∏(k ∈ {1, …, n}) t, which is the same product.
 fn is_big_operator(node: &Node) -> bool {
-    matches!(node.notation(), SUM | PRODUCT)
+    matches!(node.notation(), SUM | PRODUCT | MATRIX_SIGMA)
         || matches!(
             node.notation(),
             SUM_OVER | PRODUCT_OVER | SUM_OVER_CONDITION
@@ -603,6 +657,15 @@ impl<'a> Writer<'a> {
             GENERAL.to_string()
         } else {
             n.lean().to_string()
+        }
+    }
+
+    /// A matrix's entries of the number type `n` as this writer writes
+    /// them: the general type K where `n` is an item's general type.
+    pub fn scalars(&self, n: Num) -> Scalars {
+        match self.general == Some(n) {
+            true => Scalars::General(n),
+            false => Scalars::Of(n),
         }
     }
 
@@ -794,6 +857,10 @@ impl<'a> Writer<'a> {
             ranged: IndexMap::new(),
             typed: &[],
             in_sums: &[],
+            // An entry is in ℝ or ℂ by the Lean type of its matrix; the rule
+            // is asked here whether a term is whole or a divisor not zero,
+            // which no entry is by its shape.
+            shapes: Shapes::none(),
             targets: self.targets,
             ctx: self.ctx,
         }

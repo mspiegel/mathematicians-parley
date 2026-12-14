@@ -984,6 +984,9 @@ fn written(
             return Route::Declined(d);
         }
     }
+    if let Route::Declined(d) = proof.assumed_requires(1) {
+        return Route::Declined(d);
+    }
     let top: Vec<usize> = (0..thm.steps.len())
         .filter(|&i| rec.places[i].is_none())
         .collect();

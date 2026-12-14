@@ -16,9 +16,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::expr::Writer;
 use crate::formula::Node;
 use crate::notations::{
-    CONDITIONAL, COSET, DIVIDED, FOR_ALL, FUNCTION_LIMIT, FUNCTION_TYPE,
-    GROUP_OPERATION, IMPLICATION, MEMBERSHIP, MINUS, PLUS, POWER, REAL_POWER,
-    SUPERSCRIPT, THERE_IS, TIMES, UNARY_MINUS,
+    COMPLEX_MATRICES, COMPLEX_VECTORS, CONDITIONAL, COSET, DIVIDED, FOR_ALL,
+    FUNCTION_LIMIT, FUNCTION_TYPE, GROUP_OPERATION, IMPLICATION, MATRIX_DIFFERENCE,
+    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SUM, MEMBERSHIP, MINUS, PLUS, POWER,
+    REAL_MATRICES, REAL_POWER, REAL_VECTORS, SUPERSCRIPT, THERE_IS, TIMES, UNARY_MINUS,
 };
 use crate::outcome::Route;
 
@@ -63,13 +64,38 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
     // A function between number systems or on a range, t : {1, …, n + 1}
     // → ℝ, is a Lean function on ℤ, so its statement writes no arithmetic
     // of the range's ends.
-    if node.notation() == FUNCTION_TYPE {
+    // Into a set that is no whole Lean type, X : {a, …, b + 1} → the n × n
+    // matrices over ℂ, the type is a guard beside the function, `Set.MapsTo
+    // X (Set.Icc a (b + 1)) Set.univ`, which writes both sets.
+    if let (FUNCTION_TYPE, [_, from, to]) = (node.notation(), node.children()) {
+        if !super::expr::whole_type(to) {
+            count(writer, from, out);
+            count(writer, to, out);
+        }
         return;
     }
     // A membership or a quantifier Lean states as nothing says nothing.
     if matches!(node.notation(), MEMBERSHIP | FOR_ALL | THERE_IS) {
         if let Route::Built(p) = writer.formula(node) {
             if p.text() == "True" {
+                // A letter's membership in a set of matrices or vectors is
+                // the letter's type, `B : Matrix (Finset.Icc 1 (n - 1)) …`,
+                // which writes the sizes of the set once. Of any other term
+                // the type is its own, and the claim writes nothing.
+                if let (MEMBERSHIP, [member, set]) = (node.notation(), node.children())
+                {
+                    if member.is_name()
+                        && matches!(
+                            set.notation(),
+                            REAL_MATRICES
+                                | COMPLEX_MATRICES
+                                | REAL_VECTORS
+                                | COMPLEX_VECTORS
+                        )
+                    {
+                        count(writer, set, out);
+                    }
+                }
                 return;
             }
             // A quantifier the writer states with its body `True`, ∀ x ∈
@@ -87,17 +113,25 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
         count(writer, at, out);
     }
     let spelling = node.spelling();
-    let op = if spelling == PLUS {
+    // A sum, a difference, a product and a power of matrices are Lean's
+    // `+`, `-`, `*` and `^` on `Matrix`; a number times a matrix is `•` and
+    // a matrix times a vector `*ᵥ`, which are no arithmetic Lean counts.
+    let op = if spelling == PLUS || node.notation() == MATRIX_SUM {
         Some("addition")
-    } else if spelling == MINUS {
+    } else if spelling == MINUS || node.notation() == MATRIX_DIFFERENCE {
         Some("subtraction")
-    } else if spelling == TIMES || matches!(node.notation(), GROUP_OPERATION | COSET) {
+    } else if spelling == TIMES
+        || matches!(node.notation(), GROUP_OPERATION | COSET | MATRIX_PRODUCT)
+    {
         // A group's operation a·b is its multiplication, Lean's `*` on G;
         // a coset gH is g times each element of H, `(g * ·) '' H`.
         Some("multiplication")
     } else if spelling == DIVIDED {
         Some("division")
-    } else if matches!(node.notation(), POWER | SUPERSCRIPT | REAL_POWER) {
+    } else if matches!(
+        node.notation(),
+        POWER | SUPERSCRIPT | REAL_POWER | MATRIX_POWER
+    ) {
         Some("power")
     } else if node.notation() == UNARY_MINUS {
         Some("negation")

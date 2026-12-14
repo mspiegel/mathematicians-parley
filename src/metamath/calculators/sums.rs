@@ -3,8 +3,11 @@
 use std::iter;
 
 use super::*;
+use crate::checker::record::Shown;
 use crate::formula::Node;
+use crate::metamath::tables::Holds;
 use crate::methods::membership::ShownPart;
+use crate::rules::System;
 
 /// How `summed_by` shows a sum's term at each index of its range.
 pub(in crate::metamath) enum TermsBy<'r> {
@@ -24,7 +27,71 @@ pub(in crate::metamath) struct RecordedTerms<'r> {
     pub body: Option<&'r ShownPart>,
 }
 
+/// A finite sum read as linear, at a member of its range (`linear_sum`):
+/// its parts, its range and letter, the spare letter the member is, and the
+/// scope and facts there.
+struct LinearParts<'p> {
+    parts: &'p [field::SumPart],
+    range: &'p Rpn,
+    letter: Symbol,
+    spare: &'p str,
+    inner: &'p Rpn,
+    lifted: &'p Facts,
+}
+
 impl<'a> Elaborator<'a> {
+    /// Each atom holding the letter of a sum read as linear, in ℂ at the
+    /// member, laid among the facts there, as the checker recorded the sum
+    /// of that atom over the range (`relations::linear_atoms`,
+    /// `Shown::Summed`): by a line saying it at every index, or by what it
+    /// is built from. An atom the record has no such sum of is left to what
+    /// the facts there give, as outside a reason, where there is no record.
+    fn parts_at_member(&mut self, at: &LinearParts) -> Checked<()> {
+        let atoms: Vec<Rpn> = at
+            .parts
+            .iter()
+            .flat_map(|p| p.bound.iter().map(|(atom, _)| atom.clone()))
+            .collect();
+        for atom in atoms {
+            let summed = t!(at.range, atom, at.letter.as_str(), "csu");
+            let Some(held) = self.recorded_hold(&summed, System::C, Holds::Any)? else {
+                continue;
+            };
+            let Shown::Summed {
+                index,
+                pointwise,
+                body,
+            } = &held.shown
+            else {
+                continue;
+            };
+            let recorded = RecordedTerms {
+                index,
+                pointwise: pointwise.as_ref(),
+                body: body.as_deref(),
+            };
+            let moved = self.rpn(&self.restated(
+                &self.to_term(&atom),
+                &t!(at.letter.as_str(), "cv"),
+                &t!(at.spare, "cv"),
+            ));
+            let spare = self.to_term(&t!(at.spare));
+            let shown = self.term_by_record(
+                &recorded,
+                &self.to_term(&moved),
+                &spare,
+                &t!("cc"),
+                at.inner,
+                at.lifted,
+                None,
+            )?;
+            if let Built(proof) = shown {
+                self.know(at.lifted, t!(moved, "cc", "wcel"), proof);
+            }
+        }
+        Ok(())
+    }
+
     /// The scope widened by one member of `over`, and the facts with what
     /// that membership says laid beside it.
     pub(in crate::metamath) fn fixed(
@@ -128,6 +195,14 @@ impl<'a> Elaborator<'a> {
                 }
             }
             let made = (|| -> Checked<Route<AtMember>> {
+                me.parts_at_member(&LinearParts {
+                    parts: &parts,
+                    range: &range,
+                    letter,
+                    spare,
+                    inner: &inner,
+                    lifted: &lifted,
+                })?;
                 let mut w = Work::plain(&inner, &lifted);
                 let pointwise =
                     take!(me.same_polynomial(&mut w, &summand_at, &added)?);

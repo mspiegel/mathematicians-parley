@@ -3,7 +3,8 @@
 use indexmap::IndexMap;
 
 use crate::checker::record::{Besides, StatedAt};
-use crate::corpus::{Head, Method, Step};
+use crate::checker::shapes::{Shape, Shapes};
+use crate::corpus::{Head, Method, ReadAs, Step};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
@@ -14,14 +15,14 @@ use crate::matching::{substitute_apart_by, Binding, Unfolds};
 use crate::methods::membership::Shown;
 use crate::notations::{
     FOR_ALL, FUNCTION_TYPE, IN, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, POWERSET,
-    PROPERTY_OF,
+    PROPERTY_OF, REAL_MATRICES, REAL_VECTORS,
 };
 use crate::outcome::Built;
 use crate::rules;
 use crate::sorts::{types_a_function, Env, TYPING};
 
 use super::conclude::taken;
-use super::library::{with_parts, Cite, Library};
+use super::library::{with_parts, Cite, Group, Library};
 use crate::matching;
 
 /// A claim "for all k ∈ X, P" read at a member k.
@@ -48,6 +49,11 @@ pub fn at_a_member(
     let [claim] = claims else {
         return None;
     };
+    // An `assume` of the statement read as the step it would be is read at
+    // a member of its "for all", which its requires lines speak of.
+    if matches!(step.reason_of, Some(ReadAs::Assume(_))) {
+        return claimed_member(claim, library.env.g);
+    }
     let just = &step.just;
     // `membership`, `algebra` and `inequalities` each prove one fact, so a
     // "for all" they claim is proved at a member.
@@ -148,6 +154,82 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
             }
         }
     }
+}
+
+/// The citation's seed with the sizes of each matrix and vector of the item
+/// as the citing proof's lets give them. The item's `let A be an n × n
+/// matrix over ℝ` asks for `A ∈ the n × n matrices over ℝ`, which the
+/// page's own let says once; where A stands for a letter of the page, n is
+/// that letter's size, which no claim about A, `det(A·B) = …`, writes.
+pub fn shaped_seed(parts: &mut Parts, name: &str, shapes: &Shapes, library: &Library) {
+    if shapes.letters.is_empty() {
+        return;
+    }
+    let held: Vec<(Node, Shape)> = library
+        .shapes_said(name)
+        .iter()
+        .map(|want| &want.tree)
+        .filter(|n| n.notation() == MEMBERSHIP)
+        .filter_map(|n| match n.children() {
+            [x, set] if x.is_name() => Some((x.clone(), Shape::held_by(set)?)),
+            _ => None,
+        })
+        .collect();
+    if held.is_empty() {
+        return;
+    }
+    // What the claim alone fixes: the sizes are what the hypotheses lack, so
+    // a search that supplies them too would find nothing.
+    let stands = concluded_for(parts, name, library);
+    for (x, theirs) in held {
+        let Some(ours) = stands
+            .get(&x.text())
+            .filter(|v| v.is_name())
+            .and_then(|v| shapes.letters.get(v.text().as_str()))
+        else {
+            continue;
+        };
+        let sizes = [
+            (Some(theirs.rows()), Some(ours.rows())),
+            (theirs.columns(), ours.columns()),
+        ];
+        for (letter, size) in sizes {
+            let (Some(letter), Some(size)) = (letter, size) else {
+                continue;
+            };
+            if letter.is_name() && !parts.seed.contains_key(&letter.text()) {
+                parts.seed.insert(letter.text(), size.clone());
+            }
+        }
+    }
+}
+
+/// What each letter of the item named stands for where the citation's claim
+/// is what the item concludes, nothing it asks for being supplied: what
+/// the citation names it, or else what the claim makes it.
+fn concluded_for(parts: &Parts, name: &str, library: &Library) -> Binding {
+    let mut stands = parts.seed.clone();
+    let Some(groups) = library.groups(name) else {
+        return stands;
+    };
+    let gives_only: Vec<Group> = groups
+        .iter()
+        .map(|g| Group {
+            wants: Vec::new(),
+            gives: g.gives.clone(),
+            functions: g.functions.clone(),
+            identities: g.identities.clone(),
+        })
+        .collect();
+    let cite = parts.cite(library);
+    if let Built(t) =
+        taken(&gives_only, &parts.claims, &parts.facts, &parts.seed, &cite)
+    {
+        for (letter, value) in t.binding {
+            stands.entry(letter).or_insert(value);
+        }
+    }
+    stands
 }
 
 /// What each letter of the item named stands for in a citation: what the
@@ -467,11 +549,24 @@ pub fn type_said_otherwise(fact: &Node, library: &Library) -> Option<Node> {
 /// range let introduces is whole as a membership said once (`once`).
 /// What a function's type into a number system says of every wider one:
 /// `h : X → ℕ` says `h : X → ℤ` and `h : X → ℝ`, as `rules::INSIDE` puts
-/// ℕ inside each (`SYNTAX.md`). None for any other fact.
+/// ℕ inside each (`SYNTAX.md`). A type into the real matrices, or vectors,
+/// of a size says the type into the complex ones of that size, as a real
+/// number is complex. None for any other fact.
 fn wider_types(fact: &Node, env: Env) -> Option<Vec<Node>> {
     let (FUNCTION_TYPE, [f, from, to]) = (fact.notation(), fact.children()) else {
         return None;
     };
+    let complex = match to.notation() {
+        REAL_MATRICES => Some("the _ × _ matrices over ℂ"),
+        REAL_VECTORS => Some("the vectors of _ complex numbers"),
+        _ => None,
+    };
+    if let Some(pattern) = complex {
+        let set = page::made_as(env.g, pattern, to.children().to_vec())?;
+        let typed =
+            page::made(env.g, fact.spelling(), vec![f.clone(), from.clone(), set]);
+        return Some(vec![typed]);
+    }
     if to.notation() != NUMBER_SYSTEMS {
         return None;
     }

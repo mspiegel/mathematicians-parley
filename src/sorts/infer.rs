@@ -37,7 +37,7 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sort, Sorts, Whole};
-use crate::matching::{Defined, FxIndexMap, FxIndexSet};
+use crate::matching::{self, Defined, FxIndexMap, FxIndexSet};
 use crate::notations::{FOR_ALL, NUMERAL};
 use crate::outcome::{At, Built, Declined, Route};
 use crate::sorts::introduction::{Form, Introduction};
@@ -52,6 +52,8 @@ pub enum Atom {
     Point,
     Formula,
     GroupElement,
+    Matrix,
+    Vector,
 }
 
 impl Atom {
@@ -61,6 +63,8 @@ impl Atom {
             "point" => Atom::Point,
             "formula" => Atom::Formula,
             "group-element" => Atom::GroupElement,
+            "matrix" => Atom::Matrix,
+            "vector" => Atom::Vector,
             _ => return None,
         })
     }
@@ -106,6 +110,8 @@ pub const NUMBER: SortTerm = SortTerm::Atom(Atom::Number);
 pub const POINT: SortTerm = SortTerm::Atom(Atom::Point);
 pub const FORMULA: SortTerm = SortTerm::Atom(Atom::Formula);
 pub const GROUP_ELEMENT: SortTerm = SortTerm::Atom(Atom::GroupElement);
+pub const MATRIX: SortTerm = SortTerm::Atom(Atom::Matrix);
+pub const VECTOR: SortTerm = SortTerm::Atom(Atom::Vector);
 
 #[derive(Clone)]
 struct VarData {
@@ -172,6 +178,8 @@ impl Store {
             SortTerm::Atom(Atom::Point) => "a point".into(),
             SortTerm::Atom(Atom::Formula) => "a statement".into(),
             SortTerm::Atom(Atom::GroupElement) => "a group element".into(),
+            SortTerm::Atom(Atom::Matrix) => "a matrix".into(),
+            SortTerm::Atom(Atom::Vector) => "a vector".into(),
             SortTerm::Set(k) => format!("a set of {}", self.plural(&k)),
             SortTerm::Property(k) => format!("a property of {}", self.plural(&k)),
             SortTerm::Function(a, b) => {
@@ -189,6 +197,8 @@ impl Store {
             ("a number", "numbers"),
             ("a point", "points"),
             ("a group element", "group elements"),
+            ("a matrix", "matrices"),
+            ("a vector", "vectors"),
             ("a statement", "statements"),
             ("a set of", "sets of"),
             ("a property of", "properties of"),
@@ -355,6 +365,8 @@ fn whole(store: &Store, k: &SortTerm) -> Arc<Whole> {
         SortTerm::Atom(Atom::Point) => Whole::Point,
         SortTerm::Atom(Atom::Formula) => Whole::Formula,
         SortTerm::Atom(Atom::GroupElement) => Whole::GroupElement,
+        SortTerm::Atom(Atom::Matrix) => Whole::Matrix,
+        SortTerm::Atom(Atom::Vector) => Whole::Vector,
         SortTerm::Set(c) => Whole::Set(whole(store, &c)),
         SortTerm::Property(c) => Whole::Property(whole(store, &c)),
         SortTerm::Function(a, b) => Whole::Function(whole(store, &a), whole(store, &b)),
@@ -411,6 +423,8 @@ impl Template {
             Template::Atom(Atom::Point) => "point",
             Template::Atom(Atom::Formula) => "formula",
             Template::Atom(Atom::GroupElement) => "group-element",
+            Template::Atom(Atom::Matrix) => "matrix",
+            Template::Atom(Atom::Vector) => "vector",
             Template::Set(inner) => match &**inner {
                 Template::Atom(Atom::GroupElement) => "group-set",
                 Template::Set(_) => "set-of-sets",
@@ -611,6 +625,8 @@ fn term_of_sort(sort: &Sort, store: &mut Store) -> Option<SortTerm> {
         "number" => NUMBER,
         "point" => POINT,
         "group-element" => GROUP_ELEMENT,
+        "matrix" => MATRIX,
+        "vector" => VECTOR,
         "set" => SortTerm::set(store.var()),
         "pair" => SortTerm::pair(store.var(), store.var()),
         "function" => SortTerm::function(store.var(), store.var()),
@@ -625,6 +641,8 @@ fn term_of(whole: &Whole, store: &mut Store) -> SortTerm {
         Whole::Point => POINT,
         Whole::Formula => FORMULA,
         Whole::GroupElement => GROUP_ELEMENT,
+        Whole::Matrix => MATRIX,
+        Whole::Vector => VECTOR,
         Whole::Set(c) => SortTerm::set(term_of(c, store)),
         Whole::Property(c) => SortTerm::property(term_of(c, store)),
         Whole::Function(a, b) => {
@@ -670,7 +688,7 @@ fn instance(
 
 regex!(
     TOKEN,
-    r"group-element|set of|property of|function from|pair of|to|and|number|point|formula|[α-ω]"
+    r"group-element|set of|property of|function from|pair of|to|and|number|point|formula|matrix|vector|[α-ω]"
 );
 
 /// A `sort` field, or a decline saying what in it does not read.
@@ -1362,6 +1380,8 @@ fn written_with_variables(
         SortTerm::Atom(Atom::Point) => "point".to_string(),
         SortTerm::Atom(Atom::Formula) => "formula".to_string(),
         SortTerm::Atom(Atom::GroupElement) => "group-element".to_string(),
+        SortTerm::Atom(Atom::Matrix) => "matrix".to_string(),
+        SortTerm::Atom(Atom::Vector) => "vector".to_string(),
         SortTerm::Set(c) => {
             format!("set of {}", written_with_variables(store, &c, named))
         }
@@ -1647,6 +1667,7 @@ pub fn read_theorem(
                 };
                 let mut local = IndexMap::new();
                 let mut taken = Vec::new();
+                let mut domains = Vec::new();
                 let mut read = true;
                 for p in &said.params {
                     let Ok(over_tree) =
@@ -1655,6 +1676,7 @@ pub fn read_theorem(
                         read = false;
                         break;
                     };
+                    domains.push(over_tree.clone());
                     let over = reader.sort_of(&over_tree, no, &IndexMap::new(), store);
                     let one = store.var();
                     let wanted = SortTerm::set(one.clone());
@@ -1671,9 +1693,17 @@ pub fn read_theorem(
                     continue;
                 };
                 let gives = reader.sort_of(&body_tree, no, &local, store);
-                reader
-                    .env
-                    .insert(Symbol::of(&said.name), curried(taken, gives));
+                // A number on {1, …, n} and {1, …, m} is a matrix, its name
+                // read as one (`Rule::matrix_size`).
+                let over: Vec<&Node> = domains.iter().collect();
+                let matrix = matching::matrix_domains(&over).is_some()
+                    && !store.unify(&gives, &NUMBER).is_declined();
+                let named = if matrix {
+                    MATRIX
+                } else {
+                    curried(taken, gives)
+                };
+                reader.env.insert(Symbol::of(&said.name), named);
             }
             Event::Claim(step) => {
                 if step.just.head.is(Method::Obtain) {

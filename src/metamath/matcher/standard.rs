@@ -7,6 +7,7 @@ use crate::checker::record::Applies;
 use crate::corpus::{proof, DefineParts};
 use crate::matching::{Meeting, Tree};
 use crate::metamath::spell::Binds;
+use crate::metamath::tables;
 use crate::methods::membership;
 use crate::rules::System;
 
@@ -1136,7 +1137,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         held: &Facts,
     ) -> Checked<Option<Proof>> {
-        let Some(node) = self.page_node(&self.to_term(at)) else {
+        let Some(node) = self.page_node(&self.to_term(at))? else {
             return Ok(None);
         };
         let letters = self
@@ -1171,7 +1172,7 @@ impl<'a> Elaborator<'a> {
             .unwrap_or_default();
         for r in &requires {
             let claim = self.claim_of(&r.fact)?;
-            if let Some(node) = self.page_node(&self.to_term(&claim)) {
+            if let Some(node) = self.page_node(&self.to_term(&claim))? {
                 said.push(node);
             }
         }
@@ -1182,6 +1183,7 @@ impl<'a> Elaborator<'a> {
             ranged: IndexMap::new(),
             typed: &typed,
             in_sums: &typed,
+            shapes: &self.checked.shapes,
             targets: &library.targets,
             ctx: &library.ctx,
         };
@@ -1223,7 +1225,7 @@ impl<'a> Elaborator<'a> {
     /// ( where -> term <-> body ), or `=`, each thing it asks proved from
     /// the record (`asked_from_record`); None where no such rule fits, or what
     /// one asks the record does not give.
-    fn asking_rule(
+    pub(in crate::metamath) fn asking_rule(
         &mut self,
         term: &Term,
         where_: &Rpn,
@@ -1310,9 +1312,11 @@ impl<'a> Elaborator<'a> {
     /// record: a term's membership of a number system by the one membership
     /// rule over the record's letters (`member_by_rule`), or of the set a
     /// class a held fact puts it in is built from (`member_by_class_built`),
-    /// a set variable's being a set by `vex`; or a part of one of set.mm's
-    /// classes, by the theorem `rules::CLASS_PARTS` names. None for anything
-    /// else.
+    /// a matrix's of a set of matrices by the matrix engine
+    /// (`matrix_member`), a set variable's being a set by `vex`; a part of
+    /// one of set.mm's classes, by the theorem `rules::CLASS_PARTS` names;
+    /// a `≠` held where the term stands; or the type of the map a Σ of
+    /// matrices sums (`map_into_matrices`). None for anything else.
     fn asked_from_record(
         &mut self,
         fact: &Term,
@@ -1329,6 +1333,14 @@ impl<'a> Elaborator<'a> {
                 pf!(self.b; t!(p, w, "wss"), where_, law, "a1i")
             }));
         }
+        // A condition the record holds of a term, det(A) ≠ 0 of an
+        // inverse, is in hand where the term is written.
+        if fact.label() == Some("wne") {
+            return self.held(held, &self.rpn(fact), where_);
+        }
+        if let (Some("wf"), [domain, codomain, map]) = (fact.label(), fact.children()) {
+            return self.map_into_matrices(domain, codomain, map, where_);
+        }
         let (Some("wcel"), [member, set]) = (fact.label(), fact.children()) else {
             return Ok(None);
         };
@@ -1340,6 +1352,28 @@ impl<'a> Elaborator<'a> {
         }
         if let Some(p) = self.member_by_class_built(&member, &set, where_, held)? {
             return Ok(Some(p));
+        }
+        if self.to_term(&set).label() == Some("co")
+            && self.to_term(&set).children().last().and_then(Term::label)
+                == Some("cmap")
+        {
+            if let Built(p) = self.matrix_member(&member, &set, where_, held)? {
+                return Ok(Some(p));
+            }
+            // A vector the engine does not take: by the `let` line putting
+            // its letter in the set, x ∈ ( RR ^m ( 1 ... n ) ).
+            let letter = self
+                .names
+                .iter()
+                .find(|(_, r)| **r == member)
+                .map(|(k, _)| k.clone());
+            if let Some(letter) = letter {
+                if let Some(p) =
+                    self.introduced_held(&member, &letter, &set, where_, held)?
+                {
+                    return Ok(Some(p));
+                }
+            }
         }
         let setvar = member
             .tokens()
@@ -1356,6 +1390,81 @@ impl<'a> Elaborator<'a> {
             }
             _ => Ok(None),
         }
+    }
+
+    /// ( where -> ( x e. domain |-> term ) : domain --> codomain ) for the
+    /// terms of a Σ of matrices, `codomain` a set of matrices: each term
+    /// held in it by the matrix engine under x ∈ domain (`fmpttd`). None for
+    /// any other map, and for a letter the scope already binds.
+    fn map_into_matrices(
+        &mut self,
+        domain: &Term,
+        codomain: &Term,
+        map: &Term,
+        where_: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        let (Some("cmpt"), [x, over, term]) = (map.label(), map.children()) else {
+            return Ok(None);
+        };
+        let (x, over, term) = (self.rpn(x), self.rpn(over), self.rpn(term));
+        if over != self.rpn(domain) {
+            return Ok(None);
+        }
+        // `fmpttd` keeps the map's letter apart from the scope: a letter the
+        // scope holds, a theorem's own m beside a sum's index m, is moved to
+        // one nothing holds, and the map carried back by the renaming.
+        if x.alone().is_some_and(|l| where_.has(l)) {
+            return self.map_moved_into_matrices(domain, codomain, map, where_);
+        }
+        let codomain = self.rpn(codomain);
+        let inner = t!(where_, t!(t!(&x, "cv"), &over, "wcel"), "wa");
+        let facts = self.scope_facts(&inner);
+        let Built(each) = self.matrix_member(&term, &codomain, &inner, &facts)? else {
+            return Ok(None);
+        };
+        Ok(Some(self.b.ap(
+            "fmpttd",
+            &binds! {"ph" => where_, "x" => &x, "A" => &over, "B" => &term, "C" => &codomain},
+            &[&each],
+        )))
+    }
+
+    /// `map_into_matrices` for a map whose letter the scope holds: the type
+    /// of the map with its letter moved to one nothing holds, carried to
+    /// `map` by the renaming (`feq1i`). None where no letter is left or the
+    /// moved map's type is not proved.
+    fn map_moved_into_matrices(
+        &mut self,
+        domain: &Term,
+        codomain: &Term,
+        map: &Term,
+        where_: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        let Some(fresh) = self.unheld(&[&self.to_term(where_), map, codomain]) else {
+            return Ok(None);
+        };
+        let Some(moved) = tables::moved_letter(map, 0, &fresh) else {
+            return Ok(None);
+        };
+        let Some(typed) = self.map_into_matrices(domain, codomain, &moved, where_)?
+        else {
+            return Ok(None);
+        };
+        let Some(renamed) = self.class_alpha(map, &moved)? else {
+            return Ok(None);
+        };
+        let (a, b) = (self.rpn(domain), self.rpn(codomain));
+        let (f, g) = (self.rpn(map), self.rpn(&moved));
+        let alike = self.b.ap(
+            "feq1i",
+            &binds! {"F" => &f, "G" => &g, "A" => &a, "B" => &b},
+            &[&renamed],
+        );
+        Ok(Some(self.b.ap(
+            "sylibr",
+            &binds! {"ph" => where_, "ps" => t!(&a, &b, &g, "wf"), "ch" => t!(&a, &b, &f, "wf")},
+            &[&typed, &alike],
+        )))
     }
 
     /// ( where -> member ∈ set ) where a fact `held` puts `member` in a

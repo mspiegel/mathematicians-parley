@@ -365,12 +365,96 @@ pub fn claim(r: &mut Random, g: &Grammar) -> Drawn {
         return atoms::claim(r, g);
     }
     let c = draw(r);
+    let terms: Vec<&Real> = match &c {
+        Claim::Rel(_, a, b) => vec![a, b],
+        Claim::Member(a, _) => vec![a],
+    };
+    let mut conditions = Vec::new();
+    for t in &terms {
+        asked(t, &mut conditions);
+    }
+    let mut verdict = judged(&c);
+    let mut justification = "real arithmetic".to_string();
+    let mut said: Vec<String> = Vec::new();
+    for d in &conditions {
+        match value(d).ok().as_ref().and_then(is_zero) {
+            // A divisor that is not 0 has its line, which writes the
+            // divisor and so asks what the divisor's own parts ask: a
+            // requires line rests on its own reason alone (`SYNTAX.md`),
+            // so a divisor holding one is refused where its line writes it.
+            Some(false) => {
+                let line = g.print(&made(g, "_ ≠ _", vec![term(g, d), numeral("0")]));
+                if said.contains(&line) {
+                    continue;
+                }
+                justification
+                    .push_str(&format!("\n    requires {line}: real arithmetic"));
+                said.push(line);
+                let mut inner = Vec::new();
+                asked(d, &mut inner);
+                if !inner.is_empty() {
+                    verdict = also_refused(verdict, UNSAID);
+                }
+            }
+            // A divisor that is 0, or that no value is worked out for, has
+            // no line: the method refuses the term, and the checker may
+            // first say nothing says it is not 0.
+            _ => verdict = also_refused(verdict, UNSAID),
+        }
+    }
     Drawn {
         header: Vec::new(),
         written: written(g, &c),
-        justification: "real arithmetic".to_string(),
-        verdict: judged(&c),
+        justification,
+        verdict,
         shown: format!("{c:?}"),
+    }
+}
+
+/// How the checker refuses a divisor, or a base to a power below 0, that
+/// nothing the step or its requires line writes says is not 0.
+const UNSAID: &str = "and nothing it cites or requires says so";
+
+/// The conditions a term asks that only a line meets (`SYNTAX.md`, a
+/// membership is said once): a divisor holding a root, and a base holding
+/// one raised to a power below 0, each not 0; the innermost first. A term
+/// of numerals alone is said once not to be 0, and a root's radicand drawn
+/// is one.
+fn asked(e: &Real, out: &mut Vec<Real>) {
+    match e {
+        Real::Num(_) | Real::Trig(..) => {}
+        Real::Root(x) | Real::Neg(x) => asked(x, out),
+        Real::Add(x, y) | Real::Sub(x, y) | Real::Mul(x, y) => {
+            asked(x, out);
+            asked(y, out);
+        }
+        Real::Div(x, d) => {
+            asked(x, out);
+            asked(d, out);
+            if has_root(d) {
+                out.push((**d).clone());
+            }
+        }
+        Real::Pow(x, k) => {
+            asked(x, out);
+            if *k < 0 && has_root(x) {
+                out.push((**x).clone());
+            }
+        }
+    }
+}
+
+/// `verdict` with `why` among the words it may be refused in: a claim that
+/// held is now refused in those words alone.
+fn also_refused(verdict: Verdict, why: &'static str) -> Verdict {
+    match verdict {
+        Verdict::Refused(mut all) => {
+            if !all.contains(&why) {
+                all.push(why);
+            }
+            Verdict::Refused(all)
+        }
+        Verdict::Holds(_) => Verdict::Refused(vec![why]),
     }
 }
 
@@ -406,10 +490,7 @@ fn term(g: &Grammar, e: &Real) -> Node {
             made(
                 g,
                 "_(_)",
-                vec![
-                    Node::name(Sort::of("function from number to number"), name),
-                    angle_node(g, a),
-                ],
+                vec![Node::name(Sort::of("function"), name), angle_node(g, a)],
             )
         }
     }

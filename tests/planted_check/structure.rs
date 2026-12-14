@@ -24,6 +24,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 2 opens a proof block with a let line, and its claim says nothing of every such name",
         ),
+        // A proof block's let line ranges over the claim's own domain: a
+        // block over ℝ proves a claim about ℝ, not the one about ℚ above it.
+        case(
+            "a proof block over a set other than its claim's",
+            vec![edit(
+                "proofs/hammack/compose-rational-and-line.proof",
+                Some("  then        for all x ∈ ℝ, (g ∘ f)(x)".to_string()),
+                "  then        for all x ∈ ℚ, (g ∘ f)(x)".to_string(),
+            )],
+            "the theorem opens a proof block with a letter in ℝ, and its claim is about every member of ℚ",
+        ),
         case(
             "a proof block assuming where its claim supposes nothing",
             vec![edit(
@@ -475,10 +486,10 @@ pub(super) fn cases() -> Vec<Case> {
             "restate two lines",
             vec![edit(
                 "proofs/setmm/halves-series.proof",
-                Some("                  join 3.2.7, 3.2.10".to_string()),
-                "                  restate 3.2.7, 3.2.10".to_string(),
+                Some("                  join 2.2.7, 2.2.10".to_string()),
+                "                  restate 2.2.7, 2.2.10".to_string(),
             )],
-            "restates 3.2.7, 3.2.10; a step putting several lines together is written `join 3.2.7, 3.2.10`",
+            "restates 2.2.7, 2.2.10; a step putting several lines together is written `join 2.2.7, 2.2.10`",
         ),
         case(
             "an induction whose base part has no steps",

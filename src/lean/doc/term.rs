@@ -5,7 +5,7 @@ use std::mem;
 
 use super::file::Lookup;
 use super::tactic::{Proof, Tactic, TacticRef};
-use crate::lean::templates::Num;
+use crate::lean::templates::{Num, Scalars};
 
 /// A Lean type a term has.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,6 +41,17 @@ pub enum LeanType {
     /// Unordered pairs of members of a type, `Sym2 α`: the two ends of a
     /// graph's edge.
     Sym2(Box<LeanType>),
+    /// Matrices whose rows and columns are the members of two finite sets
+    /// of integers, the page's own numbers: `Matrix (Finset.Icc 1 n)
+    /// (Finset.Icc 1 m) ℝ`.
+    Matrix {
+        rows: Box<Term>,
+        columns: Box<Term>,
+        entries: Scalars,
+    },
+    /// Vectors whose entries are numbered by the members of a finite set of
+    /// integers, `↥(Finset.Icc 1 n) → ℝ`.
+    Vector { length: Box<Term>, entries: Scalars },
 }
 
 impl LeanType {
@@ -68,12 +79,73 @@ impl LeanType {
         }
     }
 
+    /// A matrix's or a vector's type with each index set `Finset.Icc (1 :
+    /// ℤ) 1`, a sample's (`Term::placeholder`); any other type as it is.
+    pub fn at_size_one(&self) -> LeanType {
+        let int = LeanType::Num(Num::Int);
+        let one = || Term::cast(Term::numeral("1", int.clone()), int.clone());
+        let range = || {
+            Box::new(Term::applied(
+                "Finset.Icc",
+                Source::Mathlib,
+                vec![one(), Term::numeral("1", int.clone())],
+                LeanType::Set(Box::new(int.clone())),
+            ))
+        };
+        match self {
+            LeanType::Matrix { entries, .. } => LeanType::Matrix {
+                rows: range(),
+                columns: range(),
+                entries: *entries,
+            },
+            LeanType::Vector { entries, .. } => LeanType::Vector {
+                length: range(),
+                entries: *entries,
+            },
+            other => other.clone(),
+        }
+    }
+
+    /// The type with the general number type `K` made `at`: K itself, and
+    /// where `at` is a number type, a matrix's or a vector's entries of K.
+    pub fn at_general(&self, at: &LeanType) -> LeanType {
+        match (self, at) {
+            (LeanType::General, _) => at.clone(),
+            (
+                LeanType::Matrix {
+                    rows,
+                    columns,
+                    entries: Scalars::General(_),
+                },
+                LeanType::Num(n),
+            ) => LeanType::Matrix {
+                rows: rows.clone(),
+                columns: columns.clone(),
+                entries: Scalars::Of(*n),
+            },
+            (
+                LeanType::Vector {
+                    length,
+                    entries: Scalars::General(_),
+                },
+                LeanType::Num(n),
+            ) => LeanType::Vector {
+                length: length.clone(),
+                entries: Scalars::Of(*n),
+            },
+            (other, _) => other.clone(),
+        }
+    }
+
     /// Whether it is made of a type an item leaves for its citation to
     /// give, a type variable `α` or the general number type `K`: `Set α`
     /// is, `Set ℤ` is not.
     pub fn open(&self) -> bool {
         match self {
             LeanType::Things(_) | LeanType::General => true,
+            LeanType::Matrix { entries, .. } | LeanType::Vector { entries, .. } => {
+                matches!(entries, Scalars::General(_))
+            }
             LeanType::Set(inner) | LeanType::Sym2(inner) => inner.open(),
             LeanType::Fun { from: a, to: b } | LeanType::Prod(a, b) => {
                 a.open() || b.open()
@@ -110,7 +182,9 @@ impl LeanType {
             | LeanType::Elements(_)
             | LeanType::Universe
             | LeanType::Subgroup(_)
-            | LeanType::Within(_) => false,
+            | LeanType::Within(_)
+            | LeanType::Matrix { .. }
+            | LeanType::Vector { .. } => false,
         }
     }
 }
@@ -210,6 +284,13 @@ impl Op {
         assoc: Assoc::Right,
     };
 
+    /// A number times a matrix, `c • A`: Lean declares `•` `infixr:73`.
+    pub const SMUL: Op = Op {
+        symbol: "•",
+        prec: 73,
+        assoc: Assoc::Right,
+    };
+
     /// Multiplication, `a * b`, a group's operation too.
     pub const TIMES: Op = Op {
         symbol: "*",
@@ -240,6 +321,7 @@ impl Op {
             "-" => return Some(Op::MINUS),
             "∪" => ("∪", 65, Assoc::Left),
             "*" => return Some(Op::TIMES),
+            "•" => return Some(Op::SMUL),
             "/" => return Some(Op::DIVIDE),
             "%" => ("%", 70, Assoc::Left),
             "∩" => ("∩", 70, Assoc::Left),
@@ -880,6 +962,13 @@ impl Term {
             (_, Some(ty)) if ty.fixed() => {
                 Term::cast(Term::letter("sorry", ty.clone()), ty.clone())
             }
+            // A matrix or a vector at sizes the page names: the same at size
+            // 1, since what Lean makes of `*` and the rest is the index
+            // types' kind, not their sizes, and a sample names no letter.
+            (_, Some(ty @ (LeanType::Matrix { .. } | LeanType::Vector { .. }))) => {
+                let sized = ty.at_size_one();
+                Term::cast(Term::letter("sorry", sized.clone()), sized)
+            }
             _ => Term::letter("a", LeanType::Prop),
         }
     }
@@ -1460,13 +1549,11 @@ impl Term {
     }
 
     fn set_general(&mut self, at: &LeanType) {
-        if self.ty == Some(LeanType::General) {
-            self.ty = Some(at.clone());
+        if let Some(ty) = &self.ty {
+            self.ty = Some(ty.at_general(at));
         }
         if let TermKind::Cast { to, .. } = &mut self.kind {
-            if *to == LeanType::General {
-                *to = at.clone();
-            }
+            *to = to.at_general(at);
         }
         match &mut self.kind {
             TermKind::App { head, args, .. } => {

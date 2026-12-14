@@ -32,7 +32,7 @@ namespace Parley.Tests.Stdlib.Sums.SumEmptySet
 
 theorem sum_empty_set :
     (∑ᶠ k ∈ (∅ : Set ℤ), (k ^ 2 : ℤ)) = 0 := by
-  -- 1. mun:sums-sum-empty-set
-  exact (Parley.Items.Stdlib.Sums.mun_sum_empty_set (t := (fun k : ℤ => k ^ 2)))
+  -- 1. mun:sums-sum-empty-set X := ℤ
+  exact (Parley.Items.Stdlib.Sums.mun_sum_empty_set (X := (Set.univ : Set ℤ)) (t := (fun k : ℤ => k ^ 2)))
 
 end Parley.Tests.Stdlib.Sums.SumEmptySet

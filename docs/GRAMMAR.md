@@ -864,7 +864,9 @@ A `let` line carries an **introduction**, not a formula. It names something and
 says what it is, and the ten forms above are all of them. `⊆` introduces a
 part of a set, which is a member of its power set: `let X ⊆ A` is read as
 `X ∈ 𝒫A`, the name `for all X ⊆ A` quantifies over, and a line saying
-X ⊆ A or X ∈ 𝒫A answers for the other. What it asserts
+X ⊆ A or X ∈ 𝒫A supplies the other where an item asks for it. A step's
+claim is an item's conclusion only in the form the item writes: t ∈ 𝒫A
+from a line saying t ⊆ A is the definition of a power set, cited. What it asserts
 is only what `be` says of a function it names: `let g : Y → X be one-to-one`
 asserts `g : Y → X is one-to-one`, and an item stating it asks a citation for
 that line as it asks for a membership. The function's type is a declaration

@@ -23,7 +23,7 @@ public section
 namespace Parley.Tests.Elaborator.AMapApplied.AFunctionLetterGivenAsAMap
 
 theorem a_function_letter_given_as_a_map (x : ℝ) (hH2 : x + 1 = 3) :
-    x + 1 = 3 := by
+    x + 1 + 1 = 4 := by
   -- 1. membership
   -- 2. thm:a-value-assumed f := (the map sending y ∈ ℝ to y + 1), from H2
   exact (Parley.Tests.Elaborator.AMapApplied.AValueAssumed.a_value_assumed (f := (fun y : ℝ => y + 1)) (x := x) hH2)

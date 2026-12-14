@@ -22,11 +22,8 @@ theorem zero-does-not-divide-five
 1.  0 divides 5 ↔ 5 = 0
     mun:zero-divides n := 5
 
-2.  5 ≠ 0
-    arithmetic
-
-3.  not (0 divides 5)
-    mun:iff-not-from-right, from 1, 2
+2.  not (0 divides 5)
+    mun:iff-not-from-right, from 1
 
 theorem two-does-not-divide-seven
   then not (2 divides 7)

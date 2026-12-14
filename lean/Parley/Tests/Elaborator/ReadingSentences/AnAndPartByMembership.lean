@@ -19,10 +19,10 @@ public section
 
 namespace Parley.Tests.Elaborator.ReadingSentences.AnAndPartByMembership
 
-theorem an_and_part_by_membership (a : ℝ) (b : ℝ) (hH3 : a = 1 ∧ True) (hH4 : b ≥ 0) :
+theorem an_and_part_by_membership (a : ℝ) (b : ℝ) (hH3 : b ≥ 0) (hH4 : a = 1 ∧ True) :
     True := by
-  -- 1. membership, from H3
-  have r383_1 : b ≥ 0 := by exact hH4
+  -- 1. membership, from H4
+  have r383_1 : b ≥ 0 := by exact hH3
   exact trivial
 
 end Parley.Tests.Elaborator.ReadingSentences.AnAndPartByMembership

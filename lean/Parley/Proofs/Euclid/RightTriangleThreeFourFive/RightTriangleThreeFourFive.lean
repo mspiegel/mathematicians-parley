@@ -55,70 +55,62 @@ namespace Parley.Proofs.Euclid.RightTriangleThreeFourFive.RightTriangleThreeFour
 
 theorem right_triangle_three_four_five (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : A = Complex.mk (0 : ℝ) (0 : ℝ)) (hH5 : B = Complex.mk (3 : ℝ) (0 : ℝ)) (hH6 : C = Complex.mk (0 : ℝ) (4 : ℝ)) :
     LeanBridges.Geometry.Triangle A B C ∧ EuclideanGeometry.angle B A C = (90 : ℝ) * Real.pi / 180 ∧ dist B C = 5 := by
-  -- 1. arithmetic
-  have s1 : (((0 : ℤ), (0 : ℤ)) : ℤ × ℤ) ≠ ((3 : ℤ), (0 : ℤ)) := fun h => (show (0 : ℤ) ≠ 3 by norm_num) (congrArg Prod.fst h)
-  -- 2. mun:points-apart-by-coordinates, from H4, H5, 1
-  have s2 : A ≠ B := ((Parley.Items.Stdlib.Geometry.mun_points_apart_by_coordinates (A := A) (B := B) (a := (0 : ℝ)) (b := (0 : ℝ)) (c := (3 : ℝ)) (d := (0 : ℝ)) hH4 hH5)).mpr (by (have h := s1; revert h; norm_num))
-  -- 3. arithmetic
-  have s3 : (((0 : ℤ), (0 : ℤ)) : ℤ × ℤ) ≠ ((0 : ℤ), (4 : ℤ)) := fun h => (show (0 : ℤ) ≠ 4 by norm_num) (congrArg Prod.snd h)
-  -- 4. mun:points-apart-by-coordinates, from H4, H6, 3
-  have s4 : A ≠ C := ((Parley.Items.Stdlib.Geometry.mun_points_apart_by_coordinates (A := A) (B := C) (a := (0 : ℝ)) (b := (0 : ℝ)) (c := (0 : ℝ)) (d := (4 : ℝ)) hH4 hH6)).mpr (by (have h := s3; revert h; norm_num))
-  -- 5. arithmetic
-  have s5 : (((3 : ℤ), (0 : ℤ)) : ℤ × ℤ) ≠ ((0 : ℤ), (4 : ℤ)) := fun h => (show (3 : ℤ) ≠ 0 by norm_num) (congrArg Prod.fst h)
-  -- 6. mun:points-apart-by-coordinates, from H5, H6, 5
-  have s6 : B ≠ C := ((Parley.Items.Stdlib.Geometry.mun_points_apart_by_coordinates (A := B) (B := C) (a := (3 : ℝ)) (b := (0 : ℝ)) (c := (0 : ℝ)) (d := (4 : ℝ)) hH5 hH6)).mpr (by (have h := s5; revert h; norm_num))
-  -- 7. mun:collinear-by-coordinates
-  have s7 : Collinear ℝ {Complex.mk (0 : ℝ) (0 : ℝ), Complex.mk (3 : ℝ) (0 : ℝ), Complex.mk (0 : ℝ) (4 : ℝ)} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0) := by
+  -- 1. mun:points-apart-by-coordinates, from H4, H5
+  have s1 : A ≠ B := ((Parley.Items.Stdlib.Geometry.mun_points_apart_by_coordinates (A := A) (B := B) (a := (0 : ℝ)) (b := (0 : ℝ)) (c := (3 : ℝ)) (d := (0 : ℝ)) hH4 hH5)).mpr (by norm_num)
+  -- 2. mun:points-apart-by-coordinates, from H4, H6
+  have s2 : A ≠ C := ((Parley.Items.Stdlib.Geometry.mun_points_apart_by_coordinates (A := A) (B := C) (a := (0 : ℝ)) (b := (0 : ℝ)) (c := (0 : ℝ)) (d := (4 : ℝ)) hH4 hH6)).mpr (by norm_num)
+  -- 3. mun:points-apart-by-coordinates, from H5, H6
+  have s3 : B ≠ C := ((Parley.Items.Stdlib.Geometry.mun_points_apart_by_coordinates (A := B) (B := C) (a := (3 : ℝ)) (b := (0 : ℝ)) (c := (0 : ℝ)) (d := (4 : ℝ)) hH5 hH6)).mpr (by norm_num)
+  -- 4. mun:collinear-by-coordinates
+  have s4 : Collinear ℝ {Complex.mk (0 : ℝ) (0 : ℝ), Complex.mk (3 : ℝ) (0 : ℝ), Complex.mk (0 : ℝ) (4 : ℝ)} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0) := by
     have hI : Collinear ℝ {Complex.mk (0 : ℝ) (0 : ℝ), Complex.mk (3 : ℝ) (0 : ℝ), Complex.mk (0 : ℝ) (4 : ℝ)} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0) := by exact_mod_cast ((Parley.Items.Stdlib.Geometry.mun_collinear_by_coordinates (a := (0 : ℝ)) (b := (0 : ℝ)) (c := (3 : ℝ)) (d := (0 : ℝ)) (e := (0 : ℝ)) (f := (4 : ℝ))))
     exact hI
-  -- 8. substitute
-  have s8 : Collinear ℝ {A, B, C} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0) := by
+  -- 5. substitute
+  have s5 : Collinear ℝ {A, B, C} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0) := by
     have c1 : Complex.mk (0 : ℝ) (0 : ℝ) = A := congrArg (fun t : ℂ => t) hH4.symm
-    have row1 : Collinear ℝ {A, Complex.mk (3 : ℝ) (0 : ℝ), Complex.mk (0 : ℝ) (4 : ℝ)} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0) := Eq.subst (motive := (fun t : ℂ => Collinear ℝ {t, Complex.mk (3 : ℝ) (0 : ℝ), Complex.mk (0 : ℝ) (4 : ℝ)} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0))) c1 s7
+    have row1 : Collinear ℝ {A, Complex.mk (3 : ℝ) (0 : ℝ), Complex.mk (0 : ℝ) (4 : ℝ)} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0) := Eq.subst (motive := (fun t : ℂ => Collinear ℝ {t, Complex.mk (3 : ℝ) (0 : ℝ), Complex.mk (0 : ℝ) (4 : ℝ)} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0))) c1 s4
     have c2 : Complex.mk (3 : ℝ) (0 : ℝ) = B := congrArg (fun t : ℂ => t) hH5.symm
     have row2 : Collinear ℝ {A, B, Complex.mk (0 : ℝ) (4 : ℝ)} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0) := Eq.subst (motive := (fun t : ℂ => Collinear ℝ {A, t, Complex.mk (0 : ℝ) (4 : ℝ)} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0))) c2 row1
     have c3 : Complex.mk (0 : ℝ) (4 : ℝ) = C := congrArg (fun t : ℂ => t) hH6.symm
     have row3 : Collinear ℝ {A, B, C} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0) := Eq.subst (motive := (fun t : ℂ => Collinear ℝ {A, B, t} ↔ ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0))) c3 row2
     exact row3
-  -- 9. arithmetic
-  have s9 : ((3 - 0) * (4 - 0) : ℤ) ≠ (0 - 0) * (0 - 0) := by norm_num
-  -- 10. mun:iff-not-from-right, from 8, 9
-  have s10 : ¬ Collinear ℝ {A, B, C} := by exact (Parley.Items.Stdlib.Reasoning.mun_iff_not_from_right (P := Collinear ℝ {A, B, C}) (Q := ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0)) s8 s9)
-  -- 11. def:triangle, from 2, 4, 6, 10
-  have s11 : LeanBridges.Geometry.Triangle A B C := ((Parley.Items.Stdlib.Geometry.def_triangle (P := A) (Q := B) (R := C))).mpr ⟨⟨⟨s2, s6⟩, s4⟩, s10⟩
-  -- 12. calculation
-  have s12 : dist B A = 3 := by
+  -- 6. mun:iff-not-from-right, from 5
+  have s6 : ¬ Collinear ℝ {A, B, C} := by exact (Parley.Items.Stdlib.Reasoning.mun_iff_not_from_right (P := Collinear ℝ {A, B, C}) (Q := ((3 - 0) * (4 - 0) : ℤ) = (0 - 0) * (0 - 0)) s5 (by norm_num))
+  -- 7. def:triangle, from 1, 2, 3, 6
+  have s7 : LeanBridges.Geometry.Triangle A B C := ((Parley.Items.Stdlib.Geometry.def_triangle (P := A) (Q := B) (R := C))).mpr ⟨⟨⟨s1, s3⟩, s2⟩, s6⟩
+  -- 8. calculation
+  have s8 : dist B A = 3 := by
     calc dist B A = Real.sqrt ((3 - 0) ^ 2 + (0 - 0) ^ 2 : ℝ) := by exact (Parley.Items.Stdlib.Geometry.mun_distance_of_points_by_coordinates (A := B) (B := A) (a := (3 : ℝ)) (b := (0 : ℝ)) (c := (0 : ℝ)) (d := (0 : ℝ)) hH5 hH4)
       _ = Real.sqrt (9 : ℝ) := by norm_num
       _ = 3 := by
           have hv1 : Real.sqrt (9 : ℝ) = 3 := by rw [congrArg Real.sqrt (show (9 : ℝ) = 3 ^ 2 by ring1), Real.sqrt_sq (show (0 : ℝ) ≤ 3 by norm_num)]
           linear_combination hv1
-  -- 13. calculation
-  have s13 : dist A C = 4 := by
+  -- 9. calculation
+  have s9 : dist A C = 4 := by
     calc dist A C = Real.sqrt ((0 - 0) ^ 2 + (0 - 4) ^ 2 : ℝ) := by exact (Parley.Items.Stdlib.Geometry.mun_distance_of_points_by_coordinates (A := A) (B := C) (a := (0 : ℝ)) (b := (0 : ℝ)) (c := (0 : ℝ)) (d := (4 : ℝ)) hH4 hH6)
       _ = Real.sqrt (16 : ℝ) := by norm_num
       _ = 4 := by
           have hv1 : Real.sqrt (16 : ℝ) = 4 := by rw [congrArg Real.sqrt (show (16 : ℝ) = 4 ^ 2 by ring1), Real.sqrt_sq (show (0 : ℝ) ≤ 4 by norm_num)]
           linear_combination hv1
-  -- 14. calculation
-  have s14 : dist B C = 5 := by
+  -- 10. calculation
+  have s10 : dist B C = 5 := by
     calc dist B C = Real.sqrt ((3 - 0) ^ 2 + (0 - 4) ^ 2 : ℝ) := by exact (Parley.Items.Stdlib.Geometry.mun_distance_of_points_by_coordinates (A := B) (B := C) (a := (3 : ℝ)) (b := (0 : ℝ)) (c := (0 : ℝ)) (d := (4 : ℝ)) hH5 hH6)
       _ = Real.sqrt (25 : ℝ) := by norm_num
       _ = 5 := by
           have hv1 : Real.sqrt (25 : ℝ) = 5 := by rw [congrArg Real.sqrt (show (25 : ℝ) = 5 ^ 2 by ring1), Real.sqrt_sq (show (0 : ℝ) ≤ 5 by norm_num)]
           linear_combination hv1
-  -- 15. calculation
-  have s15 : dist B C ^ 2 = dist B A ^ 2 + dist C A ^ 2 := by
-    calc dist B C ^ 2 = 5 ^ 2 := congrArg (fun t : ℝ => t ^ 2) s14
+  -- 11. calculation
+  have s11 : dist B C ^ 2 = dist B A ^ 2 + dist C A ^ 2 := by
+    calc dist B C ^ 2 = 5 ^ 2 := congrArg (fun t : ℝ => t ^ 2) s10
       _ = 3 ^ 2 + 4 ^ 2 := by norm_num
-      _ = dist B A ^ 2 + 4 ^ 2 := congrArg (fun t : ℝ => t ^ 2 + 4 ^ 2) s12.symm
-      _ = dist B A ^ 2 + dist C A ^ 2 := by (have h := (by (have h := congrArg (fun t : ℝ => dist B A ^ 2 + t ^ 2) s13.symm; rw [dist_comm A C] at h; exact h) : dist B A ^ 2 + 4 ^ 2 = dist B A ^ 2 + dist C A ^ 2); push_cast at h ⊢; exact_mod_cast h)
-  -- 16. thm:converse-of-pythagoras A := B, B := C, C := A, from 11, 15
-  have s16 : EuclideanGeometry.angle B A C = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Proofs.Euclid.ConverseOfPythagoras.ConverseOfPythagoras.converse_of_pythagoras (A := B) (B := C) (C := A) (by (have h := s11; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) s15)
-  -- 17. join 11, 16, 14
-  have s17a : LeanBridges.Geometry.Triangle A B C := s11
-  have s17b : EuclideanGeometry.angle B A C = (90 : ℝ) * Real.pi / 180 := s16
-  have s17c : dist B C = 5 := s14
-  exact ⟨s17a, s17b, s17c⟩
+      _ = dist B A ^ 2 + 4 ^ 2 := congrArg (fun t : ℝ => t ^ 2 + 4 ^ 2) s8.symm
+      _ = dist B A ^ 2 + dist C A ^ 2 := by (have h := (by (have h := congrArg (fun t : ℝ => dist B A ^ 2 + t ^ 2) s9.symm; rw [dist_comm A C] at h; exact h) : dist B A ^ 2 + 4 ^ 2 = dist B A ^ 2 + dist C A ^ 2); push_cast at h ⊢; exact_mod_cast h)
+  -- 12. thm:converse-of-pythagoras A := B, B := C, C := A, from 7, 11
+  have s12 : EuclideanGeometry.angle B A C = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Proofs.Euclid.ConverseOfPythagoras.ConverseOfPythagoras.converse_of_pythagoras (A := B) (B := C) (C := A) (by (have h := s7; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) s11)
+  -- 13. join 7, 12, 10
+  have s13a : LeanBridges.Geometry.Triangle A B C := s7
+  have s13b : EuclideanGeometry.angle B A C = (90 : ℝ) * Real.pi / 180 := s12
+  have s13c : dist B C = 5 := s10
+  exact ⟨s13a, s13b, s13c⟩
 
 end Parley.Proofs.Euclid.RightTriangleThreeFourFive.RightTriangleThreeFourFive

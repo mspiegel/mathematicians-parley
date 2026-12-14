@@ -27,6 +27,7 @@ use crate::sorts::{sorts_of_statement, statement_definitions, Env};
 
 use super::supply::names_of;
 use crate::checker::record::ItemReading;
+use crate::checker::shapes::Shapes;
 use crate::corpus::Item;
 use crate::rules::System;
 use crate::{matching, targets};
@@ -471,6 +472,91 @@ impl<'a> Library<'a> {
             .collect()
     }
 
+    /// What the `let` lines of the item of that full name say of each matrix
+    /// and vector, `A ∈ the n × n matrices over ℝ`, in the item's own
+    /// letters. The groups leave these out, as they do a function's type:
+    /// the citing proof's own let says them once. Each with where the item
+    /// writes it.
+    pub fn shapes_said(&self, name: &str) -> Vec<Want> {
+        let Some(h) = self.hypotheses_of(name) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for (line, (kind, body)) in h.said.into_iter().enumerate() {
+            if kind != Intro::Let {
+                continue;
+            }
+            let text = body.text().to_string();
+            let introduced = Introduction::read(body);
+            if !matches!(introduced.form, Form::Matrix { .. } | Form::Vector { .. }) {
+                continue;
+            }
+            // A let the item's own check has read; one that does not read
+            // is that check's to report.
+            if let Ok(said) = introduced.asserted(self.env.g, h.sorts) {
+                for (sentence, tree) in said.into_iter().enumerate() {
+                    out.push(Want {
+                        text: text.clone(),
+                        tree,
+                        at: HypothesisAt { line, sentence },
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// `shapes_said` of every item a citation may name, by its full name.
+    pub fn all_shapes_said(&self) -> IndexMap<String, Vec<Want>> {
+        self.items
+            .keys()
+            .chain(self.proved.keys())
+            .map(|name| (name.clone(), self.shapes_said(name)))
+            .filter(|(_, said)| !said.is_empty())
+            .collect()
+    }
+
+    /// The shapes of the letters the item of that full name states: those
+    /// its `let` lines introduce, and the values of those a binder of its
+    /// statement types into a set of matrices or vectors
+    /// (`Shapes::read_binders`). A citation's build reads the item's
+    /// statement in these, its letters being the item's own and not the
+    /// citing proof's.
+    pub fn statement_shapes(&self, name: &str) -> Option<Shapes> {
+        let h = self.hypotheses_of(name)?;
+        let mut out = Shapes::default();
+        let mut said = Vec::new();
+        for (kind, body) in h.said {
+            if kind == Intro::Let {
+                out.read_let(&Introduction::read(body.clone()), self.env.g, h.sorts);
+            }
+            said.push(body);
+        }
+        match self.items.get(name) {
+            Some(&i) => said.extend(self.records[i].stated()),
+            None => said.extend(self.proved.get(name).map(|k| k.thm.stated())),
+        }
+        let trees = self.trees(&said, h.sorts);
+        for tree in &trees {
+            out.read_binders(tree);
+        }
+        out.read_bound_letters(&trees);
+        Some(out)
+    }
+
+    /// `statement_shapes` of every item a citation may name whose
+    /// statement gives a letter a shape, by its full name.
+    pub fn all_statement_shapes(&self) -> IndexMap<String, Shapes> {
+        self.items
+            .keys()
+            .chain(self.proved.keys())
+            .filter_map(|name| Some((name.clone(), self.statement_shapes(name)?)))
+            .filter(|(_, shapes)| {
+                !shapes.letters.is_empty() || !shapes.values.is_empty()
+            })
+            .collect()
+    }
+
     /// `function_types`, each with where the item writes it.
     pub fn function_type_lines(&self, name: &str) -> Vec<Want> {
         match self.hypotheses_of(name) {
@@ -506,6 +592,9 @@ impl<'a> Library<'a> {
                     | Form::Graph(_)
                     | Form::GraphListed(_)
                     | Form::FunctionBeing { .. }
+                    | Form::Polynomial { .. }
+                    | Form::Matrix { .. }
+                    | Form::Vector { .. }
             );
             if let (true, Some(letter)) = (of_kind, introduced.name()) {
                 out.push(KindLine {
@@ -930,7 +1019,7 @@ impl<'a> Library<'a> {
                 // (`listed_names`).
                 Form::FunctionBeing { .. }
                 | Form::FunctionOn { .. }
-                | Form::Polynomial(_)
+                | Form::Polynomial { .. }
                 | Form::GraphListed(_)
                 | Form::Part { .. } => {
                     // A part that does not read is `check_statements`'s to

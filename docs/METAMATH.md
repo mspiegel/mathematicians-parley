@@ -720,8 +720,19 @@ as it reads the equation, written out where it writes the name out.
 
 A let that names no kind has its requires lines proved as the requires
 lines of the step it would be (`DefineLine::as_step`). For a function's let
-that step is "for all x ∈ D, g(x) = rule". The lines hold of the let alone,
-and no step below rests on them.
+that step is "for all x ∈ D, g(x) = rule". A step citing the let reads its
+rule where those lines hold: they are proved again under the step
+(`cited_let_requires`), so a membership reading w(k) = c(k) − C(k)(m + 1,
+l + 1) has m + 1 and l + 1 in range as the let's lines say. No other step
+rests on them.
+
+An `assume` of the statement has its requires lines proved in the same
+way, before the first step, as those of the step it would be
+(`Hypothesis::as_step`), and none is kept. One that speaks of the letter
+the line says "for all" of is proved of every member, over the line's
+binder (`required_of_every_member`). The member is fixed and introduced in
+its set, the line is proved there, and the "for all" is closed. A let of a
+function is read so too, over its argument's domain.
 
 A lemma speaks of the body and a line of the name, and the standard form
 reads the name as the body wherever two things are compared (`named_body`),
@@ -1162,6 +1173,92 @@ the strict bound between the two that the cited facts give, `b < a` or
 `k ≠ 0` by way of `0 < k`. A claim of two sentences joined by "and" is each
 of them proved in turn and joined by `jca`.
 
+**`algebra` between matrices** (`METHODS.md`, Matrices) is proved in three
+parts, and nothing is searched.
+
+1. *Products multiplied out.* Each cited equation is first multiplied as
+   the record says: by `oveq2` or `oveq1`, with the product at its own
+   sizes, for a matrix multiplier. Then every product, in the claim's sides
+   and in each cited equation, is multiplied out by set.mm's laws of
+   `maMul` at each product's own sizes:
+   - `mamudi` and `mamudir` for a sum;
+   - `mamuass` to associate;
+   - `mamuvs1` and `mamuvs2` to move a number out;
+   - `mamulid` and `mamurid` for the identity, which `mat1` writes as their
+     map;
+   - a lemma in `matrices.bridge`, made from `mamudi` and the number law,
+     for a product over a difference;
+   - two lemmas in `matrices.bridge` for a product with the zero matrix
+     on either side, which is the zero matrix (`gmamurz`, `gmamulz`): the
+     zero matrix is 0 times itself, the 0 moves out by `mamuvs2` or
+     `mamuvs1`, and 0 times any matrix is the zero matrix, entry by entry.
+
+   A numeral power `A^k` is first written as a product, by the definition
+   of `.g` in the matrix ring's multiplicative monoid. What is left is sums,
+   differences and numbers times *words*: products of matrix atoms,
+   associated to the right.
+2. *Entry by entry.* Two matrices are equal where every entry is
+   (`eqfnfvd`). At an entry z, the entry of a sum or difference is the sum
+   or difference of the entries (`fnfvof`). The entry of a number times a
+   matrix is the number times the entry (`fvconst2g`). Each equation
+   becomes an equation of numbers, whose atoms are the entries of the
+   words. Each such entry is in ℂ by `elmapi` and `ffvelcdmd`, from its
+   word's membership.
+3. *The number engine.* The claim's equation at z follows from the cited
+   equations at z by the number `algebra` engine, each taken times its
+   number as the record says.
+
+The hypotheses each law asks are side conditions:
+- the index sets are finite, by `fzfid`;
+- each matrix is in its `( CC ^m ( I X. J ) )`, by its `let` line, or by
+  `mamucl` and the `oF` closure laws. Every matrix operation is written
+  over `CCfld`, whatever the entries, so that one record per law serves
+  real and complex matrices alike. A real matrix is taken into the complex
+  ones by `gmrcmapss`, `( RR ^m A ) C_ ( CC ^m A )`. A matrix the checker
+  records as real (`Shapes::entries_of`) is held real by the same engine:
+  the operation written over ℂ is written over ℝ, held by the real ring's
+  closure law, and carried back by that operation's rule in
+  `rules::STANDARD` (`gmmamucrec`, `gmmatrepvcrec`, …), which asks only
+  that its matrices be real;
+- each number is in ℂ.
+
+A matrix a define writes entry by entry, E of `let E(x, y) = …, for x ∈ {1,
+…, n}, y ∈ {1, …, m}`, is the map of two arguments its define names. That
+map is held as a matrix by `gmmpocl`, from each value being in the field's
+numbers where x and y are in range, and carried to E by the define's
+equation (`eqeltrd`). An entry of a function's value is a number. Take
+C(k)(i, j), with `C : {0, …, d} → the n × n matrices over ℂ`. First C's type
+gives C(k) in its `( CC ^m ( I X. I ) )` (`elmapi`, then `ffvelcdm`), and
+then the entry is in ℂ by `fovcdmd`.
+
+Aᵀ is set.mm's `tpos A`, held by `tposmap`. A⁻¹ is the inverse in the ring
+of n × n matrices, `( ( invr ` ( N Mat R ) ) ` A )`, held by `gminvcl`,
+which takes the line saying det(A) ≠ 0 (`matunit`, `ringinvcl`). set.mm has
+no trace, so tr(A) is written as the sum of the diagonal, and it is in its
+entries' numbers by `gmtrcl` (`fsumrecl`, `fsumcl`).
+
+A minor, A with row i and column j removed, is `( i ( subMat1 ` A ) j )`.
+It is a matrix one row and one column smaller by `smatrcl`, from A's own
+size and from i and j being in range. A fact in scope says that: a `let`
+line, a requires line or a block's condition. Its size is
+`( 1 ... ( n − 1 ) )`.
+
+A matrix letter that a define names, rather than a `let` line, is held as
+its define's equation says. O of `let O = the n × n zero matrix` is held
+as the zero matrix, and that is carried to O (`eqeltrd`).
+
+A value of a function is held the way the checker's membership rule reads
+it from the lines the step names (`matrix_membership::value_held`):
+- a line saying it, `F(k) ∈ the n × n matrices over ℂ`;
+- the function's type, or a line saying where every value is, read at
+  the point once the point is in the line's set (`rspcv`). `for all k ∈ ℤ,
+  F(k) ∈ the n × n matrices over ℂ` gives F(k − 1), with k − 1 ∈ ℤ;
+- a cited equation putting the value beside a matrix. G(k) of `G(k) =
+  t^k·F(k − 1)` holds the other side and carries it to G(k) (`eqeltrd`).
+
+A point is in its domain by a fact in hand, or by the scope's own `let`
+lines.
+
 ### What algebra costs
 
 | | | tokens | compressed |
@@ -1372,6 +1469,25 @@ be use the row:
   plain substitution misses.
 - **A calculation's link** citing a line that says it with an element the
   link leaves out, or the other way about (`link_held`).
+
+#### Terms the checker took as one
+
+An `algebra` step is decided with each term of the record's pairs
+(`equal_by_algebra`) written as its pair's first, in its claim and in the
+lines it cites, and the proof is carried back by the congruence walk over
+the equations between them (`Row::Held`, `respelt.rs`).
+
+- Two sizes, or two arguments, are shown equal as one polynomial
+  (`same_polynomial`).
+- Two values are shown equal by carrying their arguments' equations
+  through the value.
+- A matrix letter is held at its sizes as respelt (`matrix_held`, by
+  `eleqtrd`).
+- A pair is used only where its letters are bound: j of an induction step
+  is not bound in its base case.
+
+A product's sizes stand in an ordered triple, which `oteq1d`, `oteq2d`,
+`oteq3d` and `oteq123d` carry a change through.
 
 #### A fact in its other form
 
@@ -1714,11 +1830,24 @@ nothing else:
   t := B over {1, …, p} is the page's `B : ℕ → ℝ`, read at k, in ℕ by
   `elfznn`. A defined function whose values a line says on the set,
   `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ`, is that line's "for all", read as
-  any "for all" is (`DefinedValues`). A value's place in the domain
+  any "for all" is (`DefinedValues`). On the define's own domain, where
+  the step cites the define beside the line, the type itself comes first:
+  the define makes the function one on the domain (`mptfng`, `fneq1d`),
+  and that with the "for all" is its type (`ffnfv`), which an entry asking
+  the whole type takes, as `gdvrepart` does. A value's place in the domain
   comes from the membership rule, or else from the entry's other item
   hypotheses by the changes above: `sum-single`'s `fsum1` asks t(a) ∈ ℂ,
   where H2 says t : {a, …, a} → ℝ, and a ∈ {a, …, a} is H1's a ∈ ℤ by
   `elfz3`, so its entry is `H1 H2`. Then any change above.
+  A lemma's letter that a value names stands for the item's letter. Where
+  a value the fit fixes for one of the lemma's class letters names a bound
+  letter of the item's hypothesis, the lemma's letter bound in its place
+  is given a letter nothing holds, and the value is spelt with it. Take
+  `coefficients-of-equal-polynomials-complex`: its H4 sums a(j)·t^j over j, so
+  `gcoefeq`'s A is a(j). Its scope letter k, of which it asks A ∈ ℂ, takes
+  a fresh letter k′, A is read as a(k′), and H2's type is read at k′. The
+  item's j cannot be used, since where H4 is assumed the scope binds j
+  itself, and `$d k ph` keeps k apart from the scope.
 
 An entry naming an item hypothesis the step supplies no fact for is a defect
 in the record, not settled from what the step holds.
@@ -2288,6 +2417,16 @@ line's entry in the same record (`reason_allows`).
 
 R3, that everything a step names does work, is the checker's
 (`ELABORATION.md`, "Provenance").
+
+A requires line a step's lemma does not use is still proved in the kernel:
+it is proved beside the step's claim (`jca`) and set aside again
+(`simprd`), so every line the page writes is checked. `breqtrrd` takes
+`a ≤ b` and `c = b` to `a ≤ c` with no membership, and a step proved by it
+takes its `requires … ∈ ℝ` lines in this way (`tied`). A line is tied in
+where it was proved under the scope the step's proof is under; `supplied`
+keeps each line's proof by its scope (`requires_made`). A step said of every
+member has its requires lines about the member, so they are tied in at the
+member, before the claim is generalised (`by_method_written`).
 
 The elaborator's messages say its kernel terms as the checker prints its
 trees (`spoken`): each notation's `metamath-builds` read backwards gives the

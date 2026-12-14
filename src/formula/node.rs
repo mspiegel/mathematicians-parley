@@ -42,6 +42,8 @@ enum Category {
     Point,
     Formula,
     GroupElement,
+    Matrix,
+    Vector,
     Set,
     GroupSet,
     SetOfSets,
@@ -60,6 +62,8 @@ impl Category {
             "point" => Category::Point,
             "formula" => Category::Formula,
             "group-element" => Category::GroupElement,
+            "matrix" => Category::Matrix,
+            "vector" => Category::Vector,
             "set" => Category::Set,
             "group-set" => Category::GroupSet,
             "set-of-sets" => Category::SetOfSets,
@@ -78,6 +82,8 @@ impl Category {
             Category::Point => "point",
             Category::Formula => "formula",
             Category::GroupElement => "group-element",
+            Category::Matrix => "matrix",
+            Category::Vector => "vector",
             Category::Set => "set",
             Category::GroupSet => "group-set",
             Category::SetOfSets => "set-of-sets",
@@ -98,6 +104,8 @@ pub enum Whole {
     Point,
     Formula,
     GroupElement,
+    Matrix,
+    Vector,
     Set(Arc<Whole>),
     Property(Arc<Whole>),
     Function(Arc<Whole>, Arc<Whole>),
@@ -138,8 +146,40 @@ impl Whole {
             "point" => Whole::Point,
             "formula" => Whole::Formula,
             "group-element" => Whole::GroupElement,
+            "matrix" => Whole::Matrix,
+            "vector" => Whole::Vector,
             _ => return None,
         })
+    }
+
+    /// `read`, with each sort variable read as a sort left open: `set of
+    /// function from α to α` is a set of functions, whatever they map.
+    pub fn read_open(text: &str) -> Option<Whole> {
+        let text = str::trim(text);
+        if let Some(rest) = text.strip_prefix("set of ") {
+            return Some(Whole::Set(Arc::new(Whole::read_open(rest)?)));
+        }
+        if let Some(rest) = text.strip_prefix("property of ") {
+            return Some(Whole::Property(Arc::new(Whole::read_open(rest)?)));
+        }
+        if let Some(rest) = text.strip_prefix("function from ") {
+            let (from, to) = rest.split_once(" to ")?;
+            return Some(Whole::Function(
+                Arc::new(Whole::read_open(from)?),
+                Arc::new(Whole::read_open(to)?),
+            ));
+        }
+        if let Some(rest) = text.strip_prefix("pair of ") {
+            let (first, second) = rest.split_once(" and ")?;
+            return Some(Whole::Pair(
+                Arc::new(Whole::read_open(first)?),
+                Arc::new(Whole::read_open(second)?),
+            ));
+        }
+        match text {
+            "α" | "β" | "γ" => Some(Whole::Open),
+            _ => Whole::read(text),
+        }
     }
 
     /// The sort as a record's `sort` line writes it, the text `read` reads
@@ -151,6 +191,8 @@ impl Whole {
             Whole::Point => "point".into(),
             Whole::Formula => "formula".into(),
             Whole::GroupElement => "group-element".into(),
+            Whole::Matrix => "matrix".into(),
+            Whole::Vector => "vector".into(),
             Whole::Set(k) => format!("set of {}", k.written()?),
             Whole::Property(k) => format!("property of {}", k.written()?),
             Whole::Function(a, b) => {
@@ -170,6 +212,8 @@ impl Whole {
             Whole::Point => "a point".into(),
             Whole::Formula => "a statement".into(),
             Whole::GroupElement => "a group element".into(),
+            Whole::Matrix => "a matrix".into(),
+            Whole::Vector => "a vector".into(),
             Whole::Set(k) => format!("a set of {}", plural(&k.describe())),
             Whole::Property(k) => format!("a property of {}", plural(&k.describe())),
             Whole::Function(a, b) => format!(
@@ -193,6 +237,8 @@ impl Whole {
             "number" => Whole::Number,
             "point" => Whole::Point,
             "group-element" => Whole::GroupElement,
+            "matrix" => Whole::Matrix,
+            "vector" => Whole::Vector,
             "set" => Whole::Set(open()),
             "group-set" => Whole::Set(Arc::new(Whole::GroupElement)),
             "set-of-sets" => Whole::Set(Arc::new(Whole::Set(open()))),
@@ -210,6 +256,8 @@ impl Whole {
             Whole::Number => "number",
             Whole::Point => "point",
             Whole::GroupElement => "group-element",
+            Whole::Matrix => "matrix",
+            Whole::Vector => "vector",
             Whole::Set(inner) => match &**inner {
                 Whole::GroupElement => "group-set",
                 Whole::Set(_) => "set-of-sets",
@@ -221,6 +269,21 @@ impl Whole {
             Whole::Formula | Whole::Open => return None,
         })
     }
+
+    /// Whether any part of the sort is left open.
+    pub fn has_open(&self) -> bool {
+        match self {
+            Whole::Open => true,
+            Whole::Set(inner) | Whole::Property(inner) => inner.has_open(),
+            Whole::Function(a, b) | Whole::Pair(a, b) => a.has_open() || b.has_open(),
+            Whole::Number
+            | Whole::Point
+            | Whole::Formula
+            | Whole::GroupElement
+            | Whole::Matrix
+            | Whole::Vector => false,
+        }
+    }
 }
 
 /// `a number` as `numbers`, `a set of X` as `sets of X`: the phrase for many
@@ -230,6 +293,8 @@ pub fn plural(one: &str) -> String {
         ("a number", "numbers"),
         ("a point", "points"),
         ("a group element", "group elements"),
+        ("a matrix", "matrices"),
+        ("a vector", "vectors"),
         ("a statement", "statements"),
         ("a set of", "sets of"),
         ("a property of", "properties of"),
@@ -253,6 +318,8 @@ pub fn describe_category(category: &str) -> String {
         "point" => "a point",
         "formula" => "a statement",
         "group-element" => "a group element",
+        "matrix" => "a matrix",
+        "vector" => "a vector",
         "set" => "a set",
         "group-set" => "a set of group elements",
         "set-of-sets" => "a set of sets",

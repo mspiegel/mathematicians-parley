@@ -724,19 +724,30 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "its `where` part says what W is, which its meaning already says",
         ),
+        // The type the citation binds is asked of a line, and one giving
+        // another define's type, or another type, does not give it.
         case(
             "give the type of a define the citation does not bind",
             vec![
                 edit("proofs/wiedijk/mean-value.proof", Some("requires g : [a, b] → ℝ: from 8".to_string()), "requires F : [a, b] → ℝ: from 10".to_string()),
             ],
-            "says F : [a, b] → ℝ, and neither thm:continuous-linear nor the step's other lines ask for it",
+            "cites thm:continuous-linear, which asks for g : [a, b] → ℝ, and nothing it cites or requires says it",
         ),
         case(
             "give a bound define a type other than the item asks",
             vec![
                 edit("proofs/wiedijk/mean-value.proof", Some("requires g : [a, b] → ℝ: from 8".to_string()), "requires g : ℕ → ℝ: from 8".to_string()),
             ],
-            "says g : ℕ → ℝ, and neither thm:continuous-linear nor the step's other lines ask for it",
+            "from 8 does not reach g : ℕ → ℝ, which this line claims it supplies",
+        ),
+        // A define naming a map gives a function on the map's domain, and a
+        // line saying its values gives its type there only beside it.
+        case(
+            "give a map's type by its values without its define",
+            vec![
+                edit("proofs/wiedijk/liouville.proof", Some("obtain c: thm:mean-value f := g, from H6, 4, 6, 12".to_string()), "obtain c: thm:mean-value f := g, from H6, 4, 5, 12".to_string()),
+            ],
+            "a line saying the values gives it only with D1, which makes g a function on [a, b], cited too",
         ),
         // A define used for what it is has its argument in its domain: c(j, y)
         // is defined for y ∈ V, which no line introduces y in.
@@ -882,6 +893,18 @@ pub(super) fn cases() -> Vec<Case> {
                 String::new(),
             )],
             "a requires line says it, as for all k ∈ {1, …, 1}, F(k) ∈ ℝ, from a line saying the values on a set holding {1, …, 1}",
+        ),
+        // On the define's own domain, a line saying the values gives the
+        // type only with the define that makes f a function there: line 2
+        // says f(x) ∈ ℝ on ℝ, and D1 that f has no input outside ℝ.
+        case(
+            "a defined function's type from its values without its define",
+            vec![edit(
+                "proofs/wiedijk/liouville.proof",
+                Some("x := t, from 3, 4, 9".to_string()),
+                "x := t, from 2, 4, 9".to_string(),
+            )],
+            "step 12 cites mun:derivative-real-on, which asks for f : ℝ → ℝ; a line saying the values gives it only with D1, which makes f a function on ℝ, cited too",
         ),
         // A cited recursion is the citing proof's only with the same names in
         // the same order: the state is a pair in that order, and another
@@ -1056,6 +1079,52 @@ pub(super) fn cases() -> Vec<Case> {
                 "1.  m − 1 ∈ ℕ₀\n    mun:nat-minus-one n := m, from H3\n".to_string(),
             )],
             "H3 applies the define D1 at m − 1, so it needs m − 1 ∈ ℕ₀, and neither its binders nor a line above it, nor a line of the proof resting only on those, says it",
+        ),
+        // An `assume` of the statement shows the conditions it asks as a
+        // step's claim does: dividing by x − 2 with nothing saying x ≠ 2.
+        case(
+            "an assume dividing with no condition shown",
+            vec![edit(
+                "proofs/hammack/mobius-one-to-one.proof",
+                Some("         requires x ≠ 2: mun:remove-member u := x, Y := ℝ, a := 2\n".to_string()),
+                String::new(),
+            )],
+            "hypothesis H2 writes (5 · x + 1) / (x − 2), which asks x − 2 ≠ 0, and nothing it cites or requires says so",
+        ),
+        // A requires line under an `assume` is checked as a step's is: at
+        // a := 3, remove-member says x ≠ 3, which the line does not get from
+        // x ∈ ℝ ∖ {2}.
+        case(
+            "an assume's requires line citing an item at the wrong value",
+            vec![edit(
+                "proofs/hammack/mobius-one-to-one.proof",
+                Some("         requires x ≠ 2: mun:remove-member u := x, Y := ℝ, a := 2\n".to_string()),
+                "         requires x ≠ 3: mun:remove-member u := x, Y := ℝ, a := 3\n".to_string(),
+            )],
+            "the requires line of hypothesis H2 needs something that mun:remove-member does not conclude",
+        ),
+        // A lemma of the file is cited as a library item is: it gives
+        // x² + 1 > 0, not x² + 1 > 1.
+        case(
+            "an assume's requires line claiming more than its lemma concludes",
+            vec![edit(
+                "proofs/hammack/compose-rational-and-line.proof",
+                Some("requires x² + 1 > 0: lem:square-plus-one-positive".to_string()),
+                "requires x² + 1 > 1: lem:square-plus-one-positive".to_string(),
+            )],
+            "the requires line of hypothesis H3 needs something that lem:square-plus-one-positive does not conclude",
+        ),
+        // A requires line under an `assume` whose reason is a method is
+        // checked as the step it would be: `inequalities` from nothing does
+        // not give 3n − 1 > 0.
+        case(
+            "an assume's requires line by a method that does not give it",
+            vec![edit(
+                "proofs/hammack/rational-sequence-limit.proof",
+                Some("requires 3n − 1 > 0: lem:denominator-positive".to_string()),
+                "requires 3n − 1 > 0: inequalities".to_string(),
+            )],
+            "the requires line 3n − 1 > 0 of hypothesis H2, read as a step citing what it cites: 3n − 1 > 0 does not follow from what hypothesis H2 cites",
         ),
     ]
 }

@@ -502,7 +502,7 @@ let n = gcd(t, w), a positive integer                               (D2)
 68. There are m, n ∈ ℕ with n < m, gcd(m, n) = 1, m + n is odd,
     a = 2mn, b = m² − n², and c = m² + n².
     exhibit, from 53, 54, 58, 66, 67
-    requires a = 2mn: algebra, from H1, 52
+    requires a = 2mn: algebra, from 52
 
 lemma triple-scaled
   note        Divide the triple by k = gcd(a, b). k divides c too, since k²

@@ -12,6 +12,7 @@ use rustc_hash::FxHashMap;
 
 use super::citations;
 use super::record::{CheckedTheorem, FirstAt, PageReading, PartKey};
+use super::shapes::{ShapeReading, Shapes};
 use super::structure::{labels_in_scope, Declared};
 use crate::citing::{
     self, at_a_member, conjuncts_in, finished, implied_by, introduction, said_once,
@@ -301,6 +302,9 @@ pub struct Known<'a> {
     /// The defined names that stand for a number system, made once
     /// (`Known::systems`).
     systems: OnceCell<Definitions>,
+    /// The shape of each matrix and vector the theorem names, made once
+    /// (`Known::shapes`).
+    shapes: OnceCell<Shapes>,
     /// Each sentence of the page read, by where it is written and its text,
     /// for the build (`CheckedTheorem::page`).
     page: RefCell<FxHashMap<PartKey, Node>>,
@@ -331,7 +335,25 @@ impl<'a> Known<'a> {
             shape: OnceCell::new(),
             parsed: RefCell::new(FxHashMap::default()),
             systems: OnceCell::new(),
+            shapes: OnceCell::new(),
             page: RefCell::new(FxHashMap::default()),
+        }
+    }
+
+    /// The shape of each matrix and vector the theorem's `let` lines and
+    /// defines name (`Shapes::of_theorem`).
+    pub fn shapes(&self) -> &Shapes {
+        self.shapes.get_or_init(|| {
+            Shapes::of_theorem(self.thm, self.env, &self.sorts, self.targets)
+        })
+    }
+
+    /// What `Shapes::of` reads a term with.
+    pub fn shape_reading(&self) -> ShapeReading<'_> {
+        ShapeReading {
+            g: self.env.g,
+            targets: self.targets,
+            met: None,
         }
     }
 
@@ -928,8 +950,8 @@ impl<'a> Known<'a> {
 
     /// What a line writes (`writes`) and a subset it writes as "for all" of
     /// its members, as the page has it: what an item's search may be handed
-    /// by the line beyond what the search reads of it itself, a function's
-    /// type or a term at every point (`citations::does_other_work`).
+    /// by the line beyond what the search reads of it itself, as a define's
+    /// argument in its domain (`citations::says_domain`).
     pub fn writes_with_members(&self, stated: &Stated) -> Vec<Node> {
         self.says(stated)
             .iter()
@@ -1454,9 +1476,27 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
     parts.unfolds = Some(Arc::new(Unfolds {
         defines: (*cited).clone(),
     }));
+    // A size the item's matrices have is a letter of it the said-once walk
+    // then reads at what it stands for.
+    if let Some(item) = step.just.cited_item() {
+        citing::shaped_seed(
+            &mut parts,
+            &step.just.item(&item),
+            known.shapes(),
+            library,
+        );
+    }
     let typed = typed_in_scope(known, step);
     let points = points_introduced(known, step);
-    said_once(&mut parts, &letters, &points, &typed, library, &known.sorts);
+    said_once(
+        &mut parts,
+        &letters,
+        &points,
+        &typed,
+        known.shapes(),
+        library,
+        &known.sorts,
+    );
     if let Some(item) = step.just.cited_item() {
         typed_seed(&mut parts, &step.just.item(&item), step, known, library);
     }
@@ -1567,6 +1607,14 @@ pub fn membership_places(known: &Known, step: &Step) -> Vec<FirstAt> {
                 .children()
                 .first()
                 .is_some_and(|letter| letter.is_name())
+    })
+}
+
+/// Where the introducing lines in scope at `step` put a letter in the parts
+/// of a set, `let Y ⊆ S`, by the line and its sentence (`part_pair`).
+pub fn part_places(known: &Known, step: &Step) -> Vec<FirstAt> {
+    introducing_places(known, step, |node| {
+        part_pair(node, known.ctx).is_some_and(|p| p.small.is_name())
     })
 }
 
@@ -1696,6 +1744,7 @@ pub fn sums_said_once(known: &Known, step: &Step) -> Vec<Node> {
             System::C,
             &letters,
             &typed,
+            known.shapes(),
             known.targets,
             known.ctx,
         );

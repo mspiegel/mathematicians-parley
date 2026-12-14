@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.logarithms.ln-exp $p |- ( A e. RR -> ( log ` ( exp ` A ) ) = A ) $=
-    ( cr wcel ce cfv clog wceq id relogef syl ) ABCZKADEFEAGKHAIJ $.
+    ( cr wcel cc0 ce cfv clt wbr clog wceq id efgt0 syl relogef jca simprd ) ABCZDAEFZGHZRIFZAJZQSUAQQSQKZALMQQUAUBANMOP $.
 $}

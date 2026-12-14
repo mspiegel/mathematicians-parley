@@ -19,6 +19,7 @@ theorem a-definition-folded-without-its-pair
   let D = {y ∈ ℝ : y > 0}                                             (D1)
          reads the positive real numbers
   let g(x) = √x, for x ∈ D                                            (D2)
+         requires x > 0: def:set-builder, from D1
          reads the square root, taken on the positive numbers
   then g is continuous on D
 

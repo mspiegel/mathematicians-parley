@@ -2,7 +2,7 @@ import mundane theorem    stdlib/divisibility/congruent-divides
 import definition         stdlib/divisibility/congruent-mod
 import mundane theorem    stdlib/divisibility/divides-multiple
 import mundane theorem    stdlib/numbers/exponent-step
-import mundane theorem    stdlib/sums/sum-difference
+import mundane theorem    stdlib/sums/sum-difference-integer
 import mundane theorem    stdlib/sums/sum-divisible
 import mundane theorem    stdlib/sums/sum-integer
 
@@ -101,7 +101,7 @@ theorem divisibility-by-three
 3.  3 divides Σ(k = 0 to n) d(k)·10^k − Σ(k = 0 to n) d(k)
     substitute
       3 divides Σ(k = 0 to n) (d(k)·10^k − d(k))                  2
-      3 divides Σ(k = 0 to n) d(k)·10^k − Σ(k = 0 to n) d(k)      mun:sum-difference
+      3 divides Σ(k = 0 to n) d(k)·10^k − Σ(k = 0 to n) d(k)      mun:sum-difference-integer
 
 4.  Σ(k = 0 to n) d(k)·10^k ≡ Σ(k = 0 to n) d(k) (mod 3)
     def:congruent-mod, from 3

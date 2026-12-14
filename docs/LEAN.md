@@ -135,7 +135,11 @@ requires lines. A requires line's `have` is named by its step's line and
 its place among the step's, from 1, `r42_1`; the writer keeps it under the
 record's name for it, the requires line's own page line, `requires@43`, so
 it is read as any line is. A let's requires line is a `have` above the let,
-named by the let's own line, `r162_1`. It is not kept for later steps. A
+named by the let's own line, `r162_1`, and an `assume`'s is a `have` before
+the first step, named by the hypothesis's line, `r8_1`. Neither is kept
+for later steps. One that speaks of the letter its line says "for all" of
+is stated under that line's binders, and a letter bound over ℕ is positive
+by the guard Lean introduces with it, `h_n`. A
 range's bound is
 `(Finset.mem_Icc.mp h).1` or `.2`. `0 < n` of `n ∈ ℕ` is the hypothesis
 itself, and `n ≠ 0` is its `.ne'`. `X ⊆ A` of `X ∈ 𝒫A` is the hypothesis as it
@@ -584,6 +588,85 @@ since `qify` and `rify` would rewrite the condition under its binder. Where a
 set is not shown finite by these, a relation that computes with its count is
 not written.
 
+## Matrices
+
+**A matrix is a Mathlib `Matrix` indexed by the page's own numbers,
+`Finset.Icc 1 n` for its rows and `Finset.Icc 1 m` for its columns.** Row 2 on the page is row 2 in Lean.
+An entry is `LeanBridges.Matrices.entry A i j`: A's entry where i and j
+are in range and 0 elsewhere, so it is a number wherever it is written.
+That i and j are in range is the entry's condition, which the checker asks
+and records as it does a divisor's. A matrix is not
+written as a function on all integers, as a list of numbers is (`a : ℤ →
+ℝ`). Matrices are compared, as Cayley–Hamilton's `… = O` compares them, and
+two such functions agreeing on 1, …, n would still differ, so the writer
+declines an equation between them. Nor is it indexed by `Fin n`, which
+would shift every row number by one. Mathlib's theorems over any finite
+index set (`det`, `adjugate`, `mul_adjugate`, `cramer`, `updateCol`,
+`aeval_self_charpoly`, `transpose`, `inv`, `trace`) apply as they stand.
+Only the cofactor formula, proved in Mathlib for `Fin`, needs a bridge.
+
+Aᵀ is `Matrix.transpose A`, A⁻¹ is Mathlib's `A⁻¹`, and tr(A) is
+`Matrix.trace A`, a sum over the rows as a type. The trace definition's
+bridge turns that sum into one over `Finset.Icc 1 n` of `entry A i i`.
+
+A matrix a define writes entry by entry, `let E(i, j) = e, for i ∈ {1, …,
+n}, j ∈ {1, …, m}`, is `set E : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) K
+:= LeanBridges.Matrices.ofEntries (fun i j => e)`. K is ℝ where e is built
+from real numbers, as the checker records it (`Shapes::scalar_entries`),
+and ℂ otherwise. Its equation is named by the define's label. A step citing
+the define rewrites an entry by `entry_ofEntries`: where i and j are in
+range, the entry is e. A matrix a theorem's header defines this way is
+written out where it is cited. Given for an item's matrix, it is
+`ofEntries (fun i j => e)`, and the item's statement about its entries
+meets the line saying e by `simpa +contextual only [entry_ofEntries]`, i
+and j in range by the "for all"s they are under.
+
+**A real matrix where complex entries are wanted is raised entry by
+entry.** In a sum, a difference, a product or a number times a matrix whose
+entries the checker records as complex, a real part is written
+`LeanBridges.Matrices.complexOf A`, which is `A.map (fun x => (x : ℂ))`.
+An entry of it is rewritten by the simp fact `entry_complexOf` to
+`((entry A i j : ℝ) : ℂ)`, which a step citing it takes as a fact. A real
+determinant or entry where a complex number is wanted is cast the same
+way, `((x : ℝ) : ℂ)`. Metamath does the same by building the real matrix
+over ℂ.
+
+**A matrix whose size is spelt two ways is moved to one.** Lean types a
+matrix by its sizes, so `Finset.Icc 1 (2 * n)` and `Finset.Icc 1 (n + n)`
+are two types. Where two spellings of one size meet, in a sum, a product or
+an equation, each side is written at the spelling of fewer parts,
+`(LeanBridges.Matrices.resized (by ring) (by ring) A : Matrix (Finset.Icc 1
+n') (Finset.Icc 1 m') R)`, the new sizes said by the ascription alone, so
+that the statement writes each size as often as the page does. Which side a
+spelling stands on does not choose it, so `B = M` and `M = B` are one
+equation turned. `matrix_expand` moves `resized` inside sums, multiples and
+products (`resized_add`, `resized_sub`, `resized_smul`, `resized_mul`), and
+drops it at a matrix's own sizes (`resized_self`).
+
+**A matrix law is stated over any field.** As a number law is written over
+any ring of its kind, an item over matrices over ℂ is written over `{K :
+Type*} [Field K]`, with its matrices `Matrix … K`. A citation takes K at
+the entries of the matrices it gives: ℝ for real matrices, and ℂ where any
+is complex, a real one then raised by `complexOf`. A law whose Lean proof
+is a Parley proof over ℂ stays over ℂ. A real matrix cites it raised, and
+`exact_mod_cast` reads the result back in ℝ: `complexOf` is a cast
+(`attribute [coe]`), with `@[norm_cast]` lemmas moving it through sums,
+differences, real multiples, products, the trace and the determinant.
+
+**An `algebra` step between matrices is one `linear_combination`.** Each
+cited equation is written as the checker records it. An equation times a
+number is `c • h`. One multiplied on the left by a matrix is `congrArg (fun
+Y => M * Y) h`, and on the right `congrArg (fun Y => Y * M) h`. A cited
+equation of numbers times a matrix is `h • M`. The normalizer is
+`LeanBridges.Matrices.matrix_expand`, one fixed tactic in the bridge. It
+runs `simp only` with Mathlib's laws of the matrix product: distributing
+over sums and differences, moving numbers out of products, associating,
+the identity and the zero matrix, and `pow_succ` and `pow_zero` for a
+numeral power. Then `module` settles what is left, a sum of products with
+numbers as coefficients. Rectangular products work as they stand.
+`noncomm_ring` is not used, since it needs a ring and an n × m matrix is in
+none.
+
 ## Graphs
 
 `let G be an undirected multigraph with vertices V and edges E` is three
@@ -773,7 +856,7 @@ No proof is left to a general search tactic.
 | obtain | `obtain ⟨k, …⟩ :=` the item's or the line's "there is"; a part the checker met otherwise than as written, or that Lean casts otherwise, is obtained under a name of its own and stated after as the page says it |
 | exhibit | `⟨w, h⟩`, each fact of the values by the line the checker found it stated by (`Exhibit::shown`) |
 | instantiate | the sentence the checker instantiated, at the values given, a letter given none at the block's letter, each guard and condition by the line the checker found it supplied by (`Instantiated::guards`, `Instantiated::conditions`); closed by the instance's meeting with the claim, or, where Lean states the two otherwise, by `linear_combination`, `linarith` or `exact` |
-| algebra | `ring1`, or `ring_nf` where the checker read two terms as one that differ inside a function's argument or an exponent; a step joining finite sums gathers each side into one sum (`Finset.mul_sum`, `Finset.sum_add_distrib`, …) and compares them term by term; from cited lines, `linear_combination` with the multipliers the checker recorded (`CheckedTheorem::combinations`), each a page term written as Lean writes it; a disequality, by the rescaling recorded; a multiplier's divisor written as the product of the parts the step divides by; where the step divides by a term, `field`, after a fact `hz` for each part it divides by, proved from the line the checker found (`CheckedTheorem::cleared`), taken apart into its factors, a positive integer of letters alone by `positivity`; each fact written with its factors in the order `field` writes them back, which numbers the goal's parts as it first meets them, and turned from the page's order by `ring` where the two differ; every define the record lists for the reason written out (`defines_read`), one of a wider-typed value after `qify` or `rify` at its places, and only at the lines it cites and at its goal (`Proof::rewritten_at`), so a line it does not cite keeps its letters; at each place, only the defines its statement names or a define written out there brings in, then `push_cast` at each place that holds a cast or is given one by a define's value |
+| algebra | `ring1`, or `ring_nf` where the checker read two terms as one that differ inside a function's argument or an exponent; each pair of values the record says the step took as one and its lines write apart is rewritten first, `rw [show f (n + 1 - 1) = f n by ring_nf]`, as the first step of `linear_combination`'s `norm`, or before `ring1` for an identity (`CheckedTheorem::equal_by_algebra`); a step joining finite sums gathers each side into one sum (`Finset.mul_sum`, `Finset.sum_add_distrib`, …) and compares them term by term; from cited lines, `linear_combination` with the multipliers the checker recorded (`CheckedTheorem::combinations`), each a page term written as Lean writes it; a disequality, by the rescaling recorded; a multiplier's divisor written as the product of the parts the step divides by; where the step divides by a term, `field`, after a fact `hz` for each part it divides by, proved from the line the checker found (`CheckedTheorem::cleared`), taken apart into its factors, a positive integer of letters alone by `positivity`; each fact written with its factors in the order `field` writes them back, which numbers the goal's parts as it first meets them, and turned from the page's order by `ring` where the two differ; every define the record lists for the reason written out (`defines_read`), one of a wider-typed value after `qify` or `rify` at its places, and only at the lines it cites and at its goal (`Proof::rewritten_at`), so a line it does not cite keeps its letters; at each place, only the defines its statement names or a define written out there brings in, then `push_cast` at each place that holds a cast or is given one by a define's value |
 | arithmetic | by what the claim holds: `norm_num`; a factorial, `norm_num [Nat.factorial]`; a sum or product over a range of numerals, `decide`, or `field_simp; norm_cast` where it divides; a fraction denied to be a whole number, `rintro ⟨m, _, h⟩; field_simp at h; norm_cast at h; omega`; a binomial coefficient of numerals declines |
 | real arithmetic | as the Metamath elaborator proves it (`reals`): each special value a `have` proved by its law, from the value the checker's decider works out (`methods::reals`, `methods::surds`): a root of a rational, its square part taken off (`Real.sqrt_mul`, `Real.sqrt_sq`); a quotient by a root, its divisor not 0 by its cofactor and the divisor times the value compared (`div_eq_iff`); a logarithm of q·eᵏ, its primes' (`Real.log_div`, `Real.log_mul`, `Real.log_pow`); an exponential of k + Σ nₚ·ln p (`Real.exp_add`, `Real.exp_nat_mul`, `Real.exp_log`); a sine or cosine of q·π, its whole turns, π and π/2 taken off and then the value Mathlib names; a power below 0, its value times the power above 0 being 1. An equation is then `linear_combination` of those facts and the multiples of (√p)² = p the sides differ by; a disequality, the difference times its cofactor a rational not 0, or of logarithms n times it ln r for r not 1; an order, `linarith only` over the difference's value and its sign as the decider shows it: a rational, ln r above 1 (`Real.log_pos`), or the bounds of its roots, π, e and logarithms (`Logarithms.log_above`, `Logarithms.log_below`) and of their products; a membership, the whole number; a link with letters, each part holding a letter an atom both sides share; a link of a chain in ℂ shown in ℝ and taken up by `exact_mod_cast` |
 | transitivity | the links the checker placed (`CheckedTheorem::links`), each read the way the chain goes and from the side Lean states it, `.symm` of an equation it reads turned, joined by the lemma for each pair of relations (`le_trans`, `lt_of_le_of_lt`, `Eq.trans_le`, …), a chain going down taken up from its last link, a chain of equations the claim turns taken `.symm`; a chain of equations of things other than numbers, sets `A = B = C`, composed as it stands; a link in a narrower type taken up by `show … by exact_mod_cast`; `exact`, or `exact_mod_cast` where the claim is in another type; `linarith only` over the links where the checker met them only with identities dropped; a link of ℚ taken to ℝ as an order step's fact is |
@@ -817,9 +900,11 @@ alike once it is read as its value. A function the header lets is put in
 the same way, by its hypothesis, and in a claim "for all" by `intro j h_j;
 simp only [hD1 j h]`, h as the record says (`define_domains`). A
 define by cases is put at the case the checker took (`define_cases`):
-`simp only [hD, if_pos h₁, if_neg h₂]`, each condition by the line that
-says it, and `push_cast; norm_num` after it where the case's value meets the
-other side otherwise than as written. A function the header lets by cases
+`simp only [hD, ↓ite_eq_left h₁, ↓ite_eq_right h₂]`, each condition by the
+line that says it, and used at the `if` before simp looks inside it, since
+simp would otherwise close a condition such as `m + 1 = m + 1` to `True` and
+the lemma would no longer meet it. `push_cast; norm_num` follows where the
+case's value meets the other side otherwise than as written. A function the header lets by cases
 on a domain is put at the argument the record places in the domain
 (`define_domains`), `simp only [hD1 _ h, if_pos h₁]`. A condition a line
 states in a narrower type than the claim's is restated in it: by

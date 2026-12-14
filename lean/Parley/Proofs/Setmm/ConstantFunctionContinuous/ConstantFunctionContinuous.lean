@@ -3,7 +3,6 @@ module
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
-public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Interval.Finset.Defs
@@ -56,7 +55,6 @@ theorem constant_function_continuous (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set 
         _ = 0 := by exact_mod_cast Parley.Items.Stdlib.Numbers.mun_abs_zero
         _ < ε := hA1
     -- 2. exhibit, from 1
-    have r41_1 : (1 : ℤ) > 0 := by norm_num
     exact ⟨(1 : ℝ), ⟨by norm_num, s1⟩⟩
   -- the suffices line. def:continuous-on, from G, H1
   exact ((Parley.Items.Stdlib.Calculus.def_continuous_on (f := f) (D := D) hH1)).mpr hG

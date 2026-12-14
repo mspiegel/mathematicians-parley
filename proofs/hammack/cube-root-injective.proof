@@ -65,6 +65,7 @@ theorem cubed-mobius-one-to-one
               1)/(t − 1), which cross-multiplies to s = t.
   let f : ℝ ∖ {1} → ℝ ∖ {1}                                          (H1)
   assume for all x ∈ ℝ ∖ {1}, f(x) = ((x + 1)/(x − 1))³              (H2)
+         requires x ≠ 1: mun:remove-member u := x, Y := ℝ, a := 1
   then        f : ℝ ∖ {1} → ℝ ∖ {1} is one-to-one
   suffices    for all s, t ∈ ℝ ∖ {1}, if f(s) = f(t) then s = t      (G)
               def:one-to-one, from G, H1

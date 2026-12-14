@@ -112,6 +112,10 @@ impl Binder {
 
     pub fn lean(&self) -> String {
         match self {
+            // Matrices over K, or a map into them: their type says K.
+            Binder::Letter { name, ty, .. } if ty.over_general() => {
+                format!("({name} : {})", ty.lean())
+            }
             Binder::Letter {
                 name,
                 ty: LetterType::Function { from, .. },
@@ -330,6 +334,14 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
                 domain: None,
             })
         }
+        // A ∈ the n × m matrices over ℝ: a matrix of those sizes, whose
+        // type says the line (`Writer::matrix_claim`).
+        (MEMBERSHIP, [set]) if writer.matrix_letter(set).is_some() => Some(InSet {
+            letter: letter.text().to_string(),
+            ty: writer.matrix_letter(set)?.built()?,
+            fact: Fact::Line,
+            domain: None,
+        }),
         // D ∈ 𝒫ℝ, which `D ⊆ ℝ` is too: a set of what ℝ holds.
         (MEMBERSHIP, [set]) if set.notation() == POWERSET => Some(InSet {
             letter: letter.text().to_string(),
@@ -654,7 +666,7 @@ pub fn binders(
             out.push(Binder::Letter {
                 name: super::names::letter(&letter),
                 page: letter,
-                general: false,
+                general: ty.over_general(),
                 ty,
             });
             let says = match fact {

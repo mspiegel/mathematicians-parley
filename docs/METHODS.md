@@ -485,6 +485,10 @@ is an atom and the step is only `x + x = x·2`. In
 the method cannot connect them. That is why `mun:stdlib/numbers/exponent-step` exists and why
 the subsets proof was wrong to fold it in.
 
+Two values of one function whose arguments are equal by algebra with no
+facts are one atom: f(n + 1 − 1) and f(n), s(n + j + 1) and s(n + (j + 1))
+(`SYNTAX.md`). The atom is the value of fewer parts.
+
 **A finite sum is linear.** A sum over a range {a, …, b} is read through its
 summand: each term of the summand, as a polynomial, is split into what is
 free of the sum's letter and what holds it, and Σ(k) of the whole is the sum
@@ -666,6 +670,61 @@ value at a point taken off, and one more on a side to make the claim
 false. And claims divided by a term in the letters, which a line says is
 not 0, from up to two cited equations. Two equations each multiplied by a
 term, in letters they do not share, are drawn as the refusal above.
+
+### Matrices
+
+`algebra` decides an equation between matrices as it does one between
+numbers, except that matrices do not commute with each other. It decides
+**equality of matrix expressions whose sizes fit, with the numbers as
+scalars**. The checker has already asked that every product and sum fits
+(`SYNTAX.md`), and `algebra` rests on that.
+
+Sizes are compared by algebra with no facts (`SYNTAX.md`): a 2·n × 2·n
+matrix times an (n + n) × (n + n) one fits.
+
+**Atoms.** A matrix atom is a maximal subterm not built from `+`, `−`, a
+number times a matrix `c·A`, a product of matrices `A·B`, a power with a
+numeral exponent `A^2`, the identity and the zero matrix. A letter, `A with
+column i replaced by b`, and `A^k` with a letter exponent are atoms, as
+`a^k` is among numbers. The numbers in the coefficients are rational
+expressions in number atoms, read as the section above reads them.
+
+**Normal form.** Each side is a sum of terms, each a number times a product
+of matrix atoms in the order written. t·(A·B) − A·(t·B) is O, and A·B −
+B·A is not. The identity, of whatever size its place needs, is the product
+of no atoms, so I·X = X·I = X, and t·I is the number t standing where a
+matrix stands. The zero matrix is the empty sum. A^2 is A·A and A^0 is I,
+for A square.
+
+**Cited equations.** A claim L = R holds when L − R is a sum of cited
+equations lᵢ − rᵢ, each times a number. At most one of them is also
+multiplied by a matrix term, on the left or on the right: (A − t·I)·X = (A
+− t·I)·Z from X = Z is one step.
+
+**Refusals,** besides those above:
+
+- Dividing by a matrix.
+- A disequality between matrices.
+- A sum Σ of matrices taken apart. Splitting, shifting and telescoping are
+  cited records, as for numbers; a sum is an atom.
+- Vectors. A line whose terms are vectors is not `algebra`'s; A·x is an
+  atom.
+
+**Hypotheses.** The scalars are numbers and their denominators are
+nonzero, as above. A matrix atom's entries are in the system its `let`
+lines give, said once.
+
+**Expansion.** In Metamath, by set.mm's laws of `maMul` at each product's
+own sizes:
+
+- `mamuass` for associativity;
+- `mamudi` and `mamudir` for distributing over a sum;
+- `mamuvs1` and `mamuvs2` for a number times a product;
+- `mamulid` and `mamurid` for the identity, which is `mat1`'s map;
+- and the laws of `oF +` and `oF x.` entry by entry, for sums and numbers
+  times matrices.
+
+In Lean, as `LEAN.md` says.
 
 ---
 
@@ -1347,7 +1406,8 @@ the page shows.
 
 ### Fact out
 
-`t ∈ S`, with S a number system; or "for all k ∈ X, t ∈ S", which is
+`t ∈ S`, with S a number system or a set of matrices, `the n × m
+matrices over ℂ`; or "for all k ∈ X, t ∈ S", which is
 proved as a `proof` block would prove it: k is taken in X, what that
 membership says is laid beside the other facts in, and t ∈ S is proved of
 it. One fact, as a step says one thing: `x(n) + 1 ∈ ℝ. x(n) − 1 ∈ ℝ.` is
@@ -1392,6 +1452,38 @@ negation or a power to a numeral whose parts are each not zero by this same
 test (`SYNTAX.md`, `mulne0d`, `divne0d`, `negne0d`, `expne0d`); one built in
 ℕ, k + 1, says so in a line of its own.
 
+### Sets of matrices
+
+`4.1.  C(k) ∈ the n × n matrices over ℂ: membership, from D5, K3, 3` — a
+term is in a set of matrices, `the n × m matrices` over ℝ or ℂ, because the
+matrices it is built from are, as a sum of integers is an integer. The walk
+works out the term's size, its rows and its columns, and the term is in the
+set where that size is the set's and its entries are in the set's field:
+
+- a sum or a difference has its parts' size, the two being one size; a
+  product of an n × k and a k × m matrix is n × m; a number in the field
+  times a matrix has the matrix's size; a power A^k with k in ℕ₀, adj(A)
+  and A⁻¹ have the size of A, which is square; Aᵀ of an n × m matrix is
+  m × n;
+- the identity and the zero matrix have the size they write;
+- a letter has the size its `let` line gives, `let A be an n × m matrix
+  over ℂ`, said once;
+- a function's value B(k) has the size of the set a cited line types B
+  into, `B : {0, …, n − 1} → the n × m matrices over ℂ` or "for all k ∈ X,
+  B(k) ∈ …", with k in the domain as for a number-valued function;
+- a term by cases has the size each of its values has, the first under its
+  condition. So `B(k) if k ∈ {0, …, n − 1}, O otherwise` is B's size by B's
+  type, since the condition is B's domain;
+- a term a cited line puts in a set of matrices has that set's size, and a
+  cited equation with the term on one side carries the other side's size
+  across, as for numbers.
+
+Metamath holds the term in the matrix engine of "Algebra between matrices",
+whose laws each conclude membership in `( CC ^m ( N X. M ) )`, the set as
+the page builds it. A term by cases is `ifclda`, each value proved under its
+condition or that condition's denial. In Lean the set is all of the matrix
+type, so the claim is `True` once the term is written at that type.
+
 ### Refusals
 
 - **A search.** Nothing is looked for beyond the parts' own lines; an atom
@@ -1424,6 +1516,10 @@ It works out the least of ℕ, ℕ₀, ℤ, ℚ, ℝ and ℂ the table puts each
 term of numerals alone at its value, and claims the term in one of the
 six. The method proves a claim of that system or a larger one, and refuses
 one smaller.
+
+`tests/oracle/matrix_member.rs` draws terms of A over ℂ, R over ℝ, B(k),
+B(j) with j in no line's domain, and the identity and zero matrices, built
+by every operation above, and claims each in the matrices over ℝ or over ℂ.
 
 ## inspection
 

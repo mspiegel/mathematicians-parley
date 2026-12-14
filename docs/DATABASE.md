@@ -90,7 +90,7 @@ has, and a subject is one file:
 | `corpus/stdlib/reasoning.records` | the laws of logic a proof cites by name | 14 |
 | `corpus/stdlib/numbers.records` | the number systems, closure, order, powers and real powers, roots, absolute value, Bernoulli's inequality | 125 |
 | `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ | 85 |
-| `corpus/stdlib/sums.records` | sums over a range, and the ranges; products over a finite set | 58 |
+| `corpus/stdlib/sums.records` | sums over a range, and the ranges; products over a finite set | 76 |
 | `corpus/stdlib/sets.records` | subsets, set-builder, union, intersection, difference, power set, listed sets | 89 |
 | `corpus/stdlib/functions.records` | functions, their values, images, and inverses | 24 |
 | `corpus/stdlib/counting.records` | the size of a set, factorials, binomial coefficients, counting by parts, the pigeonhole principle | 52 |
@@ -99,8 +99,17 @@ has, and a subject is one file:
 | `corpus/stdlib/groups.records` | groups, their laws, subgroups, cosets | 12 |
 | `corpus/stdlib/trigonometry.records` | cos and sin, their addition formulas, signs, bounds and order, the special angles, the supplement, arctan with its values, continuity and derivative | 28 |
 | `corpus/stdlib/logarithms.records` | the natural logarithm and the exponential function, their laws, order and signs | 14 |
-| `corpus/stdlib/polynomials.records` | polynomials with complex coefficients, their values, division by x − a, the Bernoulli polynomials, polynomials with integer coefficients and their degree, algebraic numbers, roots set apart | 11 |
+| `corpus/stdlib/polynomials.records` | polynomials with real or complex coefficients, their values, division by x − a, the Bernoulli polynomials, polynomials with integer coefficients and their degree, algebraic numbers, roots set apart | 15 |
 | `corpus/stdlib/graphs.records` | walks, Euler paths, traversable graphs, degree | 10 |
+| `corpus/stdlib/matrices.records` | matrices over ℝ and ℂ: determinants, the adjugate, the transpose, the inverse and the trace, a column replaced, sums and powers of matrices | 43 |
+
+Where a record is copied for a second number system, the plain name is the
+copy over ℝ and the one over ℂ is named `<name>-complex`, `sum-add` and
+`sum-add-complex`. A matrix law has one record, stated over ℂ, which a real
+matrix cites as it stands; a matrix record has a `-complex` copy only where
+the two say different things, as `determinant-of-a-linear-matrix` gives
+real coefficients for real matrices. A record over ℤ that has a real copy is named `<name>-integer`, and one stated over a
+set rather than a range, `<name>-set`.
 
 A proof imports each library item it cites, as it imports each theorem of
 another proof file it cites, so its head says where everything it cites comes
@@ -666,7 +675,7 @@ definition C
 | header | items |
 |---|---|
 | `axiom` | 38 |
-| `theorem` | 111 |
+| `theorem` | 114 |
 | `mundane theorem` | 519 |
 | `lemma` | 0 |
 | `mundane lemma` | 0 |
@@ -854,8 +863,8 @@ item, 633 cite a mundane theorem and 26 a definition.
 ### Follow-ups
 
 1. **Symbols with no definition are to get one where a proof needs it:** ∅,
-   {x}, |X|, "is finite", ℕ, ℤ and ℂ. No proof unfolds any of them: a proof
-   about ℕ argues by `induction`, which set.mm proves from ℕ's definition
+   {x}, |X|, "is finite", ℕ, ℤ, ℂ and "is a polynomial". No proof unfolds
+   any of them: a proof about ℕ argues by `induction`, which set.mm proves from ℕ's definition
    below the readable layer, and a proof about ℂ asks of it only that i·i =
    −1 and that ℝ lies inside it. Their honest definitions are harder than
    what Reader A brings. |X| = n means there is a bijection from X to
@@ -872,3 +881,28 @@ item, 633 cite a mundane theorem and 26 a definition.
    says "there is f : X → Y with …" and `f : X → Y is one-to-one and onto`,
    and would replace both. `series-sum`
    likewise says the partial sums' limit is the sum, and not the other way.
+3. **Matrices, for Cramer's rule and Cayley–Hamilton.** A new file,
+   `corpus/stdlib/matrices.records`, holds:
+   - the permutations of a set and the sign of a permutation, which det
+     needs;
+   - det, by the sum over permutations: det(A) = Σ over the permutations σ
+     of {1, …, n} of sgn(σ)·A(1, σ(1))·…·A(n, σ(n)). This is set.mm's
+     `df-mdet` and `mdetleib`, and Mathlib's `Matrix.det`, with no bridge;
+   - adj, by cofactors: adj(A)(i, j) = (−1)^(i+j)·det(A with row j and
+     column i removed). set.mm's `subMat1` and `madjusmdet` (Arnoux's
+     mathbox, which the library already cites for `elq2`, `bcneg1` and
+     `reopn`) give it. Mathlib's `adjugate_fin_succ_eq_det_submatrix` gives
+     it for 0-based rows, so Lean needs a bridge;
+   - the theorems the two proofs cite: det is linear in one column, and is
+     0 with two equal columns (`mdetrlin`, `mdetralt`, turned to columns by
+     `mdettpos`), and A·adj(A) = det(A)·I (`madurid`).
+
+   adj is defined by cofactors even though defining it by replacing a
+   column with a unit vector is closer to both backends. A library
+   definition is the textbook's, and the backends bridge to it, as for
+   `series-sum` and `continuous-on`. The column form can be a theorem.
+4. **polynomial gets a definition**, the one `SYNTAX.md` gives, in place of
+   set.mm's `Poly`, which the page never writes. Every `let p be a
+   polynomial` becomes `let p : ℂ → ℂ be a polynomial`: about 35 lines in
+   `factor`, `liouville`, `liouville-number`, the two set.mm factor proofs,
+   the tests and `polynomials.records`.

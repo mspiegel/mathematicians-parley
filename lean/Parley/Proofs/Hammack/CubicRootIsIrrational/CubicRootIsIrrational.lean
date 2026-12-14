@@ -77,7 +77,6 @@ theorem cubic_root_is_irrational (x : ℝ) (hH2 : x ^ 3 + x + 3 = 0) :
         -- 6.4. def:divides d := 2, n := q, from 6.2
         have s6_4 : (2 : ℤ) ∣ q := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := q))).mpr ⟨s, s6_2⟩
         -- 6.5. exhibit, from 6.3, 6.4
-        have r59_1 : (2 : ℤ) > 1 := by norm_num
         have s6_5 : ∃ d : ℤ, (d > 1 ∧ d ∣ p) ∧ d ∣ q := ⟨(2 : ℤ), ⟨⟨by norm_num, s6_3⟩, s6_4⟩⟩
         exact absurd s6_5 s1c
       · skip

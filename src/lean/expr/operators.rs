@@ -586,6 +586,27 @@ impl Writer<'_> {
                 Route::Declined(d) => Route::Declined(d),
             };
         }
+        // An entry of a matrix or a vector, or a determinant, a number of
+        // the type its entries are.
+        if let Some(entry) = self.matrix_number(node) {
+            return match entry {
+                // `entry E x y` takes its type from E, and Lean elaborating
+                // it at a wider type looks for E there: it is told its own
+                // type before it is cast.
+                Route::Built((p, own)) if own < at => {
+                    self.raise(self.cast(&p, own), own, at)
+                }
+                Route::Built((p, own)) => self.raise(p, own, at),
+                Route::Declined(d) => Route::Declined(d),
+            };
+        }
+        // A value of a function on a set itself, or a sign.
+        if let Some(value) = self.map_number(node) {
+            return match value {
+                Route::Built((p, own)) => self.raise(p, own, at),
+                Route::Declined(d) => Route::Declined(d),
+            };
+        }
         // sup S, Mathlib's `sSup S` in the type of S's numbers. Every
         // statement using it says S has a member and an upper bound, so
         // Mathlib's value for any other set is never read.

@@ -98,6 +98,7 @@ impl<'a> Elaborator<'a> {
             }
             return Ok((block.outer.clone(), outer, closers));
         }
+        let proof = self.tied(proof, &claim, &block.outer.clone(), &step);
         let proof = self.check_step(proof, &step, &number, true)?;
         block.claim = claim.clone();
         block.proof = Some(proof.clone());

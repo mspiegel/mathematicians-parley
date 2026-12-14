@@ -13,6 +13,7 @@ theorem sign-has-no-limit
   ε, δ range over ℝ
   let f : ℝ ∖ {0} → ℝ                                                 (H1)
   assume for all x ∈ ℝ ∖ {0}, f(x) = |x|/x                           (H2)
+         requires x ≠ 0: mun:remove-member u := x, Y := ℝ, a := 0
   then there is no L ∈ ℝ with f tends to L at 0
   by          contradiction
 
@@ -70,7 +71,7 @@ suppose there is L ∈ ℝ with f tends to L at 0                         (S)
 
 13. f(p/2) < L + 1
     mun:abs-difference-lt x := f(p/2), c := L, δ := 1, from 11
-    requires f(p/2) ∈ ℝ: mun:function-value, from H1, 7
+    requires f(p/2) ∈ ℝ: mun:function-value, from 7
 
 14. 1 < L + 1
     transitivity, from 12, 13
@@ -111,7 +112,7 @@ suppose there is L ∈ ℝ with f tends to L at 0                         (S)
 
 23. L − 1 < f((−p)/2)
     mun:abs-difference-lt x := f((−p)/2), c := L, δ := 1, from 21
-    requires f((−p)/2) ∈ ℝ: mun:function-value, from H1, 17
+    requires f((−p)/2) ∈ ℝ: mun:function-value, from 17
 
 24. L − 1 < −1
     transitivity, from 23, 22

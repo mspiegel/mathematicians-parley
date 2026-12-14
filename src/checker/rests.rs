@@ -56,6 +56,10 @@ pub fn rests_on(thm: &Theorem, known: &Known, library: &Library) -> RestsOn {
             out.requires.insert(req.line, resting);
         }
     }
+    for req in thm.assumed_requires() {
+        let resting = reason_rests_on(thm, known, library, req.line, &req.by, &[]);
+        out.requires.insert(req.line, resting);
+    }
     // The reason under a let that says a kind of number, read as the last
     // requires line of the step below the let, on its own requires lines
     // (`Reason::under`).
@@ -98,7 +102,7 @@ pub fn sorts(thm: &Theorem, known: &Known) -> BTreeSet<String> {
                     Introduction::read(body).form,
                     Form::Set(_)
                         | Form::Point(_)
-                        | Form::Polynomial(_)
+                        | Form::Polynomial { .. }
                         | Form::Function
                         | Form::FunctionBeing { .. }
                         | Form::Group { .. }
@@ -355,8 +359,9 @@ fn reason_rests_on(
 }
 
 /// What `step` alone may rest on: the lines its reason cites, the line it
-/// contradicts, its requires lines, and the defines its reason and its
-/// chain's reasons read with.
+/// contradicts, its requires lines, the defines its reason and its chain's
+/// reasons read with, and the requires lines of each of those defines,
+/// which show the conditions of the rule the step reads.
 fn step_rests_on(
     thm: &Theorem,
     known: &Known,
@@ -373,6 +378,13 @@ fn step_rests_on(
             out.extend(read_with(thm, known, library, by));
         }
     }
+    let lets_requires: Vec<Resting> = thm
+        .defines
+        .iter()
+        .filter(|d| out.contains(&Resting::Named(d.label.clone())))
+        .flat_map(|d| d.requires.iter().map(|r| Resting::Requires(r.line)))
+        .collect();
+    out.extend(lets_requires);
     out
 }
 

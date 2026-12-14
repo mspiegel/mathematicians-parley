@@ -34,7 +34,7 @@ together.
 This pilot introduced, in the database, `def:stdlib/divisibility/congruent-mod`,
 `thm:stdlib/divisibility/divides-multiple`, `thm:stdlib/divisibility/congruent-divides`, `thm:stdlib/numbers/power-integer`,
 `thm:stdlib/numbers/ten-minus-one`, `thm:stdlib/sums/sum-divisible`, `thm:stdlib/sums/sum-integer`,
-`thm:stdlib/sums/sum-difference`, `thm:proofs/wiedijk/divisibility-by-three/ten-power-congruent` and
+`thm:stdlib/sums/sum-difference-integer`, `thm:proofs/wiedijk/divisibility-by-three/ten-power-congruent` and
 `thm:proofs/wiedijk/divisibility-by-three/divisibility-by-three`, and widened `thm:stdlib/functions/function-value` from functions
 into ℝ to functions into any set. In `corpus/db/notation.records` it added `sum` and
 `congruent-mod`, and a precedence level, `summation`.
@@ -65,7 +65,7 @@ into ℝ to functions into any set. In `corpus/db/notation.records` it added `su
    plays no part in the proof, and writing it would need a notation for the
    whole numbers from 0 to 9 that nothing else wants.
 4. **An item's summand is read where the sum applies it.** `sum-divisible`
-   and `sum-difference` speak of any term t(k). The checker already bound a
+   and `sum-difference-integer` speak of any term t(k). The checker already bound a
    property P at the one place a binder applies it to what it binds; it now
    does the same for a function t, binding it to the step's summand with k
    as the hole, except where that summand is itself a function applied to

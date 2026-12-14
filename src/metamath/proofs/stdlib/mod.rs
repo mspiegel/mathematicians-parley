@@ -19,7 +19,7 @@ use super::Lemma;
 
 /// The groups, in the order they are written: a later group may take a
 /// label an earlier one proved. Each is `corpus/metamath-bridges/<name>.bridge`.
-pub const NAMES: [&str; 25] = [
+pub const NAMES: [&str; 26] = [
     "geometry",
     "parallels",
     "triangles",
@@ -45,6 +45,7 @@ pub const NAMES: [&str; 25] = [
     "counts",
     "graphs",
     "fractions",
+    "matrices",
 ];
 
 const HEAD: &str = "$( stdlib/proved, built by parley build.

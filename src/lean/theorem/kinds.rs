@@ -8,6 +8,7 @@ use super::super::doc::{forms, CountForm, LeanType, Quant, TermKind};
 use super::super::templates::Num;
 use super::super::{expr, tactics as t};
 use super::*;
+use crate::checker::shapes::Shape;
 use crate::citing::bounds::Bound;
 use crate::citing::finite::{FiniteBy, Making};
 use crate::citing::{claimed_member, finite, reason_within, OnceReason, SaidOnceFact};
@@ -23,6 +24,7 @@ use crate::notations::{
     THERE_IS_SOME, TIMES,
 };
 use crate::rules::WHOLE;
+use crate::sorts::introduction::Entries;
 use crate::{corpus, matching, rules};
 
 /// What follows a define's label in the key its kind is kept under among
@@ -682,6 +684,9 @@ impl<'a> Proof<'a> {
         depth: usize,
     ) -> Route<()> {
         let line = &self.thm.defines[d];
+        if self.rec.shapes.entrywise.contains(&def.name) {
+            return self.define_entrywise(d, def, depth);
+        }
         let [param] = def.params.as_slice() else {
             return Route::no("a define of a function of more than one argument");
         };
@@ -692,11 +697,13 @@ impl<'a> Proof<'a> {
             };
         // A function whose values are sets, I(k) = {|x| : x ∈ 𝒫{1, …, k}},
         // or pairs, f(i) = (L(i), M(i)), or things, g(i) = e(i) of a walk's
-        // edges: a map from its domain's members to sets of the value's
-        // members, to pairs, or to things.
+        // edges, or matrices, H(k) = A^k·F(k − 1): a map from its domain's
+        // members to sets of the value's members, to pairs, to things or to
+        // matrices.
         if set_valued(self.rec, &def.name)
             || super::terms::pair_valued(self.rec, &def.name)
             || self.thing_valued(&param.name, &body)
+            || body.sort().is("matrix")
         {
             let from = match (
                 super::super::expr::system_of(&domain),
@@ -843,6 +850,18 @@ impl<'a> Proof<'a> {
         Route::Built(())
     }
 
+    /// A map's value that is a matrix, with the members it is among: the
+    /// matrices of its type.
+    fn matrix_valued(&self, body: &Node) -> Route<(expr::Members, Printed)> {
+        match self.writer.matrix_term(body) {
+            Route::Built(v) => match v.ty.clone() {
+                Some(ty) => Route::Built((expr::Members::Matrices(Box::new(ty)), v)),
+                None => Route::no("a define of a map whose matrix has no Lean type"),
+            },
+            Route::Declined(why) => Route::Declined(why),
+        }
+    }
+
     /// A define of a function on a set of members other than numbers, `let
     /// t(c) = g·c, for c ∈ H` of a subgroup H: Lean's `set` of a map from
     /// the members' type to the value's, `set t : G → G := fun c => g * c`,
@@ -861,26 +880,49 @@ impl<'a> Proof<'a> {
             return Route::no("a define of a map of no argument");
         };
         let FunctionRead { domain, body } = read;
+        let whole_before = self.writer.wholes.get(&param.name).copied();
         let before = self
             .writer
             .letters
             .insert(param.name.clone(), from.letter());
-        // Its value a member of a set, g·c, or a set itself, {|x| : x ∈
-        // 𝒫{1, …, k}}, of the set's members' type.
-        let to = self.writer.member_kind(&body).or_else(|| {
-            self.writer
-                .members_of(&body)
-                .map(|m| super::super::expr::Members::Sets(Box::new(m)))
-        });
-        let value = match to {
-            Some(to) => self.writer.set_term(&body).map(|v| (to, v)),
-            None => Route::no(
-                "a define of a map whose value is no member Lean has a type for",
-            ),
+        // An argument in ℕ, ℕ₀ or a range is in it as the value reads it,
+        // A^k of k ∈ ℕ₀, as a function's argument is (`define_function`).
+        let system = match super::super::expr::system_of(&domain) {
+            Some(s) => Some(s),
+            None if domain.notation() == INTEGER_RANGE => {
+                Some(super::super::expr::range_letter_system(&domain))
+            }
+            None => None,
+        };
+        if let Some(s) = system {
+            self.writer.introduce(&param.name, s);
+        }
+        // Its value a matrix, of its matrices' type; a member of a set, g·c,
+        // or a set itself, {|x| : x ∈ 𝒫{1, …, k}}, of the set's members'
+        // type.
+        let value = match body.sort().is("matrix") {
+            true => self.matrix_valued(&body),
+            false => {
+                let to = self.writer.member_kind(&body).or_else(|| {
+                    self.writer
+                        .members_of(&body)
+                        .map(|m| super::super::expr::Members::Sets(Box::new(m)))
+                });
+                match to {
+                    Some(to) => self.writer.set_term(&body).map(|v| (to, v)),
+                    None => Route::no(
+                        "a define of a map whose value is no member Lean has a type for",
+                    ),
+                }
+            }
         };
         match before {
             Some(ty) => self.writer.letters.insert(param.name.clone(), ty),
             None => self.writer.letters.shift_remove(&param.name),
+        };
+        match whole_before {
+            Some(s) => self.writer.wholes.insert(param.name.clone(), s),
+            None => self.writer.wholes.shift_remove(&param.name),
         };
         let (to, value) = match value {
             Route::Built(v) => v,
@@ -919,6 +961,79 @@ impl<'a> Proof<'a> {
         if let Route::Built(set) = self.writer.set_term(&domain) {
             self.writer.domains.insert(def.name.clone(), set);
         }
+        self.named.insert(line.label.clone(), vec![label]);
+        Route::Built(())
+    }
+
+    /// A define of a matrix entry by entry in a proof, `let E(x, y) = …, for
+    /// x ∈ {1, …, n}, y ∈ {1, …, m}` (`Shapes::entrywise`): Lean's `set` of
+    /// the bridges' `ofEntries` at its `Matrix` type, whose hypothesis,
+    /// named by the label, a step citing the define rewrites an entry by
+    /// (`entry_ofEntries`).
+    fn define_entrywise(&mut self, d: usize, def: &Define, depth: usize) -> Route<()> {
+        let line = &self.thm.defines[d];
+        let [row, column] = def.params.as_slice() else {
+            return Route::no(
+                "a matrix written entry by entry of other than two indices",
+            );
+        };
+        let Some(Shape::Matrix {
+            rows,
+            columns,
+            entries,
+        }) = self.rec.shapes.letters.get(&def.name).cloned()
+        else {
+            return Route::no("a matrix written entry by entry of no size");
+        };
+        let indices = [row.name.as_str(), column.name.as_str()];
+        let values: Vec<&Node> = self
+            .rec
+            .page
+            .entries()
+            .filter(|(key, _)| key.line == line.line)
+            .map(|(_, node)| node)
+            .filter(|n| {
+                n.notation() != INTEGER_RANGE
+                    && !(n.is_name() && indices.contains(&n.text().as_str()))
+            })
+            .collect();
+        let [value] = values.as_slice() else {
+            return Route::no("a matrix written entry by entry of no one value");
+        };
+        let map = expr::EntrywiseMap {
+            row: &row.name,
+            rows: &rows,
+            column: &column.name,
+            columns: &columns,
+            value,
+        };
+        let entries = match entries {
+            Entries::Real => Num::Real,
+            Entries::Complex => Num::Complex,
+        };
+        let matrix = match self.writer.entrywise_matrix(&map, entries) {
+            Route::Built(m) => m,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let Some(ty) = matrix.ty.clone() else {
+            return Route::no("a matrix written entry by entry of no type");
+        };
+        let Some(letter) = expr::letter_type_of(&ty) else {
+            return Route::no("a matrix written entry by entry of no matrix type");
+        };
+        let label = line_name(&line.label);
+        self.push_at(
+            depth,
+            Tactic::Set {
+                name: super::super::names::letter(&def.name),
+                ty,
+                value: matrix,
+                with: label.clone(),
+            },
+            line.line,
+            Spot::Statement,
+        );
+        self.writer.letters.insert(def.name.clone(), letter);
         self.named.insert(line.label.clone(), vec![label]);
         Route::Built(())
     }
@@ -2132,6 +2247,9 @@ impl<'a> Proof<'a> {
                 super::super::doc::LeanType::Prop,
             ))
         };
+        if let Some(guard) = self.bound_positive(e) {
+            return Some(guard);
+        }
         match (reason, e.notation()) {
             (OnceReason::Numeral, _) => Some(norm_num_term()),
             (OnceReason::Letter, _) => self.letter_positive(e),
@@ -2189,6 +2307,21 @@ impl<'a> Proof<'a> {
             }
             _ => None,
         }
+    }
+
+    /// `0 < n` of a letter a "for all" over ℕ binds while its binders are
+    /// open (`peel`, `intros_now`): the guard Lean introduces with it,
+    /// `h_n`. That binder is the line saying n ∈ ℕ where the letter stands,
+    /// whichever line the said-once walk found. None for any other term.
+    fn bound_positive(&self, e: &Node) -> Option<Printed> {
+        if !e.is_name() {
+            return None;
+        }
+        let guard = format!("h_{}", super::super::names::letter(&e.text()));
+        let positive = self.writer.wholes.get(&*e.text())
+            == Some(&super::super::expr::System::Positive);
+        (positive && self.intros_now.borrow().contains(&guard))
+            .then(|| super::super::tactics::hyp(&guard))
     }
 
     /// `0 < n` of a letter the line in scope that introduces it puts in ℕ,

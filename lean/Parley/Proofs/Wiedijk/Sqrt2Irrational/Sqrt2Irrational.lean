@@ -87,7 +87,6 @@ theorem sqrt2_irrational :
     -- 2.13. def:divides d := 2, n := q, from 2.11
     have s2_13 : (2 : ℤ) ∣ q := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := q))).mpr ⟨s, s2_11⟩
     -- 2.14. exhibit, from 2.12, 2.13
-    have r157_1 : (2 : ℤ) > 1 := by norm_num
     have s2_14 : ∃ d : ℤ, (d > 1 ∧ d ∣ p) ∧ d ∣ q := ⟨(2 : ℤ), ⟨⟨by norm_num, s2_12⟩, s2_13⟩⟩
     exact s2_1c s2_14
   -- 3. def:irrational x := √2, from 2

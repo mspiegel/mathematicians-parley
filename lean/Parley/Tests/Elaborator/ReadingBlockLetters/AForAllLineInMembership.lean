@@ -23,7 +23,7 @@ public section
 
 namespace Parley.Tests.Elaborator.ReadingBlockLetters.AForAllLineInMembership
 
-theorem a_for_all_line_in_membership (hH2 : ∀ x : ℝ, x ^ 2 + 1 ≥ 0) :
+theorem a_for_all_line_in_membership (hH1 : ∀ x : ℝ, x ^ 2 + 1 ≥ 0) :
     True := by
   -- 1. proof
   -- what this block shows, Lean's types give

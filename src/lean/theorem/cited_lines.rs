@@ -932,6 +932,21 @@ impl<'a> Proof<'a> {
                 }
                 Proved::Simplified { rules, line: proof }
             }
+            // Each entry of a matrix written entry by entry read as its
+            // rule, i and j in range by the "for all"s they are under.
+            Meets::Entries => {
+                Proved::Term(t::by_term(super::super::doc::Proof::By(t::call(
+                    "simpa",
+                    vec![
+                        super::super::doc::TacticArg::Flag("+contextual"),
+                        super::super::doc::TacticArg::Only,
+                        t::rules(vec![t::lemma(
+                            "LeanBridges.Matrices.entry_ofEntries",
+                        )]),
+                        super::super::doc::TacticArg::Using(proof),
+                    ],
+                ))))
+            }
             // The whole of a type read away, each `set` letter named by its
             // equation first.
             Meets::Universe { rules, through } => {
@@ -2420,7 +2435,7 @@ impl<'a> Proof<'a> {
                 };
             }
             // Numerals alone decide it.
-            SuppliedBy::Numerals => {
+            SuppliedBy::Numerals { .. } => {
                 return Route::Built(super::conversions::norm_num_term())
             }
             // An "or" from the side the checker found supplied.
@@ -2439,11 +2454,13 @@ impl<'a> Proof<'a> {
                     .supplied_proof(by, part, None)
                     .map(|p| applied_to(t::lemma(intro), p));
             }
-            // Lean's types carry a rule's type, and a function's type over a
+            // Lean's types carry a rule's type, into a set of matrices too,
+            // which is the whole type `Matrix`, and a function's type over a
             // part of its domain, or over a set its values are said on, is a
             // guard over the whole type, each of which `lean_truth` proves
             // above where Lean asks it at all.
             SuppliedBy::Pointwise(_)
+            | SuppliedBy::MatrixPointwise(_)
             | SuppliedBy::OnAPart { .. }
             | SuppliedBy::DefinedValues { .. }
             | SuppliedBy::Unstated => return Route::no("no line states it"),

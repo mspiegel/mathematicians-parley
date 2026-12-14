@@ -23,7 +23,7 @@ let f(x) = F(x), for x ∈ ℝ                                            (D1)
     let x ∈ ℝ                                                         (K1)
 
     2.1.  f(x) ∈ ℝ
-          mun:function-value, from K1, 1
+          mun:function-value, from 1
 
     2.2.  f(x) = F(x)
           D1, from K1

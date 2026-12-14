@@ -1,20 +1,25 @@
 //! Lean proofs as values: a term, or tactics.
 
+use super::bridges::BridgeModule;
 use super::term::{LeanType, Source, Term};
 
-/// A tactic a proof calls: one of Lean's or Mathlib's, by its name. The
-/// bridges define lemmas and no tactic, so a generated proof calls nothing
-/// that decides its way at proof time beyond Lean's own tactics.
+/// A tactic a proof calls: one of Lean's or Mathlib's, by its name, or one
+/// a bridge defines as a fixed sequence of them (`matrix_expand`, `LEAN.md`
+/// Matrices), which tries no ways in turn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TacticRef {
     Mathlib(&'static str),
+    Bridge {
+        name: &'static str,
+        module: BridgeModule,
+    },
 }
 
 impl TacticRef {
     /// Its name in Lean.
     pub fn name(self) -> &'static str {
         match self {
-            TacticRef::Mathlib(name) => name,
+            TacticRef::Mathlib(name) | TacticRef::Bridge { name, .. } => name,
         }
     }
 
@@ -22,6 +27,7 @@ impl TacticRef {
     pub fn source(self) -> Source {
         match self {
             TacticRef::Mathlib(_) => Source::Mathlib,
+            TacticRef::Bridge { module, .. } => Source::Bridge(module),
         }
     }
 }
@@ -208,12 +214,24 @@ pub enum TacticArg {
     At(Vec<Location>),
 }
 
-/// A lemma or hypothesis a rewrite or simplification uses, forwards or
-/// backwards.
+/// A lemma or hypothesis a rewrite or simplification uses, and which way.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rule {
     pub by: Term,
-    pub backwards: bool,
+    pub way: Way,
+}
+
+/// Which way a rule is used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    /// Left side to right, `r`.
+    Forwards,
+    /// Right side to left, `← r`.
+    Backwards,
+    /// Forwards, by `simp`, at a term before the terms inside it, `↓r`:
+    /// `ite_eq_left h` meets the condition h proves before `simp` has
+    /// closed `m + 1 = m + 1` inside it to `True`, which it no longer meets.
+    Before,
 }
 
 /// A place a tactic works at.
@@ -330,7 +348,7 @@ impl TacticArg {
                     .take(1)
                     .map(|r| Rule {
                         by: a(),
-                        backwards: r.backwards,
+                        way: r.way,
                     })
                     .collect(),
             ),

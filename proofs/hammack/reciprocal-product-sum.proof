@@ -20,32 +20,25 @@ theorem reciprocal-product-sum
   let n ∈ ℕ                                                           (H1)
   then Σ(k = 1 to n) 1/(k·(k + 1)) = 1 − 1/(n + 1)
 
-1.  For all j ∈ ℕ, 1/(j·(j + 1)) ∈ ℝ.
-    proof
-    let j ∈ ℕ                                                         (J)
-
-    1.1.  1/(j·(j + 1)) ∈ ℝ
-          membership
-
-2.  For all k ∈ ℕ, Σ(j = 1 to k) 1/(j·(j + 1)) = 1 − 1/(k + 1).
+1.  For all k ∈ ℕ, Σ(j = 1 to k) 1/(j·(j + 1)) = 1 − 1/(k + 1).
     induction on k starting at 1
 
     base
-    2.1.  Σ(j = 1 to 1) 1/(j·(j + 1)) = 1 − 1/(1 + 1)
+    1.1.  Σ(j = 1 to 1) 1/(j·(j + 1)) = 1 − 1/(1 + 1)
           calculation
-            Σ(j = 1 to 1) 1/(j·(j + 1)) = 1/(1·(1 + 1))     mun:sum-single a := 1, from 1
+            Σ(j = 1 to 1) 1/(j·(j + 1)) = 1/(1·(1 + 1))     mun:sum-single a := 1
                                          = 1 − 1/(1 + 1)    arithmetic
 
     step
     let k ∈ ℕ                                                         (K)
-    assume step 2 is true for k, the induction hypothesis             (IH)
+    assume step 1 is true for k, the induction hypothesis             (IH)
 
-    2.2.  Σ(j = 1 to k + 1) 1/(j·(j + 1)) = 1 − 1/((k + 1) + 1)
+    1.2.  Σ(j = 1 to k + 1) 1/(j·(j + 1)) = 1 − 1/((k + 1) + 1)
           calculation
-            Σ(j = 1 to k + 1) 1/(j·(j + 1)) = Σ(j = 1 to k) 1/(j·(j + 1)) + 1/((k + 1)·((k + 1) + 1))     mun:sum-extended a := 1, n := k, from 1
+            Σ(j = 1 to k + 1) 1/(j·(j + 1)) = Σ(j = 1 to k) 1/(j·(j + 1)) + 1/((k + 1)·((k + 1) + 1))     mun:sum-extended a := 1, n := k
                                              = 1 − 1/(k + 1) + 1/((k + 1)·((k + 1) + 1))                  substitute IH
                                              = 1 − 1/((k + 1) + 1)                                        lem:reciprocal-step m := k + 1
           requires k ≥ 1: from K
 
-3.  Σ(k = 1 to n) 1/(k·(k + 1)) = 1 − 1/(n + 1)
-    instantiate k := n in line 2
+2.  Σ(k = 1 to n) 1/(k·(k + 1)) = 1 − 1/(n + 1)
+    instantiate k := n in line 1

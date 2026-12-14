@@ -3,7 +3,7 @@ import mundane theorem    stdlib/polynomials/polynomial-value
 
 theorem factor-by-root
   note        Dividing p by x − a leaves the constant remainder p(a), which is 0.
-  let p be a polynomial                                               (H1)
+  let p : ℂ → ℂ be a polynomial                                       (H1)
   let a ∈ ℂ                                                           (H2)
   assume p(a) = 0                                                     (H3)
   then there is a polynomial q with p(x) = (x − a)·q(x) for all x ∈ ℂ

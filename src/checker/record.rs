@@ -13,6 +13,7 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 use rustc_hash::FxHashMap;
 
+use crate::checker::shapes::Shapes;
 use crate::citing::bounds::{PartBounds, SaidBounds};
 use crate::citing::finite::{FiniteSets, SaidFinite};
 use crate::citing::number_sets::Between;
@@ -27,8 +28,10 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{Binding, Definitions, Flip, Meeting, SubstitutionPlaces};
 pub use crate::methods::inequalities::{Added, Multiple, Weighed};
+pub use crate::methods::matrix_algebra::Side;
 pub use crate::methods::membership::{InDomain, Shown, ShownPart};
 use crate::methods::pairs::Coordinate;
+use crate::methods::terms::Targets;
 use crate::notations::{THERE_IS, THERE_IS_SOME};
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
@@ -210,6 +213,14 @@ pub struct LibraryReading {
     /// by its full name, which its groups leave out, each with where the
     /// item writes it (`citing::Library::function_type_lines`).
     pub function_types: IndexMap<String, Vec<Want>>,
+    /// What each item's matrix and vector `let` lines say, `A ∈ the n × n
+    /// matrices over ℝ`, by its full name, which its groups leave out, each
+    /// with where the item writes it (`citing::Library::shapes_said`).
+    pub shapes: IndexMap<String, Vec<Want>>,
+    /// The shape of each letter each item's statement gives one, by its
+    /// full name, which the build reads a cited statement in
+    /// (`citing::Library::statement_shapes`).
+    pub statement_shapes: IndexMap<String, Shapes>,
     /// What each group of each item says of its terms, its phrases written
     /// out, by the item's full name and the group's place
     /// (`checker::written::item_facts`).
@@ -218,6 +229,47 @@ pub struct LibraryReading {
     /// the item's full name and the property's letter: ℕ of `P be a
     /// property of the elements of ℕ`.
     pub property_domains: IndexMap<String, IndexMap<String, Node>>,
+    /// The notations' and library functions' targets, which the build reads
+    /// a size by as a term of algebra, as the checker does
+    /// (`checker::shapes::ShapeReading`).
+    pub targets: Targets,
+}
+
+/// Two terms the checker took as one, written apart and equal by algebra
+/// with no facts (`CheckedTheorem::equal_by_algebra`).
+#[derive(Clone, Debug)]
+pub struct EqualByAlgebra {
+    pub one: Node,
+    pub other: Node,
+}
+
+impl EqualByAlgebra {
+    /// Whether this pair is `a` and `b`, either way round.
+    pub fn pairs(&self, a: &Node, b: &Node) -> bool {
+        (self.one.spelt_alike(a) && self.other.spelt_alike(b))
+            || (self.one.spelt_alike(b) && self.other.spelt_alike(a))
+    }
+}
+
+/// The terms the checker took as one where the page writes them apart
+/// (`CheckedTheorem::equal_by_algebra`).
+#[derive(Clone, Debug, Default)]
+pub struct TakenAsOne {
+    /// Two sizes of matrices, wherever the page meets them: (n + 1) − 1
+    /// and n, 2·n and n + n.
+    pub sizes: Vec<EqualByAlgebra>,
+    /// Two values of a function an `algebra` reason was decided with as one
+    /// value, f(n) and f(n + 1 − 1), their arguments pairwise spelt alike
+    /// or equal by algebra, by the line the reason is on
+    /// (`CheckedTheorem::combinations`).
+    pub values: IndexMap<usize, Vec<EqualByAlgebra>>,
+}
+
+impl TakenAsOne {
+    /// The values the reason on `line` took as one.
+    pub fn values_at(&self, line: usize) -> &[EqualByAlgebra] {
+        self.values.get(&line).map_or(&[], Vec::as_slice)
+    }
 }
 
 /// What one group of an item says of its terms, read as a theorem's lines
@@ -318,6 +370,14 @@ pub struct CheckedTheorem {
     /// finite (`citing::finite::said_finite`): what a backend that writes a
     /// count by whether its set is finite asks with `citing::finite::is_finite`.
     pub said_finite: SaidFinite,
+    /// The shape of each matrix and vector letter and defined name, `A` of
+    /// `let A be an n × m matrix over ℝ` (`checker::shapes`): what a backend
+    /// that builds a product of matrices at its sizes builds it at.
+    pub shapes: Shapes,
+    /// The terms the checker took as one where the page writes them apart,
+    /// each pair equal by algebra with no facts (`checker::equal_by_algebra`).
+    /// A backend proves each pair equal where it needs the two one.
+    pub equal_by_algebra: TakenAsOne,
     /// The number system each set letter of numbers holds, D of `D ⊆ ℝ` or
     /// c of `{1, …, i} ∖ c` (`citing::number_sets::set_letter_systems`):
     /// what a backend whose sets are typed gives the letter.
@@ -981,6 +1041,9 @@ pub enum Sign {
     Whole,
     /// A fact of numerals alone, decided whole: `5 is odd`.
     Closed,
+    /// A membership in the set the condition names, whole: `i ∈ {1, …, n}`
+    /// of an entry A(i, j) of an n × m matrix.
+    Member,
 }
 
 /// How a part of a condition is shown: by the short list or by a line
@@ -1005,6 +1068,23 @@ pub enum ConditionBy {
     /// The one membership rule puts it in ℕ, a positive integer, or for
     /// `t ≥ 0` and `t ∈ ℕ₀` in ℕ₀; `shown` is how.
     Member { system: System, shown: Shown },
+    /// A letter in the range its introducing line puts it in, said once,
+    /// uncited: `i ∈ {1, …, n}` of `let i ∈ {1, …, n}`; `at` is where that
+    /// line says it.
+    Introduced { at: FirstAt },
+    /// A permutation's value at a member of the set it permutes: σ(x) ∈ X,
+    /// where a line or a binder says σ ∈ the permutations of X; `map` is
+    /// how σ ∈ the permutations of X is shown, `argument` how x ∈ X is.
+    Permuted {
+        map: Box<ConditionBy>,
+        argument: Box<ConditionBy>,
+    },
+    /// A member of a part of the set is a member of the set: τ ∈ S where a
+    /// fact says τ ∈ Y and another Y ⊆ S, a ∈ S where one says a ∈ S ∖ Y,
+    /// and τ ∈ S of τ ∈ Y ∪ {a} where facts say both parts are within S.
+    /// `member` is the membership read from; `parts` the facts that put its
+    /// set within S, Y ⊆ S and a ∈ S ∖ Y, none for a difference alone.
+    Within { member: Node, parts: Vec<Node> },
 }
 
 /// Where the page writes a line a reason rests on (`NonzeroBy::Stated`).
@@ -1843,6 +1923,21 @@ pub enum AlgebraMade {
     /// equation, or the disequality at the coordinate the pairs are apart
     /// at (`CheckedTheorem::pairs_apart`).
     Pairs(Vec<(Coordinate, AlgebraMade)>),
+    /// An equation between matrices, the sum of the cited equations each
+    /// times its multiplier, in the order the step cites them.
+    Matrices(Vec<MatrixCombined>),
+}
+
+/// One equation of a combination of matrices (`AlgebraMade::Matrices`).
+#[derive(Clone, Debug)]
+pub struct MatrixCombined {
+    /// Where the equation stands.
+    pub fact: OrderFact,
+    /// What it is multiplied by, as a term of the page's: a number, or a
+    /// matrix built from terms the step writes.
+    pub multiplier: Node,
+    /// The side a matrix multiplier stands on; of a number, `Left`.
+    pub side: Side,
 }
 
 /// A disequality that is a cited one rescaled (`AlgebraMade::Rescaled`).
@@ -2344,6 +2439,12 @@ pub enum SuppliedBy {
     /// why the rule's term is in the codomain at its letter (`Pointwise`).
     /// Metamath reads it; Lean's types carry the fact.
     Pointwise(Pointwise),
+    /// No line: a function's type where the citation's values give the
+    /// function as a rule into a set of square matrices, `(k ↦ t^k·F(k)) :
+    /// {0, …, n} → the n × n matrices over ℂ`, the rule's term held at
+    /// every point of the domain by the matrix membership rule from the
+    /// lines the step names (`MatrixPointwise`).
+    MatrixPointwise(MatrixPointwise),
     /// A page function's type cited on a part of the domain the page
     /// declares it on, `B : {1, …, p} → ℝ` of the page's `B : ℕ → ℝ`: the
     /// declared type, where it stands, and the domain narrowed. Metamath
@@ -2377,8 +2478,10 @@ pub enum SuppliedBy {
         over: Option<Node>,
     },
     /// No line: a fact numerals alone decide, `0 < 1/3`, as they decide a
-    /// partial operation's condition (`citing::numerals_hold`).
-    Numerals,
+    /// partial operation's condition (`citing::numerals_hold`). Where the
+    /// fact says two pairs differ, `apart` is the coordinate they differ at,
+    /// the first of (4, 1) ≠ (5, 0), where a backend proves them apart.
+    Numerals { apart: Option<Coordinate> },
     /// No one line: an "or" one of whose two sides is supplied, `0 < x or
     /// 0 < 1/3` by its second: which side, and where it stands.
     Either { side: OrSide, by: Box<SuppliedBy> },
@@ -2391,6 +2494,25 @@ pub enum SuppliedBy {
 pub enum OrSide {
     Left,
     Right,
+}
+
+/// A rule's term held in a set of square matrices at every point of its
+/// domain (`SuppliedBy::MatrixPointwise`), by the matrix membership rule
+/// (`methods::matrix_membership`): a sum, a product, a number times a
+/// matrix and a power are in the set where their parts are, and a
+/// function's value where a line the step names types the function there.
+/// A backend holds the term as it holds a `membership` step into a set of
+/// matrices, with the letter in the domain.
+#[derive(Clone, Debug)]
+pub struct MatrixPointwise {
+    /// The rule's letter, k of k ↦ t^k·F(k).
+    pub letter: String,
+    /// The rule's term at the letter, t^k·F(k).
+    pub term: Node,
+    /// The domain the letter ranges over, {0, …, n}.
+    pub domain: Node,
+    /// The set of matrices the codomain names, the n × n matrices over ℂ.
+    pub set: Node,
 }
 
 /// Why a rule's term lies in the codomain a function's type asks, at every

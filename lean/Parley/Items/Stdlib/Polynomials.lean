@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Algebra.NonUnitalHom
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.Defs
@@ -49,6 +50,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.FunLike.Basic
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Basic.SetLike.Basic
 public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Int.Cast.Basic
 public import Mathlib.Data.Int.Cast.Defs
@@ -79,6 +81,7 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Ring.Common
+public import Mathlib.Tactic.TypeStar
 public import Mathlib.Topology.ContinuousOn
 public import Mathlib.Topology.Defs.Basic
 public import Mathlib.Topology.Defs.Filter
@@ -98,6 +101,14 @@ theorem thm_remainder (p : ℂ → ℂ) (h1 : p ∈ LeanBridges.Polynomials.poly
 theorem mun_polynomial_value (p : ℂ → ℂ) (h1 : p ∈ LeanBridges.Polynomials.polynomials) (x : ℂ) :
     True :=
   trivial
+
+theorem thm_coefficients_of_equal_polynomials {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (a : ℤ → K) (b : ℤ → K) (d : ℤ) (h1 : 0 ≤ d) (h2 : ∀ t : K, (∑ j ∈ Finset.Icc (0 : ℤ) d, (a j * t ^ j.toNat : K)) = (∑ j ∈ Finset.Icc (0 : ℤ) d, (b j * t ^ j.toNat : K))) (k : ℤ) (h3 : k ∈ Finset.Icc (0 : ℤ) d) :
+    a k = b k :=
+  LeanBridges.Polynomials.coefficients_of_equal_polynomials a b d h1 h2 k h3
+
+theorem thm_coefficients_of_equal_polynomials_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (a : ℤ → K) (b : ℤ → K) (d : ℤ) (h1 : 0 ≤ d) (h2 : ∀ t : K, (∑ j ∈ Finset.Icc (0 : ℤ) d, (a j * t ^ j.toNat : K)) = (∑ j ∈ Finset.Icc (0 : ℤ) d, (b j * t ^ j.toNat : K))) (k : ℤ) (h3 : k ∈ Finset.Icc (0 : ℤ) d) :
+    a k = b k :=
+  LeanBridges.Polynomials.coefficients_of_equal_polynomials a b d h1 h2 k h3
 
 theorem def_B (n : ℤ) (h1 : 0 ≤ n) (x : ℂ) :
     Polynomial.aeval x (Polynomial.bernoulli n.toNat) = x ^ n.toNat - (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), ((LeanBridges.Counting.choose n k : ℂ) * (Polynomial.aeval x (Polynomial.bernoulli k.toNat) / ((n : ℂ) - (k : ℂ) + 1)) : ℂ)) :=

@@ -21,22 +21,22 @@ pub use library::{
     Way,
 };
 pub use once::{
-    a_number, closed_interval, closed_nonzero, closed_sign, divisor_parts,
-    index_system, interval_system, introduction, log_taken, nonzero_by_parts,
-    nonzero_parts, nonzero_tree, range_system, reason, reason_within,
-    reason_within_ranges, root_taken, said_once, set_system, stated_nonzero,
-    sum_said_once, system_member, within, Divisor, Introduced, NonzeroHow, NonzeroTree,
-    OnceAsk, OnceReason, Shape,
+    a_number, closed_interval, closed_nonzero, closed_sign, closed_value,
+    divisor_parts, index_system, interval_system, introduction, log_taken,
+    nonzero_by_parts, nonzero_parts, nonzero_subject, nonzero_tree, range_system,
+    reason, reason_within, reason_within_ranges, root_taken, said_once, set_system,
+    stated_nonzero, sum_said_once, system_member, within, Divisor, Introduced,
+    NonzeroHow, NonzeroTree, OnceAsk, OnceReason, Shape,
 };
 pub use parts::{
     at_a_member, bound_in, claimed_member, finished, function_values, implied_by,
-    implied_facts, speaks_of_claim_letter, stood_for, subset_members,
+    implied_facts, shaped_seed, speaks_of_claim_letter, stood_for, subset_members,
     type_said_otherwise, typed_seed, under_claim_binders, Implication, Parts,
     ReadAtMember, SaidOnceFact,
 };
 pub use supply::{
-    largest_search, names_of, numerals_hold, plain_arithmetic, search, set_within,
-    supplier, supply, ExistsLetter, Sites, Ways,
+    largest_search, names_of, numerals_apart, numerals_hold, plain_arithmetic, search,
+    set_within, supplier, supply, ExistsLetter, Sites, Ways,
 };
 pub use typed::{codomain_reason, CodomainAsk, CodomainReason};
 

@@ -622,7 +622,6 @@ pub(super) fn listed(term: &Term) -> Option<Vec<Term>> {
     Some(elements)
 }
 
-/// The lemma carrying a class's equality up through one place of a term.
 /// `term` with each class or formula inside it that binds `letter` moved to
 /// bind `spare`, its own occurrences with it; the term's own binder, where
 /// it binds `letter`, is left as it is (`renamed_past_inner`).
@@ -662,6 +661,23 @@ pub(super) fn inner_moved(term: &Term, letter: &str, spare: &Term) -> Term {
     )
 }
 
+/// Whether a class or formula inside `term` binds `letter`, the term's own
+/// binder aside: what `inner_moved` would move.
+pub(super) fn binds_inside(term: &Term, letter: &str) -> bool {
+    fn binds(term: &Term, letter: &str) -> bool {
+        if term.variable().is_some() {
+            return false;
+        }
+        let here = term.label() != Some("cv")
+            && term.children().iter().any(|c| c.variable() == Some(letter));
+        here || term.children().iter().any(|c| binds(c, letter))
+    }
+    term.children()
+        .iter()
+        .any(|c| c.variable() != Some(letter) && binds(c, letter))
+}
+
+/// The lemma carrying a class's equality up through one place of a term.
 pub(super) fn class_lift(label: &str, place: usize) -> Option<&'static str> {
     rules::CLASS_LIFT
         .iter()

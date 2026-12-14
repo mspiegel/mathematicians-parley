@@ -8,18 +8,32 @@
 //! where the checker accepts it, of the elaborator, and where the
 //! elaborator builds it, of the verifier.
 //!
-//! A mutant the checker and the elaborator accept and the verifier refuses
-//! is a fault of the tools: a step built that the kernel would not take,
-//! from a page neither reader found wrong. So is an elaboration that
-//! panics where it would report a defect, and a file built that assumes
-//! anything. The test fails on any of these. A mutant all three accept
-//! proves what its page now says, which an edit can leave true (a weaker
-//! order, a surplus line dropped); it is listed for reading, with each
-//! mutant the checker accepted and the elaborator refused. So is a file
-//! built exactly as committed from a page whose formula changed: the
-//! kernel proof does not say the line, which is right only where the line
-//! says what another line already does, or the same fact. An obtain whose
-//! claim was not what it obtains was found among these.
+//! An edit that plainly leaves its line saying what it said is not made:
+//! an order turned where its two sides are spelt alike, `n ≤ n` as
+//! `n ≥ n`, and a number system narrowed to one a line the reason cites
+//! already puts the term in, `N(n) ∈ ℚ` where it cites `N(n) ∈ ℤ` or
+//! `N : X → {1, …, k}`. Neither backend writes a membership line, so such
+//! an edit would build as committed and read as a fault.
+//!
+//! Every mutant is refused by the checker, verified, or a fault of the
+//! tools, and the test fails on any fault; none is left to be read. The
+//! faults are:
+//!
+//! - a step the checker and the elaborator accept and the verifier refuses:
+//!   a step built that the kernel would not take, from a page neither
+//!   reader found wrong;
+//! - an elaboration that panics where it would report a defect, and a file
+//!   built that assumes anything;
+//! - a page the checker accepts and the elaborator refuses, which both
+//!   backends are to build;
+//! - a line left out of a `from` with the step still accepted: the page as
+//!   committed cites that line for nothing, which the checker is to refuse;
+//! - a file built exactly as committed from a page whose formula changed:
+//!   nothing proves what the line now says.
+//!
+//! A mutant all three accept otherwise proves what its page now says, which
+//! an edit can leave true: a narrower hypothesis, `98 < 100` for `97 <
+//! 100`, another line cited that says the same.
 //!
 //! Each file is verified with what it includes and set.mm, and no other,
 //! as a reader verifying that one file would.
@@ -50,12 +64,20 @@ use parley::checker::{check_cuts, Cut};
 use parley::citing::largest_search;
 use parley::corpus::corpus;
 use parley::corpus::proof::Theorem;
+use parley::formula::notation_id::Spelling;
+use parley::formula::page::Written;
+use parley::formula::{Grammar, Node, Sorts};
 use parley::metamath::elaborate::Options;
 use parley::metamath::where_set_mm;
 use parley::metamath::Library;
+use parley::notations::{
+    APPLICATION, COMPLEXES, FUNCTION_TYPE, IN, INTEGERS, INTEGER_RANGE, NATURALS,
+    NATURALS0, NUMBER_SYSTEMS, RATIONALS, REALS,
+};
+use parley::sorts::{sorts_in_scope, Env};
 use parley::source::{Disk, Memory, Overlay, Source};
 use parley::threads::in_order_slots;
-use parley::tools::build::{library, Libraries, Loaded};
+use parley::tools::build::{elaborate_one, library, Libraries};
 use parley::tools::{path_of, verify};
 use shared::{included, Random};
 
@@ -65,6 +87,24 @@ mod shared;
 /// The threads the cases are shared among: the slots nextest gives this
 /// binary's tests (`threads-required` in `.config/nextest.toml`).
 const SLOTS: usize = 8;
+
+/// How long each phase of a run took, printed as each ends, so that a run
+/// says where its time went.
+struct Phases {
+    last: Instant,
+}
+
+impl Phases {
+    fn from(began: Instant) -> Phases {
+        Phases { last: began }
+    }
+
+    fn ended(&mut self, phase: &str) {
+        let now = Instant::now();
+        println!("{phase}: {:.1}s", (now - self.last).as_secs_f64());
+        self.last = now;
+    }
+}
 
 /// The seed the order of the mutants is shuffled by where `MUTATION_SEED`
 /// does not say another.
@@ -132,10 +172,7 @@ impl Edit {
     }
 
     /// Whether the edit changes what a line says, rather than what it
-    /// cites: built as committed, the kernel proof does not say the line,
-    /// which is right only where the line says what another line already
-    /// says (`requires n! ∈ ℕ: from 1`, with 1 saying it) or is the same
-    /// fact (`a ≥ a` for `a ≤ a`).
+    /// cites: built as committed, the kernel proof does not say the line.
     fn says(self) -> bool {
         matches!(
             self,
@@ -182,22 +219,47 @@ enum Fate {
 }
 
 impl Fate {
-    /// The fault of the tools this fate is, if it is one.
-    fn fault(&self) -> Option<String> {
+    /// The fault of the tools this fate of a mutant made by `edit` is, if
+    /// it is one. Every fate is a fault or is right, and none is left to be
+    /// read.
+    fn fault(&self, edit: Edit) -> Option<String> {
         match self {
+            Fate::Checker => None,
+            // A line taken out of a `from` with the step still accepted was
+            // cited for nothing, which the checker refuses on the page as
+            // committed (`DATABASE.md`, a named thing doing no work is an
+            // error).
+            _ if edit == Edit::Dropped => Some(
+                "the checker accepts the step without the line, so the page as committed \
+                 cites it for nothing"
+                    .to_string(),
+            ),
+            // A page the checker accepts is one both backends build.
+            Fate::Elaborator(why) => Some(format!(
+                "the checker accepted it and the elaborator refused it: {}",
+                why.replace('\n', " ")
+            )),
+            // The line says something else and the kernel proof is the one
+            // committed, so nothing proves what the line now says.
+            Fate::Unchanged if edit.says() => Some(
+                "built as committed though the line now says something else".to_string(),
+            ),
             Fate::Panicked(what) => Some(format!("the elaborator panicked: {what}")),
             Fate::Assumed(what) => Some(format!("assumes {what}")),
             Fate::Kernel(what) => Some(format!("the verifier refused it: {what}")),
-            _ => None,
+            // Verified, or a citation changed to one the kernel proof does
+            // not read: the page proves what it now says.
+            Fate::Unchanged | Fate::Survived => None,
         }
     }
 
-    fn column(&self) -> usize {
-        match self {
-            Fate::Checker => 0,
-            Fate::Elaborator(_) => 1,
-            Fate::Unchanged | Fate::Survived => 2,
-            Fate::Panicked(_) | Fate::Assumed(_) | Fate::Kernel(_) => 3,
+    /// The column of the table the fate counts in: refused by the checker,
+    /// right past it, or a fault.
+    fn column(&self, edit: Edit) -> usize {
+        match (self, self.fault(edit)) {
+            (_, Some(_)) => 2,
+            (Fate::Checker, None) => 0,
+            (_, None) => 1,
         }
     }
 }
@@ -207,6 +269,9 @@ impl Fate {
 struct Formula {
     at: usize,
     text: String,
+    /// What the lines its reason cites say: a step's claim's, or a
+    /// requires line's; none for a hypothesis, the conclusion or a row.
+    cites: Vec<Written>,
 }
 
 /// The theorem's formulas, each with the line it is on: its hypotheses and
@@ -218,13 +283,16 @@ fn formulas(thm: &Theorem, lines: &[&str]) -> Vec<Formula> {
         out.push(Formula {
             at: h.line - 1,
             text: h.text.clone(),
+            cites: Vec::new(),
         });
     }
     out.push(Formula {
         at: thm.conclusion_line - 1,
         text: thm.conclusion.clone(),
+        cites: Vec::new(),
     });
     for step in &thm.steps {
+        let cites = cited_claims(thm, &step.just.refs);
         // A claim may run over several lines, up to its justification's; the
         // first starts after the step's number. A claim on one line is the
         // claim as read, without a closing `, which is impossible`.
@@ -233,6 +301,7 @@ fn formulas(thm: &Theorem, lines: &[&str]) -> Vec<Formula> {
             out.push(Formula {
                 at: step.line - 1,
                 text: step.claim_text(),
+                cites: cites.clone(),
             });
         } else {
             for (at, written) in (step.line - 1..).zip(claimed) {
@@ -247,6 +316,7 @@ fn formulas(thm: &Theorem, lines: &[&str]) -> Vec<Formula> {
                 out.push(Formula {
                     at,
                     text: str::trim(text).to_string(),
+                    cites: cites.clone(),
                 });
             }
         }
@@ -254,13 +324,38 @@ fn formulas(thm: &Theorem, lines: &[&str]) -> Vec<Formula> {
             out.push(Formula {
                 at: line - 1,
                 text: row.clone(),
+                cites: Vec::new(),
             });
         }
         for r in &step.requires {
+            let cites = match &r.by {
+                Ok(by) => cited_claims(thm, &by.refs),
+                Err(_) => Vec::new(),
+            };
             out.push(Formula {
                 at: r.line - 1,
                 text: r.fact.text().to_string(),
+                cites,
             });
+        }
+    }
+    out
+}
+
+/// What the theorem's lines named in `refs` say: a step's claim, by its
+/// number or label, or a hypothesis's text, by its label.
+fn cited_claims(thm: &Theorem, refs: &[String]) -> Vec<Written> {
+    let mut out = Vec::new();
+    for r in refs {
+        for step in &thm.steps {
+            if step.number.to_string() == *r || step.label.as_ref() == Some(r) {
+                out.push(step.claim.clone());
+            }
+        }
+        for h in &thm.hypotheses {
+            if h.label.as_ref() == Some(r) {
+                out.push(Written::new(&h.text, &thm.path, h.line));
+            }
         }
     }
     out
@@ -311,6 +406,114 @@ fn orders(text: &str, turn: fn(char) -> Option<char>) -> Vec<String> {
         .collect()
 }
 
+/// Whether an order sign turned in `was`, giving `now`, leaves what it says
+/// as it was: `n ≤ n` as `n ≥ n`, where turning the sign swaps two sides
+/// spelt alike. Such an edit plants nothing, and the tools are right to
+/// take it. A formula that does not read alone, a fragment of a claim
+/// over several lines, is taken as changed, so the mutant is still asked.
+fn says_the_same(
+    was: &str,
+    now: &str,
+    path: &str,
+    line: usize,
+    g: &Grammar,
+    sorts: &Sorts,
+) -> bool {
+    let (was, now) = (Written::new(was, path, line), Written::new(now, path, line));
+    let (was, now) = (was.sentences(), now.sentences());
+    was.len() == now.len()
+        && was.iter().zip(now.iter()).all(|(a, b)| {
+            match (a.read(g, sorts), b.read(g, sorts)) {
+                (Ok(a), Ok(b)) => turned_alike(&a, &b),
+                _ => false,
+            }
+        })
+}
+
+/// Whether `turned` is `was` with order signs turned only where the two
+/// sides are spelt alike (`says_the_same`).
+fn turned_alike(was: &Node, turned: &Node) -> bool {
+    let (a, b) = (was.children(), turned.children());
+    if a.len() != b.len() {
+        return false;
+    }
+    let sides_alike = a.iter().zip(b).all(|(x, y)| turned_alike(x, y));
+    if was.notation() == turned.notation() && was.text() == turned.text() {
+        return sides_alike;
+    }
+    sides_alike && matches!(a, [left, right] if left.spelt_alike(right))
+}
+
+/// The number systems, each inside the next.
+const SYSTEMS: [Spelling; 6] =
+    [NATURALS, NATURALS0, INTEGERS, RATIONALS, REALS, COMPLEXES];
+
+/// Where a number system stands among `SYSTEMS`; None for any other set.
+fn system_rank(set: &Node) -> Option<usize> {
+    if set.notation() != NUMBER_SYSTEMS {
+        return None;
+    }
+    SYSTEMS.iter().position(|s| *s == set.spelling())
+}
+
+/// Whether `now`, a membership in a number system narrowed from a wider
+/// one, is said by a line its reason cites: `N(n) ∈ ℚ` where a cited line
+/// says `N(n) ∈ ℤ`. The narrowed line is then still true, and the edit
+/// plants nothing. A formula that does not read alone is taken as not
+/// said, so the mutant is still asked.
+fn narrowed_but_said(
+    now: &str,
+    cites: &[Written],
+    path: &str,
+    line: usize,
+    g: &Grammar,
+    sorts: &Sorts,
+) -> bool {
+    let now = Written::new(now, path, line);
+    let sentences = now.sentences();
+    let [sentence] = sentences.as_slice() else {
+        return false;
+    };
+    let Ok(now) = sentence.read(g, sorts) else {
+        return false;
+    };
+    let [term, set] = now.children() else {
+        return false;
+    };
+    let Some(narrow) = system_rank(set) else {
+        return false;
+    };
+    if now.spelling() != IN {
+        return false;
+    }
+    cites.iter().any(|cited| {
+        cited.sentences().iter().any(|s| {
+            let Ok(said) = s.read(g, sorts) else {
+                return false;
+            };
+            said_within(&said, term).is_some_and(|r| r <= narrow)
+        })
+    })
+}
+
+/// The narrowest number system a cited line `said` puts `term` in: as a
+/// membership, `x ∈ ℤ`, or as a function's type that `term` is a value
+/// of, `M : X → {1, …, k}` for `M(j)`, an integer range being in ℤ.
+fn said_within(said: &Node, term: &Node) -> Option<usize> {
+    let within = |set: &Node| match set.notation() {
+        INTEGER_RANGE => SYSTEMS.iter().position(|s| *s == INTEGERS),
+        _ => system_rank(set),
+    };
+    match (said.notation(), said.children()) {
+        (_, [t, set]) if said.spelling() == IN && t.spelt_alike(term) => within(set),
+        (FUNCTION_TYPE, [f, _, into]) => match (term.notation(), term.children()) {
+            (APPLICATION, [g, _]) if g.spelt_alike(f) => within(into),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 fn reversed(c: char) -> Option<char> {
     match c {
         '<' => Some('>'),
@@ -353,16 +556,25 @@ fn narrowed(text: &str) -> Vec<String> {
     out
 }
 
-/// A `from` list on a line: where its names start, and the names.
+/// A `from` list on a line: where its names start, and the names. None
+/// where a name is not one a line is cited by, so that "the integral from
+/// a" in a note is no list.
 fn from_list(line: &str) -> Option<(usize, Vec<&str>)> {
     let at = line.rfind("from ")? + "from ".len();
     let names: Vec<&str> = line[at..].trim_end().split(", ").collect();
-    let all = names.iter().all(|r| {
-        !r.is_empty()
-            && r.chars()
-                .all(|c| c.is_alphanumeric() || c == '.' || c == '′')
-    });
-    all.then_some((at, names))
+    names.iter().all(|r| cited_name(r)).then_some((at, names))
+}
+
+/// Whether a word is a name a line is cited by: a label, `H1`, `D2`, `K`
+/// or `IH`, or a step's number, `10.6`.
+fn cited_name(word: &str) -> bool {
+    let label = word.starts_with(|c: char| c.is_ascii_uppercase())
+        && word.chars().all(|c| c.is_ascii_alphanumeric() || c == '′');
+    let number = !word.is_empty()
+        && word
+            .split('.')
+            .all(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+    label || number
 }
 
 /// The line with the `from` list's names `kept`, and the `from` itself
@@ -450,8 +662,16 @@ fn mutants(tree: &dyn Source) -> Vec<Mutant> {
         .map(|t| &**t)
         .filter(|t| t.path.starts_with("proofs/"))
         .collect();
+    let g = Grammar::load(&found.records).expect("the grammar loads");
     let mut out = Vec::new();
     for thm in &theorems {
+        let sorts = sorts_in_scope(
+            thm,
+            Env {
+                g: &g,
+                scopes: &found.scopes,
+            },
+        );
         let text = tree.read_text(&thm.path).expect("a proof file reads");
         let lines: Vec<&str> = text.split('\n').collect();
         let mut add = |edit: Edit, at: usize, now: String, edited: Vec<String>| {
@@ -485,6 +705,23 @@ fn mutants(tree: &dyn Source) -> Vec<Mutant> {
                 (Edit::Narrowed, narrowed(&f.text)),
             ] {
                 for m in made {
+                    if edit == Edit::Reversed
+                        && says_the_same(&f.text, &m, &thm.path, f.at + 1, &g, &sorts)
+                    {
+                        continue;
+                    }
+                    if edit == Edit::Narrowed
+                        && narrowed_but_said(
+                            &m,
+                            &f.cites,
+                            &thm.path,
+                            f.at + 1,
+                            &g,
+                            &sorts,
+                        )
+                    {
+                        continue;
+                    }
                     let now = format!("{head}{m}{tail}");
                     add(edit, f.at, now.clone(), one_line(f.at, &now));
                 }
@@ -604,6 +841,7 @@ fn shuffled(mut all: Vec<Mutant>, seed: u64) -> Vec<Mutant> {
 #[test]
 #[ignore = "elaborates every mutant the checker accepts; run on its own"]
 fn a_wrong_proof_is_refused_and_never_verified() {
+    let began = Instant::now();
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let clean = Memory::copy(&Disk::new(root), &["corpus", "proofs", "tests"]).unwrap();
     let seed = env::var("MUTATION_SEED")
@@ -632,6 +870,8 @@ fn a_wrong_proof_is_refused_and_never_verified() {
         .collect();
     let share = if at.is_some() { 1 } else { SHARE };
     println!("{} of {total} mutants, seed {seed}", taken.len());
+    let mut phases = Phases::from(began);
+    phases.ended("making the mutants");
 
     // Checked a share at a time on every core, each share reading the corpus
     // once. A share still running after `SLOW` is named, since the test
@@ -643,10 +883,11 @@ fn a_wrong_proof_is_refused_and_never_verified() {
     let running: Mutex<BTreeMap<usize, Instant>> = Mutex::new(BTreeMap::new());
     let done = AtomicBool::new(false);
     let checked: Vec<Vec<String>> = thread::scope(|scope| {
-        scope.spawn(|| {
+        // Woken when checking ends, so the phase does not wait out a sleep.
+        let watching = scope.spawn(|| {
             let mut named: BTreeSet<usize> = BTreeSet::new();
             while !done.load(Ordering::Relaxed) {
-                thread::sleep(Duration::from_secs(5));
+                thread::park_timeout(Duration::from_secs(5));
                 let now = running.lock().unwrap().clone();
                 for (share, began) in now {
                     if began.elapsed() > SLOW && named.insert(share) {
@@ -684,8 +925,10 @@ fn a_wrong_proof_is_refused_and_never_verified() {
             },
         );
         done.store(true, Ordering::Relaxed);
+        watching.thread().unpark();
         out.into_iter().flatten().collect()
     });
+    phases.ended("checking");
     let largest = largest_search();
     println!("the largest citation search asked {largest} hypotheses");
     assert!(
@@ -698,6 +941,7 @@ fn a_wrong_proof_is_refused_and_never_verified() {
             "set.mm is found: say where it is with SET_MM, or leave a copy at the root",
         )
         .shared();
+    phases.ended("reading set.mm for the elaborator");
     let accepted: Vec<usize> = (0..taken.len())
         .filter(|&i| checked[i].is_empty())
         .collect();
@@ -710,10 +954,9 @@ fn a_wrong_proof_is_refused_and_never_verified() {
             let mut tree = Overlay::new(&clean);
             tree.write(&m.path, m.text.clone().into_bytes());
             let run = panic::catch_unwind(AssertUnwindSafe(|| {
-                Loaded::new(&tree)
-                    .and_then(|loaded| {
-                        loaded.elaborate(&m.qualified, lib, Options::default())
-                    })
+                // The mutated theorem checked alone: the build reads the
+                // checker's record of it and of no other.
+                elaborate_one(&tree, &m.qualified, lib, Options::default())
                     .map(|e| e.text)
                     .map_err(|p| p.to_string())
             }));
@@ -730,6 +973,10 @@ fn a_wrong_proof_is_refused_and_never_verified() {
         },
     );
 
+    phases.ended(&format!(
+        "elaborating the {} the checker accepts",
+        accepted.len()
+    ));
     let mut fates: Vec<Fate> = checked.iter().map(|_| Fate::Checker).collect();
     let mut to_verify: Vec<(usize, String)> = Vec::new();
     for (&i, result) in accepted.iter().zip(built) {
@@ -762,6 +1009,7 @@ fn a_wrong_proof_is_refused_and_never_verified() {
             .expect("set.mm is found: say where it is with SET_MM"),
     )
     .expect("set.mm reads");
+    phases.ended("reading set.mm for the verifier");
     let verdicts = in_order_slots(
         VERIFYING,
         &to_verify,
@@ -775,22 +1023,23 @@ fn a_wrong_proof_is_refused_and_never_verified() {
             verify::run(&tree, &files, Some(&libraries))
         },
     );
+    phases.ended(&format!("verifying the {} built", to_verify.len()));
     for ((i, _), said) in to_verify.iter().zip(verdicts) {
         if !said.green() {
             fates[*i] = Fate::Kernel(said.printed.trim().replace('\n', " | "));
         }
     }
 
-    let mut table: BTreeMap<Edit, [usize; 4]> = BTreeMap::new();
+    let mut table: BTreeMap<Edit, [usize; 3]> = BTreeMap::new();
     for (m, fate) in taken.iter().zip(&fates) {
-        table.entry(m.edit).or_default()[fate.column()] += 1;
+        table.entry(m.edit).or_default()[fate.column(m.edit)] += 1;
     }
     println!(
-        "\n{:<36} {:>8} {:>10} {:>9} {:>7}",
-        "edit", "checker", "elaborator", "verified", "faults"
+        "\n{:<36} {:>8} {:>9} {:>7}",
+        "edit", "refused", "verified", "faults"
     );
-    for (edit, [c, e, v, f]) in &table {
-        println!("{:<36} {c:>8} {e:>10} {v:>9} {f:>7}", edit.name());
+    for (edit, [c, v, f]) in &table {
+        println!("{:<36} {c:>8} {v:>9} {f:>7}", edit.name());
     }
     let say = |m: &Mutant, what: &str| {
         format!(
@@ -804,38 +1053,14 @@ fn a_wrong_proof_is_refused_and_never_verified() {
             m.now
         )
     };
-    println!("\nverified, the page proving what it now says:");
-    for (m, fate) in taken.iter().zip(&fates) {
-        match fate {
-            Fate::Survived => println!("{}", say(m, "")),
-            Fate::Unchanged if !m.edit.says() => {
-                println!("{}", say(m, "(built as committed)"))
-            }
-            _ => {}
-        }
-    }
-    println!(
-        "\nbuilt as committed though a formula changed, right only where the line says what another does, or the same fact:"
-    );
-    for (m, fate) in taken.iter().zip(&fates) {
-        if matches!(fate, Fate::Unchanged) && m.edit.says() {
-            println!("{}", say(m, ""));
-        }
-    }
-    println!("\naccepted by the checker and refused by the elaborator:");
-    for (m, fate) in taken.iter().zip(&fates) {
-        if let Fate::Elaborator(why) = fate {
-            println!("{}\n    {}", say(m, ""), why.replace('\n', " "));
-        }
-    }
     let faults: Vec<String> = taken
         .iter()
         .zip(&fates)
-        .filter_map(|(m, fate)| fate.fault().map(|f| say(m, &f)))
+        .filter_map(|(m, fate)| fate.fault(m.edit).map(|f| say(m, &f)))
         .collect();
     assert!(
         faults.is_empty(),
-        "mutants the checker and the elaborator accepted, and the kernel does not prove what they say:\n{}",
+        "mutants the tools took wrongly:\n{}",
         faults.join("\n")
     );
 }

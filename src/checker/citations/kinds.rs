@@ -1,7 +1,5 @@
 //! Requires lines, kinds and the families they ask.
 
-use std::slice;
-
 use super::*;
 use crate::checker::formulas::row_reasons;
 use crate::corpus::proof;
@@ -336,26 +334,6 @@ impl AskedType {
             .collect()
     }
 
-    /// Whether `node` says an inner sum's term at every point of its range
-    /// (`inner_sums`), in the type's codomain.
-    pub(super) fn says_inner_term(
-        &self,
-        node: &Node,
-        given: &membership::Facts,
-        ctx: &Context,
-    ) -> bool {
-        let Some(codomain) = self.asked.children().get(2) else {
-            return false;
-        };
-        let Some(system) = System::of_sign(&codomain.text()) else {
-            return false;
-        };
-        self.inner_sums(given).iter().any(|sum| {
-            crate::methods::membership::Summed::of(sum)
-                .is_some_and(|s| s.said_at_every_index(node, system, ctx))
-        })
-    }
-
     /// Whether `node` says, at every point of a set holding the type's
     /// domain, that the term is in the type's codomain: `for all k ∈ ℕ,
     /// 1/T(k) ∈ ℝ` for `t : {1, …, n} → ℝ`, ℕ holding every member of a
@@ -542,29 +520,10 @@ impl FamilyAsks {
             ranged: IndexMap::new(),
             typed: &self.in_scope,
             in_sums: &self.in_scope,
+            shapes: known.shapes(),
             targets: known.targets,
             ctx: &self.ctx,
         }
-    }
-
-    /// Whether `node`, a line the citation names, states what a function
-    /// hypothesis asks: its type, or a sum's term at every point.
-    pub(super) fn states(&self, node: &Node, known: &Known) -> bool {
-        self.types.iter().any(|t| {
-            t.stated_by(node, known)
-                || t.said_pointwise(node, &self.ctx)
-                || t.says_inner_term(node, &self.unlined(known), &self.ctx)
-        })
-    }
-
-    /// Whether `node`, a line the citation names, says the values a function
-    /// hypothesis asks of one of the page's functions over the set the item
-    /// asks it on, `for all k ∈ {1, …, j}, a(k) ∈ ℝ` for `a : {1, …, j} → ℝ`
-    /// (`values_said`).
-    pub(super) fn states_values(&self, node: &Node, library: &Library) -> bool {
-        self.types
-            .iter()
-            .any(|t| t.filled && values_said(&t.asked, slice::from_ref(node), library))
     }
 
     /// Whether one requires line's fact is a membership the item's function

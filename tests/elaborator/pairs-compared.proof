@@ -9,11 +9,8 @@ theorem points-apart-by-their-coordinates
   assume B = (2, 3)                                                   (H4)
   then A ≠ B
 
-1.  (1, 1) ≠ (2, 3)
-    arithmetic
-
-2.  A ≠ B
-    mun:points-apart-by-coordinates, from H3, H4, 1
+1.  A ≠ B
+    mun:points-apart-by-coordinates, from H3, H4
 
 theorem pairs-apart-at-the-first
   note        Two pairs differ where a coordinate does: 1 ≠ 2.

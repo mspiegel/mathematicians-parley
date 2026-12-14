@@ -14,9 +14,11 @@ use std::rc::Rc;
 
 use indexmap::{IndexMap, IndexSet};
 
+use super::calculators::Respelt;
 use super::matcher::ItemHypotheses;
 use super::{Facts, Lines, Written};
 use crate::checker::record::{AlgebraMade, CheckedTheorem, HeldByLines, NotZero};
+use crate::checker::shapes::Shapes;
 use crate::checker::LibraryReading;
 use crate::citing;
 use crate::corpus::{proof, written_text, FileScope, Item, Record, Step, Theorem};
@@ -318,6 +320,14 @@ pub struct ProvedClaim {
     pub proof: Proof,
 }
 
+/// A requires line's proof, and the scope it was proved under.
+#[derive(Clone)]
+pub struct RequiresMade {
+    pub scope: Rpn,
+    pub claim: Rpn,
+    pub proof: Proof,
+}
+
 /// How a define by recursion is built in set.mm (`recursion_terms`).
 #[derive(Clone, Debug)]
 pub struct Recurrence {
@@ -401,6 +411,10 @@ pub struct Elaborator<'a> {
     pub rules_read: IndexMap<Rpn, Term>,
     /// `requires` terms being discharged now.
     pub supplying: IndexSet<Rpn>,
+    /// Each requires line's proofs, by its name (`requirement`), one for
+    /// each scope it was proved under, which `tied` puts into its step's
+    /// proof where the step did not use it.
+    pub requires_made: IndexMap<String, Vec<RequiresMade>>,
     /// Terms whose membership is being read from an equation now, so that
     /// `x = y` and `y = x` do not send `part` from one to the other.
     pub equating: IndexSet<Rpn>,
@@ -409,6 +423,10 @@ pub struct Elaborator<'a> {
     /// from a + 0 ∈ ℂ asks the law for a ∈ ℂ, and reaching that from
     /// a + 0 ∈ ℂ again never ends.
     pub tidying: IndexSet<Rpn>,
+    /// The record's pairs the step being decided is written with
+    /// (`calculators::Respelt`), while it is: a matrix letter is held at its
+    /// sizes written so.
+    pub(in crate::metamath) respelling: Option<Respelt>,
     /// Terms the one membership rule is putting in a system now
     /// (`member_by_rule`), so that carrying a line the derivation takes a
     /// part from does not ask the rule of the same term again inside it.
@@ -567,6 +585,9 @@ pub struct Elaborator<'a> {
     pub item_library: OnceCell<Rc<citing::Library<'a>>>,
     /// Every item a citation may name, as the checker read it.
     pub library_read: &'a LibraryReading,
+    /// The shapes of the letters of the item whose statement is being read
+    /// (`Elaborator::in_its_names`); None while the theorem's own lines are.
+    pub cited_shapes: Option<&'a Shapes>,
     /// Every reading the grammar has, in the order a term is read back to
     /// the page by (`reading_table`), made the first time one is.
     pub(super) readings: OnceCell<Vec<super::spoken::Ranked>>,
@@ -691,8 +712,10 @@ impl<'a> Elaborator<'a> {
             reserved: IndexSet::new(),
             rules_read: IndexMap::new(),
             supplying: IndexSet::new(),
+            requires_made: IndexMap::new(),
             equating: IndexSet::new(),
             tidying: IndexSet::new(),
+            respelling: None,
             ruling: IndexSet::new(),
             bridges: None,
             standards: IndexMap::new(),
@@ -748,6 +771,7 @@ impl<'a> Elaborator<'a> {
             map_types_off: false,
             item_library: OnceCell::new(),
             library_read,
+            cited_shapes: None,
             readings: OnceCell::new(),
             phrases: OnceCell::new(),
             phrase_bound: OnceCell::new(),
@@ -822,9 +846,18 @@ impl<'a> Elaborator<'a> {
 
     /// A term as a message names it: in the page's notation, or the way a
     /// Metamath file writes it where some part has no page reading
-    /// (`spoken`).
+    /// (`spoken`). A defect met reading the term is said beside it, since
+    /// a message has no way to pass it up.
     pub fn render(&self, rpn: &Rpn) -> String {
-        self.spoken(rpn).unwrap_or_else(|| self.kernel_text(rpn))
+        match self.spoken(rpn) {
+            Ok(Some(said)) => said,
+            Ok(None) => self.kernel_text(rpn),
+            Err(defect) => format!(
+                "{} (reading it back: {})",
+                self.kernel_text(rpn),
+                defect.message
+            ),
+        }
     }
 
     /// A term the way a Metamath file writes it, for the file itself.

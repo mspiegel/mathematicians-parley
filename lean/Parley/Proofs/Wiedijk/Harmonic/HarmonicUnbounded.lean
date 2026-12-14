@@ -57,44 +57,42 @@ namespace Parley.Proofs.Wiedijk.Harmonic.HarmonicUnbounded
 
 theorem harmonic_unbounded (M : ℝ) :
     (∃ n : ℤ, 0 < n ∧ (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / (k : ℝ) : ℝ)) > M) := by
-  -- 1. proof
-  -- what this block shows, Lean's types give
-  -- 2. induction on m starting at 0
-  have s2 : ∀ m : ℤ, 0 ≤ m → (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ m.toNat : ℤ), (1 / (k : ℚ) : ℚ)) ≥ (m : ℚ) / 2 := by
+  -- 1. induction on m starting at 0
+  have s1 : ∀ m : ℤ, 0 ≤ m → (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ m.toNat : ℤ), (1 / (k : ℚ) : ℚ)) ≥ (m : ℚ) / 2 := by
     intro m h_m
     replace h_m : 0 ≤ m := by omega
     induction m, h_m using LeanBridges.Functions.le_induction with
     | base =>
-      -- 2.1. arithmetic
-      have s2_1 : (2 ^ 0 : ℤ) = 1 := by norm_num
-      -- 2.2. calculation
-      have s2_2 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ 0 : ℤ), (1 / (k : ℚ) : ℚ)) = 1 := by
-        calc (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ 0 : ℤ), (1 / (k : ℚ) : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / (k : ℚ) : ℚ)) := by (have h := congrArg (fun t : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) t, (1 / (k : ℚ) : ℚ)) s2_1; push_cast at h ⊢; exact_mod_cast h)
+      -- 1.1. arithmetic
+      have s1_1 : (2 ^ 0 : ℤ) = 1 := by norm_num
+      -- 1.2. calculation
+      have s1_2 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ 0 : ℤ), (1 / (k : ℚ) : ℚ)) = 1 := by
+        calc (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ 0 : ℤ), (1 / (k : ℚ) : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / (k : ℚ) : ℚ)) := by (have h := congrArg (fun t : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) t, (1 / (k : ℚ) : ℚ)) s1_1; push_cast at h ⊢; exact_mod_cast h)
           _ = 1 := by
               have hI : (∑ b ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / (b : ℚ) : ℚ)) = 1 / 1 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => 1 / (k : ℚ))) (a := (1 : ℤ)))); push_cast at h ⊢; exact h)
               simpa only [div_one, Int.cast_one] using hI
-      -- 2.3. arithmetic
-      have s2_3 : (1 : ℚ) ≥ 0 / 2 := by norm_num
-      -- 2.4. transitivity, from 2.2, 2.3
-      have s2_4 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ 0 : ℤ), (1 / (k : ℚ) : ℚ)) ≥ 0 / 2 := by exact LE.le.trans_eq s2_3 s2_2.symm
-      simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s2_4
+      -- 1.3. arithmetic
+      have s1_3 : (1 : ℚ) ≥ 0 / 2 := by norm_num
+      -- 1.4. transitivity, from 1.2, 1.3
+      have s1_4 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ 0 : ℤ), (1 / (k : ℚ) : ℚ)) ≥ 0 / 2 := by exact LE.le.trans_eq s1_3 s1_2.symm
+      simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s1_4
     | succ m hK hIH =>
-      -- 2.5. lem:harmonic-block j := m
-      have s2_5 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ (m + 1).toNat : ℤ), (1 / (k : ℚ) : ℚ)) ≥ (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ m.toNat : ℤ), (1 / (k : ℚ) : ℚ)) + 1 / 2 := by exact (Parley.Proofs.Wiedijk.Harmonic.HarmonicBlock.harmonic_block (j := m) hK)
-      -- 2.6. inequalities
-      have s2_6 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ m.toNat : ℤ), (1 / (k : ℚ) : ℚ)) + 1 / 2 ≥ ((m : ℚ) + 1) / 2 := by linarith only [hIH]
-      -- 2.7. transitivity, from 2.5, 2.6
-      have s2_7 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ (m + 1).toNat : ℤ), (1 / (k : ℚ) : ℚ)) ≥ ((m : ℚ) + 1) / 2 := by exact le_trans s2_6 s2_5
-      (have h := s2_7; push_cast at h ⊢; exact h)
-  -- 3. obtain N: thm:archimedean-natural x := 2M
-  obtain ⟨N, s3a, s3b⟩ := (Parley.Items.Stdlib.Numbers.thm_archimedean_natural (x := 2 * M))
-  -- 4. instantiate m := N in line 2
-  have s4 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ N.toNat : ℤ), (1 / (k : ℚ) : ℚ)) ≥ (N : ℚ) / 2 := by exact (s2 N (le_of_lt s3a))
-  -- 5. inequalities
-  have s5 : (N : ℝ) / 2 > M := by linarith only [s3b]
-  -- 6. transitivity, from 4, 5
-  have s6 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ N.toNat : ℤ), (1 / (k : ℝ) : ℝ)) > M := by exact lt_of_lt_of_le s5 (show (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ N.toNat : ℤ), (1 / (k : ℝ) : ℝ)) ≥ (N : ℝ) / 2 by have h := (Rat.cast_le (K := ℝ)).mpr s4; simp only [Rat.cast_sum, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
-  -- 7. exhibit, from 6
-  exact ⟨(2 ^ N.toNat : ℤ), pow_pos (by norm_num) _, s6⟩
+      -- 1.5. lem:harmonic-block j := m
+      have s1_5 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ (m + 1).toNat : ℤ), (1 / (k : ℚ) : ℚ)) ≥ (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ m.toNat : ℤ), (1 / (k : ℚ) : ℚ)) + 1 / 2 := by exact (Parley.Proofs.Wiedijk.Harmonic.HarmonicBlock.harmonic_block (j := m) hK)
+      -- 1.6. inequalities
+      have s1_6 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ m.toNat : ℤ), (1 / (k : ℚ) : ℚ)) + 1 / 2 ≥ ((m : ℚ) + 1) / 2 := by linarith only [hIH]
+      -- 1.7. transitivity, from 1.5, 1.6
+      have s1_7 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ (m + 1).toNat : ℤ), (1 / (k : ℚ) : ℚ)) ≥ ((m : ℚ) + 1) / 2 := by exact le_trans s1_6 s1_5
+      (have h := s1_7; push_cast at h ⊢; exact h)
+  -- 2. obtain N: thm:archimedean-natural x := 2M
+  obtain ⟨N, s2a, s2b⟩ := (Parley.Items.Stdlib.Numbers.thm_archimedean_natural (x := 2 * M))
+  -- 3. instantiate m := N in line 1
+  have s3 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ N.toNat : ℤ), (1 / (k : ℚ) : ℚ)) ≥ (N : ℚ) / 2 := by exact (s1 N (le_of_lt s2a))
+  -- 4. inequalities
+  have s4 : (N : ℝ) / 2 > M := by linarith only [s2b]
+  -- 5. transitivity, from 3, 4
+  have s5 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ N.toNat : ℤ), (1 / (k : ℝ) : ℝ)) > M := by exact lt_of_lt_of_le s4 (show (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ N.toNat : ℤ), (1 / (k : ℝ) : ℝ)) ≥ (N : ℝ) / 2 by have h := (Rat.cast_le (K := ℝ)).mpr s3; simp only [Rat.cast_sum, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
+  -- 6. exhibit, from 5
+  exact ⟨(2 ^ N.toNat : ℤ), pow_pos (by norm_num) _, s5⟩
 
 end Parley.Proofs.Wiedijk.Harmonic.HarmonicUnbounded

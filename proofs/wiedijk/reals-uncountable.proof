@@ -121,12 +121,12 @@ lemma digit-step-twice
 
     4.1.  10 divides (s(t) + 1) − t
           substitute s(s(t)) = t (S) into line 3
-          requires (s(t) + 1) − t ∈ ℤ: membership, from H1, 1
+          requires (s(t) + 1) − t ∈ ℤ: membership, from 1
 
     4.2.  10 divides ((t + 1) − s(t)) + ((s(t) + 1) − t)
           mun:divides-sum d := 10, a := (t + 1) − s(t), b := (s(t) + 1) − t, from 2, 4.1
-          requires (t + 1) − s(t) ∈ ℤ: membership, from H1, 1
-          requires (s(t) + 1) − t ∈ ℤ: membership, from H1, 1
+          requires (t + 1) − s(t) ∈ ℤ: membership, from 1
+          requires (s(t) + 1) − t ∈ ℤ: membership, from 1
 
     4.3.  10 divides 2, which is impossible
           substitute
@@ -554,12 +554,12 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
 
     16.8. 10^n·(N(n)/10^n) ≤ 10^n·c
           mun:multiply-le x := N(n)/10^n, y := c, c := 10^n, from D5, 16.7
-          requires N(n)/10^n ∈ ℝ: membership, from 16.5, 16.6
+          requires N(n)/10^n ∈ ℝ: membership, from 16.5
           requires 10^n > 0: inequalities, from 16.6
 
     16.9.  10^n·c ≤ 10^n·((N(n) + 1)/10^n)
            mun:multiply-le x := c, y := (N(n) + 1)/10^n, c := 10^n, from D6, 16.7
-           requires (N(n) + 1)/10^n ∈ ℝ: membership, from 16.5, 16.6
+           requires (N(n) + 1)/10^n ∈ ℝ: membership, from 16.5
            requires 10^n > 0: inequalities, from 16.6
 
     16.10. 10^n·(N(n)/10^n) = N(n)

@@ -4,11 +4,13 @@ use std::iter;
 
 use super::super::doc::forms::{differences, relation_type, FormDifference};
 use super::super::doc::{forms, CountForm, LeanType, Location, Op, Quant, TermKind};
+use super::super::expr::letter_type_of;
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
-    AlgebraMade, Inspection, OrderFact, Restated, SuppliedBy, TakenCase,
+    AlgebraMade, AppliedDomain, Inspection, MatrixCombined, OrderFact, Restated, Side,
+    SuppliedBy, TakenCase,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
@@ -40,6 +42,59 @@ struct ThingsListed {
 impl<'a> Proof<'a> {
     /// Whether the define of that label gives its value by cases, as the
     /// page reads its line (the `by-cases` notation).
+    /// For each matrix the reason's cited defines write entry by entry
+    /// (`Shapes::entrywise`), the rewrite of its entry where the step
+    /// applies it, `LeanBridges.Matrices.entry_ofEntries _ hx hy`: hx and
+    /// hy the proofs that the row and the column are in their ranges, from
+    /// where the record found each (`domains_read`), in the order the
+    /// entry writes them. None where the reason cites no such define.
+    pub(super) fn entries_put(
+        &self,
+        just: &Justification,
+    ) -> Route<Vec<super::super::doc::Rule>> {
+        let mut out = Vec::new();
+        for label in &just.refs {
+            let Some(d) = self.thm.defines.iter().find(|d| d.label == *label) else {
+                continue;
+            };
+            let Route::Built(DefineParts::One(def)) = corpus::define_parts(&d.text)
+            else {
+                continue;
+            };
+            if !self.rec.shapes.entrywise.contains(&def.name) {
+                continue;
+            }
+            let indices: Vec<&AppliedDomain> = self
+                .rec
+                .domains_read
+                .get(&just.line)
+                .map(|all| all.iter().filter(|a| a.define() == Some(label)).collect())
+                .unwrap_or_default();
+            for pair in indices.chunks(2) {
+                let [row, column] = pair else {
+                    return Route::no(
+                        "an entry of a matrix a define writes, of one index",
+                    );
+                };
+                let (row, column) = match (
+                    self.domain_proof(row, None),
+                    self.domain_proof(column, None),
+                ) {
+                    (Route::Built(r), Route::Built(c)) => (r, c),
+                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                        return Route::Declined(d)
+                    }
+                };
+                let rewrite = super::terms::hyp_applied(
+                    "LeanBridges.Matrices.entry_ofEntries",
+                    vec![super::terms::elided_term(), row, column],
+                );
+                out.push(t::forwards(rewrite));
+            }
+        }
+        Route::Built(out)
+    }
+
     pub(super) fn define_by_cases(&self, label: &str) -> bool {
         let Some(d) = self.thm.defines.iter().find(|d| d.label == label) else {
             return false;
@@ -479,8 +534,14 @@ impl<'a> Proof<'a> {
                             };
                             let alone =
                                 met.as_ref().is_some_and(Meeting::renamed_or_read_out);
-                            return Route::Built(doc::Proof::By(unfolded_by(
-                                &unfold,
+                            let mut rules: Vec<super::super::doc::Rule> =
+                                unfold.iter().map(|d| t::forwards(t::hyp(d))).collect();
+                            match self.entries_put(reason.just) {
+                                Route::Built(entries) => rules.extend(entries),
+                                Route::Declined(d) => return Route::Declined(d),
+                            }
+                            return Route::Built(doc::Proof::By(simp_unfolded(
+                                rules,
                                 alone && !cast,
                                 node.notation() == FOR_ALL,
                             )));
@@ -517,6 +578,10 @@ impl<'a> Proof<'a> {
                                     .iter()
                                     .map(|d| t::forwards(t::hyp(d)))
                                     .collect();
+                                match self.entries_put(reason.just) {
+                                    Route::Built(entries) => rules.extend(entries),
+                                    Route::Declined(d) => return Route::Declined(d),
+                                }
                                 rules.extend(conditions);
                                 return Route::Built(doc::Proof::By(simp_unfolded(
                                     rules,
@@ -762,6 +827,111 @@ impl<'a> Proof<'a> {
             })
     }
 
+    /// An `algebra` step between matrices (`LEAN.md`, Matrices): one
+    /// `linear_combination` of the cited equations as the checker records
+    /// them, each times a number `c • h`, multiplied by a matrix on its
+    /// side `congrArg (fun Y => M * Y) h`, or of numbers times a matrix
+    /// `h • M`; closed by the bridge's `matrix_expand`.
+    fn matrices_combined(
+        &self,
+        terms: &[MatrixCombined],
+        claim: &Node,
+        writer: &Writer,
+    ) -> Route<doc::Proof> {
+        let [left, _] = claim.children() else {
+            return Route::no("a claim of matrices that is no equation");
+        };
+        let entries = match writer.matrix_term(left) {
+            Route::Built(Printed {
+                ty: Some(LeanType::Matrix { entries, .. }),
+                ..
+            }) => entries,
+            Route::Built(_) => return Route::no("a side that is no matrix"),
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let matrix = |n: &Node| n.sort().name() == Some("matrix");
+        let mut sum: Option<Printed> = None;
+        for t in terms {
+            let cited = match self.algebra_fact(&t.fact, writer) {
+                Route::Built(c) => c,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            let of_matrices = cited.node.children().first().is_some_and(matrix);
+            let piece = match (matrix(&t.multiplier), of_matrices) {
+                (true, true) => {
+                    let m = match writer.matrix_term(&t.multiplier) {
+                        Route::Built(m) => m,
+                        Route::Declined(d) => return Route::Declined(d),
+                    };
+                    // Y stands for a side of the cited equation, at its type.
+                    let y_ty = match cited
+                        .node
+                        .children()
+                        .first()
+                        .map(|s| writer.matrix_term(s))
+                    {
+                        Some(Route::Built(Printed { ty: Some(ty), .. })) => ty,
+                        Some(Route::Declined(d)) => return Route::Declined(d),
+                        _ => return Route::no("a cited side of no type"),
+                    };
+                    let y = Printed::letter("Y", y_ty.clone());
+                    let body = match t.side {
+                        Side::Left => Printed::infix(Op::TIMES, m, y, LeanType::Prop),
+                        Side::Right => Printed::infix(Op::TIMES, y, m, LeanType::Prop),
+                    };
+                    let lambda = Printed {
+                        kind: doc::TermKind::Quantified {
+                            quant: doc::term::Quant::Fun,
+                            letter: "Y".to_string(),
+                            letter_ty: y_ty,
+                            guard: None,
+                            body: Box::new(body),
+                            bounded: false,
+                        },
+                        ty: None,
+                    };
+                    Printed::applied(
+                        "congrArg",
+                        doc::Source::Core,
+                        vec![lambda, cited.proof],
+                        LeanType::Prop,
+                    )
+                }
+                (true, false) => {
+                    let m = match writer.matrix_term(&t.multiplier) {
+                        Route::Built(m) => m,
+                        Route::Declined(d) => return Route::Declined(d),
+                    };
+                    Printed::infix(Op::SMUL, cited.proof, m, LeanType::Prop)
+                }
+                (false, _) => {
+                    let c = match writer.number(&t.multiplier, entries.num()) {
+                        Route::Built(c) => c,
+                        Route::Declined(d) => return Route::Declined(d),
+                    };
+                    let c = Printed::cast(c, writer.num_type(entries.num()));
+                    Printed::infix(Op::SMUL, c, cited.proof, LeanType::Prop)
+                }
+            };
+            sum = Some(match sum {
+                None => piece,
+                Some(s) => Printed::infix(Op::PLUS, s, piece, LeanType::Prop),
+            });
+        }
+        let mut args = vec![TacticArg::Setting {
+            key: "norm",
+            value: Box::new(doc::Tactic::Call {
+                tactic: doc::TacticRef::Bridge {
+                    name: "matrix_expand",
+                    module: BridgeModule::Matrices,
+                },
+                args: Vec::new(),
+            }),
+        }];
+        args.extend(sum.map(TacticArg::Term));
+        Route::Built(doc::Proof::By(t::call("linear_combination", args)))
+    }
+
     fn pairs_compared(
         &self,
         reason: Reason,
@@ -884,6 +1054,22 @@ impl<'a> Proof<'a> {
                     AlgebraMade::Pairs(_) => {
                         return Route::no("two pairs compared as one claim");
                     }
+                    AlgebraMade::Matrices(terms) => {
+                        // A define the step cites is written out in the
+                        // claim first, as for numbers: `matrix_expand`
+                        // takes apart only what the claim writes.
+                        let defines = match self.defines_read(just.line, &just.refs) {
+                            Route::Built(d) => d,
+                            Route::Declined(d) => return Route::Declined(d),
+                        };
+                        let proof = match self.matrices_combined(terms, node, writer) {
+                            Route::Built(p) => p,
+                            Route::Declined(d) => return Route::Declined(d),
+                        };
+                        let lines =
+                            written_out(&defines, &self.rewritten_at(node), writer);
+                        return Route::Built(haves_then(lines, proof));
+                    }
                 };
                 // A cited equation of a narrower type is combined as the
                 // claim's type has it.
@@ -1000,6 +1186,10 @@ impl<'a> Proof<'a> {
                 let print = |n: &Node| self.writer.grammar.print(n);
                 let mut inside_terms = numerals_in_an_argument(&claim)
                     || cited.iter().any(|c| numerals_in_an_argument(&c.node));
+                // Two values of a function the record says the step took
+                // as one, f(n + 1 − 1) and f(n)
+                // (`CheckedTheorem::equal_by_algebra`).
+                let values = self.rec.equal_by_algebra.values_at(just.line);
                 let bared = matching::bare(&claim, ctx);
                 inside_terms |= print(&bared) != print(&claim);
                 let claim = bared;
@@ -1032,6 +1222,7 @@ impl<'a> Proof<'a> {
                     making,
                     super::super::algebra::AlgebraReading {
                         inside_terms,
+                        values,
                         divisors: &divisors,
                         worked_in: self.worked_in.get().or(stated_in),
                         commuted: self.commuted_here(just.line),
@@ -1773,6 +1964,19 @@ impl<'a> Proof<'a> {
             );
         };
         let body = (*body).clone();
+        // A name for a matrix or a vector, `let I = the n × n identity
+        // matrix`: of the type its value has.
+        if body.sort().is("matrix") || body.sort().is("vector") {
+            let value = match self.writer.matrix_term(&body) {
+                Route::Built(v) => v,
+                Route::Declined(why) => return Route::Declined(why),
+            };
+            let Some(ty) = value.ty.as_ref().and_then(letter_type_of) else {
+                return Route::no("a define of a matrix of no matrix type");
+            };
+            self.name_value(d, &def.name, ty, value, body, depth);
+            return Route::Built(());
+        }
         // A name for an element or a set, `let b = a⁻¹`: of the type its
         // value has, written as the writer writes such terms.
         let set_like = self
@@ -2861,7 +3065,7 @@ impl<'a> Proof<'a> {
         self.case_conditions(taken, &stated).map(|conditions| {
             conditions
                 .into_iter()
-                .map(super::super::tactics::forwards)
+                .map(super::super::tactics::before)
                 .collect()
         })
     }

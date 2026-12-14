@@ -4,7 +4,7 @@
 //! has a precedence, and each place a term stands needs one at least
 //! (`Term::at`), as `Printed::at` brackets the writer's text.
 
-use super::tactic::{Location, Pattern, Proof, Tactic, TacticArg};
+use super::tactic::{Location, Pattern, Proof, Tactic, TacticArg, Way};
 use super::term::{
     Arg, BoundForm, Brackets, CountForm, LeanType, PostfixMark, PrefixMark, Quant,
     Term, TermKind,
@@ -32,6 +32,19 @@ impl LeanType {
             }
             LeanType::Within(set) => format!("↥{}", bracketed(&set.text())),
             LeanType::Prod(a, b) => format!("{} × {}", a.text(), b.text()),
+            LeanType::Matrix {
+                rows,
+                columns,
+                entries,
+            } => format!(
+                "Matrix {} {} {}",
+                bracketed(&rows.text()),
+                bracketed(&columns.text()),
+                entries.lean()
+            ),
+            LeanType::Vector { length, entries } => {
+                format!("↥{} → {}", bracketed(&length.text()), entries.lean())
+            }
         }
     }
 }
@@ -416,9 +429,10 @@ impl TacticArg {
             TacticArg::Rules(rules) => {
                 let rules: Vec<String> = rules
                     .iter()
-                    .map(|r| match r.backwards {
-                        true => format!("← {}", r.by.text()),
-                        false => r.by.text(),
+                    .map(|r| match r.way {
+                        Way::Backwards => format!("← {}", r.by.text()),
+                        Way::Before => format!("↓{}", r.by.text()),
+                        Way::Forwards => r.by.text(),
                     })
                     .collect();
                 format!("[{}]", rules.join(", "))

@@ -16,14 +16,18 @@ use std::sync::Arc;
 
 use smallvec::SmallVec;
 
-use super::grammar::{fits, parse, wanted_reading, Grammar, Sorts};
+use super::grammar::{
+    fits, holds, parse, parse_whole, sort_in_full, wanted_reading, Grammar, Parse,
+    Sorts,
+};
 use super::node::{Node, Sort};
+use super::notation::Notation;
 use super::notation_id::{NotationId, Spelling};
 use super::symbol::Symbol;
 use super::token::{Lexing, Token};
 use crate::matching;
 use crate::matching::Binding;
-use crate::notations::{AND, EQUALS, EQUAL_CHAIN, OR};
+use crate::notations::{AND, EQUALS, EQUAL_CHAIN, OR, SINGLETON};
 use crate::outcome::{Built, Checked, Declined, Problem, Route};
 
 /// Formula text as the skeleton reader cut it out of a line, and where.
@@ -416,7 +420,12 @@ impl Sentence {
     /// `s(t)` before anything says whether s is a function or a number.
     pub fn read_so_far(&self, g: &Grammar, sorts: &Sorts) -> Checked<Route<Node>> {
         let Some(made) = self.made.as_deref() else {
-            return parse(self.text(), Lexing::Page, g, sorts, &self.path, self.line);
+            let read =
+                parse(self.text(), Lexing::Page, g, sorts, &self.path, self.line)?;
+            if let Built(node) = &read {
+                functions_placed(node, g, (&self.path, self.line))?;
+            }
+            return Ok(read);
         };
         let mut read = Vec::new();
         for part in parts_of(made) {
@@ -425,8 +434,62 @@ impl Sentence {
                 waits => return Ok(waits),
             }
         }
-        made_of(made, read, g, sorts, (&self.path, self.line)).map(Built)
+        let node = made_of(made, read, g, sorts, (&self.path, self.line))?;
+        functions_placed(&node, g, (&self.path, self.line))?;
+        Ok(Built(node))
     }
+}
+
+/// Every function a reading puts in a hole that takes any term stands
+/// where the language supports it: as a member of a set of functions,
+/// beside that set in the same notation, as `σ ∈ the permutations of X`
+/// and `Σ(σ ∈ the permutations of X) …` place it, or as the member of a
+/// singleton, `{σ}`, a set of functions itself, which a sum over the parts
+/// of a set of functions adds one member by. A function is an object in
+/// mathematics, and the grammar reads it as a term wherever one fits; what
+/// else may be said of one, `f = g` or `{f, g}`, waits on what each backend
+/// makes of it, so a reading saying it is a defect until then.
+fn functions_placed(node: &Node, g: &Grammar, at: (&str, usize)) -> Checked<()> {
+    for n in node.walk() {
+        let Some(notation) = g
+            .notations
+            .iter()
+            .find(|m| m.wanted.is_none() && m.spelling() == n.spelling())
+        else {
+            continue;
+        };
+        let kids = n.children();
+        // Beside a set of functions, or the one member of a singleton, the a
+        // of {a}, which is a set of functions.
+        let beside_functions = kids.iter().any(|k| holds_functions(k, g))
+            || (n.notation() == SINGLETON && holds_functions(&n, g));
+        for (kid, hole) in kids.iter().zip(&notation.holes) {
+            if hole != "any"
+                || kid.sort().name() != Some("function")
+                || beside_functions
+            {
+                continue;
+            }
+            return Err(Problem::new(
+                at.0,
+                at.1,
+                format!(
+                    "'{}' puts the function {} where `{}` takes a term; a function stands as a term only as a member of a set of functions, so far",
+                    g.print(&n),
+                    g.print(kid),
+                    notation.pattern
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Whether `node` is a set of functions, by its sort in full
+/// (`sort_in_full`): a letter a line says holds maps, or `the permutations
+/// of X`, whose node carries only its category.
+fn holds_functions(node: &Node, g: &Grammar) -> bool {
+    holds(&sort_in_full(g, node)).is_some_and(|held| held.name() == Some("function"))
 }
 
 /// The parts a formula said in parts is read from, each one formula the
@@ -688,9 +751,19 @@ pub fn tokens(written: &Written, g: &Grammar) -> Checked<Arc<Vec<Token>>> {
 /// question about the printer and the notations, whether a tree is one the
 /// page writes as itself (`|x − c|` is, of two numbers, and `|xc|` is a
 /// distance between points); the printed text is no page's, and is read
-/// nowhere else.
-pub fn read_back(g: &Grammar, node: &Node, sorts: &Sorts) -> Checked<Node> {
-    Written::new(g.print(node), "", 0).formula()?.read(g, sorts)
+/// nowhere else. Declined where no reading takes the printed text whole:
+/// the page does not write the tree, which is an answer and no defect.
+pub fn read_back(g: &Grammar, node: &Node, sorts: &Sorts) -> Checked<Route<Node>> {
+    let sentence = Written::new(g.print(node), "", 0).formula()?;
+    let at = (sentence.path(), sentence.line());
+    match parse_whole(sentence.text(), Lexing::Page, g, sorts, at.0, at.1)? {
+        Parse::Read(read) => {
+            functions_placed(&read, g, at)?;
+            Ok(Built(read))
+        }
+        Parse::Unread(why) => Ok(Route::no(why.message)),
+        Parse::Waits(why) => Err(why.into_problem(at.0, at.1)),
+    }
 }
 
 /// A formula the code writes with letters to fill, `x ≠ 0`, read as the
@@ -783,12 +856,25 @@ pub fn related(
 
 /// The formula the notation written `pattern` builds over `children`, where
 /// the database declares one; the words of the pattern are the page's, as
-/// `be one-to-one` names the notation `_ : _ → _ is one-to-one`.
+/// `be one-to-one` names the notation `_ : _ → _ is one-to-one`. Where
+/// several share the pattern, the sorts of the children tell them apart as
+/// the parser's do: f(k) applies a function and b(i) takes an entry of a
+/// vector.
 pub fn made_as(g: &Grammar, pattern: &str, children: Vec<Node>) -> Option<Node> {
-    let n = g
+    let shared: SmallVec<[&Notation; 2]> = g
         .notations
         .iter()
-        .find(|n| n.pattern == pattern && n.holes.len() == children.len())?;
+        .filter(|n| n.pattern == pattern && n.holes.len() == children.len())
+        .collect();
+    let n = match shared.as_slice() {
+        [one] => *one,
+        _ => *shared.iter().find(|n| {
+            n.holes
+                .iter()
+                .zip(&children)
+                .all(|(hole, c)| made_fits(hole, c))
+        })?,
+    };
     let node = Node::of(n.spelling(), Sort::of(&n.yields), children);
     // A pattern declared as the negation of another builds the other and
     // wraps it, as the parser builds it: `a ≠ b` is not (a = b).
@@ -796,6 +882,16 @@ pub fn made_as(g: &Grammar, pattern: &str, children: Vec<Node>) -> Option<Node> 
         Some(fold) => Node::of(fold, Sort::of("formula"), vec![node]),
         None => node,
     })
+}
+
+/// Whether `child` fills `hole` of a notation `made_as` builds: a letter
+/// fills the hole a binder names its letter in, the k of Σ(k = 1 to n),
+/// and any other hole takes what its sort fits.
+fn made_fits(hole: &str, child: &Node) -> bool {
+    match hole {
+        "variable" => child.is_name(),
+        _ => fits(hole, child.sort()),
+    }
 }
 
 /// A numeral, as the parser reads one.

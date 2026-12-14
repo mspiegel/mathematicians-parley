@@ -156,7 +156,6 @@ theorem sqrt2-irrational
 
     2.14. There is d ∈ ℤ with d > 1, d divides p, and d divides q.
           exhibit, from 2.12, 2.13, contradicting 2.1
-          requires 2 > 1: arithmetic
 
 3.  √2 is irrational
     def:irrational x := √2, from 2

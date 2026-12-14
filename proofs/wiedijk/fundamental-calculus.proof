@@ -25,13 +25,13 @@ lemma zero-derivative-ends
 
 1.  a ∈ [a, b]
     def:interval x := a
-    requires a ≤ a: inequalities, from H1
+    requires a ≤ a: inequalities
     requires a ≤ b: weakening, from H3
 
 2.  b ∈ [a, b]
     def:interval x := b
     requires a ≤ b: weakening, from H3
-    requires b ≤ b: inequalities, from H2
+    requires b ≤ b: inequalities
 
 3.  c ∈ (a, b). H′(c) = (H(b) − H(a))/(b − a).
     obtain c: thm:mean-value f := H, from H3, H5, H6
@@ -79,13 +79,13 @@ let H(x) = G(x) − F(x), for x ∈ [a, b]                                (D2)
 
 1.  a ∈ [a, b]
     def:interval x := a
-    requires a ≤ a: inequalities, from H1
+    requires a ≤ a: inequalities
     requires a ≤ b: weakening, from H3
 
 2.  b ∈ [a, b]
     def:interval x := b
     requires a ≤ b: weakening, from H3
-    requires b ≤ b: inequalities, from H2
+    requires b ≤ b: inequalities
 
 3.  [a, b] ⊆ ℝ
     mun:interval-real

@@ -97,42 +97,45 @@ impl<'a> Elaborator<'a> {
         // it: the claim and each cited line are taken with their defined
         // names written out, decided so, and the proof is carried back to
         // the claim as the page writes it.
-        let out = take!(self.names_written_out(
+        let named = take!(self.names_written_out(
             &step.just.refs,
             term,
             scope,
             facts,
             lines
         )?);
-        // An atom spelt two ways, F(0 + 1) and F(1), is one once identity
-        // elements are dropped, as the checker reads the step: where the
-        // claim or a line it cites has one, the claim and the lines are
-        // decided bare, and the proof carried back.
-        let found = match self.identities_written_out(&step.just.refs, &out, scope)? {
-            Built(bare) => {
-                // The cited lines are read from the elaborator's own table as
-                // well as from the ones handed down, a membership of an atom
-                // among them, so the bare lines stand there while they are
-                // decided.
-                let kept = mem::replace(&mut self.lines, bare.lines.clone());
-                let decided = self.field_made(step, made, &bare, scope);
-                self.lines = kept;
-                match decided? {
-                    Built(p) => {
-                        match self
-                            .tidied(&p, &bare.term, &out.term, scope, &out.facts)?
-                        {
-                            Some(back) => Built(back),
-                            None => {
-                                Route::no("the claim read bare is not carried back")
-                            }
-                        }
-                    }
-                    Declined(d) => Declined(d),
-                }
+        // Terms the checker took as one where the page writes them apart,
+        // the sizes n + n and 2·n, are each written as the record's first,
+        // and the proof carried back (`equals_written_out`).
+        let named_term = named.term.clone();
+        let out = match self.equals_written_out(&step.just.refs, &named, scope)? {
+            Some(Built(spelt)) => spelt,
+            Some(Declined(d)) => {
+                return Err(self.defect(
+                    step.line,
+                    format!(
+                        "algebra cannot write {} with the terms the checker took as one alike: {}",
+                        step.called(),
+                        self.say(&d)
+                    ),
+                ))
             }
-            Declined(_) => self.field_made(step, made, &out, scope)?,
+            None => named,
         };
+        // The respelt lines stand in the elaborator's own table, and its
+        // matrix letters are held at the respelt sizes, while the step is
+        // decided.
+        let kept = match out.read.respelt {
+            Some(_) => Some(mem::replace(&mut self.lines, out.lines.clone())),
+            None => None,
+        };
+        let respelling = mem::replace(&mut self.respelling, out.read.respelt.clone());
+        let found = self.decided_as_read(step, made, &out, scope);
+        self.respelling = respelling;
+        if let Some(kept) = kept {
+            self.lines = kept;
+        }
+        let found = found?;
         if let Declined(d) = &found {
             // Found but not written is a gap in the method, and nothing is
             // taken in its place: the build stops here.
@@ -145,20 +148,59 @@ impl<'a> Elaborator<'a> {
                 ),
             ));
         }
-        if out.term == *term {
-            return Ok(found);
+        let mut proof = take!(found);
+        if let Some(respelt) = &out.read.respelt {
+            proof = take!(self.respelt_carried(
+                &proof,
+                &out.term,
+                &named_term,
+                scope,
+                &respelt.equations
+            )?);
         }
-        let proof = take!(found);
-        let (said, want) = (self.to_term(&out.term), self.to_term(term));
-        // The claim names the defines `out` writes out.
+        if named_term == *term {
+            return Ok(Built(proof));
+        }
+        let (said, want) = (self.to_term(&named_term), self.to_term(term));
+        // The claim names the defines `names_written_out` writes out.
         let reads = Reads::Reason { side: Tree::Second };
         let Built(back) = self.written_out_read(&said, &want, reads, scope, facts)?
         else {
             return Ok(Route::no("the claim written out is not carried back"));
         };
         Ok(Built(
-            pf!(self.b; scope, out.term, term, proof, back, "mpbid"),
+            pf!(self.b; scope, named_term, term, proof, back, "mpbid"),
         ))
+    }
+
+    /// The claim of `out` made as `made` says. An atom spelt two ways,
+    /// F(0 + 1) and F(1), is one once identity elements are dropped, as the
+    /// checker reads the step: where the claim or a line it cites has one,
+    /// the claim and the lines are decided bare, and the proof carried back.
+    fn decided_as_read(
+        &mut self,
+        step: &Step,
+        made: &AlgebraMade,
+        out: &WrittenOut,
+        scope: &Rpn,
+    ) -> Checked<Route<Proof>> {
+        let Built(bare) = self.identities_written_out(&step.just.refs, out, scope)?
+        else {
+            return self.field_made(step, made, out, scope);
+        };
+        // The cited lines are read from the elaborator's own table as well
+        // as from the ones handed down, a membership of an atom among them,
+        // so the bare lines stand there while they are decided.
+        let kept = mem::replace(&mut self.lines, bare.lines.clone());
+        let decided = self.field_made(step, made, &bare, scope);
+        self.lines = kept;
+        let p = take!(decided?);
+        Ok(
+            match self.tidied(&p, &bare.term, &out.term, scope, &out.facts)? {
+                Some(back) => Built(back),
+                None => Route::no("the claim read bare is not carried back"),
+            },
+        )
     }
 
     /// Two pairs compared coordinate by coordinate by `algebra`
@@ -269,6 +311,9 @@ impl<'a> Elaborator<'a> {
                 self.apart_from_cited(step, r, &goal, out, scope, &facts, &mut w)
             }
             AlgebraMade::Pairs(_) => Ok(Route::no("pairs read as one claim")),
+            AlgebraMade::Matrices(made) => {
+                self.matrices_combined(made, out, scope, &facts)
+            }
         }
     }
 
@@ -553,7 +598,7 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Route<Proof>> {
         let apart = t!(divisor, "cc0", "wne");
         let kernel = self.to_term(divisor);
-        let Some(page) = self.page_node(&kernel) else {
+        let Some(page) = self.page_node(&kernel)? else {
             return Ok(self.no(
                 "{} is a divisor the page writes no way, which its ≠ 0 is read in",
                 &[&apart],
@@ -685,13 +730,19 @@ impl<'a> Elaborator<'a> {
                     match self.recorded_line(&from, &lines, scope)? {
                         Some(said) => {
                             let only = facts.filtered(|c, _| c.ends_with(&["wcel"]));
+                            let line = said.clone();
                             self.know(&only, said.claim, said.proof);
-                            self.written_nonzero(
+                            match self.written_nonzero(
                                 scope,
                                 &only,
                                 &OnceCell::new(),
                                 &shown,
-                            )?
+                            )? {
+                                Some(p) => Some(p),
+                                None => {
+                                    self.line_normalised(&line, &shown, scope, facts)?
+                                }
+                            }
                         }
                         None => None,
                     }
@@ -736,6 +787,83 @@ impl<'a> Elaborator<'a> {
             "nnne0d",
             &binds! {"ph" => scope, "A" => divisor},
             &[&member],
+        )))
+    }
+
+    /// ( scope -> shown =/= 0 ) from a line saying `d ≠ 0` of a term d spelt
+    /// otherwise, where the normaliser spells d and `shown` alike: the
+    /// checker records y shown not zero by `1·y ≠ 0`, one fact in two
+    /// spellings with its identity element dropped. None where the line
+    /// says no `≠ 0`, or of a term spelt otherwise.
+    fn line_normalised(
+        &mut self,
+        line: &ProvedClaim,
+        shown: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        // `d ≠ 0` is held as `d =/= 0` or as `-. d = 0` (`neqned`), either
+        // way round as the record's line is read (`NonzeroBy::Stated`):
+        // `0 ≠ d` is turned (`necomd`).
+        let said = self.to_term(&line.claim);
+        let (sides, denied) = match (said.label(), said.children()) {
+            (Some("wne"), [a, b]) => ([a.clone(), b.clone()], false),
+            (Some("wn"), [equal]) => match (equal.label(), equal.children()) {
+                (Some("wceq"), [a, b]) => ([a.clone(), b.clone()], true),
+                _ => return Ok(None),
+            },
+            _ => return Ok(None),
+        };
+        let [a, b] = sides.map(|s| self.rpn(&s));
+        let ne = if denied {
+            self.b.ap(
+                "neqned",
+                &binds! {"ph" => scope, "A" => &a, "B" => &b},
+                &[&line.proof],
+            )
+        } else {
+            line.proof.clone()
+        };
+        let (d, apart) = if b.alone() == Some("cc0") {
+            (a, ne)
+        } else if a.alone() == Some("cc0") {
+            let turned = self.b.ap(
+                "necomd",
+                &binds! {"ph" => scope, "A" => &a, "B" => &b},
+                &[&ne],
+            );
+            (b, turned)
+        } else {
+            return Ok(None);
+        };
+        // The two meet where the normaliser spells them alike, 1·y and y as
+        // 1·y¹; it asks that the letters are numbers as the page says once.
+        let mut w = Work::plain(scope, facts);
+        let labels = self.b.flabel.clone();
+        let (line_term, shown_term) = (self.to_term(&d), self.to_term(shown));
+        let Built((line_items, line_same)) =
+            w.e.normalize(&mut self.ask(&w.spec), &line_term, &labels)?
+        else {
+            return Ok(None);
+        };
+        let Built((shown_items, shown_same)) =
+            w.e.normalize(&mut self.ask(&w.spec), &shown_term, &labels)?
+        else {
+            return Ok(None);
+        };
+        let spelt = Emitter::spell_run(&line_items);
+        if spelt != Emitter::spell_run(&shown_items) {
+            return Ok(None);
+        }
+        let alike = self.b.ap(
+            "eqtr4d",
+            &binds! {"ph" => scope, "A" => &d, "B" => &spelt, "C" => shown},
+            &[&line_same, &shown_same],
+        );
+        Ok(Some(self.b.ap(
+            "eqnetrrd",
+            &binds! {"ph" => scope, "A" => &d, "B" => shown, "C" => "cc0"},
+            &[&alike, &apart],
         )))
     }
 

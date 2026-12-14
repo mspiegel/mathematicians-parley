@@ -53,6 +53,16 @@ theorem quotient-positive
     inequalities, from 1, 2
     requires y ≠ 0: weakening, from H4
 
+lemma abs-plus-one-positive
+  let x ∈ ℝ                                                           (H1)
+  then |x| + 1 > 0
+
+1.  |x| ≥ 0
+    thm:abs-nonneg
+
+2.  |x| + 1 > 0
+    inequalities, from 1
+
 lemma scaled-small
   note        If |u| is under ε/(2d), where d = |C| + 1, then |C·u| =
               |C|·|u| is at most d·|u|, which is at most d·(ε/(2d)) = ε/2,
@@ -62,6 +72,7 @@ lemma scaled-small
   let ε ∈ ℝ                                                           (H3)
   assume ε > 0                                                        (H4)
   assume |u| < ε/(2·(|C| + 1))                                        (H5)
+         requires |C| + 1 > 0: lem:abs-plus-one-positive x := C
   then |C·u| < ε
 
 1.  |C| ≥ 0

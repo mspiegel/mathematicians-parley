@@ -177,10 +177,11 @@ pub(super) fn worked_out(says: &Printed) -> Route<Tactic> {
     if let Some(taken) = whole_number_denied(says) {
         let name = |n: &str| Printed::letter(n, super::super::doc::LeanType::Prop);
         let mut pattern = vec![name(&taken.letter)];
-        if taken.bounded {
-            pattern.push(name("_"));
+        match (taken.bounded, taken.equation_first) {
+            (true, true) => pattern.extend([name("h"), name("_")]),
+            (true, false) => pattern.extend([name("_"), name("h")]),
+            (false, _) => pattern.push(name("h")),
         }
-        pattern.push(name("h"));
         let listed = Printed {
             kind: TermKind::Listed {
                 brackets: Brackets::Angle,
@@ -229,6 +230,10 @@ pub(super) struct WholeNumberDenied {
     /// Whether the whole number has a bound beside its equation, `0 < m ∧`,
     /// as of ℕ and ℕ₀, and not of ℤ.
     pub(super) bounded: bool,
+    /// Whether the equation is the first of the two, `(m : ℚ) = x ∧ 6 ∣ m`
+    /// of a term in a place of integers, and not the second, as beside a
+    /// bound.
+    pub(super) equation_first: bool,
 }
 
 pub(super) fn whole_number_denied(says: &Printed) -> Option<WholeNumberDenied> {
@@ -252,9 +257,21 @@ pub(super) fn whole_number_denied(says: &Printed) -> Option<WholeNumberDenied> {
     else {
         return None;
     };
-    let bounded = guard.is_some()
-        || matches!(&bare(&body).kind, TermKind::Infix { op, .. } if *op == Op::AND);
-    Some(WholeNumberDenied { letter, bounded })
+    let equation = |t: &Printed| matches!(&bare(t).kind, TermKind::Infix { op, .. } if op.symbol == "=");
+    // The first of the two is the guard where there is one, `0 < m` or the
+    // equation, and otherwise the left of the body's `∧`.
+    let (bounded, equation_first) = match (&guard, &bare(&body).kind) {
+        (Some(g), _) => (true, equation(g)),
+        (None, TermKind::Infix { op, lhs, .. }) if *op == Op::AND => {
+            (true, equation(lhs))
+        }
+        (None, _) => (false, false),
+    };
+    Some(WholeNumberDenied {
+        letter,
+        bounded,
+        equation_first,
+    })
 }
 
 /// What a cited item and its claim are compared as (`Proof::agreement`).
@@ -455,9 +472,20 @@ pub(super) fn chain_printed(writer: &Writer, terms: &[Node]) -> Route<ChainPrint
         .iter()
         .any(|t| writer.members_of(t).is_some() || writer.member_kind(t).is_some());
     let of_counts = terms.iter().any(|t| writer.counts(t));
+    // A chain of matrices, G(k + 1) = t^(k + 1)·F(k), is of their type.
+    let of_matrices = terms
+        .iter()
+        .any(|t| t.sort().is("matrix") || t.sort().is("vector"));
     let mut at = super::super::templates::Num::Int;
     let mut printed = Vec::new();
-    if of_counts {
+    if of_matrices {
+        for t in terms {
+            match writer.matrix_term(t) {
+                Route::Built(p) => printed.push(p),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
+    } else if of_counts {
         for t in terms {
             match writer.count_term(t) {
                 Route::Built(p) => printed.push(p),
@@ -499,7 +527,7 @@ pub(super) fn chain_printed(writer: &Writer, terms: &[Node]) -> Route<ChainPrint
     Route::Built(ChainPrinted {
         printed,
         at,
-        of_sets,
+        of_sets: of_sets && !of_matrices,
         of_counts,
     })
 }

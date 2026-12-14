@@ -48,6 +48,11 @@ pub struct Hypothesis {
     pub text: String,
     pub label: Option<String>,
     pub line: usize,
+    /// The requires lines under an `assume` of a proof's statement: the
+    /// conditions the operations it writes ask, each shown by a reason that
+    /// rests on nothing below the line (`GRAMMAR.md`, requires lines). A
+    /// record's hypotheses carry none.
+    pub requires: Vec<Requires>,
 }
 
 impl Hypothesis {
@@ -57,6 +62,48 @@ impl Hypothesis {
     pub fn body(&self, path: &str) -> Written {
         Written::new(body_text(self.kind, &self.text), path, self.line)
     }
+
+    /// An `assume` of a proof's statement read as the step it would be, to
+    /// ask the conditions of the operations it writes: its formula, resting
+    /// on `above`, the labels of the statement's lines above it, with its
+    /// requires lines the step's, standing where `after`, the proof's first
+    /// step, stands. What it says is assumed, and is not checked as a step
+    /// is.
+    pub fn as_step(
+        &self,
+        above: &[String],
+        after: &Step,
+        path: &str,
+        names: &Arc<Names>,
+    ) -> Option<Step> {
+        let label = self.label.clone()?;
+        Some(Step {
+            claim: self.body(path),
+            just: Justification::lines(above.to_vec(), self.line, names),
+            requires: self.requires.clone(),
+            requires_within: Vec::new(),
+            parts: Vec::new(),
+            openers: Vec::new(),
+            note: None,
+            part_notes: IndexMap::new(),
+            by_lines: Vec::new(),
+            impossible: false,
+            under_claim: None,
+            reason_of: Some(ReadAs::Assume(label)),
+            label: None,
+            ..after.clone()
+        })
+    }
+}
+
+/// The line a step read from a let or a statement's `assume` is read from
+/// (`Step::reason_of`), by its label.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ReadAs {
+    /// A naming let, its reason or its rule.
+    Let(String),
+    /// An `assume` of the statement.
+    Assume(String),
 }
 
 impl Opener {
@@ -231,7 +278,7 @@ impl Reason {
         requires.push(self.shown(fact));
         Step {
             requires,
-            reason_of: Some(d.label.clone()),
+            reason_of: Some(ReadAs::Let(d.label.clone())),
             ..after.clone()
         }
     }
@@ -351,7 +398,7 @@ impl DefineLine {
             by_lines: Vec::new(),
             impossible: false,
             under_claim: None,
-            reason_of: Some(self.label.clone()),
+            reason_of: Some(ReadAs::Let(self.label.clone())),
             label: None,
             ..after.clone()
         })
@@ -1189,6 +1236,34 @@ impl Justification {
         }
     }
 
+    /// A justification the page does not write, naming `from` and nothing
+    /// else (`Head::Lines`): what a line read as a step rests on.
+    pub fn lines(from: Vec<String>, line: usize, names: &Arc<Names>) -> Justification {
+        Justification {
+            head: Head::Lines,
+            text: String::new(),
+            line,
+            refs: from.clone(),
+            target: None,
+            values: Values::NONE,
+            chain: Vec::new(),
+            rows: Vec::new(),
+            names: names.clone(),
+            defined: None,
+            contradicting: None,
+            obtained: Vec::new(),
+            obtained_from: None,
+            from,
+            equation: None,
+            source: None,
+            into: None,
+            on: None,
+            start: None,
+            unproduced: None,
+            cited: Vec::new(),
+        }
+    }
+
     /// The justification read from text that starts `by` bytes into its
     /// line, with what it cites placed in the line.
     pub fn shifted(mut self, by: usize) -> Justification {
@@ -1265,10 +1340,11 @@ pub struct Step {
     /// The claim says `, which is impossible`: a closed fact `arithmetic`
     /// shows false, which ends a contradiction block on this step.
     pub impossible: bool,
-    /// The label of the let whose reason this is, read as the step it would
-    /// be (`Reason::under`), so that a message names the let; None for a step
-    /// the proof writes.
-    pub reason_of: Option<String>,
+    /// The line this is read from as the step it would be, so that a message
+    /// names that line: a let's reason (`Reason::under`) or rule
+    /// (`DefineLine::as_step`), or an `assume` of the statement
+    /// (`Hypothesis::as_step`). None for a step the proof writes.
+    pub reason_of: Option<ReadAs>,
     /// Of a reason read as the step it would be (`reason_as_step`), the
     /// claim of the step it stands under: a step said of every member in one
     /// line has its requires lines and its chain's lines speak of that member
@@ -1298,7 +1374,8 @@ impl Step {
     /// `by` a method is (`proves_theorem`).
     pub fn called(&self) -> String {
         match &self.reason_of {
-            Some(label) => format!("let {label}"),
+            Some(ReadAs::Let(label)) => format!("let {label}"),
+            Some(ReadAs::Assume(label)) => format!("hypothesis {label}"),
             None if self.proves_theorem() || self.number.is_closing() => {
                 self.number.to_string()
             }
@@ -1383,12 +1460,12 @@ impl Step {
         self.number.is_theorem() && self.reason_of.is_none()
     }
 
-    /// What the step is, in a message: `step`, or `let`.
+    /// What the step is, in a message: `step`, `let` or `hypothesis`.
     pub fn kind_word(&self) -> &'static str {
-        if self.reason_of.is_some() {
-            "let"
-        } else {
-            "step"
+        match self.reason_of {
+            Some(ReadAs::Let(_)) => "let",
+            Some(ReadAs::Assume(_)) => "hypothesis",
+            None => "step",
         }
     }
 
@@ -1401,7 +1478,7 @@ impl Step {
     pub fn requires_under(&self, line: usize) -> impl Iterator<Item = &Requires> {
         let chain_line = !self.requires.iter().any(|o| o.line == line);
         let reason = chain_line
-            || (self.reason_of.is_some()
+            || (matches!(self.reason_of, Some(ReadAs::Let(_)))
                 && self.requires.iter().all(|o| o.line >= line));
         self.requires
             .iter()

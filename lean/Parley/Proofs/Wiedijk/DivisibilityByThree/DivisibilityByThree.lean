@@ -59,7 +59,7 @@ theorem divisibility_by_three (n : ℤ) (hH1 : 0 ≤ n) (d : ℤ → ℤ) :
   have s2 : (3 : ℤ) ∣ (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k * 10 ^ k.toNat - d k : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_divisible (t := (fun k : ℤ => d k * 10 ^ k.toNat - d k)) (n := n) hH1 (m := (3 : ℤ)) s1)
   -- 3. substitute
   have s3 : (3 : ℤ) ∣ (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k * 10 ^ k.toNat : ℤ)) - (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k : ℤ)) := by
-    have c1 : (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k * 10 ^ k.toNat - d k : ℤ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k * 10 ^ k.toNat : ℤ)) - (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_difference (t := (fun k : ℤ => d k * 10 ^ k.toNat)) (u := d) (n := n) hH1)
+    have c1 : (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k * 10 ^ k.toNat - d k : ℤ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k * 10 ^ k.toNat : ℤ)) - (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_difference_integer (t := (fun k : ℤ => d k * 10 ^ k.toNat)) (u := d) (n := n) hH1)
     have row1 : (3 : ℤ) ∣ (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k * 10 ^ k.toNat : ℤ)) - (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k : ℤ)) := Eq.subst (motive := (fun t : ℤ => (3 : ℤ) ∣ t)) c1 s2
     exact row1
   -- 4. def:congruent-mod, from 3

@@ -79,7 +79,7 @@ let m = min(p, q), a real number                                      (D1)
     mun:min-le x := p, y := q
 
 let x₁ = c + m/2, a real number                                       (D2)
-     membership, from D1
+     membership
      reads a point half of m to the right of c
 
 11. 0 < m

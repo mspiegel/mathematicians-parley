@@ -1,0 +1,80 @@
+theorem matrix-algebra-an-identity
+  note        A product distributes over a sum, and numbers move through
+              products; the matrices keep their order.
+  let n ∈ ℕ                                                           (H1)
+  let t ∈ ℝ                                                           (H2)
+  let A be an n × n matrix over ℝ                                     (H3)
+  let B be an n × n matrix over ℝ                                     (H4)
+  let C be an n × n matrix over ℝ                                     (H5)
+  then A · (t · B + C) − (t · A) · B = A · C + (A · B)^0 − the n × n identity matrix
+
+1.  A · (t · B + C) − (t · A) · B = A · C + (A · B)^0 − the n × n identity matrix
+    algebra
+
+theorem matrix-algebra-multiplied-on-the-left
+  note        An equation of matrices multiplied on the left by a matrix.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let t ∈ ℝ                                                           (H3)
+  let A be an n × n matrix over ℝ                                     (H4)
+  let X be an n × m matrix over ℝ                                     (H5)
+  let Z be an n × m matrix over ℝ                                     (H6)
+  assume X = Z                                                        (H7)
+  then A · X − t · X = A · Z − t · Z
+
+1.  A · X − t · X = A · Z − t · Z
+    algebra, from H7
+
+theorem matrix-algebra-multiplied-on-the-right
+  note        One equation multiplied on the right by a matrix, and another
+              taken twice.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let B be an m × m matrix over ℝ                                     (H3)
+  let X be an n × m matrix over ℝ                                     (H4)
+  let Z be an n × m matrix over ℝ                                     (H5)
+  let W be an n × m matrix over ℝ                                     (H6)
+  assume X = Z                                                        (H7)
+  assume W = Z                                                        (H8)
+  then X · B · B + 2 · W = Z · B · B + 2 · Z
+
+1.  X · B · B + 2 · W = Z · B · B + 2 · Z
+    algebra, from H7, H8
+
+theorem matrix-algebra-from-numbers
+  note        An equation of numbers, taken times a matrix.
+  let n ∈ ℕ                                                           (H1)
+  let s ∈ ℝ                                                           (H2)
+  let t ∈ ℝ                                                           (H3)
+  let X be an n × n matrix over ℝ                                     (H4)
+  assume s = t + 1                                                    (H5)
+  then s · X = t · X + X
+
+1.  s · X = t · X + X
+    algebra, from H5
+
+theorem matrix-algebra-complex
+  note        Complex matrices, with the identity among them.
+  let n ∈ ℕ                                                           (H1)
+  let t ∈ ℂ                                                           (H2)
+  let A be an n × n matrix over ℂ                                     (H3)
+  let B be an n × n matrix over ℂ                                     (H4)
+  let I = the n × n identity matrix                                   (H5)
+      reads the identity
+  then (t · I − A) · B = t · B − A · B + A^0 · B − B
+
+1.  (t · I − A) · B = t · B − A · B + A^0 · B − B
+    algebra, from H5
+
+theorem matrix-algebra-sigma
+  note        Sums of matrices, each a word of its own, its terms the values
+              of a map into matrices and powers to the sum's index.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let c : {0, …, n} → ℂ                                               (H3)
+  let B : {0, …, n} → the n × n matrices over ℂ                       (H4)
+  assume Σ(k = 0 to n) c(k) · A^k = Σ(k = 0 to n) B(k)                (H5)
+  then A · Σ(k = 0 to n) c(k) · A^k = A · Σ(k = 0 to n) B(k)
+
+1.  A · Σ(k = 0 to n) c(k) · A^k = A · Σ(k = 0 to n) B(k)
+    algebra, from H5

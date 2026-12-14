@@ -194,6 +194,16 @@ impl<'a> Elaborator<'a> {
                     self.carried_within(said, "cr", system, made, scope)
                 }
             }
+            // conj(z) of a complex z is complex (`cjcld`).
+            OnceReason::Conjugate(_) => {
+                let z = self.rpn(&term.children()[0]);
+                let complex =
+                    take!(self.introduced_membership(&z, &t!("cc"), scope, facts)?);
+                let made =
+                    self.b
+                        .ap("cjcld", &binds! {"ph" => scope, "A" => &z}, &[&complex]);
+                self.carried_within(said, "cc", system, made, scope)
+            }
             // A part that a line the step names puts in a number system is
             // a number there, carried up to `system`: N(n) + 1 ∈ ℝ where a
             // line says N(n) ∈ ℝ.
@@ -390,6 +400,16 @@ impl<'a> Elaborator<'a> {
                     };
                     subset.inside
                 }
+                // ( RR ^m D ) C_ ( CC ^m D ), D the entries' indices.
+                CodomainReason::RealMatrices => {
+                    let indices = self.to_term(&given).children()[1].clone();
+                    let closed = self.b.ap(
+                        "gmrcmapss",
+                        &binds! {"A" => self.rpn(&indices)},
+                        &[],
+                    );
+                    pf!(self.b; t!(&given, &codomain, "wss"), scope, closed, "a1i")
+                }
             };
             let wider = self.b.ap(
                 rules::WIDER_TYPE,
@@ -500,7 +520,11 @@ impl<'a> Elaborator<'a> {
     /// for or a definition from outside, and a library function applied by
     /// its arguments (`library_application`); `bound` holds the letters the
     /// binders around the part being read hold.
-    fn in_scope_here(&self, node: &Node, bound: &mut Vec<String>) -> bool {
+    pub(in crate::metamath) fn in_scope_here(
+        &self,
+        node: &Node,
+        bound: &mut Vec<String>,
+    ) -> bool {
         if node.is_name() {
             let name = node.text().to_string();
             return bound.contains(&name)
@@ -750,19 +774,25 @@ impl<'a> Elaborator<'a> {
 
     /// Let `letter` into `set`, with the number system its members are in
     /// (`set_system`), worked out here once for every lookup of the letter.
-    pub(in crate::metamath) fn let_into(&mut self, letter: String, set: Rpn) {
-        let system = self.set_system(&set);
+    pub(in crate::metamath) fn let_into(
+        &mut self,
+        letter: String,
+        set: Rpn,
+    ) -> Checked<()> {
+        let system = self.set_system(&set)?;
         self.sets.insert(letter, LetSet { set, system });
+        Ok(())
     }
 
     /// The number system a member of `set` is in, as the checker reads it
     /// (`citing::set_system`): the set read back as the page writes it
     /// where a set is wanted (`page_set`), so that a member of ℝ ∖ {2} is
     /// in ℝ and one of (0, 1) in ℝ. None for any other set.
-    pub(in crate::metamath) fn set_system(&self, set: &Rpn) -> Option<System> {
-        self.page_set(&self.to_term(set))
+    pub(in crate::metamath) fn set_system(&self, set: &Rpn) -> Checked<Option<System>> {
+        Ok(self
+            .page_set(&self.to_term(set))?
             .as_ref()
-            .and_then(citing::set_system)
+            .and_then(citing::set_system))
     }
 
     /// The row of `rules::INTERVAL_WITHIN` for an interval (a, b) or
@@ -880,7 +910,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let base = self.set_system(set).map(System::label).unwrap_or_default();
+        let base = self.set_system(set)?.map(System::label).unwrap_or_default();
         if rules::within_path(Some(base), system.alone()).is_none() {
             return Ok(Route::no(format!("{set} is not inside {system}")));
         }
@@ -1127,6 +1157,9 @@ impl<'a> Elaborator<'a> {
         {
             return Ok(Built(said_once));
         }
+        if let Some(entry) = self.entry_of_value(said, system, scope, facts)? {
+            return Ok(Built(entry));
+        }
         let made = self.built(
             said,
             system,
@@ -1164,6 +1197,9 @@ impl<'a> Elaborator<'a> {
         }
         if let Some(valued) = self.function_value(said, system, scope, facts)? {
             return Ok(Built(valued));
+        }
+        if let Some(entry) = self.entry_of_value(said, system, scope, facts)? {
+            return Ok(Built(entry));
         }
         let made = self.built(
             said,
@@ -1242,7 +1278,7 @@ impl<'a> Elaborator<'a> {
             if t.variable().is_some() || t.label() != Some("wf") {
                 continue;
             }
-            let Some(held) = self.held(facts, &typed, scope)? else {
+            let Some(held) = self.type_held(&t, facts, scope)? else {
                 continue;
             };
             let (domain, typed_function) =
@@ -1277,7 +1313,106 @@ impl<'a> Elaborator<'a> {
                 return Ok(Some(made));
             }
         }
+        match maps_only {
+            true => Ok(None),
+            false => self.value_by_every(said, &point, &function, system, scope, facts),
+        }
+    }
+
+    /// ( scope -> ( F ` x ) e. system ) by a line in hand saying where every
+    /// value is, A. y e. D ( F ` y ) e. system, read at x once x is in D
+    /// (`read_at_member`): F(k − 1) of `for all k ∈ ℤ, F(k) ∈ the n × n
+    /// matrices over ℂ`, the other form of a function's type the checker
+    /// reads (`matrix_membership::typed_into`). None where no such line is
+    /// in hand, or x is not shown in its domain.
+    fn value_by_every(
+        &mut self,
+        said: &Rpn,
+        point: &Rpn,
+        function: &Rpn,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let wanted = t!(said, system, "wcel");
+        for (line, proof) in facts.entries() {
+            let every = self.to_term(&line);
+            let (Some("wral"), [body, letter, domain]) =
+                (every.label(), every.children())
+            else {
+                continue;
+            };
+            let (Some("wcel"), [value, into]) = (body.label(), body.children()) else {
+                continue;
+            };
+            let (Some("cfv"), [at, of]) = (value.label(), value.children()) else {
+                continue;
+            };
+            if self.rpn(of) != *function
+                || self.rpn(at) != t!(self.rpn(letter), "cv")
+                || self.rpn(into) != *system
+            {
+                continue;
+            }
+            let domain = self.rpn(domain);
+            let Some(inside) =
+                self.point_in_domain(point, &domain, function, scope, facts)?
+            else {
+                continue;
+            };
+            let member = t!(point, &domain, "wcel");
+            let read = self.read_at_member(
+                Held {
+                    said: &line,
+                    proof: &proof,
+                },
+                Held {
+                    said: &member,
+                    proof: &inside,
+                },
+                &wanted,
+                scope,
+                facts,
+            )?;
+            if read.is_some() {
+                return Ok(read);
+            }
+        }
         Ok(None)
+    }
+
+    /// ( scope -> F : A --> B ) for a function's type `typed`: held as it
+    /// stands, or held as the membership `obtain` writes a function it gives
+    /// as, F ∈ ( B ^m A ), and made a type by `elmapi`.
+    fn type_held(
+        &mut self,
+        typed: &Term,
+        facts: &Facts,
+        scope: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        let typed_rpn = self.rpn(typed);
+        if let Some(held) = self.held(facts, &typed_rpn, scope)? {
+            return Ok(Some(held));
+        }
+        let [domain, codomain, function] = typed.children() else {
+            return Ok(None);
+        };
+        let (domain, codomain, function) =
+            (self.rpn(domain), self.rpn(codomain), self.rpn(function));
+        let member = t!(&function, t!(&codomain, &domain, "cmap", "co"), "wcel");
+        let Some(held) = self.held(facts, &member, scope)? else {
+            return Ok(None);
+        };
+        let law = self.b.ap(
+            "elmapi",
+            &binds! {"A" => &function, "B" => &codomain, "C" => &domain},
+            &[],
+        );
+        Ok(Some(self.b.ap(
+            "syl",
+            &binds! {"ph" => scope, "ps" => &member, "ch" => &typed_rpn},
+            &[&held, &law],
+        )))
     }
 
     /// ( scope -> point ∈ domain ) for the point of a function's value: held,
@@ -1295,7 +1430,8 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         let inside = t!(point, domain, "wcel");
-        if let Some(p) = self.held(facts, &inside, scope)? {
+        let known = facts.with(&self.scope_facts(scope));
+        if let Some(p) = self.held(&known, &inside, scope)? {
             return Ok(Some(p));
         }
         if let Built(p) =
@@ -1389,7 +1525,9 @@ impl<'a> Elaborator<'a> {
     /// a codomain that is the system is it; one that is a range puts the
     /// value in the system the range lies in, as a letter let into the range
     /// is (`SYNTAX.md`, a function's type and a point of its domain); a
-    /// number system is carried by one bridging lemma. None for any other.
+    /// number system is carried by one bridging lemma, and a set of real
+    /// matrices into the complex ones of its size by `gmcress`. None for any
+    /// other.
     pub(in crate::metamath) fn value_carried(
         &mut self,
         said: &Rpn,
@@ -1400,6 +1538,14 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Option<Proof>> {
         if codomain == system {
             return Ok(Some(made));
+        }
+        if (KernelCodomains { parts: &[] }).real_in_complex(codomain, system) {
+            let indices = self.to_term(codomain).children()[1].clone();
+            return Ok(Some(self.b.ap(
+                "gmcress",
+                &binds! {"ph" => scope, "X" => said, "A" => self.rpn(&indices)},
+                &[&made],
+            )));
         }
         if let Some(&rules::RangeWithin {
             system: inside,

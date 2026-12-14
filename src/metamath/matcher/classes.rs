@@ -54,6 +54,61 @@ impl<'a> Elaborator<'a> {
         Some(self.b.ap(lemma, &self.spelt(&binding), given))
     }
 
+    /// A closed proof of `one = other`, two maps of two arguments that differ
+    /// only in the letters they bind, both letters renamed (`cbvmpov`): the
+    /// rule with the first letter renamed stands between the two, and each
+    /// renaming is shown of one letter. None where the maps differ in more,
+    /// or keep a letter, which the lemma holds apart from the other.
+    fn map_of_two_renamed(
+        &mut self,
+        one: &Term,
+        other: &Term,
+    ) -> Checked<Option<Proof>> {
+        let (Some(first), Some(to)) = (
+            one.children().first().and_then(Term::variable),
+            other.children().first(),
+        ) else {
+            return Ok(None);
+        };
+        let lemma = "cbvmpov";
+        let says = self.statement(lemma);
+        let variables = names_of(&says);
+        let Some(mut binding) =
+            fit(&says.children()[0], one, &Binding::new(), &variables)
+                .and_then(|b| fit(&says.children()[1], other, &b, &variables))
+        else {
+            return Ok(None);
+        };
+        let sig = self.sig(lemma).clone();
+        let apart = sig.disjoint.iter().all(|(a, b)| {
+            let (Some(x), Some(y)) = (binding.get(a), binding.get(b)) else {
+                return true;
+            };
+            let theirs = y.names();
+            x.names().iter().all(|n| !theirs.contains(n))
+        });
+        if !apart {
+            return Ok(None);
+        }
+        // The rule with the first letter renamed: C with z for x.
+        let rule = &one.children()[4];
+        let mut put = Binding::new();
+        put.insert(Symbol::of(first), to.clone());
+        binding.insert(Symbol::of("E"), rule.substitute(&put));
+        let mut shown = Vec::new();
+        for essential in &sig.essentials {
+            let asked = self.essential(essential).substitute(&binding);
+            let Built(said) =
+                self.prove_essential(&asked, &Rpn::default(), &Facts::new())?
+            else {
+                return Ok(None);
+            };
+            shown.push(said);
+        }
+        let given: Vec<&Proof> = shown.iter().collect();
+        Ok(Some(self.b.ap(lemma, &self.spelt(&binding), &given)))
+    }
+
     /// A closed proof of `one = other`, two classes that differ only in the
     /// letters they bind; None where they differ in more, or not at all.
     pub fn class_alpha(&mut self, one: &Term, other: &Term) -> Checked<Option<Proof>> {
@@ -69,6 +124,9 @@ impl<'a> Elaborator<'a> {
         let Some(label) = one.label().map(str::to_string) else {
             return Ok(None);
         };
+        if label == "cmpo" {
+            return self.map_of_two_renamed(one, other);
+        }
         if lookup(rules::CLASS_BOUND, &label).is_some() {
             // The renaming lemmas hold their two letters apart, so they are
             // asked only where the letters differ.

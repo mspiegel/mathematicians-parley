@@ -44,7 +44,7 @@ theorem disjoint_power_set_difference {α : Type*} [Nonempty α] (A : Set α) (B
     -- 4. def:subset, from 3
     have s4 : t ⊆ A \ B := ((Parley.Items.Stdlib.Sets.def_subset (X := t) (Y := A \ B))).mpr s3
     -- 5. def:powerset S := t, A := A ∖ B, from 4
-    exact ((Parley.Items.Stdlib.Sets.def_powerset (A := A \ B) (S := t))).mp s4
+    exact ((Parley.Items.Stdlib.Sets.def_powerset (A := A \ B) (S := t))).mpr s4
   -- the suffices line. def:subset, from G
   exact ((Parley.Items.Stdlib.Sets.def_subset (X := 𝒫 A \ 𝒫 B) (Y := 𝒫 (A \ B)))).mpr hG
 

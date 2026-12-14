@@ -23,6 +23,7 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
+public import Parley.Tests.Elaborator.SumLetterInScope.ShiftedPositive
 
 /-! Written from tests/elaborator/sum-letter-in-scope.proof by parley build lean. -/
 
@@ -32,6 +33,7 @@ namespace Parley.Tests.Elaborator.SumLetterInScope.SumUnderAHypothesisOverItsLet
 
 theorem sum_under_a_hypothesis_over_its_letter (n : ℤ) (hH1 : 0 < n) (x : ℝ) (hH3 : x > 0) (hH4 : (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) + x) : ℝ)) ≥ 0) :
     True := by
+  have r21_1 : ∀ k : ℤ, 0 < k → (k : ℝ) + x > 0 := by intro k h_k; (exact (Parley.Tests.Elaborator.SumLetterInScope.ShiftedPositive.shifted_positive (k := k) h_k (x := x) hH3))
   -- 1. proof
   -- what this block shows, Lean's types give
   -- 2. membership, from 1

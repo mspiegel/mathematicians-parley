@@ -18,3 +18,17 @@ theorem a-negative-power-of-a-negative
 
 1.  (−2)^(−3) = −1/8
     arithmetic
+
+theorem a-negative-power-in-a-place-of-integers
+  note        1^(−2) is 1, a term of numerals alone whose value is whole,
+              so it is said once in ℤ where "divides" asks an integer.
+  then not (6 divides 1^(−2))
+
+1.  not (6 divides 1^(−2))
+    arithmetic
+
+theorem a-negative-power-in-a-congruence
+  then 368 − 1^(−2) ≡ 6 − −1^2 (mod 4)
+
+1.  368 − 1^(−2) ≡ 6 − −1^2 (mod 4)
+    arithmetic

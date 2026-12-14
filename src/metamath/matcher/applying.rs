@@ -730,7 +730,7 @@ impl<'a> Elaborator<'a> {
             seed.map(|s| s.keys().copied().collect::<Vars>())
                 .unwrap_or_default(),
         );
-        let binding = self.bound_by_entries(label, &stated, binding, &named, scope);
+        let binding = self.bound_by_entries(label, &stated, binding, &named, scope)?;
         let fitted = self.fit_variables(VariablesAsked {
             label,
             sig: &sig,

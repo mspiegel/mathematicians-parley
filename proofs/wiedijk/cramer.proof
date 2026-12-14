@@ -1,0 +1,32 @@
+import theorem            stdlib/matrices/determinant-of-a-product
+import theorem            stdlib/matrices/determinant-of-the-identity-with-a-column-replaced
+import theorem            stdlib/matrices/product-with-a-column-of-the-identity-replaced
+
+theorem cramer
+  note        Replace column i of the identity by x. A times that matrix
+              is A with column i replaced by A·x, which is b. Take
+              determinants: det(A) times x(i) is det(A with column i
+              replaced by b), and det(A) is not 0.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let x be a vector of n real numbers                                 (H3)
+  let b be a vector of n real numbers                                 (H4)
+  assume det(A) ≠ 0                                                   (H5)
+  assume A·x = b                                                      (H6)
+  let i ∈ {1, …, n}                                                   (H7)
+  then x(i) = det(A with column i replaced by b)/det(A)
+
+1.  A·(the n × n identity matrix with column i replaced by x) = A with column i replaced by b
+    thm:product-with-a-column-of-the-identity-replaced, from H6, H7
+
+2.  det(the n × n identity matrix with column i replaced by x) = x(i)
+    thm:determinant-of-the-identity-with-a-column-replaced, from H7
+
+3.  det(A with column i replaced by b) = det(A)·x(i)
+    calculation
+      det(A with column i replaced by b) = det(A·(the n × n identity matrix with column i replaced by x))   substitute line 1
+          = det(A)·det(the n × n identity matrix with column i replaced by x)                           thm:determinant-of-a-product
+          = det(A)·x(i)                                                                                 substitute line 2
+
+4.  x(i) = det(A with column i replaced by b)/det(A)
+    algebra, from H5, 3

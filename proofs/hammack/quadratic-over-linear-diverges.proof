@@ -2,6 +2,22 @@ import theorem            stdlib/numbers/archimedean-natural
 import mundane theorem    stdlib/numbers/less-scaled
 import mundane theorem    stdlib/numbers/square-nonneg
 
+lemma denominator-positive
+  let n ∈ ℕ                                                           (H1)
+  then 3n − 1 > 0
+
+1.  n ≥ 1
+    inequalities, from H1
+
+2.  3n − 1 ≥ 2
+    inequalities
+      n ≥ 1             1
+      3n ≥ 3            multiplying by 3
+      3n − 1 ≥ 2        adding −1
+
+3.  3n − 1 > 0
+    inequalities, from 2
+
 theorem quadratic-over-linear-diverges
   note        (2n² + 1)/(3n − 1) is above n/3, because multiplying both by
               3n − 1 gives n² − n/3 < 2n² + 1. So once n is past a natural
@@ -9,6 +25,7 @@ theorem quadratic-over-linear-diverges
   n ranges over ℕ
   let a : ℕ → ℝ                                                       (H1)
   assume for all n ∈ ℕ, a(n) = (2n² + 1)/(3n − 1)                    (H2)
+         requires 3n − 1 > 0: lem:denominator-positive
   then for all M ∈ ℝ, there exists N ∈ ℕ such that a(n) > M for all n > N
   by          proof
 

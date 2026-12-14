@@ -10,8 +10,10 @@ use indexmap::{IndexMap, IndexSet};
 use crate::formula::symbol::Symbol;
 use crate::formula::{ByShape, Node, NodeId};
 use crate::matching::{
-    alike, match_every_way, match_tree, standard, substitute_apart, Binding, Context,
+    alike, match_every_way, match_tree, spelt_standardized, standard, substitute_apart,
+    Binding, Context, Rewrite,
 };
+use crate::methods::pairs::{self, Coordinate};
 use crate::methods::reals;
 use crate::methods::surds::Verdict;
 use crate::methods::terms::{term_of_node, Targets};
@@ -191,12 +193,20 @@ fn searched(
         )
     };
     let mut fewest: Option<(usize, Vec<Fit>)> = None;
+    // A hypothesis no line fits that numerals may decide once its letters
+    // are fixed, (a, b) ≠ (c, d) with A = (a, b) still to supply, waits for
+    // the hypotheses that fix them.
+    let mut waiting: Vec<usize> = Vec::new();
     for (at, p) in patterns.iter().enumerate() {
         if !settled(p, binding, variables, library) {
             continue;
         }
         let these = fitting(p, used);
         if these.is_empty() {
+            if numerals_once_fixed(p, variables, binding) {
+                waiting.push(at);
+                continue;
+            }
             return None;
         }
         if fewest.as_ref().is_none_or(|(_, f)| these.len() < f.len()) {
@@ -205,7 +215,12 @@ fn searched(
     }
     let (at, these) = match fewest {
         Some(f) => f,
-        None => (0, fitting(patterns[0], used)),
+        None => {
+            let next = (0..patterns.len())
+                .find(|i| !waiting.contains(i))
+                .unwrap_or(0);
+            (next, fitting(patterns[next], used))
+        }
     };
     let rest: Vec<&Node> = patterns
         .iter()
@@ -581,6 +596,51 @@ pub(super) fn written_alike(
         .spelt_alike(&standard(ground, &ctx))
 }
 
+/// Whether `ground` writes each fact in the form `pattern` at `binding`
+/// writes it, wherever the two trees stand alike: not `x ⊆ S` in one
+/// where the other has `x ∈ 𝒫S`, nor `P is on line AB` where it has `P ∈
+/// line AB` (`rules::OTHER_FORMS`). A line in one form supplies the other
+/// where an item asks it, as a range reads them (`GRAMMAR.md`); but a
+/// claim is an item's conclusion only in the form the item writes it, so
+/// that what turns one into the other is the definition, cited.
+pub(super) fn parts_alike(
+    pattern: &Node,
+    ground: &Node,
+    binding: &Binding,
+    library: &Cite,
+) -> bool {
+    let ctx = library.reading();
+    same_forms(&substitute_apart(pattern, binding, &ctx), ground, &ctx)
+}
+
+/// `parts_alike` of two trees, walked together while they have one
+/// notation and as many children; below a place they part, as a letter
+/// does from what a define gives it, nothing is asked.
+fn same_forms(a: &Node, b: &Node, ctx: &Context) -> bool {
+    if read_otherwise(a, ctx) != read_otherwise(b, ctx)
+        && standard(a, ctx).spelling() == standard(b, ctx).spelling()
+    {
+        return false;
+    }
+    if a.notation() != b.notation() || a.children().len() != b.children().len() {
+        return true;
+    }
+    a.children()
+        .iter()
+        .zip(b.children())
+        .all(|(x, y)| same_forms(x, y, ctx))
+}
+
+/// Whether the fact `node` writes is read in its other form at its head:
+/// `x ⊆ S` read as `x ∈ 𝒫S` (`Rewrite::OtherForm`).
+fn read_otherwise(node: &Node, ctx: &Context) -> bool {
+    spelt_standardized(node, ctx).is_some_and(|s| {
+        s.notes
+            .iter()
+            .any(|r| r.at.is_empty() && matches!(r.rewrite, Rewrite::OtherForm(_)))
+    })
+}
+
 /// The equation L = L, where `body` is an equation one side of which, L
 /// under the binding, names no letter still open; else None.
 fn self_evident(
@@ -620,17 +680,51 @@ pub fn numerals_hold(fact: &Node, targets: &Targets) -> bool {
         )
 }
 
+/// Where `fact` says two pairs of numerals differ, the coordinate they
+/// differ at, as `numerals_hold` decides them (`reals::pairs_apart_at`):
+/// the first of (4, 1) ≠ (5, 0). None for any other fact.
+pub fn numerals_apart(fact: &Node, targets: &Targets) -> Option<Coordinate> {
+    let pairs = pairs::relation(&term_of_node(fact, targets)).filter(|p| p.apart)?;
+    reals::pairs_apart_at(&pairs)
+}
+
 /// Whether `fact` is one numerals alone may settle, with no line saying it,
 /// where a partial operation asks it or a cited item does (`SYNTAX.md`):
 /// a fact of numerals in plain arithmetic, 0 < 1/3, 2 ≠ 0, 3 is odd. One
 /// with a letter in it, or a name, or a square root, a root, a real power,
 /// π, e, i or degrees, needs a line: √5 ≠ 0, ln(2) ≠ 0.
 pub fn plain_arithmetic(fact: &Node) -> bool {
+    plain_but(fact, &|_| false)
+}
+
+/// Whether `pattern`, with a letter still open, is a fact numerals alone
+/// may decide once the letters are fixed (`plain_arithmetic`): an open
+/// letter stands for a term the binding has yet to give, so it is taken as
+/// plain, and a fixed one is the term it is fixed at. One with every letter
+/// fixed is what it is.
+fn numerals_once_fixed(
+    pattern: &Node,
+    variables: &BTreeSet<String>,
+    binding: &Binding,
+) -> bool {
+    let letter = |n: &Node| {
+        n.is_name()
+            && variables.contains(n.text().as_str())
+            && binding.get(&n.text()).is_none_or(plain_arithmetic)
+    };
+    !all_bound(pattern, variables, binding) && plain_but(pattern, &letter)
+}
+
+/// `plain_arithmetic`, taking each node `open` holds of as plain.
+fn plain_but(fact: &Node, open: &dyn Fn(&Node) -> bool) -> bool {
+    if open(fact) {
+        return true;
+    }
     let not_plain = matches!(
         fact.notation(),
         NAME | SQUARE_ROOT | ROOT | REAL_POWER | PI | EULER | IMAGINARY_UNIT | DEGREES
     );
-    !not_plain && fact.children().iter().all(plain_arithmetic)
+    !not_plain && fact.children().iter().all(|c| plain_but(c, open))
 }
 
 /// Every one of the variables the tree names is bound already.

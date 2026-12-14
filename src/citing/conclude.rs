@@ -19,8 +19,8 @@ use super::library::{conjuncts, either_way, readings, Cite, Group, Library, Way}
 use super::once::{a_number, Introduced};
 use super::parts::bound_in;
 use super::supply::{
-    body_reading, search, supplier, supply, unwitnessed, written_alike, ExistsLetter,
-    Sites, Ways,
+    body_reading, parts_alike, search, supplier, supply, unwitnessed, written_alike,
+    ExistsLetter, Sites, Ways,
 };
 use crate::matching;
 use crate::notations::NUMBER_SYSTEMS;
@@ -133,6 +133,10 @@ fn take(
             // Read as written, the claim is the conclusion at the binding,
             // spelt alike: not turned, its places not swapped.
             if as_written.is_some() && !written_alike(cand, claim, &found, library) {
+                continue;
+            }
+            // A part of a set the claim writes as the conclusion does.
+            if !parts_alike(cand, claim, &found, library) {
                 continue;
             }
             // A letter the item binds, the k of Σ(k = a to b), is matched

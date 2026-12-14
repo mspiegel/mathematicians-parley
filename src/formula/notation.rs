@@ -3,7 +3,7 @@
 use indexmap::{IndexMap, IndexSet};
 use rustc_hash::FxBuildHasher;
 
-use super::node::Node;
+use super::node::{Node, Whole};
 use super::notation_id::{LiteralId, NotationId, Spelling, NO_LITERAL};
 use super::symbol::Symbol;
 use super::token::is_letter;
@@ -12,6 +12,7 @@ use crate::notations::LOGICAL_NOT;
 use crate::outcome::{Built, Checked, Problem};
 use crate::sorts::infer;
 use crate::{regex, text};
+use std::sync::Arc;
 
 /// What a pattern writes for a numeral written raised, as `_ⁿ` writes a
 /// power: the n of xⁿ, standing for whatever raised digits follow.
@@ -157,6 +158,10 @@ pub struct Notation {
     /// The category each hole takes (`categories`).
     pub holes: Vec<String>,
     pub yields: String,
+    /// What it yields in full, as its `sort` field says after the arrow:
+    /// `set of function from α to α` of `the permutations of _`, where the
+    /// category is only `set`. None where the field does not read.
+    pub yields_whole: Option<Arc<Whole>>,
     pub level: String,
     pub assoc: Option<String>,
     pub binds: Option<Binds>,
@@ -769,6 +774,11 @@ pub fn compile_notations(
                 })
                 .collect()
         };
+        let yields_whole = r
+            .field("sort")
+            .and_then(|sort| sort.split_once('→'))
+            .and_then(|(_, out)| Whole::read_open(out))
+            .map(Arc::new);
         for (n, parts) in shapes.iter().enumerate() {
             let mut stands = literal_of(parts);
             let mut under = r.name.clone();
@@ -806,6 +816,7 @@ pub fn compile_notations(
                 literals_after: literals_after(parts),
                 holes: holes.clone(),
                 yields: yields.clone(),
+                yields_whole: yields_whole.clone(),
                 level: str::trim(level).to_string(),
                 assoc: if assoc.is_empty() {
                     None

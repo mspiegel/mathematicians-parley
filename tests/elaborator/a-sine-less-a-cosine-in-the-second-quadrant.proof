@@ -54,52 +54,46 @@ theorem a-sine-less-a-cosine-in-the-second-quadrant
 11. cos((x − π/2) + π/2) = cos(x − π/2)·cos(π/2) − sin(x − π/2)·sin(π/2)
     thm:cos-add a := x − π/2, b := π/2
 
-12. (x − π/2) + π/2 = x
-    algebra
-
-13. cos((x − π/2) + π/2) = cos(x)
-    substitute (x − π/2) + π/2 = x (line 12)
-
-14. cos(π/2) = 0. sin(π/2) = 1.
+12. cos(π/2) = 0. sin(π/2) = 1.
     real arithmetic
 
-15. cos(x − π/2)·cos(π/2) − sin(x − π/2)·sin(π/2) = cos(x − π/2)·0 − sin(x − π/2)·sin(π/2)
-    substitute cos(π/2) = 0 (line 14)
+13. cos(x − π/2)·cos(π/2) − sin(x − π/2)·sin(π/2) = cos(x − π/2)·0 − sin(x − π/2)·sin(π/2)
+    substitute cos(π/2) = 0 (line 12)
 
-16. cos(x − π/2)·0 − sin(x − π/2)·sin(π/2) = cos(x − π/2)·0 − sin(x − π/2)·1
-    substitute sin(π/2) = 1 (line 14)
+14. cos(x − π/2)·0 − sin(x − π/2)·sin(π/2) = cos(x − π/2)·0 − sin(x − π/2)·1
+    substitute sin(π/2) = 1 (line 12)
 
-17. cos(x) = −sin(x − π/2)
-    algebra, from 11, 13, 15, 16
+15. cos(x) = −sin(x − π/2)
+    algebra, from 11, 13, 14
 
-18. sin(x − π/2) = −cos(x)
-    algebra, from 17
+16. sin(x − π/2) = −cos(x)
+    algebra, from 15
 
-19. 0 ≤ −cos(x)
-    transitivity, from 10, 18
+17. 0 ≤ −cos(x)
+    transitivity, from 10, 16
 
-20. 0 ≤ sin(x) − cos(x)
-    inequalities, from 5, 19
+18. 0 ≤ sin(x) − cos(x)
+    inequalities, from 5, 17
 
-21. sin(x)·sin(x − π/2) ≥ 0
+19. sin(x)·sin(x − π/2) ≥ 0
     mun:product-nonneg x := sin(x), y := sin(x − π/2), from 5, 10
 
-22. sin(x)² + cos(x)² = 1
+20. sin(x)² + cos(x)² = 1
     mun:sin-cos-squares a := x
 
-23. 1 + 2·sin(x)·sin(x − π/2) = (sin(x) − cos(x))²
-    algebra, from 17, 22
+21. 1 + 2·sin(x)·sin(x − π/2) = (sin(x) − cos(x))²
+    algebra, from 15, 20
 
-24. 1² ≤ 1 + 2·sin(x)·sin(x − π/2)
+22. 1² ≤ 1 + 2·sin(x)·sin(x − π/2)
     inequalities
-      sin(x)·sin(x − π/2) ≥ 0                    21
+      sin(x)·sin(x − π/2) ≥ 0                    19
       2·(sin(x)·sin(x − π/2)) ≥ 2·0              multiplying by 2
       2·(sin(x)·sin(x − π/2)) + 1 ≥ 2·0 + 1      adding 1
       1 + 2·sin(x)·sin(x − π/2) ≥ 1²             algebra
       1² ≤ 1 + 2·sin(x)·sin(x − π/2)             restate
 
-25. 1² ≤ (sin(x) − cos(x))²
-    transitivity, from 23, 24
+23. 1² ≤ (sin(x) − cos(x))²
+    transitivity, from 21, 22
 
-26. 1 ≤ sin(x) − cos(x)
-    mun:square-le x := 1, y := sin(x) − cos(x), from 20, 25
+24. 1 ≤ sin(x) − cos(x)
+    mun:square-le x := 1, y := sin(x) − cos(x), from 18, 23

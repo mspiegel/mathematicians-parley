@@ -12,6 +12,7 @@ use crate::rules::{self, lookup};
 use crate::term::{FloatLabels, Term};
 
 use super::field::{self, Op, Poly, DIV, Q};
+use super::matrix_algebra::MatrixTaken;
 use super::pairs::{self, Coordinate, PairRelation};
 
 /// What `decide` finds of an `algebra` step.
@@ -31,6 +32,10 @@ pub enum Verdict {
     NoCombination,
     /// The claim, a disequality, rescales none the step cites.
     NoRescaling,
+    /// The claim says two matrices differ (`METHODS.md`, Matrices).
+    MatricesApart,
+    /// The claim relates vectors (`METHODS.md`, Matrices).
+    Vectors,
 }
 
 /// How a claim `decide` finds holds is made of the lines cited.
@@ -45,6 +50,11 @@ pub enum Made {
     /// equations, or the difference at the coordinate the pairs are apart
     /// at.
     Pairs(Vec<(Coordinate, Made)>),
+    /// An equation between matrices, the sum of the cited equations each
+    /// times its multiplier, on the side each says
+    /// (`matrix_algebra::follows`); `line` of each is its place among
+    /// `cited`.
+    Matrices(Vec<MatrixTaken>),
 }
 
 /// How an equation is the sum of the equations cited (`Made::Sum`): the
@@ -100,6 +110,14 @@ pub fn refusal(
         )),
         Verdict::NoRescaling => Some(format!(
             "{shown} is not a rescaling of any disequality {step} cites"
+        )),
+        Verdict::MatricesApart => Some(format!(
+            "{shown} says two matrices differ, and algebra decides only equations \
+             between matrices"
+        )),
+        Verdict::Vectors => Some(format!(
+            "{shown} relates vectors, and algebra decides equations between numbers \
+             or between matrices"
         )),
     }
 }
@@ -255,6 +273,31 @@ pub fn parts(term: &Term) -> Vec<Term> {
         }
     }
     out
+}
+
+/// Whether `a` and `b` are equal by algebra from the equations `facts`,
+/// each a polynomial that vanishes (`field::equation`): read as `field`
+/// reads a term, dividing by numbers alone, their difference is a
+/// combination of the facts, and with none it vanishes outright. Two sizes
+/// of matrices are one size by it, (n + 1) − 1 and n, and two values of one
+/// function one value where their arguments are, f(n + 1 − 1) and f(n).
+pub fn equal_by_algebra(
+    a: &Term,
+    b: &Term,
+    facts: &[Poly],
+    labels: &FloatLabels,
+) -> bool {
+    let (one, other) = (field::read(a, labels), field::read(b, labels));
+    // Dividing by a term with a letter in it asks that it not be zero, which
+    // is a fact of its own.
+    if one.under.constant_value().is_none() || other.under.constant_value().is_none() {
+        return false;
+    }
+    let difference = one
+        .over
+        .times(&other.under)
+        .minus(&other.over.times(&one.under));
+    field::follows(facts, &difference).is_some()
 }
 
 /// What the cited polynomial is multiplied by to become the claim's: two

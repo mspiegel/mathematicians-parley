@@ -8,7 +8,7 @@ import mundane theorem    stdlib/numbers/le-cases
 import mundane theorem    stdlib/numbers/pos-int-nat
 import mundane theorem    stdlib/numbers/product-positive
 import axiom              stdlib/reasoning/excluded-middle
-import mundane theorem    stdlib/sums/product-extended
+import mundane theorem    stdlib/sums/product-extended-set
 import mundane theorem    stdlib/sums/product-single
 import mundane theorem    stdlib/sums/product-termwise
 import mundane theorem    stdlib/sums/range-bounds
@@ -150,7 +150,7 @@ let h(i) = g(i)    if i ≤ j
           = r·h(j + 1)                                        substitute line 10
           = (∏(i ∈ {1, …, j}) g(i))·h(j + 1)                  11
           = (∏(i ∈ {1, …, j}) h(i))·h(j + 1)                  substitute line 7
-          = ∏(i ∈ {1, …, j + 1}) h(i)                         mun:product-extended a := 1, n := j, t := h
+          = ∏(i ∈ {1, …, j + 1}) h(i)                         mun:product-extended-set a := 1, n := j, t := h
     requires j ≥ 1: from 2
     requires h : {1, …, j + 1} → ℝ: from 6
     requires j + 1 ∈ {1, …, j + 1}: from 9
@@ -265,7 +265,7 @@ theorem prime-factorisation
                    instantiate m := r in IH, from 1.18.2
 
           1.18.4.  p·r is a product of primes
-                   lem:prime-times-product, from D2, 1.7, 1.18.3
+                   lem:prime-times-product, from 1.7, 1.18.3
 
           1.18.5.  m is a product of primes
                    substitute m = p·r (line 1.9) into line 1.18.4

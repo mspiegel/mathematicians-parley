@@ -37,6 +37,10 @@ namespace Parley.Proofs.Hammack.CubeRootInjective.CubedMobiusOneToOne
 
 theorem cubed_mobius_one_to_one (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) ((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ))) (hH2 : ∀ x ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), f x = ((x + 1) / (x - 1)) ^ 3) :
     (Set.MapsTo f ((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) ((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) ∧ Set.InjOn f ((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ))) := by
+  have r67_1 : ∀ x ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), x ≠ 1 := by
+    intro x h_x
+    have hI : x ≠ 1 := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (1 : ℝ)) (u := x))).mp h_x).2)
+    exact hI
   -- the theorem. proof
   have hG : ∀ s ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), ∀ t ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), f s = f t → s = t := by
     intro s hK1
@@ -55,15 +59,15 @@ theorem cubed_mobius_one_to_one (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ
     -- 4. algebra, from 2
     have s4 : t - 1 ≠ 0 := by intro h; exact s2 (by linear_combination h)
     -- 5. calculation
-    have r89_1 : s - 1 ≠ 0 := by exact s3
-    have r89_2 : t - 1 ≠ 0 := by exact s4
+    have r90_1 : s - 1 ≠ 0 := by exact s3
+    have r90_2 : t - 1 ≠ 0 := by exact s4
     have s5 : ((s + 1) / (s - 1)) ^ 3 = ((t + 1) / (t - 1)) ^ 3 := by
       calc ((s + 1) / (s - 1)) ^ 3 = f s := by exact (hH2 s hK1).symm
         _ = f t := hA1
         _ = ((t + 1) / (t - 1)) ^ 3 := by exact (hH2 t hK2)
     -- 6. lem:cube-injective a := (s + 1)/(s − 1), b := (t + 1)/(t − 1), from 5
-    have r97_1 : s - 1 ≠ 0 := by exact s3
-    have r97_2 : t - 1 ≠ 0 := by exact s4
+    have r98_1 : s - 1 ≠ 0 := by exact s3
+    have r98_2 : t - 1 ≠ 0 := by exact s4
     have s6 : (s + 1) / (s - 1) = (t + 1) / (t - 1) := by exact (Parley.Proofs.Hammack.CubeRootInjective.CubeInjective.cube_injective (a := (s + 1) / (s - 1)) (b := (t + 1) / (t - 1)) s5)
     -- 7. algebra, from 3, 4, 6
     have hz1 : s - 1 ≠ 0 := s3; have hz2 : t - 1 ≠ 0 := s4; linear_combination (norm := (field)) (-((1 / 2 : ℝ) * s * t) + (1 / 2 : ℝ) * s + (1 / 2 : ℝ) * t - (1 / 2 : ℝ)) * s6

@@ -164,10 +164,10 @@ pub(super) fn cases() -> Vec<Case> {
             "leave out a divisor's ≠ 0 built from a letter said once",
             vec![edit(
                 "proofs/wiedijk/harmonic.proof",
-                Some("          requires k ≠ 0: weakening, from 9.2\n".to_string()),
+                Some("          requires k ≠ 0: weakening, from 8.2\n".to_string()),
                 String::new(),
             )],
-            "1/k ∈ ℝ is not built from what step 9.3 cites: nothing says k ≠ 0, which it needs to divide by it",
+            "1/k ∈ ℝ is not built from what step 8.3 cites: nothing says k ≠ 0, which it needs to divide by it",
         ),
         // A membership step builds a typed value from the type it cites,
         // never one merely in scope: H1 types d, and with 16.22 left out the
@@ -224,7 +224,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3".to_string()),
                 "requires for all k ∈ ℤ, 1/T(k) ∈ ℝ: membership, from D1".to_string(),
             )],
-            "the requires line for all k ∈ ℤ, 1/T(k) ∈ ℝ of step 6 cites D1 at k, so it needs k ∈ ℕ, and nothing it cites or the requires lines above it say it",
+            "the requires line for all k ∈ ℤ, 1/T(k) ∈ ℝ of step 4 cites D1 at k, so it needs k ∈ ℕ, and nothing it cites or the requires lines above it say it",
         ),
         // A membership line says what the table in `rules` says it does and
         // nothing more: k ∈ ℤ gives no k ≠ 0, and n ∈ ℝ gives no n ∈ ℤ, since
@@ -247,8 +247,8 @@ pub(super) fn cases() -> Vec<Case> {
             "a membership read into a smaller number system",
             vec![edit(
                 "proofs/wiedijk/triangular-reciprocals.proof",
-                Some("    let n ∈ ℕ                                                         (K5)\n\n    6.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3, 5\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n, from 4\n          requires n + 1 ≥ 1: inequalities, from K5\n".to_string()),
-                "    let n ∈ ℝ                                                         (K5)\n\n    6.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3, 5\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n, from 4\n".to_string(),
+                Some("    let n ∈ ℕ                                                         (K3)\n\n    4.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n\n          requires n + 1 ≥ 1: inequalities, from K3\n".to_string()),
+                "    let n ∈ ℝ                                                         (K3)\n\n    4.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n\n".to_string(),
             )],
             "the statement says n ranges over ℕ, and this line puts it in ℝ",
         ),
@@ -640,8 +640,8 @@ pub(super) fn cases() -> Vec<Case> {
             "membership from a line that says nothing of the atom",
             vec![edit(
                 "proofs/wiedijk/mean-value.proof",
-                Some("    membership, from H1, H2, H4, 1, 2, 3\n".to_string()),
-                "    membership, from H1, H2, H3, H4, 1, 3\n".to_string(),
+                Some("    membership, from H4, 1, 2, 3\n".to_string()),
+                "    membership, from H3, H4, 1, 3\n".to_string(),
             )],
             "the reason under let D1 does not show (f(a) − f(b))/(b − a) ∈ ℝ",
         ),
@@ -664,10 +664,10 @@ pub(super) fn cases() -> Vec<Case> {
             "membership of a sum whose first term divides by zero",
             vec![edit(
                 "proofs/wiedijk/triangular-reciprocals.proof",
-                Some("                  requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3\n\n    7.3.".to_string()),
-                "                  requires Σ(k = 0 to n) 1/T(k) ∈ ℝ: mun:sum-real a := 0, b := n, from 3\n\n    7.3.".to_string(),
+                Some("                  requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3\n\n    5.3.".to_string()),
+                "                  requires Σ(k = 0 to n) 1/T(k) ∈ ℝ: mun:sum-real a := 0, b := n, from 3\n\n    5.3.".to_string(),
             )],
-            "the requires line Σ(k = 0 to n) 1/T(k) ∈ ℝ of step 7.2.10 cites mun:sum-real, which asks that every term 1 / T(k) is in ℝ",
+            "the requires line Σ(k = 0 to n) 1/T(k) ∈ ℝ of step 5.2.10 cites mun:sum-real, which asks that every term 1 / T(k) is in ℝ",
         ),
         // A requires line citing a sum's item is read as a step citing it,
         // on a step citing no item itself: step 2.8 is a calculation, and a

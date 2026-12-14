@@ -5,6 +5,7 @@ $( proofs/setmm/limit-lemmas/scaled-small, elaborated from proofs/setmm/limit-le
 
 $[ stdlib/proved.mm $]
 $[ proofs/setmm/limit-lemmas/abs-nonneg.mm $]
+$[ proofs/setmm/limit-lemmas/abs-plus-one-positive.mm $]
 
 ${
   $d A m $.

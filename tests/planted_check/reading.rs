@@ -402,6 +402,22 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "is none of the 13 introductions",
         ),
+        // A polynomial says what it takes (`SYNTAX.md`): without its type
+        // the line is no introduction, and its type is from ℂ to ℂ.
+        case(
+            "let a polynomial without its type",
+            vec![
+                edit("proofs/wiedijk/factor.proof", Some("let p : ℂ → ℂ be a polynomial".to_string()), "let p be a polynomial".to_string()),
+            ],
+            "is none of the 13 introductions",
+        ),
+        case(
+            "let a polynomial on the reals",
+            vec![
+                edit("proofs/wiedijk/factor.proof", Some("let p : ℂ → ℂ be a polynomial".to_string()), "let p : ℝ → ℝ be a polynomial".to_string()),
+            ],
+            "says a polynomial takes or gives something other than complex numbers",
+        ),
         // Levels the precedence order leaves unrelated need brackets whichever
         // side each stands on: a trailing "for all" takes one relation, and
         // "and" and "or" are not ordered against each other.
@@ -559,7 +575,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("  assume f^(n)(c) = 0    (H4)\n".to_string()),
                 "  assume f^n(c) = 0    (H4)\n".to_string(),
             )],
-            "f is a function from numbers to numbers, and `_^_` wants a number",
+            "f is a function from numbers to numbers, and `_^_` wants a matrix or a number",
         ),
         case(
             "a line number after into without the word line, in an induction",
@@ -582,7 +598,7 @@ pub(super) fn cases() -> Vec<Case> {
                 None,
                 "theorem planted\n  let X be a set    (H1)\n  let Y be a set    (H2)\n  let f : X → Y    (H3)\n  let g : X → Y    (H4)\n  assume f = g    (H5)\n  then f = g\n\n1.  f = g\n    restate H5\n".to_string(),
             )],
-            "and `_ = _` wants a term",
+            "puts the function f where `_ = _` takes a term",
         ),
     ]
 }

@@ -14,22 +14,25 @@
 //! and mean something else.
 
 use std::cmp::Reverse;
+use std::sync::Arc;
 
 use indexmap::IndexMap;
 
+use crate::checker::shapes::SQUARE;
 use crate::formula::notation_id::Spelling;
 use crate::formula::page::{read_back, Sentence};
 use crate::formula::symbol::Symbol;
 use crate::formula::{wanted_reading, Grammar, Node, Notation, Sort, Whole};
 use crate::notations::{APPLICATION, APPLICATION_TO_TWO, SUPERSCRIPT};
-use crate::outcome::Checked;
+use crate::outcome::{Built, Checked, Declined};
 use crate::rules::NUMERALS;
 use crate::sorts::powers::needs_not_be_whole;
-use crate::targets::{is_context, is_hole, repeated};
+use crate::targets::{is_context, is_hole, repeated, shape_part};
 use crate::term::Rpn;
 use crate::term::Term;
 
 use super::state::{fit, Binding, Elaborator};
+use crate::formula::grammar::sort_in_full;
 use crate::formula::Sorts;
 use crate::metamath::Kind;
 use crate::notations::{NUMBER_SYSTEMS, WITHOUT};
@@ -41,6 +44,10 @@ enum Pattern {
     Hole(usize),
     Apply(String, Vec<Pattern>),
     Fixed(Rpn),
+    /// A part of the shape of what fills a hole, `@rows1`: whatever stands
+    /// there, since the hole's term fixes it, and the term read back is
+    /// compared whole.
+    Shape,
 }
 
 /// What a binder around a part says of a letter it binds, as the page reads
@@ -228,9 +235,9 @@ impl ReadingOrder {
 impl Elaborator<'_> {
     /// The term as page text, or None where some part of it has no page
     /// reading.
-    pub fn spoken(&self, rpn: &Rpn) -> Option<String> {
+    pub fn spoken(&self, rpn: &Rpn) -> Checked<Option<String>> {
         let node = self.page_node(&self.to_term(rpn))?;
-        Some(self.g.print(&node))
+        Ok(node.map(|node| self.g.print(&node)))
     }
 
     /// Each sentence read as the kernel term it is, said back, and read
@@ -259,12 +266,13 @@ impl Elaborator<'_> {
         for sentence in sentences {
             let node = self.read(sentence)?;
             let kernel = self.term(&node)?;
-            let again = match self.page_node(&self.to_term(&kernel)) {
+            let again = match self.page_node(&self.to_term(&kernel))? {
                 Some(said) => {
                     // What the page would write, read as the page is read.
-                    let back = read_back(self.g, &said, &self.sorts_now)
-                        .and_then(|n| self.term(&n))
-                        .ok();
+                    let back = match read_back(self.g, &said, &self.sorts_now)? {
+                        Built(n) => Some(self.term(&n)?),
+                        Declined(_) => None,
+                    };
                     (back.as_ref() != Some(&kernel)).then(|| self.g.print(&said))
                 }
                 None => Some("(no page reading)".to_string()),
@@ -360,13 +368,13 @@ impl Elaborator<'_> {
         table
     }
 
-    pub(super) fn page_node(&self, term: &Term) -> Option<Node> {
+    pub(super) fn page_node(&self, term: &Term) -> Checked<Option<Node>> {
         self.page_node_under(term, &IndexMap::new(), None)
     }
 
     /// `page_node` of a set, read where a set is wanted: `( A (,) B )` is
     /// the open interval (A, B), which reads as a pair anywhere else.
-    pub(super) fn page_set(&self, term: &Term) -> Option<Node> {
+    pub(super) fn page_set(&self, term: &Term) -> Checked<Option<Node>> {
         self.page_node_under(term, &IndexMap::new(), Some("set"))
     }
 
@@ -377,7 +385,7 @@ impl Elaborator<'_> {
         &self,
         node: &Node,
         bound: &IndexMap<String, BoundAs>,
-    ) -> Option<Sort> {
+    ) -> Checked<Option<Sort>> {
         // A set with points taken out holds what the set holds: the x of
         // "for all x ∈ ℝ ∖ {0}" is a number, as the page reads it.
         if let ([from, _], true) = (node.children(), node.spelling() == WITHOUT) {
@@ -387,7 +395,7 @@ impl Elaborator<'_> {
         // bound in one (`grammar`, a binder's letter): the x of "for all
         // x ∈ ℝ" is a number, and |x| its absolute value.
         if node.notation() == NUMBER_SYSTEMS {
-            return Some(Sort::of("number"));
+            return Ok(Some(Sort::of("number")));
         }
         let mut sorts = self.sorts_now.clone();
         for (letter, said) in bound {
@@ -396,7 +404,12 @@ impl Elaborator<'_> {
             }
             said_real(&mut sorts, letter, said);
         }
-        read_back(self.g, node, &sorts).ok()?.sort().held()
+        // In full, as the page reader takes a set's sort: `the permutations
+        // of X` reads as a `set`, and its notation says it holds functions.
+        Ok(match read_back(self.g, node, &sorts)? {
+            Built(read) => sort_in_full(self.g, &read).held(),
+            Declined(_) => None,
+        })
     }
 
     /// `page_node` of a part of a term, inside binders that introduce the
@@ -417,10 +430,11 @@ impl Elaborator<'_> {
         term: &Term,
         bound: &IndexMap<String, BoundAs>,
         want: Option<&str>,
-    ) -> Option<Node> {
-        self.page_nodes_under(term, bound, want, Asked::First)
+    ) -> Checked<Option<Node>> {
+        Ok(self
+            .page_nodes_under(term, bound, want, Asked::First)?
             .into_iter()
-            .next()
+            .next())
     }
 
     /// The readings of a term `page_node_under` tries, as many as `asked`
@@ -434,7 +448,7 @@ impl Elaborator<'_> {
         bound: &IndexMap<String, BoundAs>,
         want: Option<&str>,
         asked: Asked,
-    ) -> Vec<Node> {
+    ) -> Checked<Vec<Node>> {
         let rpn = self.rpn(term);
         // A name the proof gave this term; a part of a structure is held
         // under a name no page writes (`@op`), and is read by its notation.
@@ -447,18 +461,18 @@ impl Elaborator<'_> {
             .iter()
             .find(|(page, kernel)| **kernel == rpn && !is_context(page))
         {
-            return vec![named(page)];
+            return Ok(vec![named(page)]);
         }
         // A letter a binder introduced, by the name the page bound it under.
         if let Some(letter) = term.variable() {
-            return vec![named(
+            return Ok(vec![named(
                 rpn.alone()
                     .and_then(|float| self.written_as.get(float))
                     .map_or(letter, String::as_str),
-            )];
+            )]);
         }
         let Some(label) = term.label() else {
-            return Vec::new();
+            return Ok(Vec::new());
         };
         let kids = term.children();
         // A letter a binder introduced, used as a class.
@@ -466,7 +480,7 @@ impl Elaborator<'_> {
             return self.page_nodes_under(&kids[0], bound, want, asked);
         }
         if let Some(digits) = numeral(term) {
-            return vec![Node::numeral(&digits)];
+            return Ok(vec![Node::numeral(&digits)]);
         }
         // Every pattern that builds a term of this shape, the one saying most
         // of it first: ∠PQR is an absolute value too, and reads as an angle.
@@ -514,9 +528,18 @@ impl Elaborator<'_> {
             if wanted.is_some() && wanted != want {
                 continue;
             }
-            let Some(holes) = self.matched(&r.target, term) else {
+            let Some(mut holes) = self.matched(&r.target, term) else {
                 continue;
             };
+            // A square matrix's target builds its size once, and the page
+            // writes it twice, the n × n identity matrix (`SQUARE`).
+            if let Some(n) = written.filter(|n| SQUARE.contains(&n.name.as_str())) {
+                if holes.len() + 1 == n.holes.len() {
+                    if let Some(size) = holes.first().cloned() {
+                        holes.insert(1, size);
+                    }
+                }
+            }
             // What each part's place wants, from the notation's holes; a
             // function applied has its name in the first.
             let skip = usize::from(r.applies.is_some());
@@ -554,7 +577,7 @@ impl Elaborator<'_> {
             for &at in &domain_at {
                 let want = hole_wants[at];
                 let every =
-                    self.page_nodes_under(&holes[at], bound, want, Asked::Every);
+                    self.page_nodes_under(&holes[at], bound, want, Asked::Every)?;
                 choices.push(every);
             }
             for domains in combinations(&choices) {
@@ -567,16 +590,16 @@ impl Elaborator<'_> {
                     domain_at: &domain_at,
                     domains: &domains,
                 };
-                if let Some(node) = self.read_parts(&parts, bound) {
+                if let Some(node) = self.read_parts(&parts, bound)? {
                     read.push(node);
                     if asked == Asked::First {
-                        return read;
+                        return Ok(read);
                     }
                 }
             }
         }
         if !read.is_empty() {
-            return read;
+            return Ok(read);
         }
         // A term no notation reads, said as the standard form puts it
         // (`rules::STANDARD`): set.mm's a =/= b is the page's not (a = b),
@@ -594,7 +617,7 @@ impl Elaborator<'_> {
                 }
             }
         }
-        Vec::new()
+        Ok(Vec::new())
     }
 
     /// The node one reading builds of a term, with a binder's domains read
@@ -604,7 +627,7 @@ impl Elaborator<'_> {
         &self,
         parts: &Parts,
         bound: &IndexMap<String, BoundAs>,
-    ) -> Option<Node> {
+    ) -> Checked<Option<Node>> {
         let r = parts.reading;
         let domains = parts.domains;
         // Over a set two holes join, the letter is a member of it. A
@@ -612,19 +635,9 @@ impl Elaborator<'_> {
         // what the page reads it as holding, as the page's own reading of
         // the binder gives its letter (`grammar::set_written`).
         let domain_holds = match &r.joined {
-            Some(j) => j.member.clone(),
-            None => domains
-                .iter()
-                .filter(|n| n.is_name())
-                .find_map(|n| {
-                    self.sorts_now.get(n.text().as_str()).and_then(Sort::held)
-                })
-                .or_else(|| {
-                    domains
-                        .iter()
-                        .filter(|n| !n.is_name())
-                        .find_map(|n| self.read_set_holds(n, bound))
-                })
+            Some(j) => self.member_settled(&j.member, domains, bound)?,
+            None => self
+                .domains_hold(domains, bound)?
                 .unwrap_or_else(Sort::none),
         };
         let real_name = |name: &str| match bound.get(name) {
@@ -634,11 +647,10 @@ impl Elaborator<'_> {
         let real = domains.iter().any(|d| needs_not_be_whole(d, &real_name));
         let mut inner = bound.clone();
         for at in parts.binding_at {
-            if let Some(letter) = parts
-                .holes
-                .get(*at)
-                .and_then(|h| self.page_node_under(h, bound, None))
-            {
+            let Some(hole) = parts.holes.get(*at) else {
+                continue;
+            };
+            if let Some(letter) = self.page_node_under(hole, bound, None)? {
                 if letter.is_name() {
                     inner.insert(
                         letter.text().to_string(),
@@ -654,7 +666,10 @@ impl Elaborator<'_> {
         for (at, (h, w)) in parts.holes.iter().zip(parts.hole_wants).enumerate() {
             match parts.domain_at.iter().position(|d| *d == at) {
                 Some(i) => children.push(domains[i].clone()),
-                None => children.push(self.page_node_under(h, &inner, *w)?),
+                None => match self.page_node_under(h, &inner, *w)? {
+                    Some(child) => children.push(child),
+                    None => return Ok(None),
+                },
             }
         }
         if let Some(name) = &r.applies {
@@ -679,14 +694,66 @@ impl Elaborator<'_> {
             }
             said_real(&mut sorts, letter, said);
         }
-        let back = read_back(self.g, &node, &sorts);
+        let Built(back) = read_back(self.g, &node, &sorts)? else {
+            return Ok(None);
+        };
         // A reading the page gives only where a hole wants it, the open
         // interval of `(a, b)`, is read back as that hole reads it.
-        let back = back.map(|b| match parts.wanted {
-            Some(want) => wanted_reading(self.g, &b, want).unwrap_or(b),
-            None => b,
-        });
-        back.is_ok_and(|b| b.spelt_alike(&node)).then_some(node)
+        let back = match parts.wanted {
+            Some(want) => wanted_reading(self.g, &back, want).unwrap_or(back),
+            None => back,
+        };
+        Ok(back.spelt_alike(&node).then_some(node))
+    }
+
+    /// The sort of the letter a binder takes over the set two holes join,
+    /// `member` as the notation says it: a function, whose domain and
+    /// codomain are what the two sets hold where they say, so the C of
+    /// "there is C : {0, …, d} → the n × n matrices over ℂ" has matrices
+    /// for values and C(k)(x, y) reads back as an entry, as the page reads it.
+    fn member_settled(
+        &self,
+        member: &Sort,
+        domains: &[Node],
+        bound: &IndexMap<String, BoundAs>,
+    ) -> Checked<Sort> {
+        let ([from, to], Some("function"), None) =
+            (domains, member.name(), member.full())
+        else {
+            return Ok(member.clone());
+        };
+        let held = |sort: Option<Sort>| sort.and_then(|s| s.full().cloned());
+        let (Some(from), Some(to)) = (
+            held(self.read_set_holds(from, bound)?),
+            held(self.read_set_holds(to, bound)?),
+        ) else {
+            return Ok(member.clone());
+        };
+        let whole = Whole::Function(Arc::new(from), Arc::new(to));
+        Ok(Sort::whole(whole).unwrap_or_else(|| member.clone()))
+    }
+
+    /// What the letter a binder takes over `domains` holds: what a domain
+    /// named in scope holds, else what the first domain written out holds as
+    /// the page reads it (`read_set_holds`); None where none says.
+    fn domains_hold(
+        &self,
+        domains: &[Node],
+        bound: &IndexMap<String, BoundAs>,
+    ) -> Checked<Option<Sort>> {
+        let named = domains
+            .iter()
+            .filter(|n| n.is_name())
+            .find_map(|n| self.sorts_now.get(n.text().as_str()).and_then(Sort::held));
+        if named.is_some() {
+            return Ok(named);
+        }
+        for n in domains.iter().filter(|n| !n.is_name()) {
+            if let Some(held) = self.read_set_holds(n, bound)? {
+                return Ok(Some(held));
+            }
+        }
+        Ok(None)
     }
 
     /// What fills each hole of `target` where the term is what it builds,
@@ -705,6 +772,10 @@ impl Elaborator<'_> {
     fn pattern_tree(&self, target: &str) -> Option<Pattern> {
         let mut stack: Vec<Pattern> = Vec::new();
         for token in target.split_whitespace() {
+            if shape_part(token).is_some() {
+                stack.push(Pattern::Shape);
+                continue;
+            }
             if is_context(token) {
                 stack.push(Pattern::Fixed(self.names.get(token)?.clone()));
                 continue;
@@ -755,6 +826,7 @@ impl Elaborator<'_> {
                 }
             }
             Pattern::Fixed(rpn) => self.rpn(term) == *rpn,
+            Pattern::Shape => true,
             Pattern::Apply(label, args) => {
                 term.label() == Some(label.as_str())
                     && term.children().len() == args.len()

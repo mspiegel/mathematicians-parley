@@ -16,7 +16,7 @@ use std::{iter, mem};
 use crate::metamath::matcher::Held;
 
 use super::cited::{Line, Subset};
-use super::state::Elaborator;
+use super::state::{Elaborator, RequiresMade};
 use super::tables::TypedAt;
 use super::{Facts, Lines};
 use crate::checker::record::{FirstAt, Restated, Resting, SuppliedBy};
@@ -394,6 +394,7 @@ impl<'a> Elaborator<'a> {
                     self.say(&d)
                 ),
             };
+            self.made_under(requirement(r.line), scope, &term, &made);
             // Turned as well: a line of the scope saying it held it both
             // ways round, and the step takes this line's proof either way.
             self.know_turned(&known, &term, &made, scope);
@@ -415,6 +416,51 @@ impl<'a> Elaborator<'a> {
             self.know(&known, term, made);
         }
         Ok(known)
+    }
+
+    /// Keeps the proof of the requires line `name` under `scope`, replacing
+    /// one made under the same scope before.
+    fn made_under(&mut self, name: String, scope: &Rpn, claim: &Rpn, proof: &Proof) {
+        let made = RequiresMade {
+            scope: scope.clone(),
+            claim: claim.clone(),
+            proof: proof.clone(),
+        };
+        let kept = self.requires_made.entry(name).or_default();
+        kept.retain(|m| m.scope != *scope);
+        kept.push(made);
+    }
+
+    /// `proof` of `claim` under `scope`, with every requires line of `step`
+    /// it does not rest on put into it: the line proved beside the claim
+    /// (`jca`) and set aside again (`simprd`). The kernel then checks each
+    /// line the page writes, where the step's lemma needs no such fact, as
+    /// `breqtrrd` takes `a ≤ b` and `c = b` to `a ≤ c` with no membership.
+    pub fn tied(
+        &mut self,
+        proof: Proof,
+        claim: &Rpn,
+        scope: &Rpn,
+        step: &Step,
+    ) -> Proof {
+        let mut out = proof;
+        for r in &step.requires {
+            let name = requirement(r.line);
+            if out.origin.contains(&name) {
+                continue;
+            }
+            let Some(made) = self
+                .requires_made
+                .get(&name)
+                .and_then(|all| all.iter().find(|m| m.scope == *scope))
+                .cloned()
+            else {
+                continue;
+            };
+            let both = pf!(self.b; scope, made.claim, claim, made.proof, out, "jca");
+            out = pf!(self.b; scope, made.claim, claim, both, "simprd");
+        }
+        out
     }
 
     /// Whether a `requires` line's reason is the lines it cites: `from H1`
@@ -798,7 +844,11 @@ impl<'a> Elaborator<'a> {
     /// A fact read as the function's type it writes: `F : A -1-1-> B`,
     /// `F : A -onto-> B` and `F : A -1-1-onto-> B` as `F : A --> B`, by the
     /// lemma `rules::TYPED_BY` names; any other fact as it stands.
-    fn as_function_type(&mut self, fact: &(Rpn, Proof), scope: &Rpn) -> (Rpn, Proof) {
+    pub(in crate::metamath) fn as_function_type(
+        &mut self,
+        fact: &(Rpn, Proof),
+        scope: &Rpn,
+    ) -> (Rpn, Proof) {
         let (said, proof) = fact;
         let term = self.to_term(said);
         let lemma = match term.label() {

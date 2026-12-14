@@ -8,17 +8,18 @@
 //! a numeral and a letter let in a number system are said once, and so is
 //! what +, −, · build from them, a quotient by a divisor the page says once
 //! is not zero, a power to a numeral or to a letter let in ℕ or ℕ₀, a term
-//! of numerals alone that `arithmetic` works out (a factorial), and a sum
-//! whose term is such a number at every index. A divisor the page says
-//! once is not zero is a term of numerals alone whose value is not zero, as
-//! 2 − 5 is; a positive integer; or a product, a quotient or a power to a
-//! numeral whose parts are each such a divisor. A positive integer is a
-//! letter let in ℕ, a term of numerals alone whose value is one, and what +
-//! and · build from them and a power of one to a numeral or to a letter let
-//! in ℕ or ℕ₀; the index of a sum from 1 is one. A letter let only as an
-//! element is not said once, nor a power to a letter in ℤ, nor a factorial
-//! of a letter, nor a quotient by any other divisor, whose not being zero
-//! the step has to cite. A claim the rule says is said once is built and
+//! of numerals alone that `arithmetic` works out (a factorial), a factorial
+//! of a letter let in ℕ₀, which is in ℕ (`READERS.md`), and a sum whose
+//! term is such a number at every index. A divisor the page says once is
+//! not zero is a term of numerals alone whose value is not zero, as 2 − 5
+//! is; a positive integer; or a product, a quotient or a power to a numeral
+//! whose parts are each such a divisor. A positive integer is a letter let
+//! in ℕ, a term of numerals alone whose value is one, b!, and what + and ·
+//! build from them and a power of one to a numeral or to a letter let in ℕ
+//! or ℕ₀; the index of a sum from 1 is one. A letter let only as an element
+//! is not said once, nor a power to a letter in ℤ, nor a quotient by any
+//! other divisor, whose not being zero the step has to cite. A claim the
+//! rule says is said once is built and
 //! verified; any other is refused for the membership or the divisor it
 //! lacks.
 
@@ -91,12 +92,13 @@ enum Summand {
 /// divisor's not being zero is asked with it.
 fn said(t: &Term) -> bool {
     match t {
-        Term::Num(_) | Term::Factorial(_) | Term::Sum(_) => true,
+        Term::Num(_) | Term::Factorial(_) | Term::FactorialOfLetter | Term::Sum(_) => {
+            true
+        }
         Term::Letter(l) => *l != "p",
         Term::Add(a, b) | Term::Sub(a, b) | Term::Mul(a, b) => said(a) && said(b),
         Term::DivNum(a, _) | Term::PowNum(a, _) => said(a),
         Term::DivBy(a, d) => said(a) && nonzero(d),
-        Term::FactorialOfLetter => false,
         Term::PowLetter(a, e) => matches!(*e, "a" | "b") && said(a),
     }
 }
@@ -151,16 +153,12 @@ fn positive(t: &Term) -> bool {
         return value.is_integer() && value.is_positive();
     }
     match t {
-        Term::Num(_) | Term::Factorial(_) => true,
+        Term::Num(_) | Term::Factorial(_) | Term::FactorialOfLetter => true,
         Term::Letter(l) => *l == "a",
         Term::Add(a, b) | Term::Mul(a, b) => positive(a) && positive(b),
         Term::PowNum(a, _) => positive(a),
         Term::PowLetter(a, e) => matches!(*e, "a" | "b") && positive(a),
-        Term::Sub(..)
-        | Term::DivNum(..)
-        | Term::DivBy(..)
-        | Term::FactorialOfLetter
-        | Term::Sum(_) => false,
+        Term::Sub(..) | Term::DivNum(..) | Term::DivBy(..) | Term::Sum(_) => false,
     }
 }
 

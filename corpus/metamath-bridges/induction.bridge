@@ -94,3 +94,43 @@ lemma gprodaddone
   15 eleq1d gprodaddone.6 |- ( k = B -> ( C e. CC <-> D e. CC ) )
   16 rspcdva 15 14 13 |- ( ph -> D e. CC )
   17 fprodsplitsn 1 2 gprodaddone.1 gprodaddone.3 gprodaddone.4 9 gprodaddone.6 16 |- ( ph -> prod_ k e. ( A u. { B } ) C = ( prod_ k e. A C x. D ) )
+
+# ( ph -> sum_ k e. ( A u. { B } ) C = ( sum_ k e. A C + D ) ), as
+# `gprodaddone` for a sum.
+lemma gsumaddone
+  hypothesis gsumaddone.1 |- ( ph -> A e. Fin )
+  hypothesis gsumaddone.2 |- ( ph -> A C_ W )
+  hypothesis gsumaddone.3 |- ( ph -> B e. W )
+  hypothesis gsumaddone.4 |- ( ph -> -. B e. A )
+  hypothesis gsumaddone.5 |- ( ( ph /\ k e. W ) -> C e. CC )
+  hypothesis gsumaddone.6 |- ( k = B -> C = D )
+  |- ( ph -> sum_ k e. ( A u. { B } ) C = ( sum_ k e. A C + D ) )
+  1 nfv |- F/ k ph
+  2 nfcv |- F/_ k D
+  3 snssd gsumaddone.3 |- ( ph -> { B } C_ W )
+  4 unssd gsumaddone.2 3 |- ( ph -> ( A u. { B } ) C_ W )
+  5 sseld 4 |- ( ph -> ( k e. ( A u. { B } ) -> k e. W ) )
+  6 imp 5 |- ( ( ph /\ k e. ( A u. { B } ) ) -> k e. W )
+  7 syldan 6 gsumaddone.5 |- ( ( ph /\ k e. ( A u. { B } ) ) -> C e. CC )
+  8 elun1 |- ( k e. A -> k e. ( A u. { B } ) )
+  9 sylan2 8 7 |- ( ( ph /\ k e. A ) -> C e. CC )
+  10 snidg |- ( B e. W -> B e. { B } )
+  11 syl gsumaddone.3 10 |- ( ph -> B e. { B } )
+  12 elun2 |- ( B e. { B } -> B e. ( A u. { B } ) )
+  13 syl 11 12 |- ( ph -> B e. ( A u. { B } ) )
+  14 ralrimiva 7 |- ( ph -> A. k e. ( A u. { B } ) C e. CC )
+  15 eleq1d gsumaddone.6 |- ( k = B -> ( C e. CC <-> D e. CC ) )
+  16 rspcdva 15 14 13 |- ( ph -> D e. CC )
+  17 fsumsplitsn 1 2 gsumaddone.1 gsumaddone.3 gsumaddone.4 9 gsumaddone.6 16 |- ( ph -> sum_ k e. ( A u. { B } ) C = ( sum_ k e. A C + D ) )
+
+# As gsumaddone, for terms that are real numbers.
+lemma gsumaddonere
+  hypothesis gsumaddonere.1 |- ( ph -> A e. Fin )
+  hypothesis gsumaddonere.2 |- ( ph -> A C_ W )
+  hypothesis gsumaddonere.3 |- ( ph -> B e. W )
+  hypothesis gsumaddonere.4 |- ( ph -> -. B e. A )
+  hypothesis gsumaddonere.5 |- ( ( ph /\ k e. W ) -> C e. RR )
+  hypothesis gsumaddonere.6 |- ( k = B -> C = D )
+  |- ( ph -> sum_ k e. ( A u. { B } ) C = ( sum_ k e. A C + D ) )
+  1 recnd gsumaddonere.5 |- ( ( ph /\ k e. W ) -> C e. CC )
+  2 gsumaddone gsumaddonere.1 gsumaddonere.2 gsumaddonere.3 gsumaddonere.4 1 gsumaddonere.6 |- ( ph -> sum_ k e. ( A u. { B } ) C = ( sum_ k e. A C + D ) )
