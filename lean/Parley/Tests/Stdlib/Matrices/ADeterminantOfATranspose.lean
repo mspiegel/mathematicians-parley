@@ -31,7 +31,7 @@ namespace Parley.Tests.Stdlib.Matrices.ADeterminantOfATranspose
 
 theorem a_determinant_of_a_transpose (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
     Matrix.det (Matrix.transpose A) = Matrix.det A := by
-  -- 1. thm:determinant-of-a-transpose-complex
-  exact (Parley.Items.Stdlib.Matrices.thm_determinant_of_a_transpose_complex (n := n) hH1 (A := A))
+  -- 1. thm:determinant-of-a-transpose
+  exact (Parley.Items.Stdlib.Matrices.thm_determinant_of_a_transpose (n := n) hH1 (A := A))
 
 end Parley.Tests.Stdlib.Matrices.ADeterminantOfATranspose

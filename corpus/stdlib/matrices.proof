@@ -448,7 +448,7 @@ theorem determinant-of-a-linear-matrix-complex
 
                   3.18.3.6. (t·P − Q)(x, a(x)) = t·p(x) − q(x)
                             calculation
-                              (t·P − Q)(x, a(x)) = t·P(x, a(x)) − Q(x, a(x))    mun:matrix-entry-of-a-combination-complex n := m, m := m, c := t, X := P, Y := Q, i := x, j := a(x), from K9, 3.18.3.2, 3.18.3.3
+                              (t·P − Q)(x, a(x)) = t·P(x, a(x)) − Q(x, a(x))    mun:matrix-entry-of-a-combination n := m, m := m, c := t, X := P, Y := Q, i := x, j := a(x), from K9, 3.18.3.2, 3.18.3.3
                                                  = t·p(x) − Q(x, a(x))          substitute line 3.18.3.4
                                                  = t·p(x) − q(x)                substitute line 3.18.3.5
 
@@ -513,7 +513,7 @@ theorem determinant-of-a-linear-matrix-complex
 
     6.1.  det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k
           calculation
-            det(t·P − Q) = Σ(τ ∈ the permutations of {1, …, m}) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x))    def:determinant-complex n := m, A := t·P − Q
+            det(t·P − Q) = Σ(τ ∈ the permutations of {1, …, m}) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x))    def:determinant n := m, A := t·P − Q
                          = Σ(k = 0 to m) c(k)·t^k                                                          instantiate t := t in line 5
 
 7.  There is c : {0, …, m} → ℂ with for all t ∈ ℂ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k.
@@ -1165,7 +1165,7 @@ theorem entrywise-polynomial-complex
                             1.9.14.4.2. F(k)(x, y) = C(k)(x, y)
                                         calculation
                                           F(k)(x, y) = (C(k) + w(k)·E)(x, y)        D4
-                                                     = C(k)(x, y) + w(k)·E(x, y)    mun:matrix-entry-of-a-sum-complex m := n, c := w(k), X := C(k), Y := E, i := x, j := y, from K8, K9
+                                                     = C(k)(x, y) + w(k)·E(x, y)    mun:matrix-entry-of-a-sum m := n, c := w(k), X := C(k), Y := E, i := x, j := y, from K8, K9
                                                      = C(k)(x, y) + w(k)·0          substitute line 1.9.14.2
                                                      = C(k)(x, y)                   algebra
                                         requires k ∈ {0, …, d}: from K11
@@ -1211,7 +1211,7 @@ theorem entrywise-polynomial-complex
                   1.9.19.4. F(k)(m + 1, l + 1) = c(k)
                             calculation
                               F(k)(m + 1, l + 1) = (C(k) + w(k)·E)(m + 1, l + 1)                     D4
-                                                 = C(k)(m + 1, l + 1) + w(k)·E(m + 1, l + 1)         mun:matrix-entry-of-a-sum-complex m := n, c := w(k), X := C(k), Y := E, i := m + 1, j := l + 1
+                                                 = C(k)(m + 1, l + 1) + w(k)·E(m + 1, l + 1)         mun:matrix-entry-of-a-sum m := n, c := w(k), X := C(k), Y := E, i := m + 1, j := l + 1
                                                  = C(k)(m + 1, l + 1) + w(k)·1                       substitute line 1.9.18
                                                  = C(k)(m + 1, l + 1) + (c(k) − C(k)(m + 1, l + 1))·1    substitute line 1.9.19.3
                                                  = c(k)                                              algebra
@@ -1381,10 +1381,10 @@ theorem entrywise-polynomial-complex
           4.1.2.  M(t)(x, y) = (Σ(k = 0 to d) t^k·B(k))(x, y)
                   calculation
                     M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y)       instantiate x := x, y := y, t := t in line 3, from K21, K22, 4.1.1
-                               = (Σ(k = 0 to d) t^k·B(k))(x, y)     mun:matrix-entry-of-a-sum-of-multiples-complex a := 0, b := d, X := B, i := x, j := y, from K21, K22
+                               = (Σ(k = 0 to d) t^k·B(k))(x, y)     mun:matrix-entry-of-a-sum-of-multiples a := 0, b := d, X := B, i := x, j := y, from K21, K22
 
     4.2.  M(t) = Σ(k = 0 to d) t^k·B(k)
-          mun:matrices-equal-by-entries-complex m := n, X := M(t), Y := Σ(k = 0 to d) t^k·B(k), from 4.1
+          mun:matrices-equal-by-entries m := n, X := M(t), Y := Σ(k = 0 to d) t^k·B(k), from 4.1
 
 5.  There is B : {0, …, d} → the n × n matrices over ℂ with for all t ∈ ℂ, M(t) = Σ(k = 0 to d) t^k·B(k).
     exhibit, from 3, 4
@@ -1571,12 +1571,12 @@ let M(t) = adj(t·(the n × n identity matrix) − A), for t ∈ ℂ           (
                             membership, from 4.5.3.1
 
           4.5.4.  (t·(the n × n identity matrix) − A) with row j and column i removed = t·(the n × n identity matrix with row j and column i removed) − (A with row j and column i removed)
-                  mun:minor-of-a-combination-complex c := t, X := the n × n identity matrix, Y := A, i := j, j := i, from K1, K2
+                  mun:minor-of-a-combination c := t, X := the n × n identity matrix, Y := A, i := j, j := i, from K1, K2
 
           4.5.5.  M(t)(i, j) = Σ(k = 0 to n − 1) c(k)·t^k
                   calculation
                     M(t)(i, j) = adj(t·(the n × n identity matrix) − A)(i, j)                                                                        D1
-                               = (−1)^(i + j)·det((t·(the n × n identity matrix) − A) with row j and column i removed)                                def:adjugate-complex A := t·(the n × n identity matrix) − A, from K1, K2
+                               = (−1)^(i + j)·det((t·(the n × n identity matrix) − A) with row j and column i removed)                                def:adjugate A := t·(the n × n identity matrix) − A, from K1, K2
                                = (−1)^(i + j)·det(t·(the n × n identity matrix with row j and column i removed) − (A with row j and column i removed))  substitute line 4.5.4
                                = (−1)^(i + j)·Σ(k = 0 to n − 1) g(k)·t^k                                                                       substitute line 4.5.1
                                = Σ(k = 0 to n − 1) (−1)^(i + j)·(g(k)·t^k)                                                                     mun:sum-scaled-complex a := 0, b := n − 1, c := (−1)^(i + j)
@@ -1777,9 +1777,9 @@ theorem coefficients-of-equal-matrix-polynomials-complex
           1.5.6.  Σ(m = 0 to d) p(m)·t^m = Σ(m = 0 to d) q(m)·t^m
                   calculation
                     Σ(m = 0 to d) p(m)·t^m = Σ(m = 0 to d) t^m·X(m)(i, j)      mun:sum-termwise-complex a := 0, b := d, from 1.5.1, 1.5.3
-                                           = (Σ(m = 0 to d) t^m·X(m))(i, j)    mun:matrix-entry-of-a-sum-of-multiples-complex a := 0, b := d, X := X, i := i, j := j, from K1, K2
+                                           = (Σ(m = 0 to d) t^m·X(m))(i, j)    mun:matrix-entry-of-a-sum-of-multiples a := 0, b := d, X := X, i := i, j := j, from K1, K2
                                            = (Σ(m = 0 to d) t^m·Y(m))(i, j)    substitute line 1.5.5
-                                           = Σ(m = 0 to d) t^m·Y(m)(i, j)      mun:matrix-entry-of-a-sum-of-multiples-complex a := 0, b := d, X := Y, i := i, j := j, from K1, K2
+                                           = Σ(m = 0 to d) t^m·Y(m)(i, j)      mun:matrix-entry-of-a-sum-of-multiples a := 0, b := d, X := Y, i := i, j := j, from K1, K2
                                            = Σ(m = 0 to d) q(m)·t^m            mun:sum-termwise-complex a := 0, b := d, from 1.5.2, 1.5.4
 
     1.6.  p(k) = q(k)
@@ -1793,13 +1793,13 @@ theorem coefficients-of-equal-matrix-polynomials-complex
           requires k ∈ {0, …, d}: from H6
 
 2.  X(k) = Y(k)
-    mun:matrices-equal-by-entries-complex m := n, X := X(k), Y := Y(k), from 1
+    mun:matrices-equal-by-entries m := n, X := X(k), Y := Y(k), from 1
 
 theorem trace-of-a-combination
   let n ∈ ℕ                                                           (H1)
-  let c ∈ ℝ                                                           (H2)
-  let A be an n × n matrix over ℝ                                     (H3)
-  let B be an n × n matrix over ℝ                                     (H4)
+  let c ∈ ℂ                                                        (H2)
+  let A be an n × n matrix over ℂ                                     (H3)
+  let B be an n × n matrix over ℂ                                     (H4)
   then        tr(c·A + B) = c·tr(A) + tr(B)
 
 1.  c·A + B = B + c·A
@@ -1815,7 +1815,7 @@ theorem trace-of-a-combination
                             = B(i, i) + c·A(i, i)      mun:matrix-entry-of-a-sum m := n, X := B, Y := A, j := i, from K1
 
 3.  c·Σ(i = 1 to n) A(i, i) = Σ(i = 1 to n) c·A(i, i)
-    mun:sum-scaled a := 1, b := n
+    mun:sum-scaled-complex a := 1, b := n
 
 4.  tr(A) = Σ(i = 1 to n) A(i, i)
     def:trace
@@ -1826,44 +1826,6 @@ theorem trace-of-a-combination
 6.  tr(c·A + B) = c·tr(A) + tr(B)
     calculation
       tr(c·A + B) = Σ(i = 1 to n) (c·A + B)(i, i)                     def:trace A := c·A + B
-                  = Σ(i = 1 to n) (B(i, i) + c·A(i, i))               mun:sum-termwise a := 1, b := n, from 2
-                  = Σ(i = 1 to n) B(i, i) + Σ(i = 1 to n) c·A(i, i)   mun:sum-add a := 1, b := n
-                  = Σ(i = 1 to n) B(i, i) + c·Σ(i = 1 to n) A(i, i)   substitute line 3
-                  = tr(B) + c·Σ(i = 1 to n) A(i, i)                   substitute line 5
-                  = tr(B) + c·tr(A)                                   substitute line 4
-                  = c·tr(A) + tr(B)                                   algebra
-
-theorem trace-of-a-combination-complex
-  let n ∈ ℕ                                                           (H1)
-  let c ∈ ℂ                                                           (H2)
-  let A be an n × n matrix over ℂ                                     (H3)
-  let B be an n × n matrix over ℂ                                     (H4)
-  then        tr(c·A + B) = c·tr(A) + tr(B)
-
-1.  c·A + B = B + c·A
-    algebra
-
-2.  For all i ∈ {1, …, n}, (c·A + B)(i, i) = B(i, i) + c·A(i, i).
-    proof
-    let i ∈ {1, …, n}                                                 (K1)
-
-    2.1.  (c·A + B)(i, i) = B(i, i) + c·A(i, i)
-          calculation
-            (c·A + B)(i, i) = (B + c·A)(i, i)          substitute line 1
-                            = B(i, i) + c·A(i, i)      mun:matrix-entry-of-a-sum-complex m := n, X := B, Y := A, j := i, from K1
-
-3.  c·Σ(i = 1 to n) A(i, i) = Σ(i = 1 to n) c·A(i, i)
-    mun:sum-scaled-complex a := 1, b := n
-
-4.  tr(A) = Σ(i = 1 to n) A(i, i)
-    def:trace-complex
-
-5.  tr(B) = Σ(i = 1 to n) B(i, i)
-    def:trace-complex A := B
-
-6.  tr(c·A + B) = c·tr(A) + tr(B)
-    calculation
-      tr(c·A + B) = Σ(i = 1 to n) (c·A + B)(i, i)                     def:trace-complex A := c·A + B
                   = Σ(i = 1 to n) (B(i, i) + c·A(i, i))               mun:sum-termwise-complex a := 1, b := n, from 2
                   = Σ(i = 1 to n) B(i, i) + Σ(i = 1 to n) c·A(i, i)   mun:sum-add-complex a := 1, b := n
                   = Σ(i = 1 to n) B(i, i) + c·Σ(i = 1 to n) A(i, i)   substitute line 3
@@ -1872,63 +1834,7 @@ theorem trace-of-a-combination-complex
                   = c·tr(A) + tr(B)                                   algebra
 
 theorem trace-of-a-product
-  let n ∈ ℕ                                                           (H1)
-  let m ∈ ℕ                                                           (H2)
-  let A be an n × m matrix over ℝ                                     (H3)
-  let B be an m × n matrix over ℝ                                     (H4)
-  then        tr(A·B) = tr(B·A)
-
-let C(i, k) = A(i, k)·B(k, i), for i ∈ {1, …, n}, k ∈ {1, …, m}      (D1)
-    reads the terms both traces sum
-
-1.  For all i ∈ {1, …, n}, (A·B)(i, i) = Σ(k = 1 to m) C(i, k).
-    proof
-    let i ∈ {1, …, n}                                                 (K1)
-
-    1.1.  For all k ∈ {1, …, m}, A(i, k)·B(k, i) = C(i, k).
-          proof
-          let k ∈ {1, …, m}                                           (K2)
-
-          1.1.1.  A(i, k)·B(k, i) = C(i, k)
-                  D1, from K1, K2
-
-    1.2.  (A·B)(i, i) = Σ(k = 1 to m) C(i, k)
-          calculation
-            (A·B)(i, i) = Σ(k = 1 to m) A(i, k)·B(k, i)     mun:matrix-entry-of-a-product p := n, j := i, from K1
-                        = Σ(k = 1 to m) C(i, k)             mun:sum-termwise a := 1, b := m, from 1.1
-
-2.  For all k ∈ {1, …, m}, (B·A)(k, k) = Σ(i = 1 to n) C(i, k).
-    proof
-    let k ∈ {1, …, m}                                                 (K3)
-
-    2.1.  For all i ∈ {1, …, n}, B(k, i)·A(i, k) = C(i, k).
-          proof
-          let i ∈ {1, …, n}                                           (K4)
-
-          2.1.1.  C(i, k) = A(i, k)·B(k, i)
-                  D1, from K3, K4
-
-          2.1.2.  B(k, i)·A(i, k) = C(i, k)
-                  algebra, from 2.1.1
-
-    2.2.  (B·A)(k, k) = Σ(i = 1 to n) C(i, k)
-          calculation
-            (B·A)(k, k) = Σ(i = 1 to n) B(k, i)·A(i, k)     mun:matrix-entry-of-a-product n := m, m := n, p := m, A := B, B := A, i := k, j := k, k := i, from K3
-                        = Σ(i = 1 to n) C(i, k)             mun:sum-termwise a := 1, b := n, from 2.1
-
-3.  tr(B·A) = Σ(k = 1 to m) (B·A)(k, k)
-    def:trace n := m, A := B·A
-
-4.  tr(A·B) = tr(B·A)
-    calculation
-      tr(A·B) = Σ(i = 1 to n) (A·B)(i, i)              def:trace A := A·B
-              = Σ(i = 1 to n) Σ(k = 1 to m) C(i, k)    mun:sum-termwise a := 1, b := n, from 1
-              = Σ(k = 1 to m) Σ(i = 1 to n) C(i, k)    mun:sum-of-entries-swapped A := C
-              = Σ(k = 1 to m) (B·A)(k, k)              mun:sum-termwise a := 1, b := m, from 2
-              = tr(B·A)                                substitute line 3
-
-theorem trace-of-a-product-complex
-  let n ∈ ℕ                                                           (H1)
+  let n ∈ ℕ                                                        (H1)
   let m ∈ ℕ                                                           (H2)
   let A be an n × m matrix over ℂ                                     (H3)
   let B be an m × n matrix over ℂ                                     (H4)
@@ -1950,7 +1856,7 @@ let C(i, k) = A(i, k)·B(k, i), for i ∈ {1, …, n}, k ∈ {1, …, m}      (D
 
     1.2.  (A·B)(i, i) = Σ(k = 1 to m) C(i, k)
           calculation
-            (A·B)(i, i) = Σ(k = 1 to m) A(i, k)·B(k, i)     mun:matrix-entry-of-a-product-complex p := n, j := i, from K1
+            (A·B)(i, i) = Σ(k = 1 to m) A(i, k)·B(k, i)     mun:matrix-entry-of-a-product p := n, j := i, from K1
                         = Σ(k = 1 to m) C(i, k)             mun:sum-termwise-complex a := 1, b := m, from 1.1
 
 2.  For all k ∈ {1, …, m}, (B·A)(k, k) = Σ(i = 1 to n) C(i, k).
@@ -1969,16 +1875,16 @@ let C(i, k) = A(i, k)·B(k, i), for i ∈ {1, …, n}, k ∈ {1, …, m}      (D
 
     2.2.  (B·A)(k, k) = Σ(i = 1 to n) C(i, k)
           calculation
-            (B·A)(k, k) = Σ(i = 1 to n) B(k, i)·A(i, k)     mun:matrix-entry-of-a-product-complex n := m, m := n, p := m, A := B, B := A, i := k, j := k, k := i, from K3
+            (B·A)(k, k) = Σ(i = 1 to n) B(k, i)·A(i, k)     mun:matrix-entry-of-a-product n := m, m := n, p := m, A := B, B := A, i := k, j := k, k := i, from K3
                         = Σ(i = 1 to n) C(i, k)             mun:sum-termwise-complex a := 1, b := n, from 2.1
 
 3.  tr(B·A) = Σ(k = 1 to m) (B·A)(k, k)
-    def:trace-complex n := m, A := B·A
+    def:trace n := m, A := B·A
 
 4.  tr(A·B) = tr(B·A)
     calculation
-      tr(A·B) = Σ(i = 1 to n) (A·B)(i, i)              def:trace-complex A := A·B
+      tr(A·B) = Σ(i = 1 to n) (A·B)(i, i)              def:trace A := A·B
               = Σ(i = 1 to n) Σ(k = 1 to m) C(i, k)    mun:sum-termwise-complex a := 1, b := n, from 1
-              = Σ(k = 1 to m) Σ(i = 1 to n) C(i, k)    mun:sum-of-entries-swapped-complex A := C
+              = Σ(k = 1 to m) Σ(i = 1 to n) C(i, k)    mun:sum-of-entries-swapped A := C
               = Σ(k = 1 to m) (B·A)(k, k)              mun:sum-termwise-complex a := 1, b := m, from 2
               = tr(B·A)                                substitute line 3

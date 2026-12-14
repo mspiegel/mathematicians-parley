@@ -1110,3 +1110,77 @@ mundane theorem abs-bounds
   then        x ≤ |x|. −x ≤ |x|.
   metamath-proof stdlib/numbers/abs-bounds
   lean-proof  stdlib/numbers/abs-bounds
+
+definition conj
+  sort        number → number
+  metamath-builds _1 ccj cfv
+  lean-builds ℂ → ℂ: (starRingEnd ℂ) _1
+  reads       the complex conjugate of
+  note        conj(a + bi) is a − bi, for real a and b: the number reflected
+              in the real line. Written as a function, since a bar over a
+              term cannot be typed over more than one letter. As for ln,
+              this definition states nothing but what conj(z) builds; its
+              laws are the records that follow.
+  metamath-proof none
+  lean-proof  none
+
+mundane theorem conj-complex
+  let z ∈ ℂ                                                           (H1)
+  then        conj(z) ∈ ℂ
+  metamath-proof cjcl
+  lean-proof  trivial
+
+mundane theorem conj-real
+  let x ∈ ℝ                                                           (H1)
+  then        conj(x) = x
+  metamath-proof cjre
+  note        A real number is its own conjugate.
+  lean-proof  Complex.conj_ofReal x
+
+mundane theorem conj-sum
+  let z ∈ ℂ                                                           (H1)
+  let w ∈ ℂ                                                           (H2)
+  then        conj(z + w) = conj(z) + conj(w)
+  metamath-proof cjadd
+  lean-proof  map_add (starRingEnd ℂ) z w
+
+mundane theorem conj-product
+  let z ∈ ℂ                                                           (H1)
+  let w ∈ ℂ                                                           (H2)
+  then        conj(z·w) = conj(z)·conj(w)
+  metamath-proof cjmul
+  lean-proof  map_mul (starRingEnd ℂ) z w
+
+mundane theorem conj-twice
+  let z ∈ ℂ                                                           (H1)
+  then        conj(conj(z)) = z
+  metamath-proof cjcj
+  lean-proof  Complex.conj_conj z
+
+mundane theorem product-with-conjugate-real
+  let z ∈ ℂ                                                           (H1)
+  then        z·conj(z) ∈ ℝ
+  metamath-proof cjmulrcl
+  note        z·conj(z) is the square of |z|.
+  lean-proof  ⟨Complex.normSq z, (Complex.mul_conj z).symm⟩
+
+mundane theorem complex-parts
+  let z ∈ ℂ                                                           (H1)
+  then        there are a, b ∈ ℝ with z = a + i·b
+  metamath-proof cnre
+  note        A complex number has a real part a and an imaginary part b.
+  lean-proof  ⟨z.re, ⟨z.im, by rw [mul_comm]; exact (Complex.re_add_im z).symm⟩⟩
+
+mundane theorem conj-of-parts
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  then        conj(a + i·b) = a − i·b
+  metamath-proof cjreim
+  lean-proof  by simp [Complex.ext_iff]
+
+mundane theorem sum-with-conjugate-real
+  let z ∈ ℂ                                                           (H1)
+  then        z + conj(z) ∈ ℝ
+  metamath-proof stdlib/numbers/sum-with-conjugate-real
+  note        z + conj(z) is twice the real part of z.
+  lean-proof  stdlib/numbers/sum-with-conjugate-real

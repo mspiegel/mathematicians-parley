@@ -38,7 +38,7 @@ use crate::notations::{
 };
 use crate::outcome::Checked;
 use crate::rules::NUMERALS;
-use crate::sorts::introduction::{Entries, Form, Introduction};
+use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::GraphLine;
 use crate::targets::ShapeWord;
 use crate::term::Rpn;
@@ -730,13 +730,7 @@ impl<'a> Elaborator<'a> {
                 // The term's own entries where it is a matrix or a vector,
                 // the wider of its parts', as R·A is complex though R is
                 // real; the hole's where it is a number, det(A).
-                ShapeWord::Ring => {
-                    let own = self.shapes_now().of(node, self.g, at)?;
-                    match own.as_ref().unwrap_or(&shape).entries() {
-                        Entries::Real => "crefld".to_string(),
-                        Entries::Complex => "ccnfld".to_string(),
-                    }
-                }
+                ShapeWord::Ring => "ccnfld".to_string(),
                 ShapeWord::Set => {
                     return Err(self.unreached(
                         self.at,

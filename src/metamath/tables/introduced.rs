@@ -194,6 +194,16 @@ impl<'a> Elaborator<'a> {
                     self.carried_within(said, "cr", system, made, scope)
                 }
             }
+            // conj(z) of a complex z is complex (`cjcld`).
+            OnceReason::Conjugate(_) => {
+                let z = self.rpn(&term.children()[0]);
+                let complex =
+                    take!(self.introduced_membership(&z, &t!("cc"), scope, facts)?);
+                let made =
+                    self.b
+                        .ap("cjcld", &binds! {"ph" => scope, "A" => &z}, &[&complex]);
+                self.carried_within(said, "cc", system, made, scope)
+            }
             // A part that a line the step names puts in a number system is
             // a number there, carried up to `system`: N(n) + 1 ∈ ℝ where a
             // line says N(n) ∈ ℝ.
@@ -389,6 +399,16 @@ impl<'a> Elaborator<'a> {
                         continue;
                     };
                     subset.inside
+                }
+                // ( RR ^m D ) C_ ( CC ^m D ), D the entries' indices.
+                CodomainReason::RealMatrices => {
+                    let indices = self.to_term(&given).children()[1].clone();
+                    let closed = self.b.ap(
+                        "gmrcmapss",
+                        &binds! {"A" => self.rpn(&indices)},
+                        &[],
+                    );
+                    pf!(self.b; t!(&given, &codomain, "wss"), scope, closed, "a1i")
                 }
             };
             let wider = self.b.ap(
@@ -1505,7 +1525,9 @@ impl<'a> Elaborator<'a> {
     /// a codomain that is the system is it; one that is a range puts the
     /// value in the system the range lies in, as a letter let into the range
     /// is (`SYNTAX.md`, a function's type and a point of its domain); a
-    /// number system is carried by one bridging lemma. None for any other.
+    /// number system is carried by one bridging lemma, and a set of real
+    /// matrices into the complex ones of its size by `gmcress`. None for any
+    /// other.
     pub(in crate::metamath) fn value_carried(
         &mut self,
         said: &Rpn,
@@ -1516,6 +1538,14 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Option<Proof>> {
         if codomain == system {
             return Ok(Some(made));
+        }
+        if (KernelCodomains { parts: &[] }).real_in_complex(codomain, system) {
+            let indices = self.to_term(codomain).children()[1].clone();
+            return Ok(Some(self.b.ap(
+                "gmcress",
+                &binds! {"ph" => scope, "X" => said, "A" => self.rpn(&indices)},
+                &[&made],
+            )));
         }
         if let Some(&rules::RangeWithin {
             system: inside,

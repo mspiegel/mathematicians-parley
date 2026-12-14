@@ -15,7 +15,7 @@ use std::rc::Rc;
 use indexmap::IndexMap;
 
 use super::doc::LeanType;
-use super::templates::{Num, Slot, Template, Templates};
+use super::templates::{Num, Scalars, Slot, Template, Templates};
 use crate::checker::shapes::Shapes;
 use crate::citing::bounds::{self, PartBounds, SaidBounds};
 use crate::formula::symbol::Symbol;
@@ -42,7 +42,7 @@ use crate::rules::System as S;
 use crate::{citing, rules};
 pub use formulas::{pair_coordinates, pair_type};
 use indexmap::IndexSet;
-pub use matrices::{letter_type_of, EntrywiseMap};
+pub use matrices::{entries_of, letter_type_of, EntrywiseMap};
 
 mod arguments;
 mod formulas;
@@ -93,10 +93,10 @@ pub enum LetterType {
     Matrix {
         rows: Printed,
         columns: Printed,
-        entries: Num,
+        entries: Scalars,
     },
     /// A vector of the page's length, `↥(Finset.Icc 1 n) → ℝ`.
-    Vector { length: Printed, entries: Num },
+    Vector { length: Printed, entries: Scalars },
 }
 
 /// What the members of a set are in Lean: things of a type variable, as
@@ -287,6 +287,21 @@ impl LetterType {
     /// How Lean writes the type.
     pub fn lean(&self) -> String {
         self.lean_type().text()
+    }
+
+    /// Whether it is made of matrices over an item's general type K: a
+    /// matrix or a vector over K, or a map into them.
+    pub fn over_general(&self) -> bool {
+        match self {
+            LetterType::Map {
+                to: Members::Matrices(ty),
+                ..
+            } => ty.open(),
+            LetterType::Matrix { entries, .. } | LetterType::Vector { entries, .. } => {
+                matches!(entries, Scalars::General(_))
+            }
+            _ => false,
+        }
     }
 
     /// The type in the document model.
@@ -642,6 +657,15 @@ impl<'a> Writer<'a> {
             GENERAL.to_string()
         } else {
             n.lean().to_string()
+        }
+    }
+
+    /// A matrix's entries of the number type `n` as this writer writes
+    /// them: the general type K where `n` is an item's general type.
+    pub fn scalars(&self, n: Num) -> Scalars {
+        match self.general == Some(n) {
+            true => Scalars::General(n),
+            false => Scalars::Of(n),
         }
     }
 

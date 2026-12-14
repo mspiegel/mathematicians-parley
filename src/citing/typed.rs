@@ -20,6 +20,9 @@ pub enum CodomainReason {
     Systems { small: System, big: System },
     /// A `let` puts B inside C: `let X ⊆ ℤ` for B = X, C = ℤ.
     Part,
+    /// B is the real matrices, or vectors, of the size C is the complex
+    /// ones of: a law stated over ℂ asked of a function into real matrices.
+    RealMatrices,
 }
 
 /// What the rule asks of the two codomains, written once for both tools.
@@ -31,6 +34,9 @@ pub trait CodomainAsk {
     fn system(&self, set: &Self::T) -> Option<System>;
     /// Whether a `let` puts `small` inside `big`.
     fn part(&self, small: &Self::T, big: &Self::T) -> bool;
+    /// Whether `small` is a set of real matrices or vectors and `big` the
+    /// complex ones of the same size.
+    fn real_in_complex(&self, small: &Self::T, big: &Self::T) -> bool;
 }
 
 /// Why a function declared with codomain `declared` has the codomain
@@ -47,6 +53,9 @@ pub fn codomain_reason<A: CodomainAsk>(
         return small
             .within(big)
             .then_some(CodomainReason::Systems { small, big });
+    }
+    if ask.real_in_complex(declared, asked) {
+        return Some(CodomainReason::RealMatrices);
     }
     ask.part(declared, asked).then_some(CodomainReason::Part)
 }

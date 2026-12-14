@@ -1,13 +1,13 @@
-import theorem            stdlib/matrices/product-with-the-adjugate-complex
+import theorem            stdlib/matrices/product-with-the-adjugate
 import theorem            stdlib/matrices/adjugate-of-a-characteristic-matrix-complex
 import theorem            stdlib/matrices/coefficients-of-equal-matrix-polynomials-complex
-import mundane theorem    stdlib/matrices/matrix-sum-termwise-complex
-import mundane theorem    stdlib/matrices/matrix-sum-add-complex
-import mundane theorem    stdlib/matrices/matrix-sum-left-product-complex
-import mundane theorem    stdlib/matrices/matrix-sum-telescopes-complex
-import mundane theorem    stdlib/matrices/matrix-sum-last-complex
-import mundane theorem    stdlib/matrices/matrix-sum-of-multiples-complex
-import mundane theorem    stdlib/matrices/matrix-power-step-complex
+import mundane theorem    stdlib/matrices/matrix-sum-termwise
+import mundane theorem    stdlib/matrices/matrix-sum-add
+import mundane theorem    stdlib/matrices/matrix-sum-left-product
+import mundane theorem    stdlib/matrices/matrix-sum-telescopes
+import mundane theorem    stdlib/matrices/matrix-sum-last
+import mundane theorem    stdlib/matrices/matrix-sum-of-multiples
+import mundane theorem    stdlib/matrices/matrix-power-step
 import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/sums/range-bounds
 
@@ -110,7 +110,7 @@ let H(k) = A^k·F(k − 1), for k ∈ ℕ₀                                   (
           membership, from D8, 7
 
     11.2. (t·I − A)·adj(t·I − A) = det(t·I − A)·I
-          thm:product-with-the-adjugate-complex A := t·I − A, from D1
+          thm:product-with-the-adjugate A := t·I − A, from D1
 
     11.3. adj(t·I − A) = Σ(k = 0 to n − 1) t^k·B(k)
           instantiate t := t in line 1
@@ -171,22 +171,22 @@ let H(k) = A^k·F(k − 1), for k ∈ ℕ₀                                   (
                   algebra, from 7, 11.8.1
 
     11.9. Σ(k = 0 to n) t^k·F(k) = Σ(k = 0 to n − 1) t^k·F(k) + t^n·F(n)
-          mun:matrix-sum-last-complex d := n, from 7
+          mun:matrix-sum-last d := n, from 7
 
     11.10. Σ(k = 0 to n − 1) t^k·F(k) = Σ(k = 0 to n − 1) t^k·B(k)
-          mun:matrix-sum-termwise-complex a := 0, b := n − 1, from 1, 7, 11.8
+          mun:matrix-sum-termwise a := 0, b := n − 1, from 1, 7, 11.8
 
     11.11. Σ(k = 0 to n) t^k·C(k) = Σ(k = 0 to n) ((t·I − A)·(t^k·F(k)) + (G(k) − G(k + 1)))
-          mun:matrix-sum-termwise-complex a := 0, b := n, from 7, 8, 11.1, 11.5
+          mun:matrix-sum-termwise a := 0, b := n, from 7, 8, 11.1, 11.5
 
     11.12. Σ(k = 0 to n) ((t·I − A)·(t^k·F(k)) + (G(k) − G(k + 1))) = Σ(k = 0 to n) (t·I − A)·(t^k·F(k)) + Σ(k = 0 to n) (G(k) − G(k + 1))
-          mun:matrix-sum-add-complex a := 0, b := n, from 7, 11.1
+          mun:matrix-sum-add a := 0, b := n, from 7, 11.1
 
     11.13. (t·I − A)·(Σ(k = 0 to n) t^k·F(k)) = Σ(k = 0 to n) (t·I − A)·(t^k·F(k))
-          mun:matrix-sum-left-product-complex a := 0, b := n, M := t·I − A, from 7
+          mun:matrix-sum-left-product a := 0, b := n, M := t·I − A, from 7
 
     11.14. Σ(k = 0 to n) (G(k) − G(k + 1)) = G(0) − G(n + 1)
-          mun:matrix-sum-telescopes-complex n := n, a := 0, b := n
+          mun:matrix-sum-telescopes n := n, a := 0, b := n
           requires n + 1 ≥ 0: inequalities, from H1
           requires for all k ∈ {0, …, n + 1}, G(k) ∈ the n × n matrices over ℂ: from 11.1
 
@@ -217,10 +217,10 @@ let H(k) = A^k·F(k − 1), for k ∈ ℕ₀                                   (
                   requires c(k) ∈ ℂ: membership, from H3, K7
 
     11.17. Σ(k = 0 to n) t^k·E(k) = Σ(k = 0 to n) (c(k)·t^k)·I
-          mun:matrix-sum-termwise-complex a := 0, b := n, from H3, 9, 11.16
+          mun:matrix-sum-termwise a := 0, b := n, from H3, 9, 11.16
 
     11.18. Σ(k = 0 to n) (c(k)·t^k)·I = (Σ(k = 0 to n) c(k)·t^k)·I
-          mun:matrix-sum-of-multiples-complex a := 0, b := n, M := I
+          mun:matrix-sum-of-multiples a := 0, b := n, M := I
 
     11.19. Σ(k = 0 to n) t^k·E(k) = det(t·I − A)·I
           calculation
@@ -243,7 +243,7 @@ let H(k) = A^k·F(k − 1), for k ∈ ℕ₀                                   (
     let k ∈ {0, …, n}                                                 (K9)
 
     13.1. A^(k + 1) = A^k·A
-          mun:matrix-power-step-complex m := k
+          mun:matrix-power-step m := k
 
     13.2. C(k) = E(k)
           instantiate k := k in line 12
@@ -286,10 +286,10 @@ let H(k) = A^k·F(k − 1), for k ∈ ℕ₀                                   (
           = O                                               algebra, from D2
 
 16. Σ(k = 0 to n) c(k)·A^k = Σ(k = 0 to n) (H(k) − H(k + 1))
-    mun:matrix-sum-termwise-complex a := 0, b := n, from H3, 10, 13
+    mun:matrix-sum-termwise a := 0, b := n, from H3, 10, 13
 
 17. Σ(k = 0 to n) (H(k) − H(k + 1)) = H(0) − H(n + 1)
-    mun:matrix-sum-telescopes-complex n := n, a := 0, b := n
+    mun:matrix-sum-telescopes n := n, a := 0, b := n
     requires n + 1 ≥ 0: inequalities, from H1
     requires for all k ∈ {0, …, n + 1}, H(k) ∈ the n × n matrices over ℂ: from 10
 

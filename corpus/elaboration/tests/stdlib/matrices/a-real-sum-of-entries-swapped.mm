@@ -11,5 +11,5 @@ ${
   $d B i j $.
   $d C i j $.
   tests.stdlib.matrices.a-real-sum-of-entries-swapped $p |- ( ( ( A e. NN /\ B e. NN ) /\ C e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... B ) ) ) ) -> sum_ i e. ( 1 ... A ) sum_ j e. ( 1 ... B ) ( i C j ) = sum_ j e. ( 1 ... B ) sum_ i e. ( 1 ... A ) ( i C j ) ) $=
-    ( cn wcel wa cr c1 cfz co cxp cmap cfn fzfi a1i simpr gmsumcom ) AFGZBFGZHZCIJAKLZJBKLZMZNLZGZHZDEUCUDCUCOGUHJAPQUDOGUHJBPQUBUGRS $.
+    ( cn wcel wa cr c1 cfz co cxp cmap cfn fzfi a1i cc wss gmrcmapss simpr sseldd gmcsumcom ) AFGZBFGZHZCIJAKLZJBKLZMZNLZGZHZDEUGUHCUGOGULJAPQUHOGULJBPQULUJRUINLZCUJUMSULUITQUFUKUAUBUC $.
 $}

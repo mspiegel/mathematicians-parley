@@ -12,6 +12,7 @@ public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Module
 public import Mathlib.Tactic.Abel
 public import Mathlib.Basic.Complex.Basic
+public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Module.BigOperators
@@ -73,6 +74,51 @@ def complexOf {n m : ℤ} (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) ℝ) :
     entry (complexOf A) i j = ((entry A i j : ℝ) : ℂ) := by
   unfold entry complexOf
   split_ifs <;> simp
+
+/-! `complexOf` is a cast, as `(x : ℂ)` of a real number is: a law a real
+matrix cites over ℂ is taken back to ℝ by `exact_mod_cast`, which moves it
+through sums, multiples, products, traces and determinants by these. -/
+
+attribute [coe] complexOf
+
+@[norm_cast] theorem complexOf_add {n m : ℤ}
+    (A B : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) ℝ) :
+    complexOf (A + B) = complexOf A + complexOf B := by
+  ext i j
+  simp [complexOf]
+
+@[norm_cast] theorem complexOf_sub {n m : ℤ}
+    (A B : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) ℝ) :
+    complexOf (A - B) = complexOf A - complexOf B := by
+  ext i j
+  simp [complexOf]
+
+/-- A real multiple, as `norm_cast` writes `(c : ℂ) • M` first. -/
+@[norm_cast] theorem complexOf_smul {n m : ℤ} (c : ℝ)
+    (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) ℝ) :
+    complexOf (c • A) = c • complexOf A := by
+  ext i j
+  simp [complexOf]
+
+@[norm_cast] theorem complexOf_mul {n m k : ℤ}
+    (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) ℝ)
+    (B : Matrix (Finset.Icc 1 m) (Finset.Icc 1 k) ℝ) :
+    complexOf (A * B) = complexOf A * complexOf B := by
+  ext i j
+  simp only [complexOf, Matrix.map_apply, Matrix.mul_apply]
+  exact map_sum Complex.ofRealHom _ _ |>.trans (by simp)
+
+@[norm_cast] theorem trace_complexOf {n : ℤ}
+    (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 n) ℝ) :
+    (complexOf A).trace = ((A.trace : ℝ) : ℂ) := by
+  simp only [complexOf, Matrix.trace, Matrix.diag, Matrix.map_apply]
+  exact (map_sum Complex.ofRealHom _ _).symm
+
+@[norm_cast] theorem det_complexOf {n : ℤ}
+    (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 n) ℝ) :
+    (complexOf A).det = ((A.det : ℝ) : ℂ) := by
+  unfold complexOf
+  exact (RingHom.map_det Complex.ofRealHom A).symm
 
 /-- The entry of `b` numbered `i`; 0 off the vector. -/
 def vectorEntry [Zero R] {n : ℤ} (b : ↥(Finset.Icc 1 n) → R) (i : ℤ) : R :=
@@ -270,6 +316,23 @@ theorem matrices_equal_by_entries (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m
     X = Y := by
   ext ⟨i, hi⟩ ⟨j, hj⟩
   simpa [entry, hi, hj] using h3 i hi j hj
+
+/-- `mun:stdlib/matrices/matrix-with-real-entries`: a complex matrix whose
+entries are all real is a real matrix raised into ℂ, the one of its entries'
+real parts. -/
+theorem matrix_with_real_entries (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m)
+    (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
+    (h3 : ∀ i : ℤ, i ∈ Finset.Icc 1 n → (∀ j : ℤ, j ∈ Finset.Icc 1 m →
+      (∃ r : ℝ, (r : ℂ) = entry X i j))) :
+    ∃ R : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ, complexOf R = X := by
+  refine ⟨fun i j => (X i j).re, ?_⟩
+  ext ⟨i, hi⟩ ⟨j, hj⟩
+  obtain ⟨r, hr⟩ := h3 i hi j hj
+  have hx : X ⟨i, hi⟩ ⟨j, hj⟩ = (r : ℂ) := by
+    rw [hr]
+    simp [entry, hi, hj]
+  change (((X ⟨i, hi⟩ ⟨j, hj⟩).re : ℝ) : ℂ) = X ⟨i, hi⟩ ⟨j, hj⟩
+  rw [hx, Complex.ofReal_re]
 
 /-- `def:stdlib/matrices/determinant`: the determinant as a sum over the
 permutations of {1, …, n} as the page has them, maps on the set itself.

@@ -36,7 +36,7 @@ namespace Parley.Tests.Stdlib.Matrices.AProductWithTheInverse
 
 theorem a_product_with_the_inverse (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (hH3 : Matrix.det A ≠ 0) :
     A * A⁻¹ = (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) := by
-  -- 1. thm:product-with-the-inverse-complex, from H3
-  exact (Parley.Items.Stdlib.Matrices.thm_product_with_the_inverse_complex (n := n) hH1 (A := A) hH3)
+  -- 1. thm:product-with-the-inverse, from H3
+  exact (Parley.Items.Stdlib.Matrices.thm_product_with_the_inverse (n := n) hH1 (A := A) hH3)
 
 end Parley.Tests.Stdlib.Matrices.AProductWithTheInverse

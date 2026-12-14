@@ -1421,25 +1421,7 @@ impl<'a> Proof<'a> {
                 let gives = given.unwrap_or(*to);
                 match value.children() {
                     [body] => {
-                        let mut letters = self.writer.letters.clone();
-                        letters.insert(
-                            value.text().to_string(),
-                            LetterType::Number(*from),
-                        );
-                        let mut inner = self.writer.with_letters(letters);
-                        inner.wholes.shift_remove(&*value.text());
-                        // k ↦ 2^k given for a sum's term stands for
-                        // the sum's index the claim runs it over,
-                        // in ℕ₀ from 0, so 2^k is written as the
-                        // claim's sum writes it.
-                        let index = claim.and_then(|c| {
-                            super::super::expr::index_letter_system(c, &value.text())
-                        });
-                        if let (super::super::templates::Num::Int, Some(system)) =
-                            (*from, index)
-                        {
-                            inner.introduce(&value.text(), system);
-                        }
+                        let inner = self.values_writer(value, *from, claim);
                         inner.number_fixed(body, gives).map(|b| {
                             lambda(
                                 &super::super::names::letter(&value.text()),
@@ -1462,16 +1444,7 @@ impl<'a> Proof<'a> {
                 _,
             ) if value.notation() == PROPERTY_OF => match value.children() {
                 [body] => {
-                    let mut letters = self.writer.letters.clone();
-                    letters.insert(value.text().to_string(), LetterType::Number(*from));
-                    let mut inner = self.writer.with_letters(letters);
-                    inner.wholes.shift_remove(&*value.text());
-                    let index = claim.and_then(|c| {
-                        super::super::expr::index_letter_system(c, &value.text())
-                    });
-                    if let Some(system) = index {
-                        inner.introduce(&value.text(), system);
-                    }
+                    let inner = self.values_writer(value, *from, claim);
                     inner.matrix_term(body).map(|b| {
                         lambda(
                             &super::super::names::letter(&value.text()),
@@ -1600,7 +1573,7 @@ impl<'a> Proof<'a> {
             let Some(value) = binding.get(&Symbol::of(page)) else {
                 continue;
             };
-            match self.given_type(value, ty, things) {
+            match self.given_type(value, ty, things, claim) {
                 Route::Built(c) => at = at.max(c),
                 Route::Declined(d) => return Route::Declined(d),
             }
@@ -2046,12 +2019,40 @@ impl<'a> Proof<'a> {
             (LetterType::Identity(_), _) => {
                 Route::no("an identity given as a letter of an item")
             }
-            (LetterType::Matrix { entries, .. }, _) => {
+            // A matrix over K, at the type K is taken at here: a real
+            // matrix raised where K is ℂ.
+            (LetterType::Matrix { .. }, Some(at)) => self
+                .writer
+                .matrix_term_over(value, super::super::templates::Scalars::Of(at)),
+            (LetterType::Matrix { entries, .. }, None) => {
                 self.writer.matrix_term_over(value, *entries)
             }
             (LetterType::Vector { .. }, _) => self.writer.matrix_term(value),
         };
         printed
+    }
+
+    /// The writer t of a map given by its values, k ↦ t, is written in: k a
+    /// number of `from`, the type the map takes, and no longer the page's
+    /// letter of that name. An integer k the claim's sum runs over from 0,
+    /// 2^k given for a sum's term, is in ℕ₀ there, so that t is written as
+    /// the claim's sum writes it.
+    fn values_writer(
+        &self,
+        value: &Node,
+        from: Num,
+        claim: Option<&Node>,
+    ) -> Writer<'a> {
+        let mut letters = self.writer.letters.clone();
+        letters.insert(value.text().to_string(), LetterType::Number(from));
+        let mut inner = self.writer.with_letters(letters);
+        inner.wholes.shift_remove(&*value.text());
+        let index = claim
+            .and_then(|c| super::super::expr::index_letter_system(c, &value.text()));
+        if let (Num::Int, Some(system)) = (from, index) {
+            inner.introduce(&value.text(), system);
+        }
+        inner
     }
 
     /// The type a value given a general letter is in: a number's own, a
@@ -2062,6 +2063,7 @@ impl<'a> Proof<'a> {
         value: &Node,
         ty: &LetterType,
         things: &ThingsGiven,
+        claim: Option<&Node>,
     ) -> Route<super::super::templates::Num> {
         match (ty, value.children()) {
             (LetterType::Function { from, .. }, [body])
@@ -2098,6 +2100,44 @@ impl<'a> Proof<'a> {
                 letters.insert(value.text().to_string(), x);
                 self.writer.with_letters(letters).carrier(body)
             }
+            // A matrix or a vector given for one over K: what its entries
+            // are, ℝ for a real matrix.
+            (LetterType::Matrix { .. } | LetterType::Vector { .. }, _) => {
+                self.writer.matrix_entries(value)
+            }
+            // A map into matrices given by its values, k ↦ t^k·F(k), for one
+            // into matrices over K: what t^k·F(k)'s entries are, k a number
+            // of the map's domain.
+            (
+                LetterType::Map {
+                    from: super::super::expr::Members::Numbers(from),
+                    to: super::super::expr::Members::Matrices(_),
+                },
+                [body],
+            ) if value.notation() == PROPERTY_OF => {
+                self.values_writer(value, *from, claim).matrix_entries(body)
+            }
+            // Given a map letter into matrices: what its values' entries are.
+            (
+                LetterType::Map {
+                    to: super::super::expr::Members::Matrices(_),
+                    ..
+                },
+                _,
+            ) => match self.writer.letters.get(&*value.text()) {
+                Some(LetterType::Map {
+                    to: super::super::expr::Members::Matrices(ty),
+                    ..
+                }) if value.is_name() => match &**ty {
+                    LeanType::Matrix { entries, .. }
+                    | LeanType::Vector { entries, .. } => Route::Built(entries.num()),
+                    _ => Route::no("a map into matrices of no matrix type"),
+                },
+                _ => Route::no(format!(
+                    "{} is no map into matrices",
+                    self.writer.grammar.print(value)
+                )),
+            },
             // Given a map letter into numbers, t : X → ℤ, what it gives.
             (LetterType::Map { .. }, _) => {
                 match self.writer.letters.get(&*value.text()) {

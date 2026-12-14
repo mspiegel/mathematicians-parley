@@ -6,6 +6,6 @@ $( tests/stdlib/matrices/a-real-inverse-times-the-matrix, elaborated from tests/
 $[ stdlib/proved.mm $]
 
 ${
-  tests.stdlib.matrices.a-real-inverse-times-the-matrix $p |- ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ -. ( ( ( 1 ... A ) maDet RRfld ) ` B ) = 0 ) -> ( ( ( invr ` ( ( 1 ... A ) Mat RRfld ) ) ` B ) ( RRfld maMul <. ( 1 ... A ) , ( 1 ... A ) , ( 1 ... A ) >. ) B ) = ( 1r ` ( ( 1 ... A ) Mat RRfld ) ) ) $=
-    ( cn wcel cr c1 cfz co cxp cmap wa crefld cmdat cfv cc0 wceq wn cfn fzfi a1i simpl simpr syl wne wb df-ne mpbird gminvl ) ACDZBEFAGHZUJIZJHZDZKZBUJLMHZNZOPZQZKZUJBUJRDUSFASTUSUNUMUNURUAUIUMUBUCUSUPOUDZURUNURUBUTURUEUSUPOUFTUGUH $.
+  tests.stdlib.matrices.a-real-inverse-times-the-matrix $p |- ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ -. ( ( ( 1 ... A ) maDet CCfld ) ` B ) = 0 ) -> ( ( ( invr ` ( ( 1 ... A ) Mat CCfld ) ) ` B ) ( CCfld maMul <. ( 1 ... A ) , ( 1 ... A ) , ( 1 ... A ) >. ) B ) = ( 1r ` ( ( 1 ... A ) Mat RRfld ) ) ) $=
+    ( cn wcel cr c1 cfz co cxp cmap wa ccnfld cmdat cfv cc0 wceq wn cfn fzfi a1i cc wss gmrcmapss simpl simpr syl sseldd wne wb df-ne mpbird gmcinvl ) ACDZBEFAGHZUNIZJHZDZKZBUNLMHZNZOPZQZKZUNBUNRDVCFASTVCUPUAUOJHZBUPVDUBVCUOUCTVCURUQURVBUDUMUQUEUFUGVCUTOUHZVBURVBUEVEVBUIVCUTOUJTUKUL $.
 $}

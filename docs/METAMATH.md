@@ -1210,8 +1210,13 @@ parts, and nothing is searched.
 
 The hypotheses each law asks are side conditions:
 - the index sets are finite, by `fzfid`;
-- each matrix is in its `( RR ^m ( I X. J ) )`, by its `let` line, or by
-  `mamucl` and the `oF` closure laws;
+- each matrix is in its `( CC ^m ( I X. J ) )`, by its `let` line, or by
+  `mamucl` and the `oF` closure laws. Every matrix operation is written
+  over `CCfld`, whatever the entries, so that one record per law serves
+  real and complex matrices alike. A real matrix is taken into the complex
+  ones by `gmrcmapss`, `( RR ^m A ) C_ ( CC ^m A )`. Where a product or a
+  column replaced must stay real, its `gc…cl` lemma (`gcamucl`,
+  `gcarepvcl`) gives the real closure of the operation written over ℂ;
 - each number is in ℂ.
 
 A matrix a define writes entry by entry, E of `let E(x, y) = …, for x ∈ {1,

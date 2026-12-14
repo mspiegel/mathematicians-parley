@@ -6,6 +6,6 @@ $( tests/stdlib/matrices/a-real-transpose-of-a-product, elaborated from tests/st
 $[ stdlib/proved.mm $]
 
 ${
-  tests.stdlib.matrices.a-real-transpose-of-a-product $p |- ( ( ( ( ( A e. NN /\ B e. NN ) /\ C e. NN ) /\ D e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... B ) ) ) ) /\ E e. ( RR ^m ( ( 1 ... B ) X. ( 1 ... C ) ) ) ) -> tpos ( D ( RRfld maMul <. ( 1 ... A ) , ( 1 ... B ) , ( 1 ... C ) >. ) E ) = ( tpos E ( RRfld maMul <. ( 1 ... C ) , ( 1 ... B ) , ( 1 ... A ) >. ) tpos D ) ) $=
-    ( cn wcel wa cr c1 cfz co cxp cmap cfn fzfi a1i simpl simpr syl gmtposmul ) AFGZBFGZHZCFGZHZDIJAKLZJBKLZMZNLZGZHZEIUHJCKLZMZNLZGZHZUMUGUHDEUGOGUQJAPQUHOGUQJBPQUMOGUQJCPQUQULUKULUPRUFUKSTULUPSUA $.
+  tests.stdlib.matrices.a-real-transpose-of-a-product $p |- ( ( ( ( ( A e. NN /\ B e. NN ) /\ C e. NN ) /\ D e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... B ) ) ) ) /\ E e. ( RR ^m ( ( 1 ... B ) X. ( 1 ... C ) ) ) ) -> tpos ( D ( CCfld maMul <. ( 1 ... A ) , ( 1 ... B ) , ( 1 ... C ) >. ) E ) = ( tpos E ( CCfld maMul <. ( 1 ... C ) , ( 1 ... B ) , ( 1 ... A ) >. ) tpos D ) ) $=
+    ( cn wcel wa cr c1 cfz co cxp cmap cfn fzfi a1i cc wss gmrcmapss simpl simpr syl sseldd gmctposmul ) AFGZBFGZHZCFGZHZDIJAKLZJBKLZMZNLZGZHZEIULJCKLZMZNLZGZHZUQUKULDEUKOGVAJAPQULOGVAJBPQUQOGVAJCPQVAUNRUMNLZDUNVBSVAUMTQVAUPUOUPUTUAUJUOUBUCUDVAUSRURNLZEUSVCSVAURTQUPUTUBUDUE $.
 $}

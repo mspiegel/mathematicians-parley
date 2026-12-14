@@ -6,6 +6,6 @@ $( tests/stdlib/matrices/a-real-matrix-power-step, elaborated from tests/stdlib/
 $[ stdlib/proved.mm $]
 
 ${
-  tests.stdlib.matrices.a-real-matrix-power-step $p |- ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ C e. NN0 ) -> ( ( C + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... A ) Mat RRfld ) ) ) B ) = ( ( C ( .g ` ( mulGrp ` ( ( 1 ... A ) Mat RRfld ) ) ) B ) ( RRfld maMul <. ( 1 ... A ) , ( 1 ... A ) , ( 1 ... A ) >. ) B ) ) $=
-    ( cn wcel cr c1 cfz co cxp cmap wa cn0 cfn fzfi a1i simpr simpl syl gmpowp1 ) ADEZBFGAHIZUBJZKIZEZLZCMEZLZCUBBUBNEUHGAOPUFUGQUHUFUEUFUGRUAUEQST $.
+  tests.stdlib.matrices.a-real-matrix-power-step $p |- ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ C e. NN0 ) -> ( ( C + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... A ) Mat CCfld ) ) ) B ) = ( ( C ( .g ` ( mulGrp ` ( ( 1 ... A ) Mat CCfld ) ) ) B ) ( CCfld maMul <. ( 1 ... A ) , ( 1 ... A ) , ( 1 ... A ) >. ) B ) ) $=
+    ( cn wcel cr c1 cfz co cxp cmap wa cn0 cfn fzfi a1i simpr cc wss gmrcmapss simpl syl sseldd gmcpowp1 ) ADEZBFGAHIZUFJZKIZEZLZCMEZLZCUFBUFNEULGAOPUJUKQULUHRUGKIZBUHUMSULUGTPULUJUIUJUKUAUEUIQUBUCUD $.
 $}

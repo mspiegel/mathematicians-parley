@@ -1,6 +1,7 @@
 //! Recursions cited, joins, function types and codomains.
 
 use super::*;
+use crate::checker::shapes::Shape;
 use crate::citing;
 use crate::corpus::{proof, DefineLine, Recursion};
 use crate::formula::page::chain_links;
@@ -8,6 +9,7 @@ use crate::formula::Sorts;
 use crate::matching;
 use crate::methods::membership::Range;
 use crate::methods::{matrix_membership, membership};
+use crate::sorts::introduction::Entries;
 
 /// A theorem stated over a sequence it defines by recursion speaks of that
 /// sequence, and a step citing it speaks of its own sequence of the name,
@@ -838,6 +840,22 @@ impl CodomainAsk for PageCodomains<'_, '_> {
         self.parts
             .iter()
             .any(|p| self.known.alike(&p.small, small) && self.known.alike(&p.big, big))
+    }
+
+    fn real_in_complex(&self, small: &Node, big: &Node) -> bool {
+        let (Some(small), Some(big)) = (Shape::held_by(small), Shape::held_by(big))
+        else {
+            return false;
+        };
+        let columns_alike = match (small.columns(), big.columns()) {
+            (Some(a), Some(b)) => self.known.alike(a, b),
+            (None, None) => true,
+            _ => false,
+        };
+        small.entries() == Entries::Real
+            && big.entries() == Entries::Complex
+            && self.known.alike(small.rows(), big.rows())
+            && columns_alike
     }
 }
 

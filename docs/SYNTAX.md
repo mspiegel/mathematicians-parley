@@ -875,7 +875,7 @@ of
 A sum's term that is a matrix is met the same way. Where a cited item asks
 for a function into a set of matrices, and the citation's values give that
 function as a rule, as `M := t·I − A` gives `k ↦ (t·I − A)·(t^k·F(k))` in
-`mun:matrix-sum-left-product-complex`, the term is in the set at every point of the
+`mun:matrix-sum-left-product`, the term is in the set at every point of the
 domain by the membership rule for matrices (`METHODS.md`, Sets of
 matrices). The rule works from the lines the step names: `from 7`, where 7
 says `for all k ∈ ℤ, F(k) ∈ the n × n matrices over ℂ`. No line says the
@@ -1246,7 +1246,10 @@ e, for i ∈ {1, …, n}, j ∈ {1, …, m}`. A step saying E is a matrix cites 
 define (`membership, from D1`), and E(i, j) is its entry, read by citing the
 define as any value of a define is. `the n × m matrices over ℝ` is the set of them, written where a
 set is wanted: a function's type, a define's domain, "for all" and "there
-is". For example, `B : {0, …, n − 1} → the n × n matrices over ℂ` is a list
+is". A real matrix is a complex one too, so it stands wherever a matrix
+over ℂ is wanted: a law stated over ℂ is cited with real matrices as it is
+written. The other way round, a complex matrix whose entries are all real
+is a real matrix by `mun:matrix-with-real-entries`. For example, `B : {0, …, n − 1} → the n × n matrices over ℂ` is a list
 of n matrices. A matrix is square when its two sizes are the same letter or
 number, as in `n × n`.
 

@@ -67,7 +67,7 @@ theorem a_matrix_unit (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 ≤ d) (r : ℤ
     have r62_1 : k ∈ Finset.Icc (0 : ℤ) d := by exact hK2
     calc LeanBridges.Matrices.entry (C k) x y = LeanBridges.Matrices.entry (B k + w k • LeanBridges.Matrices.complexOf E) x y := by simp (disch := omega) only [hD2]
       _ = LeanBridges.Matrices.entry (B k) x y + w k * ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) := by
-          have hI : LeanBridges.Matrices.entry (B k + w k • LeanBridges.Matrices.complexOf E) x y = LeanBridges.Matrices.entry (B k) x y + w k * ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) := by (have h := ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_complex (n := n) hH1 (m := n) hH1 (c := w k) (X := B k) (Y := LeanBridges.Matrices.complexOf E) (i := x) hH5 (j := y) hH6)); simp only [LeanBridges.Matrices.entry_complexOf] at h; exact h)
+          have hI : LeanBridges.Matrices.entry (B k + w k • LeanBridges.Matrices.complexOf E) x y = LeanBridges.Matrices.entry (B k) x y + w k * ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) := by (have h := ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum (n := n) hH1 (m := n) hH1 (c := w k) (X := B k) (Y := LeanBridges.Matrices.complexOf E) (i := x) hH5 (j := y) hH6)); simp only [LeanBridges.Matrices.entry_complexOf] at h; exact h)
           exact hI
       _ = LeanBridges.Matrices.entry (B k) x y + w k * 0 := by
           have e_w : ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) = 0 := by have h := congrArg (fun x : ℝ => (x : ℂ)) s5; push_cast at h ⊢; linear_combination h

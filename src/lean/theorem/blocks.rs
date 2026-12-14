@@ -1893,6 +1893,7 @@ impl<'a> Proof<'a> {
             Some(
                 Meets::Identities(_)
                 | Meets::Ranges
+                | Meets::Entries
                 | Meets::Universe { .. }
                 | Meets::Casts { .. }
                 | Meets::Naturals,

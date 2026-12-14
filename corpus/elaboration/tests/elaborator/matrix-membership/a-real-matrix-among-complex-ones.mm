@@ -6,6 +6,6 @@ $( tests/elaborator/matrix-membership/a-real-matrix-among-complex-ones, elaborat
 $[ stdlib/proved.mm $]
 
 ${
-  tests.elaborator.matrix-membership.a-real-matrix-among-complex-ones $p |- ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) -> ( ( B ( RRfld maMul <. ( 1 ... A ) , ( 1 ... A ) , ( 1 ... A ) >. ) B ) oF - ( ( ( 1 ... A ) maAdju RRfld ) ` B ) ) e. ( CC ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) $=
-    ( cn wcel cr c1 cfz co cxp cmap wa crefld cotp cmmul cmadu cfv cfn fzfid xpfi syl2anc simpr gmamuclr gmcress gmadjcl gmcofsubcl ) ACDZBEFAGHZUGIZJHZDZKZUHBBLUGUGUGMZNHZHZBUGLOHZPZUKUGQDZUQUHQDUKFARZURUGUGSTUKUHUNUKUGUGUGBBURURURUFUJUAZUSUBUCUKUHUPUKUGBURUSUDUCUE $.
+  tests.elaborator.matrix-membership.a-real-matrix-among-complex-ones $p |- ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) -> ( ( B ( CCfld maMul <. ( 1 ... A ) , ( 1 ... A ) , ( 1 ... A ) >. ) B ) oF - ( ( ( 1 ... A ) maAdju CCfld ) ` B ) ) e. ( CC ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) $=
+    ( cn wcel cr c1 cfz co cxp cmap wa ccnfld cotp cmmul cmadu cfv cfn fzfid xpfi syl2anc simpr gmcress gmcamuclr gmcadjcl gmcofsubcl ) ACDZBEFAGHZUGIZJHZDZKZUHBBLUGUGUGMNHHBUGLOHPUKUGQDZULUHQDUKFARZUMUGUGSTUKUGUGUGBBUMUMUMUKUHBUFUJUAZUBZUOUCUKUGBUMUOUDUE $.
 $}

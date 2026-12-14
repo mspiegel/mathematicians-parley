@@ -31,7 +31,7 @@ namespace Parley.Tests.Stdlib.Matrices.MatricesEqualEntryByEntry
 
 theorem matrices_equal_entry_by_entry (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (hH5 : ∀ i : ℤ, i ∈ Finset.Icc 1 n → (∀ j : ℤ, j ∈ Finset.Icc 1 m → LeanBridges.Matrices.entry X i j = LeanBridges.Matrices.entry Y i j)) :
     X = Y := by
-  -- 1. mun:matrices-equal-by-entries-complex, from H5
-  exact (Parley.Items.Stdlib.Matrices.mun_matrices_equal_by_entries_complex (n := n) hH1 (m := m) hH2 (X := X) (Y := Y) hH5)
+  -- 1. mun:matrices-equal-by-entries, from H5
+  exact (Parley.Items.Stdlib.Matrices.mun_matrices_equal_by_entries (n := n) hH1 (m := m) hH2 (X := X) (Y := Y) hH5)
 
 end Parley.Tests.Stdlib.Matrices.MatricesEqualEntryByEntry

@@ -92,6 +92,8 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     ("cpw", &[0], "pweqd"),
     ("csn", &[0], "sneqd"),
     ("cneg", &[0], "negeqd"),
+    // A transpose, (A·B)ᵀ with its product written over another field.
+    ("ctpos", &[0], "tposeqd"),
     ("crn", &[0], "rneqd"),
     // A domain, as the sign of a permutation is built: pmSgn of its own.
     ("cdm", &[0], "dmeqd"),
@@ -1649,10 +1651,21 @@ pub enum Side {
 // restriction in the body back to set.mm's restriction in the domain,
 // because the other way would have to invent the larger set. What a rule
 // asks — `rexss` a subset, `exp0` a complex number — is settled where it is
-// applied.
+// applied. The `gm…crec` rules are the matrix bridges' (`proved.mm`): an
+// operation on real matrices that set.mm takes in a field (det, adj, A·B,
+// A·x, a column replaced, A⁻¹, A^k, Σ) is written over ℂ, the field a law
+// stated over ℂ writes it in, asking that the matrices be real.
 pub const STANDARD: &[(&str, Side)] = &[
     ("df-3or", Side::Right),
     ("df-ne", Side::Right),
+    ("gmaducrec", Side::Right),
+    ("gmdetcrec", Side::Right),
+    ("gmexpcrec", Side::Right),
+    ("gmgsumcrem", Side::Right),
+    ("gminvcrec", Side::Right),
+    ("gmmamucrec", Side::Right),
+    ("gmmatrepvcrec", Side::Right),
+    ("gmmvmulcrec", Side::Right),
     ("ralrp", Side::Right),
     ("rexrp", Side::Right),
     ("rexss", Side::Left),

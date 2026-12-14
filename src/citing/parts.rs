@@ -15,7 +15,7 @@ use crate::matching::{substitute_apart_by, Binding, Unfolds};
 use crate::methods::membership::Shown;
 use crate::notations::{
     FOR_ALL, FUNCTION_TYPE, IN, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, POWERSET,
-    PROPERTY_OF,
+    PROPERTY_OF, REAL_MATRICES, REAL_VECTORS,
 };
 use crate::outcome::Built;
 use crate::rules;
@@ -549,11 +549,24 @@ pub fn type_said_otherwise(fact: &Node, library: &Library) -> Option<Node> {
 /// range let introduces is whole as a membership said once (`once`).
 /// What a function's type into a number system says of every wider one:
 /// `h : X → ℕ` says `h : X → ℤ` and `h : X → ℝ`, as `rules::INSIDE` puts
-/// ℕ inside each (`SYNTAX.md`). None for any other fact.
+/// ℕ inside each (`SYNTAX.md`). A type into the real matrices, or vectors,
+/// of a size says the type into the complex ones of that size, as a real
+/// number is complex. None for any other fact.
 fn wider_types(fact: &Node, env: Env) -> Option<Vec<Node>> {
     let (FUNCTION_TYPE, [f, from, to]) = (fact.notation(), fact.children()) else {
         return None;
     };
+    let complex = match to.notation() {
+        REAL_MATRICES => Some("the _ × _ matrices over ℂ"),
+        REAL_VECTORS => Some("the vectors of _ complex numbers"),
+        _ => None,
+    };
+    if let Some(pattern) = complex {
+        let set = page::made_as(env.g, pattern, to.children().to_vec())?;
+        let typed =
+            page::made(env.g, fact.spelling(), vec![f.clone(), from.clone(), set]);
+        return Some(vec![typed]);
+    }
     if to.notation() != NUMBER_SYSTEMS {
         return None;
     }

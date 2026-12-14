@@ -1,5 +1,6 @@
 module
 
+public import Matrices
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Basic.SetLike.Basic
 public import Mathlib.Data.Finset.Defs
@@ -34,6 +35,7 @@ namespace Parley.Tests.Stdlib.Matrices.ARealTraceOfAProduct
 theorem a_real_trace_of_a_product (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) n) ℝ) :
     Matrix.trace (A * B) = Matrix.trace (B * A) := by
   -- 1. thm:trace-of-a-product
-  exact (Parley.Stdlib.Matrices.TraceOfAProduct.trace_of_a_product (n := n) hH1 (m := m) hH2 (A := A) (B := B))
+  have hI : Matrix.trace (A * B) = Matrix.trace (B * A) := by exact_mod_cast ((Parley.Stdlib.Matrices.TraceOfAProduct.trace_of_a_product (n := n) hH1 (m := m) hH2 (A := LeanBridges.Matrices.complexOf A) (B := LeanBridges.Matrices.complexOf B)))
+  exact hI
 
 end Parley.Tests.Stdlib.Matrices.ARealTraceOfAProduct

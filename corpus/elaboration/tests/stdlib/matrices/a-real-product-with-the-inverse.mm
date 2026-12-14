@@ -6,6 +6,6 @@ $( tests/stdlib/matrices/a-real-product-with-the-inverse, elaborated from tests/
 $[ stdlib/proved.mm $]
 
 ${
-  tests.stdlib.matrices.a-real-product-with-the-inverse $p |- ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ -. ( ( ( 1 ... A ) maDet RRfld ) ` B ) = 0 ) -> ( B ( RRfld maMul <. ( 1 ... A ) , ( 1 ... A ) , ( 1 ... A ) >. ) ( ( invr ` ( ( 1 ... A ) Mat RRfld ) ) ` B ) ) = ( 1r ` ( ( 1 ... A ) Mat RRfld ) ) ) $=
-    ( cn wcel cr c1 cfz co cxp cmap wa crefld cmdat cfv cc0 wceq wn cfn fzfi a1i simpl simpr syl wne wb df-ne mpbird gminvr ) ACDZBEFAGHZUJIZJHZDZKZBUJLMHZNZOPZQZKZUJBUJRDUSFASTUSUNUMUNURUAUIUMUBUCUSUPOUDZURUNURUBUTURUEUSUPOUFTUGUH $.
+  tests.stdlib.matrices.a-real-product-with-the-inverse $p |- ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ -. ( ( ( 1 ... A ) maDet CCfld ) ` B ) = 0 ) -> ( B ( CCfld maMul <. ( 1 ... A ) , ( 1 ... A ) , ( 1 ... A ) >. ) ( ( invr ` ( ( 1 ... A ) Mat CCfld ) ) ` B ) ) = ( 1r ` ( ( 1 ... A ) Mat RRfld ) ) ) $=
+    ( cn wcel cr c1 cfz co cxp cmap wa ccnfld cmdat cfv cc0 wceq wn cfn fzfi a1i cc wss gmrcmapss simpl simpr syl sseldd wne wb df-ne mpbird gmcinvr ) ACDZBEFAGHZUNIZJHZDZKZBUNLMHZNZOPZQZKZUNBUNRDVCFASTVCUPUAUOJHZBUPVDUBVCUOUCTVCURUQURVBUDUMUQUEUFUGVCUTOUHZVBURVBUEVEVBUIVCUTOUJTUKUL $.
 $}

@@ -36,6 +36,12 @@ use crate::notations::{
     SET_OPERATIONS, SINGLETON, SUBSET, SUM, SUM_OVER, SUPERSCRIPT, THERE_ARE,
     THERE_ARE_TWO, THERE_IS, UNARY_MINUS,
 };
+use crate::notations::{
+    ADJUGATE, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT,
+    IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_INVERSE, MATRIX_POWER,
+    MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR, MINOR,
+    SCALAR_TIMES_MATRIX, SIGN, TRACE, TRANSPOSE, VECTOR_ENTRY, ZERO_MATRIX,
+};
 use crate::outcome::Route;
 use crate::sorts::introduction::{Form, Introduction};
 
@@ -174,20 +180,74 @@ const ALGEBRAIC: &[NotationId] = &[
     INTEGER_RANGE,
 ];
 
+/// The matrices an item has: the sets its matrix and vector letters are
+/// in, and those its maps into matrices give values in.
+struct ItemMatrices<'n> {
+    /// `the n × m matrices over ℂ` of each letter's or map's line.
+    sets: Vec<&'n Node>,
+    /// The letters of its maps into matrices, B of `B : {0, …, d} → the n ×
+    /// n matrices over ℂ`, which it applies.
+    maps: Vec<String>,
+}
+
+/// The matrix notations an item over K may use: each is Mathlib's or a
+/// bridge's over any field (`corpus/lean-bridges/Matrices.lean`), and the
+/// sets of matrices and vectors over ℂ, which K stands for. Those over ℝ
+/// are not among them (`general_kind`).
+const MATRIX_ALGEBRA: &[NotationId] = &[
+    MATRIX_ENTRY,
+    VECTOR_ENTRY,
+    MATRIX_PRODUCT,
+    MATRIX_TIMES_VECTOR,
+    MATRIX_SUM,
+    MATRIX_DIFFERENCE,
+    SCALAR_TIMES_MATRIX,
+    MATRIX_POWER,
+    MATRIX_SIGMA,
+    IDENTITY_MATRIX,
+    ZERO_MATRIX,
+    COLUMN_REPLACED,
+    MINOR,
+    DETERMINANT,
+    ADJUGATE,
+    TRANSPOSE,
+    MATRIX_INVERSE,
+    TRACE,
+    COMPLEX_MATRICES,
+    COMPLEX_VECTORS,
+    // A determinant's sum over the permutations, each signed: the
+    // permutations of a set of integers and their signs, integers too.
+    PERMUTATIONS,
+    SIGN,
+];
+
 /// Whether an item's sentence holds of any ring of a kind, and which: where
 /// the record puts a letter in ℂ or ℝ and the sentence uses only arithmetic,
 /// order and connectives, it is said of any commutative ring, a field where
 /// it divides, ordered where it orders, as Mathlib states such facts. A
-/// citation then applies it in the citing claim's own type.
+/// citation then applies it in the citing claim's own type. So with
+/// matrices over ℂ and what the bridges say of matrices over any field, a
+/// product or a determinant: a real matrix cites it at ℝ.
 fn general_kind(
     w: &Writer,
     group: &Group,
     says: &Node,
     functions: &[Node],
     free: &[FreeLetter],
+    matrices: &ItemMatrices<'_>,
 ) -> Option<General> {
     // A letter a notation reads at ℝ itself holds the item to ℝ.
     if free.iter().any(|f| f.fixed) {
+        return None;
+    }
+    // So do real matrices: a record over them may say what holds of ℝ
+    // alone, that a characteristic polynomial's coefficients are real.
+    let matrix_nums: Vec<Num> = matrices
+        .sets
+        .iter()
+        .filter_map(|s| super::expr::entries_of(s))
+        .collect();
+    if matrix_nums.contains(&Num::Real) {
         return None;
     }
     let nodes: Vec<&Node> = group.asked().chain(iter::once(says)).collect();
@@ -203,6 +263,7 @@ fn general_kind(
         .map(|(_, s)| super::expr::letter_type(s))
         .chain(given)
         .chain(free.iter().map(|f| f.num))
+        .chain(matrix_nums)
         .collect();
     let num = if systems.contains(&Num::Complex) {
         Num::Complex
@@ -229,11 +290,26 @@ fn general_kind(
                 _ => None,
             }
         });
+    // So is a letter a sum or a product runs over the permutations of a
+    // set of integers, σ of a determinant's terms: what it gives is an
+    // integer.
+    let permutations = nodes.iter().flat_map(|n| n.walk()).filter_map(|p| {
+        match (p.notation(), p.children()) {
+            (SUM_OVER | PRODUCT_OVER, [x, set, _])
+                if x.is_name() && set.notation() == PERMUTATIONS =>
+            {
+                Some(x.text().to_string())
+            }
+            _ => None,
+        }
+    });
     let own: Vec<String> = functions
         .iter()
         .filter_map(|n| function_gives(w, n))
         .map(|(f, _)| f)
         .chain(maps)
+        .chain(matrices.maps.iter().cloned())
+        .chain(permutations)
         .collect();
     let applies_own = |p: &Node| {
         p.notation() == APPLICATION
@@ -242,10 +318,11 @@ fn general_kind(
                 .is_some_and(|f| own.iter().any(|o| *o == *f.text()))
     };
     let parts: Vec<Node> = nodes.iter().flat_map(|n| n.walk()).collect();
-    if !parts
-        .iter()
-        .all(|p| ALGEBRAIC.contains(&p.notation()) || applies_own(p))
-    {
+    if !parts.iter().all(|p| {
+        ALGEBRAIC.contains(&p.notation())
+            || MATRIX_ALGEBRA.contains(&p.notation())
+            || applies_own(p)
+    }) {
         return None;
     }
     // A quotient asks a field, and so does a power to an integer letter or
@@ -277,10 +354,12 @@ fn general_kind(
         .filter(|p| p.notation() == NUMBER_SYSTEMS)
         .collect();
     let cast = !systems_named.is_empty();
+    // So do matrices: the bridges state their laws over a field.
     let field = parts
         .iter()
         .any(|p| p.spelling() == DIVIDED || integer_power(p))
-        || systems_named.iter().any(|s| &*s.text() == "ℚ");
+        || systems_named.iter().any(|s| &*s.text() == "ℚ")
+        || !matrices.sets.is_empty();
     let floor = parts.iter().any(|p| p.notation() == FLOOR);
     // An order between integers, b + 1 ≥ a of a range's ends, is an order
     // of ℤ and asks nothing of the ring.
@@ -1064,7 +1143,23 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 })
                 .filter(|f| !w.letters.contains_key(&f.name) && !of_group(&f.name))
                 .collect();
-            let kind = general_kind(&w, group, says, functions, &free);
+            let matrices = ItemMatrices {
+                sets: shaped
+                    .iter()
+                    .filter_map(|s| s.member.children().get(1))
+                    .chain(
+                        into_matrices
+                            .iter()
+                            .filter_map(|t| t.tree.children().get(2)),
+                    )
+                    .collect(),
+                maps: into_matrices
+                    .iter()
+                    .filter_map(|t| map_into_matrices(&w, &t.tree))
+                    .map(|m| m.to_string())
+                    .collect(),
+            };
+            let kind = general_kind(&w, group, says, functions, &free, &matrices);
             w.general = kind.map(|k| k.num);
             // A group line is the group's binder, not a fact asked
             // (`group_lines`).

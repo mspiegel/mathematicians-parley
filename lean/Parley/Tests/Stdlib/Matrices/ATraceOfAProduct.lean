@@ -23,7 +23,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Parley.Stdlib.Matrices.TraceOfAProductComplex
+public import Parley.Stdlib.Matrices.TraceOfAProduct
 
 /-! Written from tests/stdlib/matrices.proof by parley build lean. -/
 
@@ -33,7 +33,7 @@ namespace Parley.Tests.Stdlib.Matrices.ATraceOfAProduct
 
 theorem a_trace_of_a_product (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) n) ℂ) :
     Matrix.trace (A * B) = Matrix.trace (B * A) := by
-  -- 1. thm:trace-of-a-product-complex
-  exact (Parley.Stdlib.Matrices.TraceOfAProductComplex.trace_of_a_product_complex (n := n) hH1 (m := m) hH2 (A := A) (B := B))
+  -- 1. thm:trace-of-a-product
+  exact (Parley.Stdlib.Matrices.TraceOfAProduct.trace_of_a_product (n := n) hH1 (m := m) hH2 (A := A) (B := B))
 
 end Parley.Tests.Stdlib.Matrices.ATraceOfAProduct

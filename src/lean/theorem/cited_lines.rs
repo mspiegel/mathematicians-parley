@@ -932,6 +932,21 @@ impl<'a> Proof<'a> {
                 }
                 Proved::Simplified { rules, line: proof }
             }
+            // Each entry of a matrix written entry by entry read as its
+            // rule, i and j in range by the "for all"s they are under.
+            Meets::Entries => {
+                Proved::Term(t::by_term(super::super::doc::Proof::By(t::call(
+                    "simpa",
+                    vec![
+                        super::super::doc::TacticArg::Flag("+contextual"),
+                        super::super::doc::TacticArg::Only,
+                        t::rules(vec![t::lemma(
+                            "LeanBridges.Matrices.entry_ofEntries",
+                        )]),
+                        super::super::doc::TacticArg::Using(proof),
+                    ],
+                ))))
+            }
             // The whole of a type read away, each `set` letter named by its
             // equation first.
             Meets::Universe { rules, through } => {

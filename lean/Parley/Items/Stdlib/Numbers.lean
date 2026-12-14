@@ -3,6 +3,8 @@ module
 public import Numbers
 public import Batteries.Classes.RatCast
 public import Batteries.Util.ExtendedBinder
+public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Field.Rat
@@ -10,13 +12,16 @@ public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Even
+public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Group.Nat.Defs
 public import Mathlib.Algebra.Group.Semigroup
 public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Algebra.GroupWithZero.Defs
+public import Mathlib.Algebra.GroupWithZero.Hom
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
+public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Algebra.Order.Floor.Defs
@@ -40,6 +45,7 @@ public import Mathlib.Algebra.Order.Star.Int
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Algebra.Ring.Basic
 public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Algebra.Ring.IsFormallyReal
@@ -60,11 +66,13 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Basic.FunLike.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.Cast.Basic
 public import Mathlib.Data.Int.Cast.Defs
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Int.Order.Basic
+public import Mathlib.Data.NNRat.Defs
 public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Cast.Order.Basic
 public import Mathlib.Data.Nat.Find
@@ -633,5 +641,37 @@ theorem def_nat0 {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (n : K) :
 theorem mun_nat0_as_int {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (n : K) :
     (∃ m : ℤ, 0 ≤ m ∧ (m : K) = n) ↔ (∃ m : ℤ, (m : K) = n) ∧ 0 ≤ n :=
   LeanBridges.Numbers.nat0_as_int n
+
+theorem mun_conj_complex (z : ℂ) :
+    True :=
+  trivial
+
+theorem mun_conj_real (x : ℝ) :
+    (starRingEnd ℂ) (x : ℂ) = (x : ℂ) :=
+  Complex.conj_ofReal x
+
+theorem mun_conj_sum (z : ℂ) (w : ℂ) :
+    (starRingEnd ℂ) (z + w) = (starRingEnd ℂ) z + (starRingEnd ℂ) w :=
+  map_add (starRingEnd ℂ) z w
+
+theorem mun_conj_product (z : ℂ) (w : ℂ) :
+    (starRingEnd ℂ) (z * w) = (starRingEnd ℂ) z * (starRingEnd ℂ) w :=
+  map_mul (starRingEnd ℂ) z w
+
+theorem mun_conj_twice (z : ℂ) :
+    (starRingEnd ℂ) ((starRingEnd ℂ) z) = z :=
+  Complex.conj_conj z
+
+theorem mun_product_with_conjugate_real (z : ℂ) :
+    ∃ m : ℝ, (m : ℂ) = z * (starRingEnd ℂ) z :=
+  ⟨Complex.normSq z, (Complex.mul_conj z).symm⟩
+
+theorem mun_complex_parts (z : ℂ) :
+    ∃ a : ℝ, ∃ b : ℝ, z = (a : ℂ) + Complex.I * (b : ℂ) :=
+  ⟨z.re, ⟨z.im, by rw [mul_comm]; exact (Complex.re_add_im z).symm⟩⟩
+
+theorem mun_conj_of_parts (a : ℝ) (b : ℝ) :
+    (starRingEnd ℂ) ((a : ℂ) + Complex.I * (b : ℂ)) = (a : ℂ) - Complex.I * (b : ℂ) :=
+  by simp [Complex.ext_iff]
 
 end Parley.Items.Stdlib.Numbers

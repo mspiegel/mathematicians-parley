@@ -13,12 +13,13 @@ use crate::lean::doc::bridges::BridgeModule;
 use crate::lean::doc::{Arg, Op, PostfixMark, Quant, Source, TermKind};
 use crate::lean::names;
 use crate::lean::sets::decided_cases;
+use crate::matching::matrix_domains;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
-    COMPLEX_VECTORS, DETERMINANT, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY,
-    MATRIX_INVERSE, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM,
-    MATRIX_TIMES_VECTOR, MINOR, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX,
-    TRACE, TRANSPOSE, VECTOR_ENTRY, ZERO_MATRIX,
+    COMPLEX_VECTORS, DETERMINANT, IDENTITY_MATRIX, MAP_OF_TWO, MATRIX_DIFFERENCE,
+    MATRIX_ENTRY, MATRIX_INVERSE, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA,
+    MATRIX_SUM, MATRIX_TIMES_VECTOR, MINOR, REAL_MATRICES, REAL_VECTORS,
+    SCALAR_TIMES_MATRIX, TRACE, TRANSPOSE, VECTOR_ENTRY, ZERO_MATRIX,
 };
 
 /// Where the bridges' matrix definitions are.
@@ -60,7 +61,7 @@ pub struct EntrywiseMap<'n> {
 }
 
 /// The number type of entries over ℝ or over ℂ.
-fn entries_of(set: &Node) -> Option<Num> {
+pub fn entries_of(set: &Node) -> Option<Num> {
     match set.notation() {
         REAL_MATRICES | REAL_VECTORS => Some(Num::Real),
         COMPLEX_MATRICES | COMPLEX_VECTORS => Some(Num::Complex),
@@ -126,7 +127,11 @@ fn within(have: &LeanType, want: &LeanType) -> bool {
                 columns: wanted_columns,
                 entries: wanted,
             },
-        ) => rows == wanted_rows && columns == wanted_columns && own <= wanted,
+        ) => {
+            rows == wanted_rows
+                && columns == wanted_columns
+                && own.num() <= wanted.num()
+        }
         _ => have == want,
     }
 }
@@ -134,21 +139,22 @@ fn within(have: &LeanType, want: &LeanType) -> bool {
 /// `m` as a matrix over `entries`: a real matrix where complex entries are
 /// wanted is `complexOf m`, each entry cast, since Lean adds and multiplies
 /// matrices only of one type (Metamath raises it by `gmcress`). Any other
-/// term is kept as it is.
-fn raised(m: Printed, entries: Num) -> Printed {
+/// term is kept as it is, a matrix of K among them, whose type the citation
+/// gives.
+fn raised(m: Printed, entries: Scalars) -> Printed {
     match m.ty.clone() {
         Some(LeanType::Matrix {
             rows,
             columns,
-            entries: Num::Real,
-        }) if entries == Num::Complex => Printed::applied(
+            entries: Scalars::Of(Num::Real),
+        }) if entries == Scalars::Of(Num::Complex) => Printed::applied(
             "LeanBridges.Matrices.complexOf",
             BRIDGE,
             vec![m],
             LeanType::Matrix {
                 rows,
                 columns,
-                entries: Num::Complex,
+                entries,
             },
         ),
         _ => m,
@@ -156,7 +162,7 @@ fn raised(m: Printed, entries: Num) -> Printed {
 }
 
 /// The type of the entries a matrix's or a vector's Lean type holds.
-fn entries_in(ty: &LeanType) -> Option<Num> {
+fn entries_in(ty: &LeanType) -> Option<Scalars> {
     match ty {
         LeanType::Matrix { entries, .. } | LeanType::Vector { entries, .. } => {
             Some(*entries)
@@ -170,7 +176,7 @@ impl Writer<'_> {
     /// it: `the n × m matrices over ℝ` a matrix of those sizes, `the
     /// vectors of n real numbers` a vector. None for any other set.
     pub fn matrix_letter(&self, set: &Node) -> Option<Route<LetterType>> {
-        let entries = entries_of(set)?;
+        let entries = self.scalars(entries_of(set)?);
         Some(match set.children() {
             [rows, columns] => {
                 match (self.index_range(rows), self.index_range(columns)) {
@@ -196,8 +202,8 @@ impl Writer<'_> {
     /// The entries of the identity and the zero matrix: their 0s and 1s
     /// are numbers of every field, and Lean multiplies and adds matrices
     /// only of one type, so they take the widest of the theorem's matrices
-    /// and vectors, ℝ where it has none over ℂ.
-    fn literal_entries(&self) -> Num {
+    /// and vectors, ℝ where it has none over ℂ, and K in an item over K.
+    fn literal_entries(&self) -> Scalars {
         self.letters
             .values()
             .filter_map(|ty| match ty {
@@ -214,8 +220,7 @@ impl Writer<'_> {
                 },
                 _ => None,
             })
-            .max()
-            .unwrap_or(Num::Real)
+            .fold(Scalars::Of(Num::Real), Scalars::max)
     }
 
     /// A matrix a define writes entry by entry, `let E(x, y) = value, for
@@ -259,13 +264,13 @@ impl Writer<'_> {
                 },
             )
         };
-        let inner = lambda(map.column, value, LeanType::Num(entries));
-        let inner_ty = inner.ty.clone().unwrap_or(LeanType::Num(entries));
+        let inner = lambda(map.column, value, self.num_type(entries));
+        let inner_ty = inner.ty.clone().unwrap_or(self.num_type(entries));
         let both = lambda(map.row, inner, inner_ty);
         let ty = LeanType::Matrix {
             rows: Box::new(rows),
             columns: Box::new(columns),
-            entries,
+            entries: self.scalars(entries),
         };
         Route::Built(Printed::applied(
             "LeanBridges.Matrices.ofEntries",
@@ -288,9 +293,22 @@ impl Writer<'_> {
         }
     }
 
+    /// The number type a matrix's or a vector's entries are, ℝ for a real
+    /// matrix, as `matrix_term` types it.
+    pub fn matrix_entries(&self, node: &Node) -> Route<Num> {
+        match self.matrix_term(node) {
+            Route::Built(m) => match m.ty.as_ref().and_then(entries_in) {
+                Some(entries) => Route::Built(entries.num()),
+                None => Route::no("a matrix of no matrix type"),
+            },
+            Route::Declined(d) => Route::Declined(d),
+        }
+    }
+
     /// A matrix term where a matrix over `entries` is wanted, an item's
-    /// letter over ℂ given a real matrix: raised to it (`raised`).
-    pub fn matrix_term_over(&self, node: &Node, entries: Num) -> Route<Printed> {
+    /// letter over ℂ given a real matrix: raised to it (`raised`). Given for
+    /// a letter over K, it is kept, K taking its type.
+    pub fn matrix_term_over(&self, node: &Node, entries: Scalars) -> Route<Printed> {
         self.matrix_term(node).map(|m| raised(m, entries))
     }
 
@@ -324,7 +342,7 @@ impl Writer<'_> {
                     },
                     _ => return Route::no("a product of terms that are no matrices"),
                 };
-                let entries = entries_in(&ty).unwrap_or(Num::Real);
+                let entries = entries_in(&ty).unwrap_or(Scalars::Of(Num::Real));
                 let (a, b) = (raised(a, entries), raised(b, entries));
                 Route::Built(Printed::of(
                     TermKind::Infix {
@@ -445,7 +463,7 @@ impl Writer<'_> {
                 let Some(ty) = widest(&a, &b) else {
                     return Route::no("a sum of terms that are no matrices");
                 };
-                let entries = entries_in(&ty).unwrap_or(Num::Real);
+                let entries = entries_in(&ty).unwrap_or(Scalars::Of(Num::Real));
                 let (a, b) = (raised(a, entries), raised(b, entries));
                 let op = match node.notation() {
                     MATRIX_SUM => Op::PLUS,
@@ -475,7 +493,7 @@ impl Writer<'_> {
                     return Route::no("a number times a term that is no matrix");
                 };
                 let at = match self.carrier(c) {
-                    Route::Built(at) => at.max(entries),
+                    Route::Built(at) => at.max(entries.num()),
                     Route::Declined(d) => return Route::Declined(d),
                 };
                 let pinned = self.pinned(c);
@@ -487,8 +505,9 @@ impl Writer<'_> {
                 // type: Lean would take it in ℕ, where −1 is no number.
                 let c = match pinned {
                     true => c,
-                    false => Printed::cast(c, LeanType::Num(at)),
+                    false => Printed::cast(c, self.num_type(at)),
                 };
+                let at = self.scalars(at);
                 let a = raised(a, at);
                 Route::Built(Printed::of(
                     TermKind::Infix {
@@ -618,6 +637,30 @@ impl Writer<'_> {
                 self.formula(condition).map(|c| decided_cases(c, a, b))
             }
             (MATRIX_SIGMA, _) => self.matrix_sum(node),
+            // The map sending i ∈ {1, …, n}, j ∈ {1, …, m} to v, a matrix a
+            // define of two reads out as: entry by entry, as a define in a
+            // proof is (`entrywise_matrix`), over the numbers v is in.
+            (MAP_OF_TWO, [row, rows, column, columns, value]) => {
+                let Some(size) = matrix_domains(&[rows, columns]) else {
+                    return Route::no("a map of two on other than ranges from 1");
+                };
+                let mut letters = self.letters.clone();
+                letters.insert(row.text().to_string(), LetterType::Number(Num::Int));
+                letters.insert(column.text().to_string(), LetterType::Number(Num::Int));
+                let entries = match self.with_letters(letters).carrier(value) {
+                    Route::Built(n) => n,
+                    Route::Declined(d) => return Route::Declined(d),
+                };
+                let (row, column) = (row.text(), column.text());
+                let map = EntrywiseMap {
+                    row: &row,
+                    rows: &size.rows,
+                    column: &column,
+                    columns: &size.columns,
+                    value,
+                };
+                self.entrywise_matrix(&map, entries)
+            }
             (NAME, _) => match self.letters.get(node.text().as_str()) {
                 Some(ty @ (LetterType::Matrix { .. } | LetterType::Vector { .. })) => {
                     Route::Built(Printed::letter(
@@ -736,8 +779,8 @@ impl Writer<'_> {
             }
         }
         Some(Route::Built((
-            Printed::applied(name, source, args, LeanType::Num(entries)),
-            entries,
+            Printed::applied(name, source, args, self.num_type(entries.num())),
+            entries.num(),
         )))
     }
 
@@ -782,12 +825,59 @@ impl Writer<'_> {
             },
             _ => false,
         };
-        Some(match typed {
-            true => Route::Built(Printed::truth()),
-            false => Route::no(format!(
-                "{} in a set of matrices, which no line types it by",
-                self.grammar.print(a)
-            )),
-        })
+        if typed {
+            return Some(Route::Built(Printed::truth()));
+        }
+        if let Route::Built(wanted) = &wanted {
+            if let Some(said) = self.raised_from_real(node, &wanted.lean_type()) {
+                return Some(said);
+            }
+        }
+        Some(Route::no(format!(
+            "{} in a set of matrices, which no line types it by",
+            self.grammar.print(a)
+        )))
+    }
+
+    /// A ∈ the n × m matrices over ℝ of a complex matrix of that size: some
+    /// real matrix raised into ℂ is A, `∃ m, complexOf m = A`, as a complex
+    /// number in ℝ is some real number cast (`in_system`), the witness named
+    /// by no letter of the membership, its sizes included. None where the
+    /// set is not of real matrices or A is not a complex one of its size.
+    fn raised_from_real(
+        &self,
+        membership: &Node,
+        want: &LeanType,
+    ) -> Option<Route<Printed>> {
+        let [a, _] = membership.children() else {
+            return None;
+        };
+        let LeanType::Matrix {
+            rows,
+            columns,
+            entries: Scalars::Of(Num::Real),
+        } = want
+        else {
+            return None;
+        };
+        let term = match self.matrix_term(a) {
+            Route::Built(term) => term,
+            Route::Declined(d) => return Some(Route::Declined(d)),
+        };
+        let over_complex = Scalars::Of(Num::Complex);
+        let complex = LeanType::Matrix {
+            rows: rows.clone(),
+            columns: columns.clone(),
+            entries: over_complex,
+        };
+        if term.ty.as_ref() != Some(&complex) {
+            return None;
+        }
+        let m = witness_letter(membership);
+        let real = raised(Printed::letter(m.clone(), want.clone()), over_complex);
+        Some(
+            relation_of("=", real, term)
+                .map(|said| witnessed(m, want.clone(), None, said)),
+        )
     }
 }

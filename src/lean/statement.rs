@@ -112,6 +112,10 @@ impl Binder {
 
     pub fn lean(&self) -> String {
         match self {
+            // Matrices over K, or a map into them: their type says K.
+            Binder::Letter { name, ty, .. } if ty.over_general() => {
+                format!("({name} : {})", ty.lean())
+            }
             Binder::Letter {
                 name,
                 ty: LetterType::Function { from, .. },
@@ -662,7 +666,7 @@ pub fn binders(
             out.push(Binder::Letter {
                 name: super::names::letter(&letter),
                 page: letter,
-                general: false,
+                general: ty.over_general(),
                 ty,
             });
             let says = match fact {

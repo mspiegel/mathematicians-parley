@@ -13,6 +13,6 @@ ${
   $d E k $.
   $d F k $.
   $d G k $.
-  tests.stdlib.matrices.a-real-matrix-entry-of-a-product $p |- ( ( ( ( ( ( ( A e. NN /\ B e. NN ) /\ C e. NN ) /\ D e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... B ) ) ) ) /\ E e. ( RR ^m ( ( 1 ... B ) X. ( 1 ... C ) ) ) ) /\ F e. ( 1 ... A ) ) /\ G e. ( 1 ... C ) ) -> ( F ( D ( RRfld maMul <. ( 1 ... A ) , ( 1 ... B ) , ( 1 ... C ) >. ) E ) G ) = sum_ k e. ( 1 ... B ) ( ( F D k ) x. ( k E G ) ) ) $=
-    ( cn wcel wa cr c1 cfz co cxp cmap cfn fzfi a1i simpl simpr syl gmmulent ) AIJZBIJZKZCIJZKZDLMANOZMBNOZPZQOZJZKZFLUKMCNOZPZQOZJZKZGUJJZKZHUPJZKZUPEGHUJUKDFUJRJVDMASTUKRJVDMBSTUPRJVDMCSTVDVBUNVBVCUAZVBUTUNUTVAUAZUTUOUNUOUSUAUIUNUBUCUCUCVDVBUSVEVBUTUSVFUOUSUBUCUCVDVBVAVEUTVAUBUCVBVCUBUD $.
+  tests.stdlib.matrices.a-real-matrix-entry-of-a-product $p |- ( ( ( ( ( ( ( A e. NN /\ B e. NN ) /\ C e. NN ) /\ D e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... B ) ) ) ) /\ E e. ( RR ^m ( ( 1 ... B ) X. ( 1 ... C ) ) ) ) /\ F e. ( 1 ... A ) ) /\ G e. ( 1 ... C ) ) -> ( F ( D ( CCfld maMul <. ( 1 ... A ) , ( 1 ... B ) , ( 1 ... C ) >. ) E ) G ) = sum_ k e. ( 1 ... B ) ( ( F D k ) x. ( k E G ) ) ) $=
+    ( cn wcel wa cr c1 cfz co cxp cmap cfn fzfi a1i cc wss gmrcmapss simpl simpr syl sseldd gmcmulent ) AIJZBIJZKZCIJZKZDLMANOZMBNOZPZQOZJZKZFLUOMCNOZPZQOZJZKZGUNJZKZHUTJZKZUTEGHUNUODFUNRJVHMASTUORJVHMBSTUTRJVHMCSTVHUQUAUPQOZDUQVIUBVHUPUCTVHVFURVFVGUDZVFVDURVDVEUDZVDUSURUSVCUDUMURUEUFUFUFUGVHVBUAVAQOZFVBVLUBVHVAUCTVHVFVCVJVFVDVCVKUSVCUEUFUFUGVHVFVEVJVDVEUEUFVFVGUEUH $.
 $}

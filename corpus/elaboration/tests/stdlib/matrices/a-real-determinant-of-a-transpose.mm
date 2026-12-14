@@ -6,6 +6,6 @@ $( tests/stdlib/matrices/a-real-determinant-of-a-transpose, elaborated from test
 $[ stdlib/proved.mm $]
 
 ${
-  tests.stdlib.matrices.a-real-determinant-of-a-transpose $p |- ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) -> ( ( ( 1 ... A ) maDet RRfld ) ` tpos B ) = ( ( ( 1 ... A ) maDet RRfld ) ` B ) ) $=
-    ( cn wcel cr c1 cfz co cxp cmap wa cfn fzfi a1i simpr gmdettpos ) ACDZBEFAGHZRIZJHZDZKZRBRLDUBFAMNQUAOP $.
+  tests.stdlib.matrices.a-real-determinant-of-a-transpose $p |- ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) -> ( ( ( 1 ... A ) maDet CCfld ) ` tpos B ) = ( ( ( 1 ... A ) maDet CCfld ) ` B ) ) $=
+    ( cn wcel cr c1 cfz co cxp cmap wa cfn fzfi a1i cc wss gmrcmapss simpr sseldd gmcdettpos ) ACDZBEFAGHZUBIZJHZDZKZUBBUBLDUFFAMNUFUDOUCJHZBUDUGPUFUCQNUAUERST $.
 $}

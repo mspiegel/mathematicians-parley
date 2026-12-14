@@ -1,3 +1,5 @@
+import definition         stdlib/numbers/conj
+
 mundane theorem abs-bounds
   note        |x| is x or −x, whichever is not negative, so it is at least
               both.
@@ -61,3 +63,30 @@ mundane theorem abs-bounds
 
     2.11. x ≤ |x|. −x ≤ |x|.
           join 2.7, 2.10
+
+mundane theorem sum-with-conjugate-real
+  note        z is a + i·b for real a and b, and its conjugate a − i·b, so
+              their sum is 2a.
+  let z ∈ ℂ                                                           (H1)
+  then z + conj(z) ∈ ℝ
+
+1.  a ∈ ℝ. b ∈ ℝ. z = a + i·b.
+    obtain a, b: mun:complex-parts
+
+2.  conj(z) = a − i·b
+    calculation
+      conj(z) = conj(a + i·b)       substitute line 1
+              = a − i·b             mun:conj-of-parts
+
+3.  z + conj(z) = 2a
+    calculation
+      z + conj(z) = z + (a − i·b)               substitute line 2
+                  = (a + i·b) + (a − i·b)       substitute line 1
+                  = 2a                          algebra
+    requires i ∈ ℂ: mun:i-complex
+
+4.  2a ∈ ℝ
+    membership
+
+5.  z + conj(z) ∈ ℝ
+    substitute z + conj(z) = 2a (line 3) into line 4

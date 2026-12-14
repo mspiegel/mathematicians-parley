@@ -5,7 +5,7 @@ use std::mem;
 
 use super::file::Lookup;
 use super::tactic::{Proof, Tactic, TacticRef};
-use crate::lean::templates::Num;
+use crate::lean::templates::{Num, Scalars};
 
 /// A Lean type a term has.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,11 +47,11 @@ pub enum LeanType {
     Matrix {
         rows: Box<Term>,
         columns: Box<Term>,
-        entries: Num,
+        entries: Scalars,
     },
     /// Vectors whose entries are numbered by the members of a finite set of
     /// integers, `↥(Finset.Icc 1 n) → ℝ`.
-    Vector { length: Box<Term>, entries: Num },
+    Vector { length: Box<Term>, entries: Scalars },
 }
 
 impl LeanType {
@@ -106,12 +106,46 @@ impl LeanType {
         }
     }
 
+    /// The type with the general number type `K` made `at`: K itself, and
+    /// where `at` is a number type, a matrix's or a vector's entries of K.
+    pub fn at_general(&self, at: &LeanType) -> LeanType {
+        match (self, at) {
+            (LeanType::General, _) => at.clone(),
+            (
+                LeanType::Matrix {
+                    rows,
+                    columns,
+                    entries: Scalars::General(_),
+                },
+                LeanType::Num(n),
+            ) => LeanType::Matrix {
+                rows: rows.clone(),
+                columns: columns.clone(),
+                entries: Scalars::Of(*n),
+            },
+            (
+                LeanType::Vector {
+                    length,
+                    entries: Scalars::General(_),
+                },
+                LeanType::Num(n),
+            ) => LeanType::Vector {
+                length: length.clone(),
+                entries: Scalars::Of(*n),
+            },
+            (other, _) => other.clone(),
+        }
+    }
+
     /// Whether it is made of a type an item leaves for its citation to
     /// give, a type variable `α` or the general number type `K`: `Set α`
     /// is, `Set ℤ` is not.
     pub fn open(&self) -> bool {
         match self {
             LeanType::Things(_) | LeanType::General => true,
+            LeanType::Matrix { entries, .. } | LeanType::Vector { entries, .. } => {
+                matches!(entries, Scalars::General(_))
+            }
             LeanType::Set(inner) | LeanType::Sym2(inner) => inner.open(),
             LeanType::Fun { from: a, to: b } | LeanType::Prod(a, b) => {
                 a.open() || b.open()
@@ -1515,13 +1549,11 @@ impl Term {
     }
 
     fn set_general(&mut self, at: &LeanType) {
-        if self.ty == Some(LeanType::General) {
-            self.ty = Some(at.clone());
+        if let Some(ty) = &self.ty {
+            self.ty = Some(ty.at_general(at));
         }
         if let TermKind::Cast { to, .. } = &mut self.kind {
-            if *to == LeanType::General {
-                *to = at.clone();
-            }
+            *to = to.at_general(at);
         }
         match &mut self.kind {
             TermKind::App { head, args, .. } => {

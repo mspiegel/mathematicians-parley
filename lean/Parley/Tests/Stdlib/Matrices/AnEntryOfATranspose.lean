@@ -31,7 +31,7 @@ namespace Parley.Tests.Stdlib.Matrices.AnEntryOfATranspose
 
 theorem an_entry_of_a_transpose (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (i : ℤ) (hH4 : i ∈ Finset.Icc (1 : ℤ) m) (j : ℤ) (hH5 : j ∈ Finset.Icc (1 : ℤ) n) :
     LeanBridges.Matrices.entry (Matrix.transpose A) i j = LeanBridges.Matrices.entry A j i := by
-  -- 1. def:transpose-complex, from H4, H5
-  exact (Parley.Items.Stdlib.Matrices.def_transpose_complex (n := n) hH1 (m := m) hH2 (A := A) (i := i) hH4 (j := j) hH5)
+  -- 1. def:transpose, from H4, H5
+  exact (Parley.Items.Stdlib.Matrices.def_transpose (n := n) hH1 (m := m) hH2 (A := A) (i := i) hH4 (j := j) hH5)
 
 end Parley.Tests.Stdlib.Matrices.AnEntryOfATranspose

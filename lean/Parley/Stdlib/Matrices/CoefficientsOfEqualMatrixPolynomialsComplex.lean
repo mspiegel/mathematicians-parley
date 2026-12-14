@@ -89,10 +89,10 @@ theorem coefficients_of_equal_matrix_polynomials_complex (n : ℤ) (hH1 : 0 < n)
       -- 1.5.6. calculation
       calc (∑ m ∈ Finset.Icc (0 : ℤ) d, (p m * t ^ m.toNat : ℂ)) = (∑ m ∈ Finset.Icc (0 : ℤ) d, (t ^ m.toNat * LeanBridges.Matrices.entry (X m) i j : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun m : ℤ => p m * t ^ m.toNat)) (u := (fun m : ℤ => t ^ m.toNat * LeanBridges.Matrices.entry (X m) i j)) (a := (0 : ℤ)) (b := d) s1_5_1)
         _ = LeanBridges.Matrices.entry (∑ m ∈ Finset.Icc (0 : ℤ) d, t ^ m.toNat • X m) i j := by
-            have hI : LeanBridges.Matrices.entry (∑ k ∈ Finset.Icc (0 : ℤ) d, t ^ k.toNat • X k) i j = (∑ k ∈ Finset.Icc (0 : ℤ) d, (t ^ k.toNat * LeanBridges.Matrices.entry (X k) i j : ℂ)) := by exact ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples_complex (c := (fun m : ℤ => t ^ m.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := d) (X := X) (Set.mapsTo_univ _ _) (i := i) hK1 (j := j) hK2))
+            have hI : LeanBridges.Matrices.entry (∑ k ∈ Finset.Icc (0 : ℤ) d, t ^ k.toNat • X k) i j = (∑ k ∈ Finset.Icc (0 : ℤ) d, (t ^ k.toNat * LeanBridges.Matrices.entry (X k) i j : ℂ)) := by exact ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples (c := (fun m : ℤ => t ^ m.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := d) (X := X) (Set.mapsTo_univ _ _) (i := i) hK1 (j := j) hK2))
             exact hI.symm
         _ = LeanBridges.Matrices.entry (∑ m ∈ Finset.Icc (0 : ℤ) d, t ^ m.toNat • Y m) i j := congrArg (fun u : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ => LeanBridges.Matrices.entry u i j) s1_5_5
-        _ = (∑ m ∈ Finset.Icc (0 : ℤ) d, (t ^ m.toNat * LeanBridges.Matrices.entry (Y m) i j : ℂ)) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples_complex (c := (fun m : ℤ => t ^ m.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := d) (X := Y) (Set.mapsTo_univ _ _) (i := i) hK1 (j := j) hK2)
+        _ = (∑ m ∈ Finset.Icc (0 : ℤ) d, (t ^ m.toNat * LeanBridges.Matrices.entry (Y m) i j : ℂ)) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples (c := (fun m : ℤ => t ^ m.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := d) (X := Y) (Set.mapsTo_univ _ _) (i := i) hK1 (j := j) hK2)
         _ = (∑ m ∈ Finset.Icc (0 : ℤ) d, (q m * t ^ m.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun m : ℤ => t ^ m.toNat * LeanBridges.Matrices.entry (Y m) i j)) (u := (fun m : ℤ => q m * t ^ m.toNat)) (a := (0 : ℤ)) (b := d) (fun m h_m => (s1_5_2 m h_m).symm))
     -- 1.6. thm:coefficients-of-equal-polynomials-complex a := p, b := q, from H6, 1.2, 1.4, 1.5
     have s1_6 : p k = q k := by exact (Parley.Items.Stdlib.Polynomials.thm_coefficients_of_equal_polynomials_complex (a := p) (b := q) (d := d) hH2 s1_5 (k := k) hH6)
@@ -101,7 +101,7 @@ theorem coefficients_of_equal_matrix_polynomials_complex (n : ℤ) (hH1 : 0 < n)
     calc LeanBridges.Matrices.entry (X k) i j = p k := by simp (disch := omega) only [hD1]
       _ = q k := congrArg (fun t : ℂ => t) s1_6
       _ = LeanBridges.Matrices.entry (Y k) i j := by simp (disch := omega) only [hD2]
-  -- 2. mun:matrices-equal-by-entries-complex m := n, X := X(k), Y := Y(k), from 1
-  exact (Parley.Items.Stdlib.Matrices.mun_matrices_equal_by_entries_complex (n := n) hH1 (m := n) hH1 (X := X k) (Y := Y k) s1)
+  -- 2. mun:matrices-equal-by-entries m := n, X := X(k), Y := Y(k), from 1
+  exact (Parley.Items.Stdlib.Matrices.mun_matrices_equal_by_entries (n := n) hH1 (m := n) hH1 (X := X k) (Y := Y k) s1)
 
 end Parley.Stdlib.Matrices.CoefficientsOfEqualMatrixPolynomialsComplex

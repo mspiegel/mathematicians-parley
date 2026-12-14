@@ -157,7 +157,7 @@ theorem determinant_of_a_linear_matrix_complex (m : ℤ) (hH1 : 0 ≤ m) (P : Ma
           -- 3.18.3.5. D3, from K9
           have s3_18_3_5 : q x = LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) := by simp (disch := omega) only [hD3]
           -- 3.18.3.6. calculation
-          calc LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf a x) = t * LeanBridges.Matrices.entry P x (LeanBridges.Functions.valueOf a x) - LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_combination_complex (n := m) s3_18_3_2 (m := m) s3_18_3_2 (c := t) (X := P) (Y := Q) (i := x) hK9 (j := LeanBridges.Functions.valueOf a x) s3_18_3_3)
+          calc LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf a x) = t * LeanBridges.Matrices.entry P x (LeanBridges.Functions.valueOf a x) - LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_combination (n := m) s3_18_3_2 (m := m) s3_18_3_2 (c := t) (X := P) (Y := Q) (i := x) hK9 (j := LeanBridges.Functions.valueOf a x) s3_18_3_3)
             _ = t * p x - LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) := congrArg (fun u : ℂ => t * u - LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x)) s3_18_3_4.symm
             _ = t * p x - q x := congrArg (fun u : ℂ => t * p x - u) s3_18_3_5.symm
         -- 3.18.4. instantiate t := t in line 2
@@ -198,7 +198,7 @@ theorem determinant_of_a_linear_matrix_complex (m : ℤ) (hH1 : 0 ≤ m) (P : Ma
   have s6 : ∀ t : ℂ, Matrix.det (t • P - Q) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℂ)) := by
     intro t
     -- 6.1. calculation
-    calc Matrix.det (t • P - Q) = (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) := by exact (Parley.Items.Stdlib.Matrices.def_determinant_complex (n := m) hH1 (A := t • P - Q))
+    calc Matrix.det (t • P - Q) = (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) := by exact (Parley.Items.Stdlib.Matrices.def_determinant (n := m) hH1 (A := t • P - Q))
       _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℂ)) := by exact (s5 t)
   -- 7. exhibit, from 5, 6
   exact ⟨c, Set.mapsTo_univ _ _, s6⟩

@@ -195,6 +195,43 @@ A map the page writes is read at its rule wherever it is applied. An
 argument's membership is proved from the entry for the function applied
 (`Applies`), never from another function's entry for the same argument.
 
+## ℝ inside ℂ: one law, each backend in its own way
+
+**A law is stated once, over ℂ, and a real term cites it as written.** A
+real number is a complex number and a real matrix is a complex matrix, so
+`sum-add` or `trace-of-a-product` over ℂ holds of reals as it stands. A
+record has a copy over ℝ only where the two say different things: an order,
+which ℂ does not have, or a conclusion that something is real, as
+`determinant-of-a-linear-matrix` gives real coefficients for real matrices.
+Such a copy is named plainly, and the one over ℂ `<name>-complex`
+(`DATABASE.md`). A copy made only so that real terms can cite a law is a
+second record of one fact, and every copy is one more place for the two
+backends to differ.
+
+The two backends meet the citation differently, because their targets hold
+ℝ and ℂ differently:
+
+- **Metamath widens to ℂ.** In set.mm ℝ is a subset of ℂ, so a real number
+  needs no conversion and a law over ℂ applies to it by its membership.
+  Every matrix operation is written over `CCfld`, whatever its entries. A
+  real matrix is taken into the complex ones by `gmrcmapss`, `( RR ^m A )
+  C_ ( CC ^m A )`. Where a result must stay real, the `gc…cl` lemmas give
+  the real closure of an operation written over ℂ (`METAMATH.md`).
+- **Lean follows the type system.** In Lean ℝ and ℂ are two types, and a
+  real is not a complex number without a cast. So a law is written over
+  any ring or field of its kind wherever Mathlib's form allows: `{K :
+  Type*} [Field K]` for matrices, a commutative ring, a field or an ordered
+  field for numbers (`items::general_kind`). A citation takes K at the type
+  of the values it gives: ℝ for real ones, with no cast. Only a law that
+  cannot be general, because its proof is a Parley proof over ℂ or it names
+  ℂ itself, is cited raised: `(x : ℂ)` for a number, `complexOf A` for a
+  matrix. `exact_mod_cast` then reads the result back in ℝ, through the
+  cast lemmas each raising has (`LEAN.md`).
+
+Neither backend works out for itself that a term is real. Each takes it
+from the record (decision 20). What differs is only what its own target
+needs to hold a real term where a complex one is stated.
+
 ## Nothing a file says is assumed
 
 A line no route builds stops that theorem's build with a defect naming it,

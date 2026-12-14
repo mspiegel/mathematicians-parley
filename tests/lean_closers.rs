@@ -846,7 +846,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Hammack/RationalSequenceLimit/RationalSequenceLimit.lean",
         step: "2.10",
-        holds: "have hz2 : 3 * (n : ℝ) - 1 ≠ 0 := (by exact_mod_cast r69_1)",
+        holds: "have hz2 : 3 * (n : ℝ) - 1 ≠ 0 := (by exact_mod_cast r",
         list: false,
         why: "a divisor whose factors the goal names in the page's order keeps it, 3 met before n (`FieldOrder`)",
     },

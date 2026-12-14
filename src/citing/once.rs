@@ -475,6 +475,9 @@ pub enum OnceReason {
     /// A sine, cosine or exponential of an argument in ℝ for the reason
     /// given, which is in ℝ and ℂ.
     Applied(Box<OnceReason>),
+    /// conj(z) of a z in ℂ for the reason given, which is in ℂ. Of a real z
+    /// it is z itself, which a line says by `conj-real`.
+    Conjugate(Box<OnceReason>),
     /// n! of an n in ℕ₀ for the reason given, which is in ℕ and every
     /// system containing it.
     Factorial(Box<OnceReason>),
@@ -566,6 +569,8 @@ pub enum Shape<'t, T> {
     /// The library's sine, cosine or exponential of this argument, where
     /// `real arithmetic` does not work it out whole.
     Applied(&'t T),
+    /// The library's complex conjugate of this number.
+    Conjugate(&'t T),
     /// n! of this n.
     Factorial(&'t T),
     /// The absolute value |x| of a number x.
@@ -682,6 +687,12 @@ pub fn reason<A: OnceAsk>(
                 return None;
             }
             Some(OnceReason::Applied(Box::new(reason(ask, a, System::R)?)))
+        }
+        Shape::Conjugate(z) => {
+            if system != System::C {
+                return None;
+            }
+            Some(OnceReason::Conjugate(Box::new(reason(ask, z, System::C)?)))
         }
         Shape::Factorial(n) => {
             Some(OnceReason::Factorial(Box::new(reason(ask, n, System::N0)?)))
@@ -894,6 +905,15 @@ impl OnceAsk for PageOnce<'_> {
                     && !self.letters.contains_key(head.text().as_str()) =>
             {
                 Shape::Applied(a)
+            }
+            // The library's conj: one the theorem introduces as a letter of
+            // its own is not it.
+            (APPLICATION, _, [head, z])
+                if head.is_name()
+                    && head.text() == "conj"
+                    && !self.letters.contains_key("conj") =>
+            {
+                Shape::Conjugate(z)
             }
             (n, _, [p, q, r]) if n == NotationId::of("angle") => Shape::Angle(p, q, r),
             (FACTORIAL, _, [n]) => Shape::Factorial(n),

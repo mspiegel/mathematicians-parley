@@ -270,7 +270,7 @@ impl<'a> Elaborator<'a> {
             }
             AlgebraMade::Pairs(_) => Ok(Route::no("pairs read as one claim")),
             AlgebraMade::Matrices(made) => {
-                self.matrices_combined(step, made, out, scope, &facts)
+                self.matrices_combined(made, out, scope, &facts)
             }
         }
     }

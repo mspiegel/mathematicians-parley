@@ -6,6 +6,6 @@ $( tests/stdlib/matrices/a-real-adjugate, elaborated from tests/stdlib/matrices.
 $[ stdlib/proved.mm $]
 
 ${
-  tests.stdlib.matrices.a-real-adjugate $p |- ( ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ C e. ( 1 ... A ) ) /\ D e. ( 1 ... A ) ) -> ( C ( ( ( 1 ... A ) maAdju RRfld ) ` B ) D ) = ( ( -u 1 ^ ( C + D ) ) x. ( ( ( 1 ... ( A - 1 ) ) maDet RRfld ) ` ( D ( subMat1 ` B ) C ) ) ) ) $=
-    ( cn wcel cr c1 cfz co cxp cmap wa simpl id syl simpr gmadjent ) AEFZBGHAIJZTKZLJZFZMZCTFZMZDTFZMZBCDAUHUFSUFUGNZUFUDSUDUENZUDSSSUCNSOPPPUHUFUCUIUFUDUCUJSUCQPPUHUFUEUIUDUEQPUFUGQR $.
+  tests.stdlib.matrices.a-real-adjugate $p |- ( ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ C e. ( 1 ... A ) ) /\ D e. ( 1 ... A ) ) -> ( C ( ( ( 1 ... A ) maAdju CCfld ) ` B ) D ) = ( ( -u 1 ^ ( C + D ) ) x. ( ( ( 1 ... ( A - 1 ) ) maDet CCfld ) ` ( D ( subMat1 ` B ) C ) ) ) ) $=
+    ( cn wcel cr c1 cfz co cxp cmap wa simpl id syl cc wss gmrcmapss a1i simpr sseldd gmcadjent ) AEFZBGHAIJZUEKZLJZFZMZCUEFZMZDUEFZMZBCDAUMUKUDUKULNZUKUIUDUIUJNZUIUDUDUDUHNUDOPPPUMUGQUFLJZBUGUPRUMUFSTUMUKUHUNUKUIUHUOUDUHUAPPUBUMUKUJUNUIUJUAPUKULUAUC $.
 $}

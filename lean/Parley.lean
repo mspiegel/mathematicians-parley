@@ -106,10 +106,9 @@ public import Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrixComplex
 public import Parley.Stdlib.Matrices.CoefficientsOfEqualMatrixPolynomials
 public import Parley.Stdlib.Matrices.CoefficientsOfEqualMatrixPolynomialsComplex
 public import Parley.Stdlib.Matrices.TraceOfACombination
-public import Parley.Stdlib.Matrices.TraceOfACombinationComplex
 public import Parley.Stdlib.Matrices.TraceOfAProduct
-public import Parley.Stdlib.Matrices.TraceOfAProductComplex
 public import Parley.Stdlib.Numbers.AbsBounds
+public import Parley.Stdlib.Numbers.SumWithConjugateReal
 public import Parley.Stdlib.Polynomials.ProductOfLinearFactors
 public import Parley.Stdlib.Polynomials.ProductOfLinearFactorsComplex
 public import Parley.Stdlib.Sets.SubsetAntisymmetric
@@ -2014,6 +2013,7 @@ public import Parley.Tests.Stdlib.Matrices.ARealAdjugateOfACharacteristicMatrix
 public import Parley.Tests.Stdlib.Matrices.ARealCoefficientsOfEqualMatrixPolynomials
 public import Parley.Tests.Stdlib.Matrices.ARealTraceOfACombination
 public import Parley.Tests.Stdlib.Matrices.ARealTraceOfAProduct
+public import Parley.Tests.Stdlib.Matrices.AMatrixPlusItsConjugate
 public import Parley.Tests.Stdlib.Numbers.QuotientPositive
 public import Parley.Tests.Stdlib.Numbers.LessScaled
 public import Parley.Tests.Stdlib.Numbers.AbsNonneg
@@ -2072,6 +2072,15 @@ public import Parley.Tests.Stdlib.Numbers.FactorPositive
 public import Parley.Tests.Stdlib.Numbers.TriangleInequality
 public import Parley.Tests.Stdlib.Numbers.PowerExponentLe
 public import Parley.Tests.Stdlib.Numbers.NatPlusNat0
+public import Parley.Tests.Stdlib.Numbers.AConjugateIsComplex
+public import Parley.Tests.Stdlib.Numbers.ARealNumberIsItsOwnConjugate
+public import Parley.Tests.Stdlib.Numbers.AConjugateOfASum
+public import Parley.Tests.Stdlib.Numbers.AConjugateOfAProduct
+public import Parley.Tests.Stdlib.Numbers.AConjugateTwice
+public import Parley.Tests.Stdlib.Numbers.AProductWithTheConjugate
+public import Parley.Tests.Stdlib.Numbers.ASumWithTheConjugate
+public import Parley.Tests.Stdlib.Numbers.AComplexNumberInItsParts
+public import Parley.Tests.Stdlib.Numbers.AConjugateOfParts
 public import Parley.Tests.Stdlib.Polynomials.ATranscendentalNumberIsNotAlgebraic
 public import Parley.Tests.Stdlib.Polynomials.ANumberNotAlgebraicIsTranscendental
 public import Parley.Tests.Stdlib.Polynomials.BernoulliValue

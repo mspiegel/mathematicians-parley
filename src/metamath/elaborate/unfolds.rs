@@ -17,7 +17,7 @@ use crate::metamath::calculators::{RecordedTerms, SpaceHeld, TermsBy};
 use crate::metamath::cited::Subset;
 use crate::metamath::matcher::{Held, ItemFact, Reads, RecordedHypotheses};
 use crate::metamath::provenance::MEMBERSHIP as SAID_ONCE;
-use crate::metamath::tables::Row;
+use crate::metamath::tables::{self, Row};
 use crate::notations::{
     COLUMN_REPLACED, FOR_ALL, IDENTITY_MATRIX, MATRIX_PRODUCT, PROPERTY_OF,
 };
@@ -2066,7 +2066,8 @@ impl<'a> Elaborator<'a> {
     }
 
     /// `said ∈ set` for det(M) (`Shown::Determinant`): M is a real matrix
-    /// (`real_matrix_held`), whose determinant is real (`gmdetcl`).
+    /// (`real_matrix_held`), whose determinant, written over ℂ as the build
+    /// writes every determinant, is real (`gmcdetre`).
     fn derived_determinant(
         &mut self,
         said: &Rpn,
@@ -2082,7 +2083,7 @@ impl<'a> Elaborator<'a> {
         let reals = Rpn::read("cr");
         let law = self
             .b
-            .ap("gmdetcl", &binds! {"M" => &m, "N" => &held.size}, &[]);
+            .ap("gmcdetre", &binds! {"M" => &m, "N" => &held.size}, &[]);
         let made = self.b.ap(
             "syl",
             &binds! {"ph" => scope, "ps" => t!(&m, &held.space, "wcel"), "ch" => t!(said, &reals, "wcel")},
@@ -2116,8 +2117,9 @@ impl<'a> Elaborator<'a> {
 
     /// ( scope -> M ∈ ( RR ^m ( ( 1 ... n ) X. ( 1 ... n ) ) ) ) for a
     /// square real matrix term: a letter by its `let` line, a column
-    /// replaced (`gmarepvcl`), a product (`gmamucl`) or the identity
-    /// (`gmat1cl`). None for any other term, and for a complex matrix.
+    /// replaced (`gcarepvcl`), a product (`gcamucl`), each written over ℂ
+    /// as the build writes them, or the identity (`gmat1cl`). None for any
+    /// other term, and for a complex matrix.
     pub(in crate::metamath) fn real_matrix_held(
         &mut self,
         matrix: &Node,
@@ -2164,7 +2166,7 @@ impl<'a> Elaborator<'a> {
                 }
                 let (x, y) = (self.term(a)?, self.term(b)?);
                 let law = self.b.ap(
-                    "gmamucl",
+                    "gcamucl",
                     &binds! {"X" => &x, "Y" => &y, "N" => &left.size},
                     &[],
                 );
@@ -2201,7 +2203,7 @@ impl<'a> Elaborator<'a> {
                 };
                 let a_term = self.term(a)?;
                 let law = self.b.ap(
-                    "gmarepvcl",
+                    "gcarepvcl",
                     &binds! {"M" => &a_term, "C" => &c, "K" => &index, "N" => &inner.size},
                     &[],
                 );
@@ -3503,8 +3505,9 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> F : A --> C ) from a type `held` gives F on the same
-    /// domain, F : A --> B, B a number system inside C, by `fssd` and the
-    /// inclusion (`rules::INSIDE`). None where `held` gives no such type.
+    /// domain, F : A --> B, B a number system inside C (`rules::INSIDE`) or
+    /// real matrices where C is the complex ones (`gmrcmapss`), by `fssd`
+    /// and the inclusion. None where `held` gives no such type.
     fn type_widened(&mut self, term: &Rpn, held: &Facts, scope: &Rpn) -> Option<Proof> {
         let wanted = self.to_term(term);
         let (Some("wf"), [domain, codomain, f]) = (wanted.label(), wanted.children())
@@ -3521,12 +3524,19 @@ impl<'a> Elaborator<'a> {
                 continue;
             }
             let narrow = self.rpn(b);
-            let Some(inside) = rules::INSIDE.iter().find(|i| {
+            let inside = rules::INSIDE.iter().find(|i| {
                 narrow.alone() == Some(i.small) && codomain.alone() == Some(i.big)
-            }) else {
-                continue;
+            });
+            // Real matrices are complex ones of their size (`gmrcmapss`).
+            let closed = match inside {
+                Some(inside) => self.b.ap(inside.lemma, &binds! {}, &[]),
+                None if tables::real_in_complex(&narrow, &codomain) => {
+                    let indices = b.children()[1].clone();
+                    self.b
+                        .ap("gmrcmapss", &binds! {"A" => self.rpn(&indices)}, &[])
+                }
+                None => continue,
             };
-            let closed = self.b.ap(inside.lemma, &binds! {}, &[]);
             let within =
                 pf!(self.b; t!(&narrow, &codomain, "wss"), scope, closed, "a1i");
             return Some(self.b.ap(

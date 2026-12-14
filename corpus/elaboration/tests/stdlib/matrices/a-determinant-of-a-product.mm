@@ -6,6 +6,6 @@ $( tests/stdlib/matrices/a-determinant-of-a-product, elaborated from tests/stdli
 $[ stdlib/proved.mm $]
 
 ${
-  tests.stdlib.matrices.a-determinant-of-a-product $p |- ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ C e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) -> ( ( ( 1 ... A ) maDet RRfld ) ` ( B ( RRfld maMul <. ( 1 ... A ) , ( 1 ... A ) , ( 1 ... A ) >. ) C ) ) = ( ( ( ( 1 ... A ) maDet RRfld ) ` B ) x. ( ( ( 1 ... A ) maDet RRfld ) ` C ) ) ) $=
-    ( cn wcel cr c1 cfz co cxp cmap wa crefld cotp cmmul cmdat cfv cmul wceq simpr wi simpl syl id gmdetmul mpd ) ADEZBFGAHIZUHJZKIZEZLZCUJEZLZUMBCMUHUHUHNZOIZIZUHMPIZQZBURQZCURQZRIZSZULUMTUNUKUMVCUAZUNULUKULUMUBZUGUKTUCUNUGUKVDUAUNULUGVEULUGUGUGUKUBUGUDUCUCBCAUEUCUFUF $.
+  tests.stdlib.matrices.a-determinant-of-a-product $p |- ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ C e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) -> ( ( ( 1 ... A ) maDet CCfld ) ` ( B ( CCfld maMul <. ( 1 ... A ) , ( 1 ... A ) , ( 1 ... A ) >. ) C ) ) = ( ( ( ( 1 ... A ) maDet CCfld ) ` B ) x. ( ( ( 1 ... A ) maDet CCfld ) ` C ) ) ) $=
+    ( cn wcel cr c1 cfz co cxp cmap wa cc ccnfld cotp cmmul cmdat cfv cmul wceq wss gmrcmapss a1i simpr sseldd wi simpl syl id gcdetmul mpd ) ADEZBFGAHIZUMJZKIZEZLZCUOEZLZCMUNKIZEZBCNUMUMUMOZPIZIZUMNQIZRZBVERZCVERZSIZTZUSUOUTCUOUTUAZUSUNUBZUCZUQURUDUEUSBUTEZVAVJUFZUSUOUTBVMUSUQUPUQURUGZULUPUDUHUEUSULVNVOUFUSUQULVPUQULULULUPUGULUIUHUHBCAUJUHUKUK $.
 $}

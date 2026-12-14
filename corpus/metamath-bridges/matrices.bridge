@@ -77,6 +77,8 @@ $d i j x y $.  $d k w y z $.  $d w y z A $.  $d w y z Q $.
 $d p x $.  $d p A $.  $d p N $.  $d p ph $.  $d w y z ph $.  $d w Y $.
 $d i j k M $.  $d i j k N $.  $d i j k P $.  $d i j k X $.  $d i j k Y $.
 $d j I $.  $d u M $.  $d u X $.  $d u ph $.
+$d i j k l A $.  $d i j k l N $.  $d i j k l ph $.  $d i j k l p x $.
+$d k F $.
 lemma gmdetmul
   |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) ) )
   1 eqid |- ( ( 1 ... N ) Mat RRfld ) = ( ( 1 ... N ) Mat RRfld )
@@ -106,6 +108,37 @@ lemma gmdetmul
   25 sylbi 24 18 |- ( ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) )
   26 ex 25 |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) )
   27 a1i 26 |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) ) )
+
+# gmdetmul written over ℂ, as the build writes every matrix operation.
+lemma gcdetmul
+  |- ( N e. NN -> ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet CCfld ) ` A ) x. ( ( ( 1 ... N ) maDet CCfld ) ` B ) ) ) ) )
+  1 eqid |- ( ( 1 ... N ) Mat CCfld ) = ( ( 1 ... N ) Mat CCfld )
+  2 eqid |- ( Base ` ( ( 1 ... N ) Mat CCfld ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) )
+  3 eqid |- ( ( 1 ... N ) maDet CCfld ) = ( ( 1 ... N ) maDet CCfld )
+  4 cnfldmul |- x. = ( .r ` CCfld )
+  5 eqid |- ( .r ` ( ( 1 ... N ) Mat CCfld ) ) = ( .r ` ( ( 1 ... N ) Mat CCfld ) )
+  6 mdetmul 1 2 3 4 5 |- ( ( CCfld e. CRing /\ A e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) /\ B e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( A ( .r ` ( ( 1 ... N ) Mat CCfld ) ) B ) ) = ( ( ( ( 1 ... N ) maDet CCfld ) ` A ) x. ( ( ( 1 ... N ) maDet CCfld ) ` B ) ) )
+  7 cnfldfld |- CCfld e. Field
+  8 isfld |- ( CCfld e. Field <-> ( CCfld e. DivRing /\ CCfld e. CRing ) )
+  9 mpbi 7 8 |- ( CCfld e. DivRing /\ CCfld e. CRing )
+  10 simpri 9 |- CCfld e. CRing
+  11 mp3an1 10 6 |- ( ( A e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) /\ B e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( A ( .r ` ( ( 1 ... N ) Mat CCfld ) ) B ) ) = ( ( ( ( 1 ... N ) maDet CCfld ) ` A ) x. ( ( ( 1 ... N ) maDet CCfld ) ` B ) ) )
+  12 fzfi |- ( 1 ... N ) e. Fin
+  13 eqid |- ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) = ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. )
+  14 matmulr 1 13 |- ( ( ( 1 ... N ) e. Fin /\ CCfld e. Field ) -> ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) = ( .r ` ( ( 1 ... N ) Mat CCfld ) ) )
+  15 mp2an 12 7 14 |- ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) = ( .r ` ( ( 1 ... N ) Mat CCfld ) )
+  16 oveqi 15 |- ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) = ( A ( .r ` ( ( 1 ... N ) Mat CCfld ) ) B )
+  17 fveq2i 16 |- ( ( ( 1 ... N ) maDet CCfld ) ` ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( 1 ... N ) maDet CCfld ) ` ( A ( .r ` ( ( 1 ... N ) Mat CCfld ) ) B ) )
+  18 eqtrid 17 11 |- ( ( A e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) /\ B e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet CCfld ) ` A ) x. ( ( ( 1 ... N ) maDet CCfld ) ` B ) ) )
+  19 cnfldbas |- CC = ( Base ` CCfld )
+  20 matbas2 1 19 |- ( ( ( 1 ... N ) e. Fin /\ CCfld e. Field ) -> ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  21 mp2an 12 7 20 |- ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) )
+  22 eleq2i 21 |- ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) <-> A e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  23 eleq2i 21 |- ( B e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) <-> B e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  24 anbi12i 22 23 |- ( ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ B e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) <-> ( A e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) /\ B e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) ) )
+  25 sylbi 24 18 |- ( ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ B e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet CCfld ) ` A ) x. ( ( ( 1 ... N ) maDet CCfld ) ` B ) ) )
+  26 ex 25 |- ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet CCfld ) ` A ) x. ( ( ( 1 ... N ) maDet CCfld ) ` B ) ) ) )
+  27 a1i 26 |- ( N e. NN -> ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet CCfld ) ` A ) x. ( ( ( 1 ... N ) maDet CCfld ) ` B ) ) ) ) )
 
 lemma gcramer1
   |- ( N e. NN -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( Z ` I ) ) ) )
@@ -691,6 +724,15 @@ lemma gmpowcl
   17 syl3anc 12 gmpowcl.2 16 6 |- ( ph -> ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) e. ( Base ` ( M Mat RRfld ) ) )
   18 eleqtrrd 17 15 |- ( ph -> ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) e. ( RR ^m ( M X. M ) ) )
 
+# The real matrices or vectors of a size are among the complex ones: what a
+# function into the real ones is a function into (`citing::codomain_reason`).
+lemma gmrcmapss
+  |- ( RR ^m A ) C_ ( CC ^m A )
+  1 cnex |- CC e. _V
+  2 ax-resscn |- RR C_ CC
+  3 mapss |- ( ( CC e. _V /\ RR C_ CC ) -> ( RR ^m A ) C_ ( CC ^m A ) )
+  4 mp2an 1 2 3 |- ( RR ^m A ) C_ ( CC ^m A )
+
 lemma gmcress
   hypothesis gmcress.1 |- ( ph -> X e. ( RR ^m A ) )
   |- ( ph -> X e. ( CC ^m A ) )
@@ -784,6 +826,76 @@ lemma gmc1r
   24 syl2anc gmc1r.1 23 21 |- ( ph -> ( 1r ` ( M Mat CCfld ) ) = ( i e. M , j e. M |-> if ( i = j , ( 1r ` CCfld ) , ( 0g ` CCfld ) ) ) )
   25 eqtrdi 17 10 |- ( ph -> ( 1r ` ( M Mat RRfld ) ) = ( i e. M , j e. M |-> if ( i = j , ( 1r ` CCfld ) , ( 0g ` CCfld ) ) ) )
   26 eqtr4d 25 24 |- ( ph -> ( 1r ` ( M Mat RRfld ) ) = ( 1r ` ( M Mat CCfld ) ) )
+
+# gcramer1 written over ℂ, as the build writes every matrix operation, with
+# the identity the page's notation builds, the real one (`gmc1r`).
+lemma gccramer1
+  |- ( N e. NN -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) ) )
+  1 eqid |- ( ( 1 ... N ) Mat CCfld ) = ( ( 1 ... N ) Mat CCfld )
+  2 cnfldbas |- CC = ( Base ` CCfld )
+  3 oveq1i 2 |- ( CC ^m ( 1 ... N ) ) = ( ( Base ` CCfld ) ^m ( 1 ... N ) )
+  4 eqid |- ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) = ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I )
+  5 eqid |- ( ( 1 ... N ) maDet CCfld ) = ( ( 1 ... N ) maDet CCfld )
+  6 cramerimplem1 1 3 4 5 |- ( ( ( ( 1 ... N ) e. Fin /\ CCfld e. CRing /\ I e. ( 1 ... N ) ) /\ Z e. ( CC ^m ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) )
+  7 ex 6 |- ( ( ( 1 ... N ) e. Fin /\ CCfld e. CRing /\ I e. ( 1 ... N ) ) -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) )
+  8 fzfi |- ( 1 ... N ) e. Fin
+  9 cnfldfld |- CCfld e. Field
+  10 isfld |- ( CCfld e. Field <-> ( CCfld e. DivRing /\ CCfld e. CRing ) )
+  11 mpbi 9 10 |- ( CCfld e. DivRing /\ CCfld e. CRing )
+  12 simpri 11 |- CCfld e. CRing
+  13 mp3an12 8 12 7 |- ( I e. ( 1 ... N ) -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) )
+  14 com12 13 |- ( Z e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) )
+  15 a1i 14 |- ( N e. NN -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) ) )
+  16 id |- ( ( 1 ... N ) e. Fin -> ( 1 ... N ) e. Fin )
+  17 gmc1r 16 |- ( ( 1 ... N ) e. Fin -> ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) = ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) )
+  18 ax-mp 8 17 |- ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) = ( 1r ` ( ( 1 ... N ) Mat CCfld ) )
+  19 oveq1i 18 |- ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) = ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z )
+  20 fveq1i 19 |- ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) = ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I )
+  21 fveq2i 20 |- ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) )
+  22 eqeq1i 21 |- ( ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) <-> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) )
+  23 imbi2i 22 |- ( ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) <-> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) )
+  24 imbi2i 23 |- ( ( Z e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) ) <-> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) ) )
+  25 imbi2i 24 |- ( ( N e. NN -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) ) ) <-> ( N e. NN -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) ) ) )
+  26 mpbir 15 25 |- ( N e. NN -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( Z ` I ) ) ) )
+
+# gcramer2 written over ℂ, as gccramer1 is.
+lemma gccramer2
+  |- ( N e. NN -> ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) ) ) )
+  1 eqid |- ( ( 1 ... N ) Mat CCfld ) = ( ( 1 ... N ) Mat CCfld )
+  2 fzfi |- ( 1 ... N ) e. Fin
+  3 cnfldfld |- CCfld e. Field
+  4 cnfldbas |- CC = ( Base ` CCfld )
+  5 matbas2 1 4 |- ( ( ( 1 ... N ) e. Fin /\ CCfld e. Field ) -> ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  6 mp2an 2 3 5 |- ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) )
+  7 oveq1i 4 |- ( CC ^m ( 1 ... N ) ) = ( ( Base ` CCfld ) ^m ( 1 ... N ) )
+  8 eqid |- ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) = ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I )
+  9 eqid |- ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I )
+  10 eqid |- ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) = ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. )
+  11 eqid |- ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) = ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. )
+  12 cramerimplem2 1 6 7 8 9 10 11 |- ( ( ( CCfld e. CRing /\ I e. ( 1 ... N ) ) /\ ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( CC ^m ( 1 ... N ) ) ) /\ ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y ) -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) )
+  13 3exp 12 |- ( ( CCfld e. CRing /\ I e. ( 1 ... N ) ) -> ( ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( CC ^m ( 1 ... N ) ) ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) )
+  14 isfld |- ( CCfld e. Field <-> ( CCfld e. DivRing /\ CCfld e. CRing ) )
+  15 mpbi 3 14 |- ( CCfld e. DivRing /\ CCfld e. CRing )
+  16 simpri 15 |- CCfld e. CRing
+  17 mpan 16 13 |- ( I e. ( 1 ... N ) -> ( ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( CC ^m ( 1 ... N ) ) ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) )
+  18 expd 17 |- ( I e. ( 1 ... N ) -> ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) )
+  19 com3l 18 |- ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) )
+  20 a1d 19 |- ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) ) )
+  21 a1i 20 |- ( N e. NN -> ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) ) ) )
+  22 id |- ( ( 1 ... N ) e. Fin -> ( 1 ... N ) e. Fin )
+  23 gmc1r 22 |- ( ( 1 ... N ) e. Fin -> ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) = ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) )
+  24 ax-mp 2 23 |- ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) = ( 1r ` ( ( 1 ... N ) Mat CCfld ) )
+  25 oveq1i 24 |- ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) = ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z )
+  26 fveq1i 25 |- ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) = ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I )
+  27 oveq2i 26 |- ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) )
+  28 eqeq1i 27 |- ( ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) <-> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) )
+  29 imbi2i 28 |- ( ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) <-> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) )
+  30 imbi2i 29 |- ( ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) <-> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) )
+  31 imbi2i 30 |- ( ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) <-> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) )
+  32 imbi2i 31 |- ( ( Z e. ( CC ^m ( 1 ... N ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) ) <-> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) ) )
+  33 imbi2i 32 |- ( ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) ) ) <-> ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) ) ) )
+  34 imbi2i 33 |- ( ( N e. NN -> ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) ) ) ) <-> ( N e. NN -> ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) ) ) ) )
+  35 mpbir 21 34 |- ( N e. NN -> ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( CC ^m ( 1 ... N ) ) -> ( Y e. ( CC ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV CCfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV CCfld ) Y ) ` I ) ) ) ) ) ) )
 
 lemma gmcmadurid
   |- ( N e. NN -> ( A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1 ... N ) maAdju CCfld ) ` A ) ) = ( ( ( ( 1 ... N ) X. ( 1 ... N ) ) X. { ( ( ( 1 ... N ) maDet CCfld ) ` A ) } ) oF x. ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ) ) )
@@ -3011,6 +3123,24 @@ lemma gmmateq
   4 syl2anc 1 2 3 |- ( ph -> ( X = Y <-> A. x e. R A. y e. C ( x X y ) = ( x Y y ) ) )
   5 mpbird gmmateq.3 4 |- ( ph -> X = Y )
 
+# A complex matrix whose entries are real is a real matrix: a function on
+# its rows and columns into RR (`ffnov`), and so a member of RR ^m.
+lemma gmrealent
+  hypothesis gmrealent.1 |- ( ph -> X e. ( CC ^m ( R X. C ) ) )
+  hypothesis gmrealent.2 |- ( ph -> A. x e. R A. y e. C ( x X y ) e. RR )
+  |- ( ph -> X e. ( RR ^m ( R X. C ) ) )
+  1 gmcfn gmrealent.1 |- ( ph -> X Fn ( R X. C ) )
+  2 ffnov |- ( X : ( R X. C ) --> RR <-> ( X Fn ( R X. C ) /\ A. x e. R A. y e. C ( x X y ) e. RR ) )
+  3 sylanbrc 1 gmrealent.2 2 |- ( ph -> X : ( R X. C ) --> RR )
+  4 reex |- RR e. _V
+  5 elmapex |- ( X e. ( CC ^m ( R X. C ) ) -> ( CC e. _V /\ ( R X. C ) e. _V ) )
+  6 simprd 5 |- ( X e. ( CC ^m ( R X. C ) ) -> ( R X. C ) e. _V )
+  7 syl gmrealent.1 6 |- ( ph -> ( R X. C ) e. _V )
+  8 elmapg |- ( ( RR e. _V /\ ( R X. C ) e. _V ) -> ( X e. ( RR ^m ( R X. C ) ) <-> X : ( R X. C ) --> RR ) )
+  9 a1i 4 |- ( ph -> RR e. _V )
+  10 syl2anc 9 7 8 |- ( ph -> ( X e. ( RR ^m ( R X. C ) ) <-> X : ( R X. C ) --> RR ) )
+  11 mpbird 3 10 |- ( ph -> X e. ( RR ^m ( R X. C ) ) )
+
 # As gmcofmulmpo, over the real numbers.
 lemma gmofmulmpo
   hypothesis gmofmulmpo.1 |- ( ph -> M e. Fin )
@@ -3367,6 +3497,92 @@ lemma gmdetleib
   69 eqtrd 18 60 |- ( ph -> ( ( ( 1 ... N ) maDet RRfld ) ` A ) = ( RRfld gsum ( p e. ( Base ` ( SymGrp ` ( 1 ... N ) ) ) |-> ( ( ( pmSgn ` dom p ) ` p ) x. prod_ x e. ( 1 ... N ) ( x A ( p ` x ) ) ) ) ) )
   70 eqtrd 69 68 |- ( ph -> ( ( ( 1 ... N ) maDet RRfld ) ` A ) = sum_ p e. ( Base ` ( SymGrp ` ( 1 ... N ) ) ) ( ( ( pmSgn ` dom p ) ` p ) x. prod_ x e. ( 1 ... N ) ( x A ( p ` x ) ) ) )
 
+# The determinant of a real matrix taken in the real field is the one taken
+# in the complex field: each is the sum over the permutations
+# (`gmdetleib`, `gmcdetleib`).
+lemma gmdetcre
+  hypothesis gmdetcre.1 |- ( ph -> A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  |- ( ph -> ( ( ( 1 ... N ) maDet RRfld ) ` A ) = ( ( ( 1 ... N ) maDet CCfld ) ` A ) )
+  1 gmdetleib gmdetcre.1 |- ( ph -> ( ( ( 1 ... N ) maDet RRfld ) ` A ) = sum_ p e. ( Base ` ( SymGrp ` ( 1 ... N ) ) ) ( ( ( pmSgn ` dom p ) ` p ) x. prod_ x e. ( 1 ... N ) ( x A ( p ` x ) ) ) )
+  2 gmcress gmdetcre.1 |- ( ph -> A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  3 gmcdetleib 2 |- ( ph -> ( ( ( 1 ... N ) maDet CCfld ) ` A ) = sum_ p e. ( Base ` ( SymGrp ` ( 1 ... N ) ) ) ( ( ( pmSgn ` dom p ) ` p ) x. prod_ x e. ( 1 ... N ) ( x A ( p ` x ) ) ) )
+  4 eqtr4d 1 3 |- ( ph -> ( ( ( 1 ... N ) maDet RRfld ) ` A ) = ( ( ( 1 ... N ) maDet CCfld ) ` A ) )
+
+# gmdetcre in closed form, a rule of the standard form: a real matrix's
+# determinant is written over the complex field.
+lemma gmdetcrec
+  |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` A ) = ( ( ( 1 ... N ) maDet CCfld ) ` A ) )
+  1 id |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  2 gmdetcre 1 |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` A ) = ( ( ( 1 ... N ) maDet CCfld ) ` A ) )
+
+# A real matrix's determinant, taken in the complex field as the build writes
+# every determinant, is real: the real field's (`gmdetcl`) is the same number
+# (`gmdetcrec`).
+lemma gmcdetre
+  |- ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` M ) e. RR )
+  1 gmdetcrec |- ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` M ) = ( ( ( 1 ... N ) maDet CCfld ) ` M ) )
+  2 gmdetcl |- ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` M ) e. RR )
+  3 eqeltrrd 1 2 |- ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet CCfld ) ` M ) e. RR )
+
+# The adjugate of a real matrix taken in the real field is the one taken in
+# the complex field: each entry is the determinant of A with a row replaced
+# by a unit vector (`maduval`, with 1 and 0 the unit and zero of both fields),
+# a real matrix, whose two determinants agree (`gmdetcre`).
+lemma gmaducre
+  hypothesis gmaducre.1 |- ( ph -> A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  |- ( ph -> ( ( ( 1 ... N ) maAdju RRfld ) ` A ) = ( ( ( 1 ... N ) maAdju CCfld ) ` A ) )
+  a1 elmapi |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> A : ( ( 1 ... N ) X. ( 1 ... N ) ) --> RR )
+  a2 syl gmaducre.1 a1 |- ( ph -> A : ( ( 1 ... N ) X. ( 1 ... N ) ) --> RR )
+  a3 3ad2ant1 a2 |- ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) -> A : ( ( 1 ... N ) X. ( 1 ... N ) ) --> RR )
+  a4 ad2antrr a3 |- ( ( ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) /\ k e. ( 1 ... N ) ) /\ l e. ( 1 ... N ) ) -> A : ( ( 1 ... N ) X. ( 1 ... N ) ) --> RR )
+  a5 simplr |- ( ( ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) /\ k e. ( 1 ... N ) ) /\ l e. ( 1 ... N ) ) -> k e. ( 1 ... N ) )
+  a6 simpr |- ( ( ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) /\ k e. ( 1 ... N ) ) /\ l e. ( 1 ... N ) ) -> l e. ( 1 ... N ) )
+  a7 fovcdmd a4 a5 a6 |- ( ( ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) /\ k e. ( 1 ... N ) ) /\ l e. ( 1 ... N ) ) -> ( k A l ) e. RR )
+  a8 1red |- ( ( ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) /\ k e. ( 1 ... N ) ) /\ l e. ( 1 ... N ) ) -> 1 e. RR )
+  a9 0red |- ( ( ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) /\ k e. ( 1 ... N ) ) /\ l e. ( 1 ... N ) ) -> 0 e. RR )
+  a10 ifcld a8 a9 |- ( ( ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) /\ k e. ( 1 ... N ) ) /\ l e. ( 1 ... N ) ) -> if ( l = i , 1 , 0 ) e. RR )
+  a11 ifcld a10 a7 |- ( ( ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) /\ k e. ( 1 ... N ) ) /\ l e. ( 1 ... N ) ) -> if ( k = j , if ( l = i , 1 , 0 ) , ( k A l ) ) e. RR )
+  a12 fzfi |- ( 1 ... N ) e. Fin
+  a13 a1i a12 |- ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) -> ( 1 ... N ) e. Fin )
+  a14 gmmpocl a13 a13 a11 |- ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) -> ( k e. ( 1 ... N ) , l e. ( 1 ... N ) |-> if ( k = j , if ( l = i , 1 , 0 ) , ( k A l ) ) ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  a15 gmdetcre a14 |- ( ( ph /\ i e. ( 1 ... N ) /\ j e. ( 1 ... N ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( k e. ( 1 ... N ) , l e. ( 1 ... N ) |-> if ( k = j , if ( l = i , 1 , 0 ) , ( k A l ) ) ) ) = ( ( ( 1 ... N ) maDet CCfld ) ` ( k e. ( 1 ... N ) , l e. ( 1 ... N ) |-> if ( k = j , if ( l = i , 1 , 0 ) , ( k A l ) ) ) ) )
+  a16 mpoeq3dva a15 |- ( ph -> ( i e. ( 1 ... N ) , j e. ( 1 ... N ) |-> ( ( ( 1 ... N ) maDet RRfld ) ` ( k e. ( 1 ... N ) , l e. ( 1 ... N ) |-> if ( k = j , if ( l = i , 1 , 0 ) , ( k A l ) ) ) ) ) = ( i e. ( 1 ... N ) , j e. ( 1 ... N ) |-> ( ( ( 1 ... N ) maDet CCfld ) ` ( k e. ( 1 ... N ) , l e. ( 1 ... N ) |-> if ( k = j , if ( l = i , 1 , 0 ) , ( k A l ) ) ) ) ) )
+  r1 eqid |- ( ( 1 ... N ) Mat RRfld ) = ( ( 1 ... N ) Mat RRfld )
+  r2 eqid |- ( ( 1 ... N ) maDet RRfld ) = ( ( 1 ... N ) maDet RRfld )
+  r3 eqid |- ( ( 1 ... N ) maAdju RRfld ) = ( ( 1 ... N ) maAdju RRfld )
+  r4 eqid |- ( Base ` ( ( 1 ... N ) Mat RRfld ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) )
+  r5 re1r |- 1 = ( 1r ` RRfld )
+  r6 re0g |- 0 = ( 0g ` RRfld )
+  r7 maduval r1 r2 r3 r4 r5 r6 |- ( A e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) -> ( ( ( 1 ... N ) maAdju RRfld ) ` A ) = ( i e. ( 1 ... N ) , j e. ( 1 ... N ) |-> ( ( ( 1 ... N ) maDet RRfld ) ` ( k e. ( 1 ... N ) , l e. ( 1 ... N ) |-> if ( k = j , if ( l = i , 1 , 0 ) , ( k A l ) ) ) ) ) )
+  r8 gmrering |- RRfld e. Ring
+  r9 rebase |- RR = ( Base ` RRfld )
+  r10 matbas2 r1 r9 |- ( ( ( 1 ... N ) e. Fin /\ RRfld e. Ring ) -> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) ) )
+  r11 mp2an a12 r8 r10 |- ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) )
+  r12 eleqtrdi gmaducre.1 r11 |- ( ph -> A e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) )
+  r13 syl r12 r7 |- ( ph -> ( ( ( 1 ... N ) maAdju RRfld ) ` A ) = ( i e. ( 1 ... N ) , j e. ( 1 ... N ) |-> ( ( ( 1 ... N ) maDet RRfld ) ` ( k e. ( 1 ... N ) , l e. ( 1 ... N ) |-> if ( k = j , if ( l = i , 1 , 0 ) , ( k A l ) ) ) ) ) )
+  c1 eqid |- ( ( 1 ... N ) Mat CCfld ) = ( ( 1 ... N ) Mat CCfld )
+  c2 eqid |- ( ( 1 ... N ) maDet CCfld ) = ( ( 1 ... N ) maDet CCfld )
+  c3 eqid |- ( ( 1 ... N ) maAdju CCfld ) = ( ( 1 ... N ) maAdju CCfld )
+  c4 eqid |- ( Base ` ( ( 1 ... N ) Mat CCfld ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) )
+  c5 cnfld1 |- 1 = ( 1r ` CCfld )
+  c6 cnfld0 |- 0 = ( 0g ` CCfld )
+  c7 maduval c1 c2 c3 c4 c5 c6 |- ( A e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) -> ( ( ( 1 ... N ) maAdju CCfld ) ` A ) = ( i e. ( 1 ... N ) , j e. ( 1 ... N ) |-> ( ( ( 1 ... N ) maDet CCfld ) ` ( k e. ( 1 ... N ) , l e. ( 1 ... N ) |-> if ( k = j , if ( l = i , 1 , 0 ) , ( k A l ) ) ) ) ) )
+  c8 cnring |- CCfld e. Ring
+  c9 cnfldbas |- CC = ( Base ` CCfld )
+  c10 matbas2 c1 c9 |- ( ( ( 1 ... N ) e. Fin /\ CCfld e. Ring ) -> ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  c11 mp2an a12 c8 c10 |- ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) )
+  c12 gmcress gmaducre.1 |- ( ph -> A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  c13 eleqtrdi c12 c11 |- ( ph -> A e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  c14 syl c13 c7 |- ( ph -> ( ( ( 1 ... N ) maAdju CCfld ) ` A ) = ( i e. ( 1 ... N ) , j e. ( 1 ... N ) |-> ( ( ( 1 ... N ) maDet CCfld ) ` ( k e. ( 1 ... N ) , l e. ( 1 ... N ) |-> if ( k = j , if ( l = i , 1 , 0 ) , ( k A l ) ) ) ) ) )
+  e1 eqtrd r13 a16 |- ( ph -> ( ( ( 1 ... N ) maAdju RRfld ) ` A ) = ( i e. ( 1 ... N ) , j e. ( 1 ... N ) |-> ( ( ( 1 ... N ) maDet CCfld ) ` ( k e. ( 1 ... N ) , l e. ( 1 ... N ) |-> if ( k = j , if ( l = i , 1 , 0 ) , ( k A l ) ) ) ) ) )
+  e2 eqtr4d e1 c14 |- ( ph -> ( ( ( 1 ... N ) maAdju RRfld ) ` A ) = ( ( ( 1 ... N ) maAdju CCfld ) ` A ) )
+
+# gmaducre in closed form, a rule of the standard form.
+lemma gmaducrec
+  |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maAdju RRfld ) ` A ) = ( ( ( 1 ... N ) maAdju CCfld ) ` A ) )
+  1 id |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  2 gmaducre 1 |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maAdju RRfld ) ` A ) = ( ( ( 1 ... N ) maAdju CCfld ) ` A ) )
+
 # As gmcinvr, over the real numbers.
 lemma gminvr
   hypothesis gminvr.1 |- ( ph -> M e. Fin )
@@ -3557,3 +3773,386 @@ lemma gmsumcom
   6 fovcdmd 3 4 5 |- ( ( ph /\ ( j e. M /\ k e. N ) ) -> ( j X k ) e. RR )
   6c recnd 6 |- ( ( ph /\ ( j e. M /\ k e. N ) ) -> ( j X k ) e. CC )
   7 fsumcom gmsumcom.1 gmsumcom.2 6c |- ( ph -> sum_ j e. M sum_ k e. N ( j X k ) = sum_ k e. N sum_ j e. M ( j X k ) )
+
+# The product of real matrices taken in the real field is the one taken in
+# the complex field: each entry is the same sum (`gmmulent`, `gmcmulent`).
+lemma gmmamucre
+  hypothesis gmmamucre.1 |- ( ph -> X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) )
+  hypothesis gmmamucre.2 |- ( ph -> Y e. ( RR ^m ( ( 1 ... M ) X. ( 1 ... K ) ) ) )
+  |- ( ph -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) = ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) )
+  1 fzfi |- ( 1 ... N ) e. Fin
+  2 a1i 1 |- ( ph -> ( 1 ... N ) e. Fin )
+  3 fzfi |- ( 1 ... M ) e. Fin
+  4 a1i 3 |- ( ph -> ( 1 ... M ) e. Fin )
+  5 fzfi |- ( 1 ... K ) e. Fin
+  6 a1i 5 |- ( ph -> ( 1 ... K ) e. Fin )
+  7 gmamuclr 2 4 6 gmmamucre.1 gmmamucre.2 |- ( ph -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... K ) ) ) )
+  8 gmcress 7 |- ( ph -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... K ) ) ) )
+  9 gmcress gmmamucre.1 |- ( ph -> X e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) )
+  10 gmcress gmmamucre.2 |- ( ph -> Y e. ( CC ^m ( ( 1 ... M ) X. ( 1 ... K ) ) ) )
+  11 gmcamuclr 2 4 6 9 10 |- ( ph -> ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... K ) ) ) )
+  12 adantr 2 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> ( 1 ... N ) e. Fin )
+  13 adantr 4 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> ( 1 ... M ) e. Fin )
+  14 adantr 6 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> ( 1 ... K ) e. Fin )
+  15 adantr gmmamucre.1 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) )
+  16 adantr gmmamucre.2 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> Y e. ( RR ^m ( ( 1 ... M ) X. ( 1 ... K ) ) ) )
+  17 simprl |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> x e. ( 1 ... N ) )
+  18 simprr |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> y e. ( 1 ... K ) )
+  19 gmmulent 12 13 14 15 16 17 18 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> ( x ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) y ) = sum_ j e. ( 1 ... M ) ( ( x X j ) x. ( j Y y ) ) )
+  20 adantr 9 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> X e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) )
+  21 adantr 10 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> Y e. ( CC ^m ( ( 1 ... M ) X. ( 1 ... K ) ) ) )
+  22 gmcmulent 12 13 14 20 21 17 18 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> ( x ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) y ) = sum_ j e. ( 1 ... M ) ( ( x X j ) x. ( j Y y ) ) )
+  23 eqtr4d 19 22 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... K ) ) ) -> ( x ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) y ) = ( x ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) y ) )
+  24 ralrimivva 23 |- ( ph -> A. x e. ( 1 ... N ) A. y e. ( 1 ... K ) ( x ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) y ) = ( x ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) y ) )
+  25 gmcmateq 8 11 24 |- ( ph -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) = ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) )
+
+# A real matrix times a real vector taken in the real field is the one taken
+# in the complex field: each entry is the same sum (`mvmulval`).
+lemma gmmvmulcre
+  hypothesis gmmvmulcre.1 |- ( ph -> X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) )
+  hypothesis gmmvmulcre.2 |- ( ph -> Y e. ( RR ^m ( 1 ... M ) ) )
+  |- ( ph -> ( X ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) = ( X ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) )
+  1 eqid |- ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) = ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. )
+  2 rebase |- RR = ( Base ` RRfld )
+  3 remulr |- x. = ( .r ` RRfld )
+  4 gmrering |- RRfld e. Ring
+  5 a1i 4 |- ( ph -> RRfld e. Ring )
+  6 fzfi |- ( 1 ... N ) e. Fin
+  7 a1i 6 |- ( ph -> ( 1 ... N ) e. Fin )
+  8 fzfi |- ( 1 ... M ) e. Fin
+  9 a1i 8 |- ( ph -> ( 1 ... M ) e. Fin )
+  10 mvmulval 1 2 3 5 7 9 gmmvmulcre.1 gmmvmulcre.2 |- ( ph -> ( X ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) = ( i e. ( 1 ... N ) |-> ( RRfld gsum ( j e. ( 1 ... M ) |-> ( ( i X j ) x. ( Y ` j ) ) ) ) ) )
+  11 eqid |- ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) = ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. )
+  12 cnfldbas |- CC = ( Base ` CCfld )
+  13 cnfldmul |- x. = ( .r ` CCfld )
+  14 cnring |- CCfld e. Ring
+  15 a1i 14 |- ( ph -> CCfld e. Ring )
+  16 gmcress gmmvmulcre.1 |- ( ph -> X e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) )
+  17 gmcress gmmvmulcre.2 |- ( ph -> Y e. ( CC ^m ( 1 ... M ) ) )
+  18 mvmulval 11 12 13 15 7 9 16 17 |- ( ph -> ( X ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) = ( i e. ( 1 ... N ) |-> ( CCfld gsum ( j e. ( 1 ... M ) |-> ( ( i X j ) x. ( Y ` j ) ) ) ) ) )
+  19 elmapi |- ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) -> X : ( ( 1 ... N ) X. ( 1 ... M ) ) --> RR )
+  20 syl gmmvmulcre.1 19 |- ( ph -> X : ( ( 1 ... N ) X. ( 1 ... M ) ) --> RR )
+  21 adantr 20 |- ( ( ph /\ i e. ( 1 ... N ) ) -> X : ( ( 1 ... N ) X. ( 1 ... M ) ) --> RR )
+  22 adantr 21 |- ( ( ( ph /\ i e. ( 1 ... N ) ) /\ j e. ( 1 ... M ) ) -> X : ( ( 1 ... N ) X. ( 1 ... M ) ) --> RR )
+  23 simplr |- ( ( ( ph /\ i e. ( 1 ... N ) ) /\ j e. ( 1 ... M ) ) -> i e. ( 1 ... N ) )
+  24 simpr |- ( ( ( ph /\ i e. ( 1 ... N ) ) /\ j e. ( 1 ... M ) ) -> j e. ( 1 ... M ) )
+  25 fovcdmd 22 23 24 |- ( ( ( ph /\ i e. ( 1 ... N ) ) /\ j e. ( 1 ... M ) ) -> ( i X j ) e. RR )
+  26 elmapi |- ( Y e. ( RR ^m ( 1 ... M ) ) -> Y : ( 1 ... M ) --> RR )
+  27 syl gmmvmulcre.2 26 |- ( ph -> Y : ( 1 ... M ) --> RR )
+  28 adantr 27 |- ( ( ph /\ i e. ( 1 ... N ) ) -> Y : ( 1 ... M ) --> RR )
+  29 adantr 28 |- ( ( ( ph /\ i e. ( 1 ... N ) ) /\ j e. ( 1 ... M ) ) -> Y : ( 1 ... M ) --> RR )
+  30 ffvelcdmd 29 24 |- ( ( ( ph /\ i e. ( 1 ... N ) ) /\ j e. ( 1 ... M ) ) -> ( Y ` j ) e. RR )
+  31 remulcld 25 30 |- ( ( ( ph /\ i e. ( 1 ... N ) ) /\ j e. ( 1 ... M ) ) -> ( ( i X j ) x. ( Y ` j ) ) e. RR )
+  32 adantr 9 |- ( ( ph /\ i e. ( 1 ... N ) ) -> ( 1 ... M ) e. Fin )
+  33 gmregsum 32 31 |- ( ( ph /\ i e. ( 1 ... N ) ) -> ( RRfld gsum ( j e. ( 1 ... M ) |-> ( ( i X j ) x. ( Y ` j ) ) ) ) = sum_ j e. ( 1 ... M ) ( ( i X j ) x. ( Y ` j ) ) )
+  34 recnd 31 |- ( ( ( ph /\ i e. ( 1 ... N ) ) /\ j e. ( 1 ... M ) ) -> ( ( i X j ) x. ( Y ` j ) ) e. CC )
+  35 gsumfsum 32 34 |- ( ( ph /\ i e. ( 1 ... N ) ) -> ( CCfld gsum ( j e. ( 1 ... M ) |-> ( ( i X j ) x. ( Y ` j ) ) ) ) = sum_ j e. ( 1 ... M ) ( ( i X j ) x. ( Y ` j ) ) )
+  36 eqtr4d 33 35 |- ( ( ph /\ i e. ( 1 ... N ) ) -> ( RRfld gsum ( j e. ( 1 ... M ) |-> ( ( i X j ) x. ( Y ` j ) ) ) ) = ( CCfld gsum ( j e. ( 1 ... M ) |-> ( ( i X j ) x. ( Y ` j ) ) ) ) )
+  37 mpteq2dva 36 |- ( ph -> ( i e. ( 1 ... N ) |-> ( RRfld gsum ( j e. ( 1 ... M ) |-> ( ( i X j ) x. ( Y ` j ) ) ) ) ) = ( i e. ( 1 ... N ) |-> ( CCfld gsum ( j e. ( 1 ... M ) |-> ( ( i X j ) x. ( Y ` j ) ) ) ) ) )
+  38 3eqtr4d 37 10 18 |- ( ph -> ( X ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) = ( X ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) )
+
+# A real matrix with a column replaced by a real vector taken in the real
+# field is the one taken in the complex field: each is the same choice of
+# entries (`marepvval0`).
+lemma gmmatrepvcre
+  hypothesis gmmatrepvcre.1 |- ( ph -> X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  hypothesis gmmatrepvcre.2 |- ( ph -> Y e. ( RR ^m ( 1 ... N ) ) )
+  |- ( ph -> ( ( X ( ( 1 ... N ) matRepV RRfld ) Y ) ` K ) = ( ( X ( ( 1 ... N ) matRepV CCfld ) Y ) ` K ) )
+  1 eqid |- ( ( 1 ... N ) Mat RRfld ) = ( ( 1 ... N ) Mat RRfld )
+  2 eqid |- ( Base ` ( ( 1 ... N ) Mat RRfld ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) )
+  3 eqid |- ( ( 1 ... N ) matRepV RRfld ) = ( ( 1 ... N ) matRepV RRfld )
+  4 rebase |- RR = ( Base ` RRfld )
+  5 oveq1i 4 |- ( RR ^m ( 1 ... N ) ) = ( ( Base ` RRfld ) ^m ( 1 ... N ) )
+  6 marepvval0 1 2 3 5 |- ( ( X e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) /\ Y e. ( RR ^m ( 1 ... N ) ) ) -> ( X ( ( 1 ... N ) matRepV RRfld ) Y ) = ( k e. ( 1 ... N ) |-> ( i e. ( 1 ... N ) , j e. ( 1 ... N ) |-> if ( j = k , ( Y ` i ) , ( i X j ) ) ) ) )
+  7 fzfi |- ( 1 ... N ) e. Fin
+  8 gmrering |- RRfld e. Ring
+  9 matbas2 1 4 |- ( ( ( 1 ... N ) e. Fin /\ RRfld e. Ring ) -> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) ) )
+  10 mp2an 7 8 9 |- ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) )
+  11 eleqtrdi gmmatrepvcre.1 10 |- ( ph -> X e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) )
+  12 syl2anc 11 gmmatrepvcre.2 6 |- ( ph -> ( X ( ( 1 ... N ) matRepV RRfld ) Y ) = ( k e. ( 1 ... N ) |-> ( i e. ( 1 ... N ) , j e. ( 1 ... N ) |-> if ( j = k , ( Y ` i ) , ( i X j ) ) ) ) )
+  13 eqid |- ( ( 1 ... N ) Mat CCfld ) = ( ( 1 ... N ) Mat CCfld )
+  14 eqid |- ( Base ` ( ( 1 ... N ) Mat CCfld ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) )
+  15 eqid |- ( ( 1 ... N ) matRepV CCfld ) = ( ( 1 ... N ) matRepV CCfld )
+  16 cnfldbas |- CC = ( Base ` CCfld )
+  17 oveq1i 16 |- ( CC ^m ( 1 ... N ) ) = ( ( Base ` CCfld ) ^m ( 1 ... N ) )
+  18 marepvval0 13 14 15 17 |- ( ( X e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) /\ Y e. ( CC ^m ( 1 ... N ) ) ) -> ( X ( ( 1 ... N ) matRepV CCfld ) Y ) = ( k e. ( 1 ... N ) |-> ( i e. ( 1 ... N ) , j e. ( 1 ... N ) |-> if ( j = k , ( Y ` i ) , ( i X j ) ) ) ) )
+  19 cnring |- CCfld e. Ring
+  20 matbas2 13 16 |- ( ( ( 1 ... N ) e. Fin /\ CCfld e. Ring ) -> ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  21 mp2an 7 19 20 |- ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) )
+  22 gmcress gmmatrepvcre.1 |- ( ph -> X e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  23 eleqtrdi 22 21 |- ( ph -> X e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  24 gmcress gmmatrepvcre.2 |- ( ph -> Y e. ( CC ^m ( 1 ... N ) ) )
+  25 syl2anc 23 24 18 |- ( ph -> ( X ( ( 1 ... N ) matRepV CCfld ) Y ) = ( k e. ( 1 ... N ) |-> ( i e. ( 1 ... N ) , j e. ( 1 ... N ) |-> if ( j = k , ( Y ` i ) , ( i X j ) ) ) ) )
+  26 eqtr4d 12 25 |- ( ph -> ( X ( ( 1 ... N ) matRepV RRfld ) Y ) = ( X ( ( 1 ... N ) matRepV CCfld ) Y ) )
+  27 fveq1d 26 |- ( ph -> ( ( X ( ( 1 ... N ) matRepV RRfld ) Y ) ` K ) = ( ( X ( ( 1 ... N ) matRepV CCfld ) Y ) ` K ) )
+
+# The inverse of a real square matrix whose determinant is not 0 is the same
+# taken in the real matrices and in the complex matrices: the real inverse
+# is a two-sided inverse in the complex matrices (`invrvald`), the products
+# being the same in either field (`gmmamucre`).
+lemma gminvcre
+  hypothesis gminvcre.1 |- ( ph -> A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  hypothesis gminvcre.2 |- ( ph -> ( ( ( 1 ... N ) maDet RRfld ) ` A ) =/= 0 )
+  |- ( ph -> ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) = ( ( invr ` ( ( 1 ... N ) Mat CCfld ) ) ` A ) )
+  fin fzfid |- ( ph -> ( 1 ... N ) e. Fin )
+  b gminvcl fin gminvcre.1 gminvcre.2 |- ( ph -> ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  r1 gminvr fin gminvcre.1 gminvcre.2 |- ( ph -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ) = ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) )
+  r2 gminvl fin gminvcre.1 gminvcre.2 |- ( ph -> ( ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) = ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) )
+  e1 gmmamucre gminvcre.1 b |- ( ph -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ) = ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ) )
+  e2 gmmamucre b gminvcre.1 |- ( ph -> ( ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) = ( ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) )
+  one gmc1r fin |- ( ph -> ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) = ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) )
+  mat eqid |- ( ( 1 ... N ) Mat CCfld ) = ( ( 1 ... N ) Mat CCfld )
+  cring cnring |- CCfld e. Ring
+  cring2 a1i cring |- ( ph -> CCfld e. Ring )
+  mm eqid |- ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) = ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. )
+  mul matmulr mat mm |- ( ( ( 1 ... N ) e. Fin /\ CCfld e. Ring ) -> ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) = ( .r ` ( ( 1 ... N ) Mat CCfld ) ) )
+  mul2 syl2anc fin cring2 mul |- ( ph -> ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) = ( .r ` ( ( 1 ... N ) Mat CCfld ) ) )
+  p1 oveqd mul2 |- ( ph -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ) = ( A ( .r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ) )
+  p2 oveqd mul2 |- ( ph -> ( ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) = ( ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ( .r ` ( ( 1 ... N ) Mat CCfld ) ) A ) )
+  q1 eqtr3d e1 r1 |- ( ph -> ( A ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ) = ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) )
+  q2 eqtr3d e2 r2 |- ( ph -> ( ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) = ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) )
+  s1 eqtr3d p1 q1 |- ( ph -> ( A ( .r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ) = ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) )
+  s2 eqtr3d p2 q2 |- ( ph -> ( ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ( .r ` ( ( 1 ... N ) Mat CCfld ) ) A ) = ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) )
+  t1 eqtrd s1 one |- ( ph -> ( A ( .r ` ( ( 1 ... N ) Mat CCfld ) ) ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ) = ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) )
+  t2 eqtrd s2 one |- ( ph -> ( ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ( .r ` ( ( 1 ... N ) Mat CCfld ) ) A ) = ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) )
+  bas cnfldbas |- CC = ( Base ` CCfld )
+  bas2 matbas2 mat bas |- ( ( ( 1 ... N ) e. Fin /\ CCfld e. Ring ) -> ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  bas3 syl2anc fin cring2 bas2 |- ( ph -> ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  ac gmcress gminvcre.1 |- ( ph -> A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  ab eleqtrd ac bas3 |- ( ph -> A e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  bc gmcress b |- ( ph -> ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  bb eleqtrd bc bas3 |- ( ph -> ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) e. ( Base ` ( ( 1 ... N ) Mat CCfld ) ) )
+  ring matring mat |- ( ( ( 1 ... N ) e. Fin /\ CCfld e. Ring ) -> ( ( 1 ... N ) Mat CCfld ) e. Ring )
+  ring2 syl2anc fin cring2 ring |- ( ph -> ( ( 1 ... N ) Mat CCfld ) e. Ring )
+  id1 eqid |- ( Base ` ( ( 1 ... N ) Mat CCfld ) ) = ( Base ` ( ( 1 ... N ) Mat CCfld ) )
+  id2 eqid |- ( .r ` ( ( 1 ... N ) Mat CCfld ) ) = ( .r ` ( ( 1 ... N ) Mat CCfld ) )
+  id3 eqid |- ( 1r ` ( ( 1 ... N ) Mat CCfld ) ) = ( 1r ` ( ( 1 ... N ) Mat CCfld ) )
+  id4 eqid |- ( Unit ` ( ( 1 ... N ) Mat CCfld ) ) = ( Unit ` ( ( 1 ... N ) Mat CCfld ) )
+  id5 eqid |- ( invr ` ( ( 1 ... N ) Mat CCfld ) ) = ( invr ` ( ( 1 ... N ) Mat CCfld ) )
+  inv invrvald id1 id2 id3 id4 id5 ring2 ab bb t1 t2 |- ( ph -> ( A e. ( Unit ` ( ( 1 ... N ) Mat CCfld ) ) /\ ( ( invr ` ( ( 1 ... N ) Mat CCfld ) ) ` A ) = ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) ) )
+  inv2 simprd inv |- ( ph -> ( ( invr ` ( ( 1 ... N ) Mat CCfld ) ) ` A ) = ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) )
+  inv3 eqcomd inv2 |- ( ph -> ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) = ( ( invr ` ( ( 1 ... N ) Mat CCfld ) ) ` A ) )
+
+# A finite sum of real square matrices in the real matrix ring is the matrix
+# of the sums of their entries (`matgsum`, `fnov`, `gmregsum`).
+lemma gmgsument
+  hypothesis gmgsument.1 |- ( ph -> M e. Fin )
+  hypothesis gmgsument.2 |- ( ph -> A e. Fin )
+  hypothesis gmgsument.3 |- ( ( ph /\ k e. A ) -> S e. ( RR ^m ( M X. M ) ) )
+  |- ( ph -> ( ( M Mat RRfld ) gsum ( k e. A |-> S ) ) = ( x e. M , y e. M |-> sum_ k e. A ( x S y ) ) )
+  1 gmfn gmgsument.3 |- ( ( ph /\ k e. A ) -> S Fn ( M X. M ) )
+  2 fnov |- ( S Fn ( M X. M ) <-> S = ( x e. M , y e. M |-> ( x S y ) ) )
+  3 sylib 1 2 |- ( ( ph /\ k e. A ) -> S = ( x e. M , y e. M |-> ( x S y ) ) )
+  4 mpteq2dva 3 |- ( ph -> ( k e. A |-> S ) = ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) ) )
+  5 oveq2d 4 |- ( ph -> ( ( M Mat RRfld ) gsum ( k e. A |-> S ) ) = ( ( M Mat RRfld ) gsum ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) ) ) )
+  6 eqid |- ( M Mat RRfld ) = ( M Mat RRfld )
+  7 eqid |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( M Mat RRfld ) )
+  8 eqid |- ( 0g ` ( M Mat RRfld ) ) = ( 0g ` ( M Mat RRfld ) )
+  9 gmrering |- RRfld e. Ring
+  10 a1i 9 |- ( ph -> RRfld e. Ring )
+  11 rebase |- RR = ( Base ` RRfld )
+  12 matbas2 6 11 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  13 syl2anc gmgsument.1 10 12 |- ( ph -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  14 adantr 13 |- ( ( ph /\ k e. A ) -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  15 eleqtrd gmgsument.3 14 |- ( ( ph /\ k e. A ) -> S e. ( Base ` ( M Mat RRfld ) ) )
+  16 eqeltrrd 3 15 |- ( ( ph /\ k e. A ) -> ( x e. M , y e. M |-> ( x S y ) ) e. ( Base ` ( M Mat RRfld ) ) )
+  17 eqid |- ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) ) = ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) )
+  18 fvexd |- ( ph -> ( 0g ` ( M Mat RRfld ) ) e. _V )
+  19 fsuppmptdm 17 gmgsument.2 16 18 |- ( ph -> ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) ) finSupp ( 0g ` ( M Mat RRfld ) ) )
+  20 matgsum 6 7 8 gmgsument.1 gmgsument.2 10 16 19 |- ( ph -> ( ( M Mat RRfld ) gsum ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) ) ) = ( x e. M , y e. M |-> ( RRfld gsum ( k e. A |-> ( x S y ) ) ) ) )
+  21 eqtrd 5 20 |- ( ph -> ( ( M Mat RRfld ) gsum ( k e. A |-> S ) ) = ( x e. M , y e. M |-> ( RRfld gsum ( k e. A |-> ( x S y ) ) ) ) )
+  22 3ad2ant1 gmgsument.2 |- ( ( ph /\ x e. M /\ y e. M ) -> A e. Fin )
+  23 elmapi |- ( S e. ( RR ^m ( M X. M ) ) -> S : ( M X. M ) --> RR )
+  24 syl gmgsument.3 23 |- ( ( ph /\ k e. A ) -> S : ( M X. M ) --> RR )
+  25 3ad2antl1 24 |- ( ( ( ph /\ x e. M /\ y e. M ) /\ k e. A ) -> S : ( M X. M ) --> RR )
+  26 simpl2 |- ( ( ( ph /\ x e. M /\ y e. M ) /\ k e. A ) -> x e. M )
+  27 simpl3 |- ( ( ( ph /\ x e. M /\ y e. M ) /\ k e. A ) -> y e. M )
+  28 fovcdmd 25 26 27 |- ( ( ( ph /\ x e. M /\ y e. M ) /\ k e. A ) -> ( x S y ) e. RR )
+  29 gmregsum 22 28 |- ( ( ph /\ x e. M /\ y e. M ) -> ( RRfld gsum ( k e. A |-> ( x S y ) ) ) = sum_ k e. A ( x S y ) )
+  30 mpoeq3dva 29 |- ( ph -> ( x e. M , y e. M |-> ( RRfld gsum ( k e. A |-> ( x S y ) ) ) ) = ( x e. M , y e. M |-> sum_ k e. A ( x S y ) ) )
+  31 eqtrd 21 30 |- ( ph -> ( ( M Mat RRfld ) gsum ( k e. A |-> S ) ) = ( x e. M , y e. M |-> sum_ k e. A ( x S y ) ) )
+
+# As gmgsument, over the complex numbers (`gsumfsum`).
+lemma gmcgsument
+  hypothesis gmcgsument.1 |- ( ph -> M e. Fin )
+  hypothesis gmcgsument.2 |- ( ph -> A e. Fin )
+  hypothesis gmcgsument.3 |- ( ( ph /\ k e. A ) -> S e. ( CC ^m ( M X. M ) ) )
+  |- ( ph -> ( ( M Mat CCfld ) gsum ( k e. A |-> S ) ) = ( x e. M , y e. M |-> sum_ k e. A ( x S y ) ) )
+  1 gmcfn gmcgsument.3 |- ( ( ph /\ k e. A ) -> S Fn ( M X. M ) )
+  2 fnov |- ( S Fn ( M X. M ) <-> S = ( x e. M , y e. M |-> ( x S y ) ) )
+  3 sylib 1 2 |- ( ( ph /\ k e. A ) -> S = ( x e. M , y e. M |-> ( x S y ) ) )
+  4 mpteq2dva 3 |- ( ph -> ( k e. A |-> S ) = ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) ) )
+  5 oveq2d 4 |- ( ph -> ( ( M Mat CCfld ) gsum ( k e. A |-> S ) ) = ( ( M Mat CCfld ) gsum ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) ) ) )
+  6 eqid |- ( M Mat CCfld ) = ( M Mat CCfld )
+  7 eqid |- ( Base ` ( M Mat CCfld ) ) = ( Base ` ( M Mat CCfld ) )
+  8 eqid |- ( 0g ` ( M Mat CCfld ) ) = ( 0g ` ( M Mat CCfld ) )
+  9 cnring |- CCfld e. Ring
+  10 a1i 9 |- ( ph -> CCfld e. Ring )
+  11 cnfldbas |- CC = ( Base ` CCfld )
+  12 matbas2 6 11 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  13 syl2anc gmcgsument.1 10 12 |- ( ph -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  14 adantr 13 |- ( ( ph /\ k e. A ) -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  15 eleqtrd gmcgsument.3 14 |- ( ( ph /\ k e. A ) -> S e. ( Base ` ( M Mat CCfld ) ) )
+  16 eqeltrrd 3 15 |- ( ( ph /\ k e. A ) -> ( x e. M , y e. M |-> ( x S y ) ) e. ( Base ` ( M Mat CCfld ) ) )
+  17 eqid |- ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) ) = ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) )
+  18 fvexd |- ( ph -> ( 0g ` ( M Mat CCfld ) ) e. _V )
+  19 fsuppmptdm 17 gmcgsument.2 16 18 |- ( ph -> ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) ) finSupp ( 0g ` ( M Mat CCfld ) ) )
+  20 matgsum 6 7 8 gmcgsument.1 gmcgsument.2 10 16 19 |- ( ph -> ( ( M Mat CCfld ) gsum ( k e. A |-> ( x e. M , y e. M |-> ( x S y ) ) ) ) = ( x e. M , y e. M |-> ( CCfld gsum ( k e. A |-> ( x S y ) ) ) ) )
+  21 eqtrd 5 20 |- ( ph -> ( ( M Mat CCfld ) gsum ( k e. A |-> S ) ) = ( x e. M , y e. M |-> ( CCfld gsum ( k e. A |-> ( x S y ) ) ) ) )
+  22 3ad2ant1 gmcgsument.2 |- ( ( ph /\ x e. M /\ y e. M ) -> A e. Fin )
+  23 elmapi |- ( S e. ( CC ^m ( M X. M ) ) -> S : ( M X. M ) --> CC )
+  24 syl gmcgsument.3 23 |- ( ( ph /\ k e. A ) -> S : ( M X. M ) --> CC )
+  25 3ad2antl1 24 |- ( ( ( ph /\ x e. M /\ y e. M ) /\ k e. A ) -> S : ( M X. M ) --> CC )
+  26 simpl2 |- ( ( ( ph /\ x e. M /\ y e. M ) /\ k e. A ) -> x e. M )
+  27 simpl3 |- ( ( ( ph /\ x e. M /\ y e. M ) /\ k e. A ) -> y e. M )
+  28 fovcdmd 25 26 27 |- ( ( ( ph /\ x e. M /\ y e. M ) /\ k e. A ) -> ( x S y ) e. CC )
+  29 gsumfsum 22 28 |- ( ( ph /\ x e. M /\ y e. M ) -> ( CCfld gsum ( k e. A |-> ( x S y ) ) ) = sum_ k e. A ( x S y ) )
+  30 mpoeq3dva 29 |- ( ph -> ( x e. M , y e. M |-> ( CCfld gsum ( k e. A |-> ( x S y ) ) ) ) = ( x e. M , y e. M |-> sum_ k e. A ( x S y ) ) )
+  31 eqtrd 21 30 |- ( ph -> ( ( M Mat CCfld ) gsum ( k e. A |-> S ) ) = ( x e. M , y e. M |-> sum_ k e. A ( x S y ) ) )
+
+# A finite sum of real square matrices taken in the real matrix ring is the
+# one taken in the complex matrix ring: each is the matrix of the sums of the
+# entries (`gmgsument`, `gmcgsument`).
+lemma gmgsumcre
+  hypothesis gmgsumcre.1 |- ( ( ph /\ k e. ( A ... C ) ) -> S e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  |- ( ph -> ( ( ( 1 ... N ) Mat RRfld ) gsum ( k e. ( A ... C ) |-> S ) ) = ( ( ( 1 ... N ) Mat CCfld ) gsum ( k e. ( A ... C ) |-> S ) ) )
+  1 fzfi |- ( 1 ... N ) e. Fin
+  2 a1i 1 |- ( ph -> ( 1 ... N ) e. Fin )
+  3 fzfi |- ( A ... C ) e. Fin
+  4 a1i 3 |- ( ph -> ( A ... C ) e. Fin )
+  5 gmgsument 2 4 gmgsumcre.1 |- ( ph -> ( ( ( 1 ... N ) Mat RRfld ) gsum ( k e. ( A ... C ) |-> S ) ) = ( x e. ( 1 ... N ) , y e. ( 1 ... N ) |-> sum_ k e. ( A ... C ) ( x S y ) ) )
+  6 gmcress gmgsumcre.1 |- ( ( ph /\ k e. ( A ... C ) ) -> S e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  7 gmcgsument 2 4 6 |- ( ph -> ( ( ( 1 ... N ) Mat CCfld ) gsum ( k e. ( A ... C ) |-> S ) ) = ( x e. ( 1 ... N ) , y e. ( 1 ... N ) |-> sum_ k e. ( A ... C ) ( x S y ) ) )
+  8 eqtr4d 5 7 |- ( ph -> ( ( ( 1 ... N ) Mat RRfld ) gsum ( k e. ( A ... C ) |-> S ) ) = ( ( ( 1 ... N ) Mat CCfld ) gsum ( k e. ( A ... C ) |-> S ) ) )
+
+# gmgsumcre in closed form, a rule of the standard form, over the function
+# summed: its letter is bound, so it cannot stand in the antecedent of a
+# rule whose scope the sum's terms are proved under (`dffn5`).
+lemma gmgsumcrec
+  |- ( F : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) Mat RRfld ) gsum F ) = ( ( ( 1 ... N ) Mat CCfld ) gsum F ) )
+  1 id |- ( F : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> F : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  2 ffvelcdmda 1 |- ( ( F : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ k e. ( A ... C ) ) -> ( F ` k ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  3 gmgsumcre 2 |- ( F : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) Mat RRfld ) gsum ( k e. ( A ... C ) |-> ( F ` k ) ) ) = ( ( ( 1 ... N ) Mat CCfld ) gsum ( k e. ( A ... C ) |-> ( F ` k ) ) ) )
+  4 ffn |- ( F : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> F Fn ( A ... C ) )
+  5 dffn5 |- ( F Fn ( A ... C ) <-> F = ( k e. ( A ... C ) |-> ( F ` k ) ) )
+  6 sylib 4 5 |- ( F : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> F = ( k e. ( A ... C ) |-> ( F ` k ) ) )
+  7 oveq2d 6 |- ( F : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) Mat RRfld ) gsum F ) = ( ( ( 1 ... N ) Mat RRfld ) gsum ( k e. ( A ... C ) |-> ( F ` k ) ) ) )
+  8 oveq2d 6 |- ( F : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) Mat CCfld ) gsum F ) = ( ( ( 1 ... N ) Mat CCfld ) gsum ( k e. ( A ... C ) |-> ( F ` k ) ) ) )
+  9 3eqtr4d 3 7 8 |- ( F : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) Mat RRfld ) gsum F ) = ( ( ( 1 ... N ) Mat CCfld ) gsum F ) )
+
+# gmgsumcrec at the map a Σ of matrices sums, a rule of the standard form:
+# the range it asks of the map is the sum's own, fixed where it is applied.
+lemma gmgsumcrem
+  |- ( ( k e. ( A ... C ) |-> S ) : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) Mat RRfld ) gsum ( k e. ( A ... C ) |-> S ) ) = ( ( ( 1 ... N ) Mat CCfld ) gsum ( k e. ( A ... C ) |-> S ) ) )
+  1 gmgsumcrec |- ( ( k e. ( A ... C ) |-> S ) : ( A ... C ) --> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) Mat RRfld ) gsum ( k e. ( A ... C ) |-> S ) ) = ( ( ( 1 ... N ) Mat CCfld ) gsum ( k e. ( A ... C ) |-> S ) ) )
+
+# A power of a real square matrix, times the matrix, is the same product in
+# the real field and in the complex field (`gmpowcl`, `gmmamucre`).
+lemma gmexpstep
+  hypothesis gmexpstep.1 |- ( ph -> K e. NN0 )
+  hypothesis gmexpstep.2 |- ( ph -> A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  |- ( ph -> ( ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) = ( ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) )
+  1 fzfi |- ( 1 ... N ) e. Fin
+  2 a1i 1 |- ( ph -> ( 1 ... N ) e. Fin )
+  3 gmpowcl 2 gmexpstep.1 gmexpstep.2 |- ( ph -> ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  4 gmmamucre 3 gmexpstep.2 |- ( ph -> ( ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) = ( ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) )
+
+# The power of a real square matrix taken in the real matrix ring is the one
+# taken in the complex matrix ring, by induction on the power (`nn0indd`):
+# each is the identity at 0 (`gmpow0`, `gmcpow0`), and the next power is the
+# one before times the matrix (`gmpowp1`, `gmcpowp1`), the two products
+# agreeing (`gmexpstep`).
+lemma gmexpcre
+  hypothesis gmexpcre.1 |- ( ph -> K e. NN0 )
+  hypothesis gmexpcre.2 |- ( ph -> A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  |- ( ph -> ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) )
+  1 oveq1 |- ( x = 0 -> ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( 0 ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) )
+  2 oveq1 |- ( x = 0 -> ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) = ( 0 ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) )
+  3 eqeq12d 1 2 |- ( x = 0 -> ( ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) <-> ( 0 ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( 0 ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) )
+  4 oveq1 |- ( x = y -> ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) )
+  5 oveq1 |- ( x = y -> ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) )
+  6 eqeq12d 4 5 |- ( x = y -> ( ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) <-> ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) )
+  7 oveq1 |- ( x = ( y + 1 ) -> ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( ( y + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) )
+  8 oveq1 |- ( x = ( y + 1 ) -> ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) = ( ( y + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) )
+  9 eqeq12d 7 8 |- ( x = ( y + 1 ) -> ( ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) <-> ( ( y + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( ( y + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) )
+  10 oveq1 |- ( x = K -> ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) )
+  11 oveq1 |- ( x = K -> ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) = ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) )
+  12 eqeq12d 10 11 |- ( x = K -> ( ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( x ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) <-> ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) )
+  13 fzfi |- ( 1 ... N ) e. Fin
+  14 a1i 13 |- ( ph -> ( 1 ... N ) e. Fin )
+  15 gmpow0 14 gmexpcre.2 |- ( ph -> ( 0 ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) )
+  16 gmcress gmexpcre.2 |- ( ph -> A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  17 gmcpow0 14 16 |- ( ph -> ( 0 ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) = ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) )
+  18 eqtr4d 15 17 |- ( ph -> ( 0 ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( 0 ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) )
+  19 a1i 13 |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> ( 1 ... N ) e. Fin )
+  20 simplr |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> y e. NN0 )
+  21 ad2antrr gmexpcre.2 |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  22 gmpowp1 19 20 21 |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> ( ( y + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) )
+  23 gmcress 21 |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  24 gmcpowp1 19 20 23 |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> ( ( y + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) = ( ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) )
+  25 gmexpstep 20 21 |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> ( ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) = ( ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) )
+  26 simpr |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) )
+  27 oveq1d 26 |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> ( ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) = ( ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) )
+  28 eqtrd 22 25 |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> ( ( y + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) )
+  29 eqtrd 28 27 |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> ( ( y + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) A ) )
+  30 eqtr4d 29 24 |- ( ( ( ph /\ y e. NN0 ) /\ ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( y ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) -> ( ( y + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( ( y + 1 ) ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) )
+  31 nn0indd 3 6 9 12 18 30 |- ( ( ph /\ K e. NN0 ) -> ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) )
+  32 mpdan gmexpcre.1 31 |- ( ph -> ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) )
+
+# gmexpcre in closed form, a rule of the standard form.
+lemma gmexpcrec
+  |- ( K e. NN0 -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) )
+  1 simpl |- ( ( K e. NN0 /\ A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> K e. NN0 )
+  2 simpr |- ( ( K e. NN0 /\ A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  3 gmexpcre 1 2 |- ( ( K e. NN0 /\ A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) )
+  4 ex 3 |- ( K e. NN0 -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat RRfld ) ) ) A ) = ( K ( .g ` ( mulGrp ` ( ( 1 ... N ) Mat CCfld ) ) ) A ) ) )
+
+# gmmamucre in closed form, a rule of the standard form.
+lemma gmmamucrec
+  |- ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) -> ( Y e. ( RR ^m ( ( 1 ... M ) X. ( 1 ... K ) ) ) -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) = ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) ) )
+  1 simpl |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) /\ Y e. ( RR ^m ( ( 1 ... M ) X. ( 1 ... K ) ) ) ) -> X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) )
+  2 simpr |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) /\ Y e. ( RR ^m ( ( 1 ... M ) X. ( 1 ... K ) ) ) ) -> Y e. ( RR ^m ( ( 1 ... M ) X. ( 1 ... K ) ) ) )
+  3 gmmamucre 1 2 |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) /\ Y e. ( RR ^m ( ( 1 ... M ) X. ( 1 ... K ) ) ) ) -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) = ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) )
+  4 ex 3 |- ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) -> ( Y e. ( RR ^m ( ( 1 ... M ) X. ( 1 ... K ) ) ) -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) = ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... M ) , ( 1 ... K ) >. ) Y ) ) )
+
+# gmmvmulcre in closed form, a rule of the standard form.
+lemma gmmvmulcrec
+  |- ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) -> ( Y e. ( RR ^m ( 1 ... M ) ) -> ( X ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) = ( X ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) ) )
+  1 simpl |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) /\ Y e. ( RR ^m ( 1 ... M ) ) ) -> X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) )
+  2 simpr |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) /\ Y e. ( RR ^m ( 1 ... M ) ) ) -> Y e. ( RR ^m ( 1 ... M ) ) )
+  3 gmmvmulcre 1 2 |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) /\ Y e. ( RR ^m ( 1 ... M ) ) ) -> ( X ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) = ( X ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) )
+  4 ex 3 |- ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) -> ( Y e. ( RR ^m ( 1 ... M ) ) -> ( X ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) = ( X ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) ) )
+
+# gmmatrepvcre in closed form, a rule of the standard form.
+lemma gmmatrepvcrec
+  |- ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Y e. ( RR ^m ( 1 ... N ) ) -> ( ( X ( ( 1 ... N ) matRepV RRfld ) Y ) ` K ) = ( ( X ( ( 1 ... N ) matRepV CCfld ) Y ) ` K ) ) )
+  1 simpl |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( 1 ... N ) ) ) -> X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  2 simpr |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( 1 ... N ) ) ) -> Y e. ( RR ^m ( 1 ... N ) ) )
+  3 gmmatrepvcre 1 2 |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( 1 ... N ) ) ) -> ( ( X ( ( 1 ... N ) matRepV RRfld ) Y ) ` K ) = ( ( X ( ( 1 ... N ) matRepV CCfld ) Y ) ` K ) )
+  4 ex 3 |- ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Y e. ( RR ^m ( 1 ... N ) ) -> ( ( X ( ( 1 ... N ) matRepV RRfld ) Y ) ` K ) = ( ( X ( ( 1 ... N ) matRepV CCfld ) Y ) ` K ) ) )
+
+# gminvcre in closed form, a rule of the standard form.
+lemma gminvcrec
+  |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) =/= 0 -> ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) = ( ( invr ` ( ( 1 ... N ) Mat CCfld ) ) ` A ) ) )
+  1 simpl |- ( ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ ( ( ( 1 ... N ) maDet RRfld ) ` A ) =/= 0 ) -> A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  2 simpr |- ( ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ ( ( ( 1 ... N ) maDet RRfld ) ` A ) =/= 0 ) -> ( ( ( 1 ... N ) maDet RRfld ) ` A ) =/= 0 )
+  3 gminvcre 1 2 |- ( ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ ( ( ( 1 ... N ) maDet RRfld ) ` A ) =/= 0 ) -> ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) = ( ( invr ` ( ( 1 ... N ) Mat CCfld ) ) ` A ) )
+  4 ex 3 |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) =/= 0 -> ( ( invr ` ( ( 1 ... N ) Mat RRfld ) ) ` A ) = ( ( invr ` ( ( 1 ... N ) Mat CCfld ) ) ` A ) ) )
+
+# gmamucl of the product written over ℂ, as the build writes it.
+lemma gcamucl
+  |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  1 simpl |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  2 simpr |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  3 gmmamucre 1 2 |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) = ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) )
+  4 gmamucl |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  5 eqeltrrd 3 4 |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( X ( CCfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+
+# gmarepvcl of the column replaced over ℂ, as the build writes it.
+lemma gcarepvcl
+  |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> ( ( M ( ( 1 ... N ) matRepV CCfld ) C ) ` K ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  1 simp1 |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  2 simp2 |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> C e. ( RR ^m ( 1 ... N ) ) )
+  3 gmmatrepvcre 1 2 |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> ( ( M ( ( 1 ... N ) matRepV RRfld ) C ) ` K ) = ( ( M ( ( 1 ... N ) matRepV CCfld ) C ) ` K ) )
+  4 gmarepvcl |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> ( ( M ( ( 1 ... N ) matRepV RRfld ) C ) ` K ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  5 eqeltrrd 3 4 |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> ( ( M ( ( 1 ... N ) matRepV CCfld ) C ) ` K ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )

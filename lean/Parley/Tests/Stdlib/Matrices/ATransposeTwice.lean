@@ -29,7 +29,7 @@ namespace Parley.Tests.Stdlib.Matrices.ATransposeTwice
 
 theorem a_transpose_twice (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) :
     Matrix.transpose (Matrix.transpose A) = A := by
-  -- 1. thm:transpose-twice-complex
-  exact (Parley.Items.Stdlib.Matrices.thm_transpose_twice_complex (n := n) hH1 (m := m) hH2 (A := A))
+  -- 1. thm:transpose-twice
+  exact (Parley.Items.Stdlib.Matrices.thm_transpose_twice (n := n) hH1 (m := m) hH2 (A := A))
 
 end Parley.Tests.Stdlib.Matrices.ATransposeTwice

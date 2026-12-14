@@ -3,7 +3,7 @@
 //! them), by the build's own tables and nothing looked for.
 
 use super::*;
-use crate::metamath::numerals;
+use crate::metamath::{numerals, tables};
 use crate::Problem;
 
 /// Why an entry naming an item hypothesis the step supplies no fact for
@@ -842,14 +842,38 @@ impl Elaborator<'_> {
             return Ok(self.no("{} is not {}", &[said, &want]));
         };
         let (term, at) = (self.rpn(term), self.rpn(at));
-        let Some(from) = self.rpn(from).alone().map(str::to_string) else {
-            return Ok(self.no("{} is not {}", &[said, &want]));
-        };
         if term != at {
             return Ok(self.no("{} is not {}", &[said, &want]));
         }
+        if let Some(p) = self.matrices_widened(&term, from, to, proof.clone(), scope) {
+            return Ok(Built(p));
+        }
+        let Some(from) = self.rpn(from).alone().map(str::to_string) else {
+            return Ok(self.no("{} is not {}", &[said, &want]));
+        };
         let to = self.rpn(to);
         self.carried_within(&term, &from, &to, proof, scope)
+    }
+
+    /// ( scope -> term e. to ) from `proof` of ( scope -> term e. from ),
+    /// `from` the real matrices or vectors of a size and `to` the complex
+    /// ones of it (`gmrcmapss`), by `sseldd`. None where they are not.
+    fn matrices_widened(
+        &mut self,
+        term: &Rpn,
+        from: &Term,
+        to: &Term,
+        proof: Proof,
+        scope: &Rpn,
+    ) -> Option<Proof> {
+        let (small, big) = (self.rpn(from), self.rpn(to));
+        if !tables::real_in_complex(&small, &big) {
+            return None;
+        }
+        let indices = self.rpn(&from.children()[1]);
+        let law = self.b.ap("gmrcmapss", &binds! {"A" => &indices}, &[]);
+        let within = pf!(self.b; t!(&small, &big, "wss"), scope, law, "a1i");
+        Some(pf!(self.b; scope, small, big, term, within, proof, "sseldd"))
     }
 
     /// ( scope -> wanted ) by the one lemma `rules::PHRASINGS` names for its
@@ -1192,22 +1216,44 @@ impl Elaborator<'_> {
                     && self.checked.shapes.letters.contains_key(name.as_str())
             })
             .map(|(name, _)| name.clone());
+        // A real one is a complex one of its size (`matrices_widened`).
         if let Some(letter) = shaped {
-            let in_let = self.sets.get(&letter).is_some_and(|s| s.set == system);
-            if in_let {
-                if let Some(p) =
-                    self.introduced_held(&term, &letter, &system, scope, &Facts::new())?
-                {
-                    return Ok(Built(p));
+            if let Some(own) = self.sets.get(&letter).map(|s| s.set.clone()) {
+                let widens = tables::real_in_complex(&own, &system);
+                if own == system || widens {
+                    if let Some(p) = self.introduced_held(
+                        &term,
+                        &letter,
+                        &own,
+                        scope,
+                        &Facts::new(),
+                    )? {
+                        if own == system {
+                            return Ok(Built(p));
+                        }
+                        let (from, to) = (self.to_term(&own), self.to_term(&system));
+                        if let Some(w) =
+                            self.matrices_widened(&term, &from, &to, p, scope)
+                        {
+                            return Ok(Built(w));
+                        }
+                    }
                 }
             }
         }
         // A matrix built from others, the identity with a column replaced,
-        // is a real matrix as its parts are, read as the page writes it.
+        // is a real matrix as its parts are, read as the page writes it, and
+        // so a complex one.
         if let Some(node) = self.page_node(&self.to_term(&term))? {
             if let Some(held) = self.real_matrix_held(&node, scope, &Facts::new())? {
                 if held.space == system {
                     return Ok(Built(held.proof));
+                }
+                let (from, to) = (self.to_term(&held.space), self.to_term(&system));
+                if let Some(w) =
+                    self.matrices_widened(&term, &from, &to, held.proof, scope)
+                {
+                    return Ok(Built(w));
                 }
             }
         }

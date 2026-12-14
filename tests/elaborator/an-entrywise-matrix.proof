@@ -1,6 +1,6 @@
 import mundane theorem    stdlib/functions/function-value
 import mundane theorem    stdlib/functions/function-into
-import mundane theorem    stdlib/matrices/matrix-entry-of-a-sum-complex
+import mundane theorem    stdlib/matrices/matrix-entry-of-a-sum
 
 theorem a-matrix-unit
   note        A define of two arguments on {1, …, n} is an n × n matrix,
@@ -62,7 +62,7 @@ let C(k) = B(k) + w(k)·E, for k ∈ {0, …, d}                           (D2)
     6.2.  C(k)(x, y) = B(k)(x, y)
           calculation
             C(k)(x, y) = (B(k) + w(k)·E)(x, y)           D2
-                       = B(k)(x, y) + w(k)·E(x, y)       mun:matrix-entry-of-a-sum-complex m := n, c := w(k), X := B(k), Y := E, i := x, j := y, from H5, H6
+                       = B(k)(x, y) + w(k)·E(x, y)       mun:matrix-entry-of-a-sum m := n, c := w(k), X := B(k), Y := E, i := x, j := y, from H5, H6
                        = B(k)(x, y) + w(k)·0             substitute line 5
                        = B(k)(x, y)                      algebra
           requires k ∈ {0, …, d}: from K2

@@ -39,7 +39,7 @@ namespace Parley.Tests.Stdlib.Matrices.AnEntryOfTheAdjugate
 
 theorem an_entry_of_the_adjugate (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (i : ℤ) (hH3 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (hH4 : j ∈ Finset.Icc (1 : ℤ) n) :
     LeanBridges.Matrices.entry (Matrix.adjugate A) i j = (-1) ^ (i + j).toNat * Matrix.det (LeanBridges.Matrices.minor A j i) := by
-  -- 1. def:adjugate-complex, from H3, H4
-  exact (Parley.Items.Stdlib.Matrices.def_adjugate_complex (n := n) hH1 (A := A) (i := i) hH3 (j := j) hH4)
+  -- 1. def:adjugate, from H3, H4
+  exact (Parley.Items.Stdlib.Matrices.def_adjugate (n := n) hH1 (A := A) (i := i) hH3 (j := j) hH4)
 
 end Parley.Tests.Stdlib.Matrices.AnEntryOfTheAdjugate

@@ -7,8 +7,7 @@
 
 use super::*;
 use crate::checker::record::{MatrixCombined, Side};
-use crate::checker::shapes::{Shape, WrittenAt};
-use crate::formula::Node;
+use crate::checker::shapes::Shape;
 use crate::sorts::introduction::Entries;
 
 /// The numbers a step's matrices hold, by the shapes the checker records:
@@ -48,6 +47,21 @@ impl Field {
             (Field::Complex, _) => format!("gmc{}", real.trim_start_matches("gm")),
         }
     }
+}
+
+/// `op`, an operation's head, with the complex field written as the real
+/// one: the term the build writes over ℂ as the real ring builds it.
+fn over_reals(op: &Rpn) -> Rpn {
+    let real = Symbol::of(Field::Real.ring());
+    let tokens: Vec<Symbol> = op
+        .tokens()
+        .iter()
+        .map(|t| match t.as_ref() == Field::Complex.ring() {
+            true => real,
+            false => *t,
+        })
+        .collect();
+    tokens.into()
 }
 
 /// The entries of a matrix, `( rows X. cols )`.
@@ -232,16 +246,17 @@ fn entry_of(z: &Rpn, matrix: &Rpn) -> Rpn {
 
 impl<'a> Elaborator<'a> {
     /// ( scope -> left = right ) between matrices, from the cited
-    /// equations each multiplied as the checker recorded (`made`).
+    /// equations each multiplied as the checker recorded (`made`). The
+    /// step is worked over ℂ, where the build writes every matrix
+    /// operation; a real matrix is raised into it.
     pub(super) fn matrices_combined(
         &mut self,
-        step: &Step,
         made: &[MatrixCombined],
         out: &WrittenOut,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let field = self.step_field(step, made)?;
+        let field = Field::Complex;
         let Sides { left, right } = self.equation_sides(&out.term);
         let whole_left = take!(self.matrix_held(&left, field, scope, facts)?);
         let whole_right = take!(self.matrix_held(&right, field, scope, facts)?);
@@ -299,33 +314,6 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => scope, "A" => &l.term, "B" => &r.term, "C" => &left, "D" => &right},
             &[&alike, &ends_left.proof, &ends_right.proof],
         )))
-    }
-
-    /// The step's field: complex where a matrix the claim's sides, a cited
-    /// equation's sides or a multiplier write has complex entries, by the
-    /// shapes the checker records (`checker::shapes`).
-    fn step_field(&self, step: &Step, made: &[MatrixCombined]) -> Checked<Field> {
-        let mut written: Vec<Node> = Vec::new();
-        for said in self.said(step)? {
-            written.extend(said.children().iter().cloned());
-        }
-        for one in made {
-            written.push(one.multiplier.clone());
-            if let OrderFact::Line(at) = &one.fact {
-                written.extend(at.written.children().iter().cloned());
-            }
-        }
-        let at = WrittenAt {
-            path: &self.thm.path,
-            line: step.line,
-        };
-        for node in &written {
-            let shape = self.checked.shapes.of(node, self.g, at)?;
-            if shape.is_some_and(|s| s.entries() == Entries::Complex) {
-                return Ok(Field::Complex);
-            }
-        }
-        Ok(Field::Real)
     }
 
     /// One cited equation as the claim uses it: an equation between
@@ -793,6 +781,12 @@ impl<'a> Elaborator<'a> {
                     {
                         return self.raised_held(term, scope, facts);
                     }
+                    if field == Field::Real
+                        && ring.label() == Some(Field::Complex.ring())
+                    {
+                        let twin = t!(&x, &y, over_reals(&self.rpn(op)), "co");
+                        return self.lowered_held(term, &twin, scope, facts);
+                    }
                     if ring.label() != Some(field.ring()) {
                         return Ok(Route::no("a product over another field"));
                     }
@@ -809,6 +803,12 @@ impl<'a> Elaborator<'a> {
                     && self.rpn(op) == power_of(Field::Real, &of.domain.rows)
                 {
                     return self.raised_held(term, scope, facts);
+                }
+                if field == Field::Real
+                    && self.rpn(op) == power_of(Field::Complex, &of.domain.rows)
+                {
+                    let twin = t!(&x, &y, over_reals(&self.rpn(op)), "co");
+                    return self.lowered_held(term, &twin, scope, facts);
                 }
                 if self.rpn(op) != power_of(field, &of.domain.rows) {
                     return Ok(Route::no("a power over another field"));
@@ -884,6 +884,10 @@ impl<'a> Elaborator<'a> {
                 if field == Field::Complex && ring.label() == Some(Field::Real.ring()) {
                     return self.raised_held(term, scope, facts);
                 }
+                if field == Field::Real && ring.label() == Some(Field::Complex.ring()) {
+                    let twin = t!(self.rpn(x), over_reals(&self.rpn(f)), "cfv");
+                    return self.lowered_held(term, &twin, scope, facts);
+                }
                 if ring.label() != Some(field.ring()) {
                     return Ok(Route::no("an inverse over another field"));
                 }
@@ -899,6 +903,10 @@ impl<'a> Elaborator<'a> {
             {
                 if field == Field::Complex && ring.label() == Some(Field::Real.ring()) {
                     return self.raised_held(term, scope, facts);
+                }
+                if field == Field::Real && ring.label() == Some(Field::Complex.ring()) {
+                    let twin = t!(self.rpn(x), over_reals(&self.rpn(f)), "cfv");
+                    return self.lowered_held(term, &twin, scope, facts);
                 }
                 if ring.label() != Some(field.ring()) {
                     return Ok(Route::no("an adjugate over another field"));
@@ -1239,6 +1247,10 @@ impl<'a> Elaborator<'a> {
         };
         if field == Field::Complex && over.label() == Some(Field::Real.ring()) {
             return self.raised_held(term, scope, facts);
+        }
+        if field == Field::Real && over.label() == Some(Field::Complex.ring()) {
+            let twin = t!(over_reals(ring), map, "cgsu", "co");
+            return self.lowered_held(term, &twin, scope, facts);
         }
         if over.label() != Some(field.ring()) {
             return Ok(Route::no("a sum of matrices over another field"));
@@ -1685,6 +1697,46 @@ impl<'a> Elaborator<'a> {
             term: term.clone(),
             domain: real.domain,
             field: Field::Complex,
+            form: Form::Letter,
+            proof,
+        }))
+    }
+
+    /// A matrix built over ℂ, as the build writes every operation, held in
+    /// the real matrices: `twin`, the same term with its head written over
+    /// ℝ, held over ℝ by the real ring's closure law, and carried to `term`
+    /// by the rule of `rules::STANDARD` saying the two are one where the
+    /// matrices are real.
+    fn lowered_held(
+        &mut self,
+        term: &Rpn,
+        twin: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let real = take!(self.matrix_held(twin, Field::Real, scope, facts)?);
+        let Some((body, alike)) =
+            self.asking_rule(&self.to_term(twin), scope, facts)?
+        else {
+            return Ok(Route::no(
+                "no rule writes the real ring's term over ℂ where its matrices are real",
+            ));
+        };
+        if self.rpn(&body) != *term {
+            return Ok(Route::no(
+                "the rule writes the real ring's term over ℂ otherwise",
+            ));
+        }
+        let space = real.domain.space(Field::Real);
+        let proof = self.b.ap(
+            "eqeltrrd",
+            &binds! {"ph" => scope, "A" => twin, "B" => term, "C" => &space},
+            &[&alike, &real.proof],
+        );
+        Ok(Built(Held {
+            term: term.clone(),
+            domain: real.domain,
+            field: Field::Real,
             form: Form::Letter,
             proof,
         }))

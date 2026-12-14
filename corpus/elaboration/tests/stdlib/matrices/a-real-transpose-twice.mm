@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.stdlib.matrices.a-real-transpose-twice $p |- ( ( ( A e. NN /\ B e. NN ) /\ C e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... B ) ) ) ) -> tpos tpos C = C ) $=
-    ( cn wcel wa cr c1 cfz co cxp cmap simpl id syl simpr gmtpostpos ) ADEZBDEZFZCGHAIJZHBIJZKZLJZEZFZBACUFTRTUEMZTRRRSMRNOOUFTSUGRSPOTUEPQ $.
+    ( cn wcel wa cr c1 cfz co cxp cmap simpl id syl simpr cc wss gmrcmapss a1i sseldd gmctpostpos ) ADEZBDEZFZCGHAIJZHBIJZKZLJZEZFZBACUKUEUCUEUJMZUEUCUCUCUDMUCNOOUKUEUDULUCUDPOUKUIQUHLJZCUIUMRUKUHSTUEUJPUAUB $.
 $}

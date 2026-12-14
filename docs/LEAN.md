@@ -615,7 +615,11 @@ n}, j ∈ {1, …, m}`, is `set E : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) K
 from real numbers, as the checker records it (`Shapes::scalar_entries`),
 and ℂ otherwise. Its equation is named by the define's label. A step citing
 the define rewrites an entry by `entry_ofEntries`: where i and j are in
-range, the entry is e.
+range, the entry is e. A matrix a theorem's header defines this way is
+written out where it is cited. Given for an item's matrix, it is
+`ofEntries (fun i j => e)`, and the item's statement about its entries
+meets the line saying e by `simpa +contextual only [entry_ofEntries]`, i
+and j in range by the "for all"s they are under.
 
 **A real matrix where complex entries are wanted is raised entry by
 entry.** In a sum, a difference, a product or a number times a matrix whose
@@ -626,6 +630,16 @@ An entry of it is rewritten by the simp fact `entry_complexOf` to
 determinant or entry where a complex number is wanted is cast the same
 way, `((x : ℝ) : ℂ)`. Metamath does the same by building the real matrix
 over ℂ.
+
+**A matrix law is stated over any field.** As a number law is written over
+any ring of its kind, an item over matrices over ℂ is written over `{K :
+Type*} [Field K]`, with its matrices `Matrix … K`. A citation takes K at
+the entries of the matrices it gives: ℝ for real matrices, and ℂ where any
+is complex, a real one then raised by `complexOf`. A law whose Lean proof
+is a Parley proof over ℂ stays over ℂ. A real matrix cites it raised, and
+`exact_mod_cast` reads the result back in ℝ: `complexOf` is a cast
+(`attribute [coe]`), with `@[norm_cast]` lemmas moving it through sums,
+differences, real multiples, products, the trace and the determinant.
 
 **An `algebra` step between matrices is one `linear_combination`.** Each
 cited equation is written as the checker records it. An equation times a

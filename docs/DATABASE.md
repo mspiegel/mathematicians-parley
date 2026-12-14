@@ -101,12 +101,14 @@ has, and a subject is one file:
 | `corpus/stdlib/logarithms.records` | the natural logarithm and the exponential function, their laws, order and signs | 14 |
 | `corpus/stdlib/polynomials.records` | polynomials with real or complex coefficients, their values, division by x − a, the Bernoulli polynomials, polynomials with integer coefficients and their degree, algebraic numbers, roots set apart | 15 |
 | `corpus/stdlib/graphs.records` | walks, Euler paths, traversable graphs, degree | 10 |
-| `corpus/stdlib/matrices.records` | matrices over ℝ and ℂ: determinants, the adjugate, the transpose, the inverse and the trace, a column replaced, sums and powers of matrices | 69 |
+| `corpus/stdlib/matrices.records` | matrices over ℝ and ℂ: determinants, the adjugate, the transpose, the inverse and the trace, a column replaced, sums and powers of matrices | 43 |
 
 Where a record is copied for a second number system, the plain name is the
-copy over ℝ and the one over ℂ is named `<name>-complex`,
-`matrix-sum-left-product` and `matrix-sum-left-product-complex`. A record
-over ℤ that has a real copy is named `<name>-integer`, and one stated over a
+copy over ℝ and the one over ℂ is named `<name>-complex`, `sum-add` and
+`sum-add-complex`. A matrix law has one record, stated over ℂ, which a real
+matrix cites as it stands; a matrix record has a `-complex` copy only where
+the two say different things, as `determinant-of-a-linear-matrix` gives
+real coefficients for real matrices. A record over ℤ that has a real copy is named `<name>-integer`, and one stated over a
 set rather than a range, `<name>-set`.
 
 A proof imports each library item it cites, as it imports each theorem of

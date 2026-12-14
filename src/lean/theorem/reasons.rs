@@ -905,11 +905,11 @@ impl<'a> Proof<'a> {
                     Printed::infix(Op::SMUL, cited.proof, m, LeanType::Prop)
                 }
                 (false, _) => {
-                    let c = match writer.number(&t.multiplier, entries) {
+                    let c = match writer.number(&t.multiplier, entries.num()) {
                         Route::Built(c) => c,
                         Route::Declined(d) => return Route::Declined(d),
                     };
-                    let c = Printed::cast(c, LeanType::Num(entries));
+                    let c = Printed::cast(c, writer.num_type(entries.num()));
                     Printed::infix(Op::SMUL, c, cited.proof, LeanType::Prop)
                 }
             };

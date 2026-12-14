@@ -36,7 +36,7 @@ namespace Parley.Tests.Stdlib.Matrices.AnInverseTimesTheMatrix
 
 theorem an_inverse_times_the_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (hH3 : Matrix.det A ≠ 0) :
     A⁻¹ * A = (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) := by
-  -- 1. thm:inverse-times-the-matrix-complex, from H3
-  exact (Parley.Items.Stdlib.Matrices.thm_inverse_times_the_matrix_complex (n := n) hH1 (A := A) hH3)
+  -- 1. thm:inverse-times-the-matrix, from H3
+  exact (Parley.Items.Stdlib.Matrices.thm_inverse_times_the_matrix (n := n) hH1 (A := A) hH3)
 
 end Parley.Tests.Stdlib.Matrices.AnInverseTimesTheMatrix

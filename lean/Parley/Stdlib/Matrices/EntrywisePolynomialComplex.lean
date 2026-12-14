@@ -195,7 +195,7 @@ theorem entrywise_polynomial_complex (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 
               have s1_9_14_4_2 : LeanBridges.Matrices.entry (F k) x y = LeanBridges.Matrices.entry (C k) x y := by
                 calc LeanBridges.Matrices.entry (F k) x y = LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) x y := by simp (disch := omega) only [hD4]
                   _ = LeanBridges.Matrices.entry (C k) x y + w k * ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) := by
-                      have hI : LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) x y = LeanBridges.Matrices.entry (C k) x y + w k * ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) := by (have h := ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_complex (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := LeanBridges.Matrices.complexOf E) (i := x) hK8 (j := y) hK9)); simp only [LeanBridges.Matrices.entry_complexOf] at h; exact h)
+                      have hI : LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) x y = LeanBridges.Matrices.entry (C k) x y + w k * ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) := by (have h := ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := LeanBridges.Matrices.complexOf E) (i := x) hK8 (j := y) hK9)); simp only [LeanBridges.Matrices.entry_complexOf] at h; exact h)
                       exact hI
                   _ = LeanBridges.Matrices.entry (C k) x y + w k * 0 := by
                       have e_w : ((LeanBridges.Matrices.entry E x y : ℝ) : ℂ) = 0 := by have h := congrArg (fun x : ℝ => (x : ℂ)) s1_9_14_2; push_cast at h ⊢; linear_combination h
@@ -232,7 +232,7 @@ theorem entrywise_polynomial_complex (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 
             have r1211_3 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
             calc LeanBridges.Matrices.entry (F k) (m + 1) (l + 1) = LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) (m + 1) (l + 1) := by simp (disch := omega) only [hD4]
               _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * ((LeanBridges.Matrices.entry E (m + 1) (l + 1) : ℝ) : ℂ) := by
-                  have hI : LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) (m + 1) (l + 1) = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * ((LeanBridges.Matrices.entry E (m + 1) (l + 1) : ℝ) : ℂ) := by (have h := ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_complex (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := LeanBridges.Matrices.complexOf E) (i := m + 1) r1211_2 (j := l + 1) r1211_3)); simp only [LeanBridges.Matrices.entry_complexOf] at h; exact h)
+                  have hI : LeanBridges.Matrices.entry (C k + w k • LeanBridges.Matrices.complexOf E) (m + 1) (l + 1) = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * ((LeanBridges.Matrices.entry E (m + 1) (l + 1) : ℝ) : ℂ) := by (have h := ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := LeanBridges.Matrices.complexOf E) (i := m + 1) r1211_2 (j := l + 1) r1211_3)); simp only [LeanBridges.Matrices.entry_complexOf] at h; exact h)
                   exact hI
               _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * 1 := by
                   have e_w : ((LeanBridges.Matrices.entry E (m + 1) (l + 1) : ℝ) : ℂ) = 1 := by have h := congrArg (fun x : ℝ => (x : ℂ)) s1_9_18; push_cast at h ⊢; linear_combination h
@@ -358,10 +358,10 @@ theorem entrywise_polynomial_complex (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 
       -- 4.1.2. calculation
       calc LeanBridges.Matrices.entry (M t) x y = (∑ k ∈ Finset.Icc (0 : ℤ) d, (t ^ k.toNat * LeanBridges.Matrices.entry (B k) x y : ℂ)) := by exact (s3b x hK21 y hK22 t (Finset.mem_Icc.mp hK21).2)
         _ = LeanBridges.Matrices.entry (∑ k ∈ Finset.Icc (0 : ℤ) d, t ^ k.toNat • B k) x y := by
-            have hI : LeanBridges.Matrices.entry (∑ e ∈ Finset.Icc (0 : ℤ) d, t ^ e.toNat • B e) x y = (∑ e ∈ Finset.Icc (0 : ℤ) d, (t ^ e.toNat * LeanBridges.Matrices.entry (B e) x y : ℂ)) := by exact ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples_complex (c := (fun k : ℤ => t ^ k.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := d) (X := B) (Set.mapsTo_univ _ _) (i := x) hK21 (j := y) hK22))
+            have hI : LeanBridges.Matrices.entry (∑ e ∈ Finset.Icc (0 : ℤ) d, t ^ e.toNat • B e) x y = (∑ e ∈ Finset.Icc (0 : ℤ) d, (t ^ e.toNat * LeanBridges.Matrices.entry (B e) x y : ℂ)) := by exact ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples (c := (fun k : ℤ => t ^ k.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := d) (X := B) (Set.mapsTo_univ _ _) (i := x) hK21 (j := y) hK22))
             exact hI.symm
-    -- 4.2. mun:matrices-equal-by-entries-complex m := n, X := M(t), Y := Σ(k = 0 to d) t^k·B(k), from 4.1
-    exact (Parley.Items.Stdlib.Matrices.mun_matrices_equal_by_entries_complex (n := n) hH1 (m := n) hH1 (X := M t) (Y := ∑ k ∈ Finset.Icc (0 : ℤ) d, t ^ k.toNat • B k) s4_1)
+    -- 4.2. mun:matrices-equal-by-entries m := n, X := M(t), Y := Σ(k = 0 to d) t^k·B(k), from 4.1
+    exact (Parley.Items.Stdlib.Matrices.mun_matrices_equal_by_entries (n := n) hH1 (m := n) hH1 (X := M t) (Y := ∑ k ∈ Finset.Icc (0 : ℤ) d, t ^ k.toNat • B k) s4_1)
   -- 5. exhibit, from 3, 4
   exact ⟨B, Set.mapsTo_univ _ _, s4⟩
 

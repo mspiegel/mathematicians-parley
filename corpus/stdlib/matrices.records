@@ -29,7 +29,7 @@ theorem determinant-of-a-product
   let A be an n × n matrix over ℝ                                     (H2)
   let B be an n × n matrix over ℝ                                     (H3)
   then        det(A·B) = det(A)·det(B)
-  metamath-proof metamath-bridges/matrices/gmdetmul
+  metamath-proof metamath-bridges/matrices/gcdetmul
   metamath-hypotheses H1, none, none
   note        The determinant is multiplicative.
   lean-proof  Matrix.det_mul A B
@@ -39,7 +39,7 @@ theorem determinant-of-the-identity-with-a-column-replaced
   let x be a vector of n real numbers                                 (H2)
   let i ∈ {1, …, n}                                                   (H3)
   then        det(the n × n identity matrix with column i replaced by x) = x(i)
-  metamath-proof metamath-bridges/matrices/gcramer1
+  metamath-proof metamath-bridges/matrices/gccramer1
   metamath-hypotheses H1, none, H3
   note        Expanding along row i: every other row is a row of the
               identity, and x(i) is left on the diagonal.
@@ -53,24 +53,13 @@ theorem product-with-a-column-of-the-identity-replaced
   let i ∈ {1, …, n}                                                   (H5)
   assume A·x = b                                                      (H6)
   then        A·(the n × n identity matrix with column i replaced by x) = A with column i replaced by b
-  metamath-proof metamath-bridges/matrices/gcramer2
+  metamath-proof metamath-bridges/matrices/gccramer2
   metamath-hypotheses H1, none, none, none, H5, H6
   note        Column j of the product is A times column j of the factor:
               A's own column j where j ≠ i, and A·x = b where j = i.
   lean-proof  lean-bridges/matrices/product-with-a-column-of-the-identity-replaced
 
 theorem product-with-the-adjugate
-  let n ∈ ℕ                                                           (H1)
-  let A be an n × n matrix over ℝ                                     (H2)
-  then        A·adj(A) = det(A)·(the n × n identity matrix)
-  metamath-proof metamath-bridges/matrices/gmmadurid
-  metamath-hypotheses H1, none
-  note        Entry (i, j) of the product is row i of A against the
-              cofactors of row j: det(A) by expansion where i = j, and the
-              determinant of a matrix with two equal rows, 0, where not.
-  lean-proof  Matrix.mul_adjugate A
-
-theorem product-with-the-adjugate-complex
   let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
   then        A·adj(A) = det(A)·(the n × n identity matrix)
@@ -82,18 +71,6 @@ theorem product-with-the-adjugate-complex
   lean-proof  Matrix.mul_adjugate A
 
 definition determinant
-  let n ∈ ℕ₀                                                          (H1)
-  let A be an n × n matrix over ℝ                                     (H2)
-  then        det(A) = Σ(σ ∈ the permutations of {1, …, n}) sgn(σ)·∏(x = 1 to n) A(x, σ(x))
-  metamath-proof metamath-bridges/matrices/gmdetleib
-  metamath-hypotheses none
-  note        The sum over the permutations σ of the rows, each term the
-              sign of σ times one entry from each row, in the column σ
-              takes the row to. A 0 × 0 matrix has one permutation, of no
-              rows, and its determinant is 1.
-  lean-proof  lean-bridges/matrices/determinant
-
-definition determinant-complex
   let n ∈ ℕ₀                                                          (H1)
   let A be an n × n matrix over ℂ                                     (H2)
   then        det(A) = Σ(σ ∈ the permutations of {1, …, n}) sgn(σ)·∏(x = 1 to n) A(x, σ(x))
@@ -143,21 +120,6 @@ mundane theorem sign-complex
 
 definition adjugate
   let n ∈ ℕ                                                           (H1)
-  let A be an n × n matrix over ℝ                                     (H2)
-  let i ∈ {1, …, n}                                                   (H3)
-  let j ∈ {1, …, n}                                                   (H4)
-  then        adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
-  metamath-proof metamath-bridges/matrices/gmadjent
-  metamath-hypotheses H1, none, H3, H4
-  note        The transposed matrix of cofactors: entry (i, j) is the
-              cofactor of entry (j, i), the determinant of what is left when
-              row j and column i are struck out, with the sign of i + j. The
-              adjugate of a 1 × 1 matrix is the 1 × 1 identity, its one minor
-              having no rows.
-  lean-proof  lean-bridges/matrices/adjugate
-
-definition adjugate-complex
-  let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
   let i ∈ {1, …, n}                                                   (H3)
   let j ∈ {1, …, n}                                                   (H4)
@@ -174,20 +136,6 @@ definition adjugate-complex
 mundane theorem matrix-entry-of-a-combination
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
-  let c ∈ ℝ                                                           (H3)
-  let X be an n × m matrix over ℝ                                     (H4)
-  let Y be an n × m matrix over ℝ                                     (H5)
-  let i ∈ {1, …, n}                                                   (H6)
-  let j ∈ {1, …, m}                                                   (H7)
-  then        (c·X − Y)(i, j) = c·X(i, j) − Y(i, j)
-  metamath-proof metamath-bridges/matrices/gmentcomb
-  metamath-hypotheses none, none, H3, none, none, H6, H7
-  note        Matrices are added and multiplied by a number entry by entry.
-  lean-proof  lean-bridges/matrices/matrix-entry-of-a-combination
-
-mundane theorem matrix-entry-of-a-combination-complex
-  let n ∈ ℕ                                                           (H1)
-  let m ∈ ℕ                                                           (H2)
   let c ∈ ℂ                                                           (H3)
   let X be an n × m matrix over ℂ                                     (H4)
   let Y be an n × m matrix over ℂ                                     (H5)
@@ -202,20 +150,6 @@ mundane theorem matrix-entry-of-a-combination-complex
 mundane theorem matrix-entry-of-a-sum
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
-  let c ∈ ℝ                                                           (H3)
-  let X be an n × m matrix over ℝ                                     (H4)
-  let Y be an n × m matrix over ℝ                                     (H5)
-  let i ∈ {1, …, n}                                                   (H6)
-  let j ∈ {1, …, m}                                                   (H7)
-  then        (X + c·Y)(i, j) = X(i, j) + c·Y(i, j)
-  metamath-proof metamath-bridges/matrices/gmentadd
-  metamath-hypotheses none, none, H3, none, none, H6, H7
-  note        Matrices are added and multiplied by a number entry by entry.
-  lean-proof  lean-bridges/matrices/matrix-entry-of-a-sum
-
-mundane theorem matrix-entry-of-a-sum-complex
-  let n ∈ ℕ                                                           (H1)
-  let m ∈ ℕ                                                           (H2)
   let c ∈ ℂ                                                           (H3)
   let X be an n × m matrix over ℂ                                     (H4)
   let Y be an n × m matrix over ℂ                                     (H5)
@@ -228,20 +162,6 @@ mundane theorem matrix-entry-of-a-sum-complex
   lean-proof  lean-bridges/matrices/matrix-entry-of-a-sum
 
 mundane theorem minor-of-a-combination
-  let n ∈ ℕ                                                           (H1)
-  let c ∈ ℝ                                                           (H2)
-  let X be an n × n matrix over ℝ                                     (H3)
-  let Y be an n × n matrix over ℝ                                     (H4)
-  let i ∈ {1, …, n}                                                   (H5)
-  let j ∈ {1, …, n}                                                   (H6)
-  then        (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
-  metamath-proof metamath-bridges/matrices/gmminorcomb
-  metamath-hypotheses H1, H2, none, none, H5, H6
-  note        Striking out a row and a column keeps the others' entries,
-              each of which is taken entry by entry.
-  lean-proof  lean-bridges/matrices/minor-of-a-combination
-
-mundane theorem minor-of-a-combination-complex
   let n ∈ ℕ                                                           (H1)
   let c ∈ ℂ                                                           (H2)
   let X be an n × n matrix over ℂ                                     (H3)
@@ -259,21 +179,6 @@ mundane theorem matrix-entry-of-a-sum-of-multiples
   let n ∈ ℕ                                                           (H1)
   let a ∈ ℤ                                                           (H2)
   let b ∈ ℤ                                                           (H3)
-  let c : {a, …, b} → ℝ                                               (H4)
-  let X : {a, …, b} → the n × n matrices over ℝ                       (H5)
-  let i ∈ {1, …, n}                                                   (H6)
-  let j ∈ {1, …, n}                                                   (H7)
-  then        (Σ(k = a to b) c(k)·X(k))(i, j) = Σ(k = a to b) c(k)·X(k)(i, j)
-  metamath-proof metamath-bridges/matrices/gmentsum
-  metamath-hypotheses none, none, H4, H5, H6, H7
-  note        A sum of matrices is taken entry by entry, and so is a number
-              times a matrix.
-  lean-proof  lean-bridges/matrices/matrix-entry-of-a-sum-of-multiples
-
-mundane theorem matrix-entry-of-a-sum-of-multiples-complex
-  let n ∈ ℕ                                                           (H1)
-  let a ∈ ℤ                                                           (H2)
-  let b ∈ ℤ                                                           (H3)
   let c : {a, …, b} → ℂ                                               (H4)
   let X : {a, …, b} → the n × n matrices over ℂ                       (H5)
   let i ∈ {1, …, n}                                                   (H6)
@@ -285,19 +190,19 @@ mundane theorem matrix-entry-of-a-sum-of-multiples-complex
               times a matrix.
   lean-proof  lean-bridges/matrices/matrix-entry-of-a-sum-of-multiples
 
-mundane theorem matrices-equal-by-entries
+mundane theorem matrix-with-real-entries
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
-  let X be an n × m matrix over ℝ                                     (H3)
-  let Y be an n × m matrix over ℝ                                     (H4)
-  assume for all i ∈ {1, …, n}, for all j ∈ {1, …, m}, X(i, j) = Y(i, j)   (H5)
-  then        X = Y
-  metamath-proof metamath-bridges/matrices/gmmateq
-  metamath-hypotheses none, none, H5
-  note        A matrix is its entries.
-  lean-proof  lean-bridges/matrices/matrices-equal-by-entries
+  let X be an n × m matrix over ℂ                                     (H3)
+  assume for all i ∈ {1, …, n}, for all j ∈ {1, …, m}, X(i, j) ∈ ℝ    (H4)
+  then        X ∈ the n × m matrices over ℝ
+  metamath-proof metamath-bridges/matrices/gmrealent
+  metamath-hypotheses none, H4
+  note        A complex matrix whose entries are all real is a real matrix,
+              as A plus its conjugate is.
+  lean-proof  lean-bridges/matrices/matrix-with-real-entries
 
-mundane theorem matrices-equal-by-entries-complex
+mundane theorem matrices-equal-by-entries
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
   let X be an n × m matrix over ℂ                                     (H3)
@@ -413,20 +318,6 @@ mundane theorem matrix-sum-termwise
   let n ∈ ℕ                                                           (H1)
   let a ∈ ℤ                                                           (H2)
   let b ∈ ℤ                                                           (H3)
-  let X : {a, …, b} → the n × n matrices over ℝ                       (H4)
-  let Y : {a, …, b} → the n × n matrices over ℝ                       (H5)
-  assume for all k ∈ {a, …, b}, X(k) = Y(k)                           (H6)
-  then        Σ(k = a to b) X(k) = Σ(k = a to b) Y(k)
-  metamath-proof metamath-bridges/matrices/gmsumeq
-  metamath-hypotheses H6
-  note        Sums of matrices equal term by term are equal, as sums of
-              numbers are (sum-termwise).
-  lean-proof  lean-bridges/matrices/matrix-sum-termwise
-
-mundane theorem matrix-sum-termwise-complex
-  let n ∈ ℕ                                                           (H1)
-  let a ∈ ℤ                                                           (H2)
-  let b ∈ ℤ                                                           (H3)
   let X : {a, …, b} → the n × n matrices over ℂ                       (H4)
   let Y : {a, …, b} → the n × n matrices over ℂ                       (H5)
   assume for all k ∈ {a, …, b}, X(k) = Y(k)                           (H6)
@@ -441,19 +332,6 @@ mundane theorem matrix-sum-add
   let n ∈ ℕ                                                           (H1)
   let a ∈ ℤ                                                           (H2)
   let b ∈ ℤ                                                           (H3)
-  let X : {a, …, b} → the n × n matrices over ℝ                       (H4)
-  let Y : {a, …, b} → the n × n matrices over ℝ                       (H5)
-  then        Σ(k = a to b) (X(k) + Y(k)) = Σ(k = a to b) X(k) + Σ(k = a to b) Y(k)
-  metamath-proof metamath-bridges/matrices/gmsumadd
-  metamath-hypotheses none, none, H4, H5
-  note        A sum of matrix sums taken apart, as sum-add takes one of
-              numbers.
-  lean-proof  lean-bridges/matrices/matrix-sum-add
-
-mundane theorem matrix-sum-add-complex
-  let n ∈ ℕ                                                           (H1)
-  let a ∈ ℤ                                                           (H2)
-  let b ∈ ℤ                                                           (H3)
   let X : {a, …, b} → the n × n matrices over ℂ                       (H4)
   let Y : {a, …, b} → the n × n matrices over ℂ                       (H5)
   then        Σ(k = a to b) (X(k) + Y(k)) = Σ(k = a to b) X(k) + Σ(k = a to b) Y(k)
@@ -464,20 +342,6 @@ mundane theorem matrix-sum-add-complex
   lean-proof  lean-bridges/matrices/matrix-sum-add
 
 mundane theorem matrix-sum-left-product
-  let n ∈ ℕ                                                           (H1)
-  let a ∈ ℤ                                                           (H2)
-  let b ∈ ℤ                                                           (H3)
-  let M be an n × n matrix over ℝ                                     (H4)
-  let X : {a, …, b} → the n × n matrices over ℝ                       (H5)
-  then        M·(Σ(k = a to b) X(k)) = Σ(k = a to b) M·X(k)
-  metamath-proof metamath-bridges/matrices/gmsumlmul
-  metamath-hypotheses none, none, none, H5
-  note        A matrix times a sum is the sum of its products with each
-              term, taken on the left: matrices need not commute, so the
-              side is part of the statement.
-  lean-proof  lean-bridges/matrices/matrix-sum-left-product
-
-mundane theorem matrix-sum-left-product-complex
   let n ∈ ℕ                                                           (H1)
   let a ∈ ℤ                                                           (H2)
   let b ∈ ℤ                                                           (H3)
@@ -496,20 +360,6 @@ mundane theorem matrix-sum-telescopes
   let a ∈ ℤ                                                           (H2)
   let b ∈ ℤ                                                           (H3)
   assume b + 1 ≥ a                                                    (H4)
-  let X : {a, …, b + 1} → the n × n matrices over ℝ                   (H5)
-  then        Σ(k = a to b) (X(k) − X(k + 1)) = X(a) − X(b + 1)
-  metamath-proof metamath-bridges/matrices/gmsumtel
-  metamath-hypotheses none, none, none, none, none, H3, H2 H4, H5
-  note        A telescoping sum of matrices: each term's second half
-              cancels the next term's first, as sum-telescopes says of
-              numbers.
-  lean-proof  lean-bridges/matrices/matrix-sum-telescopes
-
-mundane theorem matrix-sum-telescopes-complex
-  let n ∈ ℕ                                                           (H1)
-  let a ∈ ℤ                                                           (H2)
-  let b ∈ ℤ                                                           (H3)
-  assume b + 1 ≥ a                                                    (H4)
   let X : {a, …, b + 1} → the n × n matrices over ℂ                   (H5)
   then        Σ(k = a to b) (X(k) − X(k + 1)) = X(a) − X(b + 1)
   metamath-proof metamath-bridges/matrices/gmcsumtel
@@ -520,17 +370,6 @@ mundane theorem matrix-sum-telescopes-complex
   lean-proof  lean-bridges/matrices/matrix-sum-telescopes
 
 mundane theorem matrix-sum-last
-  let n ∈ ℕ                                                           (H1)
-  let d ∈ ℕ                                                           (H2)
-  let X : {0, …, d} → the n × n matrices over ℝ                       (H3)
-  then        Σ(k = 0 to d) X(k) = Σ(k = 0 to d − 1) X(k) + X(d)
-  metamath-proof metamath-bridges/matrices/gmsumlast
-  metamath-hypotheses none, H2, H3, none
-  note        The last term of a sum of matrices taken off, as sum-last
-              takes it off a sum of numbers.
-  lean-proof  lean-bridges/matrices/matrix-sum-last
-
-mundane theorem matrix-sum-last-complex
   let n ∈ ℕ                                                           (H1)
   let d ∈ ℕ                                                           (H2)
   let X : {0, …, d} → the n × n matrices over ℂ                       (H3)
@@ -545,18 +384,6 @@ mundane theorem matrix-sum-of-multiples
   let n ∈ ℕ                                                           (H1)
   let a ∈ ℤ                                                           (H2)
   let b ∈ ℤ                                                           (H3)
-  let M be an n × n matrix over ℝ                                     (H4)
-  let c : {a, …, b} → ℝ                                               (H5)
-  then        Σ(k = a to b) c(k)·M = (Σ(k = a to b) c(k))·M
-  metamath-proof metamath-bridges/matrices/gmsummuls
-  metamath-hypotheses none, none, none, H5
-  note        Numbers times one matrix, summed, are their sum times it.
-  lean-proof  lean-bridges/matrices/matrix-sum-of-multiples
-
-mundane theorem matrix-sum-of-multiples-complex
-  let n ∈ ℕ                                                           (H1)
-  let a ∈ ℤ                                                           (H2)
-  let b ∈ ℤ                                                           (H3)
   let M be an n × n matrix over ℂ                                     (H4)
   let c : {a, …, b} → ℂ                                               (H5)
   then        Σ(k = a to b) c(k)·M = (Σ(k = a to b) c(k))·M
@@ -566,17 +393,6 @@ mundane theorem matrix-sum-of-multiples-complex
   lean-proof  lean-bridges/matrices/matrix-sum-of-multiples
 
 mundane theorem matrix-power-step
-  let n ∈ ℕ                                                           (H1)
-  let A be an n × n matrix over ℝ                                     (H2)
-  let m ∈ ℕ₀                                                          (H3)
-  then        A^(m + 1) = A^m·A
-  metamath-proof metamath-bridges/matrices/gmpowp1
-  metamath-hypotheses none, H3, none
-  note        One more factor of A, taken on the right, as exponent-step
-              says of numbers.
-  lean-proof  lean-bridges/matrices/matrix-power-step
-
-mundane theorem matrix-power-step-complex
   let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
   let m ∈ ℕ₀                                                          (H3)
@@ -588,19 +404,6 @@ mundane theorem matrix-power-step-complex
   lean-proof  lean-bridges/matrices/matrix-power-step
 
 definition transpose
-  let n ∈ ℕ                                                           (H1)
-  let m ∈ ℕ                                                           (H2)
-  let A be an n × m matrix over ℝ                                     (H3)
-  let i ∈ {1, …, m}                                                   (H4)
-  let j ∈ {1, …, n}                                                   (H5)
-  then        Aᵀ(i, j) = A(j, i)
-  metamath-proof ovtpos
-  metamath-hypotheses none
-  note        The rows of A written as columns: entry (i, j) of Aᵀ is
-              entry (j, i) of A, and an n × m matrix gives an m × n one.
-  lean-proof  lean-bridges/matrices/transpose
-
-definition transpose-complex
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
   let A be an n × m matrix over ℂ                                     (H3)
@@ -617,19 +420,6 @@ theorem transpose-of-a-product
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
   let p ∈ ℕ                                                           (H3)
-  let A be an n × m matrix over ℝ                                     (H4)
-  let B be an m × p matrix over ℝ                                     (H5)
-  then        (A·B)ᵀ = Bᵀ·Aᵀ
-  metamath-proof metamath-bridges/matrices/gmtposmul
-  metamath-hypotheses none, none, none, none, none
-  note        Entry (i, j) of either side is row j of A against column i
-              of B.
-  lean-proof  Matrix.transpose_mul A B
-
-theorem transpose-of-a-product-complex
-  let n ∈ ℕ                                                           (H1)
-  let m ∈ ℕ                                                           (H2)
-  let p ∈ ℕ                                                           (H3)
   let A be an n × m matrix over ℂ                                     (H4)
   let B be an m × p matrix over ℂ                                     (H5)
   then        (A·B)ᵀ = Bᵀ·Aᵀ
@@ -642,16 +432,6 @@ theorem transpose-of-a-product-complex
 theorem transpose-twice
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
-  let A be an n × m matrix over ℝ                                     (H3)
-  then        (Aᵀ)ᵀ = A
-  metamath-proof metamath-bridges/matrices/gmtpostpos
-  metamath-hypotheses H1, H2, none
-  note        Rows written as columns, and back.
-  lean-proof  Matrix.transpose_transpose A
-
-theorem transpose-twice-complex
-  let n ∈ ℕ                                                           (H1)
-  let m ∈ ℕ                                                           (H2)
   let A be an n × m matrix over ℂ                                     (H3)
   then        (Aᵀ)ᵀ = A
   metamath-proof metamath-bridges/matrices/gmctpostpos
@@ -660,16 +440,6 @@ theorem transpose-twice-complex
   lean-proof  Matrix.transpose_transpose A
 
 theorem determinant-of-a-transpose
-  let n ∈ ℕ                                                           (H1)
-  let A be an n × n matrix over ℝ                                     (H2)
-  then        det(Aᵀ) = det(A)
-  metamath-proof metamath-bridges/matrices/gmdettpos
-  metamath-hypotheses none, none
-  note        A permutation's term in the one sum is its inverse's term in
-              the other, with the same sign.
-  lean-proof  Matrix.det_transpose A
-
-theorem determinant-of-a-transpose-complex
   let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
   then        det(Aᵀ) = det(A)
@@ -680,18 +450,6 @@ theorem determinant-of-a-transpose-complex
   lean-proof  Matrix.det_transpose A
 
 definition inverse
-  let n ∈ ℕ                                                           (H1)
-  let A be an n × n matrix over ℝ                                     (H2)
-  assume det(A) ≠ 0                                                   (H3)
-  then        A⁻¹ = (1/det(A))·adj(A)
-  metamath-proof metamath-bridges/matrices/gminvadj
-  metamath-hypotheses none, none, H3
-  note        The matrix that A times gives the identity, on either side:
-              the adjugate over the determinant, by product-with-the-
-              adjugate. A matrix whose determinant is 0 has none.
-  lean-proof  by rw [Matrix.inv_def, Ring.inverse_eq_inv', one_div]
-
-definition inverse-complex
   let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
   assume det(A) ≠ 0                                                   (H3)
@@ -705,16 +463,6 @@ definition inverse-complex
 
 theorem product-with-the-inverse
   let n ∈ ℕ                                                           (H1)
-  let A be an n × n matrix over ℝ                                     (H2)
-  assume det(A) ≠ 0                                                   (H3)
-  then        A·A⁻¹ = the n × n identity matrix
-  metamath-proof metamath-bridges/matrices/gminvr
-  metamath-hypotheses none, none, H3
-  note        A unit of the ring of n × n matrices times its inverse.
-  lean-proof  Matrix.mul_nonsing_inv A h2.isUnit
-
-theorem product-with-the-inverse-complex
-  let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
   assume det(A) ≠ 0                                                   (H3)
   then        A·A⁻¹ = the n × n identity matrix
@@ -724,16 +472,6 @@ theorem product-with-the-inverse-complex
   lean-proof  Matrix.mul_nonsing_inv A h2.isUnit
 
 theorem inverse-times-the-matrix
-  let n ∈ ℕ                                                           (H1)
-  let A be an n × n matrix over ℝ                                     (H2)
-  assume det(A) ≠ 0                                                   (H3)
-  then        A⁻¹·A = the n × n identity matrix
-  metamath-proof metamath-bridges/matrices/gminvl
-  metamath-hypotheses none, none, H3
-  note        The inverse is the inverse on the left too.
-  lean-proof  Matrix.nonsing_inv_mul A h2.isUnit
-
-theorem inverse-times-the-matrix-complex
   let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
   assume det(A) ≠ 0                                                   (H3)
@@ -745,16 +483,6 @@ theorem inverse-times-the-matrix-complex
 
 definition trace
   let n ∈ ℕ                                                           (H1)
-  let A be an n × n matrix over ℝ                                     (H2)
-  then        tr(A) = Σ(i = 1 to n) A(i, i)
-  metamath-proof cbvsumv
-  metamath-hypotheses none
-  note        The sum of the entries on the diagonal. set.mm has no trace
-              of its own, and tr(A) is written as that sum.
-  lean-proof  lean-bridges/matrices/trace
-
-definition trace-complex
-  let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
   then        tr(A) = Σ(i = 1 to n) A(i, i)
   metamath-proof cbvsumv
@@ -764,20 +492,6 @@ definition trace-complex
   lean-proof  lean-bridges/matrices/trace
 
 mundane theorem matrix-entry-of-a-product
-  let n ∈ ℕ                                                           (H1)
-  let m ∈ ℕ                                                           (H2)
-  let p ∈ ℕ                                                           (H3)
-  let A be an n × m matrix over ℝ                                     (H4)
-  let B be an m × p matrix over ℝ                                     (H5)
-  let i ∈ {1, …, n}                                                   (H6)
-  let j ∈ {1, …, p}                                                   (H7)
-  then        (A·B)(i, j) = Σ(k = 1 to m) A(i, k)·B(k, j)
-  metamath-proof metamath-bridges/matrices/gmmulent
-  metamath-hypotheses none, none, none, none, none, H6, H7
-  note        Row i of A against column j of B.
-  lean-proof  lean-bridges/matrices/matrix-entry-of-a-product
-
-mundane theorem matrix-entry-of-a-product-complex
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
   let p ∈ ℕ                                                           (H3)
@@ -794,16 +508,6 @@ mundane theorem matrix-entry-of-a-product-complex
 mundane theorem sum-of-entries-swapped
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
-  let A be an n × m matrix over ℝ                                     (H3)
-  then        Σ(i = 1 to n) Σ(j = 1 to m) A(i, j) = Σ(j = 1 to m) Σ(i = 1 to n) A(i, j)
-  metamath-proof metamath-bridges/matrices/gmsumcom
-  metamath-hypotheses none, none, none
-  note        The entries summed row by row, or column by column.
-  lean-proof  lean-bridges/matrices/sum-of-entries-swapped
-
-mundane theorem sum-of-entries-swapped-complex
-  let n ∈ ℕ                                                           (H1)
-  let m ∈ ℕ                                                           (H2)
   let A be an n × m matrix over ℂ                                     (H3)
   then        Σ(i = 1 to n) Σ(j = 1 to m) A(i, j) = Σ(j = 1 to m) Σ(i = 1 to n) A(i, j)
   metamath-proof metamath-bridges/matrices/gmcsumcom
@@ -813,44 +517,22 @@ mundane theorem sum-of-entries-swapped-complex
 
 theorem trace-of-a-combination
   let n ∈ ℕ                                                           (H1)
-  let c ∈ ℝ                                                           (H2)
-  let A be an n × n matrix over ℝ                                     (H3)
-  let B be an n × n matrix over ℝ                                     (H4)
+  let c ∈ ℂ                                                           (H2)
+  let A be an n × n matrix over ℂ                                     (H3)
+  let B be an n × n matrix over ℂ                                     (H4)
   then        tr(c·A + B) = c·tr(A) + tr(B)
   metamath-proof stdlib/matrices/trace-of-a-combination
   note        The trace is linear: the diagonal of c·A + B is c times A's
               and B's added.
   lean-proof  stdlib/matrices/trace-of-a-combination
 
-theorem trace-of-a-combination-complex
-  let n ∈ ℕ                                                           (H1)
-  let c ∈ ℂ                                                           (H2)
-  let A be an n × n matrix over ℂ                                     (H3)
-  let B be an n × n matrix over ℂ                                     (H4)
-  then        tr(c·A + B) = c·tr(A) + tr(B)
-  metamath-proof stdlib/matrices/trace-of-a-combination-complex
-  note        The trace is linear: the diagonal of c·A + B is c times A's
-              and B's added.
-  lean-proof  stdlib/matrices/trace-of-a-combination-complex
-
 theorem trace-of-a-product
-  let n ∈ ℕ                                                           (H1)
-  let m ∈ ℕ                                                           (H2)
-  let A be an n × m matrix over ℝ                                     (H3)
-  let B be an m × n matrix over ℝ                                     (H4)
-  then        tr(A·B) = tr(B·A)
-  metamath-proof stdlib/matrices/trace-of-a-product
-  note        Both are the sum of A(i, k)·B(k, i) over every row i of A
-              and column k, taken in one order or the other.
-  lean-proof  stdlib/matrices/trace-of-a-product
-
-theorem trace-of-a-product-complex
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
   let A be an n × m matrix over ℂ                                     (H3)
   let B be an m × n matrix over ℂ                                     (H4)
   then        tr(A·B) = tr(B·A)
-  metamath-proof stdlib/matrices/trace-of-a-product-complex
+  metamath-proof stdlib/matrices/trace-of-a-product
   note        Both are the sum of A(i, k)·B(k, i) over every row i of A
               and column k, taken in one order or the other.
-  lean-proof  stdlib/matrices/trace-of-a-product-complex
+  lean-proof  stdlib/matrices/trace-of-a-product

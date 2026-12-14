@@ -11,6 +11,6 @@ ${
   $d C k $.
   $d D k $.
   $d E k $.
-  tests.stdlib.matrices.a-real-matrix-sum-add $p |- ( ( ( ( ( A e. NN /\ B e. ZZ ) /\ C e. ZZ ) /\ D : ( B ... C ) --> ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ E : ( B ... C ) --> ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) -> ( ( ( 1 ... A ) Mat RRfld ) gsum ( k e. ( B ... C ) |-> ( ( D ` k ) oF + ( E ` k ) ) ) ) = ( ( ( ( 1 ... A ) Mat RRfld ) gsum ( k e. ( B ... C ) |-> ( D ` k ) ) ) oF + ( ( ( 1 ... A ) Mat RRfld ) gsum ( k e. ( B ... C ) |-> ( E ` k ) ) ) ) ) $=
-    ( cn wcel cz wa cfz co cr c1 cxp cmap wf cv cfv cfn fzfi a1i simpl simpr syl ffvelcdmda gmsumadd ) AGHZBIHZJZCIHZJZBCKLZMNAKLZUNOZPLZDQZJZUMUPFQZJZUMERZDSVAFSEUNUNTHUTNAUAUBUMTHUTBCUAUBUTUMUPVADUTURUQURUSUCULUQUDUEUFUTUMUPVAFURUSUDUFUG $.
+  tests.stdlib.matrices.a-real-matrix-sum-add $p |- ( ( ( ( ( A e. NN /\ B e. ZZ ) /\ C e. ZZ ) /\ D : ( B ... C ) --> ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ E : ( B ... C ) --> ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) -> ( ( ( 1 ... A ) Mat CCfld ) gsum ( k e. ( B ... C ) |-> ( ( D ` k ) oF + ( E ` k ) ) ) ) = ( ( ( ( 1 ... A ) Mat CCfld ) gsum ( k e. ( B ... C ) |-> ( D ` k ) ) ) oF + ( ( ( 1 ... A ) Mat CCfld ) gsum ( k e. ( B ... C ) |-> ( E ` k ) ) ) ) ) $=
+    ( cn wcel cz wa cfz co cr c1 cxp cmap wf cv cfv cfn fzfi a1i cc simpl simpr syl wss gmrcmapss fssd ffvelcdmda gmcsumadd ) AGHZBIHZJZCIHZJZBCKLZMNAKLZUROZPLZDQZJZUQUTFQZJZUQERZDSVEFSEURURTHVDNAUAUBUQTHVDBCUAUBVDUQUCUSPLZVEDVDUQUTVFDVDVBVAVBVCUDUPVAUEUFUTVFUGZVDUSUHZUBZUIUJVDUQVFVEFVDUQUTVFFVBVCUEVIUIUJUK $.
 $}
