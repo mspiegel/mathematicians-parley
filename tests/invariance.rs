@@ -546,8 +546,8 @@ fn a_line_spelt_otherwise_leaves_the_record_as_it_was() {
 
 /// The requires lines of `after` whose fact is written otherwise than in
 /// the same theorem as `before` read it, by their place in their step,
-/// `requires line 1 of step 2`, or under a `let` by their line, `requires
-/// line on line 272`.
+/// `requires line 1 of step 2`, or under a `let` or an `assume` by their
+/// line, `requires line on line 272`.
 fn rewritten_requires(before: &CheckedCorpus, after: &Theorem) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     let Some(was) = before
@@ -570,7 +570,7 @@ fn rewritten_requires(before: &CheckedCorpus, after: &Theorem) -> BTreeSet<Strin
             }
         }
     }
-    for (a, b) in was.let_requires().zip(after.let_requires()) {
+    for (a, b) in was.unstepped_requires().zip(after.unstepped_requires()) {
         if a.fact.text() != b.fact.text() {
             out.insert(record::requires_at(after, b.line));
         }
