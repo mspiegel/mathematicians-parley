@@ -17,8 +17,8 @@ pub use conclude::{
 };
 pub use library::{
     conjuncts, conjuncts_in, forward_side, part_at, readings, supplies, with_parts,
-    Cite, Group, HypothesisAt, KindLine, Library, PartAt, PlaceSystems, Proved, Want,
-    Way,
+    Cite, Group, GroupLine, HypothesisAt, KindLine, Library, PartAt, PlaceSystems,
+    Proved, Want, Way,
 };
 pub use once::{
     a_number, closed_interval, closed_nonzero, closed_sign, closed_value,

@@ -3749,6 +3749,7 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
     formulas::check_closed_by_arithmetic(report, thm, k, targets);
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
     citations::check_hypotheses(report, thm, library, k);
+    citations::check_groups_cited(report, thm, library, k);
     citations::check_conclusion(report, thm, library, k);
     citations::check_recursions_cited(report, thm, library, k);
     citations::check_subjects(report, thm, library, k);
@@ -3836,6 +3837,7 @@ fn check_passes(
     intervals::check_interval_ends(report, thm, k);
     shapes::check_shapes(report, thm, k);
     citations::check_hypotheses(report, thm, library, k);
+    citations::check_groups_cited(report, thm, library, k);
     citations::check_conclusion(report, thm, library, k);
     citations::check_recursions_cited(report, thm, library, k);
     citations::check_subjects(report, thm, library, k);
