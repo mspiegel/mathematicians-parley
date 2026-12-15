@@ -52,7 +52,7 @@ pub enum Made {
     /// product, the sum of the cited equations each times its multiplier,
     /// on the side each says (`matrix_algebra::follows`), with what the
     /// reading met of 1 × 1 products.
-    Matrices(MatricesMade),
+    Matrices(Box<MatricesMade>),
 }
 
 /// How an equation is the sum of the equations cited (`Made::Sum`): the

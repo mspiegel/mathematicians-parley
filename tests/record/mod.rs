@@ -383,6 +383,34 @@ pub fn printed_but(
         let at = reason_at(*line);
         writeln!(out, "{at} is {}", algebra_made(made, flipped(&at), g)).unwrap();
     }
+    for (line, read) in &record.one_by_one {
+        let at = reason_at(*line);
+        let held: Vec<String> = read.held.iter().map(|h| g.print(h)).collect();
+        writeln!(out, "{at} holds as numbers {}", held.join(", ")).unwrap();
+        for t in &read.turned {
+            writeln!(
+                out,
+                "{at} meets {} turned, held as {}",
+                g.print(&t.met),
+                g.print(&t.held)
+            )
+            .unwrap();
+        }
+        for t in &read.taken_out {
+            let pieces: Vec<String> = t.pieces.iter().map(|p| g.print(p)).collect();
+            let rest = t
+                .rest
+                .as_ref()
+                .map_or_else(|| "nothing".to_string(), |r| g.print(r));
+            writeln!(
+                out,
+                "{at} takes {} out of {}, leaving {rest}",
+                pieces.join(", "),
+                g.print(&t.word)
+            )
+            .unwrap();
+        }
+    }
     for ends in &record.interval_ends {
         writeln!(
             out,
@@ -929,13 +957,15 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 .collect();
             format!("by coordinate: {}", each.join("; "))
         }
-        AlgebraMade::Matrices(terms) => {
-            let terms: Vec<String> = terms
+        AlgebraMade::Matrices(made) => {
+            let terms: Vec<String> = made
+                .terms
                 .iter()
                 .map(|t| {
                     format!(
-                        "{} times {} on the {:?}",
+                        "{}{} times {} on the {:?}",
                         order_fact(&t.fact),
+                        cleared_by(t.cleared.as_ref(), g),
                         g.print(&t.multiplier),
                         t.side
                     )
@@ -945,8 +975,23 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 true => "nothing".to_string(),
                 false => terms.join(" + "),
             };
-            format!("the matrix sum of {terms}")
+            match &made.cleared {
+                Some(f) => format!(
+                    "the matrix sum of {terms}, the claim cleared by {}",
+                    g.print(f)
+                ),
+                None => format!("the matrix sum of {terms}"),
+            }
         }
+    }
+}
+
+/// The factor an equation of a matrix combination is cleared by, where it
+/// has one (`MatrixCombined::cleared`); nothing is said where it has none.
+fn cleared_by(cleared: Option<&Node>, g: &Grammar) -> String {
+    match cleared {
+        Some(f) => format!(" cleared by {}", g.print(f)),
+        None => String::new(),
     }
 }
 

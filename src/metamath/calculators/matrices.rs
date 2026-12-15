@@ -6,7 +6,7 @@
 //! proves.
 
 use super::*;
-use crate::checker::record::{MatrixCombined, Side};
+use crate::checker::record::{MatricesCombined, MatrixCombined, Side};
 use crate::checker::shapes::Shape;
 use crate::formula::Node;
 use crate::notations::{MATRIX_PRODUCT, ONE_BY_ONE_PRODUCT};
@@ -227,6 +227,15 @@ enum Piece {
     },
 }
 
+/// One equation of a combination, as the record takes it: the cited
+/// equation, and what it is multiplied by as the page writes it
+/// (`MatricesCombined::multiplier_as_written`).
+#[derive(Clone, Copy)]
+struct Taken<'m> {
+    cited: &'m MatrixCombined,
+    multiplier: &'m Node,
+}
+
 /// A cited equation a step is made of: its sides, ( scope -> a = b ), and
 /// whether the record reads it between matrices.
 struct CitedEquation {
@@ -396,14 +405,16 @@ fn one_to_one() -> Rpn {
 
 impl<'a> Elaborator<'a> {
     /// ( scope -> left = right ) between matrices, from the cited
-    /// equations each multiplied as the checker recorded (`made`). The
+    /// equations each multiplied as the checker recorded (`made`), with the
+    /// factors that clear the equations' and the claim's denominators
+    /// (`MatricesCombined::multiplier_as_written`). The
     /// step is worked over ℂ, where the build writes every matrix
     /// operation; a real matrix is raised into it. A claim of numbers that
     /// writes a 1 × 1 product is `numbers_combined`'s.
     pub(super) fn matrices_combined(
         &mut self,
         step: &Step,
-        made: &[MatrixCombined],
+        made: &MatricesCombined,
         out: &WrittenOut,
         scope: &Rpn,
         facts: &Facts,
@@ -422,8 +433,15 @@ impl<'a> Elaborator<'a> {
         let ends_left = take!(self.normal(&whole_left, &one, scope, facts)?);
         let ends_right = take!(self.normal(&whole_right, &one, scope, facts)?);
         let mut pieces: Vec<Piece> = Vec::new();
-        for m in made {
-            pieces.push(take!(self.matrix_piece(m, field, &one, out, scope, facts)?));
+        for m in &made.terms {
+            let multiplier = made.multiplier_as_written(m, self.g);
+            let taken = Taken {
+                cited: m,
+                multiplier: &multiplier,
+            };
+            pieces.push(take!(
+                self.matrix_piece(taken, field, &one, out, scope, facts)?
+            ));
         }
         let domain = whole_left.domain.clone();
         if whole_right.domain != domain {
@@ -482,21 +500,25 @@ impl<'a> Elaborator<'a> {
     /// the cited line and the multiplier.
     fn matrix_piece(
         &mut self,
-        m: &MatrixCombined,
+        taken: Taken,
         field: Field,
         one: &OneByOne,
         out: &WrittenOut,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Piece>> {
+        let Taken {
+            cited: m,
+            multiplier,
+        } = taken;
         let CitedEquation {
             a,
             b,
             proof: cited,
             of_matrices,
         } = take!(self.cited_equation(m, out, scope, facts)?);
-        let number = self.term(&m.multiplier)?;
-        let ha = match (is_matrix(&m.multiplier), of_matrices) {
+        let number = self.term(multiplier)?;
+        let ha = match (is_matrix(multiplier), of_matrices) {
             (true, false) => {
                 let times = take!(self.matrix_held(&number, field, scope, facts)?);
                 let times = take!(self.normal(&times, one, scope, facts)?).to;
@@ -3608,7 +3630,7 @@ impl<'a> Elaborator<'a> {
     /// products taken apart (`number_value`), and the number engine.
     fn numbers_combined(
         &mut self,
-        made: &[MatrixCombined],
+        made: &MatricesCombined,
         one: &OneByOne,
         out: &WrittenOut,
         scope: &Rpn,
@@ -3618,8 +3640,9 @@ impl<'a> Elaborator<'a> {
         let vl = take!(self.number_value(&left, one, scope, facts)?);
         let vr = take!(self.number_value(&right, one, scope, facts)?);
         let mut multiples: Vec<NumbersTimes> = Vec::new();
-        for m in made {
-            if is_matrix(&m.multiplier) {
+        for m in &made.terms {
+            let multiplier = made.multiplier_as_written(m, self.g);
+            if is_matrix(&multiplier) {
                 return Ok(Route::no(
                     "an equation multiplied by a matrix in a claim of numbers",
                 ));
@@ -3638,7 +3661,7 @@ impl<'a> Elaborator<'a> {
                 scope,
                 facts
             )?);
-            let times = self.term(&m.multiplier)?;
+            let times = self.term(&multiplier)?;
             let times = take!(self.number_value(&times, one, scope, facts)?).value;
             multiples.push(NumbersTimes { equal, times });
         }

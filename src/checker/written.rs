@@ -535,12 +535,14 @@ fn made_parts<'m>(
             .iter_mut()
             .flat_map(|(_, one)| made_parts(one, facts))
             .collect(),
-        AlgebraMade::Matrices(terms) => terms
+        AlgebraMade::Matrices(made) => made
+            .terms
             .iter_mut()
-            .map(|t| {
+            .flat_map(|t| {
                 facts.push(&mut t.fact);
-                &mut t.multiplier
+                iter::once(&mut t.multiplier).chain(t.cleared.as_mut())
             })
+            .chain(made.cleared.as_mut())
             .collect(),
     }
 }

@@ -1,8 +1,8 @@
 //! What an algebra step leaves unsaid, relations and orders.
 
 use super::super::record::{
-    AlgebraMade, Combination, Combined, MatrixCombined, NonzeroBy, NotZero,
-    OneByOneRead, PiecesTakenOut, Rescaled, Scaled, TurnedOneByOne,
+    AlgebraMade, Combination, Combined, MatricesCombined, MatrixCombined, NonzeroBy,
+    NotZero, OneByOneRead, PiecesTakenOut, Rescaled, Scaled, TurnedOneByOne,
 };
 use super::*;
 use crate::checker::equal_by_algebra::{values_as_one, ValuesAsOne};
@@ -433,9 +433,13 @@ impl MadeReading<'_> {
                             t.side,
                         )?,
                         side: t.side,
+                        cleared: self.factor_written(&t.cleared)?,
                     });
                 }
-                Some(AlgebraMade::Matrices(terms))
+                Some(AlgebraMade::Matrices(MatricesCombined {
+                    terms,
+                    cleared: self.factor_written(&made.cleared)?,
+                }))
             }
         }
     }
@@ -484,6 +488,17 @@ impl MadeReading<'_> {
             });
         }
         self.read_back(out?, m)
+    }
+
+    /// A factor an equation's difference was cleared by
+    /// (`matrix_algebra::Cleared`), as a term of the page's: Some(None)
+    /// where it is 1, and None where an atom of it is one the step does
+    /// not write.
+    fn factor_written(&self, factor: &Poly) -> Option<Option<Node>> {
+        match *factor == field::one() {
+            true => Some(None),
+            false => self.number_written(factor).map(Some),
+        }
     }
 
     /// A number a matrix multiplier writes, its atoms as the step writes

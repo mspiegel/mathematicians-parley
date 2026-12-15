@@ -9,8 +9,8 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
-    AlgebraMade, AppliedDomain, Inspection, MatrixCombined, OrderFact, Restated, Side,
-    SuppliedBy, TakenCase, TurnedOneByOne,
+    AlgebraMade, AppliedDomain, Inspection, MatricesCombined, OrderFact, Restated,
+    Side, SuppliedBy, TakenCase, TurnedOneByOne,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
@@ -1004,7 +1004,10 @@ impl<'a> Proof<'a> {
     /// combines its cited equations of numbers as numbers, `c * h`, and a
     /// cited equation of matrices multiplied to 1 × 1 as the number it
     /// gives, `congrArg (fun Y => entry (M * Y) 1 1) h`; it is closed by
-    /// the bridge's `one_by_one_expand`.
+    /// the bridge's `one_by_one_expand`. Each multiplier is the record's
+    /// with the factors that clear the equation's and the claim's
+    /// denominators (`MatricesCombined::multiplier_as_written`): c times
+    /// w = x/c makes c·w = x.
     ///
     /// The record of the reason on `line` supplies what the normal form
     /// does not see. Each 1 × 1 product the step met the other way round
@@ -1018,7 +1021,7 @@ impl<'a> Proof<'a> {
         &self,
         line: usize,
         defines: &[CitedDefine],
-        terms: &[MatrixCombined],
+        made: &MatricesCombined,
         claim: &Node,
         writer: &Writer,
     ) -> Route<doc::Proof> {
@@ -1044,16 +1047,17 @@ impl<'a> Proof<'a> {
         let mut sum: Option<Printed> = None;
         // The sides of the claim and of each equation it is made of.
         let mut sides: Vec<Node> = claim.children().to_vec();
-        for t in terms {
+        for t in &made.terms {
+            let multiplier = made.multiplier_as_written(t, writer.grammar);
             let cited = match self.algebra_fact(&t.fact, writer) {
                 Route::Built(c) => c,
                 Route::Declined(d) => return Route::Declined(d),
             };
             sides.extend(cited.node.children().iter().cloned());
             let of_matrices = cited.node.children().first().is_some_and(matrix);
-            let piece = match (matrix(&t.multiplier), of_matrices) {
+            let piece = match (matrix(&multiplier), of_matrices) {
                 (true, true) => {
-                    let m = match writer.matrix_term(&t.multiplier) {
+                    let m = match writer.matrix_term(&multiplier) {
                         Route::Built(m) => m,
                         Route::Declined(d) => return Route::Declined(d),
                     };
@@ -1101,7 +1105,7 @@ impl<'a> Proof<'a> {
                             "an equation of numbers times a matrix in a claim of numbers",
                         );
                     }
-                    let m = match writer.matrix_term(&t.multiplier) {
+                    let m = match writer.matrix_term(&multiplier) {
                         Route::Built(m) => m,
                         Route::Declined(d) => return Route::Declined(d),
                     };
@@ -1113,7 +1117,7 @@ impl<'a> Proof<'a> {
                     );
                 }
                 (false, _) => {
-                    let c = match writer.number(&t.multiplier, entries) {
+                    let c = match writer.number(&multiplier, entries) {
                         Route::Built(c) => c,
                         Route::Declined(d) => return Route::Declined(d),
                     };
@@ -1304,7 +1308,7 @@ impl<'a> Proof<'a> {
                     AlgebraMade::Pairs(_) => {
                         return Route::no("two pairs compared as one claim");
                     }
-                    AlgebraMade::Matrices(terms) => {
+                    AlgebraMade::Matrices(made) => {
                         // A define the step cites is written out in the
                         // claim first, as for numbers: `matrix_expand`
                         // takes apart only what the claim writes.
@@ -1313,7 +1317,7 @@ impl<'a> Proof<'a> {
                             Route::Declined(d) => return Route::Declined(d),
                         };
                         let proof = match self
-                            .matrices_combined(just.line, &defines, terms, node, writer)
+                            .matrices_combined(just.line, &defines, made, node, writer)
                         {
                             Route::Built(p) => p,
                             Route::Declined(d) => return Route::Declined(d),

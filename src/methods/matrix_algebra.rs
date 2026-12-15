@@ -450,13 +450,30 @@ impl Read {
 
     /// The difference of an equation's sides, its denominator cleared: nought
     /// exactly where the equation holds, the denominator not being nought.
-    fn equation(left: &Read, right: &Read) -> Words {
+    /// A constant denominator is divided out again, so that only a
+    /// denominator with an atom in it stays as the factor cleared.
+    fn equation(left: &Read, right: &Read) -> Cleared {
         let difference = left.minus(right);
         match difference.under.constant_value() {
-            Some(c) if !c.is_zero() => difference.over.scaled(&(field::q(1) / c)),
-            _ => difference.over,
+            Some(c) if !c.is_zero() => Cleared {
+                difference: difference.over.scaled(&(field::q(1) / c)),
+                factor: field::one(),
+            },
+            _ => Cleared {
+                difference: difference.over,
+                factor: difference.under,
+            },
         }
     }
+}
+
+/// An equation as `follows` takes it: the difference of its sides times
+/// `factor`, the denominator of that difference, which clears it. w = x/c
+/// is c·w − x, cleared by c.
+#[derive(Clone, Debug)]
+pub struct Cleared {
+    pub difference: Words,
+    pub factor: Poly,
 }
 
 /// Which side of a cited equation a matrix multiplies it on.
@@ -469,11 +486,14 @@ pub enum Side {
 /// One cited equation a claim is made of (`Made::Matrices`): its place
 /// among the facts cited, what multiplies it, and on which side. A
 /// multiplier with no matrix in it is a number, and its side says nothing.
+/// The multiplier multiplies the equation as `follows` takes it, its
+/// difference times `cleared` (`Cleared`).
 #[derive(Clone, Debug)]
 pub struct MatrixTaken {
     pub line: usize,
     pub multiplier: Words,
     pub side: Side,
+    pub cleared: Poly,
 }
 
 /// What reads a step's terms as matrices: the page's context, for the
@@ -737,7 +757,7 @@ impl<'a> Reader<'a> {
             }
         }
         let claim = Read::equation(&self.side(&left), &self.side(&right));
-        let mut given: Vec<Words> = Vec::new();
+        let mut given: Vec<Cleared> = Vec::new();
         let mut from: Vec<usize> = Vec::new();
         for (i, fact) in cited.iter().enumerate() {
             let Some(EquationSides { left, right }) = equation_sides(fact) else {
@@ -746,7 +766,7 @@ impl<'a> Reader<'a> {
             given.push(Read::equation(&self.side(&left), &self.side(&right)));
             from.push(i);
         }
-        Route::Built(match follows(&given, &claim) {
+        Route::Built(match follows(&given, &claim.difference) {
             Some(taken) => {
                 let mut combined: Vec<usize> =
                     taken.iter().map(|t| from[t.line]).collect();
@@ -761,10 +781,11 @@ impl<'a> Reader<'a> {
                     .collect();
                 Verdict::Holds {
                     combined,
-                    made: Made::Matrices(MatricesMade {
+                    made: Made::Matrices(Box::new(MatricesMade {
                         taken,
+                        cleared: claim.factor,
                         one_by_one: self.met(),
-                    }),
+                    })),
                 }
             }
             None => Verdict::NoCombination,
@@ -779,6 +800,10 @@ pub struct MatricesMade {
     /// Each cited equation taken, with its multiplier and side; `line` of
     /// each is its place among the facts cited.
     pub taken: Vec<MatrixTaken>,
+    /// The factor the claim's difference was cleared by (`Cleared`): the
+    /// cited equations, each times its multiplier, sum to the claim's
+    /// difference times this.
+    pub cleared: Poly,
     /// What reading the claim and the cited equations met of 1 × 1
     /// products.
     pub one_by_one: OneByOneMet,
@@ -1025,10 +1050,12 @@ fn divided(p: &Words, by: &Words, side: Side, atoms: &[Rpn]) -> Divided {
 /// multiply, on the left and then on the right; the numbers the others are
 /// taken by solve the remainders' linear equations, as `field::follows`
 /// finds them. `line` of each is the equation's place among `given`.
-pub fn follows(given: &[Words], claim: &Words) -> Option<Vec<MatrixTaken>> {
+pub fn follows(given: &[Cleared], claim: &Words) -> Option<Vec<MatrixTaken>> {
     if claim.zero() {
         return Some(Vec::new());
     }
+    let factors: Vec<&Poly> = given.iter().map(|g| &g.factor).collect();
+    let given: Vec<Words> = given.iter().map(|g| g.difference.clone()).collect();
     let atoms = atoms_of(given.iter().chain(iter::once(claim)));
     for (k, held) in given.iter().enumerate() {
         if held.zero() {
@@ -1065,12 +1092,14 @@ pub fn follows(given: &[Words], claim: &Words) -> Option<Vec<MatrixTaken>> {
                     line: j,
                     multiplier: Words::number(&field::constant(c)),
                     side: Side::Left,
+                    cleared: factors[j].clone(),
                 })
                 .collect();
             taken.push(MatrixTaken {
                 line: k,
                 multiplier: quotient,
                 side,
+                cleared: factors[k].clone(),
             });
             taken.sort_by_key(|t| t.line);
             taken.retain(|t| !t.multiplier.zero());

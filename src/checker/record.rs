@@ -22,8 +22,9 @@ use crate::citing::{
     Concluded, Group, HypothesisAt, Implication, Introduced, SaidOnceFact, Want,
 };
 use crate::corpus::{DefineLine, Step, StepPlace, Theorem};
+use crate::formula::grammar::Grammar;
 use crate::formula::node::ByShape;
-use crate::formula::page::Sentence;
+use crate::formula::page::{self, Sentence};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{Binding, Definitions, Flip, Meeting, SubstitutionPlaces};
@@ -32,7 +33,7 @@ pub use crate::methods::matrix_algebra::Side;
 pub use crate::methods::membership::{InDomain, Shown, ShownPart};
 use crate::methods::pairs::Coordinate;
 use crate::methods::terms::Targets;
-use crate::notations::{THERE_IS, THERE_IS_SOME};
+use crate::notations::{DIVIDED, SCALAR_TIMES_MATRIX, THERE_IS, THERE_IS_SOME, TIMES};
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
 use crate::sorts::CitedStatement;
@@ -1936,7 +1937,50 @@ pub enum AlgebraMade {
     /// a 1 × 1 product, xᵀ·y or x·y: the sum of the cited equations each
     /// times its multiplier, in the order the step cites them. How its 1 × 1
     /// products were read is `CheckedTheorem::one_by_one`.
-    Matrices(Vec<MatrixCombined>),
+    Matrices(MatricesCombined),
+}
+
+/// How an equation between matrices, or of numbers that writes a 1 × 1
+/// product, is made of the cited equations (`AlgebraMade::Matrices`). Each
+/// equation and the claim are taken as the difference of their sides with
+/// the denominators cleared: w = x/c as c·(w − x/c). The terms, each times
+/// its multiplier, sum to the claim's difference times `cleared`.
+#[derive(Clone, Debug)]
+pub struct MatricesCombined {
+    pub terms: Vec<MatrixCombined>,
+    /// The number the claim's difference is multiplied by to clear its
+    /// denominators, as a term of the page's; None where it has none to
+    /// clear, and the number is 1.
+    pub cleared: Option<Node>,
+}
+
+impl MatricesCombined {
+    /// What `term`'s equation, as the page writes it, is multiplied by for
+    /// the products to sum to the claim's difference as the page writes
+    /// it: the multiplier times the factor clearing the equation, over the
+    /// factor clearing the claim. Of w = x/c in c·w = x, c. A matrix
+    /// multiplier M is that number times M.
+    pub fn multiplier_as_written(&self, term: &MatrixCombined, g: &Grammar) -> Node {
+        let scale = match (&term.cleared, &self.cleared) {
+            (None, None) => return term.multiplier.clone(),
+            (Some(f), None) => f.clone(),
+            (None, Some(c)) => {
+                page::made(g, DIVIDED, vec![Node::numeral("1"), c.clone()])
+            }
+            (Some(f), Some(c)) => page::made(g, DIVIDED, vec![f.clone(), c.clone()]),
+        };
+        if term.multiplier.sort().name() == Some("matrix") {
+            return page::made_by_name(
+                g,
+                SCALAR_TIMES_MATRIX,
+                vec![scale, term.multiplier.clone()],
+            );
+        }
+        match term.multiplier.by_shape() == Node::numeral("1").by_shape() {
+            true => scale,
+            false => page::made(g, TIMES, vec![term.multiplier.clone(), scale]),
+        }
+    }
 }
 
 /// One equation of a combination of matrices (`AlgebraMade::Matrices`).
@@ -1949,6 +1993,11 @@ pub struct MatrixCombined {
     pub multiplier: Node,
     /// The side a matrix multiplier stands on; of a number, `Left`.
     pub side: Side,
+    /// The number the equation's difference is multiplied by to clear its
+    /// denominators before `multiplier` multiplies it, as a term of the
+    /// page's: c of w = x/c. None where it has none to clear, and the
+    /// number is 1.
+    pub cleared: Option<Node>,
 }
 
 /// How an `algebra` step read its 1 × 1 products as numbers
