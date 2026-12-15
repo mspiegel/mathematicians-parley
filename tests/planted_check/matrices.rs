@@ -16,6 +16,10 @@ const MEMBERSHIP: &str = "tests/elaborator/matrix-membership.proof";
 
 const RECTANGULAR: &str = "tests/elaborator/rectangular-matrices.proof";
 
+const VECTORS: &str = "tests/notations/vectors.proof";
+
+const VECTOR_ALGEBRA: &str = "tests/elaborator/vectors.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         // An entry's indices are in range by the entry's condition
@@ -505,6 +509,125 @@ pub(super) fn cases() -> Vec<Case> {
                 "  then        (c·X − Y)".to_string(),
             )],
             "mundane theorem minor-of-a-combination: it writes X with row i and column j removed, which asks n ≥ 2 and n ≥ 2, and no `assume` line of the record or \"if\" of the line says so",
+        ),
+        // The dot product is of real vectors, for now (`SYNTAX.md`).
+        case(
+            "a dot product of complex vectors",
+            vec![edit(
+                VECTORS,
+                Some(
+                    "  let x be a vector of n real numbers                                 (H2)\n  let y be a vector of n real numbers                                 (H3)\n  assume x·y = 2"
+                        .to_string(),
+                ),
+                "  let x be a vector of n complex numbers                              (H2)\n  let y be a vector of n complex numbers                              (H3)\n  assume x·y = 2"
+                    .to_string(),
+            )],
+            "x · y takes the dot product of complex vectors; the dot product is of real vectors",
+        ),
+        case(
+            "a dot product of vectors of two lengths",
+            vec![edit(
+                VECTORS,
+                Some(
+                    "  let y be a vector of n real numbers                                 (H3)\n  assume x·y = 2"
+                        .to_string(),
+                ),
+                "  let y be a vector of n + 1 real numbers                             (H3)\n  assume x·y = 2"
+                    .to_string(),
+            )],
+            "x · y takes the dot product of a vector of n numbers and a vector of n + 1 numbers; a dot product is of two vectors of one length",
+        ),
+        // No reading of the dot fits a vector times a square matrix: the
+        // textbook's xA is xᵀ·A.
+        case(
+            "a vector times a square matrix",
+            vec![edit(
+                VECTORS,
+                Some(
+                    "  let A be an n × m matrix over ℝ                                     (H3)\n  let x be a vector of n real numbers                                 (H4)\n  let R be a 1 × m matrix over ℝ                                      (H5)\n  assume R = xᵀ·A "
+                        .to_string(),
+                ),
+                "  let A be an n × n matrix over ℝ                                     (H3)\n  let x be a vector of n real numbers                                 (H4)\n  let R be a 1 × m matrix over ℝ                                      (H5)\n  assume R = x·A "
+                    .to_string(),
+            )],
+            "'R = x·A' has no reading: `_ · _` of a vector and a matrix is none of dot-product, matrix-product",
+        ),
+        // Nothing is divided by a matrix or a vector, and a number is not
+        // divided by one: the inverse is A⁻¹.
+        case(
+            "a matrix divided by a matrix",
+            vec![edit(
+                VECTOR_ALGEBRA,
+                Some("  then A/c = (1/c)·A\n\n1.  A/c = (1/c)·A".to_string()),
+                "  then A/A = (1/c)·A\n\n1.  A/A = (1/c)·A".to_string(),
+            )],
+            "'A/A = (1/c)·A': A is a matrix, and `_ / _` wants a number",
+        ),
+        case(
+            "a number divided by a vector",
+            vec![edit(
+                VECTOR_ALGEBRA,
+                Some("  then c·(x/c) = x\n\n1.  c·(x/c) = x".to_string()),
+                "  then c·(c/x) = x\n\n1.  c·(c/x) = x".to_string(),
+            )],
+            "'c·(c/x) = x': x is a vector, and `_ / _` wants a number",
+        ),
+        // A/c is (1/c)·A, and like any quotient it shows c ≠ 0.
+        case(
+            "a matrix divided by a number no line says is not 0",
+            vec![edit(
+                VECTOR_ALGEBRA,
+                Some("1.  A/c = (1/c)·A\n    algebra, from H5".to_string()),
+                "1.  A/c = (1/c)·A\n    algebra".to_string(),
+            )],
+            "step 1 writes A / c, which asks c ≠ 0, and nothing it cites or requires says so",
+        ),
+        // A 1 × 1 matrix and a vector of one number are numbers, and
+        // declared as numbers.
+        case(
+            "a let line declaring a 1 × 1 matrix",
+            vec![edit(
+                FILE,
+                Some("  let A be a 2 × 3 matrix over ℝ".to_string()),
+                "  let A be a 1 × 1 matrix over ℝ".to_string(),
+            )],
+            "A ∈ the 1 × 1 matrices over ℝ declares a 1 × 1 matrix, which is a number: write `let A ∈ ℝ`",
+        ),
+        case(
+            "a let line declaring a vector of one number",
+            vec![edit(
+                VECTORS,
+                Some(
+                    "  let w be a vector of n real numbers                                 (H3)\n  assume w = −x"
+                        .to_string(),
+                ),
+                "  let w be a vector of 1 real number                                  (H3)\n  assume w = −x"
+                    .to_string(),
+            )],
+            "w ∈ the vectors of 1 real numbers declares a vector of 1 number, which is a number: write `let w ∈ ℝ`",
+        ),
+        // A matrix has at least one row and one column.
+        case(
+            "a matrix of no rows",
+            vec![edit(
+                VECTORS,
+                Some(
+                    "  let R be a 1 × n matrix over ℝ                                      (H3)"
+                        .to_string(),
+                ),
+                "  let R be a 0 × n matrix over ℝ                                      (H3)"
+                    .to_string(),
+            )],
+            "the 0 × n matrices over ℝ has a size of 0; a matrix has at least one row and one column",
+        ),
+        case(
+            "a sum of a vector and a matrix of another size",
+            vec![edit(
+                VECTOR_ALGEBRA,
+                Some("  then A·x = A·y\n\n1.  A·x = A·y".to_string()),
+                "  then A·x = A + y\n\n1.  A·x = A + y".to_string(),
+            )],
+            "A + y joins a n × m matrix and a m × 1 one; a sum or difference of matrices needs one size",
         ),
     ]
 }
