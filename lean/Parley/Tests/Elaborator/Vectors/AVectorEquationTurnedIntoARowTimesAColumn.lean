@@ -24,6 +24,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Ring.Basic
 
 /-! Written from tests/elaborator/vectors.proof by parley build lean. -/
 
@@ -34,7 +35,7 @@ namespace Parley.Tests.Elaborator.Vectors.AVectorEquationTurnedIntoARowTimesACol
 theorem a_vector_equation_turned_into_a_row_times_a_column (n : ℤ) (hH1 : 0 < n) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (hH4 : x = y) :
     LeanBridges.Matrices.entry (Matrix.transpose x * y) 1 1 = LeanBridges.Matrices.entry (Matrix.transpose y * y) 1 1 := by
   -- 1. algebra, from H4
-  have hmat : Matrix.transpose x * y = Matrix.transpose y * y := by linear_combination (norm := matrix_expand) congrArg (fun Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ => Matrix.transpose Y * y) hH4
-  linear_combination (norm := one_by_one_expand) congrArg (fun Y : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ => LeanBridges.Matrices.entry Y 1 1) hmat
+  have ht1 : LeanBridges.Matrices.entry (Matrix.transpose y * x) 1 1 = LeanBridges.Matrices.entry (Matrix.transpose x * y) 1 1 := by rw [← LeanBridges.Matrices.entry_transpose_one (Matrix.transpose y * x)]; simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
+  linear_combination (norm := (matrix_normal; rw [ht1]; ring1)) (1 : ℝ) * congrArg (fun Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ => LeanBridges.Matrices.entry (Matrix.transpose y * Y) 1 1) hH4
 
 end Parley.Tests.Elaborator.Vectors.AVectorEquationTurnedIntoARowTimesAColumn

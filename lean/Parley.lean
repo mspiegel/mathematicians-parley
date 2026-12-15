@@ -1633,6 +1633,9 @@ public import Parley.Tests.Elaborator.Vectors.AVectorEquationMultipliedIntoARowT
 public import Parley.Tests.Elaborator.Vectors.AVectorEquationTurnedIntoARowTimesAColumn
 public import Parley.Tests.Elaborator.Vectors.AVectorEquationIntoAProductOfTwoRowsTimesColumns
 public import Parley.Tests.Elaborator.Vectors.ANumberEquationBesideAVectorEquation
+public import Parley.Tests.Elaborator.Vectors.AVectorEquationIntoTheFirstOfTwoNumbers
+public import Parley.Tests.Elaborator.Vectors.AVectorEquationIntoTheSecondOfTwoNumbers
+public import Parley.Tests.Elaborator.Vectors.AVectorEquationIntoANumberWrittenBothWays
 public import Parley.Tests.Elaborator.Vectors.AMatrixDividedByANumber
 public import Parley.Tests.Elaborator.Vectors.AVectorDividedByANumber
 public import Parley.Tests.Elaborator.Vectors.AVectorLessItsProjection

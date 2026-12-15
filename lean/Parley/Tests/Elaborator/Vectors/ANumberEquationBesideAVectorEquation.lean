@@ -1,7 +1,6 @@
 module
 
 public import Matrices
-public import Mathlib.Algebra.Order.Module.Field
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Basic.SetLike.Basic
 public import Mathlib.Data.Finset.Defs
@@ -35,8 +34,6 @@ namespace Parley.Tests.Elaborator.Vectors.ANumberEquationBesideAVectorEquation
 theorem a_number_equation_beside_a_vector_equation (n : ℤ) (hH1 : 0 < n) (c : ℝ) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (hH5 : x = y) (hH6 : c = 2) :
     LeanBridges.Matrices.entry (Matrix.transpose x * x) 1 1 + c = LeanBridges.Matrices.entry (Matrix.transpose x * y) 1 1 + 2 := by
   -- 1. algebra, from H5, H6
-  have hone2 : c • (1 : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ) = (2 : ℝ) • (1 : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ) := LeanBridges.Matrices.one_by_one_ext (by linear_combination (norm := one_by_one_expand) hH6)
-  have hmat : Matrix.transpose x * x + c • (1 : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ) = Matrix.transpose x * y + (2 : ℝ) • (1 : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ) := by linear_combination (norm := matrix_expand) congrArg (fun Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ => Matrix.transpose x * Y) hH5 + (1 : ℝ) • hone2
-  linear_combination (norm := one_by_one_expand) congrArg (fun Y : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ => LeanBridges.Matrices.entry Y 1 1) hmat
+  linear_combination (norm := one_by_one_expand) (1 : ℝ) * congrArg (fun Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ => LeanBridges.Matrices.entry (Matrix.transpose x * Y) 1 1) hH5 + (1 : ℝ) * hH6
 
 end Parley.Tests.Elaborator.Vectors.ANumberEquationBesideAVectorEquation
