@@ -989,9 +989,30 @@ impl Shower<'_> {
             }
             Ask::Positive(k) => self.leaf(*k, Sign::Positive),
             Ask::AtLeastZero(k) => self.leaf(*k, Sign::AtLeastZero),
+            Ask::AtLeastOf(formula) => self.at_least_of(formula),
             Ask::Whole(k) => self.leaf(*k, Sign::Whole),
             Ask::Member { hole, set } => self.member(*hole, set),
         }
+    }
+
+    /// `t ≥ k` asked whole, its names filled (`names_put`): numerals alone
+    /// deciding it, `3 ≥ 2` of a 3 × 3 matrix's minor, or a line saying it,
+    /// `n ≥ 2`, which a line the claim rests on, a requires line or an "if"
+    /// the line opens says.
+    fn at_least_of(&self, formula: &Node) -> Option<Vec<ConditionPart>> {
+        let known = self.reading.known;
+        let fact = filled(formula, self.put, known);
+        let by = if self.closed_holds(&fact) {
+            ConditionBy::Numerals
+        } else {
+            let line = self.given.facts.iter().find(|f| known.alike(f, &fact))?;
+            self.stated(line)?
+        };
+        Some(vec![ConditionPart {
+            term: fact,
+            sign: Sign::AtLeast,
+            by,
+        }])
     }
 
     /// A membership asked of the term in hole `k`: numerals alone placing
@@ -1142,7 +1163,7 @@ impl Shower<'_> {
                     },
                 }])
             }
-            Sign::Closed | Sign::Member => None,
+            Sign::Closed | Sign::Member | Sign::AtLeast => None,
         }
     }
 
@@ -1168,7 +1189,7 @@ impl Shower<'_> {
                 "_ ∈ _",
                 vec![term.clone(), page::made(g, NATURALS0, Vec::new())],
             )?,
-            Sign::Closed | Sign::Member => return None,
+            Sign::Closed | Sign::Member | Sign::AtLeast => return None,
         };
         self.closed_holds(&fact).then_some(fact)
     }

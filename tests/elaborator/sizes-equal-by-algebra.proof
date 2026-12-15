@@ -6,6 +6,7 @@ theorem a-minor-one-size-smaller
   let B be an n × n matrix over ℝ                                     (H3)
   let i ∈ {1, …, n + 1}                                               (H4)
   assume B = A with row i and column i removed                        (H5)
+         requires n + 1 ≥ 2: inequalities, from H1
   then A with row i and column i removed = B
 
 1.  A with row i and column i removed = B

@@ -441,5 +441,41 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "equates a n × m matrix and a m × n matrix",
         ),
+        // A size is in ℕ (`SYNTAX.md`): a minor of an n × n matrix is
+        // (n − 1) × (n − 1), which asks n ≥ 2 of each line writing it.
+        case(
+            "a minor where no line says the matrix has two rows",
+            vec![edit(
+                FILE,
+                Some("    algebra, from H6\n    requires n ≥ 2: from H5".to_string()),
+                "    algebra, from H6".to_string(),
+            )],
+            "step 1 writes A with row i and column j removed, which asks i ∈ {1, …, n} and j ∈ {1, …, n} and n ≥ 2 and n ≥ 2, and nothing it cites or requires says so",
+        ),
+        // A letter size is put in ℕ by its own `let` line; ℕ₀ holds 0.
+        case(
+            "a size whose letter is in ℕ₀",
+            vec![edit(
+                FILE,
+                Some(
+                    "  let n ∈ ℕ                                                           (H1)\n  let m ∈ ℕ                                                           (H2)\n  let A be an n + 1 × m + 1 matrix over ℝ"
+                        .to_string(),
+                ),
+                "  let n ∈ ℕ₀                                                          (H1)\n  let m ∈ ℕ                                                           (H2)\n  let A be an n + 1 × m + 1 matrix over ℝ"
+                    .to_string(),
+            )],
+            "the n × m matrices over ℝ has a size of n, and no `let` line puts n in ℕ; a size is at least 1, so its letter is introduced with `let n ∈ ℕ`",
+        ),
+        // A size written as a term on a `let` line is one the membership
+        // rule puts in ℕ, n + 1, and not n − 1, which nothing above shows.
+        case(
+            "a size on a let line that nothing puts in ℕ",
+            vec![edit(
+                FILE,
+                Some("  let B be an n × m matrix over ℝ                                     (H4)\n  let i ∈ {1, …, n + 1}".to_string()),
+                "  let B be an n − 1 × m matrix over ℝ                                 (H4)\n  let i ∈ {1, …, n + 1}".to_string(),
+            )],
+            "the n − 1 × m matrices over ℝ has a size of n − 1, and a `let` line's sizes are letters in ℕ and numerals, or built from them by + and ·: a size is at least 1",
+        ),
     ]
 }

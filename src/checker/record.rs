@@ -1050,6 +1050,9 @@ pub enum Sign {
     /// A membership in the set the condition names, whole: `i ∈ {1, …, n}`
     /// of an entry A(i, j) of an n × m matrix.
     Member,
+    /// A least value the condition names, whole: `n ≥ 2` of a minor of an
+    /// n × n matrix, whose size n − 1 is at least 1.
+    AtLeast,
 }
 
 /// How a part of a condition is shown: by the short list or by a line

@@ -443,10 +443,12 @@ notation minor
   reads       with the row and the column removed
   metamath-syntax subMat1 of the matrix, at the row and the column
   metamath-builds _2 _3 _1 csmat cfv co
-  condition   _2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1}
+  condition   _2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1} and @rows1 ≥ 2 and @cols1 ≥ 2
   note        A with row i and column j removed, one row and one column
               smaller, its rows and columns renumbered to run from 1, as
-              SYNTAX.md shows. set.mm's subMat1 renumbers so:
+              SYNTAX.md shows. What is left has a row and a column, a size
+              being at least 1, so A has at least two of each. set.mm's
+              subMat1 renumbers so:
               ( i ( subMat1 ` A ) j ) is A after the map taking each row x
               to x where x < i and to x + 1 otherwise, and each column so.
 

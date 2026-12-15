@@ -71,15 +71,14 @@ theorem product-with-the-adjugate
   lean-proof  Matrix.mul_adjugate A
 
 definition determinant
-  let n ∈ ℕ₀                                                          (H1)
+  let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
   then        det(A) = Σ(σ ∈ the permutations of {1, …, n}) sgn(σ)·∏(x = 1 to n) A(x, σ(x))
   metamath-proof metamath-bridges/matrices/gmcdetleib
   metamath-hypotheses none
   note        The sum over the permutations σ of the rows, each term the
               sign of σ times one entry from each row, in the column σ
-              takes the row to. A 0 × 0 matrix has one permutation, of no
-              rows, and its determinant is 1.
+              takes the row to.
   lean-proof  lean-bridges/matrices/determinant
 
 mundane theorem permutations-finite
@@ -121,17 +120,19 @@ mundane theorem sign-complex
 definition adjugate
   let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
+  then        if n = 1 then adj(A) = the n × n identity matrix.
   let i ∈ {1, …, n}                                                   (H3)
   let j ∈ {1, …, n}                                                   (H4)
-  then        adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
-  metamath-proof metamath-bridges/matrices/gmcadjent
-  metamath-hypotheses H1, none, H3, H4
-  note        The transposed matrix of cofactors: entry (i, j) is the
+  then        if n ≥ 2 then adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed).
+  metamath-proof metamath-bridges/matrices/gmcadju1, metamath-bridges/matrices/gmcadjent
+  metamath-hypotheses gmcadju1: premise, none; gmcadjent: H1, none, H3, H4
+  note        The 1 × 1 identity for a 1 × 1 matrix, and for a larger one
+              the transposed matrix of cofactors: entry (i, j) is the
               cofactor of entry (j, i), the determinant of what is left when
-              row j and column i are struck out, with the sign of i + j. The
-              adjugate of a 1 × 1 matrix is the 1 × 1 identity, its one minor
-              having no rows.
-  lean-proof  lean-bridges/matrices/adjugate
+              row j and column i are struck out, with the sign of i + j. A
+              1 × 1 matrix has no cofactors, striking out its row and its
+              column leaving nothing, so its adjugate is a case of its own.
+  lean-proof  lean-bridges/matrices/adjugate-1 ; lean-bridges/matrices/adjugate
 
 mundane theorem matrix-entry-of-a-combination
   let n ∈ ℕ                                                           (H1)
@@ -215,7 +216,7 @@ mundane theorem matrices-equal-by-entries
   lean-proof  lean-bridges/matrices/matrices-equal-by-entries
 
 theorem determinant-of-a-linear-matrix
-  let m ∈ ℕ₀                                                          (H1)
+  let m ∈ ℕ                                                           (H1)
   let P be an m × m matrix over ℝ                                     (H2)
   let Q be an m × m matrix over ℝ                                     (H3)
   then        there is c : {0, …, m} → ℝ with for all t ∈ ℝ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k
@@ -226,7 +227,7 @@ theorem determinant-of-a-linear-matrix
   lean-proof  stdlib/matrices/determinant-of-a-linear-matrix
 
 theorem determinant-of-a-linear-matrix-complex
-  let m ∈ ℕ₀                                                          (H1)
+  let m ∈ ℕ                                                           (H1)
   let P be an m × m matrix over ℂ                                     (H2)
   let Q be an m × m matrix over ℂ                                     (H3)
   then        there is c : {0, …, m} → ℂ with for all t ∈ ℂ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k

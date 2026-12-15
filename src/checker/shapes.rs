@@ -21,7 +21,9 @@ use std::sync::LazyLock;
 use indexmap::IndexMap;
 
 use super::equal_by_algebra;
+use crate::citing;
 use crate::corpus::{Intro, Theorem};
+use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
 use crate::formula::Side;
 use crate::formula::{Grammar, Node, Sort, Sorts};
@@ -33,9 +35,9 @@ use crate::notations::{
     FUNCTIONS_FROM, FUNCTION_TYPE, IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE,
     MATRIX_ENTRY, MATRIX_INVERSE, MATRIX_NEGATION, MATRIX_OVER_NUMBER, MATRIX_POWER,
     MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MEMBERSHIP, MINOR, MINUS, MULTIPLICATIVE,
-    NUMBER_SYSTEMS, NUMERAL, ONE_BY_ONE_PRODUCT, POWER, REAL_MATRICES, REAL_VECTORS,
-    SCALAR_TIMES_MATRIX, THERE_IS, TRACE, TRANSPOSE, UNARY_MINUS, VECTOR_ENTRY,
-    ZERO_MATRIX, ZERO_VECTOR,
+    NUMBER_SYSTEMS, NUMERAL, ONE_BY_ONE_PRODUCT, PLUS, POWER, REAL_MATRICES,
+    REAL_VECTORS, SCALAR_TIMES_MATRIX, THERE_IS, TIMES, TRACE, TRANSPOSE, UNARY_MINUS,
+    VECTOR_ENTRY, ZERO_MATRIX, ZERO_VECTOR,
 };
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
@@ -148,12 +150,17 @@ struct BoundLetters {
     real: BTreeSet<String>,
     /// Bound over any other set.
     wider: BTreeSet<String>,
+    /// Bound over ℕ or a set within it, `for all n ∈ ℕ`: a size.
+    natural: BTreeSet<String>,
 }
 
 impl BoundLetters {
     fn read(&mut self, node: &Node) {
         if let (FOR_ALL | THERE_IS, [x, set, _]) = (node.notation(), node.children()) {
             if x.is_name() {
+                if citing::set_system(set).is_some_and(|s| s.within(System::N)) {
+                    self.natural.insert(x.text().to_string());
+                }
                 let into = match real_set(set) {
                     true => &mut self.real,
                     false => &mut self.wider,
@@ -195,11 +202,12 @@ fn is_zero(size: &Node) -> bool {
     size.notation() == NUMERAL && size.text() == "0"
 }
 
-/// Why `set`, a set of matrices or vectors with a size written 0, holds
-/// none: a matrix has a row and a column, and a vector an entry.
+/// Why `set`, a set of matrices or vectors with a size written 0, or a
+/// matrix or a vector so sized, is none: a matrix has a row and a column,
+/// and a vector an entry.
 fn no_size_zero(set: &Node, g: &Grammar) -> String {
     match set.notation() {
-        REAL_VECTORS | COMPLEX_VECTORS => format!(
+        REAL_VECTORS | COMPLEX_VECTORS | ZERO_VECTOR => format!(
             "{} has a length of 0; a vector has at least one entry",
             g.print(set)
         ),
@@ -207,6 +215,81 @@ fn no_size_zero(set: &Node, g: &Grammar) -> String {
             "{} has a size of 0; a matrix has at least one row and one column",
             g.print(set)
         ),
+    }
+}
+
+/// The notations that write a size: a set of matrices or vectors, the
+/// identity, the zero matrix and the zero vector.
+const SIZED: &[NotationId] = &[
+    REAL_MATRICES,
+    COMPLEX_MATRICES,
+    REAL_VECTORS,
+    COMPLEX_VECTORS,
+    IDENTITY_MATRIX,
+    ZERO_MATRIX,
+    ZERO_VECTOR,
+];
+
+/// The letter a sentence `n ∈ ℕ` puts in ℕ or a set within it, as `i ∈
+/// {1, …, n}` puts i; None for any other sentence.
+fn natural_letter(said: &Node) -> Option<String> {
+    let (letter, system) = citing::introduction(said)?;
+    system.within(System::N).then_some(letter)
+}
+
+/// Why `node` writes a size that is not one, a size being in ℕ (`SYNTAX.md`,
+/// a matrix is declared with its size): a letter no `let` line or binder
+/// puts in ℕ, as `let n ∈ ℕ₀` does not; and on a `let` line (`on_let`) a
+/// term not built from such letters and numerals by + and ·, as n − 1 is
+/// not, which nothing above the line can show. None where every size is
+/// one. A numeral 0 is `no_size_zero`'s, and a term size elsewhere is the
+/// condition of the operation writing it, n ≥ 2 of a minor's n − 1.
+fn size_problem(
+    node: &Node,
+    naturals: &BTreeSet<String>,
+    on_let: bool,
+    g: &Grammar,
+) -> Option<String> {
+    node.walk().into_iter().find_map(|sized| {
+        if !SIZED.contains(&sized.notation()) {
+            return None;
+        }
+        sized.children().iter().find_map(|size| {
+            let why = if size.is_name() && !naturals.contains(size.text().as_str()) {
+                format!(
+                    "{} has a size of {}, and no `let` line puts {} in ℕ; a size is at least 1, so its letter is introduced with `let {} ∈ ℕ`",
+                    g.print(&sized),
+                    g.print(size),
+                    g.print(size),
+                    g.print(size)
+                )
+            } else if on_let && !natural_term(size, naturals) {
+                format!(
+                    "{} has a size of {}, and a `let` line's sizes are letters in ℕ and numerals, or built from them by + and ·: a size is at least 1",
+                    g.print(&sized),
+                    g.print(size)
+                )
+            } else {
+                return None;
+            };
+            Some(why)
+        })
+    })
+}
+
+/// Whether `size` is a numeral, a letter of `naturals`, or a sum or a
+/// product of such terms: a member of ℕ by the membership rule, with no
+/// line needed.
+fn natural_term(size: &Node, naturals: &BTreeSet<String>) -> bool {
+    if size.notation() == NUMERAL {
+        return true;
+    }
+    if size.is_name() {
+        return naturals.contains(size.text().as_str());
+    }
+    match (size.spelling(), size.children()) {
+        (PLUS | TIMES, parts) => parts.iter().all(|p| natural_term(p, naturals)),
+        _ => false,
     }
 }
 
@@ -280,6 +363,9 @@ pub struct Shapes {
     /// real entries when the number is built from these and numerals
     /// (`Shapes::scalar_entries`).
     pub real_numbers: BTreeSet<String>,
+    /// The letters a `let` line puts in ℕ, or a binder takes over it: the
+    /// letters a size may be, a size being at least 1 (`size_problem`).
+    pub naturals: BTreeSet<String>,
     /// The functions a `let` line types into ℝ or a system within it,
     /// `c : {a, …, b} → ℝ`: each value c(k) is a real number, as a letter
     /// of `real_numbers` is.
@@ -431,6 +517,7 @@ impl Shapes {
         }
         self.real_numbers
             .extend(bound.real.difference(&bound.wider).cloned());
+        self.naturals.extend(bound.natural);
     }
 
     /// The shape a `let` line gives its letter, where it is a matrix or a
@@ -442,6 +529,9 @@ impl Shapes {
         let (Form::Matrix { name, .. } | Form::Vector { name, .. }) = &introduced.form
         else {
             for node in &said {
+                if let Some(letter) = natural_letter(node) {
+                    self.naturals.insert(letter);
+                }
                 match (node.notation(), node.children()) {
                     (MEMBERSHIP, [x, set]) if x.is_name() && real_set(set) => {
                         self.real_numbers.insert(x.text().to_string());
@@ -906,26 +996,37 @@ struct Walked {
     met: Vec<EqualByAlgebra>,
 }
 
-/// What is wrong with a `let` line declaring a matrix or a vector: a size
-/// of 0, or a 1 × 1 matrix or a vector of one number, which is a number.
-/// None for a line of another form, or one that does not read, which
+/// What is wrong with a `let` line's sizes: a size of 0, one that is not in
+/// ℕ (`size_problem`), and of a line declaring a matrix or a vector, a
+/// 1 × 1 matrix or a vector of one number, which is a number. None for a
+/// line with none of these, or one that does not read, which
 /// `check_formulas` reports.
 fn let_problem(introduced: &Introduction, known: &Known) -> Option<Problem> {
+    let said = introduced.asserted(known.env.g, &known.sorts).ok()?;
+    let line = introduced.body.line();
+    let path = introduced.body.path();
+    let naturals = &known.shapes().naturals;
+    let missized = said.iter().find_map(|node| {
+        let zero = node.walk().into_iter().find(|n| {
+            SIZED.contains(&n.notation()) && n.children().iter().any(is_zero)
+        });
+        match zero {
+            Some(set) => Some(no_size_zero(&set, known.env.g)),
+            None => size_problem(node, naturals, true, known.env.g),
+        }
+    });
+    if let Some(why) = missized {
+        return Some(Problem::new(path, line, why));
+    }
     let (Form::Matrix { name, .. } | Form::Vector { name, .. }) = &introduced.form
     else {
         return None;
     };
-    let said = introduced.asserted(known.env.g, &known.sorts).ok()?;
-    let line = introduced.body.line();
-    let path = introduced.body.path();
     said.iter().find_map(|node| {
         let (MEMBERSHIP, [_, set]) = (node.notation(), node.children()) else {
             return None;
         };
-        let why = match set.children().iter().any(is_zero) {
-            true => Some(no_size_zero(set, known.env.g)),
-            false => declares_a_number(set, name, known.env.g),
-        }?;
+        let why = declares_a_number(set, name, known.env.g)?;
         Some(Problem::new(path, line, why))
     })
 }
@@ -962,6 +1063,10 @@ fn walked(thm: &Theorem, known: &Known) -> Walked {
             if let Err(problem) = shapes.of(&node, r, at) {
                 problems.push(problem);
             }
+            if let Some(why) = size_problem(&node, &shapes.naturals, false, known.env.g)
+            {
+                problems.push(Problem::new(&thm.path, w.line(), why));
+            }
         }
     }
     let lets = thm
@@ -993,6 +1098,10 @@ fn walked(thm: &Theorem, known: &Known) -> Walked {
             };
             if let Err(problem) = shapes.of(&term, r, at) {
                 problems.push(problem);
+            }
+            if let Some(why) = size_problem(&term, &shapes.naturals, false, known.env.g)
+            {
+                problems.push(Problem::new(&thm.path, d.line, why));
             }
         }
     }

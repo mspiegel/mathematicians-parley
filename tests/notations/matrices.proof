@@ -171,23 +171,27 @@ theorem a-minor
   let A be an n × n matrix over ℂ                                     (H2)
   let i ∈ {1, …, n}                                                   (H3)
   let j ∈ {1, …, n}                                                   (H4)
-  assume det(A with row i and column j removed) = 2                   (H5)
+  assume n ≥ 2                                                        (H5)
+  assume det(A with row i and column j removed) = 2                   (H6)
   then det(A with row i and column j removed) + 1 = 3
 
 1.  det(A with row i and column j removed) + 1 = 3
-    algebra, from H5
+    algebra, from H6
+    requires n ≥ 2: from H5
 
 theorem a-minor-of-a-rectangular-matrix
-  note        A row and a column removed from a matrix of any size leave
-              one row and one column fewer: an n × m matrix leaves an
-              (n − 1) × (m − 1) one.
+  note        A row and a column removed from a matrix of at least two of
+              each leave one row and one column fewer: an (n + 1) × (m + 1)
+              matrix leaves an n × m one.
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
-  let A be an n × m matrix over ℝ                                     (H3)
-  let B be an n − 1 × m − 1 matrix over ℝ                             (H4)
-  let i ∈ {1, …, n}                                                   (H5)
-  let j ∈ {1, …, m}                                                   (H6)
+  let A be an n + 1 × m + 1 matrix over ℝ                             (H3)
+  let B be an n × m matrix over ℝ                                     (H4)
+  let i ∈ {1, …, n + 1}                                               (H5)
+  let j ∈ {1, …, m + 1}                                               (H6)
   assume B = A with row i and column j removed                        (H7)
+         requires n + 1 ≥ 2: inequalities, from H1
+         requires m + 1 ≥ 2: inequalities, from H2
   then A with row i and column j removed = B
 
 1.  A with row i and column j removed = B

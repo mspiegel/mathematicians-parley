@@ -53,6 +53,10 @@ pub enum Ask {
     Positive(usize),
     /// `_k ≥ 0`.
     AtLeastZero(usize),
+    /// `t ≥ k` of a term built from the holes and a number other than 0,
+    /// `@rows1 ≥ 2` of a minor; the formula is as the record writes it,
+    /// its holes not filled.
+    AtLeastOf(Node),
     /// `_k ∈ ℕ₀`.
     Whole(usize),
     /// `_k` in any other set, `_2 ∈ {1, …, @rows1}`; `set` is as the
@@ -87,6 +91,9 @@ impl Ask {
             },
             (_, GREATER, [h, z]) if zero(z) => hole(h).map(Ask::Positive),
             (_, AT_LEAST, [h, z]) if zero(z) => hole(h).map(Ask::AtLeastZero),
+            (_, AT_LEAST, [t, _]) if hole(t).is_none() => {
+                Some(Ask::AtLeastOf(formula.clone()))
+            }
             (MEMBERSHIP, _, [h, set]) if set.spelling() == NATURALS0 => {
                 hole(h).map(Ask::Whole)
             }

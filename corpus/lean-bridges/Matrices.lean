@@ -502,7 +502,7 @@ theorem matrix_with_real_entries (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m)
 permutations of {1, …, n} as the page has them, maps on the set itself.
 Each is an `Equiv.Perm` of that set, one for one; `Matrix.det_apply`, of
 the transpose reindexed to the set, is the same sum over those. -/
-theorem determinant (n : ℤ) (_h1 : 0 ≤ n)
+theorem determinant (n : ℤ) (_h1 : 0 < n)
     (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :
     Matrix.det A = (∑ᶠ σ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)),
       ((LeanBridges.Functions.sgn σ : K) * (∏ x ∈ Finset.Icc (1 : ℤ) n,
@@ -568,14 +568,24 @@ def finIcc (N : ℕ) (c : ℤ) (hc : c = N) : Fin N ≃ ↥(Finset.Icc (1 : ℤ)
     simp
     omega
 
-/-- `def:stdlib/matrices/adjugate`: entry (i, j) of the adjugate is the
-cofactor of entry (j, i). Renumbered from 0 the matrix is one over `Fin`,
-where `Matrix.adjugate_fin_succ_eq_det_submatrix` gives that cofactor with
-`Fin.succAbove`, which skips a row as `skipping` does. -/
+/-- `def:stdlib/matrices/adjugate`, its sentence 1: the adjugate of a 1 × 1
+matrix is the identity, its rows being one. -/
+theorem adjugate_1 (n : ℤ) (_h1 : 0 < n)
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :
+    n = 1 → Matrix.adjugate A = 1 := by
+  intro h
+  subst h
+  exact Matrix.adjugate_eq_one_of_card_eq_one (by simp)
+
+/-- `def:stdlib/matrices/adjugate`, its sentence 2: entry (i, j) of the
+adjugate is the cofactor of entry (j, i). Renumbered from 0 the matrix is
+one over `Fin`, where `Matrix.adjugate_fin_succ_eq_det_submatrix` gives that
+cofactor with `Fin.succAbove`, which skips a row as `skipping` does. -/
 theorem adjugate (n : ℤ) (_h1 : 0 < n)
     (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h3 : j ∈ Finset.Icc (1 : ℤ) n) :
-    entry (Matrix.adjugate A) i j = (-1) ^ (i + j).toNat * Matrix.det (minor A j i) := by
+    2 ≤ n → entry (Matrix.adjugate A) i j = (-1) ^ (i + j).toNat * Matrix.det (minor A j i) := by
+  intro _h
   obtain ⟨M, hM⟩ : ∃ M : ℕ, n = (M : ℤ) + 1 := ⟨(n - 1).toNat, by omega⟩
   let E := finIcc (M + 1) n (by push_cast; omega)
   let E' := finIcc M (n - 1) (by omega)

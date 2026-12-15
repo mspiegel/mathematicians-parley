@@ -72,7 +72,11 @@ theorem a-minor-among-matrices
   let A be an n × m matrix over ℝ                                     (H3)
   let i ∈ {1, …, n}                                                   (H4)
   let j ∈ {1, …, m}                                                   (H5)
+  assume n ≥ 2                                                        (H6)
+  assume m ≥ 2                                                        (H7)
   then 2·(A with row i and column j removed) ∈ the n − 1 × m − 1 matrices over ℝ
 
 1.  2·(A with row i and column j removed) ∈ the n − 1 × m − 1 matrices over ℝ
     membership
+    requires n ≥ 2: from H6
+    requires m ≥ 2: from H7

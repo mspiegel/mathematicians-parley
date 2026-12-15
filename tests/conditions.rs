@@ -74,7 +74,7 @@ fn every_partial_operation_states_a_condition_that_reads() {
         printed,
         [
             "_2 ≠ 0",
-            "_2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1}",
+            "_2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1} and @rows1 ≥ 2 and @cols1 ≥ 2",
             "det(_1) ≠ 0",
             "_2 ≠ 0",
             "_2 ∈ ℕ₀",
@@ -98,10 +98,21 @@ fn every_partial_operation_states_a_condition_that_reads() {
         .collect();
     assert!(matches!(asks[0], Ask::NotZero(1)));
     // A minor's row and column are each asked in a range, sized by the
-    // matrix.
-    assert!(matches!(&asks[1], Ask::Both(row, column)
-        if matches!(**row, Ask::Member { hole: 1, .. })
-            && matches!(**column, Ask::Member { hole: 2, .. })));
+    // matrix, and the matrix has at least two rows and two columns, so
+    // that what is left has a size of at least 1.
+    let minor = both_parts(&asks[1]);
+    assert!(
+        matches!(
+            minor.as_slice(),
+            [
+                Ask::Member { hole: 1, .. },
+                Ask::Member { hole: 2, .. },
+                Ask::AtLeastOf(_),
+                Ask::AtLeastOf(_),
+            ]
+        ),
+        "{minor:?}"
+    );
     // A matrix's inverse asks its determinant not 0.
     assert!(matches!(asks[2], Ask::NotZeroOf(_)));
     // A matrix or a vector is divided by a number that is not 0.
@@ -126,4 +137,16 @@ fn every_partial_operation_states_a_condition_that_reads() {
             && matches!(**column, Ask::Member { hole: 2, .. })));
     assert!(matches!(asks[11], Ask::Member { hole: 1, .. }));
     assert!(matches!(asks[12], Ask::Positive(0)));
+}
+
+/// The parts an "and" of several asks, in the order they are written.
+fn both_parts(ask: &Ask) -> Vec<&Ask> {
+    match ask {
+        Ask::Both(one, other) => {
+            let mut parts = both_parts(one);
+            parts.extend(both_parts(other));
+            parts
+        }
+        _ => vec![ask],
+    }
 }
