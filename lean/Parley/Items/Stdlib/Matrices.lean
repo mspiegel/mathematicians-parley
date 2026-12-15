@@ -67,11 +67,11 @@ theorem thm_determinant_of_a_product (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.
     Matrix.det (A * B) = Matrix.det A * Matrix.det B :=
   Matrix.det_mul A B
 
-theorem thm_determinant_of_the_identity_with_a_column_replaced (n : ℤ) (h1 : 0 < n) (x : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) :
-    Matrix.det (LeanBridges.Matrices.withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x) = LeanBridges.Matrices.vectorEntry x i :=
+theorem thm_determinant_of_the_identity_with_a_column_replaced (n : ℤ) (h1 : 0 < n) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) :
+    Matrix.det (LeanBridges.Matrices.withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x) = LeanBridges.Matrices.entry x i 1 :=
   LeanBridges.Matrices.determinant_of_the_identity_with_a_column_replaced n h1 x i h2
 
-theorem thm_product_with_a_column_of_the_identity_replaced (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (x : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (b : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) (h3 : Matrix.mulVec A x = b) :
+theorem thm_product_with_a_column_of_the_identity_replaced (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (b : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) (h3 : A * x = b) :
     A * LeanBridges.Matrices.withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x = LeanBridges.Matrices.withColumn A i b :=
   LeanBridges.Matrices.product_with_a_column_of_the_identity_replaced n h1 A x b i h2 h3
 

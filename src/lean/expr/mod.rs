@@ -89,14 +89,13 @@ pub enum LetterType {
     },
     /// A matrix of the page's sizes, `Matrix (Finset.Icc 1 n) (Finset.Icc
     /// 1 m) ℝ` (`LEAN.md`, matrices): `rows` and `columns` are the two
-    /// ranges, as Lean writes them.
+    /// ranges, as Lean writes them. A vector is one of one column,
+    /// `Finset.Icc 1 1`.
     Matrix {
         rows: Printed,
         columns: Printed,
         entries: Scalars,
     },
-    /// A vector of the page's length, `↥(Finset.Icc 1 n) → ℝ`.
-    Vector { length: Printed, entries: Scalars },
 }
 
 /// What the members of a set are in Lean: things of a type variable, as
@@ -290,14 +289,14 @@ impl LetterType {
     }
 
     /// Whether it is made of matrices over an item's general type K: a
-    /// matrix or a vector over K, or a map into them.
+    /// matrix over K, or a map into matrices.
     pub fn over_general(&self) -> bool {
         match self {
             LetterType::Map {
                 to: Members::Matrices(ty),
                 ..
             } => ty.open(),
-            LetterType::Matrix { entries, .. } | LetterType::Vector { entries, .. } => {
+            LetterType::Matrix { entries, .. } => {
                 matches!(entries, Scalars::General(_))
             }
             _ => false,
@@ -334,10 +333,6 @@ impl LetterType {
             } => LeanType::Matrix {
                 rows: Box::new(rows.clone()),
                 columns: Box::new(columns.clone()),
-                entries: *entries,
-            },
-            LetterType::Vector { length, entries } => LeanType::Vector {
-                length: Box::new(length.clone()),
                 entries: *entries,
             },
         }

@@ -39,6 +39,37 @@ struct ThingsListed {
     listed: Vec<Node>,
 }
 
+/// What an `algebra` step between matrices compares
+/// (`Proof::matrices_combined`).
+#[derive(Clone, Copy)]
+enum Compared {
+    /// Matrices, vectors among them, whose entries are of this type.
+    Matrices(Num),
+    /// Numbers of this type, some of which are 1 × 1 matrices, xᵀ·A·y.
+    Numbers(Num),
+}
+
+impl Compared {
+    /// The type the step's numbers are taken at.
+    fn entries(self) -> Num {
+        match self {
+            Compared::Matrices(n) | Compared::Numbers(n) => n,
+        }
+    }
+}
+
+/// The number a 1 × 1 matrix is, `LeanBridges.Matrices.entry m 1 1`, of
+/// type `n`.
+fn one_entry(m: Printed, n: Num) -> Printed {
+    let one = || Printed::numeral("1", LeanType::Num(Num::Int));
+    Printed::applied(
+        "LeanBridges.Matrices.entry",
+        doc::Source::Bridge(BridgeModule::Matrices),
+        vec![m, one(), one()],
+        LeanType::Num(n),
+    )
+}
+
 impl<'a> Proof<'a> {
     /// Whether the define of that label gives its value by cases, as the
     /// page reads its line (the `by-cases` notation).
@@ -827,11 +858,16 @@ impl<'a> Proof<'a> {
             })
     }
 
-    /// An `algebra` step between matrices (`LEAN.md`, Matrices): one
-    /// `linear_combination` of the cited equations as the checker records
-    /// them, each times a number `c • h`, multiplied by a matrix on its
-    /// side `congrArg (fun Y => M * Y) h`, or of numbers times a matrix
-    /// `h • M`; closed by the bridge's `matrix_expand`.
+    /// An `algebra` step between matrices, vectors among them (`LEAN.md`,
+    /// Matrices): one `linear_combination` of the cited equations as the
+    /// checker records them, each times a number `c • h`, multiplied by a
+    /// matrix on its side `congrArg (fun Y => M * Y) h`, or of numbers
+    /// times a matrix `h • M`; closed by the bridge's `matrix_expand`. A
+    /// claim of numbers some of which are 1 × 1 matrices, xᵀ·A·y = c + 1,
+    /// combines its cited equations of numbers as numbers, `c * h`, and a
+    /// cited equation of matrices multiplied to 1 × 1 as the number it
+    /// gives, `congrArg (fun Y => entry (M * Y) 1 1) h`; it is closed by
+    /// the bridge's `one_by_one_expand`.
     fn matrices_combined(
         &self,
         terms: &[MatrixCombined],
@@ -841,14 +877,21 @@ impl<'a> Proof<'a> {
         let [left, _] = claim.children() else {
             return Route::no("a claim of matrices that is no equation");
         };
-        let entries = match writer.matrix_term(left) {
-            Route::Built(Printed {
-                ty: Some(LeanType::Matrix { entries, .. }),
-                ..
-            }) => entries,
-            Route::Built(_) => return Route::no("a side that is no matrix"),
-            Route::Declined(d) => return Route::Declined(d),
+        let compared = match writer.is_number(left) {
+            true => match writer.carrier(left) {
+                Route::Built(n) => Compared::Numbers(n),
+                Route::Declined(d) => return Route::Declined(d),
+            },
+            false => match writer.matrix_term(left) {
+                Route::Built(Printed {
+                    ty: Some(LeanType::Matrix { entries, .. }),
+                    ..
+                }) => Compared::Matrices(entries.num()),
+                Route::Built(_) => return Route::no("a side that is no matrix"),
+                Route::Declined(d) => return Route::Declined(d),
+            },
         };
+        let entries = compared.entries();
         let matrix = |n: &Node| n.sort().name() == Some("matrix");
         let mut sum: Option<Printed> = None;
         for t in terms {
@@ -879,6 +922,10 @@ impl<'a> Proof<'a> {
                         Side::Left => Printed::infix(Op::TIMES, m, y, LeanType::Prop),
                         Side::Right => Printed::infix(Op::TIMES, y, m, LeanType::Prop),
                     };
+                    let body = match compared {
+                        Compared::Matrices(_) => body,
+                        Compared::Numbers(n) => one_entry(body, n),
+                    };
                     let lambda = Printed {
                         kind: doc::TermKind::Quantified {
                             quant: doc::term::Quant::Fun,
@@ -898,19 +945,33 @@ impl<'a> Proof<'a> {
                     )
                 }
                 (true, false) => {
+                    if let Compared::Numbers(_) = compared {
+                        return Route::no(
+                            "an equation of numbers times a matrix in a claim of numbers",
+                        );
+                    }
                     let m = match writer.matrix_term(&t.multiplier) {
                         Route::Built(m) => m,
                         Route::Declined(d) => return Route::Declined(d),
                     };
                     Printed::infix(Op::SMUL, cited.proof, m, LeanType::Prop)
                 }
+                (false, true) if matches!(compared, Compared::Numbers(_)) => {
+                    return Route::no(
+                        "an equation of matrices times a number in a claim of numbers",
+                    );
+                }
                 (false, _) => {
-                    let c = match writer.number(&t.multiplier, entries.num()) {
+                    let c = match writer.number(&t.multiplier, entries) {
                         Route::Built(c) => c,
                         Route::Declined(d) => return Route::Declined(d),
                     };
-                    let c = Printed::cast(c, writer.num_type(entries.num()));
-                    Printed::infix(Op::SMUL, c, cited.proof, LeanType::Prop)
+                    let c = Printed::cast(c, writer.num_type(entries));
+                    let op = match compared {
+                        Compared::Matrices(_) => Op::SMUL,
+                        Compared::Numbers(_) => Op::TIMES,
+                    };
+                    Printed::infix(op, c, cited.proof, LeanType::Prop)
                 }
             };
             sum = Some(match sum {
@@ -918,11 +979,15 @@ impl<'a> Proof<'a> {
                 Some(s) => Printed::infix(Op::PLUS, s, piece, LeanType::Prop),
             });
         }
+        let normalizer = match compared {
+            Compared::Matrices(_) => "matrix_expand",
+            Compared::Numbers(_) => "one_by_one_expand",
+        };
         let mut args = vec![TacticArg::Setting {
             key: "norm",
             value: Box::new(doc::Tactic::Call {
                 tactic: doc::TacticRef::Bridge {
-                    name: "matrix_expand",
+                    name: normalizer,
                     module: BridgeModule::Matrices,
                 },
                 args: Vec::new(),

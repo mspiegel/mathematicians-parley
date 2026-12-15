@@ -23,14 +23,16 @@ public import Functions
 # Matrices
 
 A matrix is a Mathlib `Matrix` whose rows and columns are the page's own
-numbers, `Finset.Icc 1 n` and `Finset.Icc 1 m`, and a vector a function on
-`Finset.Icc 1 n`. Mathlib's matrix takes each index with a proof that it is
-in range; the page writes A(i, j) with i and j alone. `entry A i j` is that
-entry, and 0 off the matrix, as `x / 0` is 0: that i and j are in range is
-the entry's condition, which the checker asks wherever an entry is written.
-The same holds of a vector's `vectorEntry` and of `withColumn`, a column
-replaced. `minor A i j` is A with row i and column j removed, renumbered
-from 1, as set.mm's subMat1 renumbers it.
+numbers, `Finset.Icc 1 n` and `Finset.Icc 1 m`, and a vector an n × 1
+matrix, its one column `Finset.Icc 1 1`, as the page reads it. Mathlib's
+matrix takes each index with a proof that it is in range; the page writes
+A(i, j) with i and j alone. `entry A i j` is that entry, and 0 off the
+matrix, as `x / 0` is 0: that i and j are in range is the entry's
+condition, which the checker asks wherever an entry is written. x(i) of a
+vector is `entry x i 1`, and a 1 × 1 matrix is the number `entry M 1 1`.
+The same holds of `withColumn`, a column replaced. `minor A i j` is A with
+row i and column j removed, renumbered from 1, as set.mm's subMat1
+renumbers it.
 -/
 
 public section
@@ -170,15 +172,98 @@ theorem resized_self {n m : ℤ} (hn : n = n) (hm : m = m)
     resized hn hm A = A := by
   rfl
 
-/-- The entry of `b` numbered `i`; 0 off the vector. -/
-def vectorEntry [Zero R] {n : ℤ} (b : ↥(Finset.Icc 1 n) → R) (i : ℤ) : R :=
-  if h : i ∈ Finset.Icc 1 n then b ⟨i, h⟩ else 0
+/-- The one column of a vector, an n × 1 matrix. -/
+def column1 : ↥(Finset.Icc (1 : ℤ) 1) :=
+  ⟨1, Finset.mem_Icc.mpr ⟨le_rfl, le_rfl⟩⟩
 
-/-- `A` with its column `j` replaced by `b`; `A` itself for a `j` off the
-matrix. -/
+/-- A vector has one column, and a 1 × 1 matrix one entry. -/
+instance : Subsingleton ↥(Finset.Icc (1 : ℤ) 1) :=
+  ⟨fun a b => Subtype.ext (by
+    have ha := Finset.mem_Icc.mp a.2
+    have hb := Finset.mem_Icc.mp b.2
+    omega)⟩
+
+/-- `A` with its column `j` replaced by the vector `b`, the one column of an
+n × 1 matrix; `A` itself for a `j` off the matrix. -/
 def withColumn {n m : ℤ} (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R) (j : ℤ)
-    (b : ↥(Finset.Icc 1 n) → R) : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R :=
-  if h : j ∈ Finset.Icc 1 m then A.updateCol ⟨j, h⟩ b else A
+    (b : Matrix (Finset.Icc 1 n) (Finset.Icc (1 : ℤ) 1) R) :
+    Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R :=
+  if h : j ∈ Finset.Icc 1 m then A.updateCol ⟨j, h⟩ (fun i => b i column1) else A
+
+/-! The entries of a sum, a difference, a negation and a multiple are taken
+entry by entry, at every i and j: off the matrix each side is 0. -/
+
+theorem entry_add {n m : ℤ} (M N : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) K) (i j : ℤ) :
+    entry (M + N) i j = entry M i j + entry N i j := by
+  unfold entry
+  split_ifs <;> simp
+
+theorem entry_sub {n m : ℤ} (M N : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) K) (i j : ℤ) :
+    entry (M - N) i j = entry M i j - entry N i j := by
+  unfold entry
+  split_ifs <;> simp
+
+theorem entry_neg {n m : ℤ} (M : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) K) (i j : ℤ) :
+    entry (-M) i j = -entry M i j := by
+  unfold entry
+  split_ifs <;> simp
+
+theorem entry_smul {n m : ℤ} (c : K) (M : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) K)
+    (i j : ℤ) : entry (c • M) i j = c * entry M i j := by
+  unfold entry
+  split_ifs <;> simp
+
+theorem entry_zero {n m : ℤ} (i j : ℤ) :
+    entry (0 : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) K) i j = 0 := by
+  unfold entry
+  split_ifs <;> simp
+
+/-- A 1 × 1 matrix is its own transpose: its one row is its one column. -/
+theorem transpose_one_by_one
+    (M : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) R) :
+    Matrix.transpose M = M := by
+  ext i j
+  obtain rfl : i = j := Subsingleton.elim i j
+  rfl
+
+/-- The number a 1 × 1 matrix is, of its transpose: xᵀ·y and yᵀ·x are one
+number. -/
+theorem entry_transpose_one [Zero R]
+    (M : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) R) :
+    entry (Matrix.transpose M) 1 1 = entry M 1 1 := by
+  rw [transpose_one_by_one]
+
+/-- A matrix of one column times a 1 × 1 matrix is the number in it times
+the matrix: x·(yᵀ·z) = (yᵀ·z)·x. -/
+theorem mul_one_by_one {n : ℤ} (M : Matrix (Finset.Icc 1 n) (Finset.Icc (1 : ℤ) 1) K)
+    (N : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) K) :
+    M * N = entry N 1 1 • M := by
+  have he : entry N 1 1 = N column1 column1 := by
+    unfold entry
+    exact dif_pos ⟨column1.2, column1.2⟩
+  ext i j
+  obtain rfl : j = column1 := Subsingleton.elim j column1
+  rw [Matrix.mul_apply, Fintype.sum_subsingleton _ column1, Matrix.smul_apply, smul_eq_mul, he]
+  exact mul_comm _ _
+
+/-- A 1 × 1 matrix times a matrix of one row is the number in it times the
+matrix: (xᵀ·y)·zᵀ, a product of matrices, is the number xᵀ·y times the row
+zᵀ. -/
+theorem one_by_one_mul {m : ℤ} (N : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) K)
+    (M : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc 1 m) K) :
+    N * M = entry N 1 1 • M := by
+  have he : entry N 1 1 = N column1 column1 := by
+    unfold entry
+    exact dif_pos ⟨column1.2, column1.2⟩
+  ext i j
+  obtain rfl : i = column1 := Subsingleton.elim i column1
+  rw [Matrix.mul_apply, Fintype.sum_subsingleton _ column1, Matrix.smul_apply, smul_eq_mul, he]
+
+/-- The number a product of 1 × 1 matrices is, the product of theirs. -/
+theorem entry_mul_one (M N : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) K) :
+    entry (M * N) 1 1 = entry M 1 1 * entry N 1 1 := by
+  rw [mul_one_by_one, entry_smul]
+  exact mul_comm (entry N 1 1) (entry M 1 1)
 
 /-- The row or column of the whole matrix that `x` of a minor stands for,
 when `i` is the one removed: `x` below it and `x + 1` from it on. -/
@@ -200,24 +285,31 @@ def minor {n m : ℤ} (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R) (i j : �
 the Cramer map of the identity is the identity (`Matrix.cramer_one`), and
 its value at i is this determinant (`Matrix.cramer_apply`). -/
 theorem determinant_of_the_identity_with_a_column_replaced (n : ℤ) (_h1 : 0 < n)
-    (x : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) :
+    (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (i : ℤ)
+    (h2 : i ∈ Finset.Icc (1 : ℤ) n) :
     Matrix.det (withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x)
-      = vectorEntry x i := by
-  unfold withColumn vectorEntry
-  rw [dite_eq_left h2, dite_eq_left h2, ← Matrix.cramer_apply, Matrix.cramer_one]
+      = entry x i 1 := by
+  have hx : i ∈ Finset.Icc (1 : ℤ) n ∧ (1 : ℤ) ∈ Finset.Icc (1 : ℤ) 1 := ⟨h2, column1.2⟩
+  unfold withColumn entry
+  rw [dite_eq_left h2, dite_eq_left hx, ← Matrix.cramer_apply, Matrix.cramer_one]
   rfl
 
 /-- `thm:stdlib/matrices/product-with-a-column-of-the-identity-replaced`:
 column i of A times the identity with column i replaced by x is A·x, which
-is b (`Matrix.mul_updateCol`). -/
+is b (`Matrix.mul_updateCol`): the one column of A·x is A times x's one
+column. -/
 theorem product_with_a_column_of_the_identity_replaced (n : ℤ) (_h1 : 0 < n)
     (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)
-    (x : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (b : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (i : ℤ)
-    (h2 : i ∈ Finset.Icc (1 : ℤ) n) (h3 : Matrix.mulVec A x = b) :
+    (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ)
+    (b : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (i : ℤ)
+    (h2 : i ∈ Finset.Icc (1 : ℤ) n) (h3 : A * x = b) :
     A * withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x
       = withColumn A i b := by
+  have hv : Matrix.mulVec A (fun k => x k column1) = fun k => b k column1 := by
+    subst h3
+    rfl
   unfold withColumn
-  rw [dite_eq_left h2, dite_eq_left h2, Matrix.mul_updateCol, Matrix.mul_one, h3]
+  rw [dite_eq_left h2, dite_eq_left h2, Matrix.mul_updateCol, Matrix.mul_one, hv]
 
 /-- The sum over a to c + 1 is the sum over a to c and the last term, of a
 range of integers that is empty or not. -/
@@ -305,18 +397,39 @@ theorem matrix_power_step (n : ℤ) (_h1 : 0 < n)
     A ^ (m + 1).toNat = A ^ m.toNat * A := by
   rw [Int.toNat_add h2 zero_le_one, Int.toNat_one, pow_succ]
 
-/-- The normalizer of an `algebra` step between matrices: products
-distributed over sums and differences, numbers moved out of products,
-products associated, the identity and the zero matrix dropped and a
-numeral power written out, all by Mathlib's laws of the matrix product,
-which hold at every size; then `module` settles the sum of products that
-is left, its numbers as coefficients. -/
+/-- The normalizer of an `algebra` step between matrices: transposes pushed
+to the letters, products distributed over sums, differences and
+negations, numbers moved out of products, products associated, a 1 × 1
+factor of a vector or a row taken out as the number it is, the identity and
+the zero matrix dropped and a numeral power written out, all by Mathlib's
+laws of the matrix product, which hold at every size; then `module` settles
+the sum of products that is left, its numbers as coefficients. -/
 macro "matrix_expand" : tactic =>
-  `(tactic| (simp -failIfUnchanged only [Matrix.mul_add, Matrix.add_mul,
-    Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
-    Matrix.mul_assoc, Matrix.one_mul, Matrix.mul_one, Matrix.mul_zero,
-    Matrix.zero_mul, pow_zero, pow_succ, resized_add, resized_sub,
-    resized_smul, resized_mul, resized_self]; module))
+  `(tactic| (simp -failIfUnchanged only [Matrix.transpose_mul, Matrix.transpose_add,
+    Matrix.transpose_sub, Matrix.transpose_smul, Matrix.transpose_neg,
+    Matrix.transpose_transpose, Matrix.transpose_zero, Matrix.transpose_one,
+    Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul,
+    Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_smul, Matrix.smul_mul,
+    Matrix.mul_assoc, mul_one_by_one, one_by_one_mul, Matrix.one_mul,
+    Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul, pow_zero, pow_succ,
+    resized_add, resized_sub, resized_smul, resized_mul, resized_self]; module))
+
+/-- The normalizer of an `algebra` step between numbers some of which are
+1 × 1 matrices, xᵀ·A·y or the dot product x·y, each the one entry `entry M
+1 1`: inside each entry the matrices are put as `matrix_expand` puts them,
+and the entry is taken through sums, differences, negations and multiples,
+so that each number left is the entry of a product of letters; then `ring1`
+settles the equation of numbers. -/
+macro "one_by_one_expand" : tactic =>
+  `(tactic| (simp -failIfUnchanged only [Matrix.transpose_mul, Matrix.transpose_add,
+    Matrix.transpose_sub, Matrix.transpose_smul, Matrix.transpose_neg,
+    Matrix.transpose_transpose, Matrix.transpose_zero, Matrix.transpose_one,
+    Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul,
+    Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_smul, Matrix.smul_mul,
+    Matrix.mul_assoc, mul_one_by_one, one_by_one_mul, Matrix.one_mul,
+    Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul, entry_add, entry_sub,
+    entry_neg, entry_smul, entry_zero, resized_add, resized_sub, resized_smul,
+    resized_mul, resized_self]; ring1))
 
 /-- `mun:stdlib/matrices/matrix-entry-of-a-combination`: entry (i, j) of
 c·X − Y, the operations taken entry by entry. -/

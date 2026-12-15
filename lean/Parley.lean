@@ -1616,6 +1616,7 @@ public import Parley.Tests.Elaborator.Transitivity.AChainThroughADefine
 public import Parley.Tests.Elaborator.TwoBoundsBelowAdded.TwoBoundsBelowAdded
 public import Parley.Tests.Elaborator.UnfoldingALet.ARationalLetterUnfolded
 public import Parley.Tests.Elaborator.UnfoldingTheNamedSentence.TheSecondSentenceUnfolded
+public import Parley.Tests.Elaborator.Vectors.ARowAMatrixAndAColumnInAnEquationOfNumbers
 public import Parley.Tests.Notations.Calculus.ALineTendsToItsValue
 public import Parley.Tests.Notations.Calculus.ALineIsContinuous
 public import Parley.Tests.Notations.Calculus.ALineIsDifferentiable
@@ -1777,6 +1778,17 @@ public import Parley.Tests.Notations.Trigonometry.CosineOfZero
 public import Parley.Tests.Notations.Trigonometry.SineOfZero
 public import Parley.Tests.Notations.Trigonometry.CosineOfZeroNotZero
 public import Parley.Tests.Notations.Trigonometry.CosineOfASumAtZero
+public import Parley.Tests.Notations.Vectors.ASumOfVectors
+public import Parley.Tests.Notations.Vectors.ADifferenceOfVectors
+public import Parley.Tests.Notations.Vectors.TheNegationOfAVector
+public import Parley.Tests.Notations.Vectors.ANumberTimesAVector
+public import Parley.Tests.Notations.Vectors.AVectorTimesANumber
+public import Parley.Tests.Notations.Vectors.TheTransposeOfAVector
+public import Parley.Tests.Notations.Vectors.ARowTimesAMatrix
+public import Parley.Tests.Notations.Vectors.AnOuterProduct
+public import Parley.Tests.Notations.Vectors.ADotProduct
+public import Parley.Tests.Notations.Vectors.ARowTimesAColumn
+public import Parley.Tests.Notations.Vectors.TheZeroVector
 public import Parley.Tests.Stdlib.Calculus.LimitUnfolded
 public import Parley.Tests.Stdlib.Calculus.DerivativeOnTheLine
 public import Parley.Tests.Stdlib.Calculus.DerivativeOfADifference

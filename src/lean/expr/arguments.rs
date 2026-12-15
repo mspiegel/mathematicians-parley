@@ -260,8 +260,7 @@ impl Writer<'_> {
                     | LetterType::Subgroup(_)
                     | LetterType::Property(_)
                     | LetterType::Graph { .. }
-                    | LetterType::Matrix { .. }
-                    | LetterType::Vector { .. },
+                    | LetterType::Matrix { .. },
                 ) => Route::no(format!("{} is no number", node.text())),
                 None => Route::no(format!("{} has no Lean type", node.text())),
             },

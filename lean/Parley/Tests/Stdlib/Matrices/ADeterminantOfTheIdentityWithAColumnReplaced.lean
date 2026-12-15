@@ -31,8 +31,8 @@ public section
 
 namespace Parley.Tests.Stdlib.Matrices.ADeterminantOfTheIdentityWithAColumnReplaced
 
-theorem a_determinant_of_the_identity_with_a_column_replaced (n : ℤ) (hH1 : 0 < n) (x : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (i : ℤ) (hH3 : i ∈ Finset.Icc (1 : ℤ) n) :
-    Matrix.det (LeanBridges.Matrices.withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x) = LeanBridges.Matrices.vectorEntry x i := by
+theorem a_determinant_of_the_identity_with_a_column_replaced (n : ℤ) (hH1 : 0 < n) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (i : ℤ) (hH3 : i ∈ Finset.Icc (1 : ℤ) n) :
+    Matrix.det (LeanBridges.Matrices.withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x) = LeanBridges.Matrices.entry x i 1 := by
   -- 1. thm:determinant-of-the-identity-with-a-column-replaced, from H3
   exact (Parley.Items.Stdlib.Matrices.thm_determinant_of_the_identity_with_a_column_replaced (n := n) hH1 (x := x) (i := i) hH3)
 
