@@ -1658,8 +1658,10 @@ pub enum Side {
 // asks — `rexss` a subset, `exp0` a complex number — is settled where it is
 // applied. The `gm…crec` rules are the matrix bridges' (`proved.mm`): an
 // operation on real matrices that set.mm takes in a field (det, adj, A·B,
-// A·x, a column replaced, A⁻¹, A^k, Σ) is written over ℂ, the field a law
-// stated over ℂ writes it in, asking that the matrices be real.
+// a column replaced, A⁻¹, A^k, Σ) is written over ℂ, the field a law
+// stated over ℂ writes it in, asking that the matrices be real. A vector is
+// an n × 1 matrix, so A·x is A·B. Negation, division by a number, the zero
+// vector and the transpose name no field, and need no rule.
 pub const STANDARD: &[(&str, Side)] = &[
     ("df-3or", Side::Right),
     ("df-ne", Side::Right),
@@ -1670,7 +1672,6 @@ pub const STANDARD: &[(&str, Side)] = &[
     ("gminvcrec", Side::Right),
     ("gmmamucrec", Side::Right),
     ("gmmatrepvcrec", Side::Right),
-    ("gmmvmulcrec", Side::Right),
     ("ralrp", Side::Right),
     ("rexrp", Side::Right),
     ("rexss", Side::Left),

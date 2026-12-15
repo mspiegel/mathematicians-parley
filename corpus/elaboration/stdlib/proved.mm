@@ -4760,6 +4760,7 @@ $d i j k l A $.  $d i j k l N $.  $d i j k l ph $.  $d i j k l p x $.
 $d k F $.
 $d i j u $.  $d i j u Z $.  $d i j u Y $.  $d u A $.  $d u B $.  $d u C $.
 $d u I $.  $d u N $.
+$d x y Z $.  $d x y O $.  $d j O $.
 
   gmcolcl $p |- ( Z e. ( B ^m ( ( 1 ... N ) X. ( 1 ... 1 ) ) ) -> ( u e. ( 1 ... N ) |-> ( u Z 1 ) ) e. ( B ^m ( 1 ... N ) ) ) $=
     ( c1 cfz co cxp cmap wcel cv cmpt wf wa elmapi adantr simpr cn 1nn
@@ -4783,19 +4784,6 @@ $d u I $.  $d u N $.
     anbi12i cmulr matmulr oveqi fveq2i ccrg cdr isfld mpbi simpri cnfldmul
     mdetmul mp3an1 eqtrid sylbi ex a1i )
     ADECFGZVIHZIGZJZBVKJZABKVIVIVILZMGZGZVIKNGZOZAVQOZBVQOZPGZQZRRCSJVLVMWBVLVMTAVIKUAGZUBOZJZBWDJZTZWBVLWEVMWFVKWDAVIUCJZKUDJZVKWDQZECUEZUFWCKDVIUDWCUGZUHUIZUJZUKVKWDBWNUKULWGVRABWCUMOZGZVQOZWAVPWPVQVOWOABWHWIVOWOQWKUFWCKVOVIUDWLVOUGUNUJUOUPKUQJZWEWFWQWAQKURJZWRWIWSWRTUFKUSUTVAWCWDVQKWOPABVIWLWDUGVQUGVBWOUGVCVDVEVFVGVH $.
-
-  gcramer1 $p |- ( N e. NN -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( Z ` I ) ) ) ) $=
-    ( cr c1 cfz co cmap wcel crefld cmat cur cfv cmatrepV cmdat wceq wi cn
-    cfn ccrg fzfi cdr cfield wa refld isfld mpbi simpri w3a eqid cbs rebase
-    oveq1i cramerimplem1 ex mp3an12 com12 a1i )
-    CDEBFGZHGZIZAUSIZAUSJKGZLMZCUSJNGZGZMZUSJOGZMZACMZPZQQBRIVBVAVKUSSIZJTIZVBVAVKQEBUAJUBIZVMJUCIVNVMUDUEJUFUGUHVLVMVBUIVAVKVCVHJVGAUSUTCVCUJDJUKMUSHULUMVGUJVHUJUNUOUPUQUR $.
-
-  gcramer2 $p |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( Y e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I ) ) ) ) ) ) ) $=
-    ( cr c1 cfz co cxp cmap wcel crefld cop cmvmul wceq cmat cur cfv cmatrepV
-    cotp cmmul wi cn ccrg wa cdr cfield refld isfld mpbi simpri eqid cfn cbs
-    fzfi rebase matbas2 mp2an oveq1i cramerimplem2 3exp mpan expd com3l a1d
-    a1i )
-    AFGCHIZVHJZKIZLZEFVHKIZLZDVLLZBVHLZAEMVHVHNZOIZIZDPZABVHMQIZRSZEVHMTIZIZSZMVHVHVHUAZUBIZIZBADWBIZSZPZUCZUCZUCZUCUCCUDLVKWMVMVOVKVNWKVOVKVNWKMUELZVOVKVNUFZWKUCMUGLZWNMUHLZWPWNUFUIMUJUKULWNVOUFWOVSWJVTVJMVQWFWDWIBVHVLADEVTUMZVHUNLWQVJVTUOSPGCUPUIVTMFVHUHWRUQURUSFMUOSVHKUQUTWDUMWIUMVQUMWFUMVAVBVCVDVEVFVG $.
 
   gmdetcl $p |- ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` M ) e. RR ) $=
     ( cr c1 cfz co cxp cmap wcel crefld cmat cbs cfv cmdat cfn cfield wceq
@@ -5873,15 +5861,6 @@ $d u I $.  $d u N $.
   $}
 
   ${
-    gmcdettpos.1 $e |- ( ph -> M e. Fin ) $.
-    gmcdettpos.2 $e |- ( ph -> X e. ( CC ^m ( M X. M ) ) ) $.
-  gmcdettpos $p |- ( ph -> ( ( M maDet CCfld ) ` tpos X ) = ( ( M maDet CCfld ) ` X ) ) $=
-    ( ccnfld ccrg wcel cmat co cbs cfv ctpos cmdat wceq cncrng a1i cc cxp
-    cmap cfn crg cnring eqid cnfldbas matbas2 syl2anc eleqtrd mdettpos )
-    AFGHZCBFIJZKLZHCMBFNJZLCUMLOUJAPQACRBBSZTJZULEABUAHFUBHZUOULODUPAUCQUKFRBUBUKUDZUEUFUGUHUKULUMFCBUMUDUQULUDUIUG $.
-  $}
-
-  ${
     gmcmulent.1 $e |- ( ph -> M e. Fin ) $.
     gmcmulent.2 $e |- ( ph -> N e. Fin ) $.
     gmcmulent.3 $e |- ( ph -> P e. Fin ) $.
@@ -5894,6 +5873,67 @@ $d u I $.  $d u N $.
     cnfldmul wcel cnring a1i mamufv wa cxp wf cmap elmapi syl adantr simpr
     fovcdmd mulcld gsumfsum eqtrd )
     ADEHIQFGBRZSTZTTQCGDCUAZHTZVIEITZUBTZUCUDTGVLCUEAUFBQUBCVHDEFGUGHIVHUHUIUJQUGUKAULUMJKLMNOPUNAGVLCKAVIGUKZUOZVJVKVNDVIUFFGHAFGUPZUFHUQZVMAHUFVOURTUKVPMHUFVOUSUTVAADFUKVMOVAAVMVBZVCVNVIEUFGBIAGBUPZUFIUQZVMAIUFVRURTUKVSNIUFVRUSUTVAVQAEBUKVMPVAVCVDVEVF $.
+  $}
+
+  ${
+    gmctposinv.1 $e |- ( ph -> X e. ( CC ^m ( M X. N ) ) ) $.
+  gmctposinv $p |- ( ph -> tpos tpos X = X ) $=
+    ( wrel cdm ctpos wceq cxp cc wf cmap co wcel elmapi syl frel relxp fdmd
+    releqd mpbiri tpostpos2 syl2anc )
+    ADFZDGZFZDHHDIABCJZKDLZUEADKUHMNZOZUIEDKUHPZQZUHKDRQAUGUHFBCSAUFUHAUHKDUMTUAUBDUCUD $.
+  $}
+
+  ${
+    gmctposvs.1 $e |- ( ph -> M e. Fin ) $.
+    gmctposvs.2 $e |- ( ph -> N e. Fin ) $.
+    gmctposvs.3 $e |- ( ph -> Y e. ( CC ^m ( M X. N ) ) ) $.
+  gmctposvs $p |- ( ph -> tpos ( ( ( M X. N ) X. { C } ) oF x. Y ) = ( ( ( N X. M ) X. { C } ) oF x. tpos Y ) ) $=
+    ( cxp csn cmul cof co ctpos cvv wcel cc cmap wceq cfn xpfi syl2anc snex
+    xpexg sylancl oftpos tposconst oveq1i eqtrdi )
+    ACDIZBJZIZEKLZMZNZULNZENZUMMZDCIZUKIZUQUMMAULOPZEQUJRMZPUOURSAUJTPZUKOPVAACTPDTPVCFGCDUAUBBUCUJUKTOUDUEHKULEOVBUFUBUPUTUQUMCDBUGUHUI $.
+  $}
+
+  ${
+    gmtpos1.1 $e |- ( ph -> M e. Fin ) $.
+  gmtpos1 $p |- ( ph -> tpos ( 1r ` ( M Mat RRfld ) ) = ( 1r ` ( M Mat RRfld ) ) ) $=
+    ( cfn wcel crefld cmat co cur cfv ctpos wceq crg gmrering eqid mattpos1
+    mpan2 syl ) ABDEZBFGHZIJZKZUALZCSFMEUCNTFUABTOUAOPQR $.
+  $}
+
+  ${
+    gmcamu1l.1 $e |- ( ph -> O e. Fin ) $.
+    gmcamu1l.2 $e |- ( ph -> Y e. ( CC ^m ( ( 1 ... 1 ) X. ( 1 ... 1 ) ) ) ) $.
+    gmcamu1l.3 $e |- ( ph -> Z e. ( CC ^m ( ( 1 ... 1 ) X. O ) ) ) $.
+  gmcamu1l $p |- ( ph -> ( Y ( CCfld maMul <. ( 1 ... 1 ) , ( 1 ... 1 ) , O >. ) Z ) = ( ( ( ( 1 ... 1 ) X. O ) X. { ( 1 Y 1 ) } ) oF x. Z ) ) $=
+    ( vx vy c1 cfz co ccnfld cotp cmmul cxp csn cmul cof fzfid gmcamuclr cfn
+    wcel xpfi syl2anc cc cmap wf elmapi syl cn 1nn elfz1end mpbi a1i fovcdmd
+    gmcofmulcl cv wceq wa vj csu adantr simprr gmcmulent cz 1zzd mulcld oveq2
+    oveq1 oveq12d fsum1 eqtrd cop cfv df-ov opelxpd gmcofmulval eqtrid oveq2i
+    eqtr4di eqtr4d simprl elfz1eq oveq1d 3eqtr4d ralrimivva gmcmateq )
+    AHIBJJKLZCDMWIWIBNZOLZLZWIBPZJJCLZQZPZDRSZLZAWIWIBCDAJJTZWSEFGUAAWMWNDAWIUBUCZBUBUCZWMUBUCZWSEWIBUDZUEZAJJUFWIWICACUFWIWIPZUGLZUCZXEUFCUHZFCUFXEUIZUJZJWIUCZAJUKUCZXKULJUMZUNZUOZXOUPZGUQAHURZIURZWLLZXQXRWRLZUSHIWIBAXQWIUCZXRBUCZUTZUTZJXRWLLZJXRWRLZXSXTYDYEWNJXRDLZRLZYFYDYEWIJVAURZCLZYIXRDLZRLZVAVBZYHYDBVAJXRWIWICDAWTYCWSVCZYNAXAYCEVCAXGYCFVCADUFWMUGLZUCZYCGVCZAXKYCXOVCZAYAYBVDZVEYDJVFUCYHUFUCYMYHUSYDVGYDWNYGAWNUFUCZYCXPVCZYDJXRUFWIBDYDYPWMUFDUHYQDUFWMUIUJYRYSUPVHYLYHVAJYIJUSYJWNYKYGRYIJJCVIYIJXRDVJVKVLUEVMYDYFWNJXRVNZDVOZRLZYHYDYFUUBWRVOUUDJXRWRVPYDWMWNUUBDAXBYCXDVCUUAYQYDJXRWIBYRYSVQVRVSYGUUCWNRJXRDVPVTWAWBYDXQJXRWLYDYAXQJUSZAYAYBWCZXQJWDZUJZWEYDXQJXRWRUUHWEWFWGWH $.
+  $}
+
+  ${
+    gmcamu1r.1 $e |- ( ph -> M e. Fin ) $.
+    gmcamu1r.2 $e |- ( ph -> X e. ( CC ^m ( M X. ( 1 ... 1 ) ) ) ) $.
+    gmcamu1r.3 $e |- ( ph -> Y e. ( CC ^m ( ( 1 ... 1 ) X. ( 1 ... 1 ) ) ) ) $.
+  gmcamu1r $p |- ( ph -> ( X ( CCfld maMul <. M , ( 1 ... 1 ) , ( 1 ... 1 ) >. ) Y ) = ( ( ( M X. ( 1 ... 1 ) ) X. { ( 1 Y 1 ) } ) oF x. X ) ) $=
+    ( vx vy c1 cfz co ccnfld cotp cmmul cxp csn cmul cof fzfid gmcamuclr cfn
+    wcel xpfi syl2anc cc cmap wf elmapi syl cn 1nn elfz1end mpbi a1i fovcdmd
+    gmcofmulcl cv wceq wa vj csu adantr simprl gmcmulent cz 1zzd mulcld oveq2
+    oveq1 oveq12d fsum1 eqtrd mulcomd cop cfv df-ov opelxpd gmcofmulval
+    eqtrid oveq2i eqtr4di eqtr4d simprr elfz1eq oveq2d 3eqtr4d ralrimivva
+    gmcmateq )
+    AHIJJKLZBCDMBWJWJNZOLZLZBWJPZJJDLZQZPZCRSZLZABWJWJCDEAJJTZWTFGUAAWNWOCABUBUCZWJUBUCZWNUBUCZEWTBWJUDZUEZAJJUFWJWJDADUFWJWJPZUGLZUCZXFUFDUHZGDUFXFUIZUJZJWJUCZAJUKUCZXLULJUMZUNZUOZXPUPZFUQAHURZIURZWMLZXRXSWSLZUSHIBWJAXRBUCZXSWJUCZUTZUTZXRJWMLZXRJWSLZXTYAYEYFWOXRJCLZRLZYGYEYFYHWORLZYIYEYFWJXRVAURZCLZYKJDLZRLZVAVBZYJYEWJVAXRJBWJCDAXAYDEVCAXBYDWTVCZYPACUFWNUGLZUCZYDFVCZAXHYDGVCAYBYCVDZAXLYDXPVCZVEYEJVFUCYJUFUCYOYJUSYEVGYEYHWOYEXRJUFBWJCYEYRWNUFCUHZYSCUFWNUIZUJZYTUUAUPZAWOUFUCZYDXQVCZVHYNYJVAJYKJUSYLYHYMWORYKJXRCVIYKJJDVJVKVLUEVMYEYHWOUUEUUGVNVMYEYGWOXRJVOZCVPZRLZYIYEYGUUHWSVPUUJXRJWSVQYEWNWOUUHCAXCYDXEVCUUGYSYEXRJBWJYTUUAVRVSVTYHUUIWORXRJCVQWAWBWCYEXSJXRWMYEYCXSJUSZAYBYCWDZXSJWEZUJZWFYEXSJXRWSUUNWFWGWHWI $.
+  $}
+
+  ${
+    gmcdettpos.1 $e |- ( ph -> M e. Fin ) $.
+    gmcdettpos.2 $e |- ( ph -> X e. ( CC ^m ( M X. M ) ) ) $.
+  gmcdettpos $p |- ( ph -> ( ( M maDet CCfld ) ` tpos X ) = ( ( M maDet CCfld ) ` X ) ) $=
+    ( ccnfld ccrg wcel cmat co cbs cfv ctpos cmdat wceq cncrng a1i cc cxp
+    cmap cfn crg cnring eqid cnfldbas matbas2 syl2anc eleqtrd mdettpos )
+    AFGHZCBFIJZKLZHCMBFNJZLCUMLOUJAPQACRBBSZTJZULEABUAHFUBHZUOULODUPAUCQUKFRBUBUKUDZUEUFUGUHUKULUMFCBUMUDUQULUDUIUG $.
   $}
 
   ${
@@ -6318,18 +6358,6 @@ $d u I $.  $d u N $.
   $}
 
   ${
-    gmmvmulcre.1 $e |- ( ph -> X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) ) $.
-    gmmvmulcre.2 $e |- ( ph -> Y e. ( RR ^m ( 1 ... M ) ) ) $.
-  gmmvmulcre $p |- ( ph -> ( X ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) = ( X ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) ) $=
-    ( vi c1 cfz co crefld vj cv cfv cmul cmpt cgsu ccnfld cop cmvmul wcel wa
-    csu cfn fzfi a1i adantr cr cxp wf cmap elmapi syl simplr simpr fovcdmd
-    ffvelcdmd remulcld gmregsum recnd gsumfsum eqtr4d mpteq2dva crg eqid
-    rebase remulr gmrering mvmulval cc cnfldbas cnfldmul cnring gmcress
-    3eqtr4d )
-    AHICJKZLMIBJKZHNZMNZDKZVTEOZPKZQZRKZQHVQSWDRKZQDELVQVRTZUAKZKDESWGUAKZKAHVQWEWFAVSVQUBZUCZWEVRWCMUDWFWKVRWCMAVRUEUBZWJWLAIBUFZUGZUHZWKVTVRUBZUCZWAWBWQVSVTUIVQVRDWKVQVRUJZUIDUKZWPAWSWJADUIWRULKZUBZWSFDUIWRUMZUNZUHZUHZAWJWPUOZWKWPUPZUQZWQVRUIVTEWKVRUIEUKZWPAXIWJAEUIVRULKZUBZXIGEUIVRUMZUNZUHZUHZXGURZUSZUTWKVRWCMWOWQWCXQVAVBVCVDAUILPWHHMVQVRVEDEWHVFVGVHLVEUBAVIUGVQUEUBZAICUFZUGZWNFGVJAVKSPWIHMVQVRVEDEWIVFVLVMSVEUBAVNUGXTWNAWRDFVOAVREGVOVJVP $.
-  $}
-
-  ${
     gmmatrepvcrem.1 $e |- ( ph -> X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) $.
     gmmatrepvcrem.2 $e |- ( ph -> Y e. ( RR ^m ( 1 ... N ) ) ) $.
   gmmatrepvcrem $p |- ( ph -> ( ( X ( ( 1 ... N ) matRepV RRfld ) Y ) ` K ) = ( ( X ( ( 1 ... N ) matRepV CCfld ) Y ) ` K ) ) $=
@@ -6429,11 +6457,6 @@ $d u I $.  $d u N $.
     ( cr c1 cfz co cxp cmap wcel crefld cotp cmmul ccnfld wceq wa simpl simpr
     gmmamucre ex )
     DFGCHIZGBHIZJZKIZLZEFUDGAHIZJZKIZLZDEMUCUDUHNZOIIDEPULOIIQUGUKRABCDEUGUKSUGUKTUAUB $.
-
-  gmmvmulcrec $p |- ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... M ) ) ) -> ( Y e. ( RR ^m ( 1 ... M ) ) -> ( X ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) = ( X ( CCfld maVecMul <. ( 1 ... N ) , ( 1 ... M ) >. ) Y ) ) ) $=
-    ( cr c1 cfz co cxp cmap wcel crefld cop cmvmul ccnfld wceq wa simpl simpr
-    gmmvmulcre ex )
-    CEFBGHZFAGHZIZJHZKZDEUCJHZKZCDLUBUCMZNHHCDOUINHHPUFUHQABCDUFUHRUFUHSTUA $.
 
   gmmatrepvcrec $p |- ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... 1 ) ) ) -> ( ( X ( ( 1 ... N ) matRepV RRfld ) ( u e. ( 1 ... N ) |-> ( u Y 1 ) ) ) ` K ) = ( ( X ( ( 1 ... N ) matRepV CCfld ) ( u e. ( 1 ... N ) |-> ( u Y 1 ) ) ) ` K ) ) ) $=
     ( cr c1 cfz co cxp cmap wcel cv cmpt crefld cmatrepV cfv ccnfld wceq wa
