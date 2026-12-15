@@ -38,9 +38,10 @@ use crate::notations::{
 };
 use crate::notations::{
     ADJUGATE, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT,
-    IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_INVERSE, MATRIX_POWER,
-    MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR, MINOR,
-    SCALAR_TIMES_MATRIX, SIGN, TRACE, TRANSPOSE, VECTOR_ENTRY, ZERO_MATRIX,
+    DOT_PRODUCT, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_INVERSE,
+    MATRIX_NEGATION, MATRIX_OVER_NUMBER, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA,
+    MATRIX_SUM, MINOR, ONE_BY_ONE_PRODUCT, SCALAR_TIMES_MATRIX, SIGN, TRACE, TRANSPOSE,
+    VECTOR_ENTRY, ZERO_MATRIX, ZERO_VECTOR,
 };
 use crate::outcome::Route;
 use crate::sorts::introduction::{Form, Introduction};
@@ -198,14 +199,18 @@ const MATRIX_ALGEBRA: &[NotationId] = &[
     MATRIX_ENTRY,
     VECTOR_ENTRY,
     MATRIX_PRODUCT,
-    MATRIX_TIMES_VECTOR,
+    ONE_BY_ONE_PRODUCT,
+    DOT_PRODUCT,
     MATRIX_SUM,
     MATRIX_DIFFERENCE,
+    MATRIX_NEGATION,
     SCALAR_TIMES_MATRIX,
+    MATRIX_OVER_NUMBER,
     MATRIX_POWER,
     MATRIX_SIGMA,
     IDENTITY_MATRIX,
     ZERO_MATRIX,
+    ZERO_VECTOR,
     COLUMN_REPLACED,
     MINOR,
     DETERMINANT,
@@ -362,11 +367,24 @@ fn general_kind(
         || !matrices.sets.is_empty();
     let floor = parts.iter().any(|p| p.notation() == FLOOR);
     // An order between integers, b + 1 ≥ a of a range's ends, is an order
-    // of ℤ and asks nothing of the ring.
+    // of ℤ and asks nothing of the ring. A letter in ℕ or ℕ₀ is an integer
+    // in Lean, so n ≥ 2 of a size is one too.
+    let whole: Vec<String> = nodes
+        .iter()
+        .filter_map(|n| super::statement::introduces(n))
+        .filter(|(_, s)| {
+            matches!(
+                s,
+                super::expr::System::Positive | super::expr::System::NonNegative
+            )
+        })
+        .map(|(letter, _)| letter)
+        .chain(integers.iter().cloned())
+        .collect();
     let ordered = floor
         || parts.iter().any(|p| {
             p.notation() == ABSOLUTE_VALUE
-                || (p.notation() == ORDER && !order_of_integers(p, &integers))
+                || (p.notation() == ORDER && !order_of_integers(p, &whole))
         });
     if num == Num::Complex && ordered {
         return None;

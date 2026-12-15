@@ -191,7 +191,7 @@ pub fn shaped_seed(parts: &mut Parts, name: &str, shapes: &Shapes, library: &Lib
         };
         let sizes = [
             (Some(theirs.rows()), Some(ours.rows())),
-            (theirs.columns(), ours.columns()),
+            (Some(theirs.columns()), Some(ours.columns())),
         ];
         for (letter, size) in sizes {
             let (Some(letter), Some(size)) = (letter, size) else {

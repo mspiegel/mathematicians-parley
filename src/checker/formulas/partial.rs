@@ -6,7 +6,7 @@
 //! on, a line it cites, a requires line, or what the line itself says, in
 //! another sentence or by a binder or an "if" it opens.
 
-use super::super::conditions::{Ask, Condition, Conditions};
+use super::super::conditions::{Ask, Condition, Conditions, PartAsked};
 use super::super::record::{
     ConditionBy, ConditionPart, PartialCondition, Sign, StatedIn,
 };
@@ -21,9 +21,9 @@ use crate::methods::membership::{self as members, Facts, Range, Summed};
 use crate::notations::{
     APPLICATION, AT_MOST, CLOSED_INTERVAL, CONDITIONAL, DERIVATIVE, EMPTY_SET,
     EQUALITY, FUNCTION_LIMIT, IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS,
-    LOGICAL_NOT, MAP, MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS0, NTH_DERIVATIVE,
-    OPEN_INTERVAL, PERMUTATIONS, REAL_POWER, SERIES, SINGLETON, SUM_OVER, TENDS_TO,
-    THERE_IS, THERE_IS_SOME, UNARY_MINUS, UNION, WITHOUT,
+    LOGICAL_NOT, MAP, MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS, NATURALS0,
+    NTH_DERIVATIVE, OPEN_INTERVAL, PERMUTATIONS, REAL_POWER, SERIES, SINGLETON,
+    SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS, UNION, WITHOUT,
 };
 use crate::sorts;
 use crate::targets::{shape_part, ShapeWord};
@@ -655,12 +655,14 @@ fn ask(
         holes,
         put: &put,
     };
+    let once = condition.parts_once(|formula| filled(formula, &put, known));
     let parts = if complex_power(node, holes, &given) {
         Some(Vec::new())
     } else {
-        shown.ask(&condition.ask)
+        shown_each(&shown, &once)
     };
-    let asks = filled(&condition.formula, &put, known);
+    let asks =
+        page::conjoined(known.env.g, once.iter().map(|p| p.fact.clone()).collect())?;
     Some(Asked {
         line: reading.at.line,
         what: reading.what.to_string(),
@@ -711,7 +713,7 @@ fn names_put(
         };
         let size = match part.word {
             ShapeWord::Rows => shape.rows(),
-            ShapeWord::Columns => shape.columns()?,
+            ShapeWord::Columns => shape.columns(),
             ShapeWord::Ring | ShapeWord::Set => return None,
         };
         put.insert(Symbol::of(&name), size.clone());
@@ -949,6 +951,18 @@ fn number_valued(fact: &Node) -> Option<&Node> {
 }
 
 /// The condition's formula at the operation's inputs (`names_put`).
+/// How each part of a condition is shown, in order; None where any is not.
+fn shown_each(
+    shown: &Shower<'_>,
+    parts: &[PartAsked<'_>],
+) -> Option<Vec<ConditionPart>> {
+    let mut out = Vec::new();
+    for part in parts {
+        out.extend(shown.ask(part.ask)?);
+    }
+    Some(out)
+}
+
 fn filled(formula: &Node, put: &Binding, known: &Known) -> Node {
     substitute_apart_by(formula, put, &known.env.g.binders())
 }
@@ -989,9 +1003,31 @@ impl Shower<'_> {
             }
             Ask::Positive(k) => self.leaf(*k, Sign::Positive),
             Ask::AtLeastZero(k) => self.leaf(*k, Sign::AtLeastZero),
+            Ask::AtLeastOf(formula) => self.at_least_of(formula),
             Ask::Whole(k) => self.leaf(*k, Sign::Whole),
+            Ask::Natural(k) => self.leaf(*k, Sign::Natural),
             Ask::Member { hole, set } => self.member(*hole, set),
         }
+    }
+
+    /// `t ≥ k` asked whole, its names filled (`names_put`): numerals alone
+    /// deciding it, `3 ≥ 2` of a 3 × 3 matrix's minor, or a line saying it,
+    /// `n ≥ 2`, which a line the claim rests on, a requires line or an "if"
+    /// the line opens says.
+    fn at_least_of(&self, formula: &Node) -> Option<Vec<ConditionPart>> {
+        let known = self.reading.known;
+        let fact = filled(formula, self.put, known);
+        let by = if self.closed_holds(&fact) {
+            ConditionBy::Numerals
+        } else {
+            let line = self.given.facts.iter().find(|f| known.alike(f, &fact))?;
+            self.stated(line)?
+        };
+        Some(vec![ConditionPart {
+            term: fact,
+            sign: Sign::AtLeast,
+            by,
+        }])
     }
 
     /// A membership asked of the term in hole `k`: numerals alone placing
@@ -1131,19 +1167,25 @@ impl Shower<'_> {
             Sign::NotZero => self.nonzero(term),
             Sign::Positive => self.signed(term, true),
             Sign::AtLeastZero => self.signed(term, false),
-            Sign::Whole => {
-                let shown = members::shown(term, System::N0, self.given)?;
-                Some(vec![ConditionPart {
-                    term: (*term).clone(),
-                    sign,
-                    by: ConditionBy::Member {
-                        system: System::N0,
-                        shown,
-                    },
-                }])
-            }
-            Sign::Closed | Sign::Member => None,
+            Sign::Whole => self.in_system(term, sign, System::N0),
+            Sign::Natural => self.in_system(term, sign, System::N),
+            Sign::Closed | Sign::Member | Sign::AtLeast => None,
         }
+    }
+
+    /// `term ∈ system`, of ℕ₀ or ℕ, as the one membership rule shows it.
+    fn in_system(
+        &self,
+        term: &Node,
+        sign: Sign,
+        system: System,
+    ) -> Option<Vec<ConditionPart>> {
+        let shown = members::shown(term, system, self.given)?;
+        Some(vec![ConditionPart {
+            term: term.clone(),
+            sign,
+            by: ConditionBy::Member { system, shown },
+        }])
     }
 
     /// The fact `sign` asks of a term with no letter in it, where numerals
@@ -1168,7 +1210,12 @@ impl Shower<'_> {
                 "_ ∈ _",
                 vec![term.clone(), page::made(g, NATURALS0, Vec::new())],
             )?,
-            Sign::Closed | Sign::Member => return None,
+            Sign::Natural => page::made_as(
+                g,
+                "_ ∈ _",
+                vec![term.clone(), page::made(g, NATURALS, Vec::new())],
+            )?,
+            Sign::Closed | Sign::Member | Sign::AtLeast => return None,
         };
         self.closed_holds(&fact).then_some(fact)
     }

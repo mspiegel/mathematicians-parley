@@ -191,8 +191,8 @@ never says it: a name whose sort only fitting a citation settles is reported,
 proof's sorts come from its own lines, as the elaborator reads them.
 
 The parser tells two readings apart by a coarser class than the sort, its
-**category**: a number, a point, a statement, a group element, a set, a set of
-group elements, a set of sets, a function, a property. Each notation's holes
+**category**: a number, a point, a statement, a group element, a matrix, a
+set, a set of group elements, a set of sets, a function, a property. Each notation's holes
 and result take the category of the sort its `sort` field gives them, and a
 hole its `binds` line says introduces a name takes a name. Where a formula still
 reads two ways, the checker names the readings and the names nothing gives a
@@ -298,12 +298,25 @@ corpus states the membership, so the rule costs nothing, and the checker
 enforces it.
 
 The categories are `number`, `set`, `point`, `formula`, `function`, `property`,
-`group-element`, `group-set` and `set-of-sets`; a hole may also take `variable`,
+`group-element`, `matrix`, `group-set` and `set-of-sets`; a hole may also take `variable`,
 a name its notation binds, or `any`, any term and never a formula, for a hole
 whose sort is a variable. The three categories of a set fit where a set is
 wanted, and a set's sort says what its members are: `for all g ∈ G, g ∈ gH`
 reads g as the group's element, and `for all Y ∈ K, |Y| = m` reads |Y| as a
 size where K's members are sets.
+
+A matrix's sort carries its two sides, rows and columns. Each side is `1`
+where the page writes 1, or where it is a vector's column, and otherwise is
+unsaid. `vector` in a record is the matrix sort with one column. Which `_ ·
+_` a dot is, is chosen by unifying sorts, with no size in the parser:
+- the product where the sides fit;
+- a number times a matrix where one operand is a number;
+- the dot product between two vectors.
+
+A product whose result has both sides 1 is read `instead` as the number in
+it, `one-by-one-product`, as `real-power` is read instead of a power. Where
+two readings both apply they give one value (`SYNTAX.md`, "Every product is
+written with the dot").
 
 A hole whose category is `group-element` takes nothing of unknown sort: `k·m`
 with neither sort known is a product of numbers, and a letter is a group's
@@ -718,6 +731,10 @@ substitution in the corpus comes close.
                 | <name> `be an element`
                 | <name> `be a set`
                 | <name> `be a point`
+                | <name> ( `be a` | `be an` ) <term> `×` <term>
+                  `matrix over` ( `ℝ` | `ℂ` )
+                | <name> `be a vector of` <term> ( `real` | `complex` )
+                  `numbers`
                 | <name> `be a function on` <term>
                 | <name> `:` <term> `→` <term>
                 | <name> `:` <term> `→` <term> `be` <property>

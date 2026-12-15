@@ -22,6 +22,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Ring.RingNF
 
 /-! Written from tests/notations/matrices.proof by parley build lean. -/
 
@@ -29,8 +30,10 @@ public section
 
 namespace Parley.Tests.Notations.Matrices.AMinorOfARectangularMatrix
 
-theorem a_minor_of_a_rectangular_matrix (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) (B : Matrix (Finset.Icc (1 : ℤ) (n - 1)) (Finset.Icc (1 : ℤ) (m - 1)) ℝ) (i : ℤ) (hH5 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (hH6 : j ∈ Finset.Icc (1 : ℤ) m) (hH7 : B = LeanBridges.Matrices.minor A i j) :
-    LeanBridges.Matrices.minor A i j = B := by
+theorem a_minor_of_a_rectangular_matrix (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) (n + 1)) (Finset.Icc (1 : ℤ) (m + 1)) ℝ) (B : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) (i : ℤ) (hH5 : i ∈ Finset.Icc (1 : ℤ) (n + 1)) (j : ℤ) (hH6 : j ∈ Finset.Icc (1 : ℤ) (m + 1)) (hH7 : B = (LeanBridges.Matrices.resized (by ring) (by ring) (LeanBridges.Matrices.minor A i j) : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ)) :
+    (LeanBridges.Matrices.resized (by ring) (by ring) (LeanBridges.Matrices.minor A i j) : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) = B := by
+  have r192_1 : n + 1 ≥ 2 := by linarith only [hH1]
+  have r192_2 : m + 1 ≥ 2 := by linarith only [hH2]
   -- 1. restate H7
   exact hH7.symm
 

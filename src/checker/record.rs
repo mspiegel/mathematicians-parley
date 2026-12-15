@@ -22,8 +22,9 @@ use crate::citing::{
     Concluded, Group, HypothesisAt, Implication, Introduced, SaidOnceFact, Want,
 };
 use crate::corpus::{DefineLine, Step, StepPlace, Theorem};
+use crate::formula::grammar::Grammar;
 use crate::formula::node::ByShape;
-use crate::formula::page::Sentence;
+use crate::formula::page::{self, Sentence};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{Binding, Definitions, Flip, Meeting, SubstitutionPlaces};
@@ -32,7 +33,7 @@ pub use crate::methods::matrix_algebra::Side;
 pub use crate::methods::membership::{InDomain, Shown, ShownPart};
 use crate::methods::pairs::Coordinate;
 use crate::methods::terms::Targets;
-use crate::notations::{THERE_IS, THERE_IS_SOME};
+use crate::notations::{DIVIDED, SCALAR_TIMES_MATRIX, THERE_IS, THERE_IS_SOME, TIMES};
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
 use crate::sorts::CitedStatement;
@@ -659,6 +660,12 @@ pub struct CheckedTheorem {
     /// (`formulas::combinations`): the backends write what is recorded,
     /// and do not look for it.
     pub combinations: IndexMap<usize, AlgebraMade>,
+    /// How an `algebra` claim between matrices or vectors, or of numbers
+    /// with a 1 × 1 product in it, read its 1 × 1 products as numbers, by
+    /// the line its reason is on, as `combinations` keys them; only where
+    /// it met one (`formulas::combinations`). A backend takes the same
+    /// pieces out and turns the same ones, and does not look for them.
+    pub one_by_one: IndexMap<usize, OneByOneRead>,
     /// Each closed interval the page lets a letter range over, by a `let`,
     /// an `obtain`, a "for all" or a "there is", with how its ends are
     /// numbers (`intervals::interval_ends`), once for each interval. The
@@ -1039,11 +1046,16 @@ pub enum Sign {
     AtLeastZero,
     /// `t ∈ ℕ₀`.
     Whole,
+    /// `t ∈ ℕ`, of a size of a matrix or a vector.
+    Natural,
     /// A fact of numerals alone, decided whole: `5 is odd`.
     Closed,
     /// A membership in the set the condition names, whole: `i ∈ {1, …, n}`
     /// of an entry A(i, j) of an n × m matrix.
     Member,
+    /// A least value the condition names, whole: `n ≥ 2` of a minor of an
+    /// n × n matrix, whose size n − 1 is at least 1.
+    AtLeast,
 }
 
 /// How a part of a condition is shown: by the short list or by a line
@@ -1923,9 +1935,56 @@ pub enum AlgebraMade {
     /// equation, or the disequality at the coordinate the pairs are apart
     /// at (`CheckedTheorem::pairs_apart`).
     Pairs(Vec<(Coordinate, AlgebraMade)>),
-    /// An equation between matrices, the sum of the cited equations each
-    /// times its multiplier, in the order the step cites them.
-    Matrices(Vec<MatrixCombined>),
+    /// An equation between matrices or vectors, or of numbers that writes
+    /// a 1 × 1 product, xᵀ·y or x·y: the sum of the cited equations each
+    /// times its multiplier, in the order the step cites them. How its 1 × 1
+    /// products were read is `CheckedTheorem::one_by_one`; an equation
+    /// between matrices in a claim of numbers is taken into a number
+    /// (`MatrixCombined::into_number`).
+    Matrices(MatricesCombined),
+}
+
+/// How an equation between matrices, or of numbers that writes a 1 × 1
+/// product, is made of the cited equations (`AlgebraMade::Matrices`). Each
+/// equation and the claim are taken as the difference of their sides with
+/// the denominators cleared: w = x/c as c·(w − x/c). The terms, each times
+/// its multiplier, sum to the claim's difference times `cleared`.
+#[derive(Clone, Debug)]
+pub struct MatricesCombined {
+    pub terms: Vec<MatrixCombined>,
+    /// The number the claim's difference is multiplied by to clear its
+    /// denominators, as a term of the page's; None where it has none to
+    /// clear, and the number is 1.
+    pub cleared: Option<Node>,
+}
+
+impl MatricesCombined {
+    /// What `term`'s equation, as the page writes it, is multiplied by for
+    /// the products to sum to the claim's difference as the page writes
+    /// it: the multiplier times the factor clearing the equation, over the
+    /// factor clearing the claim. Of w = x/c in c·w = x, c. A matrix
+    /// multiplier M is that number times M.
+    pub fn multiplier_as_written(&self, term: &MatrixCombined, g: &Grammar) -> Node {
+        let scale = match (&term.cleared, &self.cleared) {
+            (None, None) => return term.multiplier.clone(),
+            (Some(f), None) => f.clone(),
+            (None, Some(c)) => {
+                page::made(g, DIVIDED, vec![Node::numeral("1"), c.clone()])
+            }
+            (Some(f), Some(c)) => page::made(g, DIVIDED, vec![f.clone(), c.clone()]),
+        };
+        if term.multiplier.sort().name() == Some("matrix") {
+            return page::made_by_name(
+                g,
+                SCALAR_TIMES_MATRIX,
+                vec![scale, term.multiplier.clone()],
+            );
+        }
+        match term.multiplier.by_shape() == Node::numeral("1").by_shape() {
+            true => scale,
+            false => page::made(g, TIMES, vec![term.multiplier.clone(), scale]),
+        }
+    }
 }
 
 /// One equation of a combination of matrices (`AlgebraMade::Matrices`).
@@ -1938,6 +1997,90 @@ pub struct MatrixCombined {
     pub multiplier: Node,
     /// The side a matrix multiplier stands on; of a number, `Left`.
     pub side: Side,
+    /// The number the equation's difference is multiplied by to clear its
+    /// denominators before `multiplier` multiplies it, as a term of the
+    /// page's: c of w = x/c. None where it has none to clear, and the
+    /// number is 1.
+    pub cleared: Option<Node>,
+    /// Whether the equation is transposed before it is multiplied: x = y
+    /// as xᵀ = yᵀ, times y on the right, in xᵀ·y = yᵀ·y. Of a number
+    /// multiplier, false, unless `into_number` takes the equation into a
+    /// number.
+    pub transposed: bool,
+    /// Where the claim is of numbers and the equation is between matrices,
+    /// the row and the column it is taken into a number between: the
+    /// equation, transposed first where `transposed` says so, multiplied by
+    /// the row on its left and the column on its right, is an equation of
+    /// 1 × 1 matrices, and its one entry an equation of numbers, which
+    /// `multiplier`, a number, then multiplies as it would any cited
+    /// equation of numbers. x = y in xᵀ·x = xᵀ·y is taken between xᵀ and
+    /// nothing, as xᵀ·x = xᵀ·y. None of every other equation.
+    pub into_number: Option<RowAndColumn>,
+}
+
+/// The row and the column an equation between matrices is taken into a
+/// number between (`MatrixCombined::into_number`), each a product of the
+/// matrices the step writes, as the record writes a product
+/// (`OneByOneRead`).
+#[derive(Clone, Debug)]
+pub struct RowAndColumn {
+    /// What multiplies the equation on its left; None where nothing does.
+    pub row: Option<Node>,
+    /// What multiplies the equation on its right; None where nothing does.
+    pub column: Option<Node>,
+}
+
+/// How an `algebra` step read its 1 × 1 products as numbers
+/// (`CheckedTheorem::one_by_one`, `methods::matrix_algebra::OneByOneMet`).
+///
+/// The step's sides are read with each transpose pushed down to the atoms,
+/// (A·B)ᵀ as Bᵀ·Aᵀ and (Aᵀ)ᵀ as A, and the dot product x·y as xᵀ·y. A
+/// product of atoms then has 1 × 1 pieces, read left to right: from each
+/// atom of one row to the nearest atom from it of one column. Each piece
+/// is a number, held in one of its two orientations, w and wᵀ, so the two
+/// are one number. Every product here is a term the checker builds of the
+/// page's notations: the atoms left to right, a transpose on an atom alone,
+/// joined by `matrix-product` and, where the whole is 1 × 1, by
+/// `one-by-one-product` last: xᵀ·A·y is (xᵀ·A)·y, the outer product the
+/// 1 × 1 one.
+#[derive(Clone, Debug, Default)]
+pub struct OneByOneRead {
+    /// Each 1 × 1 piece the step read as a number, as it is held: two are
+    /// one number exactly where they are held alike.
+    pub held: Vec<Node>,
+    /// Each piece the step met the other way round from how it is held:
+    /// yᵀ·x held as xᵀ·y, since a 1 × 1 matrix is its own transpose.
+    pub turned: Vec<TurnedOneByOne>,
+    /// Each product the step met with pieces taken out of it as numbers,
+    /// where something is left or there are two pieces or more: u·uᵀ·v,
+    /// the piece uᵀ·v, and u left, which the number then multiplies.
+    pub taken_out: Vec<PiecesTakenOut>,
+}
+
+/// A 1 × 1 piece met the other way round from how it is held
+/// (`OneByOneRead::turned`).
+#[derive(Clone, Debug)]
+pub struct TurnedOneByOne {
+    /// The piece as met: yᵀ·x.
+    pub met: Node,
+    /// The piece as held, `met` transposed with the transpose pushed down
+    /// to its atoms: xᵀ·y.
+    pub held: Node,
+}
+
+/// A product of atoms with 1 × 1 pieces taken out of it as numbers
+/// (`OneByOneRead::taken_out`).
+#[derive(Clone, Debug)]
+pub struct PiecesTakenOut {
+    /// The product as met: (u·uᵀ)·v.
+    pub word: Node,
+    /// The pieces, as the product meets them, left to right: uᵀ·v. A
+    /// piece met the other way round from how it is held is also in
+    /// `OneByOneRead::turned`.
+    pub pieces: Vec<Node>,
+    /// The atoms left, the pieces taken out, in their order: u. None where
+    /// nothing is left, and the product is the pieces' product, a number.
+    pub rest: Option<Node>,
 }
 
 /// A disequality that is a cited one rescaled (`AlgebraMade::Rescaled`).

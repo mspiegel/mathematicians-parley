@@ -1,0 +1,16 @@
+theorem tests/notations/vectors/a-vector-over-a-number
+step 1 has letters n at H1 sentence 0, c at H2 sentence 0
+step 1 divides by c by H5
+step 1 is the matrix sum of H6 sentence 0 cleared by c times 1 on the Left
+read 61: c·w = x  as  equality:=(scalar-times-matrix:·(name:c, name:w), name:x)  a statement
+read 63: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 64: c ∈ ℝ  as  membership:∈(name:c, number-systems:ℝ)  a statement
+read 65: n  as  name:n  a number
+read 65: x  as  name:x  a vector
+read 66: n  as  name:n  a number
+read 66: w  as  name:w  a vector
+read 67: c ≠ 0  as  logical-not:not(equality:=(name:c, numeral:0))  a statement
+read 68: w = x/c  as  equality:=(name:w, matrix-over-number:/(name:x, name:c))  a statement
+read 69: c·w = x  as  equality:=(scalar-times-matrix:·(name:c, name:w), name:x)  a statement
+read 71: c·w = x  as  equality:=(scalar-times-matrix:·(name:c, name:w), name:x)  a statement
+step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

@@ -67,11 +67,11 @@ theorem thm_determinant_of_a_product (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.
     Matrix.det (A * B) = Matrix.det A * Matrix.det B :=
   Matrix.det_mul A B
 
-theorem thm_determinant_of_the_identity_with_a_column_replaced (n : ℤ) (h1 : 0 < n) (x : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) :
-    Matrix.det (LeanBridges.Matrices.withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x) = LeanBridges.Matrices.vectorEntry x i :=
+theorem thm_determinant_of_the_identity_with_a_column_replaced (n : ℤ) (h1 : 0 < n) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) :
+    Matrix.det (LeanBridges.Matrices.withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x) = LeanBridges.Matrices.entry x i 1 :=
   LeanBridges.Matrices.determinant_of_the_identity_with_a_column_replaced n h1 x i h2
 
-theorem thm_product_with_a_column_of_the_identity_replaced (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (x : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (b : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) (h3 : Matrix.mulVec A x = b) :
+theorem thm_product_with_a_column_of_the_identity_replaced (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (b : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) (h3 : A * x = b) :
     A * LeanBridges.Matrices.withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x = LeanBridges.Matrices.withColumn A i b :=
   LeanBridges.Matrices.product_with_a_column_of_the_identity_replaced n h1 A x b i h2 h3
 
@@ -79,7 +79,7 @@ theorem thm_product_with_the_adjugate {K : Type*} [Field K] [CharZero K] (n : �
     A * Matrix.adjugate A = Matrix.det A • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :=
   Matrix.mul_adjugate A
 
-theorem def_determinant {K : Type*} [Field K] [CharZero K] (n : ℤ) (h1 : 0 ≤ n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :
+theorem def_determinant {K : Type*} [Field K] [CharZero K] (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :
     Matrix.det A = (∑ᶠ σ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)), ((LeanBridges.Functions.sgn σ : K) * (∏ x ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry A x (LeanBridges.Functions.valueOf σ x) : K)) : K)) :=
   LeanBridges.Matrices.determinant n h1 A
 
@@ -99,8 +99,12 @@ theorem mun_sign_complex (n : ℤ) (h1 : 0 ≤ n) (σ : ↥((Set.Icc (1 : ℤ) n
     True :=
   trivial
 
-theorem def_adjugate {K : Type*} [Field K] [CharZero K] (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h3 : j ∈ Finset.Icc (1 : ℤ) n) :
-    LeanBridges.Matrices.entry (Matrix.adjugate A) i j = (-1) ^ (i + j).toNat * Matrix.det (LeanBridges.Matrices.minor A j i) :=
+theorem def_adjugate_1 {K : Type*} [Field K] [CharZero K] (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :
+    n = 1 → Matrix.adjugate A = (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :=
+  LeanBridges.Matrices.adjugate_1 n h1 A
+
+theorem def_adjugate_2 {K : Type*} [Field K] [CharZero K] (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h3 : j ∈ Finset.Icc (1 : ℤ) n) :
+    n ≥ 2 → LeanBridges.Matrices.entry (Matrix.adjugate A) i j = (-1) ^ (i + j).toNat * Matrix.det (LeanBridges.Matrices.minor A j i) :=
   LeanBridges.Matrices.adjugate n h1 A i h2 j h3
 
 theorem mun_matrix_entry_of_a_combination {K : Type*} [Field K] [CharZero K] (n : ℤ) (h1 : 0 < n) (m : ℤ) (h2 : 0 < m) (c : K) (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) K) (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) K) (i : ℤ) (h4 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h5 : j ∈ Finset.Icc (1 : ℤ) m) :
@@ -111,9 +115,9 @@ theorem mun_matrix_entry_of_a_sum {K : Type*} [Field K] [CharZero K] (n : ℤ) (
     LeanBridges.Matrices.entry (X + c • Y) i j = LeanBridges.Matrices.entry X i j + c * LeanBridges.Matrices.entry Y i j :=
   LeanBridges.Matrices.matrix_entry_of_a_sum n h1 m h2 c X Y i h4 j h5
 
-theorem mun_minor_of_a_combination {K : Type*} [Field K] [CharZero K] (n : ℤ) (h1 : 0 < n) (c : K) (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) (i : ℤ) (h3 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h4 : j ∈ Finset.Icc (1 : ℤ) n) :
+theorem mun_minor_of_a_combination {K : Type*} [Field K] [CharZero K] (n : ℤ) (h1 : 0 < n) (c : K) (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) (i : ℤ) (h3 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h4 : j ∈ Finset.Icc (1 : ℤ) n) (h5 : n ≥ 2) :
     LeanBridges.Matrices.minor (c • X - Y) i j = c • LeanBridges.Matrices.minor X i j - LeanBridges.Matrices.minor Y i j :=
-  LeanBridges.Matrices.minor_of_a_combination n h1 c X Y i h3 j h4
+  LeanBridges.Matrices.minor_of_a_combination n h1 c X Y i h3 j h4 h5
 
 theorem mun_matrix_entry_of_a_sum_of_multiples {K : Type*} [Field K] [CharZero K] (c : ℤ → K) (n : ℤ) (h1 : 0 < n) (a : ℤ) (b : ℤ) (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) (hX : Set.MapsTo X (Set.Icc a b : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K))) (i : ℤ) (h4 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h5 : j ∈ Finset.Icc (1 : ℤ) n) :
     LeanBridges.Matrices.entry (∑ k ∈ Finset.Icc a b, c k • X k) i j = (∑ k ∈ Finset.Icc a b, (c k * LeanBridges.Matrices.entry (X k) i j : K)) :=

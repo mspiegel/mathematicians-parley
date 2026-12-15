@@ -335,6 +335,20 @@ fn nonzero_haves(
     Route::Built(out)
 }
 
+/// `have hz1 : d ≠ 0 := …` for each part a step between matrices, or
+/// between numbers some of which are 1 × 1 matrices, divides by, in `at`,
+/// each part as the page writes it (`nonzero_part_list`). What `field`
+/// reads is the scalars `matrix_normal` leaves, not the page's goal, so
+/// the factors of a part are not put in the goal's order (`FieldOrder`).
+pub fn nonzero_facts(
+    writer: &Writer,
+    divisors: &[NotZero],
+    at: Num,
+) -> Route<Vec<Tactic>> {
+    let none = FieldOrder { parts: Vec::new() };
+    nonzero_haves(writer, nonzero_part_list(divisors, at), at, &none)
+}
+
 /// `show a = b by ring`: a term the same as another but for the order of
 /// its factors.
 fn reordered(term: Printed, page: Printed) -> Printed {
@@ -1050,7 +1064,7 @@ fn split_by_written(under: Vec<Poly>, written: &[(Poly, Node)]) -> Vec<Poly> {
 }
 
 /// The type an equation is computed in.
-fn carrier_of(writer: &Writer, claim: &Node) -> Route<Num> {
+pub fn carrier_of(writer: &Writer, claim: &Node) -> Route<Num> {
     let mut out = Num::Int;
     for side in claim.children() {
         match writer.carrier(side) {

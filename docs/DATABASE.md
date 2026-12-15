@@ -364,6 +364,13 @@ record.** A notation or function definition whose operation has a value
 only where a fact about its inputs holds carries a `condition` field: the
 fact, a formula over its holes, one per pattern. `/` asks `_2 ≠ 0`, √
 asks `_1 ≥ 0`, ln asks `_1 > 0`, and a power asks `_2 ∈ ℕ₀ or _1 ≠ 0`.
+A set of matrices, the identity, the zero matrix and the zero vector ask
+their sizes in ℕ, `_1 ∈ ℕ and _2 ∈ ℕ`. A minor asks `@rows1 ≥ 2 and @cols1
+≥ 2`: a least size of the matrix in hole 1.
+A library record's statement is held to the same conditions
+(`shapes::check_record_sizes`). Each size it writes is shown by one of:
+its `assume` lines; the "if" a line opens; numerals; a term in ℕ. So
+`minor-of-a-combination` assumes n ≥ 2.
 The checker asks it at every application in what a proof claims or
 defines, and takes it as shown by the short list (`SYNTAX.md`) or by a
 line the step or define names, never by working it out further. An
@@ -888,11 +895,13 @@ item, 633 cite a mundane theorem and 26 a definition.
    - det, by the sum over permutations: det(A) = Σ over the permutations σ
      of {1, …, n} of sgn(σ)·A(1, σ(1))·…·A(n, σ(n)). This is set.mm's
      `df-mdet` and `mdetleib`, and Mathlib's `Matrix.det`, with no bridge;
-   - adj, by cofactors: adj(A)(i, j) = (−1)^(i+j)·det(A with row j and
-     column i removed). set.mm's `subMat1` and `madjusmdet` (Arnoux's
-     mathbox, which the library already cites for `elq2`, `bcneg1` and
-     `reopn`) give it. Mathlib's `adjugate_fin_succ_eq_det_submatrix` gives
-     it for 0-based rows, so Lean needs a bridge;
+   - adj, by cases: the 1 × 1 identity at n = 1, and by cofactors at n ≥
+     2, adj(A)(i, j) = (−1)^(i+j)·det(A with row j and column i removed).
+     set.mm's `subMat1` and `madjusmdet` (Arnoux's mathbox, which the
+     library already cites for `elq2`, `bcneg1` and `reopn`) give the
+     cofactors. Mathlib's `adjugate_fin_succ_eq_det_submatrix` gives them
+     for 0-based rows, so Lean needs a bridge (`adjugate`, and `adjugate_1`
+     at n = 1). det is defined at every n ∈ ℕ;
    - the theorems the two proofs cite: det is linear in one column, and is
      0 with two equal columns (`mdetrlin`, `mdetralt`, turned to columns by
      `mdettpos`), and A·adj(A) = det(A)·I (`madurid`).

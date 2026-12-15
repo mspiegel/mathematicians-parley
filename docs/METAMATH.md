@@ -1173,12 +1173,16 @@ the strict bound between the two that the cited facts give, `b < a` or
 `k ≠ 0` by way of `0 < k`. A claim of two sentences joined by "and" is each
 of them proved in turn and joined by `jca`.
 
-**`algebra` between matrices** (`METHODS.md`, Matrices) is proved in three
+**`algebra` between matrices** (`METHODS.md`, Matrices) is proved in four
 parts, and nothing is searched.
 
 1. *Products multiplied out.* Each cited equation is first multiplied as
    the record says: by `oveq2` or `oveq1`, with the product at its own
-   sizes, for a matrix multiplier. Then every product, in the claim's sides
+   sizes, for a matrix multiplier. A cited equation the checker read with
+   a divisor cleared, w = x/c, is multiplied by its multiplier times the
+   factor it was cleared by, over the claim's own factor
+   (`MatricesCombined::multiplier_as_written`), so that c·w = x is met as
+   the page writes it. Then every product, in the claim's sides
    and in each cited equation, is multiplied out by set.mm's laws of
    `maMul` at each product's own sizes:
    - `mamudi` and `mamudir` for a sum;
@@ -1197,14 +1201,31 @@ parts, and nothing is searched.
    of `.g` in the matrix ring's multiplicative monoid. What is left is sums,
    differences and numbers times *words*: products of matrix atoms,
    associated to the right.
-2. *Entry by entry.* Two matrices are equal where every entry is
+2. *Transposes and 1 × 1 products.* Multiplying out pushes each transpose
+   down to the atoms (`oftpos`, `gmctposvs`, `gmctposmul`, `gmctposinv`,
+   `gmtpos1`, `tposconst`). Where the record (`CheckedTheorem::one_by_one`)
+   takes 1 × 1 pieces out of a word, the word is regrouped (`gmcamuass`
+   backwards), and each piece becomes its number ( 1 P 1 ) in front
+   (`gmcamu1l`, `gmcamu1r`, `gmcamuvs2`).
+
+   A number ( 1 P 1 ), written by xᵀ·y or x·y, is the entry at <. 1 , 1 >.
+   of P multiplied out (`df-ov`). A word in it is the atom ( 1 W 1 ). A word
+   the record lists as turned is first read as ( 1 tpos W 1 ) (`ovtpos`),
+   with the transpose pushed down. A claim between numbers is then an
+   identity of numbers for the number engine, and its atoms are in ℂ by
+   `gmvalcn`. A cited equation taken into a number is transposed
+   (`tposeqd`) where the record says so, multiplied by the row (`oveq2d`)
+   and the column (`oveq1d`), multiplied out, and read at <. 1 , 1 >.
+   before it enters the number engine. An equation times 1 enters as it
+   stands.
+3. *Entry by entry.* Two matrices are equal where every entry is
    (`eqfnfvd`). At an entry z, the entry of a sum or difference is the sum
    or difference of the entries (`fnfvof`). The entry of a number times a
    matrix is the number times the entry (`fvconst2g`). Each equation
    becomes an equation of numbers, whose atoms are the entries of the
    words. Each such entry is in ℂ by `elmapi` and `ffvelcdmd`, from its
    word's membership.
-3. *The number engine.* The claim's equation at z follows from the cited
+4. *The number engine.* The claim's equation at z follows from the cited
    equations at z by the number `algebra` engine, each taken times its
    number as the record says.
 
@@ -1236,6 +1257,18 @@ of n × n matrices, `( ( invr ` ( N Mat R ) ) ` A )`, held by `gminvcl`,
 which takes the line saying det(A) ≠ 0 (`matunit`, `ringinvcl`). set.mm has
 no trace, so tr(A) is written as the sum of the diagonal, and it is in its
 entries' numbers by `gmtrcl` (`fsumrecl`, `fsumcl`).
+
+A vector of n numbers is an n × 1 matrix, in `( RR ^m ( ( 1 ... n ) X. ( 1
+... 1 ) ) )` or its complex twin. Its entry x(i) is `( i x 1 )`, with the
+column `1 e. ( 1 ... 1 )` proved by `elfz1end`. Products with vectors are
+`maMul`, with `( 1 ... 1 )` as one size. −A is the constant map of `-u 1`
+times A by `oF x.`, and A/c the constant map of `( 1 / c )` times A.
+
+set.mm's `matRepV` takes a map on the rows, so a replaced column is the
+vector read out as `( u e. N |-> ( u b 1 ) )`. `gmcmavcol` turns `A maMul x
+= b` into the `maVecMul` equation that set.mm's Cramer lemmas take.
+`gccramer1`, `gccramer2`, `gmarepvcl` and `gmmatrepvcre(c)` are stated at
+the page's vectors.
 
 A minor, A with row i and column j removed, is `( i ( subMat1 ` A ) j )`.
 It is a matrix one row and one column smaller by `smatrcl`, from A's own

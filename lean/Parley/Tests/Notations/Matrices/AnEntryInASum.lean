@@ -33,8 +33,8 @@ public section
 
 namespace Parley.Tests.Notations.Matrices.AnEntryInASum
 
-theorem an_entry_in_a_sum (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) (x : ↥(Finset.Icc (1 : ℤ) m) → ℝ) (i : ℤ) (hH5 : i ∈ Finset.Icc (1 : ℤ) n) (hH6 : (∑ j ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry A i j * LeanBridges.Matrices.vectorEntry x j : ℝ)) = 2) :
-    (∑ j ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry A i j * LeanBridges.Matrices.vectorEntry x j : ℝ)) + 1 = 3 := by
+theorem an_entry_in_a_sum (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) (x : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) 1) ℝ) (i : ℤ) (hH5 : i ∈ Finset.Icc (1 : ℤ) n) (hH6 : (∑ j ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry A i j * LeanBridges.Matrices.entry x j 1 : ℝ)) = 2) :
+    (∑ j ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry A i j * LeanBridges.Matrices.entry x j 1 : ℝ)) + 1 = 3 := by
   -- 1. algebra, from H6
   linear_combination hH6
 

@@ -1,0 +1,21 @@
+theorem tests/elaborator/vectors/a-vector-equation-into-a-number-written-both-ways
+step 1 has letters n at H1 sentence 0
+step 1 is the matrix sum of H4 sentence 0 into a number between yᵀ and nothing times 2 on the Left
+step 1 holds as numbers xᵀ · y, yᵀ · y
+step 1 meets yᵀ · x turned, held as xᵀ · y
+step 1 holds xᵀ · y in cc an entry of xᵀ · y
+step 1 holds xᵀ · y in cr an entry of xᵀ · y
+step 1 holds yᵀ · x in cc an entry of yᵀ · x
+step 1 holds yᵀ · x in cr an entry of yᵀ · x
+step 1 holds yᵀ · y in cc an entry of yᵀ · y
+step 1 holds yᵀ · y in cr an entry of yᵀ · y
+read 225: xᵀ·y + yᵀ·x = 2·(yᵀ·y)  as  equality:=(additive:+(one-by-one-product:·(transpose:ᵀ(name:x), name:y), one-by-one-product:·(transpose:ᵀ(name:y), name:x)), multiplicative:·(numeral:2, one-by-one-product:·(transpose:ᵀ(name:y), name:y)))  a statement
+read 228: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 229: n  as  name:n  a number
+read 229: x  as  name:x  a vector
+read 230: n  as  name:n  a number
+read 230: y  as  name:y  a vector
+read 231: x = y  as  equality:=(name:x, name:y)  a statement
+read 232: xᵀ·y + yᵀ·x = 2·(yᵀ·y)  as  equality:=(additive:+(one-by-one-product:·(transpose:ᵀ(name:x), name:y), one-by-one-product:·(transpose:ᵀ(name:y), name:x)), multiplicative:·(numeral:2, one-by-one-product:·(transpose:ᵀ(name:y), name:y)))  a statement
+read 234: xᵀ·y + yᵀ·x = 2·(yᵀ·y)  as  equality:=(additive:+(one-by-one-product:·(transpose:ᵀ(name:x), name:y), one-by-one-product:·(transpose:ᵀ(name:y), name:x)), multiplicative:·(numeral:2, one-by-one-product:·(transpose:ᵀ(name:y), name:y)))  a statement
+step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

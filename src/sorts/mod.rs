@@ -28,7 +28,7 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::page::{tokens, Written};
 use crate::formula::symbol::Symbol;
 use crate::formula::token::{Token, TokenKind};
-use crate::formula::{holds, Grammar, Node, Sort, Sorts, Whole};
+use crate::formula::{holds, Grammar, Node, Side, Sort, Sorts, Whole};
 use crate::matching::{expand, Defined, Definitions, ParamRead, Rule};
 use crate::notations::{FUNCTION_TYPE, ONE_TO_ONE, ONE_TO_ONE_ONTO, ONTO};
 use crate::outcome::{Built, Checked, Declined};
@@ -549,8 +549,10 @@ pub fn definition_sorts(definitions: &Definitions) -> Sorts {
 fn rule_sort(rule: &Rule) -> Sort {
     // A function of two arguments on {1, …, n} and {1, …, m} with number
     // values is a matrix, read as one wherever its name stands.
-    if rule.matrix_size().is_some() {
-        return Sort::of("matrix");
+    if let Some(size) = rule.matrix_size() {
+        let sides =
+            Whole::Matrix(Side::of_size(&size.rows), Side::of_size(&size.columns));
+        return Sort::whole(sides).unwrap_or_else(|| Sort::of("matrix"));
     }
     let read = &rule.body.sort();
     let value = read

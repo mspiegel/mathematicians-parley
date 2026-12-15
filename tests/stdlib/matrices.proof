@@ -80,10 +80,20 @@ theorem an-entry-of-the-adjugate
   let A be an n × n matrix over ℂ                                     (H2)
   let i ∈ {1, …, n}                                                   (H3)
   let j ∈ {1, …, n}                                                   (H4)
+  assume n ≥ 2                                                        (H5)
   then adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
 
 1.  adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
-    def:adjugate, from H3, H4
+    def:adjugate, from H3, H4, H5
+
+theorem the-adjugate-of-a-one-by-one-matrix
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  assume n = 1                                                        (H3)
+  then adj(A) = the n × n identity matrix
+
+1.  adj(A) = the n × n identity matrix
+    def:adjugate, from H3
 
 theorem a-minor-of-a-combination
   let n ∈ ℕ                                                           (H1)
@@ -92,10 +102,12 @@ theorem a-minor-of-a-combination
   let Y be an n × n matrix over ℂ                                     (H4)
   let i ∈ {1, …, n}                                                   (H5)
   let j ∈ {1, …, n}                                                   (H6)
+  assume n ≥ 2                                                        (H7)
   then (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
 
 1.  (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
     mun:minor-of-a-combination, from H5, H6
+    requires n ≥ 2: from H7
 
 theorem an-entry-of-a-sum-of-multiples
   let n ∈ ℕ                                                           (H1)
@@ -216,7 +228,7 @@ theorem a-real-product-with-the-adjugate
     thm:product-with-the-adjugate
 
 theorem a-real-determinant
-  let n ∈ ℕ₀                                                          (H1)
+  let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℝ                                     (H2)
   then det(A) = Σ(σ ∈ the permutations of {1, …, n}) sgn(σ)·∏(x = 1 to n) A(x, σ(x))
 
@@ -236,10 +248,11 @@ theorem a-real-adjugate
   let A be an n × n matrix over ℝ                                     (H2)
   let i ∈ {1, …, n}                                                   (H3)
   let j ∈ {1, …, n}                                                   (H4)
+  assume n ≥ 2                                                        (H5)
   then adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
 
 1.  adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
-    def:adjugate, from H3, H4
+    def:adjugate, from H3, H4, H5
 
 theorem a-real-matrix-entry-of-a-combination
   let n ∈ ℕ                                                           (H1)
@@ -274,10 +287,12 @@ theorem a-real-minor-of-a-combination
   let Y be an n × n matrix over ℝ                                     (H4)
   let i ∈ {1, …, n}                                                   (H5)
   let j ∈ {1, …, n}                                                   (H6)
+  assume n ≥ 2                                                        (H7)
   then (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
 
 1.  (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
     mun:minor-of-a-combination, from H5, H6
+    requires n ≥ 2: from H7
 
 theorem a-real-matrix-entry-of-a-sum-of-multiples
   let n ∈ ℕ                                                           (H1)
@@ -474,7 +489,7 @@ theorem a-real-sum-of-entries-swapped
     mun:sum-of-entries-swapped
 
 theorem a-real-determinant-of-a-linear-matrix
-  let m ∈ ℕ₀                                                          (H1)
+  let m ∈ ℕ                                                           (H1)
   let P be an m × m matrix over ℝ                                     (H2)
   let Q be an m × m matrix over ℝ                                     (H3)
   then there is c : {0, …, m} → ℝ with for all t ∈ ℝ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k

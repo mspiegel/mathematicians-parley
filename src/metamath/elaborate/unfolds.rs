@@ -1636,15 +1636,16 @@ impl<'a> Elaborator<'a> {
         self.value_carried(said, &codomain, set, made, scope)
     }
 
-    /// `said ∈ set` for an entry of a matrix or a vector, `( i A j )` or
-    /// `( A ` i )` (`Shown::Entry`), by the set its `let` line puts it in,
-    /// `( RR ^m ( ( 1 ... n ) X. ( 1 ... m ) ) )`, or, for a matrix built
-    /// from others or a function's value, the set the matrix engine holds
-    /// it in (`matrix_in_space`): `elmapi` makes it a function on its
-    /// indices, whose value there is in RR (`fovcdmd`, and `ffvelcdm` for a
-    /// vector). Each index is in its range by a line in hand, a sum's or a
-    /// binder's, or by the `let` introducing it, as the checker shows the
-    /// entry's condition.
+    /// `said ∈ set` for an entry of a matrix or a vector, `( i A j )`, or a
+    /// 1 × 1 product or a dot product, `( 1 M 1 )` (`Shown::Entry`), by the
+    /// set its `let` line puts it in, `( RR ^m ( ( 1 ... n ) X. ( 1 ... m )
+    /// ) )`, or, for a matrix built from others or a function's value, the
+    /// set the matrix engine holds it in (`matrix_in_space`): `elmapi`
+    /// makes it a function on its indices, whose value there is in RR
+    /// (`fovcdmd`). Each index is in its range by a line in hand, a sum's
+    /// or a binder's, or by the `let` introducing it, as the checker shows
+    /// the entry's condition; a vector's one column, and both indices of a
+    /// 1 × 1 product, are 1 (`index_held`).
     fn derived_entry(
         &mut self,
         said: &Rpn,
@@ -1654,7 +1655,13 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
-        let a = self.term(matrix)?;
+        let written = self.term(matrix)?;
+        // A 1 × 1 product is the entry the record shows, and the matrix is
+        // the product inside it.
+        let a = match self.to_term(&written).children() {
+            [_, _, inside] if written == *said => self.rpn(inside),
+            _ => written,
+        };
         let letter = matrix.is_name().then(|| matrix.text().to_string());
         let space = letter
             .as_ref()
@@ -1803,6 +1810,22 @@ impl<'a> Elaborator<'a> {
         let inside = t!(index, range, "wcel");
         if let Some(p) = self.held(facts, &inside, scope)? {
             return Ok(Some(p));
+        }
+        // A vector is an n × 1 matrix, so its entry x(i) is ( i x 1 ): the
+        // page writes no column, and the one column is in ( 1 ... 1 )
+        // (`elfz1end`).
+        if *index == t!("c1") && *range == t!("c1", "c1", "cfz", "co") {
+            let one = self.b.ap("elfz1end", &binds! {"A" => "c1"}, &[]);
+            let column = self.b.ap(
+                "mpbi",
+                &binds! {"ph" => t!("c1", "cn", "wcel"), "ps" => &inside},
+                &[&self.b.step("1nn"), &one],
+            );
+            return Ok(Some(self.b.ap(
+                "a1i",
+                &binds! {"ph" => &inside, "ps" => scope},
+                &[&column],
+            )));
         }
         if self.numerals_place(&inside)? {
             let range_term = self.to_term(range);

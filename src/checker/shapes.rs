@@ -20,25 +20,33 @@ use std::sync::LazyLock;
 
 use indexmap::IndexMap;
 
+use super::conditions::{Ask, Conditions};
 use super::equal_by_algebra;
-use crate::corpus::{Intro, Theorem};
+use crate::citing;
+use crate::corpus::{Intro, Record, Theorem};
+use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
+use crate::formula::symbol::Symbol;
+use crate::formula::Side;
 use crate::formula::{Grammar, Node, Sort, Sorts};
-use crate::matching::Defined;
+use crate::matching::{free_names, substitute_apart_by, Binding, Defined};
 use crate::methods::terms::Targets;
 use crate::notations::{
-    ADDITIVE, ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
-    COMPLEX_VECTORS, DETERMINANT, EQUALITY, EQUAL_CHAIN, FOR_ALL, FUNCTIONS_FROM,
-    FUNCTION_TYPE, IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE, MATRIX_ENTRY,
-    MATRIX_INVERSE, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM,
-    MATRIX_TIMES_VECTOR, MEMBERSHIP, MINOR, MINUS, MULTIPLICATIVE, NUMBER_SYSTEMS,
-    NUMERAL, POWER, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, THERE_IS, TRACE,
-    TRANSPOSE, UNARY_MINUS, VECTOR_ENTRY, ZERO_MATRIX,
+    ADDITIVE, ADJUGATE, AND, APPLICATION, AT_LEAST, BY_CASES, COLUMN_REPLACED,
+    COMPLEX_MATRICES, COMPLEX_VECTORS, CONDITIONAL, DETERMINANT, DOT_PRODUCT, EQUALITY,
+    EQUAL_CHAIN, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE, IDENTITY_MATRIX, IMPLICATION,
+    INTEGER_RANGE, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_INVERSE, MATRIX_NEGATION,
+    MATRIX_OVER_NUMBER, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM,
+    MEMBERSHIP, MINOR, MINUS, MULTIPLICATIVE, NATURALS, NUMBER_SYSTEMS, NUMERAL,
+    ONE_BY_ONE_PRODUCT, PLUS, POWER, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX,
+    THERE_IS, TIMES, TRACE, TRANSPOSE, UNARY_MINUS, VECTOR_ENTRY, ZERO_MATRIX,
+    ZERO_VECTOR,
 };
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
 use crate::sorts::introduction::{Entries, Form, Introduction};
-use crate::sorts::{cited_defines, Env};
+use crate::sorts::{cited_defines, unlabel, Env};
+use crate::targets::{shape_part, ShapeWord};
 
 use super::library::Known;
 use super::record::EqualByAlgebra;
@@ -49,22 +57,29 @@ use super::Report;
 /// takes its size from the first and leaves the second out.
 pub const SQUARE: &[&str] = &["identity-matrix"];
 
-/// A matrix's or a vector's shape.
+/// A matrix's shape: its numbers of rows and of columns, and what its
+/// entries are. A vector is a matrix of one column (`SYNTAX.md`), its
+/// columns the numeral 1.
 #[derive(Clone, Debug)]
-pub enum Shape {
-    /// An n × m matrix: n rows, m columns.
-    Matrix {
-        rows: Node,
-        columns: Node,
-        entries: Entries,
-    },
-    /// A vector of n numbers.
-    Vector { length: Node, entries: Entries },
+pub struct Shape {
+    pub rows: Node,
+    pub columns: Node,
+    pub entries: Entries,
 }
 
 impl Shape {
+    /// A vector of `length` numbers: `length` rows and one column.
+    pub fn vector(length: Node, entries: Entries) -> Shape {
+        Shape {
+            rows: length,
+            columns: Node::numeral("1"),
+            entries,
+        }
+    }
+
     /// The shape the set `set` holds things of, `the n × m matrices over
-    /// ℝ`; None for a set of anything else.
+    /// ℝ` or `the vectors of n real numbers`; None for a set of anything
+    /// else.
     pub fn held_by(set: &Node) -> Option<Shape> {
         let entries = match set.notation() {
             REAL_MATRICES | REAL_VECTORS => Entries::Real,
@@ -72,64 +87,61 @@ impl Shape {
             _ => return None,
         };
         match set.children() {
-            [rows, columns] => Some(Shape::Matrix {
+            [rows, columns] => Some(Shape {
                 rows: rows.clone(),
                 columns: columns.clone(),
                 entries,
             }),
-            [length] => Some(Shape::Vector {
-                length: length.clone(),
-                entries,
-            }),
+            [length] => Some(Shape::vector(length.clone(), entries)),
             _ => None,
         }
     }
 
     /// What the entries are.
     pub fn entries(&self) -> Entries {
-        match self {
-            Shape::Matrix { entries, .. } | Shape::Vector { entries, .. } => *entries,
-        }
+        self.entries
     }
 
-    /// The numbers of the rows, or of a vector's entries.
+    /// The number of rows, a vector's length.
     pub fn rows(&self) -> &Node {
-        match self {
-            Shape::Matrix { rows, .. } => rows,
-            Shape::Vector { length, .. } => length,
+        &self.rows
+    }
+
+    /// The number of columns, 1 for a vector.
+    pub fn columns(&self) -> &Node {
+        &self.columns
+    }
+
+    /// Whether it is a vector: one column, written as the numeral 1.
+    pub fn is_vector(&self) -> bool {
+        Side::of_size(&self.columns) == Side::One
+    }
+
+    /// The shape with what its entries are widened by `other`'s.
+    fn widened(self, other: Entries) -> Shape {
+        Shape {
+            entries: wider(self.entries, other),
+            ..self
         }
     }
 
-    /// The numbers of the columns; None for a vector.
-    pub fn columns(&self) -> Option<&Node> {
-        match self {
-            Shape::Matrix { columns, .. } => Some(columns),
-            Shape::Vector { .. } => None,
-        }
-    }
-
-    /// Whether `other` is of this size: as many rows and as many columns,
-    /// or as long (`ShapeReading::same_number`). What the entries are does
-    /// not count.
+    /// Whether `other` is of this size: as many rows and as many columns
+    /// (`ShapeReading::same_number`). What the entries are does not count.
     pub fn same_size(&self, other: &Shape, r: ShapeReading) -> bool {
-        r.same_number(self.rows(), other.rows())
-            && match (self.columns(), other.columns()) {
-                (Some(a), Some(b)) => r.same_number(a, b),
-                (None, None) => true,
-                _ => false,
-            }
+        r.same_number(&self.rows, &other.rows)
+            && r.same_number(&self.columns, &other.columns)
     }
 
     /// The size as a reader says it: `a n × m matrix`, `a vector of n
     /// numbers`, with the article the size messages use.
     fn described(&self, g: &Grammar) -> String {
-        match self {
-            Shape::Matrix { rows, columns, .. } => {
-                format!("a {} × {} matrix", g.print(rows), g.print(columns))
-            }
-            Shape::Vector { length, .. } => {
-                format!("a vector of {} numbers", g.print(length))
-            }
+        match self.is_vector() {
+            true => format!("a vector of {} numbers", g.print(&self.rows)),
+            false => format!(
+                "a {} × {} matrix",
+                g.print(&self.rows),
+                g.print(&self.columns)
+            ),
         }
     }
 }
@@ -142,12 +154,17 @@ struct BoundLetters {
     real: BTreeSet<String>,
     /// Bound over any other set.
     wider: BTreeSet<String>,
+    /// Bound over ℕ or a set within it, `for all n ∈ ℕ`: a size.
+    natural: BTreeSet<String>,
 }
 
 impl BoundLetters {
     fn read(&mut self, node: &Node) {
         if let (FOR_ALL | THERE_IS, [x, set, _]) = (node.notation(), node.children()) {
             if x.is_name() {
+                if citing::set_system(set).is_some_and(|s| s.within(System::N)) {
+                    self.natural.insert(x.text().to_string());
+                }
                 let into = match real_set(set) {
                     true => &mut self.real,
                     false => &mut self.wider,
@@ -182,6 +199,121 @@ pub fn less_one(size: &Node) -> Node {
         Sort::of("number"),
         vec![size.clone(), Node::numeral("1")],
     )
+}
+
+/// Whether a size is written as the numeral 0.
+fn is_zero(size: &Node) -> bool {
+    size.notation() == NUMERAL && size.text() == "0"
+}
+
+/// Why `set`, a set of matrices or vectors with a size written 0, or a
+/// matrix or a vector so sized, is none: a matrix has a row and a column,
+/// and a vector an entry.
+fn no_size_zero(set: &Node, g: &Grammar) -> String {
+    match set.notation() {
+        REAL_VECTORS | COMPLEX_VECTORS | ZERO_VECTOR => format!(
+            "{} has a length of 0; a vector has at least one entry",
+            g.print(set)
+        ),
+        _ => format!(
+            "{} has a size of 0; a matrix has at least one row and one column",
+            g.print(set)
+        ),
+    }
+}
+
+/// The notations that write a size: a set of matrices or vectors, the
+/// identity, the zero matrix and the zero vector.
+const SIZED: &[NotationId] = &[
+    REAL_MATRICES,
+    COMPLEX_MATRICES,
+    REAL_VECTORS,
+    COMPLEX_VECTORS,
+    IDENTITY_MATRIX,
+    ZERO_MATRIX,
+    ZERO_VECTOR,
+];
+
+/// The letter a sentence `n ∈ ℕ` puts in ℕ or a set within it, as `i ∈
+/// {1, …, n}` puts i; None for any other sentence.
+fn natural_letter(said: &Node) -> Option<String> {
+    let (letter, system) = citing::introduction(said)?;
+    system.within(System::N).then_some(letter)
+}
+
+/// Why `node`, said by a `let` line, writes a size that is not one, a size
+/// being in ℕ (`SYNTAX.md`, a matrix is declared with its size): a letter
+/// no `let` line or binder puts in ℕ, as `let n ∈ ℕ₀` does not, or a term
+/// not built from such letters and numerals by + and ·, as n − 1 is not,
+/// which nothing above the line can show. None where every size is one. A
+/// numeral 0 is `no_size_zero`'s. A size any other line writes is the
+/// condition of the operation writing it, `_1 ∈ ℕ` of a set of matrices
+/// and n ≥ 2 of a minor's n − 1 (`formulas::check_conditions`).
+fn size_problem(
+    node: &Node,
+    naturals: &BTreeSet<String>,
+    g: &Grammar,
+) -> Option<String> {
+    node.walk().into_iter().find_map(|sized| {
+        if !SIZED.contains(&sized.notation()) {
+            return None;
+        }
+        sized.children().iter().find_map(|size| {
+            let why = if size.is_name() && !naturals.contains(size.text().as_str()) {
+                format!(
+                    "{} has a size of {}, and no `let` line puts {} in ℕ; a size is at least 1, so its letter is introduced with `let {} ∈ ℕ`",
+                    g.print(&sized),
+                    g.print(size),
+                    g.print(size),
+                    g.print(size)
+                )
+            } else if !natural_term(size, naturals) {
+                format!(
+                    "{} has a size of {}, and a `let` line's sizes are letters in ℕ and numerals, or built from them by + and ·: a size is at least 1",
+                    g.print(&sized),
+                    g.print(size)
+                )
+            } else {
+                return None;
+            };
+            Some(why)
+        })
+    })
+}
+
+/// Whether `size` is a numeral, a letter of `naturals`, or a sum or a
+/// product of such terms: a member of ℕ by the membership rule, with no
+/// line needed.
+fn natural_term(size: &Node, naturals: &BTreeSet<String>) -> bool {
+    if size.notation() == NUMERAL {
+        return true;
+    }
+    if size.is_name() {
+        return naturals.contains(size.text().as_str());
+    }
+    match (size.spelling(), size.children()) {
+        (PLUS | TIMES, parts) => parts.iter().all(|p| natural_term(p, naturals)),
+        _ => false,
+    }
+}
+
+/// Why a `let` line declaring a 1 × 1 matrix or a vector of one number
+/// declares a number, which is written as one; None for any other line.
+fn declares_a_number(set: &Node, name: &str, g: &Grammar) -> Option<String> {
+    let one = |n: &Node| Side::of_size(n) == Side::One;
+    let system = match set.notation() {
+        REAL_MATRICES | REAL_VECTORS => "ℝ",
+        _ => "ℂ",
+    };
+    let what = match set.children() {
+        [rows, columns] if one(rows) && one(columns) => "a 1 × 1 matrix",
+        [length] if one(length) => "a vector of 1 number",
+        _ => return None,
+    };
+    Some(format!(
+        "{name} ∈ {} declares {what}, which is a number: write `let {name} ∈ {system}`",
+        g.print(set)
+    ))
 }
 
 /// The wider of two kinds of entries: a product of a real and a complex
@@ -235,6 +367,9 @@ pub struct Shapes {
     /// real entries when the number is built from these and numerals
     /// (`Shapes::scalar_entries`).
     pub real_numbers: BTreeSet<String>,
+    /// The letters a `let` line puts in ℕ, or a binder takes over it: the
+    /// letters a size may be, a size being at least 1 (`size_problem`).
+    pub naturals: BTreeSet<String>,
     /// The functions a `let` line types into ℝ or a system within it,
     /// `c : {a, …, b} → ℝ`: each value c(k) is a real number, as a letter
     /// of `real_numbers` is.
@@ -350,7 +485,7 @@ impl Shapes {
                             out.entrywise.insert(name.clone());
                             out.letters.insert(
                                 name,
-                                Shape::Matrix {
+                                Shape {
                                     rows: size.rows,
                                     columns: size.columns,
                                     entries,
@@ -386,6 +521,7 @@ impl Shapes {
         }
         self.real_numbers
             .extend(bound.real.difference(&bound.wider).cloned());
+        self.naturals.extend(bound.natural);
     }
 
     /// The shape a `let` line gives its letter, where it is a matrix or a
@@ -397,6 +533,9 @@ impl Shapes {
         let (Form::Matrix { name, .. } | Form::Vector { name, .. }) = &introduced.form
         else {
             for node in &said {
+                if let Some(letter) = natural_letter(node) {
+                    self.naturals.insert(letter);
+                }
                 match (node.notation(), node.children()) {
                     (MEMBERSHIP, [x, set]) if x.is_name() && real_set(set) => {
                         self.real_numbers.insert(x.text().to_string());
@@ -461,51 +600,63 @@ impl Shapes {
         }
         let parts = node.children();
         Ok(Some(match (node.notation(), parts) {
-            (MATRIX_PRODUCT, [a, b]) => {
+            // A·B, A·x, xᵀ·A and u·uᵀ, and xᵀ·y, which is 1 × 1 and so the
+            // number in it.
+            (MATRIX_PRODUCT | ONE_BY_ONE_PRODUCT, [a, b]) => {
                 let (Some(left), Some(right)) =
                     (self.of(a, r, at)?, self.of(b, r, at)?)
                 else {
                     return Ok(None);
                 };
-                let (Some(between), Some(columns)) = (left.columns(), right.columns())
-                else {
-                    return Ok(None);
-                };
+                let between = left.columns();
                 if !r.same_number(between, right.rows()) {
-                    return Err(misfit(format!(
-                        "{} multiplies a matrix of {} columns by one of {} rows; a product of matrices needs as many columns in the first as rows in the second",
-                        shown(node),
-                        shown(between),
-                        shown(right.rows())
-                    )));
+                    let why = match (left.is_vector(), right.is_vector()) {
+                        (false, true) => format!(
+                            "{} multiplies a matrix of {} columns by a vector of {} numbers; the vector needs as many numbers as the matrix has columns",
+                            shown(node),
+                            shown(between),
+                            shown(right.rows())
+                        ),
+                        _ => format!(
+                            "{} multiplies a matrix of {} columns by one of {} rows; a product of matrices needs as many columns in the first as rows in the second",
+                            shown(node),
+                            shown(between),
+                            shown(right.rows())
+                        ),
+                    };
+                    return Err(misfit(why));
                 }
-                Shape::Matrix {
+                if node.notation() == ONE_BY_ONE_PRODUCT {
+                    return Ok(None);
+                }
+                Shape {
                     rows: left.rows().clone(),
-                    columns: columns.clone(),
+                    columns: right.columns().clone(),
                     entries: wider(left.entries(), right.entries()),
                 }
             }
-            (MATRIX_TIMES_VECTOR, [a, x]) => {
+            // x·y, of two real vectors of one length: a number.
+            (DOT_PRODUCT, [x, y]) => {
                 let (Some(left), Some(right)) =
-                    (self.of(a, r, at)?, self.of(x, r, at)?)
+                    (self.of(x, r, at)?, self.of(y, r, at)?)
                 else {
                     return Ok(None);
                 };
-                let Some(columns) = left.columns() else {
-                    return Ok(None);
-                };
-                if !r.same_number(columns, right.rows()) {
+                if !r.same_number(left.rows(), right.rows()) {
                     return Err(misfit(format!(
-                        "{} multiplies a matrix of {} columns by a vector of {} numbers; the vector needs as many numbers as the matrix has columns",
+                        "{} takes the dot product of {} and {}; a dot product is of two vectors of one length",
                         shown(node),
-                        shown(columns),
-                        shown(right.rows())
+                        left.described(g),
+                        right.described(g)
                     )));
                 }
-                Shape::Vector {
-                    length: left.rows().clone(),
-                    entries: wider(left.entries(), right.entries()),
+                if wider(left.entries(), right.entries()) == Entries::Complex {
+                    return Err(misfit(format!(
+                        "{} takes the dot product of complex vectors; the dot product is of real vectors",
+                        shown(node)
+                    )));
                 }
+                return Ok(None);
             }
             (IDENTITY_MATRIX, [rows, columns]) => {
                 if !r.same_number(rows, columns) {
@@ -514,7 +665,7 @@ impl Shapes {
                         shown(node)
                     )));
                 }
-                Shape::Matrix {
+                Shape {
                     rows: rows.clone(),
                     columns: columns.clone(),
                     entries: Entries::Real,
@@ -535,19 +686,7 @@ impl Shapes {
                         shown(matrix.rows())
                     )));
                 }
-                let Shape::Matrix {
-                    rows,
-                    columns,
-                    entries,
-                } = matrix
-                else {
-                    return Ok(None);
-                };
-                Shape::Matrix {
-                    rows,
-                    columns,
-                    entries: wider(entries, column.entries()),
-                }
+                matrix.widened(column.entries())
             }
             (DETERMINANT | TRACE, [a]) => {
                 if let Some(matrix) = self.of(a, r, at)? {
@@ -557,16 +696,16 @@ impl Shapes {
             }
             // Aᵀ, of any size: its rows are A's columns.
             (TRANSPOSE, [a]) => match self.of(a, r, at)? {
-                Some(Shape::Matrix {
+                Some(Shape {
                     rows,
                     columns,
                     entries,
-                }) => Shape::Matrix {
+                }) => Shape {
                     rows: columns,
                     columns: rows,
                     entries,
                 },
-                _ => return Ok(None),
+                None => return Ok(None),
             },
             // adj(A) and A⁻¹, of a square matrix and of its size.
             (ADJUGATE | MATRIX_INVERSE, [a]) => {
@@ -581,7 +720,7 @@ impl Shapes {
             (MINOR, [a, i, j]) => {
                 self.of(i, r, at)?;
                 self.of(j, r, at)?;
-                let Some(Shape::Matrix {
+                let Some(Shape {
                     rows,
                     columns,
                     entries,
@@ -589,7 +728,7 @@ impl Shapes {
                 else {
                     return Ok(None);
                 };
-                Shape::Matrix {
+                Shape {
                     rows: less_one(&rows),
                     columns: less_one(&columns),
                     entries,
@@ -601,45 +740,50 @@ impl Shapes {
                 else {
                     return Ok(None);
                 };
-                let (Some(left_columns), Some(right_columns)) =
-                    (left.columns(), right.columns())
-                else {
-                    return Ok(None);
-                };
-                if !r.same_number(left.rows(), right.rows())
-                    || !r.same_number(left_columns, right_columns)
-                {
-                    return Err(misfit(format!(
-                        "{} joins a {} × {} matrix and a {} × {} one; a sum or difference of matrices needs one size",
-                        shown(node),
-                        shown(left.rows()),
-                        shown(left_columns),
-                        shown(right.rows()),
-                        shown(right_columns)
-                    )));
+                if !left.same_size(&right, r) {
+                    let why = match left.is_vector() && right.is_vector() {
+                        true => format!(
+                            "{} joins {} and {}; a sum or difference of vectors needs one length",
+                            shown(node),
+                            left.described(g),
+                            right.described(g)
+                        ),
+                        false => format!(
+                            "{} joins a {} × {} matrix and a {} × {} one; a sum or difference of matrices needs one size",
+                            shown(node),
+                            shown(left.rows()),
+                            shown(left.columns()),
+                            shown(right.rows()),
+                            shown(right.columns())
+                        ),
+                    };
+                    return Err(misfit(why));
                 }
-                Shape::Matrix {
-                    rows: left.rows().clone(),
-                    columns: left_columns.clone(),
-                    entries: wider(left.entries(), right.entries()),
-                }
+                let entries = right.entries();
+                left.widened(entries)
             }
+            // c·A and c·x, and x·c, which is read as c·x.
             (SCALAR_TIMES_MATRIX, [c, a]) => {
                 self.of(c, r, at)?;
-                let Some(Shape::Matrix {
-                    rows,
-                    columns,
-                    entries,
-                }) = self.of(a, r, at)?
-                else {
+                let Some(shape) = self.of(a, r, at)? else {
                     return Ok(None);
                 };
-                Shape::Matrix {
-                    rows,
-                    columns,
-                    entries: wider(entries, self.scalar_entries(c)),
-                }
+                shape.widened(self.scalar_entries(c))
             }
+            // A/c and x/c, (1/c)·A. A number is all that divides one: the
+            // sorts read no quotient by a matrix or a vector.
+            (MATRIX_OVER_NUMBER, [a, c]) => {
+                self.of(c, r, at)?;
+                let Some(shape) = self.of(a, r, at)? else {
+                    return Ok(None);
+                };
+                shape.widened(self.scalar_entries(c))
+            }
+            (MATRIX_NEGATION, [a]) => match self.of(a, r, at)? {
+                Some(shape) => shape,
+                None => return Ok(None),
+            },
+            (ZERO_VECTOR, [length]) => Shape::vector(length.clone(), Entries::Real),
             (MATRIX_POWER, [a, k]) => {
                 self.of(k, r, at)?;
                 let Some(matrix) = self.of(a, r, at)? else {
@@ -648,7 +792,7 @@ impl Shapes {
                 self.square(&matrix, node, r, at)?;
                 matrix
             }
-            (ZERO_MATRIX, [rows, columns]) => Shape::Matrix {
+            (ZERO_MATRIX, [rows, columns]) => Shape {
                 rows: rows.clone(),
                 columns: columns.clone(),
                 entries: Entries::Real,
@@ -668,24 +812,7 @@ impl Shapes {
                         shown(node)
                     )));
                 }
-                match (first_shape, other_shape.entries()) {
-                    (
-                        Shape::Matrix {
-                            rows,
-                            columns,
-                            entries,
-                        },
-                        other,
-                    ) => Shape::Matrix {
-                        rows,
-                        columns,
-                        entries: wider(entries, other),
-                    },
-                    (Shape::Vector { length, entries }, other) => Shape::Vector {
-                        length,
-                        entries: wider(entries, other),
-                    },
-                }
+                first_shape.widened(other_shape.entries())
             }
             // A value of a function into a set of matrices or vectors.
             (APPLICATION, [f, x]) if f.is_name() => {
@@ -740,6 +867,17 @@ impl Shapes {
                 }
                 return Ok(None);
             }
+            // The n × m matrices or the vectors of n numbers: a size is at
+            // least 1.
+            (
+                REAL_MATRICES | COMPLEX_MATRICES | REAL_VECTORS | COMPLEX_VECTORS,
+                sizes,
+            ) => {
+                if sizes.iter().any(is_zero) {
+                    return Err(misfit(no_size_zero(node, g)));
+                }
+                return Ok(None);
+            }
             _ => {
                 for part in parts {
                     self.of(part, r, at)?;
@@ -757,20 +895,19 @@ impl Shapes {
             return self.letters.get(node.text().as_str()).map(Shape::entries);
         }
         match (node.notation(), node.children()) {
-            (IDENTITY_MATRIX | ZERO_MATRIX, _) => Some(Entries::Real),
-            (
-                MATRIX_PRODUCT | MATRIX_TIMES_VECTOR | MATRIX_SUM | MATRIX_DIFFERENCE,
-                [a, b],
-            )
+            (IDENTITY_MATRIX | ZERO_MATRIX | ZERO_VECTOR, _) => Some(Entries::Real),
+            (MATRIX_PRODUCT | MATRIX_SUM | MATRIX_DIFFERENCE, [a, b])
             | (COLUMN_REPLACED, [a, _, b]) => {
                 Some(wider(self.entries_of(a)?, self.entries_of(b)?))
             }
-            (SCALAR_TIMES_MATRIX, [c, a]) => {
+            (SCALAR_TIMES_MATRIX, [c, a]) | (MATRIX_OVER_NUMBER, [a, c]) => {
                 Some(wider(self.scalar_entries(c), self.entries_of(a)?))
             }
-            (MATRIX_POWER | ADJUGATE | MINOR | TRANSPOSE | MATRIX_INVERSE, [a, ..]) => {
-                self.entries_of(a)
-            }
+            (
+                MATRIX_POWER | ADJUGATE | MINOR | TRANSPOSE | MATRIX_INVERSE
+                | MATRIX_NEGATION,
+                [a, ..],
+            ) => self.entries_of(a),
             (MATRIX_SIGMA, [_, _, _, term]) => self.entries_of(term),
             (APPLICATION, [f, _]) if f.is_name() => {
                 self.values.get(f.text().as_str()).map(Shape::entries)
@@ -803,6 +940,11 @@ impl Shapes {
             (MATRIX_ENTRY | VECTOR_ENTRY | DETERMINANT | TRACE, [m, ..]) => {
                 self.entries_of(m) == Some(Entries::Real)
             }
+            // xᵀ·y and x·y, a number of the entries of its two sides.
+            (ONE_BY_ONE_PRODUCT | DOT_PRODUCT, [a, b]) => {
+                self.entries_of(a) == Some(Entries::Real)
+                    && self.entries_of(b) == Some(Entries::Real)
+            }
             _ => false,
         };
         match real {
@@ -820,21 +962,19 @@ impl Shapes {
         at: WrittenAt,
     ) -> Checked<()> {
         let g = r.g;
-        match shape.columns() {
-            Some(columns) if r.same_number(columns, shape.rows()) => Ok(()),
-            _ => Err(Problem::new(
-                at.path,
-                at.line,
-                format!(
-                    "{} takes a square matrix, and this one is {} × {}",
-                    g.print(node),
-                    g.print(shape.rows()),
-                    shape
-                        .columns()
-                        .map_or_else(|| "1".to_string(), |c| g.print(c))
-                ),
-            )),
+        if r.same_number(shape.columns(), shape.rows()) {
+            return Ok(());
         }
+        Err(Problem::new(
+            at.path,
+            at.line,
+            format!(
+                "{} takes a square matrix, and this one is {} × {}",
+                g.print(node),
+                g.print(shape.rows()),
+                g.print(shape.columns())
+            ),
+        ))
     }
 }
 
@@ -858,6 +998,41 @@ struct Walked {
     problems: Vec<Problem>,
     /// The sizes written apart found one (`ShapeReading::same_number`).
     met: Vec<EqualByAlgebra>,
+}
+
+/// What is wrong with a `let` line's sizes: a size of 0, one that is not in
+/// ℕ (`size_problem`), and of a line declaring a matrix or a vector, a
+/// 1 × 1 matrix or a vector of one number, which is a number. None for a
+/// line with none of these, or one that does not read, which
+/// `check_formulas` reports.
+fn let_problem(introduced: &Introduction, known: &Known) -> Option<Problem> {
+    let said = introduced.asserted(known.env.g, &known.sorts).ok()?;
+    let line = introduced.body.line();
+    let path = introduced.body.path();
+    let naturals = &known.shapes().naturals;
+    let missized = said.iter().find_map(|node| {
+        let zero = node.walk().into_iter().find(|n| {
+            SIZED.contains(&n.notation()) && n.children().iter().any(is_zero)
+        });
+        match zero {
+            Some(set) => Some(no_size_zero(&set, known.env.g)),
+            None => size_problem(node, naturals, known.env.g),
+        }
+    });
+    if let Some(why) = missized {
+        return Some(Problem::new(path, line, why));
+    }
+    let (Form::Matrix { name, .. } | Form::Vector { name, .. }) = &introduced.form
+    else {
+        return None;
+    };
+    said.iter().find_map(|node| {
+        let (MEMBERSHIP, [_, set]) = (node.notation(), node.children()) else {
+            return None;
+        };
+        let why = declares_a_number(set, name, known.env.g)?;
+        Some(Problem::new(path, line, why))
+    })
 }
 
 /// The shape of every term on the page read (`check_shapes`).
@@ -894,6 +1069,22 @@ fn walked(thm: &Theorem, known: &Known) -> Walked {
             }
         }
     }
+    let lets = thm
+        .hypotheses
+        .iter()
+        .filter(|h| h.kind == Intro::Let)
+        .map(|h| h.body(&thm.path))
+        .chain(thm.steps.iter().flat_map(|s| {
+            s.openers
+                .iter()
+                .filter(|o| o.kind == Intro::Let)
+                .map(|o| o.body(&thm.path))
+        }));
+    for body in lets {
+        if let Some(problem) = let_problem(&Introduction::read(body), known) {
+            problems.push(problem);
+        }
+    }
     for d in &thm.defines {
         let at = WrittenAt {
             path: &thm.path,
@@ -914,4 +1105,277 @@ fn walked(thm: &Theorem, known: &Known) -> Walked {
         problems,
         met: met.into_inner(),
     }
+}
+
+/// Each size a library item's statement writes is one, as a page's line
+/// must show (`DATABASE.md`, condition): the parts of an operation's
+/// condition that ask a size, `_1 ∈ ℕ` of a set of matrices and `@rows1 ≥
+/// 2` of a minor, are asked of the record's `assume` and `then` lines. A
+/// size that is a letter a `let` line or a binder puts in ℕ, a numeral
+/// other than 0, or built from those by + and ·, is in ℕ by the membership
+/// rule; anything else is shown by an `assume` line of the record or an
+/// "if" the line opens that says it, as adj's `if n ≥ 2 then`.
+pub fn check_record_sizes(
+    report: &mut Report,
+    records: &[Record],
+    env: Env,
+    record_sorts: &IndexMap<usize, Sorts>,
+    targets: &Targets,
+    table: &Conditions,
+) {
+    for (i, r) in records.iter().enumerate() {
+        if !r.kind.is_item() {
+            continue;
+        }
+        let sorts = &record_sorts[&i];
+        let mut shapes = Shapes::default();
+        for h in r.hypotheses.iter().filter(|h| h.kind == Intro::Let) {
+            shapes.read_let(&Introduction::read(h.body(&r.path)), env.g, sorts);
+        }
+        let mut lines: Vec<Written> = r
+            .hypotheses
+            .iter()
+            .filter(|h| h.kind == Intro::Assume)
+            .map(|h| h.body(&r.path))
+            .collect();
+        lines.extend(
+            r.conclusions
+                .iter()
+                .map(|(text, line)| Written::new(unlabel(text), &r.path, *line)),
+        );
+        let mut read: Vec<RecordLine> = Vec::new();
+        for w in &lines {
+            for sentence in w.sentences() {
+                // A sentence that does not read is `check_statements`'s.
+                if let Ok(node) = sentence.read(env.g, sorts) {
+                    read.push(RecordLine {
+                        node,
+                        line: w.line(),
+                    });
+                }
+            }
+        }
+        let trees: Vec<Node> = read.iter().map(|l| l.node.clone()).collect();
+        shapes.read_bound_letters(&trees);
+        let mut assumed: Vec<Node> = Vec::new();
+        for h in r.hypotheses.iter().filter(|h| h.kind == Intro::Assume) {
+            let body = h.body(&r.path);
+            for sentence in body.sentences() {
+                if let Ok(node) = sentence.read(env.g, sorts) {
+                    assumed.extend(conjuncts(&node));
+                }
+            }
+        }
+        for said in &read {
+            let asker = SizesAsked {
+                shapes: &shapes,
+                reading: ShapeReading {
+                    g: env.g,
+                    targets,
+                    met: None,
+                },
+                at: WrittenAt {
+                    path: &r.path,
+                    line: said.line,
+                },
+                table,
+            };
+            let mut facts = assumed.clone();
+            let mut unshown = Vec::new();
+            asker.walk(&said.node, &mut facts, &mut unshown);
+            for u in unshown {
+                report.say(
+                    &r.path,
+                    said.line,
+                    format!(
+                        "{} {}: it writes {}, which asks {}, and no `assume` line of the record or \"if\" of the line says so",
+                        r.header(),
+                        r.name,
+                        env.g.print(&u.applied),
+                        u.asks
+                    ),
+                );
+            }
+        }
+    }
+}
+
+/// A sentence of a record's statement, read, and the line it is on.
+struct RecordLine {
+    node: Node,
+    line: usize,
+}
+
+/// A size a record's statement writes and does not show is one
+/// (`check_record_sizes`): the operation writing it, and what its
+/// condition asks there, printed.
+struct SizeUnshown {
+    applied: Node,
+    asks: String,
+}
+
+/// What asks the sizes of one line of a record's statement: the shapes its
+/// `let` lines give, read at the line, and the conditions of the
+/// operations.
+struct SizesAsked<'a> {
+    shapes: &'a Shapes,
+    reading: ShapeReading<'a>,
+    at: WrittenAt<'a>,
+    table: &'a Conditions,
+}
+
+impl SizesAsked<'_> {
+    /// Each size `node` writes that neither `facts` nor the sizes
+    /// themselves show, into `out`. An "if" puts what it says among the
+    /// facts of what it opens.
+    fn walk(&self, node: &Node, facts: &mut Vec<Node>, out: &mut Vec<SizeUnshown>) {
+        if let (IMPLICATION | CONDITIONAL, [given, then]) =
+            (node.notation(), node.children())
+        {
+            self.walk(given, facts, out);
+            let before = facts.len();
+            facts.extend(conjuncts(given));
+            self.walk(then, facts, out);
+            facts.truncate(before);
+            return;
+        }
+        if let Some(condition) = self.table.operations.get(&node.spelling()) {
+            if let Some(put) = self.put(node, &condition.formula) {
+                let holes = node.children();
+                let binders = self.reading.g.binders();
+                let once = condition
+                    .parts_once(|formula| substitute_apart_by(formula, &put, &binders));
+                let asks: Vec<String> = once
+                    .iter()
+                    .flat_map(|part| self.unshown(part.ask, holes, &put, facts))
+                    .collect();
+                if !asks.is_empty() {
+                    out.push(SizeUnshown {
+                        applied: node.clone(),
+                        asks: asks.join(" and "),
+                    });
+                }
+            }
+        }
+        for child in node.children() {
+            self.walk(child, facts, out);
+        }
+    }
+
+    /// What the names of a condition stand for at `node`: each hole its
+    /// part, and each size its shape names, `@rows1` the rows of the first
+    /// hole. None where a part named by its shape has none.
+    fn put(&self, node: &Node, formula: &Node) -> Option<Binding> {
+        let g = self.reading.g;
+        let mut put = Binding::new();
+        for (i, hole) in node.children().iter().enumerate() {
+            put.insert(Symbol::of(&format!("_{}", i + 1)), hole.clone());
+        }
+        for name in free_names(formula, &g.binders()) {
+            let Some(part) = shape_part(&name) else {
+                continue;
+            };
+            let term = node.children().get(part.hole.checked_sub(1)?)?;
+            let Ok(Some(shape)) = self.shapes.of(term, self.reading, self.at) else {
+                return None;
+            };
+            let size = match part.word {
+                ShapeWord::Rows => shape.rows(),
+                ShapeWord::Columns => shape.columns(),
+                ShapeWord::Ring | ShapeWord::Set => return None,
+            };
+            put.insert(Symbol::of(&name), size.clone());
+        }
+        Some(put)
+    }
+
+    /// The parts of `ask` that ask a size and are not shown, printed; the
+    /// other parts are no size's, and asked of a page's lines alone.
+    fn unshown(
+        &self,
+        ask: &Ask,
+        holes: &[Node],
+        put: &Binding,
+        facts: &[Node],
+    ) -> Vec<String> {
+        let g = self.reading.g;
+        match ask {
+            Ask::Both(one, other) => {
+                let mut out = self.unshown(one, holes, put, facts);
+                out.extend(self.unshown(other, holes, put, facts));
+                out
+            }
+            Ask::Either(one, other) => {
+                let first = self.unshown(one, holes, put, facts);
+                if first.is_empty() {
+                    return first;
+                }
+                let second = self.unshown(other, holes, put, facts);
+                match second.is_empty() {
+                    true => second,
+                    false => first,
+                }
+            }
+            Ask::AtLeastOf(formula) => {
+                let fact = substitute_apart_by(formula, put, &g.binders());
+                match numerals_at_least(&fact) || said_among(&fact, facts) {
+                    true => Vec::new(),
+                    false => vec![g.print(&fact)],
+                }
+            }
+            Ask::Natural(k) => {
+                let Some(size) = holes.get(*k) else {
+                    return Vec::new();
+                };
+                let natural =
+                    !is_zero(size) && natural_term(size, &self.shapes.naturals);
+                match natural || facts.iter().any(|f| says_natural(f, size)) {
+                    true => Vec::new(),
+                    false => vec![format!("{} ∈ ℕ", g.print(size))],
+                }
+            }
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// The parts of a sentence joined by "and", each once; the sentence itself
+/// where it joins none.
+fn conjuncts(node: &Node) -> Vec<Node> {
+    match (node.spelling(), node.children()) {
+        (AND, [one, other]) => {
+            let mut out = conjuncts(one);
+            out.extend(conjuncts(other));
+            out
+        }
+        _ => vec![node.clone()],
+    }
+}
+
+/// Whether `fact` is among `facts`, as written.
+fn said_among(fact: &Node, facts: &[Node]) -> bool {
+    let wanted = fact.by_shape();
+    facts.iter().any(|f| f.by_shape() == wanted)
+}
+
+/// Whether `fact` says `size ∈ ℕ`.
+fn says_natural(fact: &Node, size: &Node) -> bool {
+    match (fact.notation(), fact.children()) {
+        (MEMBERSHIP, [x, set]) => {
+            set.spelling() == NATURALS && x.by_shape() == size.by_shape()
+        }
+        _ => false,
+    }
+}
+
+/// Whether `fact` is `a ≥ b` of two numerals, a at least b.
+fn numerals_at_least(fact: &Node) -> bool {
+    let (AT_LEAST, [a, b]) = (fact.spelling(), fact.children()) else {
+        return false;
+    };
+    let value = |n: &Node| match n.notation() {
+        NUMERAL => n.text().as_str().parse::<u64>().ok(),
+        _ => None,
+    };
+    matches!((value(a), value(b)), (Some(a), Some(b)) if a >= b)
 }

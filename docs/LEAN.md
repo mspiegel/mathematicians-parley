@@ -185,6 +185,8 @@ of different kinds written in one type take one motive. Put into a line,
 `Eq.subst` along the
 motive takes the line to the claim; put into a side of the claim `t = t′`,
 `congrArg` of the motive is the claim, turned where the side is its right.
+A side that is a matrix, t^k·E(k) with E(k) = I put in, has a motive whose
+letter is a matrix of the side's type, written as that matrix.
 Put into a claim side, the motive is written at least in the type the
 claim's sides are computed in, which `congrArg` must make: with b ≥ 0 and
 nothing said of a, a put for b in the real √b makes the complex √a, so the
@@ -609,6 +611,14 @@ Aᵀ is `Matrix.transpose A`, A⁻¹ is Mathlib's `A⁻¹`, and tr(A) is
 `Matrix.trace A`, a sum over the rows as a type. The trace definition's
 bridge turns that sum into one over `Finset.Icc 1 n` of `entry A i i`.
 
+**A vector is an n × 1 matrix.** `let x be a vector of n real numbers` is
+`x : Matrix (Finset.Icc 1 n) (Finset.Icc 1 1) ℝ`, and x(i) is `entry x i
+1`. A·x, xᵀ·A and u·uᵀ are Mathlib's `*`, and everything said of matrices
+holds of vectors. A 1 × 1 product xᵀ·y is the number `entry
+(Matrix.transpose x * y) 1 1`, and so is the dot product x·y, which is
+xᵀ·y. −A is `-A`, A/c is `c⁻¹ • A`, and the zero vector is `0` at its type.
+Cramer's `withColumn` takes the replacing column as an n × 1 matrix.
+
 A matrix a define writes entry by entry, `let E(i, j) = e, for i ∈ {1, …,
 n}, j ∈ {1, …, m}`, is `set E : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) K
 := LeanBridges.Matrices.ofEntries (fun i j => e)`. K is ℝ where e is built
@@ -651,21 +661,50 @@ is complex, a real one then raised by `complexOf`. A law whose Lean proof
 is a Parley proof over ℂ stays over ℂ. A real matrix cites it raised, and
 `exact_mod_cast` reads the result back in ℝ: `complexOf` is a cast
 (`attribute [coe]`), with `@[norm_cast]` lemmas moving it through sums,
-differences, real multiples, products, the trace and the determinant.
+differences, real multiples, products, the trace and the determinant. A
+size's order, the n ≥ 2 a minor asks, is an order of integers, since ℕ is
+held as ℤ, and keeps the law over any field.
 
-**An `algebra` step between matrices is one `linear_combination`.** Each
-cited equation is written as the checker records it. An equation times a
-number is `c • h`. One multiplied on the left by a matrix is `congrArg (fun
-Y => M * Y) h`, and on the right `congrArg (fun Y => Y * M) h`. A cited
-equation of numbers times a matrix is `h • M`. The normalizer is
-`LeanBridges.Matrices.matrix_expand`, one fixed tactic in the bridge. It
-runs `simp only` with Mathlib's laws of the matrix product: distributing
-over sums and differences, moving numbers out of products, associating,
-the identity and the zero matrix, and `pow_succ` and `pow_zero` for a
-numeral power. Then `module` settles what is left, a sum of products with
-numbers as coefficients. Rectangular products work as they stand.
+**An `algebra` step between matrices, vectors among them, is one
+`linear_combination`.**
+
+Each cited equation is written as the checker records it:
+- times a number, `c • h`;
+- multiplied on the left by a matrix, `congrArg (fun Y => M * Y) h`, or on
+  the right, `congrArg (fun Y => Y * M) h`;
+- a cited equation of numbers times a matrix, `h • M`.
+
+A cited equation the checker read with a divisor cleared is multiplied by
+its multiplier times that factor, over the claim's own factor
+(`MatricesCombined::multiplier_as_written`). A claim of numbers with 1 × 1
+products in it combines numbers as numbers, `c * h`, and a cited matrix
+equation taken into a number as `congrArg (fun Y => entry (M * Y * N) 1 1)
+h`, with `Matrix.transpose Y` where the record transposes it, a term of the
+`linear_combination`.
+
+The bridge's `matrix_normal` runs `simp only` with Mathlib's laws of the
+matrix product. It:
+- distributes over sums and differences, and moves numbers out;
+- pushes transposes to the letters;
+- takes a 1 × 1 factor out as the number it is (`mul_one_by_one`,
+  `one_by_one_mul`), before the products inside it are associated;
+- associates to the right, and handles the identity, the zero matrix, and
+  `pow_succ` and `pow_zero` for a numeral power;
+- takes `entry · 1 1` through sums and multiples (`entry_add`,
+  `entry_smul`).
+
+Then `module` settles matrices (`matrix_expand`) and `ring1` settles
+numbers (`one_by_one_expand`). Rectangular products work as they stand.
 `noncomm_ring` is not used, since it needs a ring and an n × m matrix is in
 none.
+
+The record supplies what the normal form cannot see. Each 1 × 1 product
+met turned (`CheckedTheorem::one_by_one`) is a fact `ht`, proved by
+`entry_transpose_one` and the transpose laws, and it rewrites the normal
+form. Each part the step divides by (`cleared`) is a fact `hz`. The scalars
+are then settled by `field`, or by `module_field` (`match_scalars <;>
+field`) between matrices. A step that divides a matrix where the record
+names no such fact is declined.
 
 ## Graphs
 

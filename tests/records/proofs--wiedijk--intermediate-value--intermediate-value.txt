@@ -87,7 +87,7 @@ step 16.28 obtains from 16.27 sentence 0
 step 1 has letters a at H1 sentence 0, b at H2 sentence 0
 step 9 has letters a at H1 sentence 0, b at H2 sentence 0, c at 8 sentence 0
 step 16.6 has letters a at H1 sentence 0, b at H2 sentence 0, c at 8 sentence 0, δ at 16.5 sentence 0, x₁ at D2 sentence 0
-step 16.27 has letters a at H1 sentence 0, b at H2 sentence 0, c at 8 sentence 0, δ at 16.5 sentence 0
+step 16.27 has letters a at H1 sentence 0, b at H2 sentence 0, c at 8 sentence 0
 step 16.29 has letters a at H1 sentence 0, b at H2 sentence 0, c at 8 sentence 0, δ at 16.28 sentence 0
 step 17 has letters a at H1 sentence 0, b at H2 sentence 0, c at 8 sentence 0
 [a, b] has ends walked Letter, walked Letter

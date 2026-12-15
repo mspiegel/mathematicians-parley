@@ -32,9 +32,10 @@ public section
 
 namespace Parley.Tests.Notations.Matrices.AMinor
 
-theorem a_minor (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (i : ℤ) (hH3 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (hH4 : j ∈ Finset.Icc (1 : ℤ) n) (hH5 : Matrix.det (LeanBridges.Matrices.minor A i j) = 2) :
+theorem a_minor (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (i : ℤ) (hH3 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (hH4 : j ∈ Finset.Icc (1 : ℤ) n) (hH5 : n ≥ 2) (hH6 : Matrix.det (LeanBridges.Matrices.minor A i j) = 2) :
     Matrix.det (LeanBridges.Matrices.minor A i j) + 1 = 3 := by
-  -- 1. algebra, from H5
-  linear_combination hH5
+  -- 1. algebra, from H6
+  have r178_1 : n ≥ 2 := by exact hH5
+  linear_combination hH6
 
 end Parley.Tests.Notations.Matrices.AMinor

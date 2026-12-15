@@ -1,0 +1,19 @@
+theorem tests/elaborator/vectors/a-vector-equation-turned-into-a-row-times-a-column
+step 1 has letters n at H1 sentence 0
+step 1 is the matrix sum of H4 sentence 0 into a number between yᵀ and nothing times 1 on the Left
+step 1 holds as numbers xᵀ · y, yᵀ · y
+step 1 meets yᵀ · x turned, held as xᵀ · y
+step 1 holds xᵀ · y in cc an entry of xᵀ · y
+step 1 holds xᵀ · y in cr an entry of xᵀ · y
+step 1 holds yᵀ · y in cc an entry of yᵀ · y
+step 1 holds yᵀ · y in cr an entry of yᵀ · y
+read 160: xᵀ·y = yᵀ·y  as  equality:=(one-by-one-product:·(transpose:ᵀ(name:x), name:y), one-by-one-product:·(transpose:ᵀ(name:y), name:y))  a statement
+read 163: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 164: n  as  name:n  a number
+read 164: x  as  name:x  a vector
+read 165: n  as  name:n  a number
+read 165: y  as  name:y  a vector
+read 166: x = y  as  equality:=(name:x, name:y)  a statement
+read 167: xᵀ·y = yᵀ·y  as  equality:=(one-by-one-product:·(transpose:ᵀ(name:x), name:y), one-by-one-product:·(transpose:ᵀ(name:y), name:y))  a statement
+read 169: xᵀ·y = yᵀ·y  as  equality:=(one-by-one-product:·(transpose:ᵀ(name:x), name:y), one-by-one-product:·(transpose:ᵀ(name:y), name:y))  a statement
+step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

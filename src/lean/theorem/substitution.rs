@@ -1225,8 +1225,7 @@ impl<'a> Proof<'a> {
         self.motive_knows(&mut wide, letter, was, now);
         // A side that is a matrix, t^(k + 1)·F(k + 1 − 1), is the motive
         // as a matrix of its type.
-        let matrix_side =
-            rec.start.sort().is("matrix") || rec.start.sort().is("vector");
+        let matrix_side = rec.start.sort().is("matrix");
         let body = match (matrix_side, set_side) {
             (true, _) => wide.matrix_term(&marked),
             (false, true) => wide.set_term(&marked),
@@ -1323,7 +1322,7 @@ impl<'a> Proof<'a> {
         if self.writer.is_number(was) {
             return None;
         }
-        if was.sort().is("matrix") || was.sort().is("vector") {
+        if was.sort().is("matrix") {
             let held = self.writer.matrix_term(was).built()?;
             return held.ty.as_ref().and_then(letter_type_of);
         }
@@ -1410,20 +1409,24 @@ impl<'a> Proof<'a> {
                     ],
                 )
             }
-            // A side that is a number is written as the number it is; a count
-            // in ℕ∞, |V|, as Lean counts it (`count_term`), then met with
-            // the claim's counts (`counted_between`); any other as the set or
+            // A side that is a number is written as the number it is; a
+            // matrix as the matrix of its type, t^k·E(k); a count in ℕ∞,
+            // |V|, as Lean counts it (`count_term`), then met with the
+            // claim's counts (`counted_between`); any other as the set or
             // member.
             SubstitutedInto::ClaimSide(side) => {
                 let counted = self.writer.counts(&rec.start);
-                let body = match (self.writer.is_number(&rec.start), counted) {
-                    (true, _) => match self.writer.carrier(&rec.start) {
-                        Route::Built(at) => inner.number(&marked, at),
-                        Route::Declined(d) => Route::Declined(d),
-                    },
-                    (false, true) => inner.count_term(&marked),
-                    (false, false) => inner.set_term(&marked),
-                };
+                let matrix_side = rec.start.sort().is("matrix");
+                let body =
+                    match (self.writer.is_number(&rec.start), matrix_side, counted) {
+                        (true, _, _) => match self.writer.carrier(&rec.start) {
+                            Route::Built(at) => inner.number(&marked, at),
+                            Route::Declined(d) => Route::Declined(d),
+                        },
+                        (false, true, _) => inner.matrix_term(&marked),
+                        (false, false, true) => inner.count_term(&marked),
+                        (false, false, false) => inner.set_term(&marked),
+                    };
                 let body = match body {
                     Route::Built(b) => b,
                     Route::Declined(d) => return Route::Declined(d),
@@ -1518,11 +1521,23 @@ impl<'a> Proof<'a> {
             given.as_ref().map(|(_, g)| g),
             writer,
         );
-        if let Route::Built(proof) = by_record {
-            return Route::Built(match given.and_then(|(have, _)| have) {
-                Some(have) => haves_then(vec![have], proof),
-                None => proof,
-            });
+        let declined = match by_record {
+            Route::Built(proof) => {
+                return Route::Built(match given.and_then(|(have, _)| have) {
+                    Some(have) => haves_then(vec![have], proof),
+                    None => proof,
+                })
+            }
+            Route::Declined(d) => d,
+        };
+        // A putting into a side of the claim is the record's way alone: the
+        // ways below read a line put into.
+        if let Some(Substituted {
+            into: SubstitutedInto::ClaimSide(_),
+            ..
+        }) = self.rec.substituted.get(&just.line)
+        {
+            return Route::Declined(declined);
         }
         if !just.rows.is_empty() {
             // The rows end in the page's whole claim.

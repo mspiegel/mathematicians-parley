@@ -20,8 +20,13 @@
 #               produces: `α, set of α → formula` for membership, `→ set of
 #               number` for a pattern with no hole. A sort is number, point,
 #               formula, group-element, `set of S`, `property of S`,
-#               `function from S to S`, or a Greek letter standing for any
-#               sort, shared by every hole that names it. Every notation has
+#               `function from S to S`, `matrix(R, C)`, or a Greek letter
+#               standing for any sort, shared by every hole that names it.
+#               A matrix's sides R and C are each 1 or a Greek letter, which
+#               stands for a side of one or of another size: `matrix(α, β),
+#               matrix(β, γ) → matrix(α, γ)` is a product. `matrix` alone
+#               is one of any sides, and `vector` one of one column whose
+#               rows are not one. Every notation has
 #               one, and it is the only place a notation says what its holes
 #               take: the parser tells readings apart by each sort's category
 #               (a number, a set, a set of sets, a function, …), and a hole
@@ -137,8 +142,9 @@
 #   instead     that the node stands in place of another notation's where what
 #               fills it says so, and the parser never reads it of its own:
 #               `of power, where the exponent is not whole` makes x^(1/3) the
-#               real power and x^3 the power (`GRAMMAR.md`). The power's
-#               exponent is the one thing it may say.
+#               real power and x^3 the power (`GRAMMAR.md`). It may say that
+#               or `of matrix-product, where it is 1 × 1`, which makes xᵀ·y
+#               the number it is.
 #   shadowed    that a name the text introduces with the same letter is read
 #               as that name and not as this notation, in the scope of the
 #               line introducing it. Marked case by case: only the imaginary
@@ -347,30 +353,62 @@ notation group-operation
 
 notation matrix-product
   pattern     _ · _
-  sort        matrix, matrix → matrix
+  sort        matrix(α, β), matrix(β, γ) → matrix(α, γ)
   level       multiplicative
   assoc       left
   reads       times the matrix
   metamath-syntax maMul over the field of the entries, at the sizes
   metamath-builds _1 _2 @ring1 @rows1 @cols1 @cols2 cotp cmmul co co
-  note        A·B, told apart from a product of numbers by what it joins. It
-              does not commute, so it has no `commutes` line, and `algebra`
-              never reorders one. The sizes must fit: A has as many columns
-              as B has rows (`checker::shapes`). `@rows1` is the set of row
-              numbers of the matrix in hole 1, (1 ... n), `@cols2` the column
-              numbers of the one in hole 2, and `@ring1` the field of hole 1's
-              entries, RRfld or CCfld (`targets::SHAPE_PARTS`).
+  note        A·B, A·x, xᵀ·A and u·uᵀ, told apart from a product of numbers
+              by what it joins: a vector is a matrix of one column. It does
+              not commute, so it has no `commutes` line, and `algebra` never
+              reorders one. The sizes must fit: A has as many columns as B
+              has rows (`checker::shapes`), and the sorts ask that a side of
+              one meets a side of one, so x·A of a vector x is no product. A
+              product that is 1 × 1 is a number, `one-by-one-product`.
+              `@rows1` is the set of row numbers of the matrix in hole 1, (1
+              ... n), `@cols2` the column numbers of the one in hole 2, and
+              `@ring1` the field of hole 1's entries, RRfld or CCfld
+              (`targets::SHAPE_PARTS`).
 
-notation matrix-times-vector
+notation one-by-one-product
   pattern     _ · _
-  sort        matrix, vector → vector
+  sort        matrix(1, α), matrix(α, 1) → number
+  level       multiplicative
+  instead     of matrix-product, where it is 1 × 1
+  reads       times the column
+  metamath-syntax the one entry of the maMul product, at row 1 and column 1
+  metamath-builds c1 c1 _1 _2 @ring1 @rows1 @cols1 @cols2 cotp cmmul co co co
+  note        xᵀ·y, a 1 × n matrix times an n × 1 one: a 1 × 1 matrix,
+              which the page takes as the number in it (`SYNTAX.md`). The
+              parser reads a product, and makes it this where its rows and
+              columns are both one, so (xᵀ·y)·z is a number times a vector.
+
+notation dot-product
+  pattern     _ · _
+  sort        vector, vector → number
+  level       multiplicative
+  reads       dot
+  metamath-syntax the one entry of the maMul product of the transpose of the first and the second
+  metamath-builds c1 c1 _1 ctpos _2 @ring1 c1 c1 cfz co @rows1 @cols2 cotp cmmul co co co
+  note        x·y, of two vectors of one length: x(1)·y(1) + … + x(n)·y(n),
+              which is xᵀ·y. Of real vectors only (`checker::shapes`): of
+              complex ones textbooks conjugate a side, and differ on which.
+              Told apart from the matrix product by what it joins: a vector
+              times a vector is no product of matrices.
+
+notation matrix-times-scalar
+  pattern     _ · _
+  sort        matrix(α, β), number → matrix(α, β)
   level       multiplicative
   assoc       left
-  reads       times the vector
-  metamath-syntax maVecMul over the field of the entries, at the sizes
-  metamath-builds _1 _2 @ring1 @rows1 @cols1 cop cmvmul co co
-  note        A·x, a vector as long as A has rows; x is as long as A has
-              columns.
+  places      2 1
+  spells      scalar-times-matrix ·
+  reads       times the number
+  metamath-syntax oF x. of the constant matrix of the number, entry by entry
+  metamath-builds folded
+  note        x·c and A·c, each entry times c: the tree of c·x, so a term has
+              one form wherever two are compared.
 
 notation identity-matrix
   pattern     the _ × _ identity matrix
@@ -378,22 +416,26 @@ notation identity-matrix
   reads       the identity matrix of rows and columns
   metamath-syntax the 1r of the square matrices over RRfld
   metamath-builds c1 _1 cfz co crefld cmat co cur cfv
+  condition   _1 ∈ ℕ and _2 ∈ ℕ
   note        Square, so its two sizes are one: the n × n identity matrix.
               Its entries are 0 and 1, real numbers, and a real matrix is a
               complex one too. Needs no level: a token sits at each edge.
 
 notation column-replaced
   pattern     _ with column _ replaced by _
-  sort        matrix, number, vector → matrix
+  sort        matrix(α, β), number, vector → matrix(α, β)
   level       replacement
   assoc       left
   reads       with the column replaced by
-  metamath-syntax matRepV of the square matrices over the field of the entries
-  metamath-builds _2 _1 _3 @rows1 @ring1 cmatrepV co co cfv
+  metamath-syntax matRepV of the square matrices over the field of the entries, of the column read out as a map
+  metamath-builds _2 _1 vu @rows1 vu cv c1 _3 co cmpt @rows1 @ring1 cmatrepV co co cfv
   note        A with column i replaced by b, as Cramer's rule writes it. A is
               square and b as long as A's columns. set.mm's matRepV takes the
-              matrix and the vector and gives the column number to the
-              result: ( ( A ( N matRepV R ) b ) ` i ).
+              matrix and a map on its rows and gives the column number to
+              the result. b is an n × 1 matrix, so its entries are read out
+              as that map, ( u e. N |-> ( u b 1 ) ), and the term is ( ( A (
+              N matRepV R ) ( u e. N |-> ( u b 1 ) ) ) ` i ); `u` is the row
+              it runs over, not a hole.
 
 notation minor
   pattern     _ with row _ and column _ removed
@@ -402,10 +444,12 @@ notation minor
   reads       with the row and the column removed
   metamath-syntax subMat1 of the matrix, at the row and the column
   metamath-builds _2 _3 _1 csmat cfv co
-  condition   _2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1}
+  condition   _2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1} and @rows1 ≥ 2 and @cols1 ≥ 2
   note        A with row i and column j removed, one row and one column
               smaller, its rows and columns renumbered to run from 1, as
-              SYNTAX.md shows. set.mm's subMat1 renumbers so:
+              SYNTAX.md shows. What is left has a row and a column, a size
+              being at least 1, so A has at least two of each. set.mm's
+              subMat1 renumbers so:
               ( i ( subMat1 ` A ) j ) is A after the map taking each row x
               to x where x < i and to x + 1 otherwise, and each column so.
 
@@ -419,7 +463,7 @@ notation determinant
 
 notation adjugate
   pattern     adj(_)
-  sort        matrix → matrix
+  sort        matrix(α, β) → matrix(α, β)
   reads       the adjugate of
   metamath-syntax maAdju of the square matrices over the field of the entries
   metamath-builds _1 @rows1 @ring1 cmadu co cfv
@@ -428,19 +472,20 @@ notation adjugate
 
 notation transpose
   pattern     _ᵀ
-  sort        matrix → matrix
+  sort        matrix(α, β) → matrix(β, α)
   level       power
   reads       the transpose of
   metamath-syntax tpos of the matrix, each pair of its domain turned round
   metamath-builds _1 ctpos
   note        Aᵀ, A with its rows written as columns: entry (i, j) of Aᵀ is
-              entry (j, i) of A, and an n × m matrix gives an m × n one.
+              entry (j, i) of A, and an n × m matrix gives an m × n one. The
+              transpose of a vector, xᵀ, is a matrix of one row.
               set.mm's matrix is a function on pairs, and tpos turns each
               pair round (`ovtpos`).
 
 notation matrix-inverse
   pattern     _⁻¹
-  sort        matrix → matrix
+  sort        matrix(α, β) → matrix(α, β)
   level       power
   reads       the inverse of the matrix
   metamath-syntax invr of the square matrices over the field of the entries
@@ -465,41 +510,69 @@ notation trace
 
 notation matrix-sum
   pattern     _ + _
-  sort        matrix, matrix → matrix
+  sort        matrix(α, β), matrix(α, β) → matrix(α, β)
   level       additive
   assoc       left
   reads       plus the matrix
   metamath-syntax oF + of complex numbers, entry by entry
   metamath-builds _1 _2 caddc cof co
-  note        A + B, of one size (`checker::shapes`), told apart from a sum
-              of numbers by what it joins. Entry by entry, as set.mm's laws
-              of `maMul` at any sizes take a sum (`mamudi`).
+  note        A + B and x + y, of one size (`checker::shapes`), told apart
+              from a sum of numbers by what it joins. Entry by entry, as
+              set.mm's laws of `maMul` at any sizes take a sum (`mamudi`).
 
 notation matrix-difference
   pattern     _ − _
-  sort        matrix, matrix → matrix
+  sort        matrix(α, β), matrix(α, β) → matrix(α, β)
   level       additive
   assoc       left
   reads       minus the matrix
   metamath-syntax oF − of complex numbers, entry by entry
   metamath-builds _1 _2 cmin cof co
-  note        A − B, of one size, entry by entry as `matrix-sum` is.
+  note        A − B and x − y, of one size, entry by entry as `matrix-sum`
+              is.
+
+notation matrix-negation
+  pattern     −_
+  sort        matrix(α, β) → matrix(α, β)
+  level       unary-minus
+  reads       minus the matrix
+  metamath-syntax oF x. of the constant matrix of −1, entry by entry
+  metamath-builds @rows1 @cols1 cxp c1 cneg csn cxp _1 cmul cof co
+  note        −A and −x, each entry negated: −1 times A, as set.mm's laws of
+              a number times a matrix take it. Told apart from minus a
+              number by what it negates.
 
 notation scalar-times-matrix
   pattern     _ · _
-  sort        number, matrix → matrix
+  sort        number, matrix(α, β) → matrix(α, β)
   level       multiplicative
   assoc       left
   reads       times the matrix
   metamath-syntax oF x. of the constant matrix of the number, entry by entry
   metamath-builds @rows2 @cols2 cxp _1 csn cxp _2 cmul cof co
-  note        t·A, each entry times t. set.mm's laws of a number times a
-              product take this form (`mamuvs1`, `mamuvs2`): the matrix of
-              A's size whose every entry is t, times A entry by entry.
+  note        c·A and c·x, each entry times c. set.mm's laws of a number
+              times a product take this form (`mamuvs1`, `mamuvs2`): the
+              matrix of A's size whose every entry is c, times A entry by
+              entry. x·c and A·c are this, written the other way round
+              (`matrix-times-scalar`).
+
+notation matrix-over-number
+  pattern     _ / _
+  sort        matrix(α, β), number → matrix(α, β)
+  level       multiplicative
+  assoc       left
+  reads       divided by the number
+  condition   _2 ≠ 0
+  metamath-syntax oF x. of the constant matrix of 1/c, entry by entry
+  metamath-builds @rows1 @cols1 cxp c1 _2 cdiv co csn cxp _1 cmul cof co
+  note        A/c and x/c, (1/c)·A: each entry divided by c, which is not
+              0, as a quotient of numbers asks of its divisor. Nothing is
+              divided by a matrix or a vector, and a number is not divided
+              by one (`checker::shapes`): the inverse is A⁻¹.
 
 notation matrix-power
   pattern     _^_
-  sort        matrix, number → matrix
+  sort        matrix(α, β), number → matrix(α, β)
   level       power
   assoc       right
   reads       to the power
@@ -514,8 +587,19 @@ notation zero-matrix
   reads       the zero matrix of rows and columns
   metamath-syntax the constant 0 on the rows and columns
   metamath-builds c1 _1 cfz co c1 _2 cfz co cxp cc0 csn cxp
+  condition   _1 ∈ ℕ and _2 ∈ ℕ
   note        n × m, every entry 0, a real number. Needs no level: a token
               sits at each edge.
+
+notation zero-vector
+  pattern     the zero vector of _ numbers
+  sort        number → vector
+  reads       the zero vector of length
+  metamath-syntax the constant 0 on the rows and the one column
+  metamath-builds c1 _1 cfz co c1 c1 cfz co cxp cc0 csn cxp
+  condition   _1 ∈ ℕ
+  note        n × 1, every entry 0, a real number, as `zero-matrix` is.
+              Needs no level: a token sits at each edge.
 
 notation unary-minus
   pattern     −_
@@ -1103,6 +1187,7 @@ notation real-matrices
   reads       the matrices with real entries, of rows and columns
   metamath-syntax cmap of ℝ over the pairs of (1...n) and (1...m)
   metamath-builds cr c1 _1 cfz co c1 _2 cfz co cxp cmap co
+  condition   _1 ∈ ℕ and _2 ∈ ℕ
   note        What `let A be an n × m matrix over ℝ` puts A in. set.mm's
               matrix is a function on the pairs of its row and column
               numbers, so A(i, j) is ( i A j ), and `( N Mat R )` has these
@@ -1115,23 +1200,27 @@ notation complex-matrices
   reads       the matrices with complex entries, of rows and columns
   metamath-syntax cmap of ℂ over the pairs of (1...n) and (1...m)
   metamath-builds cc c1 _1 cfz co c1 _2 cfz co cxp cmap co
+  condition   _1 ∈ ℕ and _2 ∈ ℕ
   note        `real-matrices` with complex entries.
 
 notation real-vectors
   pattern     the vectors of _ real numbers
   sort        number → set of vector
   reads       the vectors of real numbers, of length
-  metamath-syntax cmap of ℝ over (1...n)
-  metamath-builds cr c1 _1 cfz co cmap co
-  note        What `let b be a vector of n real numbers` puts b in: a
-              function on 1, …, n, so b(i) is ( b ` i ).
+  metamath-syntax cmap of ℝ over the pairs of (1...n) and (1...1)
+  metamath-builds cr c1 _1 cfz co c1 c1 cfz co cxp cmap co
+  condition   _1 ∈ ℕ
+  note        What `let x be a vector of n real numbers` puts x in: an n × 1
+              matrix, a function on the pairs of its row and its one
+              column, so x(i) is ( i x 1 ).
 
 notation complex-vectors
   pattern     the vectors of _ complex numbers
   sort        number → set of vector
   reads       the vectors of complex numbers, of length
-  metamath-syntax cmap of ℂ over (1...n)
-  metamath-builds cc c1 _1 cfz co cmap co
+  metamath-syntax cmap of ℂ over the pairs of (1...n) and (1...1)
+  metamath-builds cc c1 _1 cfz co c1 c1 cfz co cxp cmap co
+  condition   _1 ∈ ℕ
   note        `real-vectors` with complex entries.
 
 notation matrix-entry
@@ -1151,11 +1240,12 @@ notation vector-entry
   pattern     _(_)
   sort        vector, number → number
   reads       the entry at of
-  metamath-syntax cfv
-  metamath-builds _2 _1 cfv
+  metamath-syntax co, at the one column
+  metamath-builds _2 c1 _1 co
   condition   _2 ∈ {1, …, @rows1}
-  note        b(i), the i-th entry of b, told apart from `application` by
-              the sort of its first hole.
+  note        x(i), the i-th entry of x, its entry in row i of its one
+              column, told apart from `application` by the sort of its first
+              hole.
 
 notation one-to-one
   pattern     _ : _ → _ is one-to-one
@@ -1983,7 +2073,7 @@ notation sum
 
 notation matrix-sigma
   pattern     Σ(_ = _ to _) _
-  sort        number, number, number, matrix → matrix
+  sort        number, number, number, matrix(α, β) → matrix(α, β)
   level       summation
   binds       hole 1 over hole 4
   reads       the sum of the matrices, from, to, of

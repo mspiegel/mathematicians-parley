@@ -730,19 +730,7 @@ impl<'a> Elaborator<'a> {
             };
             let stands = match part.word {
                 ShapeWord::Rows => numbers(self, shape.rows())?,
-                ShapeWord::Columns => match shape.columns() {
-                    Some(columns) => numbers(self, columns)?,
-                    None => {
-                        return Err(self.unreached(
-                            self.at,
-                            format!(
-                                "{} takes the columns of a vector in hole {}",
-                                node.notation_name(),
-                                part.hole
-                            ),
-                        ))
-                    }
-                },
+                ShapeWord::Columns => numbers(self, shape.columns())?,
                 // The term's own entries where it is a matrix or a vector,
                 // the wider of its parts', as R·A is complex though R is
                 // real; the hole's where it is a number, det(A).

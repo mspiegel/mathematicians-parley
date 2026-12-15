@@ -206,11 +206,12 @@ pub struct Notation {
     /// (`wanted`): the open interval is a reading of `(a, b)` only where a
     /// set is wanted, and the pair everywhere else.
     pub wanted: Option<String>,
-    /// Whether its node stands in place of a power's whose exponent is not
-    /// whole (`instead`), as the real power's does. Never read of its own:
-    /// a power read is made this one after the sentence is read
-    /// (`grammar::real_powers`).
-    pub instead: bool,
+    /// Whose node its node stands in place of, and where (`instead`): a
+    /// power's whose exponent is not whole, as the real power's does, or a
+    /// product of matrices that is 1 × 1, as the number it is. Never read
+    /// of its own: the node read is made this one (`powers::settled`,
+    /// `Parser::one_by_one`).
+    pub instead: Option<Instead>,
     /// The methods its `decided` field names, which work it out of
     /// numerals.
     pub decided: Vec<String>,
@@ -235,21 +236,40 @@ pub fn real_arithmetic_only(decided: &[String]) -> bool {
         && !decided.iter().any(|m| m == "arithmetic")
 }
 
-/// What an `instead` field says. A power's exponent is the one thing the
-/// reader tells a reading apart by after the sentence is read, so it is the
-/// one thing the field may say.
-const INSTEAD: &str = "of power, where the exponent is not whole";
+/// Whose node a notation's node stands in place of, and where, as its
+/// `instead` field says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Instead {
+    /// A power's whose exponent is not whole: x^(1/3).
+    RealPower,
+    /// A product of matrices that is 1 × 1, which is a number: xᵀ·y.
+    OneByOne,
+}
 
-/// Whether a record says its node stands in for a power's, or the problem
-/// with what its `instead` field says.
-fn instead_of(r: &Record) -> Checked<bool> {
+/// What an `instead` field may say, and what each says. A power's exponent
+/// is read after the sentence is (`powers::settled`), and a product's sides
+/// as it is read (`Parser::one_by_one`), so these are the two things the
+/// reader tells a reading apart by.
+const INSTEADS: [(&str, Instead); 2] = [
+    (
+        "of power, where the exponent is not whole",
+        Instead::RealPower,
+    ),
+    ("of matrix-product, where it is 1 × 1", Instead::OneByOne),
+];
+
+/// Whose node a record says its node stands in for, or the problem with
+/// what its `instead` field says.
+fn instead_of(r: &Record) -> Checked<Option<Instead>> {
     let Some(said) = r.field("instead") else {
-        return Ok(false);
+        return Ok(None);
     };
     let said = str::trim(said);
-    if said == INSTEAD {
-        return Ok(true);
+    if let Some((_, instead)) = INSTEADS.iter().find(|(text, _)| *text == said) {
+        return Ok(Some(*instead));
     }
+    let allowed: Vec<String> =
+        INSTEADS.iter().map(|(text, _)| text::repr(text)).collect();
     Err(Problem::new(
         &r.path,
         r.lines.get("instead").copied().unwrap_or(r.line),
@@ -257,7 +277,7 @@ fn instead_of(r: &Record) -> Checked<bool> {
             "notation {}: `instead` says {}, and it may say only {}",
             r.name,
             text::repr(said),
-            text::repr(INSTEAD)
+            allowed.join(" or ")
         ),
     ))
 }

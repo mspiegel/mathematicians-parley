@@ -12,7 +12,7 @@ use crate::rules::{self, lookup};
 use crate::term::{FloatLabels, Term};
 
 use super::field::{self, Op, Poly, DIV, Q};
-use super::matrix_algebra::MatrixTaken;
+use super::matrix_algebra::MatricesMade;
 use super::pairs::{self, Coordinate, PairRelation};
 
 /// What `decide` finds of an `algebra` step.
@@ -34,8 +34,6 @@ pub enum Verdict {
     NoRescaling,
     /// The claim says two matrices differ (`METHODS.md`, Matrices).
     MatricesApart,
-    /// The claim relates vectors (`METHODS.md`, Matrices).
-    Vectors,
 }
 
 /// How a claim `decide` finds holds is made of the lines cited.
@@ -50,11 +48,11 @@ pub enum Made {
     /// equations, or the difference at the coordinate the pairs are apart
     /// at.
     Pairs(Vec<(Coordinate, Made)>),
-    /// An equation between matrices, the sum of the cited equations each
-    /// times its multiplier, on the side each says
-    /// (`matrix_algebra::follows`); `line` of each is its place among
-    /// `cited`.
-    Matrices(Vec<MatrixTaken>),
+    /// An equation between matrices, or of numbers that writes a 1 × 1
+    /// product, the sum of the cited equations each times its multiplier,
+    /// on the side each says (`matrix_algebra::follows`), with what the
+    /// reading met of 1 × 1 products.
+    Matrices(Box<MatricesMade>),
 }
 
 /// How an equation is the sum of the equations cited (`Made::Sum`): the
@@ -114,10 +112,6 @@ pub fn refusal(
         Verdict::MatricesApart => Some(format!(
             "{shown} says two matrices differ, and algebra decides only equations \
              between matrices"
-        )),
-        Verdict::Vectors => Some(format!(
-            "{shown} relates vectors, and algebra decides equations between numbers \
-             or between matrices"
         )),
     }
 }

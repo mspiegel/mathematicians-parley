@@ -1,0 +1,350 @@
+theorem a-matrix-times-a-sum-of-vectors
+  note        A matrix times a sum of vectors is the sum of the matrix
+              times each.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let x be a vector of m real numbers                                 (H4)
+  let y be a vector of m real numbers                                 (H5)
+  then A·(x + y) = A·x + A·y
+
+1.  A·(x + y) = A·x + A·y
+    algebra
+
+theorem a-number-on-either-side-of-a-vector
+  note        c·x and x·c are one vector: each entry of x times c.
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let x be a vector of n real numbers                                 (H3)
+  then c·x + x·c = 2·(c·x)
+
+1.  c·x + x·c = 2·(c·x)
+    algebra
+
+theorem minus-a-vector
+  note        −x is (−1)·x.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  then −x = (−1)·x
+
+1.  −x = (−1)·x
+    algebra
+
+theorem a-vector-and-its-negation
+  note        x and −x add to the zero vector, which the page names.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let z = the zero vector of n numbers                                (D1)
+         reads the zero vector
+  then x + (−x) = z
+
+1.  x + (−x) = z
+    algebra, from D1
+
+theorem the-transpose-of-a-multiple-of-a-vector
+  note        The transpose of c·x is c times the transpose of x, a row.
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let x be a vector of n real numbers                                 (H3)
+  then (c·x)ᵀ = c·xᵀ
+
+1.  (c·x)ᵀ = c·xᵀ
+    algebra
+
+theorem a-row-times-a-column-turned
+  note        xᵀ·y is a 1 × 1 matrix, a number, and the dot product y·x is
+              the same number: the two are one atom.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  then xᵀ·y = y·x
+
+1.  xᵀ·y = y·x
+    algebra
+
+theorem the-dot-product-as-a-matrix-product
+  note        The dot product x·y is the matrix product xᵀ·y.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  then x·y = xᵀ·y
+
+1.  x·y = xᵀ·y
+    algebra
+
+theorem a-dot-product-of-a-sum-with-itself
+  note        (x + y)·(x + y) expands as a square of numbers does, x·y and
+              y·x being one number.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  then (x + y)·(x + y) = x·x + 2·(x·y) + y·y
+
+1.  (x + y)·(x + y) = x·x + 2·(x·y) + y·y
+    algebra
+
+theorem an-outer-product-times-a-vector
+  note        (u·uᵀ)·v is u·(uᵀ·v), and uᵀ·v is a number, which moves in
+              front of u.
+  let n ∈ ℕ                                                           (H1)
+  let u be a vector of n real numbers                                 (H2)
+  let v be a vector of n real numbers                                 (H3)
+  then (u·uᵀ)·v = (uᵀ·v)·u
+
+1.  (u·uᵀ)·v = (uᵀ·v)·u
+    algebra
+
+theorem a-row-a-sum-of-matrices-and-a-column
+  note        xᵀ·(A + B)·y is a number, and distributes as a product of
+              matrices does.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let B be an n × n matrix over ℝ                                     (H3)
+  let x be a vector of n real numbers                                 (H4)
+  let y be a vector of n real numbers                                 (H5)
+  then xᵀ·(A + B)·y = xᵀ·A·y + xᵀ·B·y
+
+1.  xᵀ·(A + B)·y = xᵀ·A·y + xᵀ·B·y
+    algebra
+
+theorem a-row-a-matrix-and-a-column-in-an-equation-of-numbers
+  note        xᵀ·A·y is a number, in an equation with the number c.
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let A be an n × n matrix over ℝ                                     (H3)
+  let x be a vector of n real numbers                                 (H4)
+  let y be a vector of n real numbers                                 (H5)
+  assume xᵀ·A·y = c + 1                                               (H6)
+  then 2·(xᵀ·A·y) − c = c + 2
+
+1.  2·(xᵀ·A·y) − c = c + 2
+    algebra, from H6
+
+theorem a-matrix-and-its-negation
+  note        A and −A add to the zero matrix.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let O = the n × m zero matrix                                       (D1)
+         reads the zero matrix
+  then A + (−A) = O
+
+1.  A + (−A) = O
+    algebra, from D1
+
+theorem a-vector-equation-multiplied-on-the-left
+  note        An equation of vectors multiplied on the left by a matrix.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let x be a vector of m real numbers                                 (H4)
+  let y be a vector of m real numbers                                 (H5)
+  assume x = y                                                        (H6)
+  then A·x = A·y
+
+1.  A·x = A·y
+    algebra, from H6
+
+theorem a-vector-equation-multiplied-into-a-row-times-a-column
+  note        An equation of vectors multiplied on the left by a row, to a
+              1 × 1 product: an equation of numbers.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  assume x = y                                                        (H4)
+  then xᵀ·x = xᵀ·y
+
+1.  xᵀ·x = xᵀ·y
+    algebra, from H4
+
+theorem a-vector-equation-turned-into-a-row-times-a-column
+  note        An equation of vectors transposed, then multiplied on the
+              right by a column: xᵀ·y is x = y as xᵀ = yᵀ, times y.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  assume x = y                                                        (H4)
+  then xᵀ·y = yᵀ·y
+
+1.  xᵀ·y = yᵀ·y
+    algebra, from H4
+
+theorem a-vector-equation-into-a-product-of-two-rows-times-columns
+  note        x = y taken into a number, xᵀ·y = yᵀ·y, times the number
+              zᵀ·z.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  let z be a vector of n real numbers                                 (H4)
+  assume x = y                                                        (H5)
+  then (xᵀ·y)·(zᵀ·z) = (yᵀ·y)·(zᵀ·z)
+
+1.  (xᵀ·y)·(zᵀ·z) = (yᵀ·y)·(zᵀ·z)
+    algebra, from H5
+
+theorem a-number-equation-beside-a-vector-equation
+  note        x = y taken into a number, xᵀ·x = xᵀ·y, beside the
+              equation of numbers c = 2.
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let x be a vector of n real numbers                                 (H3)
+  let y be a vector of n real numbers                                 (H4)
+  assume x = y                                                        (H5)
+  assume c = 2                                                        (H6)
+  then xᵀ·x + c = xᵀ·y + 2
+
+1.  xᵀ·x + c = xᵀ·y + 2
+    algebra, from H5, H6
+
+theorem a-vector-equation-into-the-first-of-two-numbers
+  note        x = y taken into a number, xᵀ·y = yᵀ·y, times the number
+              xᵀ·z, which stands after it.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  let z be a vector of n real numbers                                 (H4)
+  assume x = y                                                        (H5)
+  then (xᵀ·y)·(xᵀ·z) = (yᵀ·y)·(xᵀ·z)
+
+1.  (xᵀ·y)·(xᵀ·z) = (yᵀ·y)·(xᵀ·z)
+    algebra, from H5
+
+theorem a-vector-equation-into-the-second-of-two-numbers
+  note        x = y taken into a number, xᵀ·y = yᵀ·y, times the number
+              xᵀ·z, which stands before it.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  let z be a vector of n real numbers                                 (H4)
+  assume x = y                                                        (H5)
+  then (xᵀ·z)·(xᵀ·y) = (xᵀ·z)·(yᵀ·y)
+
+1.  (xᵀ·z)·(xᵀ·y) = (xᵀ·z)·(yᵀ·y)
+    algebra, from H5
+
+theorem a-vector-equation-into-a-number-written-both-ways
+  note        x = y taken into a number, yᵀ·x = yᵀ·y, times 2: xᵀ·y and
+              yᵀ·x are one number.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  assume x = y                                                        (H4)
+  then xᵀ·y + yᵀ·x = 2·(yᵀ·y)
+
+1.  xᵀ·y + yᵀ·x = 2·(yᵀ·y)
+    algebra, from H4
+
+theorem a-matrix-divided-by-a-number
+  note        A/c is (1/c)·A, and the line writing it cites c ≠ 0.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  let A be an n × m matrix over ℝ                                     (H4)
+  assume c ≠ 0                                                        (H5)
+  then A/c = (1/c)·A
+
+1.  A/c = (1/c)·A
+    algebra, from H5
+
+theorem a-vector-divided-by-a-number
+  note        c times x/c is x, with c ≠ 0 cited.
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let x be a vector of n real numbers                                 (H3)
+  assume c ≠ 0                                                        (H4)
+  then c·(x/c) = x
+
+1.  c·(x/c) = x
+    algebra, from H4
+
+theorem a-vector-less-its-projection
+  note        v less its projection on u, (u·v)/(u·u)·u, is at right
+              angles to u: a quotient by the number u·u, cited not 0.
+  let n ∈ ℕ                                                           (H1)
+  let u be a vector of n real numbers                                 (H2)
+  let v be a vector of n real numbers                                 (H3)
+  assume u·u ≠ 0                                                      (H4)
+  then u·(v − (u·v)/(u·u)·u) = 0
+
+1.  u·(v − (u·v)/(u·u)·u) = 0
+    algebra, from H4
+
+theorem a-product-of-matrices-times-a-vector
+  note        (A·B)·x is A·(B·x): the product is associative, with a
+              vector on the right.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let p ∈ ℕ                                                           (H3)
+  let A be an n × m matrix over ℝ                                     (H4)
+  let B be an m × p matrix over ℝ                                     (H5)
+  let x be a vector of p real numbers                                 (H6)
+  then (A·B)·x = A·(B·x)
+
+1.  (A·B)·x = A·(B·x)
+    algebra
+
+theorem the-identity-times-a-vector
+  note        The identity leaves a vector as it is.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let I = the n × n identity matrix                                   (D1)
+         reads the identity matrix
+  then I·x = x
+
+1.  I·x = x
+    algebra, from D1
+
+theorem a-complex-multiple-of-a-vector
+  note        Complex vectors: a number times x, and x, collected.
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℂ                                                           (H2)
+  let x be a vector of n complex numbers                              (H3)
+  then c·x + x = (c + 1)·x
+
+1.  c·x + x = (c + 1)·x
+    algebra
+
+theorem a-complex-matrix-times-a-difference-of-vectors
+  note        A complex matrix times a difference of complex vectors.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let x be a vector of n complex numbers                              (H3)
+  let y be a vector of n complex numbers                              (H4)
+  then A·(x − y) + A·y = A·x
+
+1.  A·(x − y) + A·y = A·x
+    algebra
+
+theorem a-vector-equation-transposed-times-a-matrix
+  note        An equation of vectors transposed, then multiplied on the
+              right by a matrix: xᵀ·A is x = y as xᵀ = yᵀ, times A.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let x be a vector of n real numbers                                 (H3)
+  let y be a vector of n real numbers                                 (H4)
+  assume x = y                                                        (H5)
+  then xᵀ·A = yᵀ·A
+
+1.  xᵀ·A = yᵀ·A
+    algebra, from H5
+
+theorem two-vector-equations-one-step-each
+  note        Each cited equation of vectors is taken into a number in a
+              step of its own, and the two numbers are added.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  let u be a vector of n real numbers                                 (H4)
+  let v be a vector of n real numbers                                 (H5)
+  assume x = y                                                        (H6)
+  assume u = v                                                        (H7)
+  then xᵀ·x + uᵀ·u = xᵀ·y + uᵀ·v
+
+1.  xᵀ·x = xᵀ·y
+    algebra, from H6
+
+2.  uᵀ·u = uᵀ·v
+    algebra, from H7
+
+3.  xᵀ·x + uᵀ·u = xᵀ·y + uᵀ·v
+    algebra, from 1, 2

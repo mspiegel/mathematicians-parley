@@ -1,0 +1,26 @@
+theorem tests/elaborator/vectors/a-number-equation-beside-a-vector-equation
+step 1 has letters n at H1 sentence 0, c at H2 sentence 0
+step 1 is the matrix sum of H5 sentence 0 into a number between xᵀ and nothing times 1 on the Left + H6 sentence 0 times 1 on the Left
+step 1 holds as numbers xᵀ · x, xᵀ · y
+step 1 holds c in cc beside 2 walked Numeral
+step 1 holds c in cn beside 2 walked Numeral
+step 1 holds c in cn0 beside 2 walked Numeral
+step 1 holds c in cq beside 2 walked Numeral
+step 1 holds c in cr beside 2 walked Numeral
+step 1 holds c in cz beside 2 walked Numeral
+step 1 holds xᵀ · x in cc an entry of xᵀ · x
+step 1 holds xᵀ · x in cr an entry of xᵀ · x
+step 1 holds xᵀ · y in cc an entry of xᵀ · y
+step 1 holds xᵀ · y in cr an entry of xᵀ · y
+read 185: xᵀ·x + c = xᵀ·y + 2  as  equality:=(additive:+(one-by-one-product:·(transpose:ᵀ(name:x), name:x), name:c), additive:+(one-by-one-product:·(transpose:ᵀ(name:x), name:y), numeral:2))  a statement
+read 188: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 189: c ∈ ℝ  as  membership:∈(name:c, number-systems:ℝ)  a statement
+read 190: n  as  name:n  a number
+read 190: x  as  name:x  a vector
+read 191: n  as  name:n  a number
+read 191: y  as  name:y  a vector
+read 192: x = y  as  equality:=(name:x, name:y)  a statement
+read 193: c = 2  as  equality:=(name:c, numeral:2)  a statement
+read 194: xᵀ·x + c = xᵀ·y + 2  as  equality:=(additive:+(one-by-one-product:·(transpose:ᵀ(name:x), name:x), name:c), additive:+(one-by-one-product:·(transpose:ᵀ(name:x), name:y), numeral:2))  a statement
+read 196: xᵀ·x + c = xᵀ·y + 2  as  equality:=(additive:+(one-by-one-product:·(transpose:ᵀ(name:x), name:x), name:c), additive:+(one-by-one-product:·(transpose:ᵀ(name:x), name:y), numeral:2))  a statement
+step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

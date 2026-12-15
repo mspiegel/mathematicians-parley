@@ -2027,7 +2027,6 @@ impl<'a> Proof<'a> {
             (LetterType::Matrix { entries, .. }, None) => {
                 self.writer.matrix_term_over(value, *entries)
             }
-            (LetterType::Vector { .. }, _) => self.writer.matrix_term(value),
         };
         printed
     }
@@ -2100,11 +2099,9 @@ impl<'a> Proof<'a> {
                 letters.insert(value.text().to_string(), x);
                 self.writer.with_letters(letters).carrier(body)
             }
-            // A matrix or a vector given for one over K: what its entries
-            // are, ℝ for a real matrix.
-            (LetterType::Matrix { .. } | LetterType::Vector { .. }, _) => {
-                self.writer.matrix_entries(value)
-            }
+            // A matrix given for one over K, a vector among them: what its
+            // entries are, ℝ for a real matrix.
+            (LetterType::Matrix { .. }, _) => self.writer.matrix_entries(value),
             // A map into matrices given by its values, k ↦ t^k·F(k), for one
             // into matrices over K: what t^k·F(k)'s entries are, k a number
             // of the map's domain.
@@ -2129,8 +2126,7 @@ impl<'a> Proof<'a> {
                     to: super::super::expr::Members::Matrices(ty),
                     ..
                 }) if value.is_name() => match &**ty {
-                    LeanType::Matrix { entries, .. }
-                    | LeanType::Vector { entries, .. } => Route::Built(entries.num()),
+                    LeanType::Matrix { entries, .. } => Route::Built(entries.num()),
                     _ => Route::no("a map into matrices of no matrix type"),
                 },
                 _ => Route::no(format!(

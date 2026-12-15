@@ -16,10 +16,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::expr::Writer;
 use crate::formula::Node;
 use crate::notations::{
-    COMPLEX_MATRICES, COMPLEX_VECTORS, CONDITIONAL, COSET, DIVIDED, FOR_ALL,
-    FUNCTION_LIMIT, FUNCTION_TYPE, GROUP_OPERATION, IMPLICATION, MATRIX_DIFFERENCE,
-    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SUM, MEMBERSHIP, MINUS, PLUS, POWER,
-    REAL_MATRICES, REAL_POWER, REAL_VECTORS, SUPERSCRIPT, THERE_IS, TIMES, UNARY_MINUS,
+    COMPLEX_MATRICES, COMPLEX_VECTORS, CONDITIONAL, COSET, DIVIDED, DOT_PRODUCT,
+    FOR_ALL, FUNCTION_LIMIT, FUNCTION_TYPE, GROUP_OPERATION, IMPLICATION,
+    MATRIX_DIFFERENCE, MATRIX_NEGATION, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SUM,
+    MEMBERSHIP, MINUS, ONE_BY_ONE_PRODUCT, PLUS, POWER, REAL_MATRICES, REAL_POWER,
+    REAL_VECTORS, SUPERSCRIPT, THERE_IS, TIMES, UNARY_MINUS,
 };
 use crate::outcome::Route;
 
@@ -114,17 +115,23 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
     }
     let spelling = node.spelling();
     // A sum, a difference, a product and a power of matrices are Lean's
-    // `+`, `-`, `*` and `^` on `Matrix`; a number times a matrix is `•` and
-    // a matrix times a vector `*ᵥ`, which are no arithmetic Lean counts.
+    // `+`, `-`, `*` and `^` on `Matrix`, and the negation of a matrix its
+    // `-`; a number times a matrix is `•`, which is no arithmetic Lean
+    // counts.
     let op = if spelling == PLUS || node.notation() == MATRIX_SUM {
         Some("addition")
     } else if spelling == MINUS || node.notation() == MATRIX_DIFFERENCE {
         Some("subtraction")
     } else if spelling == TIMES
-        || matches!(node.notation(), GROUP_OPERATION | COSET | MATRIX_PRODUCT)
+        || matches!(
+            node.notation(),
+            GROUP_OPERATION | COSET | MATRIX_PRODUCT | ONE_BY_ONE_PRODUCT | DOT_PRODUCT
+        )
     {
         // A group's operation a·b is its multiplication, Lean's `*` on G;
-        // a coset gH is g times each element of H, `(g * ·) '' H`.
+        // a coset gH is g times each element of H, `(g * ·) '' H`. A 1 × 1
+        // product and a dot product are a product of matrices read at its
+        // one entry, `entry (xᵀ * y) 1 1`.
         Some("multiplication")
     } else if spelling == DIVIDED {
         Some("division")
@@ -133,7 +140,7 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
         POWER | SUPERSCRIPT | REAL_POWER | MATRIX_POWER
     ) {
         Some("power")
-    } else if node.notation() == UNARY_MINUS {
+    } else if matches!(node.notation(), UNARY_MINUS | MATRIX_NEGATION) {
         Some("negation")
     } else {
         None

@@ -1258,34 +1258,98 @@ is a real matrix by `mun:matrix-with-real-entries`. For example, `B : {0, …, n
 of n matrices. A matrix is square when its two sizes are the same letter or
 number, as in `n × n`.
 
-**A vector is declared with its length.** `let b be a vector of n real
-numbers` introduces b, with entries `b(i)` for i in {1, …, n}, and `of n
-complex numbers` gives complex entries. It is declared with a phrase and not
-as `b ∈ ℝⁿ`, because ℝ² would then be two sets: the pairs of ℝ × ℝ and the
-vectors of two numbers, and `(3, 4) ∈ ℝ²` would be false. A statement over
-vectors says so in words: `for all vectors x of n real numbers, …` and
-`there is a vector x of n real numbers with …`.
+**A vector is declared with its length.** `let x be a vector of n real
+numbers` introduces x, with entries `x(i)` for i in {1, …, n}, and `of n
+complex numbers` gives complex entries. A vector is a column, an n × 1
+matrix, and `x(i)` is its entry in row i. So whatever is written of
+matrices is written of vectors: `x + y`, `c·x`, `xᵀ`, `A·x`. It is declared
+with a phrase and not as `x ∈ ℝⁿ`, because ℝ² would then be two sets: the
+pairs of ℝ × ℝ and the vectors of two numbers, and `(3, 4) ∈ ℝ²` would be
+false. A statement over vectors says so in words: `for all vectors x of n
+real numbers, …` and `there is a vector x of n real numbers with …`.
 
-**Matrices multiply with the dot.** `A·B` is the product of two matrices,
-`A·x` a matrix times a vector, `c·A` a number times a matrix, and `A + B`
-and `A^k` are the sum and the power. Which product a dot is depends on what
-it joins, as it does for a group's operation. A matrix product is not
-commutative. `algebra` expands and collects matrices as it does numbers,
-moving a number past a matrix but never one matrix past another, so A·B =
-B·A is a claim to prove (`METHODS.md`). Two letters side by side never multiply (`juxtaposition`), so `AB`
-is one name. The sizes must fit: A·B needs as many columns in A as rows in
-B and has A's rows and B's columns, A·x needs x as long as A has columns,
-and A + B needs one size on both sides. Two sizes are one size where algebra
-shows them equal with nothing cited: an ((n + 1) − 1) × ((n + 1) − 1) matrix
-is an n × n one, and 2·n and n + n are one size, as are n/2 + n/2 and n.
-Sizes equal only by a line, m of `assume m = n`, are two sizes. A product
-or sum whose sizes do not
-fit is refused. So is `=` or `≠` between matrices or vectors of two sizes,
-and a membership putting a matrix in a set of matrices of another size.
+**A 1 × 1 matrix is a number.** With x and y vectors of n numbers, `xᵀ·y`
+is a 1 × n matrix times an n × 1 one, a 1 × 1 matrix, and the page takes it
+as the number in it, as textbooks do: x = (1, 2) and y = (3, 4) give xᵀ·y =
+1·3 + 2·4 = 11. So `(xᵀ·y)·z` is a number times a vector, and `x/(xᵀ·x)`
+divides by a number. A 1 × 1 matrix, or a vector of one number, is never
+declared: the page writes `let c ∈ ℝ`.
 
-**The identity and the zero matrix are named on the page:** `let I = the n ×
-n identity matrix` and `let O = the n × n zero matrix`. No letter is kept
-for them, and a page using I for something else names the identity
+**A size is at least 1.** A matrix has at least one row and one column, and
+a vector at least one entry, as in Lay. So `n × 0`, `1 × 1` and `of 1 real
+numbers` are refused on a `let` line.
+
+A size written as a letter is put in ℕ by its own `let` line, `let n ∈ ℕ`.
+A letter in ℕ₀ is not a size. A size written as a term, in a claim, a
+define or a set of matrices, asks to be in ℕ, and that is shown per line as
+any condition is. The n − 1 of `the (n − 1) × (n − 1) matrices over ℝ`
+needs a line saying n − 1 ∈ ℕ, or one it follows from.
+
+A minor of an n × m matrix, A with row i and column j removed, is (n − 1) ×
+(m − 1). So each line writing a minor shows n ≥ 2 and m ≥ 2, as it shows
+its row and column in range.
+
+**Every product is written with the dot, and what it joins says which
+product it is:**
+
+- `c·x`, `x·c`, `c·A` and `A·c`: a number times a vector or a matrix, each
+  entry times c;
+- `A·B`, `A·x`, `xᵀ·A` and `u·uᵀ`: the matrix product. A·B needs as many
+  columns in A as rows in B, and has A's rows and B's columns;
+- `x·y`, of two vectors of one length: the dot product, x(1)·y(1) + … +
+  x(n)·y(n), which is `xᵀ·y`.
+
+Some products could be read two ways, and the two always give one value.
+`x·c` is a vector times a 1 × 1 matrix and a number times a vector, and both
+multiply each entry by c. Of two vectors of one number, `x·y` is the dot
+product and a product of 1 × 1 matrices, and both are x(1)·y(1). A textbook
+passes between the readings without a word, as in (u·uᵀ)·v = u·(uᵀ·v) =
+(uᵀ·v)·u. Parley does the same, and neither reading is preferred, because
+they cannot differ. A product no reading fits is refused: `x·A`, with x a
+vector of n numbers and A an n × n matrix. The textbook's xᵀA is written
+`xᵀ·A`.
+
+**Why the dot.** A textbook writes the dot only for the dot product, and
+every other product with the letters side by side: AB, Ax. Parley cannot.
+Two letters side by side never multiply (`juxtaposition`), so `AB` is one
+name, as ABC names a triangle. The other symbols are taken: `×` gives sizes
+(`an n × m matrix`) and the product of sets (`ℝ × ℝ`), and readers expect it
+for the cross product; `∘` composes functions; `*` is no textbook's. So the
+dot means "multiply" wherever it stands, as it does for a group's
+operation.
+
+**The dot product is of real vectors.** For complex vectors, textbooks
+conjugate one side so that x·x is the length squared: with x = (i, 1),
+i·conj(i) + 1·conj(1) = 2, where the plain sum i·i + 1·1 is 0. They
+disagree on which side. Mathematics books (Axler, Halmos, Hoffman–Kunze,
+Friedberg–Insel–Spence, Horn–Johnson) conjugate the second vector, so
+(c·x)·y = c·(x·y). Physics books and Strang (x̄ᵀy) conjugate the first. The
+two answers are conjugates of each other. `x·y` of complex vectors is
+refused until a theorem needs it, and the page will then likely take the
+mathematics convention: it is the linear algebra textbooks' standard, and
+set.mm's (`ax-his3`). Mathlib conjugates the first vector, so Lean would
+bridge. Conjugated, the dot product of two vectors of one complex number
+differs from their 1 × 1 product, so that case would be refused.
+
+**Sums, minus, powers and division.** `A + B`, `A − B`, `−A` and `A^k` are
+the sum, the difference, minus A and the power. `A/c` is (1/c)·A, and like
+any quotient it shows c ≠ 0. Nothing is divided by a matrix or a vector,
+and a number is not divided by one: the inverse is `A⁻¹`. A matrix product
+is not commutative. `algebra` expands and collects matrices as it does
+numbers, moving a number past a matrix but never one matrix past another,
+so A·B = B·A is a claim to prove (`METHODS.md`). The sizes must fit: A + B
+needs one size on both sides, and x·y vectors of one length. Two sizes are
+one size where algebra shows them equal with nothing cited: an ((n + 1) −
+1) × ((n + 1) − 1) matrix is an n × n one, and 2·n and n + n are one size,
+as are n/2 + n/2 and n. Sizes equal only by a line, m of `assume m = n`,
+are two sizes. A product or sum whose sizes do not fit is refused. So is
+`=` or `≠` between matrices or vectors of two sizes, and a membership
+putting a matrix in a set of matrices of another size.
+
+**The identity, the zero matrix and the zero vector are named on the
+page:** `let I = the n × n identity matrix`, `let O = the n × n zero
+matrix` and `let z = the zero vector of n numbers`. No letter is kept for
+them, and a page using I for something else names the identity
 otherwise.
 
 **A matrix with a column replaced, or a row and a column removed.** `A with

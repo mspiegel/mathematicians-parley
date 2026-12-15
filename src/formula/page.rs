@@ -703,8 +703,12 @@ pub fn made(g: &Grammar, spelling: Spelling, children: Vec<Node>) -> Node {
 /// many holes, `∅` or `{_}`, named by the notation alone, its literal being
 /// the pattern's own.
 pub fn made_by_name(g: &Grammar, notation: NotationId, children: Vec<Node>) -> Node {
+    // A spelling that lays the holes out in another order, x·c of c·x,
+    // builds the notation's tree and is not one of its patterns.
     let mut found = g.notations.iter().filter(|n| {
-        n.spelling().notation == notation && n.holes.len() == children.len()
+        n.spelling().notation == notation
+            && n.holes.len() == children.len()
+            && n.places.is_none()
     });
     let (Some(n), None) = (found.next(), found.next()) else {
         panic!(

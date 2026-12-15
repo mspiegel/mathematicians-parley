@@ -36,24 +36,30 @@ use crate::formula::interner::{Interner, Near};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
 use crate::formula::symbol::Symbol;
-use crate::formula::{Grammar, Node, Sort, Sorts, Whole};
+use crate::formula::{Grammar, Node, Side, Sort, Sorts, Whole};
 use crate::matching::{self, Defined, FxIndexMap, FxIndexSet};
-use crate::notations::{FOR_ALL, NUMERAL};
+use crate::notations::{
+    COMPLEX_MATRICES, FOR_ALL, IDENTITY_MATRIX, NUMERAL, REAL_MATRICES, ZERO_MATRIX,
+};
 use crate::outcome::{At, Built, Declined, Route};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::{define_sorts, file_definitions, unlabel, Env};
 use crate::text::repr;
 use crate::{corpus, regex, sorts};
 
-/// A sort that is not a set, property or function of something.
+/// A sort that is not a set, property or function of something, or a side
+/// of a matrix (`Side`), which stands only inside a matrix's sort.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Atom {
     Number,
     Point,
     Formula,
     GroupElement,
-    Matrix,
-    Vector,
+    /// A matrix's side that is one: the page writes 1, or it is a
+    /// vector's column.
+    One,
+    /// A matrix's side of any other size.
+    Other,
 }
 
 impl Atom {
@@ -63,8 +69,6 @@ impl Atom {
             "point" => Atom::Point,
             "formula" => Atom::Formula,
             "group-element" => Atom::GroupElement,
-            "matrix" => Atom::Matrix,
-            "vector" => Atom::Vector,
             _ => return None,
         })
     }
@@ -85,10 +89,23 @@ pub enum SortTerm {
     Property(Arc<SortTerm>),
     Function(Arc<SortTerm>, Arc<SortTerm>),
     Pair(Arc<SortTerm>, Arc<SortTerm>),
+    /// A matrix, of its rows and its columns, each `Atom::One`,
+    /// `Atom::Other` or a variable.
+    Matrix(Arc<SortTerm>, Arc<SortTerm>),
     Var(VarId),
 }
 
 impl SortTerm {
+    fn matrix(rows: SortTerm, columns: SortTerm) -> SortTerm {
+        SortTerm::Matrix(Arc::new(rows), Arc::new(columns))
+    }
+
+    /// A matrix of sides not yet known.
+    fn any_matrix(store: &mut Store) -> SortTerm {
+        let (rows, columns) = (store.var(), store.var());
+        SortTerm::matrix(rows, columns)
+    }
+
     fn set(k: SortTerm) -> SortTerm {
         SortTerm::Set(Arc::new(k))
     }
@@ -110,8 +127,8 @@ pub const NUMBER: SortTerm = SortTerm::Atom(Atom::Number);
 pub const POINT: SortTerm = SortTerm::Atom(Atom::Point);
 pub const FORMULA: SortTerm = SortTerm::Atom(Atom::Formula);
 pub const GROUP_ELEMENT: SortTerm = SortTerm::Atom(Atom::GroupElement);
-pub const MATRIX: SortTerm = SortTerm::Atom(Atom::Matrix);
-pub const VECTOR: SortTerm = SortTerm::Atom(Atom::Vector);
+pub const ONE: SortTerm = SortTerm::Atom(Atom::One);
+pub const OTHER: SortTerm = SortTerm::Atom(Atom::Other);
 
 #[derive(Clone)]
 struct VarData {
@@ -178,8 +195,19 @@ impl Store {
             SortTerm::Atom(Atom::Point) => "a point".into(),
             SortTerm::Atom(Atom::Formula) => "a statement".into(),
             SortTerm::Atom(Atom::GroupElement) => "a group element".into(),
-            SortTerm::Atom(Atom::Matrix) => "a matrix".into(),
-            SortTerm::Atom(Atom::Vector) => "a vector".into(),
+            SortTerm::Atom(Atom::One) => "a side of one".into(),
+            SortTerm::Atom(Atom::Other) => "a side of more than one".into(),
+            SortTerm::Matrix(rows, columns) => {
+                match (self.find(&rows), self.find(&columns)) {
+                    (SortTerm::Atom(Atom::Other), SortTerm::Atom(Atom::One)) => {
+                        "a vector".into()
+                    }
+                    (SortTerm::Atom(Atom::One), SortTerm::Atom(Atom::Other)) => {
+                        "a matrix of one row".into()
+                    }
+                    _ => "a matrix".into(),
+                }
+            }
             SortTerm::Set(k) => format!("a set of {}", self.plural(&k)),
             SortTerm::Property(k) => format!("a property of {}", self.plural(&k)),
             SortTerm::Function(a, b) => {
@@ -217,9 +245,9 @@ impl Store {
             SortTerm::Var(w) => w == v,
             SortTerm::Atom(_) => false,
             SortTerm::Set(c) | SortTerm::Property(c) => self.occurs(v, &c),
-            SortTerm::Function(a, b) | SortTerm::Pair(a, b) => {
-                self.occurs(v, &a) || self.occurs(v, &b)
-            }
+            SortTerm::Function(a, b)
+            | SortTerm::Pair(a, b)
+            | SortTerm::Matrix(a, b) => self.occurs(v, &a) || self.occurs(v, &b),
         }
     }
 
@@ -259,7 +287,8 @@ impl Store {
                 !self.unify(x, y).is_declined()
             }
             (SortTerm::Function(x1, x2), SortTerm::Function(y1, y2))
-            | (SortTerm::Pair(x1, x2), SortTerm::Pair(y1, y2)) => {
+            | (SortTerm::Pair(x1, x2), SortTerm::Pair(y1, y2))
+            | (SortTerm::Matrix(x1, x2), SortTerm::Matrix(y1, y2)) => {
                 !self.unify(x1, y1).is_declined() && !self.unify(x2, y2).is_declined()
             }
             _ => false,
@@ -330,6 +359,11 @@ impl Store {
                 let b = self.copy(&b, seen);
                 SortTerm::pair(a, b)
             }
+            SortTerm::Matrix(a, b) => {
+                let a = self.copy(&a, seen);
+                let b = self.copy(&b, seen);
+                SortTerm::matrix(a, b)
+            }
         }
     }
 
@@ -343,7 +377,9 @@ impl Store {
             }
             SortTerm::Atom(_) => {}
             SortTerm::Set(c) | SortTerm::Property(c) => self.make_rigid(&c, name),
-            SortTerm::Function(a, b) | SortTerm::Pair(a, b) => {
+            SortTerm::Function(a, b)
+            | SortTerm::Pair(a, b)
+            | SortTerm::Matrix(a, b) => {
                 self.make_rigid(&a, name);
                 self.make_rigid(&b, name);
             }
@@ -365,14 +401,35 @@ fn whole(store: &Store, k: &SortTerm) -> Arc<Whole> {
         SortTerm::Atom(Atom::Point) => Whole::Point,
         SortTerm::Atom(Atom::Formula) => Whole::Formula,
         SortTerm::Atom(Atom::GroupElement) => Whole::GroupElement,
-        SortTerm::Atom(Atom::Matrix) => Whole::Matrix,
-        SortTerm::Atom(Atom::Vector) => Whole::Vector,
+        // A side stands only inside a matrix's sort, where `side` reads it.
+        SortTerm::Atom(Atom::One | Atom::Other) => Whole::Open,
+        SortTerm::Matrix(rows, columns) => {
+            Whole::Matrix(side(store, &rows), side(store, &columns))
+        }
         SortTerm::Set(c) => Whole::Set(whole(store, &c)),
         SortTerm::Property(c) => Whole::Property(whole(store, &c)),
         SortTerm::Function(a, b) => Whole::Function(whole(store, &a), whole(store, &b)),
         SortTerm::Pair(a, b) => Whole::Pair(whole(store, &a), whole(store, &b)),
     };
     shared(made)
+}
+
+/// A matrix's side as the sort in full says it.
+fn side(store: &Store, k: &SortTerm) -> Side {
+    match store.find(k) {
+        SortTerm::Atom(Atom::One) => Side::One,
+        SortTerm::Atom(Atom::Other) => Side::Other,
+        _ => Side::Open,
+    }
+}
+
+/// A matrix's side in full as a term, an open one a fresh variable.
+fn side_term(side: Side, store: &mut Store) -> SortTerm {
+    match side {
+        Side::One => ONE,
+        Side::Other => OTHER,
+        Side::Open => store.var(),
+    }
 }
 
 thread_local! {
@@ -405,6 +462,13 @@ enum Template {
     Property(Box<Template>),
     Function(Box<Template>, Box<Template>),
     Pair(Box<Template>, Box<Template>),
+    /// A matrix, of its rows and its columns: `matrix(α, β)`, `matrix(1,
+    /// α)`, `vector` for `Matrix(Other, One)`, and `matrix` alone for one
+    /// whose sides are each `Fresh`.
+    Matrix(Box<Template>, Box<Template>),
+    /// A matrix's side the field does not relate to any other: a fresh
+    /// variable at each place it stands.
+    Fresh,
     /// A variable, by its letter's place in the Greek alphabet from α: a
     /// signature is made fresh at every node read with it (`instance`),
     /// and its variables are then looked up by place, not by name.
@@ -423,8 +487,9 @@ impl Template {
             Template::Atom(Atom::Point) => "point",
             Template::Atom(Atom::Formula) => "formula",
             Template::Atom(Atom::GroupElement) => "group-element",
-            Template::Atom(Atom::Matrix) => "matrix",
-            Template::Atom(Atom::Vector) => "vector",
+            Template::Matrix(..) => "matrix",
+            // A side stands only inside a matrix, and is no hole's sort.
+            Template::Atom(Atom::One | Atom::Other) | Template::Fresh => "any",
             Template::Set(inner) => match &**inner {
                 Template::Atom(Atom::GroupElement) => "group-set",
                 Template::Set(_) => "set-of-sets",
@@ -459,11 +524,12 @@ pub type HoleSorts = SmallVec<[SortTerm; 4]>;
 fn fixed(t: &Template) -> Option<SortTerm> {
     Some(match t {
         Template::Atom(a) => SortTerm::Atom(*a),
-        Template::Var(_) => return None,
+        Template::Var(_) | Template::Fresh => return None,
         Template::Set(c) => SortTerm::set(fixed(c)?),
         Template::Property(c) => SortTerm::property(fixed(c)?),
         Template::Function(a, b) => SortTerm::function(fixed(a)?, fixed(b)?),
         Template::Pair(a, b) => SortTerm::pair(fixed(a)?, fixed(b)?),
+        Template::Matrix(a, b) => SortTerm::matrix(fixed(a)?, fixed(b)?),
     })
 }
 
@@ -625,8 +691,7 @@ fn term_of_sort(sort: &Sort, store: &mut Store) -> Option<SortTerm> {
         "number" => NUMBER,
         "point" => POINT,
         "group-element" => GROUP_ELEMENT,
-        "matrix" => MATRIX,
-        "vector" => VECTOR,
+        "matrix" => SortTerm::any_matrix(store),
         "set" => SortTerm::set(store.var()),
         "pair" => SortTerm::pair(store.var(), store.var()),
         "function" => SortTerm::function(store.var(), store.var()),
@@ -641,8 +706,11 @@ fn term_of(whole: &Whole, store: &mut Store) -> SortTerm {
         Whole::Point => POINT,
         Whole::Formula => FORMULA,
         Whole::GroupElement => GROUP_ELEMENT,
-        Whole::Matrix => MATRIX,
-        Whole::Vector => VECTOR,
+        Whole::Matrix(rows, columns) => {
+            let rows = side_term(*rows, store);
+            let columns = side_term(*columns, store);
+            SortTerm::matrix(rows, columns)
+        }
         Whole::Set(c) => SortTerm::set(term_of(c, store)),
         Whole::Property(c) => SortTerm::property(term_of(c, store)),
         Whole::Function(a, b) => {
@@ -671,6 +739,12 @@ fn instance(
         Template::Var(place) => {
             names[*place].get_or_insert_with(|| store.var()).clone()
         }
+        Template::Fresh => store.var(),
+        Template::Matrix(a, b) => {
+            let a = instance(a, names, store);
+            let b = instance(b, names, store);
+            SortTerm::matrix(a, b)
+        }
         Template::Set(c) => SortTerm::set(instance(c, names, store)),
         Template::Property(c) => SortTerm::property(instance(c, names, store)),
         Template::Function(a, b) => {
@@ -688,8 +762,30 @@ fn instance(
 
 regex!(
     TOKEN,
-    r"group-element|set of|property of|function from|pair of|to|and|number|point|formula|matrix|vector|[α-ω]"
+    r"group-element|set of|property of|function from|pair of|to|and|number|point|formula|matrix|vector|[α-ω]|[(),]|1"
 );
+
+/// The holes of a `sort` field, between the commas outside every bracket:
+/// `matrix(α, β), matrix(β, γ)` has two.
+fn holes_of(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut depth = 0usize;
+    let mut start = 0;
+    for (at, c) in text.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                out.push(str::trim(&text[start..at]));
+                start = at + c.len_utf8();
+            }
+            _ => {}
+        }
+    }
+    out.push(str::trim(&text[start..]));
+    out.retain(|h| !h.is_empty());
+    out
+}
 
 /// A `sort` field, or a decline saying what in it does not read.
 /// `check_notation` reports that; everything else skips a notation whose
@@ -698,11 +794,7 @@ pub fn signature(text: &str) -> Route<Signature> {
     let Some((holes_text, result_text)) = text.split_once('→') else {
         return Route::no(format!("{} has no `→` before what it produces", repr(text)));
     };
-    let holes: Vec<&str> = holes_text
-        .split(',')
-        .map(str::trim)
-        .filter(|h| !h.is_empty())
-        .collect();
+    let holes = holes_of(holes_text);
     let mut templates = Vec::new();
     for h in holes.iter().copied().chain([str::trim(result_text)]) {
         match read_template(h) {
@@ -770,6 +862,16 @@ fn term<'t>(tokens: &'t [&'t str]) -> Route<(Template, &'t [&'t str])> {
     if let Some(atom) = Atom::parse(head) {
         return Built((Template::Atom(atom), rest));
     }
+    if head == "vector" {
+        let vector = Template::Matrix(
+            Box::new(Template::Atom(Atom::Other)),
+            Box::new(Template::Atom(Atom::One)),
+        );
+        return Built((vector, rest));
+    }
+    if head == "matrix" {
+        return matrix_sides(rest);
+    }
     if head == "set of" || head == "property of" {
         let (inner, rest) = match term(rest) {
             Built(got) => got,
@@ -822,6 +924,35 @@ fn term<'t>(tokens: &'t [&'t str]) -> Route<(Template, &'t [&'t str])> {
         }
         _ => Route::no(format!("{} is not a sort", repr(head))),
     }
+}
+
+/// The sides of a matrix after `matrix`: `(α, β)` or `(1, α)`, each a
+/// variable or 1; written without them, a matrix of any sides.
+fn matrix_sides<'t>(tokens: &'t [&'t str]) -> Route<(Template, &'t [&'t str])> {
+    let fresh = || Box::new(Template::Fresh);
+    let ["(", rows, ",", columns, ")", rest @ ..] = tokens else {
+        if tokens.first() == Some(&"(") {
+            return Route::no("`matrix(` wants two sides and `)`: `matrix(α, β)`");
+        }
+        return Built((Template::Matrix(fresh(), fresh()), tokens));
+    };
+    let side = |said: &str| match said {
+        "1" => Built(Template::Atom(Atom::One)),
+        _ => match said.chars().next() {
+            Some(letter @ 'α'..='ω') => {
+                Built(Template::Var(letter as usize - 'α' as usize))
+            }
+            _ => Route::no(format!(
+                "{} is no side of a matrix: a side is 1 or a sort variable",
+                repr(said)
+            )),
+        },
+    };
+    let (rows, columns) = match (side(rows), side(columns)) {
+        (Built(rows), Built(columns)) => (rows, columns),
+        (Declined(d), _) | (_, Declined(d)) => return Declined(d),
+    };
+    Built((Template::Matrix(Box::new(rows), Box::new(columns)), rest))
 }
 
 // ------------------------------------------------------------ reading
@@ -955,7 +1086,13 @@ impl NotationSorts {
                 continue;
             };
             let made = Arc::new(made);
-            signatures.entry(key).or_insert_with(|| made.clone());
+            // A node is read by its notation's own field: a spelling that
+            // lays the holes out otherwise, x·c of c·x, does not say it.
+            if n.record_id == key {
+                signatures.insert(key, made.clone());
+            } else {
+                signatures.entry(key).or_insert_with(|| made.clone());
+            }
             signatures.entry(n.record_id).or_insert(made);
             // Counted in the holes of the node the pattern builds, which a
             // spelling of another notation may lay out otherwise: "for all
@@ -1137,6 +1274,12 @@ impl Reader {
                 self.clash(line, what, store.apart(&got, want));
             }
         }
+        if let Some(said) = sized_sides(node, store) {
+            if store.unify(&out, &said).is_declined() {
+                let what = node.notation_name().to_string();
+                self.clash(line, what, store.apart(&out, &said));
+            }
+        }
         out
     }
 
@@ -1160,6 +1303,36 @@ impl Reader {
             }
         }
     }
+}
+
+/// The notations whose first two holes are a matrix's numbers of rows and
+/// columns, written on the page: `the n × m matrices over ℝ`, `the n × n
+/// identity matrix`. A side is one where its size is the numeral 1
+/// (`Side::of_size`), which a `sort` field cannot say.
+const SIZED: [NotationId; 4] = [
+    REAL_MATRICES,
+    COMPLEX_MATRICES,
+    IDENTITY_MATRIX,
+    ZERO_MATRIX,
+];
+
+/// The matrix a node of a `SIZED` notation yields, or the set of matrices,
+/// with its sides as its sizes say them; None for a node of another
+/// notation.
+fn sized_sides(node: &Node, store: &mut Store) -> Option<SortTerm> {
+    let ([rows, columns, ..], true) =
+        (node.children(), SIZED.contains(&node.notation()))
+    else {
+        return None;
+    };
+    let matrix = SortTerm::matrix(
+        side_term(Side::of_size(rows), store),
+        side_term(Side::of_size(columns), store),
+    );
+    Some(match node.notation() {
+        REAL_MATRICES | COMPLEX_MATRICES => SortTerm::set(matrix),
+        _ => matrix,
+    })
 }
 
 /// What a `let` line says a name is, into the reader's sorts.
@@ -1380,8 +1553,16 @@ fn written_with_variables(
         SortTerm::Atom(Atom::Point) => "point".to_string(),
         SortTerm::Atom(Atom::Formula) => "formula".to_string(),
         SortTerm::Atom(Atom::GroupElement) => "group-element".to_string(),
-        SortTerm::Atom(Atom::Matrix) => "matrix".to_string(),
-        SortTerm::Atom(Atom::Vector) => "vector".to_string(),
+        SortTerm::Atom(Atom::One) => "1".to_string(),
+        SortTerm::Atom(Atom::Other) => "matrix".to_string(),
+        SortTerm::Matrix(rows, columns) => {
+            match (store.find(&rows), store.find(&columns)) {
+                (SortTerm::Atom(Atom::Other), SortTerm::Atom(Atom::One)) => {
+                    "vector".to_string()
+                }
+                _ => "matrix".to_string(),
+            }
+        }
         SortTerm::Set(c) => {
             format!("set of {}", written_with_variables(store, &c, named))
         }
@@ -1696,12 +1877,14 @@ pub fn read_theorem(
                 // A number on {1, …, n} and {1, …, m} is a matrix, its name
                 // read as one (`Rule::matrix_size`).
                 let over: Vec<&Node> = domains.iter().collect();
-                let matrix = matching::matrix_domains(&over).is_some()
-                    && !store.unify(&gives, &NUMBER).is_declined();
-                let named = if matrix {
-                    MATRIX
-                } else {
-                    curried(taken, gives)
+                let size = matching::matrix_domains(&over)
+                    .filter(|_| !store.unify(&gives, &NUMBER).is_declined());
+                let named = match size {
+                    Some(size) => SortTerm::matrix(
+                        side_term(Side::of_size(&size.rows), store),
+                        side_term(Side::of_size(&size.columns), store),
+                    ),
+                    None => curried(taken, gives),
                 };
                 reader.env.insert(Symbol::of(&said.name), named);
             }

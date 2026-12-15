@@ -43,15 +43,13 @@ pub enum LeanType {
     Sym2(Box<LeanType>),
     /// Matrices whose rows and columns are the members of two finite sets
     /// of integers, the page's own numbers: `Matrix (Finset.Icc 1 n)
-    /// (Finset.Icc 1 m) ℝ`.
+    /// (Finset.Icc 1 m) ℝ`. A vector is one of one column, `Finset.Icc 1
+    /// 1`.
     Matrix {
         rows: Box<Term>,
         columns: Box<Term>,
         entries: Scalars,
     },
-    /// Vectors whose entries are numbered by the members of a finite set of
-    /// integers, `↥(Finset.Icc 1 n) → ℝ`.
-    Vector { length: Box<Term>, entries: Scalars },
 }
 
 impl LeanType {
@@ -79,8 +77,8 @@ impl LeanType {
         }
     }
 
-    /// A matrix's or a vector's type with each index set `Finset.Icc (1 :
-    /// ℤ) 1`, a sample's (`Term::placeholder`); any other type as it is.
+    /// A matrix's type with each index set `Finset.Icc (1 : ℤ) 1`, a
+    /// sample's (`Term::placeholder`); any other type as it is.
     pub fn at_size_one(&self) -> LeanType {
         let int = LeanType::Num(Num::Int);
         let one = || Term::cast(Term::numeral("1", int.clone()), int.clone());
@@ -98,16 +96,12 @@ impl LeanType {
                 columns: range(),
                 entries: *entries,
             },
-            LeanType::Vector { entries, .. } => LeanType::Vector {
-                length: range(),
-                entries: *entries,
-            },
             other => other.clone(),
         }
     }
 
     /// The type with the general number type `K` made `at`: K itself, and
-    /// where `at` is a number type, a matrix's or a vector's entries of K.
+    /// where `at` is a number type, a matrix's entries of K.
     pub fn at_general(&self, at: &LeanType) -> LeanType {
         match (self, at) {
             (LeanType::General, _) => at.clone(),
@@ -123,16 +117,6 @@ impl LeanType {
                 columns: columns.clone(),
                 entries: Scalars::Of(*n),
             },
-            (
-                LeanType::Vector {
-                    length,
-                    entries: Scalars::General(_),
-                },
-                LeanType::Num(n),
-            ) => LeanType::Vector {
-                length: length.clone(),
-                entries: Scalars::Of(*n),
-            },
             (other, _) => other.clone(),
         }
     }
@@ -143,9 +127,7 @@ impl LeanType {
     pub fn open(&self) -> bool {
         match self {
             LeanType::Things(_) | LeanType::General => true,
-            LeanType::Matrix { entries, .. } | LeanType::Vector { entries, .. } => {
-                matches!(entries, Scalars::General(_))
-            }
+            LeanType::Matrix { entries, .. } => matches!(entries, Scalars::General(_)),
             LeanType::Set(inner) | LeanType::Sym2(inner) => inner.open(),
             LeanType::Fun { from: a, to: b } | LeanType::Prod(a, b) => {
                 a.open() || b.open()
@@ -183,8 +165,7 @@ impl LeanType {
             | LeanType::Universe
             | LeanType::Subgroup(_)
             | LeanType::Within(_)
-            | LeanType::Matrix { .. }
-            | LeanType::Vector { .. } => false,
+            | LeanType::Matrix { .. } => false,
         }
     }
 }
@@ -962,10 +943,10 @@ impl Term {
             (_, Some(ty)) if ty.fixed() => {
                 Term::cast(Term::letter("sorry", ty.clone()), ty.clone())
             }
-            // A matrix or a vector at sizes the page names: the same at size
-            // 1, since what Lean makes of `*` and the rest is the index
-            // types' kind, not their sizes, and a sample names no letter.
-            (_, Some(ty @ (LeanType::Matrix { .. } | LeanType::Vector { .. }))) => {
+            // A matrix at sizes the page names: the same at size 1, since
+            // what Lean makes of `*` and the rest is the index types' kind,
+            // not their sizes, and a sample names no letter.
+            (_, Some(ty @ LeanType::Matrix { .. })) => {
                 let sized = ty.at_size_one();
                 Term::cast(Term::letter("sorry", sized.clone()), sized)
             }

@@ -42,9 +42,6 @@ impl LeanType {
                 bracketed(&columns.text()),
                 entries.lean()
             ),
-            LeanType::Vector { length, entries } => {
-                format!("↥{} → {}", bracketed(&length.text()), entries.lean())
-            }
         }
     }
 }

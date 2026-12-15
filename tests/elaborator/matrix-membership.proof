@@ -1,3 +1,5 @@
+import mundane theorem    stdlib/numbers/pos-int-nat
+
 theorem a-matrix-built-from-matrices
   note        A product, a multiple and a difference of n × n matrices
               over ℂ is one, B(k) one by B's type.
@@ -72,7 +74,19 @@ theorem a-minor-among-matrices
   let A be an n × m matrix over ℝ                                     (H3)
   let i ∈ {1, …, n}                                                   (H4)
   let j ∈ {1, …, m}                                                   (H5)
+  assume n ≥ 2                                                        (H6)
+  assume m ≥ 2                                                        (H7)
   then 2·(A with row i and column j removed) ∈ the n − 1 × m − 1 matrices over ℝ
 
-1.  2·(A with row i and column j removed) ∈ the n − 1 × m − 1 matrices over ℝ
-    membership
+1.  n − 1 ∈ ℕ
+    mun:pos-int-nat
+    requires 0 < n − 1: inequalities, from H6
+
+2.  m − 1 ∈ ℕ
+    mun:pos-int-nat
+    requires 0 < m − 1: inequalities, from H7
+
+3.  2·(A with row i and column j removed) ∈ the n − 1 × m − 1 matrices over ℝ
+    membership, from 1, 2
+    requires n ≥ 2: from H6
+    requires m ≥ 2: from H7

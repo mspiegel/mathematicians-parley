@@ -12,10 +12,10 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sort, Sorts};
 use crate::matching::free_names;
 use crate::notations::{
-    AND, AT_LEAST, EQUALITY, GREATER, LOGICAL_NOT, MEMBERSHIP, NATURALS0, NUMERAL, OR,
+    AND, AT_LEAST, EQUALITY, GREATER, LOGICAL_NOT, MEMBERSHIP, NATURALS, NATURALS0,
+    NUMERAL, OR,
 };
 use crate::outcome::Problem;
-use crate::targets::split_entries;
 
 /// The entry of a pattern that asks nothing of its holes.
 const NONE: &str = "none";
@@ -54,8 +54,14 @@ pub enum Ask {
     Positive(usize),
     /// `_k ≥ 0`.
     AtLeastZero(usize),
+    /// `t ≥ k` of a term built from the holes and a number other than 0,
+    /// `@rows1 ≥ 2` of a minor; the formula is as the record writes it,
+    /// its holes not filled.
+    AtLeastOf(Node),
     /// `_k ∈ ℕ₀`.
     Whole(usize),
+    /// `_k ∈ ℕ`: a size of a matrix or a vector, which is at least 1.
+    Natural(usize),
     /// `_k` in any other set, `_2 ∈ {1, …, @rows1}`; `set` is as the
     /// record writes it, its holes not filled.
     Member { hole: usize, set: Node },
@@ -88,8 +94,14 @@ impl Ask {
             },
             (_, GREATER, [h, z]) if zero(z) => hole(h).map(Ask::Positive),
             (_, AT_LEAST, [h, z]) if zero(z) => hole(h).map(Ask::AtLeastZero),
+            (_, AT_LEAST, [t, _]) if hole(t).is_none() => {
+                Some(Ask::AtLeastOf(formula.clone()))
+            }
             (MEMBERSHIP, _, [h, set]) if set.spelling() == NATURALS0 => {
                 hole(h).map(Ask::Whole)
+            }
+            (MEMBERSHIP, _, [h, set]) if set.spelling() == NATURALS => {
+                hole(h).map(Ask::Natural)
             }
             (MEMBERSHIP, _, [h, set]) => hole(h).map(|hole| Ask::Member {
                 hole,
@@ -98,6 +110,43 @@ impl Ask {
             _ => None,
         };
         shaped.unwrap_or_else(|| Ask::Closed(formula.clone()))
+    }
+}
+
+/// One part of a condition that is asked beside the others, and the fact it
+/// asks where the operation is applied, its names filled.
+pub struct PartAsked<'c> {
+    pub ask: &'c Ask,
+    pub fact: Node,
+}
+
+impl Condition {
+    /// The parts of the condition joined by "and", each asked once where the
+    /// operation is applied: a part whose fact is spelt as an earlier one's
+    /// is that fact, so the minor of a square matrix, `@rows1 ≥ 2 and @cols1
+    /// ≥ 2`, asks n ≥ 2 once. `fill` writes a part's names in.
+    pub fn parts_once(&self, fill: impl Fn(&Node) -> Node) -> Vec<PartAsked<'_>> {
+        let mut out: Vec<PartAsked<'_>> = Vec::new();
+        for (ask, formula) in both_parts(&self.ask, &self.formula) {
+            let fact = fill(formula);
+            if !out.iter().any(|p| p.fact.spelt_alike(&fact)) {
+                out.push(PartAsked { ask, fact });
+            }
+        }
+        out
+    }
+}
+
+/// The parts of an `Ask::Both` and of the "and" it is read from, side by
+/// side; the whole, where it is no "and".
+fn both_parts<'c>(ask: &'c Ask, formula: &'c Node) -> Vec<(&'c Ask, &'c Node)> {
+    match (ask, formula.children()) {
+        (Ask::Both(one, other), [a, b]) if formula.spelling() == AND => {
+            let mut out = both_parts(one, a);
+            out.extend(both_parts(other, b));
+            out
+        }
+        _ => vec![(ask, formula)],
     }
 }
 
@@ -213,22 +262,26 @@ fn hole_sorts(r: &Record) -> Sorts {
     };
     let taken = sort.split_once('→').map_or(sort, |(taken, _)| taken);
     let mut out = Sorts::new();
-    let holes = split_entries(taken)
+    // Split outside brackets, as a matrix's sides stand inside one,
+    // `matrix(α, β)`.
+    let holes = entries_of(taken)
         .into_iter()
         .map(str::trim)
         .filter(|s| !s.is_empty());
     for (i, s) in holes.enumerate() {
         let k = i + 1;
-        // A map's category is a function's, whatever it maps between.
-        let category = match s.starts_with("function from") {
-            true => "function",
-            false => s,
+        // A map's category is a function's, whatever it maps between, and a
+        // vector's a matrix's, whatever its sides.
+        let matrix = s.starts_with("matrix") || s == "vector";
+        let category = match (s.starts_with("function from"), matrix) {
+            (true, _) => "function",
+            (_, true) => "matrix",
+            _ => s,
         };
         out.insert(Symbol::of(&format!("_{k}")), Sort::of(category));
-        let sizes: &[&str] = match s {
-            "matrix" => &["rows", "cols"],
-            "vector" => &["rows"],
-            _ => &[],
+        let sizes: &[&str] = match matrix {
+            true => &["rows", "cols"],
+            false => &[],
         };
         for size in sizes {
             out.insert(Symbol::of(&format!("@{size}{k}")), Sort::of("number"));
