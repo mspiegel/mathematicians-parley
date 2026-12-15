@@ -877,6 +877,14 @@ fn nonzero_parts(
     nonzero_in(at, &sides, known, library)
 }
 
+/// The divisors a side writes: those of its numbers, and the c of a matrix
+/// or vector divided by c (`matrix_algebra::divisors_in`).
+fn divisors_of_side(side: &Node) -> Vec<Node> {
+    let mut out = methods_membership::Parts::of(side).divisors;
+    out.extend(matrix_algebra::divisors_in(side));
+    out
+}
+
 /// Each divisor of the terms `sides`, taken apart as `nonzero` finds it not
 /// zero, with how (`nonzero_parts`).
 fn nonzero_in(
@@ -895,7 +903,7 @@ fn nonzero_in(
     let mut out: Vec<NotZero> = Vec::new();
     {
         for side in sides {
-            for d in methods_membership::Parts::of(side).divisors {
+            for d in divisors_of_side(side) {
                 for (term, how) in methods_membership::nonzero_how(&d, &given)
                     .into_iter()
                     .flatten()
