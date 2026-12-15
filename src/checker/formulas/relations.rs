@@ -1,15 +1,15 @@
 //! What an algebra step leaves unsaid, relations and orders.
 
 use super::super::record::{
-    AlgebraMade, Combination, Combined, MatrixCombined, NonzeroBy, NotZero, Rescaled,
-    Scaled,
+    AlgebraMade, Combination, Combined, MatrixCombined, NonzeroBy, NotZero,
+    OneByOneRead, PiecesTakenOut, Rescaled, Scaled, TurnedOneByOne,
 };
 use super::*;
 use crate::checker::equal_by_algebra::{values_as_one, ValuesAsOne};
 use crate::checker::record::EqualByAlgebra;
 use crate::checker::shapes::{Shape, WrittenAt};
 use crate::formula::node::walk;
-use crate::methods::matrix_algebra::{Side, Words};
+use crate::methods::matrix_algebra::{Atom, OneByOneMet, Side, Words};
 use std::{iter, slice};
 
 use crate::checker::record::PageReading;
@@ -25,7 +25,8 @@ use crate::methods::pairs::Coordinate;
 use crate::methods::{field, matrix_algebra, matrix_membership, pairs};
 use crate::notations::{
     DIVIDED, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_PRODUCT, MATRIX_SUM, MINUS,
-    PLUS, POWER, SCALAR_TIMES_MATRIX, TIMES, UNARY_MINUS,
+    ONE_BY_ONE_PRODUCT, PLUS, POWER, SCALAR_TIMES_MATRIX, TIMES, TRANSPOSE,
+    UNARY_MINUS,
 };
 use crate::outcome::Route;
 use crate::sorts::introduction::Entries;
@@ -92,9 +93,10 @@ pub(super) fn algebra_decided(
         .map(|n| term_of_node(n, targets))
         .collect();
     let linear = reads_sums_linearly(&read.claimed, &facts, known, targets);
-    // A claim relating matrices or vectors is read by its notations, the
-    // matrices never reordered (`METHODS.md`, Matrices).
-    let reader = matrix_algebra::Reader { ctx, targets };
+    // A claim relating matrices or vectors, or of numbers with a 1 × 1
+    // product in it, is read by its notations, the matrices never reordered
+    // (`METHODS.md`, Matrices).
+    let reader = matrix_algebra::Reader::new(ctx, targets);
     let verdict = match reader.decide(&read.claimed, &facts) {
         Route::Built(verdict) => verdict,
         Route::Declined(_) => {
@@ -139,6 +141,7 @@ pub fn combinations(thm: &Theorem, known: &Known, library: &Library) -> Combinat
     let mut out = Combinations {
         made: IndexMap::new(),
         met: IndexMap::new(),
+        one_by_one: IndexMap::new(),
     };
     let carried = thm.carried_requires();
     for step in &thm.steps {
@@ -218,6 +221,18 @@ fn combination_at(
         let atom = term_of_node(&part, targets).rpn(&labels);
         atoms.entry(atom).or_insert(part);
     }
+    // A 1 × 1 piece read as a number is an atom of a multiplier, written as
+    // the piece as it is held.
+    let g = known.env.g;
+    let one_by_one = match &made {
+        algebra::Made::Matrices(m) if !m.one_by_one.is_empty() => {
+            for (atom, word) in &m.one_by_one.held {
+                atoms.insert(atom.clone(), word_node(word, g)?);
+            }
+            Some(one_by_one_read(&m.one_by_one, g)?)
+        }
+        _ => None,
+    };
     let claimed = term_of_node(&as_one.nodes[0], targets);
     let made = MadeReading {
         thm,
@@ -234,6 +249,71 @@ fn combination_at(
     Some(CombinationFound {
         made,
         met: as_one.met,
+        one_by_one,
+    })
+}
+
+/// A product of matrix atoms as a term of the page's: the atoms left to
+/// right, a turned one transposed, joined by the matrix product, and by the
+/// 1 × 1 product last where the whole is 1 × 1 (`OneByOneRead`). None of
+/// the empty word.
+fn word_node(word: &[Atom], g: &Grammar) -> Option<Node> {
+    let (last, before) = word.split_last()?;
+    let one_by_one = word.first()?.opens_one() && last.closes_one() && word.len() > 1;
+    let last = atom_node(last, g);
+    let Some(front) = before
+        .iter()
+        .map(|a| atom_node(a, g))
+        .reduce(|a, b| page::made_by_name(g, MATRIX_PRODUCT, vec![a, b]))
+    else {
+        return Some(last);
+    };
+    let joined = match one_by_one {
+        true => ONE_BY_ONE_PRODUCT,
+        false => MATRIX_PRODUCT,
+    };
+    Some(page::made_by_name(g, joined, vec![front, last]))
+}
+
+/// A matrix atom as a term of the page's: the part as written, transposed
+/// where the atom is turned.
+fn atom_node(atom: &Atom, g: &Grammar) -> Node {
+    match atom.turned {
+        true => page::made_by_name(g, TRANSPOSE, vec![atom.node.clone()]),
+        false => atom.node.clone(),
+    }
+}
+
+/// What reading a step met of 1 × 1 products, as the record says it.
+fn one_by_one_read(met: &OneByOneMet, g: &Grammar) -> Option<OneByOneRead> {
+    let held = met
+        .held
+        .values()
+        .map(|w| word_node(w, g))
+        .collect::<Option<Vec<Node>>>()?;
+    let mut turned = Vec::new();
+    for t in &met.turned {
+        turned.push(TurnedOneByOne {
+            met: word_node(&t.met, g)?,
+            held: word_node(&t.held, g)?,
+        });
+    }
+    let mut taken_out = Vec::new();
+    for t in &met.taken {
+        taken_out.push(PiecesTakenOut {
+            word: word_node(&t.word, g)?,
+            pieces: t
+                .pieces
+                .iter()
+                .map(|p| word_node(p, g))
+                .collect::<Option<Vec<Node>>>()?,
+            rest: word_node(&t.rest, g),
+        });
+    }
+    Some(OneByOneRead {
+        held,
+        turned,
+        taken_out,
     })
 }
 
@@ -244,6 +324,8 @@ struct CombinationFound {
     /// The function values the claim was decided with as one
     /// (`values_as_one`).
     met: Vec<EqualByAlgebra>,
+    /// How the claim read its 1 × 1 products as numbers, where it met one.
+    one_by_one: Option<OneByOneRead>,
 }
 
 /// What `combinations` finds of a theorem's `algebra` claims.
@@ -253,6 +335,8 @@ pub struct Combinations {
     /// The function values each claim was decided with as one
     /// (`values_as_one`), by the same line.
     pub met: IndexMap<usize, Vec<EqualByAlgebra>>,
+    /// How each claim that met a 1 × 1 product read it, by the same line.
+    pub one_by_one: IndexMap<usize, OneByOneRead>,
 }
 
 impl Combinations {
@@ -264,6 +348,9 @@ impl Combinations {
         self.made.insert(line, found.made);
         if !found.met.is_empty() {
             self.met.insert(line, found.met);
+        }
+        if let Some(one_by_one) = found.one_by_one {
+            self.one_by_one.insert(line, one_by_one);
         }
     }
 }
@@ -334,9 +421,9 @@ impl MadeReading<'_> {
                 }
                 Some(AlgebraMade::Pairs(out))
             }
-            algebra::Made::Matrices(taken) => {
+            algebra::Made::Matrices(made) => {
                 let mut terms = Vec::new();
-                for t in taken {
+                for t in &made.taken {
                     let fact = self.equation(t.line, 0)?;
                     terms.push(MatrixCombined {
                         fact: self.placed(t.line, &fact)?,
@@ -356,24 +443,22 @@ impl MadeReading<'_> {
     /// A matrix multiplier as a term of the page's: a number where it has
     /// no matrix in it, and otherwise a sum of products of the atoms the
     /// step writes, each times its number, the identity sized by the side
-    /// of `fact` it multiplies. None where an atom is one the step does not
-    /// write, or the term does not read back as the multiplier.
+    /// of `fact` it multiplies. A number atom that is a 1 × 1 piece is
+    /// written as the piece as held. None where a number atom is one the
+    /// step does not write, or the term does not read back as the
+    /// multiplier.
     fn matrix_written(&self, m: &Words, fact: &Node, side: Side) -> Option<Node> {
         let g = self.known.env.g;
         let by_word = m.by_word();
         if by_word.keys().all(Vec::is_empty) {
-            return self.written(by_word.values().next()?);
+            let p = by_word.values().next()?;
+            return self.read_back(self.number_written(p)?, m);
         }
         let mut out: Option<Node> = None;
         for (word, p) in &by_word {
             let product = match word.is_empty() {
                 true => self.identity_beside(fact, side)?,
-                false => word
-                    .iter()
-                    .map(|a| self.atoms.get(a).cloned())
-                    .collect::<Option<Vec<Node>>>()?
-                    .into_iter()
-                    .reduce(|a, b| page::made_by_name(g, MATRIX_PRODUCT, vec![a, b]))?,
+                false => word_node(word, g)?,
             };
             let negative = out.is_some() && p.terms.values().all(Signed::is_negative);
             let size = match negative {
@@ -385,7 +470,7 @@ impl MadeReading<'_> {
                 false => page::made_by_name(
                     g,
                     SCALAR_TIMES_MATRIX,
-                    vec![self.written(&size)?, product],
+                    vec![self.number_written(&size)?, product],
                 ),
             };
             out = Some(match (out, negative) {
@@ -398,11 +483,22 @@ impl MadeReading<'_> {
                 }
             });
         }
-        let node = out?;
-        let reader = matrix_algebra::Reader {
-            ctx: self.known.ctx,
-            targets: &self.library.targets,
-        };
+        self.read_back(out?, m)
+    }
+
+    /// A number a matrix multiplier writes, its atoms as the step writes
+    /// them or as a 1 × 1 piece is held, its sums read as the step reads
+    /// them; read back with the matrix multiplier it is in.
+    fn number_written(&self, p: &Poly) -> Option<Node> {
+        field::reading_sums(self.linear, || {
+            polynomial_node(p, self.atoms, self.known.env.g)
+        })
+    }
+
+    /// `node`, where it reads back as the matrix multiplier `m`, as
+    /// `matrix_algebra::Reader` reads a side.
+    fn read_back(&self, node: Node, m: &Words) -> Option<Node> {
+        let reader = matrix_algebra::Reader::new(self.known.ctx, &self.library.targets);
         let read = reader.side(&node);
         (read.over == m.times(&Words::number(&read.under))).then_some(node)
     }
@@ -520,6 +616,20 @@ fn multiplier_node(
     grammar: &Grammar,
     targets: &Targets,
 ) -> Option<Node> {
+    let node = polynomial_node(p, atoms, grammar)?;
+    let labels = FloatLabels::new(IndexMap::new());
+    let read = field::read(&term_of_node(&node, targets), &labels);
+    (read.over == p.times(&read.under)).then_some(node)
+}
+
+/// A polynomial as a term of the page's, as `multiplier_node` writes it,
+/// not read back. None where an atom is one `atoms` does not hold, or the
+/// polynomial is nought.
+fn polynomial_node(
+    p: &Poly,
+    atoms: &IndexMap<Rpn, Node>,
+    grammar: &Grammar,
+) -> Option<Node> {
     let mut terms: Vec<_> = p.terms.iter().collect();
     terms.sort_by_key(|(m, _)| field::order(m));
     let mut out: Option<Node> = None;
@@ -550,10 +660,7 @@ fn multiplier_node(
             (Some(sum), true) => page::made(grammar, MINUS, vec![sum, term]),
         });
     }
-    let node = out?;
-    let labels = FloatLabels::new(IndexMap::new());
-    let read = field::read(&term_of_node(&node, targets), &labels);
-    (read.over == p.times(&read.under)).then_some(node)
+    out
 }
 
 /// A positive rational as a term of the page's: a numeral, or the quotient
@@ -898,19 +1005,40 @@ pub(super) fn algebra_unsaid(
             .map(|n| as_one.read(n)),
     );
     for relation in &relations {
+        // A 1 × 1 product is a number whose entries its matrices' `let`
+        // lines say, as a matrix side's are: it asks what its operands, as
+        // matrix sides, ask.
+        let mut written: Vec<Node> = sides_of(relation).into_iter().cloned().collect();
+        let operands: Vec<Node> = written
+            .iter()
+            .flat_map(matrix_algebra::one_by_one_operands)
+            .collect();
+        written.extend(operands);
         // A matrix side asks of each function's value it writes that the
         // value is a matrix of its size, as a number side asks of its atoms
         // (`matrix_membership::value_held`).
-        let unsaid_value = sides_of(relation)
-            .into_iter()
+        let unsaid_value = written
+            .iter()
             .flat_map(matrix_algebra::matrix_atoms)
             .find(|a| !matrix_membership::value_held(a, &given));
         if let Some(value) = unsaid_value {
             return Some(unsaid_matrix_value(&value, known));
         }
+        // A matrix side divided by a number asks that it is not 0, as a
+        // divisor of numbers does.
+        if let Some(unsaid) = written
+            .iter()
+            .flat_map(matrix_algebra::divisors_in)
+            .find_map(|d| methods_membership::unsaid_part(&d, &given))
+        {
+            return Some(format!(
+                "nothing says {} ≠ 0, which this step needs to divide by it",
+                known.print(&unsaid)
+            ));
+        }
         // A matrix side asks of the numbers it is multiplied by.
-        let numbers: Vec<Node> = sides_of(relation)
-            .into_iter()
+        let numbers: Vec<Node> = written
+            .iter()
             .flat_map(matrix_algebra::numbers_in)
             .collect();
         let sides = numbers
@@ -921,6 +1049,7 @@ pub(super) fn algebra_unsaid(
             let atoms: Vec<Node> = parts
                 .atoms
                 .iter()
+                .filter(|a| !matrix_algebra::is_one_by_one(a))
                 .flat_map(|a| match linear {
                     true => linear_atoms(a, known, targets),
                     false => vec![a.clone()],

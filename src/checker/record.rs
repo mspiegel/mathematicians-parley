@@ -659,6 +659,12 @@ pub struct CheckedTheorem {
     /// (`formulas::combinations`): the backends write what is recorded,
     /// and do not look for it.
     pub combinations: IndexMap<usize, AlgebraMade>,
+    /// How an `algebra` claim between matrices or vectors, or of numbers
+    /// with a 1 × 1 product in it, read its 1 × 1 products as numbers, by
+    /// the line its reason is on, as `combinations` keys them; only where
+    /// it met one (`formulas::combinations`). A backend takes the same
+    /// pieces out and turns the same ones, and does not look for them.
+    pub one_by_one: IndexMap<usize, OneByOneRead>,
     /// Each closed interval the page lets a letter range over, by a `let`,
     /// an `obtain`, a "for all" or a "there is", with how its ends are
     /// numbers (`intervals::interval_ends`), once for each interval. The
@@ -1923,8 +1929,10 @@ pub enum AlgebraMade {
     /// equation, or the disequality at the coordinate the pairs are apart
     /// at (`CheckedTheorem::pairs_apart`).
     Pairs(Vec<(Coordinate, AlgebraMade)>),
-    /// An equation between matrices, the sum of the cited equations each
-    /// times its multiplier, in the order the step cites them.
+    /// An equation between matrices or vectors, or of numbers that writes
+    /// a 1 × 1 product, xᵀ·y or x·y: the sum of the cited equations each
+    /// times its multiplier, in the order the step cites them. How its 1 × 1
+    /// products were read is `CheckedTheorem::one_by_one`.
     Matrices(Vec<MatrixCombined>),
 }
 
@@ -1938,6 +1946,59 @@ pub struct MatrixCombined {
     pub multiplier: Node,
     /// The side a matrix multiplier stands on; of a number, `Left`.
     pub side: Side,
+}
+
+/// How an `algebra` step read its 1 × 1 products as numbers
+/// (`CheckedTheorem::one_by_one`, `methods::matrix_algebra::OneByOneMet`).
+///
+/// The step's sides are read with each transpose pushed down to the atoms,
+/// (A·B)ᵀ as Bᵀ·Aᵀ and (Aᵀ)ᵀ as A, and the dot product x·y as xᵀ·y. A
+/// product of atoms then has 1 × 1 pieces, read left to right: from each
+/// atom of one row to the nearest atom from it of one column. Each piece
+/// is a number, held in one of its two orientations, w and wᵀ, so the two
+/// are one number. Every product here is a term the checker builds of the
+/// page's notations: the atoms left to right, a transpose on an atom alone,
+/// joined by `matrix-product` and, where the whole is 1 × 1, by
+/// `one-by-one-product` last: xᵀ·A·y is (xᵀ·A)·y, the outer product the
+/// 1 × 1 one.
+#[derive(Clone, Debug, Default)]
+pub struct OneByOneRead {
+    /// Each 1 × 1 piece the step read as a number, as it is held: two are
+    /// one number exactly where they are held alike.
+    pub held: Vec<Node>,
+    /// Each piece the step met the other way round from how it is held:
+    /// yᵀ·x held as xᵀ·y, since a 1 × 1 matrix is its own transpose.
+    pub turned: Vec<TurnedOneByOne>,
+    /// Each product the step met with pieces taken out of it as numbers,
+    /// where something is left or there are two pieces or more: u·uᵀ·v,
+    /// the piece uᵀ·v, and u left, which the number then multiplies.
+    pub taken_out: Vec<PiecesTakenOut>,
+}
+
+/// A 1 × 1 piece met the other way round from how it is held
+/// (`OneByOneRead::turned`).
+#[derive(Clone, Debug)]
+pub struct TurnedOneByOne {
+    /// The piece as met: yᵀ·x.
+    pub met: Node,
+    /// The piece as held, `met` transposed with the transpose pushed down
+    /// to its atoms: xᵀ·y.
+    pub held: Node,
+}
+
+/// A product of atoms with 1 × 1 pieces taken out of it as numbers
+/// (`OneByOneRead::taken_out`).
+#[derive(Clone, Debug)]
+pub struct PiecesTakenOut {
+    /// The product as met: (u·uᵀ)·v.
+    pub word: Node,
+    /// The pieces, as the product meets them, left to right: uᵀ·v. A
+    /// piece met the other way round from how it is held is also in
+    /// `OneByOneRead::turned`.
+    pub pieces: Vec<Node>,
+    /// The atoms left, the pieces taken out, in their order: u. None where
+    /// nothing is left, and the product is the pieces' product, a number.
+    pub rest: Option<Node>,
 }
 
 /// A disequality that is a cited one rescaled (`AlgebraMade::Rescaled`).

@@ -1696,6 +1696,7 @@ fn theorem_record(
         formulas::conditions(thm, &c.known[i], &c.library.targets, c.partial);
     let combinations = formulas::combinations(thm, &c.known[i], c.library);
     record.combinations = combinations.made;
+    record.one_by_one = combinations.one_by_one;
     record.equal_by_algebra.values = combinations.met;
     record.interval_ends = intervals::interval_ends(thm, &c.known[i]);
     record.rests_on = rests::rests_on(thm, &c.known[i], c.library);
