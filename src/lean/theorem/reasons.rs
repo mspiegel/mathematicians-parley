@@ -9,8 +9,8 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
-    AlgebraMade, AppliedDomain, Inspection, MatricesCombined, OrderFact, Restated,
-    Side, SuppliedBy, TakenCase, TurnedOneByOne,
+    AlgebraMade, AppliedDomain, Inspection, MatricesCombined, NumbersRead, OrderFact,
+    Restated, Side, SuppliedBy, TakenCase, TurnedOneByOne,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
@@ -205,6 +205,44 @@ fn one_entry(m: Printed, n: Num) -> Printed {
         vec![m, one(), one()],
         LeanType::Num(n),
     )
+}
+
+/// `congrArg (fun Y => body) h`, Y of type `y_ty`: the equation `h` with
+/// `body` applied to both its sides.
+fn congruence_in_y(y_ty: LeanType, body: Printed, h: Printed) -> Printed {
+    let lambda = Printed {
+        kind: doc::TermKind::Quantified {
+            quant: doc::term::Quant::Fun,
+            letter: "Y".to_string(),
+            letter_ty: y_ty,
+            guard: None,
+            body: Box::new(body),
+            bounded: false,
+        },
+        ty: None,
+    };
+    Printed::applied(
+        "congrArg",
+        doc::Source::Core,
+        vec![lambda, h],
+        LeanType::Prop,
+    )
+}
+
+/// `congrArg (fun Y => Matrix.transpose Y) h`: the cited equation
+/// `cited`, proved by `h`, transposed, as the record takes it
+/// (`MatrixCombined::transposed`).
+fn transposed_equation(cited: &Node, h: Printed, writer: &Writer) -> Route<Printed> {
+    let y_ty = match cited.children().first().map(|s| writer.matrix_term(s)) {
+        Some(Route::Built(Printed { ty: Some(ty), .. })) => ty,
+        Some(Route::Declined(d)) => return Route::Declined(d),
+        _ => return Route::no("a cited side of no type"),
+    };
+    let Some(body) = super::super::expr::transposed(Printed::letter("Y", y_ty.clone()))
+    else {
+        return Route::no("a cited side that is no matrix");
+    };
+    Route::Built(congruence_in_y(y_ty, body, h))
 }
 
 impl<'a> Proof<'a> {
@@ -1001,10 +1039,14 @@ impl<'a> Proof<'a> {
     /// matrix on its side `congrArg (fun Y => M * Y) h`, or of numbers
     /// times a matrix `h • M`; closed by the bridge's `matrix_expand`. A
     /// claim of numbers some of which are 1 × 1 matrices, xᵀ·A·y = c + 1,
-    /// combines its cited equations of numbers as numbers, `c * h`, and a
-    /// cited equation of matrices multiplied to 1 × 1 as the number it
-    /// gives, `congrArg (fun Y => entry (M * Y) 1 1) h`; it is closed by
-    /// the bridge's `one_by_one_expand`. Each multiplier is the record's
+    /// combines its cited equations of numbers as numbers, `c * h`, and,
+    /// where the record reads the claim as a 1 × 1 matrix equation
+    /// (`MatricesCombined::numbers`), a cited equation of matrices
+    /// multiplied to 1 × 1 as the number it gives, `congrArg (fun Y =>
+    /// entry (M * Y) 1 1) h`. An equation the record transposes
+    /// (`MatrixCombined::transposed`) is multiplied as Yᵀ, `congrArg (fun
+    /// Y => entry (Matrix.transpose Y * M) 1 1) h`. A claim of numbers is
+    /// closed by the bridge's `one_by_one_expand`. Each multiplier is the record's
     /// with the factors that clear the equation's and the claim's
     /// denominators (`MatricesCombined::multiplier_as_written`): c times
     /// w = x/c makes c·w = x.
@@ -1072,7 +1114,23 @@ impl<'a> Proof<'a> {
                         Some(Route::Declined(d)) => return Route::Declined(d),
                         _ => return Route::no("a cited side of no type"),
                     };
+                    if let (Compared::Numbers(_), NumbersRead::OneByOneAsNumbers) =
+                        (compared, made.numbers)
+                    {
+                        return Route::no(
+                            "an equation of matrices multiplied in a claim read as numbers",
+                        );
+                    }
                     let y = Printed::letter("Y", y_ty.clone());
+                    // An equation the record transposes is multiplied as
+                    // Yᵀ, x = y as xᵀ = yᵀ.
+                    let y = match t.transposed {
+                        false => y,
+                        true => match super::super::expr::transposed(y) {
+                            Some(turned) => turned,
+                            None => return Route::no("a cited side that is no matrix"),
+                        },
+                    };
                     let body = match t.side {
                         Side::Left => Printed::infix(Op::TIMES, m, y, LeanType::Prop),
                         Side::Right => Printed::infix(Op::TIMES, y, m, LeanType::Prop),
@@ -1081,23 +1139,7 @@ impl<'a> Proof<'a> {
                         Compared::Matrices(_) => body,
                         Compared::Numbers(n) => one_entry(body, n),
                     };
-                    let lambda = Printed {
-                        kind: doc::TermKind::Quantified {
-                            quant: doc::term::Quant::Fun,
-                            letter: "Y".to_string(),
-                            letter_ty: y_ty,
-                            guard: None,
-                            body: Box::new(body),
-                            bounded: false,
-                        },
-                        ty: None,
-                    };
-                    Printed::applied(
-                        "congrArg",
-                        doc::Source::Core,
-                        vec![lambda, cited.proof],
-                        LeanType::Prop,
-                    )
+                    congruence_in_y(y_ty, body, cited.proof)
                 }
                 (true, false) => {
                     if let Compared::Numbers(_) = compared {
@@ -1126,7 +1168,17 @@ impl<'a> Proof<'a> {
                         Compared::Matrices(_) => Op::SMUL,
                         Compared::Numbers(_) => Op::TIMES,
                     };
-                    Printed::infix(op, c, cited.proof, LeanType::Prop)
+                    let h = match t.transposed {
+                        false => cited.proof,
+                        true => {
+                            match transposed_equation(&cited.node, cited.proof, writer)
+                            {
+                                Route::Built(h) => h,
+                                Route::Declined(d) => return Route::Declined(d),
+                            }
+                        }
+                    };
+                    Printed::infix(op, c, h, LeanType::Prop)
                 }
             };
             sum = Some(match sum {

@@ -29,7 +29,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{Binding, Definitions, Flip, Meeting, SubstitutionPlaces};
 pub use crate::methods::inequalities::{Added, Multiple, Weighed};
-pub use crate::methods::matrix_algebra::Side;
+pub use crate::methods::matrix_algebra::{NumbersRead, Side};
 pub use crate::methods::membership::{InDomain, Shown, ShownPart};
 use crate::methods::pairs::Coordinate;
 use crate::methods::terms::Targets;
@@ -1938,7 +1938,8 @@ pub enum AlgebraMade {
     /// An equation between matrices or vectors, or of numbers that writes
     /// a 1 × 1 product, xᵀ·y or x·y: the sum of the cited equations each
     /// times its multiplier, in the order the step cites them. How its 1 × 1
-    /// products were read is `CheckedTheorem::one_by_one`.
+    /// products were read is `MatricesCombined::numbers` and
+    /// `CheckedTheorem::one_by_one`.
     Matrices(MatricesCombined),
 }
 
@@ -1954,6 +1955,12 @@ pub struct MatricesCombined {
     /// denominators, as a term of the page's; None where it has none to
     /// clear, and the number is 1.
     pub cleared: Option<Node>,
+    /// How the step read a claim of numbers: each 1 × 1 product a number,
+    /// or the claim a 1 × 1 matrix equation, its 1 × 1 products matrices,
+    /// which a cited equation between matrices multiplied to 1 × 1 meets
+    /// at its one entry. Of a claim between matrices,
+    /// `OneByOneAsNumbers`, and it says nothing.
+    pub numbers: NumbersRead,
 }
 
 impl MatricesCombined {
@@ -2000,6 +2007,10 @@ pub struct MatrixCombined {
     /// page's: c of w = x/c. None where it has none to clear, and the
     /// number is 1.
     pub cleared: Option<Node>,
+    /// Whether the equation is transposed before it is multiplied: x = y
+    /// as xᵀ = yᵀ, times y on the right, in xᵀ·y = yᵀ·y. Of a number
+    /// multiplier, false.
+    pub transposed: bool,
 }
 
 /// How an `algebra` step read its 1 × 1 products as numbers

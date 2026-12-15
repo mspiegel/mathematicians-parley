@@ -6,7 +6,7 @@
 //! proves.
 
 use super::*;
-use crate::checker::record::{MatricesCombined, MatrixCombined, Side};
+use crate::checker::record::{MatricesCombined, MatrixCombined, NumbersRead, Side};
 use crate::checker::shapes::Shape;
 use crate::formula::Node;
 use crate::notations::{MATRIX_PRODUCT, ONE_BY_ONE_PRODUCT};
@@ -518,6 +518,18 @@ impl<'a> Elaborator<'a> {
             of_matrices,
         } = take!(self.cited_equation(m, out, scope, facts)?);
         let number = self.term(multiplier)?;
+        let (a, b, cited) = match (m.transposed, of_matrices) {
+            (false, _) => (a, b, cited),
+            (true, true) => {
+                let turned = self.b.ap(
+                    "tposeqd",
+                    &binds! {"ph" => scope, "F" => &a, "G" => &b},
+                    &[&cited],
+                );
+                (t!(&a, "ctpos"), t!(&b, "ctpos"), turned)
+            }
+            (true, false) => return Ok(Route::no("an equation of numbers transposed")),
+        };
         let ha = match (is_matrix(multiplier), of_matrices) {
             (true, false) => {
                 let times = take!(self.matrix_held(&number, field, scope, facts)?);
@@ -3624,10 +3636,46 @@ impl<'a> Elaborator<'a> {
         }))
     }
 
+    /// ( scope -> numbers = equal ) at the one entry of 1 × 1 matrices, from
+    /// ( scope -> from = to ) between them, multiplied out: the entry of
+    /// each, each word in it the number ( 1 W 1 ) (`entry`).
+    fn at_one_entry(
+        &mut self,
+        from: &Held,
+        to: &Held,
+        proof: &Proof,
+        one: &OneByOne,
+        scope: &Rpn,
+    ) -> Checked<Route<NumbersEqual>> {
+        let at = self.one_entry(scope);
+        let (fz, tz) = (entry_of(&at.z, &from.term), entry_of(&at.z, &to.term));
+        let at_z = self.b.ap(
+            "fveq1d",
+            &binds! {"ph" => scope, "F" => &from.term, "G" => &to.term, "A" => &at.z},
+            &[proof],
+        );
+        let ef = take!(self.entry(from, &at, &one.atoms, one)?);
+        let et = take!(self.entry(to, &at, &one.atoms, one)?);
+        let proof = self.b.ap(
+            "3eqtr3d",
+            &binds! {"ph" => scope, "A" => &fz, "B" => &tz, "C" => &ef.value, "D" => &et.value},
+            &[&at_z, &ef.proof, &et.proof],
+        );
+        Ok(Built(NumbersEqual {
+            a: ef.value,
+            b: et.value,
+            proof,
+        }))
+    }
+
     /// ( scope -> left = right ) between numbers that write 1 × 1
     /// products, from cited equations of numbers each times the number the
     /// record says: each side, and each cited equation, with its 1 × 1
-    /// products taken apart (`number_value`), and the number engine.
+    /// products taken apart (`number_value`), and the number engine. Where
+    /// the record reads the claim as a 1 × 1 matrix equation
+    /// (`NumbersRead::OneByOneAsMatrices`), a cited equation between
+    /// matrices is multiplied to 1 × 1 as the record says (`matrix_piece`)
+    /// and taken at its one entry (`at_one_entry`).
     fn numbers_combined(
         &mut self,
         made: &MatricesCombined,
@@ -3639,13 +3687,36 @@ impl<'a> Elaborator<'a> {
         let Sides { left, right } = self.equation_sides(&out.term);
         let vl = take!(self.number_value(&left, one, scope, facts)?);
         let vr = take!(self.number_value(&right, one, scope, facts)?);
+        let mut equalities: Vec<NumbersEqual> = Vec::new();
         let mut multiples: Vec<NumbersTimes> = Vec::new();
         for m in &made.terms {
             let multiplier = made.multiplier_as_written(m, self.g);
             if is_matrix(&multiplier) {
-                return Ok(Route::no(
-                    "an equation multiplied by a matrix in a claim of numbers",
-                ));
+                if made.numbers != NumbersRead::OneByOneAsMatrices {
+                    return Ok(Route::no(
+                        "an equation multiplied by a matrix in a claim read as numbers",
+                    ));
+                }
+                let taken = Taken {
+                    cited: m,
+                    multiplier: &multiplier,
+                };
+                let piece = take!(self.matrix_piece(
+                    taken,
+                    Field::Complex,
+                    one,
+                    out,
+                    scope,
+                    facts
+                )?);
+                let Piece::Matrices { from, to, proof } = piece else {
+                    return Ok(Route::no(
+                        "an equation of numbers multiplied by a matrix in a claim of numbers",
+                    ));
+                };
+                equalities
+                    .push(take!(self.at_one_entry(&from, &to, &proof, one, scope)?));
+                continue;
             }
             let cited = take!(self.cited_equation(m, out, scope, facts)?);
             if cited.of_matrices {
@@ -3667,13 +3738,7 @@ impl<'a> Elaborator<'a> {
         }
         let atoms = RefCell::new(one.atoms.borrow().clone());
         let equal = take!(self.numbers_made(
-            &vl.value,
-            &vr.value,
-            Vec::new(),
-            multiples,
-            scope,
-            facts,
-            atoms
+            &vl.value, &vr.value, equalities, multiples, scope, facts, atoms
         )?);
         if vl.proof.is_none() && vr.proof.is_none() {
             return Ok(Built(equal));

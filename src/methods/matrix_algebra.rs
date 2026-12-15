@@ -6,9 +6,12 @@
 //! product is taken out as a number, held in one orientation, so that xᵀ·y
 //! and y·x are one number. The claim holds where its difference is the
 //! cited equations' differences each times a number, one of them perhaps
-//! also multiplied by a term on the left or on the right. An equation of
-//! numbers that writes a 1 × 1 product is read here too, its 1 × 1 products
-//! read as matrices and the rest as `field` reads numbers.
+//! also multiplied by a term on the left or on the right, as written or
+//! transposed. An equation of numbers that writes a 1 × 1 product is read
+//! here too, its 1 × 1 products read as matrices and the rest as `field`
+//! reads numbers: each 1 × 1 product a number, or, where the step cites an
+//! equation between matrices, the equation a 1 × 1 matrix equation
+//! (`NumbersRead`).
 
 use std::cell::RefCell;
 use std::cmp::Ordering;
@@ -483,25 +486,78 @@ pub enum Side {
     Right,
 }
 
+/// How a step reads an equation of numbers that writes a 1 × 1 product,
+/// xᵀ·y or x·y. Which it is is decided by the step's shape
+/// (`Reader::decide`), and the record says it for the backends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NumbersRead {
+    /// Each 1 × 1 product a number, held in one of its two orientations,
+    /// so that xᵀ·y and yᵀ·x are one number (`OneByOneMet`).
+    OneByOneAsNumbers,
+    /// The equation a 1 × 1 matrix equation: each 1 × 1 product the product
+    /// of matrices it writes, in the order written, and every other number
+    /// that number times the 1 × 1 identity. A step whose claim is of
+    /// numbers and which cites an equation between matrices is read so,
+    /// since that equation, multiplied to 1 × 1, is a 1 × 1 matrix
+    /// equation: xᵀ·x = xᵀ·y is x = y times xᵀ on the left.
+    OneByOneAsMatrices,
+}
+
+/// How `follows` takes the cited equation a matrix term multiplies: as
+/// written or transposed, and on which side. x = y transposed is xᵀ = yᵀ,
+/// so that xᵀ·y = yᵀ·y is x = y transposed, times y on the right.
+#[derive(Clone, Copy)]
+struct Way {
+    transposed: bool,
+    side: Side,
+}
+
+/// The ways `follows` takes the equation a matrix term multiplies, in the
+/// order it tries them.
+const WAYS: [Way; 4] = [
+    Way {
+        transposed: false,
+        side: Side::Left,
+    },
+    Way {
+        transposed: false,
+        side: Side::Right,
+    },
+    Way {
+        transposed: true,
+        side: Side::Left,
+    },
+    Way {
+        transposed: true,
+        side: Side::Right,
+    },
+];
+
 /// One cited equation a claim is made of (`Made::Matrices`): its place
 /// among the facts cited, what multiplies it, and on which side. A
 /// multiplier with no matrix in it is a number, and its side says nothing.
 /// The multiplier multiplies the equation as `follows` takes it, its
-/// difference times `cleared` (`Cleared`).
+/// difference times `cleared` (`Cleared`), and transposed first where
+/// `transposed` says so.
 #[derive(Clone, Debug)]
 pub struct MatrixTaken {
     pub line: usize,
     pub multiplier: Words,
     pub side: Side,
     pub cleared: Poly,
+    /// Whether the equation is transposed before it is multiplied: of a
+    /// number multiplier, false.
+    pub transposed: bool,
 }
 
 /// What reads a step's terms as matrices: the page's context, for the
 /// identity elements dropped from an atom, and the targets terms are
-/// built with; and what its reading met of 1 × 1 products.
+/// built with; how a side of numbers is read; and what its reading met of
+/// 1 × 1 products.
 pub struct Reader<'a> {
     ctx: &'a Context,
     targets: &'a Targets,
+    numbers: NumbersRead,
     met: RefCell<OneByOneMet>,
 }
 
@@ -509,11 +565,33 @@ pub struct Reader<'a> {
 const WORK: usize = field::WORK;
 
 impl<'a> Reader<'a> {
-    pub fn new(ctx: &'a Context, targets: &'a Targets) -> Reader<'a> {
+    /// A reader of a side of numbers as `numbers` says.
+    pub fn new(
+        ctx: &'a Context,
+        targets: &'a Targets,
+        numbers: NumbersRead,
+    ) -> Reader<'a> {
         Reader {
             ctx,
             targets,
+            numbers,
             met: RefCell::default(),
+        }
+    }
+
+    /// How a step whose claim is `claimed`, citing `cited`, reads a side of
+    /// numbers: an equation of numbers that writes a 1 × 1 product, in a
+    /// step that cites an equation between matrices not 1 × 1, as a 1 × 1
+    /// matrix equation; every other as numbers.
+    pub fn numbers_read(claimed: &Node, cited: &[Node]) -> NumbersRead {
+        let of_numbers =
+            equation_sides(claimed).is_some_and(|sides| !Reader::matrix(&sides.left));
+        match of_numbers
+            && Reader::writes_one_by_one(claimed)
+            && cited.iter().any(between_matrices)
+        {
+            true => NumbersRead::OneByOneAsMatrices,
+            false => NumbersRead::OneByOneAsNumbers,
         }
     }
 
@@ -544,27 +622,9 @@ impl<'a> Reader<'a> {
     /// A number as `field` reads it, each 1 × 1 product among its atoms
     /// read as matrices (`one_by_one_read`).
     fn number(&self, node: &Node) -> Quotient {
-        let labels = FloatLabels::new(IndexMap::new());
-        let term = term_of_node(&matching::bare(node, self.ctx), self.targets);
-        let read = field::read(&term, &labels);
-        let mut products: IndexMap<Rpn, Node> = IndexMap::new();
-        for part in node.walk().into_iter().filter(is_one_by_one) {
-            products.entry(self.spelling(&part)).or_insert(part);
-        }
-        let mut values: IndexMap<Rpn, Quotient> = IndexMap::new();
-        for monomial in read.over.terms.keys().chain(read.under.terms.keys()) {
-            for (atom, _) in monomial {
-                if values.contains_key(atom) {
-                    continue;
-                }
-                if let Some(value) = products
-                    .get(atom)
-                    .and_then(|part| self.one_by_one_read(part))
-                {
-                    values.insert(atom.clone(), value);
-                }
-            }
-        }
+        let read = self.field_read(node);
+        let products = self.products_in(node);
+        let values = self.one_by_one_values(&products, &[&read.over, &read.under]);
         if values.is_empty() {
             return read;
         }
@@ -589,12 +649,94 @@ impl<'a> Reader<'a> {
     }
 
     /// A side of an equation: a matrix by its notations, a number as
-    /// `field` reads it, its 1 × 1 products as matrices.
+    /// `field` reads it, its 1 × 1 products as matrices, as `numbers` says.
     pub fn side(&self, node: &Node) -> Read {
-        match Reader::matrix(node) {
-            true => self.read(node),
-            false => Read::of_number(self.number(node)),
+        match (Reader::matrix(node), self.numbers) {
+            (true, _) => self.read(node),
+            (false, NumbersRead::OneByOneAsNumbers) => {
+                Read::of_number(self.number(node))
+            }
+            (false, NumbersRead::OneByOneAsMatrices) => self.one_by_one_matrix(node),
         }
+    }
+
+    /// A number as a 1 × 1 matrix (`NumbersRead::OneByOneAsMatrices`): as
+    /// `field` reads it, each 1 × 1 product in its numerator the product of
+    /// matrices it writes, and every other atom a number times the
+    /// identity. Its denominator is read as `number` reads one.
+    fn one_by_one_matrix(&self, node: &Node) -> Read {
+        let read = self.field_read(node);
+        let products = self.products_in(node);
+        let mut words: IndexMap<Rpn, Read> = IndexMap::new();
+        for monomial in read.over.terms.keys() {
+            for (atom, _) in monomial {
+                if words.contains_key(atom) {
+                    continue;
+                }
+                if let Some(word) = products.get(atom).map(|p| self.one_by_one_word(p))
+                {
+                    words.insert(atom.clone(), word);
+                }
+            }
+        }
+        let over = words_substituted(&read.over, &words);
+        let values = self.one_by_one_values(&products, &[&read.under]);
+        let under = substituted(&read.under, &values);
+        over.times(&Read {
+            over: Words::number(&under.under),
+            under: under.over,
+        })
+    }
+
+    /// A 1 × 1 product as the product of matrices it writes, in the order
+    /// written, the dot product x·y as xᵀ·y; no 1 × 1 piece of the whole
+    /// is taken out as a number.
+    fn one_by_one_word(&self, node: &Node) -> Read {
+        match (node.notation(), node.children()) {
+            (ONE_BY_ONE_PRODUCT, [a, b]) => self.read(a).times(&self.read(b)),
+            (DOT_PRODUCT, [a, b]) => self.read(a).transposed().times(&self.read(b)),
+            _ => self.atom(node),
+        }
+    }
+
+    /// A number as `field` reads it, each 1 × 1 product an atom.
+    fn field_read(&self, node: &Node) -> Quotient {
+        let labels = FloatLabels::new(IndexMap::new());
+        let term = term_of_node(&matching::bare(node, self.ctx), self.targets);
+        field::read(&term, &labels)
+    }
+
+    /// The 1 × 1 products `node` writes, by the atom each is to `field`.
+    fn products_in(&self, node: &Node) -> IndexMap<Rpn, Node> {
+        let mut products: IndexMap<Rpn, Node> = IndexMap::new();
+        for part in node.walk().into_iter().filter(is_one_by_one) {
+            products.entry(self.spelling(&part)).or_insert(part);
+        }
+        products
+    }
+
+    /// The value of each atom of `polys` that is one of `products` and
+    /// reads as a number (`one_by_one_read`).
+    fn one_by_one_values(
+        &self,
+        products: &IndexMap<Rpn, Node>,
+        polys: &[&Poly],
+    ) -> IndexMap<Rpn, Quotient> {
+        let mut values: IndexMap<Rpn, Quotient> = IndexMap::new();
+        for monomial in polys.iter().flat_map(|p| p.terms.keys()) {
+            for (atom, _) in monomial {
+                if values.contains_key(atom) {
+                    continue;
+                }
+                if let Some(value) = products
+                    .get(atom)
+                    .and_then(|part| self.one_by_one_read(part))
+                {
+                    values.insert(atom.clone(), value);
+                }
+            }
+        }
+        values
     }
 
     /// A matrix term by the notations it is built with, every other part an
@@ -784,6 +926,7 @@ impl<'a> Reader<'a> {
                     made: Made::Matrices(Box::new(MatricesMade {
                         taken,
                         cleared: claim.factor,
+                        numbers: self.numbers,
                         one_by_one: self.met(),
                     })),
                 }
@@ -804,6 +947,8 @@ pub struct MatricesMade {
     /// cited equations, each times its multiplier, sum to the claim's
     /// difference times this.
     pub cleared: Poly,
+    /// How the step read its sides of numbers (`Reader::numbers_read`).
+    pub numbers: NumbersRead,
     /// What reading the claim and the cited equations met of 1 × 1
     /// products.
     pub one_by_one: OneByOneMet,
@@ -859,6 +1004,42 @@ fn substituted(p: &Poly, values: &IndexMap<Rpn, Quotient>) -> Quotient {
         out = out.plus(&term);
     }
     out
+}
+
+/// A polynomial as a 1 × 1 matrix, each atom `words` holds written as the
+/// product of matrices it is, and each other atom a number times the
+/// identity (`NumbersRead::OneByOneAsMatrices`).
+fn words_substituted(p: &Poly, words: &IndexMap<Rpn, Read>) -> Read {
+    let mut out = Read::whole(Words::default());
+    for (monomial, weight) in &p.terms {
+        let mut term = Read::whole(Words::number(&field::constant(weight.clone())));
+        for (atom, power) in monomial {
+            let value = match words.get(atom) {
+                Some(word) => word.clone(),
+                None => Read::whole(Words::number(&field::atom(atom))),
+            };
+            for _ in 0..*power {
+                term = term.times(&value);
+            }
+        }
+        out = out.plus(&term);
+    }
+    out
+}
+
+/// Whether `node` is an equation between matrices, vectors among them,
+/// that are not 1 × 1 by their sort.
+fn between_matrices(node: &Node) -> bool {
+    let Some(EquationSides { left, .. }) = equation_sides(node) else {
+        return false;
+    };
+    let one_by_one = match left.sort().full() {
+        Some(Whole::Matrix(rows, columns)) => {
+            *rows == Length::One && *columns == Length::One
+        }
+        _ => false,
+    };
+    Reader::matrix(&left) && !one_by_one
 }
 
 /// The numbers a side of an equation writes, whose atoms `algebra` asks
@@ -1045,11 +1226,12 @@ fn divided(p: &Words, by: &Words, side: Side, atoms: &[Rpn]) -> Divided {
 }
 
 /// How the claim is a combination of the given equations, or None: each
-/// equation times a number, one of them perhaps times a term on one side
-/// (`METHODS.md`, Matrices). Each equation in turn is the one a term may
-/// multiply, on the left and then on the right; the numbers the others are
-/// taken by solve the remainders' linear equations, as `field::follows`
-/// finds them. `line` of each is the equation's place among `given`.
+/// equation times a number, one of them perhaps times a term on one side,
+/// as written or transposed (`METHODS.md`, Matrices). Each equation in turn
+/// is the one a term may multiply, each way `WAYS` lists; the numbers the
+/// others are taken by solve the remainders' linear equations, as
+/// `field::follows` finds them. `line` of each is the equation's place
+/// among `given`.
 pub fn follows(given: &[Cleared], claim: &Words) -> Option<Vec<MatrixTaken>> {
     if claim.zero() {
         return Some(Vec::new());
@@ -1057,11 +1239,16 @@ pub fn follows(given: &[Cleared], claim: &Words) -> Option<Vec<MatrixTaken>> {
     let factors: Vec<&Poly> = given.iter().map(|g| &g.factor).collect();
     let given: Vec<Words> = given.iter().map(|g| g.difference.clone()).collect();
     let atoms = atoms_of(given.iter().chain(iter::once(claim)));
-    for (k, held) in given.iter().enumerate() {
-        if held.zero() {
+    for (k, as_written) in given.iter().enumerate() {
+        if as_written.zero() {
             continue;
         }
-        for side in [Side::Left, Side::Right] {
+        let turned = as_written.transposed();
+        for Way { transposed, side } in WAYS {
+            let held = match transposed {
+                true => &turned,
+                false => as_written,
+            };
             let rest: Vec<usize> = (0..given.len())
                 .filter(|&j| j != k && !given[j].zero())
                 .collect();
@@ -1093,6 +1280,7 @@ pub fn follows(given: &[Cleared], claim: &Words) -> Option<Vec<MatrixTaken>> {
                     multiplier: Words::number(&field::constant(c)),
                     side: Side::Left,
                     cleared: factors[j].clone(),
+                    transposed: false,
                 })
                 .collect();
             taken.push(MatrixTaken {
@@ -1100,6 +1288,7 @@ pub fn follows(given: &[Cleared], claim: &Words) -> Option<Vec<MatrixTaken>> {
                 multiplier: quotient,
                 side,
                 cleared: factors[k].clone(),
+                transposed,
             });
             taken.sort_by_key(|t| t.line);
             taken.retain(|t| !t.multiplier.zero());

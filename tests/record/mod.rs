@@ -11,8 +11,8 @@ use std::slice;
 
 use parley::checker::record::{
     Added, AlgebraMade, Cited, DomainSaid, Facing, First, FirstAt, InDomain, NonzeroBy,
-    OrderFact, OrderPart, Restated, Shown, ShownPart, StatedIn, SuppliedBy, Unfolded,
-    Weighed, REQUIRES_PREFIX,
+    NumbersRead, OrderFact, OrderPart, Restated, Shown, ShownPart, StatedIn,
+    SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
@@ -963,9 +963,10 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 .iter()
                 .map(|t| {
                     format!(
-                        "{}{} times {} on the {:?}",
+                        "{}{}{} times {} on the {:?}",
                         order_fact(&t.fact),
                         cleared_by(t.cleared.as_ref(), g),
+                        transposed(t.transposed),
                         g.print(&t.multiplier),
                         t.side
                     )
@@ -975,12 +976,18 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 true => "nothing".to_string(),
                 false => terms.join(" + "),
             };
+            let read = match made.numbers {
+                NumbersRead::OneByOneAsNumbers => "",
+                NumbersRead::OneByOneAsMatrices => {
+                    ", the claim a 1 × 1 matrix equation"
+                }
+            };
             match &made.cleared {
                 Some(f) => format!(
-                    "the matrix sum of {terms}, the claim cleared by {}",
+                    "the matrix sum of {terms}, the claim cleared by {}{read}",
                     g.print(f)
                 ),
-                None => format!("the matrix sum of {terms}"),
+                None => format!("the matrix sum of {terms}{read}"),
             }
         }
     }
@@ -992,6 +999,16 @@ fn cleared_by(cleared: Option<&Node>, g: &Grammar) -> String {
     match cleared {
         Some(f) => format!(" cleared by {}", g.print(f)),
         None => String::new(),
+    }
+}
+
+/// That an equation of a matrix combination is transposed before it is
+/// multiplied, where it is (`MatrixCombined::transposed`); nothing is said
+/// where it is not.
+fn transposed(transposed: bool) -> &'static str {
+    match transposed {
+        true => " transposed",
+        false => "",
     }
 }
 

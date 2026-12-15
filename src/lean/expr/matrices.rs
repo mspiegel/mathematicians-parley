@@ -243,7 +243,7 @@ fn entries_in(ty: &LeanType) -> Option<Scalars> {
 /// `Matrix.transpose m`, its rows m's columns. Mathlib's `Aᵀ` is scoped to
 /// the namespace, which no generated file opens. None where m is no
 /// matrix.
-fn transposed(m: Printed) -> Option<Printed> {
+pub fn transposed(m: Printed) -> Option<Printed> {
     let Some(LeanType::Matrix {
         rows,
         columns,

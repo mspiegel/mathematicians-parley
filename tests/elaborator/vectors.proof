@@ -145,6 +145,30 @@ theorem a-vector-equation-multiplied-on-the-left
 1.  A·x = A·y
     algebra, from H6
 
+theorem a-vector-equation-multiplied-into-a-row-times-a-column
+  note        An equation of vectors multiplied on the left by a row, to a
+              1 × 1 product: an equation of numbers.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  assume x = y                                                        (H4)
+  then xᵀ·x = xᵀ·y
+
+1.  xᵀ·x = xᵀ·y
+    algebra, from H4
+
+theorem a-vector-equation-turned-into-a-row-times-a-column
+  note        An equation of vectors transposed, then multiplied on the
+              right by a column: xᵀ·y is x = y as xᵀ = yᵀ, times y.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  assume x = y                                                        (H4)
+  then xᵀ·y = yᵀ·y
+
+1.  xᵀ·y = yᵀ·y
+    algebra, from H4
+
 theorem a-matrix-divided-by-a-number
   note        A/c is (1/c)·A, and the line writing it cites c ≠ 0.
   let n ∈ ℕ                                                           (H1)

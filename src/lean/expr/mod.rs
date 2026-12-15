@@ -42,7 +42,7 @@ use crate::rules::System as S;
 use crate::{citing, rules};
 pub use formulas::{pair_coordinates, pair_type};
 use indexmap::IndexSet;
-pub use matrices::{entries_of, letter_type_of, EntrywiseMap};
+pub use matrices::{entries_of, letter_type_of, transposed, EntrywiseMap};
 
 mod arguments;
 mod formulas;

@@ -9,7 +9,9 @@ use crate::checker::equal_by_algebra::{values_as_one, ValuesAsOne};
 use crate::checker::record::EqualByAlgebra;
 use crate::checker::shapes::{Shape, WrittenAt};
 use crate::formula::node::walk;
-use crate::methods::matrix_algebra::{Atom, OneByOneMet, Side, Words};
+use crate::methods::matrix_algebra::{
+    Atom, MatrixTaken, NumbersRead, OneByOneMet, Side, Words,
+};
 use std::{iter, slice};
 
 use crate::checker::record::PageReading;
@@ -96,7 +98,8 @@ pub(super) fn algebra_decided(
     // A claim relating matrices or vectors, or of numbers with a 1 × 1
     // product in it, is read by its notations, the matrices never reordered
     // (`METHODS.md`, Matrices).
-    let reader = matrix_algebra::Reader::new(ctx, targets);
+    let numbers = matrix_algebra::Reader::numbers_read(&read.claimed, &facts);
+    let reader = matrix_algebra::Reader::new(ctx, targets, numbers);
     let verdict = match reader.decide(&read.claimed, &facts) {
         Route::Built(verdict) => verdict,
         Route::Declined(_) => {
@@ -427,18 +430,16 @@ impl MadeReading<'_> {
                     let fact = self.equation(t.line, 0)?;
                     terms.push(MatrixCombined {
                         fact: self.placed(t.line, &fact)?,
-                        multiplier: self.matrix_written(
-                            &t.multiplier,
-                            &fact,
-                            t.side,
-                        )?,
+                        multiplier: self.matrix_written(t, &fact, made.numbers)?,
                         side: t.side,
                         cleared: self.factor_written(&t.cleared)?,
+                        transposed: t.transposed,
                     });
                 }
                 Some(AlgebraMade::Matrices(MatricesCombined {
                     terms,
                     cleared: self.factor_written(&made.cleared)?,
+                    numbers: made.numbers,
                 }))
             }
         }
@@ -447,21 +448,27 @@ impl MadeReading<'_> {
     /// A matrix multiplier as a term of the page's: a number where it has
     /// no matrix in it, and otherwise a sum of products of the atoms the
     /// step writes, each times its number, the identity sized by the side
-    /// of `fact` it multiplies. A number atom that is a 1 × 1 piece is
-    /// written as the piece as held. None where a number atom is one the
-    /// step does not write, or the term does not read back as the
-    /// multiplier.
-    fn matrix_written(&self, m: &Words, fact: &Node, side: Side) -> Option<Node> {
+    /// of `fact` it multiplies, transposed where `taken` is. A number atom
+    /// that is a 1 × 1 piece is written as the piece as held. None where a
+    /// number atom is one the step does not write, or the term does not
+    /// read back as the multiplier, read as the step read its numbers.
+    fn matrix_written(
+        &self,
+        taken: &MatrixTaken,
+        fact: &Node,
+        numbers: NumbersRead,
+    ) -> Option<Node> {
         let g = self.known.env.g;
+        let m = &taken.multiplier;
         let by_word = m.by_word();
         if by_word.keys().all(Vec::is_empty) {
             let p = by_word.values().next()?;
-            return self.read_back(self.number_written(p)?, m);
+            return self.read_back(self.number_written(p)?, m, numbers);
         }
         let mut out: Option<Node> = None;
         for (word, p) in &by_word {
             let product = match word.is_empty() {
-                true => self.identity_beside(fact, side)?,
+                true => self.identity_beside(fact, taken)?,
                 false => word_node(word, g)?,
             };
             let negative = out.is_some() && p.terms.values().all(Signed::is_negative);
@@ -487,7 +494,7 @@ impl MadeReading<'_> {
                 }
             });
         }
-        self.read_back(out?, m)
+        self.read_back(out?, m, numbers)
     }
 
     /// A factor an equation's difference was cleared by
@@ -511,19 +518,22 @@ impl MadeReading<'_> {
     }
 
     /// `node`, where it reads back as the matrix multiplier `m`, as
-    /// `matrix_algebra::Reader` reads a side.
-    fn read_back(&self, node: Node, m: &Words) -> Option<Node> {
-        let reader = matrix_algebra::Reader::new(self.known.ctx, &self.library.targets);
+    /// `matrix_algebra::Reader` reads a side, its numbers read as `numbers`
+    /// says.
+    fn read_back(&self, node: Node, m: &Words, numbers: NumbersRead) -> Option<Node> {
+        let reader =
+            matrix_algebra::Reader::new(self.known.ctx, &self.library.targets, numbers);
         let read = reader.side(&node);
         (read.over == m.times(&Words::number(&read.under))).then_some(node)
     }
 
     /// The identity a multiplier writes, as many rows as `fact`'s side has
-    /// where it multiplies on the left, and as many columns on the right;
-    /// of a cited equation of numbers, the claim's size, which the
-    /// multiplier then has. The shapes are checked before (`check_shapes`),
-    /// which reports a misfit; None where neither is a matrix.
-    fn identity_beside(&self, fact: &Node, side: Side) -> Option<Node> {
+    /// where it multiplies on the left, and as many columns on the right,
+    /// rows and columns swapped where `taken` transposes `fact`; of a cited
+    /// equation of numbers, the claim's size, which the multiplier then
+    /// has. The shapes are checked before (`check_shapes`), which reports a
+    /// misfit; None where neither is a matrix.
+    fn identity_beside(&self, fact: &Node, taken: &MatrixTaken) -> Option<Node> {
         let at = WrittenAt {
             path: &self.thm.path,
             line: self.at.line,
@@ -539,9 +549,9 @@ impl MadeReading<'_> {
         let Ok(Some(Shape { rows, columns, .. })) = shape else {
             return None;
         };
-        let size = match side {
-            Side::Left => rows,
-            Side::Right => columns,
+        let size = match (taken.side, taken.transposed) {
+            (Side::Left, false) | (Side::Right, true) => rows,
+            (Side::Right, false) | (Side::Left, true) => columns,
         };
         Some(page::made_by_name(
             self.known.env.g,
