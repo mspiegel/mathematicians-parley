@@ -226,11 +226,12 @@ const WORK: usize = field::WORK;
 impl Reader<'_> {
     /// Whether `node` is a matrix, by the sort the reading gave it.
     fn matrix(node: &Node) -> bool {
-        node.sort().name() == Some("matrix")
+        node.sort().name() == Some("matrix") && !Reader::vector(node)
     }
 
+    /// Whether `node` is a vector, a matrix of one column, by its sort.
     fn vector(node: &Node) -> bool {
-        node.sort().name() == Some("vector")
+        node.sort().is_vector()
     }
 
     /// An atom's spelling, its identity elements dropped, as the numbers'

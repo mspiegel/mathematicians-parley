@@ -171,7 +171,7 @@ pub fn value_held(value: &Node, facts: &Facts) -> bool {
     let (APPLICATION, [f, _]) = (value.notation(), value.children()) else {
         return true;
     };
-    let Some(Shape::Matrix {
+    let Some(Shape {
         rows,
         columns,
         entries,
@@ -342,7 +342,7 @@ fn said_once(letter: &Node, within: Within, facts: &Facts) -> Option<Size> {
     }
     Some(Size {
         rows: shape.rows().clone(),
-        columns: shape.columns()?.clone(),
+        columns: shape.columns().clone(),
     })
 }
 

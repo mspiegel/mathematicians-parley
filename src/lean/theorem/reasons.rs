@@ -1966,7 +1966,7 @@ impl<'a> Proof<'a> {
         let body = (*body).clone();
         // A name for a matrix or a vector, `let I = the n × n identity
         // matrix`: of the type its value has.
-        if body.sort().is("matrix") || body.sort().is("vector") {
+        if body.sort().is("matrix") {
             let value = match self.writer.matrix_term(&body) {
                 Route::Built(v) => v,
                 Route::Declined(why) => return Route::Declined(why),

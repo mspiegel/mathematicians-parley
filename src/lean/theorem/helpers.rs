@@ -473,9 +473,7 @@ pub(super) fn chain_printed(writer: &Writer, terms: &[Node]) -> Route<ChainPrint
         .any(|t| writer.members_of(t).is_some() || writer.member_kind(t).is_some());
     let of_counts = terms.iter().any(|t| writer.counts(t));
     // A chain of matrices, G(k + 1) = t^(k + 1)·F(k), is of their type.
-    let of_matrices = terms
-        .iter()
-        .any(|t| t.sort().is("matrix") || t.sort().is("vector"));
+    let of_matrices = terms.iter().any(|t| t.sort().is("matrix"));
     let mut at = super::super::templates::Num::Int;
     let mut printed = Vec::new();
     if of_matrices {

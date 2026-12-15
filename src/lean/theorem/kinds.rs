@@ -977,7 +977,7 @@ impl<'a> Proof<'a> {
                 "a matrix written entry by entry of other than two indices",
             );
         };
-        let Some(Shape::Matrix {
+        let Some(Shape {
             rows,
             columns,
             entries,

@@ -1225,8 +1225,7 @@ impl<'a> Proof<'a> {
         self.motive_knows(&mut wide, letter, was, now);
         // A side that is a matrix, t^(k + 1)·F(k + 1 − 1), is the motive
         // as a matrix of its type.
-        let matrix_side =
-            rec.start.sort().is("matrix") || rec.start.sort().is("vector");
+        let matrix_side = rec.start.sort().is("matrix");
         let body = match (matrix_side, set_side) {
             (true, _) => wide.matrix_term(&marked),
             (false, true) => wide.set_term(&marked),
@@ -1323,7 +1322,7 @@ impl<'a> Proof<'a> {
         if self.writer.is_number(was) {
             return None;
         }
-        if was.sort().is("matrix") || was.sort().is("vector") {
+        if was.sort().is("matrix") {
             let held = self.writer.matrix_term(was).built()?;
             return held.ty.as_ref().and_then(letter_type_of);
         }

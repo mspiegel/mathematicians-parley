@@ -12,10 +12,10 @@ use rustc_hash::FxBuildHasher;
 use smallvec::SmallVec;
 
 use super::library::{library_functions, Function};
-use super::node::{describe_category, Node, Sort, Span, Whole};
+use super::node::{describe_category, Node, Side, Sort, Span, Whole};
 use super::notation::{
-    binds_tighter, compile_notations, compile_precedence, Binds, Nest, Notation, Part,
-    Tighter, Wrap,
+    binds_tighter, compile_notations, compile_precedence, Binds, Instead, Nest,
+    Notation, Part, Tighter, Wrap,
 };
 use super::notation_id::NotationId;
 use super::symbol::Symbol;
@@ -551,7 +551,7 @@ fn members(
 }
 
 /// The sorts a term may have to fill any hole: every sort of a term.
-pub const TERM_SORTS: [&str; 11] = [
+pub const TERM_SORTS: [&str; 10] = [
     "number",
     "function",
     "set",
@@ -559,7 +559,6 @@ pub const TERM_SORTS: [&str; 11] = [
     "pair",
     "group-element",
     "matrix",
-    "vector",
     "group-set",
     "set-of-sets",
     "any",
@@ -579,12 +578,12 @@ pub fn holds(sort: &Sort) -> Option<Sort> {
 /// says "any term"; as what a notation yields, as application does, it says
 /// "whatever came back", which is exactly a value of no known sort.
 pub fn fits(hole: &str, sort: &Sort) -> bool {
-    // Except a group element's, a matrix's or a vector's hole: `k·m` with
-    // neither sort known is a product of numbers, as it always was, and a
-    // letter is one of those only where the page says so or says what it
-    // ranges over.
+    // Except a group element's or a matrix's hole, a vector's among them:
+    // `k·m` with neither sort known is a product of numbers, as it always
+    // was, and a letter is one of those only where the page says so or says
+    // what it ranges over.
     if sort.is_unsorted() {
-        return !matches!(hole, "group-element" | "matrix" | "vector");
+        return !matches!(hole, "group-element" | "matrix");
     }
     let Some(name) = sort.name() else {
         return false;
@@ -1489,7 +1488,7 @@ fn type_end(tokens: &[Token], at: usize) -> usize {
 /// Whether a notation is tried where the text may write it (`apply`),
 /// rather than only where a hole wants it or a power stands for it.
 fn tried_alone(n: &Notation) -> bool {
-    n.wanted.is_none() && !n.instead
+    n.wanted.is_none() && n.instead.is_none()
 }
 
 /// The tokens a pattern's hole took: from the token at `from` up to, not
@@ -2262,6 +2261,7 @@ impl<'a> Parser<'a> {
         // Readings the categories leave open are told apart by the full
         // sorts of what fills them, where those are settled: f(x, y) applies
         // a function on pairs or one taking two arguments by what f is.
+        let mut none_admitted = false;
         if winners.len() > 1 {
             let sorts = self.g.notation_sorts();
             let admitted: Winners<'_> = winners
@@ -2275,7 +2275,8 @@ impl<'a> Parser<'a> {
                         .is_none_or(|s| s.admits(&filled))
                 })
                 .collect();
-            if !admitted.is_empty() {
+            none_admitted = admitted.is_empty();
+            if !none_admitted {
                 winners = admitted;
             }
         }
@@ -2300,6 +2301,29 @@ impl<'a> Parser<'a> {
                         open.push(node.text().to_string());
                     }
                 }
+            }
+            // Every part's sort is settled and none of the readings takes
+            // them: `x·A`, a vector times a matrix, is no product.
+            if none_admitted && open.is_empty() {
+                let parts: Vec<String> = winners[0]
+                    .0
+                    .children()
+                    .iter()
+                    .map(|c| c.sort().describe())
+                    .collect();
+                let pattern = self
+                    .g
+                    .notations
+                    .iter()
+                    .find(|m| m.key_id == winners[0].0.notation())
+                    .map_or_else(String::new, |m| m.pattern.clone());
+                let why = format!(
+                    "{} has no reading: `{pattern}` of {} is none of {}",
+                    repr(self.src),
+                    parts.join(" and "),
+                    readings.join(", ")
+                );
+                return Err(Stop::Defect(Problem::new(self.path, self.line, why)));
             }
             let undecided = match open.as_slice() {
                 [] => "nothing tells them apart".to_string(),
@@ -2665,12 +2689,48 @@ impl<'a> Parser<'a> {
                 kids[at] = kids[at].clone().spanned(span.from, span.to);
             }
         }
-        let node = Node::of(n.spelling(), yields, kids.into_vec());
+        // A matrix's sides, from what fills the holes: Aᵀ has A's columns
+        // for its rows, and A·x is a vector where x is one.
+        let yields = match yields.full() {
+            None if n.yields == "matrix" => self.sides(n, &kids).unwrap_or(yields),
+            _ => yields,
+        };
+        let node = match self.one_by_one(n, &yields) {
+            Some(number) => {
+                Node::of(number.spelling(), Sort::of(&number.yields), kids.into_vec())
+            }
+            None => Node::of(n.spelling(), yields, kids.into_vec()),
+        };
         let node = match (begin, end) {
             (Some(from), Some(to)) => node.spanned(from, to),
             _ => node,
         };
         Ok(Some(folded(n, node, begin, end)))
+    }
+
+    /// The sort of the matrix a node of `n` makes of `kids`, its sides
+    /// settled by theirs (`Signature::settled`); None where the signature
+    /// leaves it open, or the kids do not fit it, which `apply` weighs.
+    fn sides(&self, n: &Notation, kids: &[Node]) -> Option<Sort> {
+        let filled: Filled<'_> = kids.iter().map(|k| k.sort()).collect();
+        self.g
+            .notation_sorts()
+            .signature(n.key_id)?
+            .settled(&filled)
+    }
+
+    /// The notation whose node stands in place of `n`'s where the matrix it
+    /// makes is 1 × 1, which is the number in it (`SYNTAX.md`): xᵀ·y. None
+    /// where it is not 1 × 1, or no notation stands in for `n`'s.
+    fn one_by_one(&self, n: &Notation, made: &Sort) -> Option<&'a Notation> {
+        if made.full() != Some(&Whole::Matrix(Side::One, Side::One)) {
+            return None;
+        }
+        self.g.notations.iter().find(|m| {
+            m.instead == Some(Instead::OneByOne)
+                && m.pattern == n.pattern
+                && m.holes.len() == n.holes.len()
+        })
     }
 
     /// `condition` put in front of `body` as the long form writes it there,

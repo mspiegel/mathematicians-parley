@@ -15,7 +15,6 @@ use crate::notations::{
     AND, AT_LEAST, EQUALITY, GREATER, LOGICAL_NOT, MEMBERSHIP, NATURALS0, NUMERAL, OR,
 };
 use crate::outcome::Problem;
-use crate::targets::split_entries;
 
 /// The entry of a pattern that asks nothing of its holes.
 const NONE: &str = "none";
@@ -213,22 +212,26 @@ fn hole_sorts(r: &Record) -> Sorts {
     };
     let taken = sort.split_once('→').map_or(sort, |(taken, _)| taken);
     let mut out = Sorts::new();
-    let holes = split_entries(taken)
+    // Split outside brackets, as a matrix's sides stand inside one,
+    // `matrix(α, β)`.
+    let holes = entries_of(taken)
         .into_iter()
         .map(str::trim)
         .filter(|s| !s.is_empty());
     for (i, s) in holes.enumerate() {
         let k = i + 1;
-        // A map's category is a function's, whatever it maps between.
-        let category = match s.starts_with("function from") {
-            true => "function",
-            false => s,
+        // A map's category is a function's, whatever it maps between, and a
+        // vector's a matrix's, whatever its sides.
+        let matrix = s.starts_with("matrix") || s == "vector";
+        let category = match (s.starts_with("function from"), matrix) {
+            (true, _) => "function",
+            (_, true) => "matrix",
+            _ => s,
         };
         out.insert(Symbol::of(&format!("_{k}")), Sort::of(category));
-        let sizes: &[&str] = match s {
-            "matrix" => &["rows", "cols"],
-            "vector" => &["rows"],
-            _ => &[],
+        let sizes: &[&str] = match matrix {
+            true => &["rows", "cols"],
+            false => &[],
         };
         for size in sizes {
             out.insert(Symbol::of(&format!("@{size}{k}")), Sort::of("number"));

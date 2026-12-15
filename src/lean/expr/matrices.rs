@@ -19,8 +19,8 @@ use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
     COMPLEX_VECTORS, DETERMINANT, IDENTITY_MATRIX, MAP_OF_TWO, MATRIX_DIFFERENCE,
     MATRIX_ENTRY, MATRIX_INVERSE, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA,
-    MATRIX_SUM, MATRIX_TIMES_VECTOR, MINOR, REAL_MATRICES, REAL_VECTORS,
-    SCALAR_TIMES_MATRIX, TRACE, TRANSPOSE, VECTOR_ENTRY, ZERO_MATRIX,
+    MATRIX_SUM, MINOR, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, TRACE,
+    TRANSPOSE, VECTOR_ENTRY, ZERO_MATRIX,
 };
 
 /// Where the bridges' matrix definitions are.
@@ -387,6 +387,28 @@ impl Writer<'_> {
                         return Route::Declined(d)
                     }
                 };
+                // A·x of a vector x, which Lean holds as a function on its
+                // indices (`LeanType::Vector`): `Matrix.mulVec`.
+                if let (
+                    Some(LeanType::Matrix {
+                        rows,
+                        entries: left,
+                        ..
+                    }),
+                    Some(LeanType::Vector { entries: right, .. }),
+                ) = (a.ty.clone(), b.ty.clone())
+                {
+                    let ty = LeanType::Vector {
+                        length: rows,
+                        entries: left.max(right),
+                    };
+                    return Route::Built(Printed::applied(
+                        "Matrix.mulVec",
+                        Source::Mathlib,
+                        vec![a, b],
+                        ty,
+                    ));
+                }
                 let (
                     Some(LeanType::Matrix {
                         rows,
@@ -419,34 +441,6 @@ impl Writer<'_> {
                         lhs: Box::new(a),
                         rhs: Box::new(b),
                     },
-                    ty,
-                ))
-            }
-            (MATRIX_TIMES_VECTOR, [a, x]) => {
-                let (a, x) = match (self.matrix_term(a), self.matrix_term(x)) {
-                    (Route::Built(a), Route::Built(x)) => (a, x),
-                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                        return Route::Declined(d)
-                    }
-                };
-                let ty = match (a.ty.clone(), x.ty.clone()) {
-                    (
-                        Some(LeanType::Matrix {
-                            rows,
-                            entries: left,
-                            ..
-                        }),
-                        Some(LeanType::Vector { entries: right, .. }),
-                    ) => LeanType::Vector {
-                        length: rows,
-                        entries: left.max(right),
-                    },
-                    _ => return Route::no("a matrix times a vector of other terms"),
-                };
-                Route::Built(Printed::applied(
-                    "Matrix.mulVec",
-                    Source::Mathlib,
-                    vec![a, x],
                     ty,
                 ))
             }
@@ -860,7 +854,7 @@ impl Writer<'_> {
         let (EQUALITY, [left, right]) = (node.notation(), node.children()) else {
             return None;
         };
-        let held = |n: &Node| n.sort().is("matrix") || n.sort().is("vector");
+        let held = |n: &Node| n.sort().is("matrix");
         if !held(left) && !held(right) {
             return None;
         }

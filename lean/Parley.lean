@@ -1688,7 +1688,6 @@ public import Parley.Tests.Notations.Matrices.ARealTrace
 public import Parley.Tests.Notations.Matrices.AComplexTrace
 public import Parley.Tests.Notations.Matrices.AMinor
 public import Parley.Tests.Notations.Matrices.AMinorOfARectangularMatrix
-public import Parley.Tests.Notations.Matrices.AMinorOfAOneByOneMatrix
 public import Parley.Tests.Notations.Matrices.AColumnReplaced
 public import Parley.Tests.Notations.Matrices.ASumOfMatrices
 public import Parley.Tests.Notations.Matrices.ANumberTimesAMatrix

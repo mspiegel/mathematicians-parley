@@ -711,7 +711,7 @@ fn names_put(
         };
         let size = match part.word {
             ShapeWord::Rows => shape.rows(),
-            ShapeWord::Columns => shape.columns()?,
+            ShapeWord::Columns => shape.columns(),
             ShapeWord::Ring | ShapeWord::Set => return None,
         };
         put.insert(Symbol::of(&name), size.clone());

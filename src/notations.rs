@@ -143,7 +143,7 @@ notations! {
     MATRIX_ENTRY = 111, "matrix-entry";
     VECTOR_ENTRY = 112, "vector-entry";
     MATRIX_PRODUCT = 113, "matrix-product";
-    MATRIX_TIMES_VECTOR = 114, "matrix-times-vector";
+    ONE_BY_ONE_PRODUCT = 114, "one-by-one-product";
     IDENTITY_MATRIX = 115, "identity-matrix";
     COLUMN_REPLACED = 116, "column-replaced";
     DETERMINANT = 117, "determinant";
@@ -160,4 +160,8 @@ notations! {
     TRANSPOSE = 128, "transpose";
     MATRIX_INVERSE = 129, "matrix-inverse";
     TRACE = 130, "trace";
+    DOT_PRODUCT = 131, "dot-product";
+    MATRIX_NEGATION = 132, "matrix-negation";
+    MATRIX_OVER_NUMBER = 133, "matrix-over-number";
+    ZERO_VECTOR = 134, "zero-vector";
 }

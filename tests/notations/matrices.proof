@@ -193,16 +193,6 @@ theorem a-minor-of-a-rectangular-matrix
 1.  A with row i and column j removed = B
     restate H7
 
-theorem a-minor-of-a-one-by-one-matrix
-  note        The one row and column of a 1 × 1 matrix removed leave a
-              0 × 0 matrix, which has a determinant.
-  let A be a 1 × 1 matrix over ℝ                                      (H1)
-  assume det(A with row 1 and column 1 removed) = 1                   (H2)
-  then det(A with row 1 and column 1 removed) + 1 = 2
-
-1.  det(A with row 1 and column 1 removed) + 1 = 2
-    algebra, from H2
-
 theorem a-column-replaced
   note        A with column i replaced by b is A with b for its column i.
   let n ∈ ℕ                                                           (H1)

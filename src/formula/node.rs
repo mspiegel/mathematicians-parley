@@ -43,7 +43,6 @@ enum Category {
     Formula,
     GroupElement,
     Matrix,
-    Vector,
     Set,
     GroupSet,
     SetOfSets,
@@ -63,7 +62,6 @@ impl Category {
             "formula" => Category::Formula,
             "group-element" => Category::GroupElement,
             "matrix" => Category::Matrix,
-            "vector" => Category::Vector,
             "set" => Category::Set,
             "group-set" => Category::GroupSet,
             "set-of-sets" => Category::SetOfSets,
@@ -83,7 +81,6 @@ impl Category {
             Category::Formula => "formula",
             Category::GroupElement => "group-element",
             Category::Matrix => "matrix",
-            Category::Vector => "vector",
             Category::Set => "set",
             Category::GroupSet => "group-set",
             Category::SetOfSets => "set-of-sets",
@@ -97,6 +94,58 @@ impl Category {
     }
 }
 
+/// One side of a matrix, its rows or its columns, as the sorts tell it:
+/// whether it is one, or another size. A vector is a matrix of one column
+/// (`SYNTAX.md`), and a product of a row and a column is a number, so the
+/// parser tells the readings of the dot apart by this and needs no size.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Side {
+    /// The page writes the numeral 1, or the side is a vector's column.
+    One,
+    /// Any other size.
+    Other,
+    /// A side the lines leave open.
+    Open,
+}
+
+impl Side {
+    /// The side a size written on the page gives: one where it is the
+    /// numeral 1, and another where it is anything else, a letter that
+    /// may be 1 among them, since there the readings agree.
+    pub fn of_size(size: &Node) -> Side {
+        match size.notation() == NUMERAL && size.text() == "1" {
+            true => Side::One,
+            false => Side::Other,
+        }
+    }
+
+    /// A side as a `sort` field writes it: `1`, or a sort variable, which
+    /// `open` reads as a side left open and otherwise does not read.
+    fn read(text: &str, open: bool) -> Option<Side> {
+        match str::trim(text) {
+            "1" => Some(Side::One),
+            "α" | "β" | "γ" if open => Some(Side::Open),
+            _ => None,
+        }
+    }
+}
+
+/// The sides of a matrix as a `sort` field writes them, `matrix(1, α)`,
+/// or `vector`, a matrix of one column; None for another sort.
+fn read_matrix(text: &str, open: bool) -> Option<Whole> {
+    match text {
+        "vector" => return Some(Whole::Matrix(Side::Other, Side::One)),
+        "matrix" => return Some(Whole::Matrix(Side::Open, Side::Open)),
+        _ => {}
+    }
+    let inside = text.strip_prefix("matrix(")?.strip_suffix(')')?;
+    let (rows, columns) = inside.split_once(',')?;
+    Some(Whole::Matrix(
+        Side::read(rows, open)?,
+        Side::read(columns, open)?,
+    ))
+}
+
 /// A sort in full, as the reading of the lines settles it.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Whole {
@@ -104,8 +153,9 @@ pub enum Whole {
     Point,
     Formula,
     GroupElement,
-    Matrix,
-    Vector,
+    /// A matrix, by its rows and its columns. A vector is one of one
+    /// column, `Matrix(Other, One)`.
+    Matrix(Side, Side),
     Set(Arc<Whole>),
     Property(Arc<Whole>),
     Function(Arc<Whole>, Arc<Whole>),
@@ -146,9 +196,7 @@ impl Whole {
             "point" => Whole::Point,
             "formula" => Whole::Formula,
             "group-element" => Whole::GroupElement,
-            "matrix" => Whole::Matrix,
-            "vector" => Whole::Vector,
-            _ => return None,
+            _ => return read_matrix(text, false),
         })
     }
 
@@ -178,7 +226,7 @@ impl Whole {
         }
         match text {
             "α" | "β" | "γ" => Some(Whole::Open),
-            _ => Whole::read(text),
+            _ => read_matrix(text, true).or_else(|| Whole::read(text)),
         }
     }
 
@@ -191,8 +239,15 @@ impl Whole {
             Whole::Point => "point".into(),
             Whole::Formula => "formula".into(),
             Whole::GroupElement => "group-element".into(),
-            Whole::Matrix => "matrix".into(),
-            Whole::Vector => "vector".into(),
+            Whole::Matrix(Side::Other, Side::One) => "vector".into(),
+            Whole::Matrix(Side::Open, Side::Open) => "matrix".into(),
+            Whole::Matrix(rows, columns) => {
+                let side = |s: &Side| match s {
+                    Side::One => Some("1"),
+                    Side::Other | Side::Open => None,
+                };
+                format!("matrix({}, {})", side(rows)?, side(columns)?)
+            }
             Whole::Set(k) => format!("set of {}", k.written()?),
             Whole::Property(k) => format!("property of {}", k.written()?),
             Whole::Function(a, b) => {
@@ -212,8 +267,8 @@ impl Whole {
             Whole::Point => "a point".into(),
             Whole::Formula => "a statement".into(),
             Whole::GroupElement => "a group element".into(),
-            Whole::Matrix => "a matrix".into(),
-            Whole::Vector => "a vector".into(),
+            Whole::Matrix(Side::Other, Side::One) => "a vector".into(),
+            Whole::Matrix(..) => "a matrix".into(),
             Whole::Set(k) => format!("a set of {}", plural(&k.describe())),
             Whole::Property(k) => format!("a property of {}", plural(&k.describe())),
             Whole::Function(a, b) => format!(
@@ -237,8 +292,7 @@ impl Whole {
             "number" => Whole::Number,
             "point" => Whole::Point,
             "group-element" => Whole::GroupElement,
-            "matrix" => Whole::Matrix,
-            "vector" => Whole::Vector,
+            "matrix" => Whole::Matrix(Side::Open, Side::Open),
             "set" => Whole::Set(open()),
             "group-set" => Whole::Set(Arc::new(Whole::GroupElement)),
             "set-of-sets" => Whole::Set(Arc::new(Whole::Set(open()))),
@@ -256,8 +310,7 @@ impl Whole {
             Whole::Number => "number",
             Whole::Point => "point",
             Whole::GroupElement => "group-element",
-            Whole::Matrix => "matrix",
-            Whole::Vector => "vector",
+            Whole::Matrix(..) => "matrix",
             Whole::Set(inner) => match &**inner {
                 Whole::GroupElement => "group-set",
                 Whole::Set(_) => "set-of-sets",
@@ -276,13 +329,19 @@ impl Whole {
             Whole::Open => true,
             Whole::Set(inner) | Whole::Property(inner) => inner.has_open(),
             Whole::Function(a, b) | Whole::Pair(a, b) => a.has_open() || b.has_open(),
-            Whole::Number
-            | Whole::Point
-            | Whole::Formula
-            | Whole::GroupElement
-            | Whole::Matrix
-            | Whole::Vector => false,
+            Whole::Matrix(rows, columns) => {
+                *rows == Side::Open || *columns == Side::Open
+            }
+            Whole::Number | Whole::Point | Whole::Formula | Whole::GroupElement => {
+                false
+            }
         }
+    }
+
+    /// Whether the sort is a vector's, a matrix of one column whose rows
+    /// are not one.
+    pub fn is_vector(&self) -> bool {
+        *self == Whole::Matrix(Side::Other, Side::One)
     }
 }
 
@@ -319,7 +378,6 @@ pub fn describe_category(category: &str) -> String {
         "formula" => "a statement",
         "group-element" => "a group element",
         "matrix" => "a matrix",
-        "vector" => "a vector",
         "set" => "a set",
         "group-set" => "a set of group elements",
         "set-of-sets" => "a set of sets",
@@ -406,6 +464,11 @@ impl Sort {
 
     pub fn is(&self, name: &str) -> bool {
         self.name() == Some(name)
+    }
+
+    /// Whether the sort is settled as a vector's, a matrix of one column.
+    pub fn is_vector(&self) -> bool {
+        self.full().is_some_and(Whole::is_vector)
     }
 
     /// Whether this is no sort, `unknown`, or `any`: the three a value of no

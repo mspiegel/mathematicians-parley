@@ -1664,7 +1664,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Held>> {
-        let Some(Shape::Matrix {
+        let Some(Shape {
             rows,
             columns,
             entries,

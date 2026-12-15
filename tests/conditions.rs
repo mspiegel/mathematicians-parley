@@ -18,7 +18,7 @@ const FILES: [&str; 3] = [
 
 /// The partial operations the library has: each has a value only where a
 /// fact about its inputs holds.
-const PARTIAL: [&str; 12] = [
+const PARTIAL: [&str; 13] = [
     "multiplicative",
     "power",
     "real-power",
@@ -27,6 +27,7 @@ const PARTIAL: [&str; 12] = [
     "ln",
     "matrix-entry",
     "matrix-power",
+    "matrix-over-number",
     "vector-entry",
     "sign",
     "minor",
@@ -75,6 +76,7 @@ fn every_partial_operation_states_a_condition_that_reads() {
             "_2 ≠ 0",
             "_2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1}",
             "det(_1) ≠ 0",
+            "_2 ≠ 0",
             "_2 ∈ ℕ₀",
             "_2 ∈ ℕ₀ or _1 ≠ 0",
             "_1 > 0 or (_1 ≥ 0 and _2 > 0)",
@@ -102,24 +104,26 @@ fn every_partial_operation_states_a_condition_that_reads() {
             && matches!(**column, Ask::Member { hole: 2, .. })));
     // A matrix's inverse asks its determinant not 0.
     assert!(matches!(asks[2], Ask::NotZeroOf(_)));
+    // A matrix or a vector is divided by a number that is not 0.
+    assert!(matches!(asks[3], Ask::NotZero(1)));
     // A matrix's power is taken to a whole number.
-    assert!(matches!(asks[3], Ask::Whole(1)));
-    assert!(matches!(&asks[4], Ask::Either(whole, nonzero)
+    assert!(matches!(asks[4], Ask::Whole(1)));
+    assert!(matches!(&asks[5], Ask::Either(whole, nonzero)
         if matches!(**whole, Ask::Whole(1)) && matches!(**nonzero, Ask::NotZero(0))));
-    assert!(matches!(&asks[5], Ask::Either(positive, both)
+    assert!(matches!(&asks[6], Ask::Either(positive, both)
         if matches!(**positive, Ask::Positive(0))
             && matches!(&**both, Ask::Both(base, exponent)
                 if matches!(**base, Ask::AtLeastZero(0))
                     && matches!(**exponent, Ask::Positive(1)))));
-    assert!(matches!(asks[6], Ask::AtLeastZero(0)));
-    assert!(matches!(&asks[7], Ask::Either(odd, at_least)
+    assert!(matches!(asks[7], Ask::AtLeastZero(0)));
+    assert!(matches!(&asks[8], Ask::Either(odd, at_least)
         if matches!(**odd, Ask::Closed(_)) && matches!(**at_least, Ask::AtLeastZero(1))));
     // A sign is taken of a member of the permutations of a set.
-    assert!(matches!(asks[8], Ask::Member { hole: 0, .. }));
+    assert!(matches!(asks[9], Ask::Member { hole: 0, .. }));
     // An entry's indices are each asked in a range, sized by the matrix.
-    assert!(matches!(&asks[9], Ask::Both(row, column)
+    assert!(matches!(&asks[10], Ask::Both(row, column)
         if matches!(**row, Ask::Member { hole: 1, .. })
             && matches!(**column, Ask::Member { hole: 2, .. })));
-    assert!(matches!(asks[10], Ask::Member { hole: 1, .. }));
-    assert!(matches!(asks[11], Ask::Positive(0)));
+    assert!(matches!(asks[11], Ask::Member { hole: 1, .. }));
+    assert!(matches!(asks[12], Ask::Positive(0)));
 }

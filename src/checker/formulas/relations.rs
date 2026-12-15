@@ -425,7 +425,7 @@ impl MadeReading<'_> {
             Ok(None) => shape_of(self.claimed),
             found => found,
         };
-        let Ok(Some(Shape::Matrix { rows, columns, .. })) = shape else {
+        let Ok(Some(Shape { rows, columns, .. })) = shape else {
             return None;
         };
         let size = match side {
@@ -963,7 +963,7 @@ fn unsaid_matrix_value(value: &Node, known: &Known) -> String {
         .first()
         .and_then(|f| known.shapes().values.get(f.text().as_str()))
     {
-        Some(Shape::Matrix {
+        Some(Shape {
             rows,
             columns,
             entries,

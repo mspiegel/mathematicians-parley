@@ -19,7 +19,7 @@
 
 use indexmap::IndexSet;
 
-use crate::formula::notation::real_arithmetic_only;
+use crate::formula::notation::{real_arithmetic_only, Instead};
 use crate::formula::notation_id::{NotationId, Spelling};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sorts, Span};
@@ -50,7 +50,7 @@ pub fn settled(
     let Some(real_power) = g
         .notations
         .iter()
-        .find(|n| n.instead && n.key_id == REAL_POWER)
+        .find(|n| n.instead == Some(Instead::RealPower) && n.key_id == REAL_POWER)
         .map(|n| n.spelling())
     else {
         return Ok(node.clone());

@@ -847,15 +847,10 @@ impl CodomainAsk for PageCodomains<'_, '_> {
         else {
             return false;
         };
-        let columns_alike = match (small.columns(), big.columns()) {
-            (Some(a), Some(b)) => self.known.alike(a, b),
-            (None, None) => true,
-            _ => false,
-        };
         small.entries() == Entries::Real
             && big.entries() == Entries::Complex
             && self.known.alike(small.rows(), big.rows())
-            && columns_alike
+            && self.known.alike(small.columns(), big.columns())
     }
 }
 

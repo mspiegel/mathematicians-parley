@@ -208,14 +208,19 @@ fn matrix_form(name: &str, after: &str) -> Option<Form> {
 }
 
 /// `b be a vector of n real numbers`, read from what follows the name;
-/// None for a line of another form.
+/// None for a line of another form. `of 1 real number` is read too, so that
+/// the checker can say a vector of one number is a number.
 fn vector_form(name: &str, after: &str) -> Option<Form> {
     let sized = after.strip_prefix("be a vector of ")?;
-    let (length, entries) = if let Some(length) = sized.strip_suffix(" real numbers") {
-        (length, Entries::Real)
-    } else {
-        (sized.strip_suffix(" complex numbers")?, Entries::Complex)
-    };
+    let real = [" real numbers", " real number"];
+    let complex = [" complex numbers", " complex number"];
+    let (length, entries) =
+        if let Some(length) = real.iter().find_map(|end| sized.strip_suffix(end)) {
+            (length, Entries::Real)
+        } else {
+            let length = complex.iter().find_map(|end| sized.strip_suffix(end))?;
+            (length, Entries::Complex)
+        };
     Some(Form::Vector {
         name: name.to_string(),
         length: length.trim().to_string(),
