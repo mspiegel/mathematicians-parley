@@ -426,12 +426,15 @@ notation column-replaced
   level       replacement
   assoc       left
   reads       with the column replaced by
-  metamath-syntax matRepV of the square matrices over the field of the entries
-  metamath-builds _2 _1 _3 @rows1 @ring1 cmatrepV co co cfv
+  metamath-syntax matRepV of the square matrices over the field of the entries, of the column read out as a map
+  metamath-builds _2 _1 vu @rows1 vu cv c1 _3 co cmpt @rows1 @ring1 cmatrepV co co cfv
   note        A with column i replaced by b, as Cramer's rule writes it. A is
               square and b as long as A's columns. set.mm's matRepV takes the
-              matrix and the vector and gives the column number to the
-              result: ( ( A ( N matRepV R ) b ) ` i ).
+              matrix and a map on its rows and gives the column number to
+              the result. b is an n × 1 matrix, so its entries are read out
+              as that map, ( u e. N |-> ( u b 1 ) ), and the term is ( ( A (
+              N matRepV R ) ( u e. N |-> ( u b 1 ) ) ) ` i ); `u` is the row
+              it runs over, not a hole.
 
 notation minor
   pattern     _ with row _ and column _ removed

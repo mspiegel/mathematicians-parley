@@ -1804,6 +1804,22 @@ impl<'a> Elaborator<'a> {
         if let Some(p) = self.held(facts, &inside, scope)? {
             return Ok(Some(p));
         }
+        // A vector is an n × 1 matrix, so its entry x(i) is ( i x 1 ): the
+        // page writes no column, and the one column is in ( 1 ... 1 )
+        // (`elfz1end`).
+        if *index == t!("c1") && *range == t!("c1", "c1", "cfz", "co") {
+            let one = self.b.ap("elfz1end", &binds! {"A" => "c1"}, &[]);
+            let column = self.b.ap(
+                "mpbi",
+                &binds! {"ph" => t!("c1", "cn", "wcel"), "ps" => &inside},
+                &[&self.b.step("1nn"), &one],
+            );
+            return Ok(Some(self.b.ap(
+                "a1i",
+                &binds! {"ph" => &inside, "ps" => scope},
+                &[&column],
+            )));
+        }
         if self.numerals_place(&inside)? {
             let range_term = self.to_term(range);
             let [low, high, _] = range_term.children() else {

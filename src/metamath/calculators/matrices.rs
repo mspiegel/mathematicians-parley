@@ -254,6 +254,12 @@ fn entry_of(z: &Rpn, matrix: &Rpn) -> Rpn {
     t!(z, matrix, "cfv")
 }
 
+/// `( 1 ... 1 )`, the one column of a vector and the one row of its
+/// transpose.
+fn one_to_one() -> Rpn {
+    t!("c1", "c1", "cfz", "co")
+}
+
 impl<'a> Elaborator<'a> {
     /// ( scope -> left = right ) between matrices, from the cited
     /// equations each multiplied as the checker recorded (`made`). The
@@ -1156,8 +1162,9 @@ impl<'a> Elaborator<'a> {
 
     /// A real square matrix with a column replaced by a real vector, over
     /// ℝ: of its size (`gmarepvcl`), from the matrix's membership, the
-    /// vector's `let` line and the index in range. A word algebra does not
-    /// take apart.
+    /// vector's `let` line and the index in range. The vector is an n × 1
+    /// matrix, and the term holds its column read out as a map on the rows,
+    /// ( u e. rows |-> ( u b 1 ) ). A word algebra does not take apart.
     fn replaced_held(
         &mut self,
         term: &Rpn,
@@ -1181,22 +1188,22 @@ impl<'a> Elaborator<'a> {
                 "a column replaced in a matrix not indexed from 1",
             ));
         };
-        let column_space = t!("cr", &rows, "cmap", "co");
+        let Some(vector) = self.column_vector(&replaced.column, &rows) else {
+            return Ok(Route::no(
+                "a column replaced by no vector's column read out on its rows",
+            ));
+        };
+        let column_space = t!("cr", t!(&rows, one_to_one(), "cxp"), "cmap", "co");
         let letter = self
             .names
             .iter()
-            .find(|(_, r)| **r == replaced.column)
+            .find(|(_, r)| **r == vector)
             .map(|(k, _)| k.clone());
         let Some(letter) = letter else {
             return Ok(Route::no("a column replaced by a vector no letter names"));
         };
-        let Some(vector) = self.introduced_held(
-            &replaced.column,
-            &letter,
-            &column_space,
-            scope,
-            facts,
-        )?
+        let Some(held) =
+            self.introduced_held(&vector, &letter, &column_space, scope, facts)?
         else {
             return Ok(Route::no("a vector whose real let line is not in hand"));
         };
@@ -1209,7 +1216,7 @@ impl<'a> Elaborator<'a> {
         let space = of.domain.space(Field::Real);
         let law = self.b.ap(
             "gmarepvcl",
-            &binds! {"M" => &replaced.of, "C" => &replaced.column, "K" => &replaced.index, "N" => &n},
+            &binds! {"M" => &replaced.of, "C" => &vector, "K" => &replaced.index, "N" => &n, "u" => "vu"},
             &[],
         );
         let proof = self.b.ap(
@@ -1217,11 +1224,11 @@ impl<'a> Elaborator<'a> {
             &binds! {
                 "ph" => scope,
                 "ps" => t!(&replaced.of, &space, "wcel"),
-                "ch" => t!(&replaced.column, &column_space, "wcel"),
+                "ch" => t!(&vector, &column_space, "wcel"),
                 "th" => t!(&replaced.index, &rows, "wcel"),
                 "ta" => t!(term, &space, "wcel"),
             },
-            &[&of.proof, &vector, &in_range, &law],
+            &[&of.proof, &held, &in_range, &law],
         );
         Ok(Built(Held {
             term: term.clone(),
@@ -1230,6 +1237,22 @@ impl<'a> Elaborator<'a> {
             form: Form::Letter,
             proof,
         }))
+    }
+
+    /// The vector b whose column `map` reads out on `rows`, where `map` is
+    /// ( u e. rows |-> ( u b 1 ) ), as `column-replaced` builds it.
+    fn column_vector(&self, map: &Rpn, rows: &Rpn) -> Option<Rpn> {
+        let t = self.to_term(map);
+        let [row, over, value] = applied(&t, "cmpt")? else {
+            return None;
+        };
+        let [at, column, vector] = applied(value, "co")? else {
+            return None;
+        };
+        let at = self.rpn(at);
+        let read_at_row = at == t!(self.rpn(row), "cv");
+        (self.rpn(over) == *rows && read_at_row && self.rpn(column) == t!("c1"))
+            .then(|| self.rpn(vector))
     }
 
     /// The transpose `tpos A` of A in ( numbers ^m ( rows X. cols ) ): in

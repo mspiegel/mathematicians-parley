@@ -6,6 +6,9 @@ $( tests/stdlib/matrices/a-determinant-of-the-identity-with-a-column-replaced, e
 $[ stdlib/proved.mm $]
 
 ${
-  tests.stdlib.matrices.a-determinant-of-the-identity-with-a-column-replaced $p |- ( ( ( A e. NN /\ B e. ( RR ^m ( 1 ... A ) ) ) /\ C e. ( 1 ... A ) ) -> ( ( ( 1 ... A ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... A ) Mat RRfld ) ) ( ( 1 ... A ) matRepV CCfld ) B ) ` C ) ) = ( B ` C ) ) $=
-    ( cn wcel cr c1 cfz co cmap wa crefld cmat cur cfv ccnfld cmatrepV cmdat wceq simpr cc wi wss gmrcmapss a1i simpl syl sseldd id gccramer1 mpd ) ADEZBFGAHIZJIZEZKZCUMEZKZUQCUMLMIZNOZBUMPQIZIZOZUMPRIZOZCBOZSZUPUQTURBUAUMJIZEZUQVGUBZURUNVHBUNVHUCURUMUDUEURUPUOUPUQUFZULUOTUGUHURULVIVJUBURUPULVKUPULULULUOUFULUIUGUGCABUJUGUKUK $.
+  $d A u $.
+  $d B u $.
+  $d C u $.
+  tests.stdlib.matrices.a-determinant-of-the-identity-with-a-column-replaced $p |- ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... 1 ) ) ) ) /\ C e. ( 1 ... A ) ) -> ( ( ( 1 ... A ) maDet CCfld ) ` ( ( ( 1r ` ( ( 1 ... A ) Mat RRfld ) ) ( ( 1 ... A ) matRepV CCfld ) ( u e. ( 1 ... A ) |-> ( u B 1 ) ) ) ` C ) ) = ( C B 1 ) ) $=
+    ( cn wcel cr c1 cfz co cxp cmap wa crefld cmat cur cfv cv cmpt ccnfld cmatrepV cmdat wceq simpr cc wi wss gmrcmapss a1i simpl syl sseldd id gccramer1 mpd ) BEFZCGHBIJZHHIJZKZLJZFZMZDUQFZMZVCDUQNOJZPQZAUQARZHCJZSZUQTUAJZJZQZUQTUBJZQZDHCJZUCZVBVCUDVDCUEUSLJZFZVCVPUFZVDUTVQCUTVQUGVDUSUHUIVDVBVAVBVCUJZUPVAUDUKULVDUPVRVSUFVDVBUPVTVBUPUPUPVAUJUPUMUKUKADBCUNUKUOUO $.
 $}
