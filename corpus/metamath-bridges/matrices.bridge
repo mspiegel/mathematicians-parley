@@ -2159,6 +2159,89 @@ lemma gmcadjent
   28 oveq1d 27 |- ( ph -> ( ( ( ZRHom ` CCfld ) ` ( -u 1 ^ ( J + I ) ) ) x. ( ( ( 1 ... ( N - 1 ) ) maDet CCfld ) ` ( J ( subMat1 ` A ) I ) ) ) = ( ( -u 1 ^ ( I + J ) ) x. ( ( ( 1 ... ( N - 1 ) ) maDet CCfld ) ` ( J ( subMat1 ` A ) I ) ) ) )
   29 eqtrd 16 28 |- ( ph -> ( I ( ( ( 1 ... N ) maAdju CCfld ) ` A ) J ) = ( ( -u 1 ^ ( I + J ) ) x. ( ( ( 1 ... ( N - 1 ) ) maDet CCfld ) ` ( J ( subMat1 ` A ) I ) ) ) )
 
+# The adjugate of a 1 × 1 matrix is the identity, `def:stdlib/matrices/adjugate`
+# its sentence 1: its one entry is (−1)^(1 + 1) times the determinant of the
+# 0 × 0 minor, the empty matrix, whose determinant is 1 (`mdet0fv0`).
+lemma gmcadju1
+  hypothesis gmcadju1.1 |- ( ph -> N = 1 )
+  hypothesis gmcadju1.2 |- ( ph -> A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  |- ( ph -> ( ( ( 1 ... N ) maAdju CCfld ) ` A ) = ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) )
+  1 fzfi |- ( 1 ... N ) e. Fin
+  2 a1i 1 |- ( ph -> ( 1 ... N ) e. Fin )
+  3 gmcadjcl 2 gmcadju1.2 |- ( ph -> ( ( ( 1 ... N ) maAdju CCfld ) ` A ) e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  4 gmat1cl |- ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) )
+  5 gmrcmapss |- ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) C_ ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) )
+  6 sselii 5 4 |- ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) )
+  7 a1i 6 |- ( ph -> ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  8 1nn |- 1 e. NN
+  9 eqeltrdi gmcadju1.1 8 |- ( ph -> N e. NN )
+  10 adantr 9 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> N e. NN )
+  11 adantr gmcadju1.2 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> A e. ( CC ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) )
+  12 simprl |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> x e. ( 1 ... N ) )
+  13 simprr |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> y e. ( 1 ... N ) )
+  14 gmcadjent 10 11 12 13 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( x ( ( ( 1 ... N ) maAdju CCfld ) ` A ) y ) = ( ( -u 1 ^ ( x + y ) ) x. ( ( ( 1 ... ( N - 1 ) ) maDet CCfld ) ` ( y ( subMat1 ` A ) x ) ) ) )
+  15 adantr gmcadju1.1 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> N = 1 )
+  16 oveq2d 15 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( 1 ... N ) = ( 1 ... 1 ) )
+  17 eleqtrd 12 16 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> x e. ( 1 ... 1 ) )
+  18 elfz1eq |- ( x e. ( 1 ... 1 ) -> x = 1 )
+  19 syl 17 18 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> x = 1 )
+  20 eleqtrd 13 16 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> y e. ( 1 ... 1 ) )
+  21 elfz1eq |- ( y e. ( 1 ... 1 ) -> y = 1 )
+  22 syl 20 21 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> y = 1 )
+  23 oveq12d 19 22 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( x + y ) = ( 1 + 1 ) )
+  24 1p1e2 |- ( 1 + 1 ) = 2
+  25 eqtrdi 23 24 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( x + y ) = 2 )
+  26 oveq2d 25 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( -u 1 ^ ( x + y ) ) = ( -u 1 ^ 2 ) )
+  27 neg1sqe1 |- ( -u 1 ^ 2 ) = 1
+  28 eqtrdi 26 27 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( -u 1 ^ ( x + y ) ) = 1 )
+  29 oveq1d 15 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( N - 1 ) = ( 1 - 1 ) )
+  30 1m1e0 |- ( 1 - 1 ) = 0
+  31 eqtrdi 29 30 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( N - 1 ) = 0 )
+  32 oveq2d 31 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( 1 ... ( N - 1 ) ) = ( 1 ... 0 ) )
+  33 fz10 |- ( 1 ... 0 ) = (/)
+  34 eqtrdi 32 33 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( 1 ... ( N - 1 ) ) = (/) )
+  35 oveq1d 34 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( ( 1 ... ( N - 1 ) ) maDet CCfld ) = ( (/) maDet CCfld ) )
+  36 eqid |- ( y ( subMat1 ` A ) x ) = ( y ( subMat1 ` A ) x )
+  37 smatrcl 36 10 10 13 12 11 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( y ( subMat1 ` A ) x ) e. ( CC ^m ( ( 1 ... ( N - 1 ) ) X. ( 1 ... ( N - 1 ) ) ) ) )
+  38 xpeq12d 34 34 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( ( 1 ... ( N - 1 ) ) X. ( 1 ... ( N - 1 ) ) ) = ( (/) X. (/) ) )
+  39 xp0 |- ( (/) X. (/) ) = (/)
+  40 eqtrdi 38 39 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( ( 1 ... ( N - 1 ) ) X. ( 1 ... ( N - 1 ) ) ) = (/) )
+  41 oveq2d 40 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( CC ^m ( ( 1 ... ( N - 1 ) ) X. ( 1 ... ( N - 1 ) ) ) ) = ( CC ^m (/) ) )
+  42 cnex |- CC e. _V
+  43 map0e |- ( CC e. _V -> ( CC ^m (/) ) = 1o )
+  44 ax-mp 42 43 |- ( CC ^m (/) ) = 1o
+  45 df1o2 |- 1o = { (/) }
+  46 eqtri 44 45 |- ( CC ^m (/) ) = { (/) }
+  47 eqtrdi 41 46 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( CC ^m ( ( 1 ... ( N - 1 ) ) X. ( 1 ... ( N - 1 ) ) ) ) = { (/) } )
+  48 eleqtrd 37 47 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( y ( subMat1 ` A ) x ) e. { (/) } )
+  49 elsni |- ( ( y ( subMat1 ` A ) x ) e. { (/) } -> ( y ( subMat1 ` A ) x ) = (/) )
+  50 syl 48 49 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( y ( subMat1 ` A ) x ) = (/) )
+  51 fveq12d 35 50 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( ( ( 1 ... ( N - 1 ) ) maDet CCfld ) ` ( y ( subMat1 ` A ) x ) ) = ( ( (/) maDet CCfld ) ` (/) ) )
+  52 cnring |- CCfld e. Ring
+  53 mdet0fv0 |- ( CCfld e. Ring -> ( ( (/) maDet CCfld ) ` (/) ) = ( 1r ` CCfld ) )
+  54 ax-mp 52 53 |- ( ( (/) maDet CCfld ) ` (/) ) = ( 1r ` CCfld )
+  55 cnfld1 |- 1 = ( 1r ` CCfld )
+  56 eqtr4i 54 55 |- ( ( (/) maDet CCfld ) ` (/) ) = 1
+  57 eqtrdi 51 56 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( ( ( 1 ... ( N - 1 ) ) maDet CCfld ) ` ( y ( subMat1 ` A ) x ) ) = 1 )
+  58 oveq12d 28 57 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( ( -u 1 ^ ( x + y ) ) x. ( ( ( 1 ... ( N - 1 ) ) maDet CCfld ) ` ( y ( subMat1 ` A ) x ) ) ) = ( 1 x. 1 ) )
+  59 1t1e1 |- ( 1 x. 1 ) = 1
+  60 eqtrdi 58 59 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( ( -u 1 ^ ( x + y ) ) x. ( ( ( 1 ... ( N - 1 ) ) maDet CCfld ) ` ( y ( subMat1 ` A ) x ) ) ) = 1 )
+  61 eqtrd 14 60 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( x ( ( ( 1 ... N ) maAdju CCfld ) ` A ) y ) = 1 )
+  62 eqid |- ( ( 1 ... N ) Mat RRfld ) = ( ( 1 ... N ) Mat RRfld )
+  63 re1r |- 1 = ( 1r ` RRfld )
+  64 re0g |- 0 = ( 0g ` RRfld )
+  65 eqid |- ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) = ( 1r ` ( ( 1 ... N ) Mat RRfld ) )
+  66 adantr 2 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( 1 ... N ) e. Fin )
+  67 gmrering |- RRfld e. Ring
+  68 a1i 67 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> RRfld e. Ring )
+  69 mat1ov 62 63 64 66 68 12 13 65 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( x ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) y ) = if ( x = y , 1 , 0 ) )
+  70 eqtr4d 19 22 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> x = y )
+  71 iftrued 70 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> if ( x = y , 1 , 0 ) = 1 )
+  72 eqtrd 69 71 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( x ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) y ) = 1 )
+  73 eqtr4d 61 72 |- ( ( ph /\ ( x e. ( 1 ... N ) /\ y e. ( 1 ... N ) ) ) -> ( x ( ( ( 1 ... N ) maAdju CCfld ) ` A ) y ) = ( x ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) y ) )
+  74 ralrimivva 73 |- ( ph -> A. x e. ( 1 ... N ) A. y e. ( 1 ... N ) ( x ( ( ( 1 ... N ) maAdju CCfld ) ` A ) y ) = ( x ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) y ) )
+  75 gmcmateq 3 7 74 |- ( ph -> ( ( ( 1 ... N ) maAdju CCfld ) ` A ) = ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) )
+
 lemma gmcgsumprod
   hypothesis gmcgsumprod.1 |- ( ph -> A e. Fin )
   hypothesis gmcgsumprod.2 |- ( ( ph /\ k e. A ) -> Q e. CC )
