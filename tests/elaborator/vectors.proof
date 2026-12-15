@@ -169,6 +169,33 @@ theorem a-vector-equation-turned-into-a-row-times-a-column
 1.  xᵀ·y = yᵀ·y
     algebra, from H4
 
+theorem a-vector-equation-into-a-product-of-two-rows-times-columns
+  note        A product of two 1 × 1 products is a 1 × 1 matrix:
+              (xᵀ·y)·(zᵀ·z) is x = y as xᵀ = yᵀ, times y·(zᵀ·z).
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  let z be a vector of n real numbers                                 (H4)
+  assume x = y                                                        (H5)
+  then (xᵀ·y)·(zᵀ·z) = (yᵀ·y)·(zᵀ·z)
+
+1.  (xᵀ·y)·(zᵀ·z) = (yᵀ·y)·(zᵀ·z)
+    algebra, from H5
+
+theorem a-number-equation-beside-a-vector-equation
+  note        c = 2 is read as c·I = 2·I between 1 × 1 matrices, beside
+              x = y multiplied into xᵀ·x.
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let x be a vector of n real numbers                                 (H3)
+  let y be a vector of n real numbers                                 (H4)
+  assume x = y                                                        (H5)
+  assume c = 2                                                        (H6)
+  then xᵀ·x + c = xᵀ·y + 2
+
+1.  xᵀ·x + c = xᵀ·y + 2
+    algebra, from H5, H6
+
 theorem a-matrix-divided-by-a-number
   note        A/c is (1/c)·A, and the line writing it cites c ≠ 0.
   let n ∈ ℕ                                                           (H1)

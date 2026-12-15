@@ -38,7 +38,7 @@ use parley::source::Disk;
 mod record;
 
 /// The theorems whose records are kept, by full name.
-const KEPT: [&str; 30] = [
+const KEPT: [&str; 32] = [
     "proofs/setmm/floor-below-non-integer/floor-below-non-integer",
     "proofs/setmm/limit-unique/limit-unique",
     "proofs/setmm/remainder-bounds/remainder-nonnegative",
@@ -68,6 +68,8 @@ const KEPT: [&str; 30] = [
     "tests/elaborator/vectors/an-outer-product-times-a-vector",
     "tests/elaborator/vectors/a-row-times-a-column-turned",
     "tests/elaborator/vectors/a-vector-equation-turned-into-a-row-times-a-column",
+    "tests/elaborator/vectors/a-vector-equation-into-a-product-of-two-rows-times-columns",
+    "tests/elaborator/vectors/a-number-equation-beside-a-vector-equation",
     "tests/notations/vectors/a-vector-over-a-number",
 ];
 

@@ -5928,6 +5928,21 @@ $d x y Z $.  $d x y O $.  $d j O $.
   $}
 
   ${
+    gmc1eq.1 $e |- ( ph -> X e. ( CC ^m ( ( 1 ... 1 ) X. ( 1 ... 1 ) ) ) ) $.
+    gmc1eq.2 $e |- ( ph -> Y e. ( CC ^m ( ( 1 ... 1 ) X. ( 1 ... 1 ) ) ) ) $.
+    gmc1eq.3 $e |- ( ph -> ( 1 X 1 ) = ( 1 Y 1 ) ) $.
+  gmc1eq $p |- ( ph -> X = Y ) $=
+    ( vx vy c1 cfz co cv wceq wcel wa adantr simprl elfz1eq syl simprr
+    oveq12d 3eqtr4d ralrimivva gmcmateq )
+    AGHIIJKZUEBCDEAGLZHLZBKZUFUGCKZMGHUEUEAUFUENZUGUENZOZOZIIBKZIICKZUHUIAUNUOMULFPUMUFIUGIBUMUJUFIMZAUJUKQZUFIRZSZUMUKUGIMZAUJUKTZUGIRZSZUAUMUFIUGICUSVCUAUBUCUD $.
+  $}
+
+  gm1one $p |- ( ph -> ( 1 ( 1r ` ( ( 1 ... 1 ) Mat RRfld ) ) 1 ) = 1 ) $=
+    ( c1 cfz co crefld cmat cur cfv wceq cc0 cif eqid re1r re0g fzfid crg
+    wcel gmrering a1i cn 1nn elfz1end mpbi mat1ov iftruei eqtrdi )
+    ABBBBCDZEFDZGHZDBBIZBJKBAUHEUIBBBUGJUHLMNABBOEPQARSBUGQZABTQZUKUABUBZUCZSZUOUILUDUJBJBLUEUF $.
+
+  ${
     gmcdettpos.1 $e |- ( ph -> M e. Fin ) $.
     gmcdettpos.2 $e |- ( ph -> X e. ( CC ^m ( M X. M ) ) ) $.
   gmcdettpos $p |- ( ph -> ( ( M maDet CCfld ) ` tpos X ) = ( ( M maDet CCfld ) ` X ) ) $=

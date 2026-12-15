@@ -1,0 +1,21 @@
+theorem tests/elaborator/vectors/a-vector-equation-into-a-product-of-two-rows-times-columns
+step 1 has letters n at H1 sentence 0
+step 1 is the matrix sum of H5 sentence 0 transposed times y · zᵀ · z on the Right, the claim read as xᵀ · y · (zᵀ · z) = yᵀ · y · (zᵀ · z)
+step 1 holds xᵀ · y in cc an entry of xᵀ · y
+step 1 holds xᵀ · y in cr an entry of xᵀ · y
+step 1 holds yᵀ · y in cc an entry of yᵀ · y
+step 1 holds yᵀ · y in cr an entry of yᵀ · y
+step 1 holds zᵀ · z in cc an entry of zᵀ · z
+step 1 holds zᵀ · z in cr an entry of zᵀ · z
+read 172: (xᵀ·y)·(zᵀ·z) = (yᵀ·y)·(zᵀ·z)  as  equality:=(multiplicative:·(one-by-one-product:·(transpose:ᵀ(name:x), name:y), one-by-one-product:·(transpose:ᵀ(name:z), name:z)), multiplicative:·(one-by-one-product:·(transpose:ᵀ(name:y), name:y), one-by-one-product:·(transpose:ᵀ(name:z), name:z)))  a statement
+read 175: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 176: n  as  name:n  a number
+read 176: x  as  name:x  a vector
+read 177: n  as  name:n  a number
+read 177: y  as  name:y  a vector
+read 178: n  as  name:n  a number
+read 178: z  as  name:z  a vector
+read 179: x = y  as  equality:=(name:x, name:y)  a statement
+read 180: (xᵀ·y)·(zᵀ·z) = (yᵀ·y)·(zᵀ·z)  as  equality:=(multiplicative:·(one-by-one-product:·(transpose:ᵀ(name:x), name:y), one-by-one-product:·(transpose:ᵀ(name:z), name:z)), multiplicative:·(one-by-one-product:·(transpose:ᵀ(name:y), name:y), one-by-one-product:·(transpose:ᵀ(name:z), name:z)))  a statement
+read 182: (xᵀ·y)·(zᵀ·z) = (yᵀ·y)·(zᵀ·z)  as  equality:=(multiplicative:·(one-by-one-product:·(transpose:ᵀ(name:x), name:y), one-by-one-product:·(transpose:ᵀ(name:z), name:z)), multiplicative:·(one-by-one-product:·(transpose:ᵀ(name:y), name:y), one-by-one-product:·(transpose:ᵀ(name:z), name:z)))  a statement
+step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

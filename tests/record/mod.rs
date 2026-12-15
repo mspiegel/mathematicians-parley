@@ -11,8 +11,8 @@ use std::slice;
 
 use parley::checker::record::{
     Added, AlgebraMade, Cited, DomainSaid, Facing, First, FirstAt, InDomain, NonzeroBy,
-    NumbersRead, OrderFact, OrderPart, Restated, Shown, ShownPart, StatedIn,
-    SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
+    OrderFact, OrderPart, Restated, Shown, ShownPart, StatedIn, SuppliedBy, Unfolded,
+    Weighed, REQUIRES_PREFIX,
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
@@ -963,8 +963,9 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 .iter()
                 .map(|t| {
                     format!(
-                        "{}{}{} times {} on the {:?}",
+                        "{}{}{}{} times {} on the {:?}",
                         order_fact(&t.fact),
+                        read_as(t.read_as.as_ref(), g),
                         cleared_by(t.cleared.as_ref(), g),
                         transposed(t.transposed),
                         g.print(&t.multiplier),
@@ -976,11 +977,9 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 true => "nothing".to_string(),
                 false => terms.join(" + "),
             };
-            let read = match made.numbers {
-                NumbersRead::OneByOneAsNumbers => "",
-                NumbersRead::OneByOneAsMatrices => {
-                    ", the claim a 1 × 1 matrix equation"
-                }
+            let read = match &made.read_as {
+                Some(equation) => format!(", the claim read as {}", g.print(equation)),
+                None => String::new(),
             };
             match &made.cleared {
                 Some(f) => format!(
@@ -990,6 +989,15 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 None => format!("the matrix sum of {terms}{read}"),
             }
         }
+    }
+}
+
+/// The 1 × 1 matrix equation a cited equation of numbers is read as, where
+/// it is (`MatrixCombined::read_as`); nothing is said where it is not.
+fn read_as(read_as: Option<&Node>, g: &Grammar) -> String {
+    match read_as {
+        Some(equation) => format!(" read as {}", g.print(equation)),
+        None => String::new(),
     }
 }
 

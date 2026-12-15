@@ -199,6 +199,14 @@ fn pieces_of(word: &[Atom]) -> Pieces {
     Pieces { pieces, rest }
 }
 
+/// The 1 × 1 pieces a 1 × 1 word is the product of, left to right
+/// (`pieces_of`): xᵀ·y·zᵀ·z as xᵀ·y and zᵀ·z. None where an atom is left
+/// between them, and the word is no product of pieces.
+pub fn one_by_one_pieces(word: &[Atom]) -> Option<Vec<Word>> {
+    let Pieces { pieces, rest } = pieces_of(word);
+    rest.is_empty().then_some(pieces)
+}
+
 /// A word with its 1 × 1 pieces taken out (`pieces_of`).
 struct Pieces {
     /// The pieces, as the word meets them, left to right.
@@ -488,7 +496,9 @@ pub enum Side {
 
 /// How a step reads an equation of numbers that writes a 1 × 1 product,
 /// xᵀ·y or x·y. Which it is is decided by the step's shape
-/// (`Reader::decide`), and the record says it for the backends.
+/// (`Reader::numbers_read`). The record writes out, for the backends, the
+/// 1 × 1 matrix equation a claim read as matrices is, and each cited
+/// equation of numbers (`MatricesCombined::read_as`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NumbersRead {
     /// Each 1 × 1 product a number, held in one of its two orientations,
@@ -584,9 +594,7 @@ impl<'a> Reader<'a> {
     /// step that cites an equation between matrices not 1 × 1, as a 1 × 1
     /// matrix equation; every other as numbers.
     pub fn numbers_read(claimed: &Node, cited: &[Node]) -> NumbersRead {
-        let of_numbers =
-            equation_sides(claimed).is_some_and(|sides| !Reader::matrix(&sides.left));
-        match of_numbers
+        match of_numbers(claimed)
             && Reader::writes_one_by_one(claimed)
             && cited.iter().any(between_matrices)
         {
@@ -646,6 +654,14 @@ impl<'a> Reader<'a> {
             over: read.over.as_number()?,
             under: read.under,
         })
+    }
+
+    /// Whether `a` and `b` read as one side (`side`): their difference is
+    /// nought.
+    pub fn same(&self, a: &Node, b: &Node) -> bool {
+        Read::equation(&self.side(a), &self.side(b))
+            .difference
+            .zero()
     }
 
     /// A side of an equation: a matrix by its notations, a number as
@@ -795,7 +811,7 @@ impl<'a> Reader<'a> {
 
     /// `words` with the 1 × 1 pieces of each word taken out as numbers, each
     /// held in one orientation (`held_orientation`), and what was met noted.
-    fn pieces_taken(&self, words: &Words) -> Words {
+    pub fn pieces_taken(&self, words: &Words) -> Words {
         let mut out: IndexMap<Key, Q> = IndexMap::new();
         for (key, weight) in &words.terms {
             let Pieces { pieces, rest } = pieces_of(&key.word);
@@ -1025,6 +1041,11 @@ fn words_substituted(p: &Poly, words: &IndexMap<Rpn, Read>) -> Read {
         out = out.plus(&term);
     }
     out
+}
+
+/// Whether `node` is an equation of numbers, xᵀ·y = c among them.
+pub fn of_numbers(node: &Node) -> bool {
+    equation_sides(node).is_some_and(|sides| !Reader::matrix(&sides.left))
 }
 
 /// Whether `node` is an equation between matrices, vectors among them,
