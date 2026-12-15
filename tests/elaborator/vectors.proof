@@ -170,8 +170,8 @@ theorem a-vector-equation-turned-into-a-row-times-a-column
     algebra, from H4
 
 theorem a-vector-equation-into-a-product-of-two-rows-times-columns
-  note        A product of two 1 × 1 products is a 1 × 1 matrix:
-              (xᵀ·y)·(zᵀ·z) is x = y as xᵀ = yᵀ, times y·(zᵀ·z).
+  note        x = y taken into a number, xᵀ·y = yᵀ·y, times the number
+              zᵀ·z.
   let n ∈ ℕ                                                           (H1)
   let x be a vector of n real numbers                                 (H2)
   let y be a vector of n real numbers                                 (H3)
@@ -183,8 +183,8 @@ theorem a-vector-equation-into-a-product-of-two-rows-times-columns
     algebra, from H5
 
 theorem a-number-equation-beside-a-vector-equation
-  note        c = 2 is read as c·I = 2·I between 1 × 1 matrices, beside
-              x = y multiplied into xᵀ·x.
+  note        x = y taken into a number, xᵀ·x = xᵀ·y, beside the
+              equation of numbers c = 2.
   let n ∈ ℕ                                                           (H1)
   let c ∈ ℝ                                                           (H2)
   let x be a vector of n real numbers                                 (H3)
@@ -195,6 +195,44 @@ theorem a-number-equation-beside-a-vector-equation
 
 1.  xᵀ·x + c = xᵀ·y + 2
     algebra, from H5, H6
+
+theorem a-vector-equation-into-the-first-of-two-numbers
+  note        x = y taken into a number, xᵀ·y = yᵀ·y, times the number
+              xᵀ·z, which stands after it.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  let z be a vector of n real numbers                                 (H4)
+  assume x = y                                                        (H5)
+  then (xᵀ·y)·(xᵀ·z) = (yᵀ·y)·(xᵀ·z)
+
+1.  (xᵀ·y)·(xᵀ·z) = (yᵀ·y)·(xᵀ·z)
+    algebra, from H5
+
+theorem a-vector-equation-into-the-second-of-two-numbers
+  note        x = y taken into a number, xᵀ·y = yᵀ·y, times the number
+              xᵀ·z, which stands before it.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  let z be a vector of n real numbers                                 (H4)
+  assume x = y                                                        (H5)
+  then (xᵀ·z)·(xᵀ·y) = (xᵀ·z)·(yᵀ·y)
+
+1.  (xᵀ·z)·(xᵀ·y) = (xᵀ·z)·(yᵀ·y)
+    algebra, from H5
+
+theorem a-vector-equation-into-a-number-written-both-ways
+  note        x = y taken into a number, yᵀ·x = yᵀ·y, times 2: xᵀ·y and
+              yᵀ·x are one number.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  assume x = y                                                        (H4)
+  then xᵀ·y + yᵀ·x = 2·(yᵀ·y)
+
+1.  xᵀ·y + yᵀ·x = 2·(yᵀ·y)
+    algebra, from H4
 
 theorem a-matrix-divided-by-a-number
   note        A/c is (1/c)·A, and the line writing it cites c ≠ 0.

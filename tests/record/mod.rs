@@ -11,8 +11,8 @@ use std::slice;
 
 use parley::checker::record::{
     Added, AlgebraMade, Cited, DomainSaid, Facing, First, FirstAt, InDomain, NonzeroBy,
-    OrderFact, OrderPart, Restated, Shown, ShownPart, StatedIn, SuppliedBy, Unfolded,
-    Weighed, REQUIRES_PREFIX,
+    OrderFact, OrderPart, Restated, RowAndColumn, Shown, ShownPart, StatedIn,
+    SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
@@ -965,9 +965,9 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                     format!(
                         "{}{}{}{} times {} on the {:?}",
                         order_fact(&t.fact),
-                        read_as(t.read_as.as_ref(), g),
                         cleared_by(t.cleared.as_ref(), g),
                         transposed(t.transposed),
+                        into_number(t.into_number.as_ref(), g),
                         g.print(&t.multiplier),
                         t.side
                     )
@@ -977,28 +977,29 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 true => "nothing".to_string(),
                 false => terms.join(" + "),
             };
-            let read = match &made.read_as {
-                Some(equation) => format!(", the claim read as {}", g.print(equation)),
-                None => String::new(),
-            };
             match &made.cleared {
                 Some(f) => format!(
-                    "the matrix sum of {terms}, the claim cleared by {}{read}",
+                    "the matrix sum of {terms}, the claim cleared by {}",
                     g.print(f)
                 ),
-                None => format!("the matrix sum of {terms}{read}"),
+                None => format!("the matrix sum of {terms}"),
             }
         }
     }
 }
 
-/// The 1 × 1 matrix equation a cited equation of numbers is read as, where
-/// it is (`MatrixCombined::read_as`); nothing is said where it is not.
-fn read_as(read_as: Option<&Node>, g: &Grammar) -> String {
-    match read_as {
-        Some(equation) => format!(" read as {}", g.print(equation)),
-        None => String::new(),
-    }
+/// The row and the column an equation between matrices is taken into a
+/// number between, where it is (`MatrixCombined::into_number`), "nothing"
+/// for a side nothing multiplies; nothing is said where it is not.
+fn into_number(between: Option<&RowAndColumn>, g: &Grammar) -> String {
+    let Some(RowAndColumn { row, column }) = between else {
+        return String::new();
+    };
+    let side = |m: &Option<Node>| match m {
+        Some(m) => g.print(m),
+        None => "nothing".to_string(),
+    };
+    format!(" into a number between {} and {}", side(row), side(column))
 }
 
 /// The factor an equation of a matrix combination is cleared by, where it

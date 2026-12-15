@@ -1,6 +1,7 @@
 theorem tests/elaborator/vectors/a-number-equation-beside-a-vector-equation
 step 1 has letters n at H1 sentence 0, c at H2 sentence 0
-step 1 is the matrix sum of H5 sentence 0 times xᵀ on the Left + H6 sentence 0 read as c · the 1 × 1 identity matrix = 2 · the 1 × 1 identity matrix times 1 on the Left, the claim read as xᵀ · x + c · the 1 × 1 identity matrix = xᵀ · y + 2 · the 1 × 1 identity matrix
+step 1 is the matrix sum of H5 sentence 0 into a number between xᵀ and nothing times 1 on the Left + H6 sentence 0 times 1 on the Left
+step 1 holds as numbers xᵀ · x, xᵀ · y
 step 1 holds c in cc beside 2 walked Numeral
 step 1 holds c in cn beside 2 walked Numeral
 step 1 holds c in cn0 beside 2 walked Numeral

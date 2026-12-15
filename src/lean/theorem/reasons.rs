@@ -10,7 +10,7 @@ use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
     AlgebraMade, AppliedDomain, Inspection, MatricesCombined, OrderFact, Restated,
-    Side, SuppliedBy, TakenCase, TurnedOneByOne,
+    RowAndColumn, Side, SuppliedBy, TakenCase, TurnedOneByOne,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
@@ -86,8 +86,7 @@ fn compared_in(claim: &Node, writer: &Writer) -> Route<Compared> {
 #[derive(Clone, Copy)]
 struct Combined<'c> {
     made: &'c MatricesCombined,
-    /// The equation the terms are combined into: the step's claim, or the
-    /// 1 × 1 matrix equation the record reads it as.
+    /// The step's claim, the equation the terms are combined into.
     claim: &'c Node,
     compared: Compared,
     /// The step divides by a number, each part of which a fact `hz` says
@@ -286,6 +285,56 @@ fn transposed_equation(cited: &Node, h: Printed, writer: &Writer) -> Route<Print
         return Route::no("a cited side that is no matrix");
     };
     Route::Built(congruence_in_y(y_ty, body, h))
+}
+
+/// A cited equation between matrices as the record takes it into a number
+/// in a claim of numbers (`MatrixCombined::into_number`).
+struct TakenIntoNumber<'t> {
+    /// The cited equation.
+    cited: &'t Node,
+    /// Whether it is transposed first (`MatrixCombined::transposed`).
+    transposed: bool,
+    /// The row on its left and the column on its right.
+    between: &'t RowAndColumn,
+    /// The type of the claim's numbers.
+    entries: Num,
+}
+
+impl TakenIntoNumber<'_> {
+    /// `congrArg (fun Y => entry (M * Y * N) 1 1) h`, Yᵀ for Y where the
+    /// equation is transposed, M or N left out where the record has none:
+    /// the cited equation, proved by `h`, as the equation of numbers it is
+    /// taken into.
+    fn equation(&self, h: Printed, writer: &Writer) -> Route<Printed> {
+        let y_ty = match self.cited.children().first().map(|s| writer.matrix_term(s)) {
+            Some(Route::Built(Printed { ty: Some(ty), .. })) => ty,
+            Some(Route::Declined(d)) => return Route::Declined(d),
+            _ => return Route::no("a cited side of no type"),
+        };
+        let y = Printed::letter("Y", y_ty.clone());
+        let mut body = match self.transposed {
+            false => y,
+            true => match super::super::expr::transposed(y) {
+                Some(turned) => turned,
+                None => return Route::no("a cited side that is no matrix"),
+            },
+        };
+        if let Some(row) = &self.between.row {
+            let m = match writer.matrix_term(row) {
+                Route::Built(m) => m,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            body = Printed::infix(Op::TIMES, m, body, LeanType::Prop);
+        }
+        if let Some(column) = &self.between.column {
+            let n = match writer.matrix_term(column) {
+                Route::Built(n) => n,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            body = Printed::infix(Op::TIMES, body, n, LeanType::Prop);
+        }
+        Route::Built(congruence_in_y(y_ty, one_entry(body, self.entries), h))
+    }
 }
 
 impl<'a> Proof<'a> {
@@ -1082,15 +1131,15 @@ impl<'a> Proof<'a> {
     /// matrix on its side `congrArg (fun Y => M * Y) h`, or of numbers
     /// times a matrix `h • M`; closed by the bridge's `matrix_expand`. A
     /// claim of numbers some of which are 1 × 1 matrices, xᵀ·A·y = c + 1,
-    /// combines its cited equations of numbers as numbers, `c * h`; where
-    /// the record reads the claim as a 1 × 1 matrix equation
-    /// (`MatricesCombined::read_as`), that equation is shown as one between
-    /// matrices and taken at its one entry (`one_by_one_combined`). An
-    /// equation the record transposes (`MatrixCombined::transposed`) is
-    /// multiplied as Yᵀ, `congrArg (fun Y => Matrix.transpose Y * M) h`. A
-    /// claim of numbers is closed by the bridge's `one_by_one_expand`,
-    /// which takes an entry through the matrix's sums, multiples and
-    /// products down to the numbers the page writes. Each multiplier is the record's
+    /// combines its cited equations of numbers as numbers, `c * h`, and a
+    /// cited equation between matrices as the number the record takes it
+    /// into (`MatrixCombined::into_number`), between a row M and a column
+    /// N, `c * congrArg (fun Y => entry (M * Y * N) 1 1) h`. An equation
+    /// the record transposes (`MatrixCombined::transposed`) is taken as
+    /// Yᵀ, `congrArg (fun Y => Matrix.transpose Y * M) h`. A claim of
+    /// numbers is closed by the bridge's `one_by_one_expand`, which takes an
+    /// entry through the matrix's sums, multiples and products down to the
+    /// numbers the page writes. Each multiplier is the record's
     /// with the factors that clear the equation's and the claim's
     /// denominators (`MatricesCombined::multiplier_as_written`): c times
     /// w = x/c makes c·w = x.
@@ -1132,19 +1181,9 @@ impl<'a> Proof<'a> {
             compared,
             divided,
         };
-        let closing = match (compared, &made.read_as) {
-            (Compared::Numbers(n), Some(read_as)) => {
-                match self
-                    .one_by_one_combined(&combined, read_as, n, &mut lines, writer)
-                {
-                    Route::Built(by) => Some(by),
-                    Route::Declined(d) => return Route::Declined(d),
-                }
-            }
-            _ => match self.combination(&combined, &[], writer) {
-                Route::Built(sum) => sum,
-                Route::Declined(d) => return Route::Declined(d),
-            },
+        let closing = match self.combination(&combined, writer) {
+            Route::Built(sum) => sum,
+            Route::Declined(d) => return Route::Declined(d),
         };
         let turned_by = match self.turned_haves(line, entries, &mut lines, writer) {
             Route::Built(by) => by,
@@ -1190,102 +1229,12 @@ impl<'a> Proof<'a> {
         Route::Built(turned_by)
     }
 
-    /// A claim of numbers the record reads as a 1 × 1 matrix equation
-    /// (`MatricesCombined::read_as`), `read_as`: each cited equation of
-    /// numbers the record reads as one of 1 × 1 matrices
-    /// (`MatrixCombined::read_as`) shown as that, `have hone1 : c • 1 = 2 •
-    /// 1 := one_by_one_ext (by …)`; the claim's matrix equation shown as
-    /// one between matrices is, `have hmat : …`; and the number it is at
-    /// its one entry, `congrArg (fun Y => entry Y 1 1) hmat`, which the
-    /// closing takes down to the numbers the page writes.
-    fn one_by_one_combined(
-        &self,
-        combined: &Combined,
-        read_as: &Node,
-        n: Num,
-        lines: &mut Vec<Tactic>,
-        writer: &Writer,
-    ) -> Route<Printed> {
-        let mut converted: Vec<Option<super::super::algebra::Cited>> = Vec::new();
-        for (k, term) in combined.made.terms.iter().enumerate() {
-            let Some(as_matrices) = &term.read_as else {
-                converted.push(None);
-                continue;
-            };
-            let cited = match self.algebra_fact(&term.fact, writer) {
-                Route::Built(c) => c,
-                Route::Declined(d) => return Route::Declined(d),
-            };
-            let says = match writer.formula(as_matrices) {
-                Route::Built(s) => s,
-                Route::Declined(d) => return Route::Declined(d),
-            };
-            let at_entry = MatrixClosing {
-                compared: Compared::Numbers(n),
-                divided: combined.divided,
-                turned_by: Vec::new(),
-            };
-            let entries_equal = combination_closed(at_entry, Some(cited.proof));
-            let proof = Printed::applied(
-                "LeanBridges.Matrices.one_by_one_ext",
-                doc::Source::Bridge(BridgeModule::Matrices),
-                vec![t::by_term(doc::Proof::By(entries_equal))],
-                LeanType::Prop,
-            );
-            let name = format!("hone{}", k + 1);
-            lines.push(Tactic::Have {
-                name: name.clone(),
-                says: says.clone(),
-                proof: Box::new(doc::Proof::Term(proof)),
-            });
-            converted.push(Some(super::super::algebra::Cited {
-                node: as_matrices.clone(),
-                proof: t::hyp(&name),
-                says: Some(says),
-            }));
-        }
-        let as_matrices = Combined {
-            made: combined.made,
-            claim: read_as,
-            compared: Compared::Matrices(n),
-            divided: combined.divided,
-        };
-        let sum = match self.combination(&as_matrices, &converted, writer) {
-            Route::Built(sum) => sum,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let says = match writer.formula(read_as) {
-            Route::Built(s) => s,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let y_ty = match read_as.children().first().map(|s| writer.matrix_term(s)) {
-            Some(Route::Built(Printed { ty: Some(ty), .. })) => ty,
-            Some(Route::Declined(d)) => return Route::Declined(d),
-            _ => return Route::no("a 1 × 1 matrix equation whose side has no type"),
-        };
-        let between_matrices = MatrixClosing {
-            compared: Compared::Matrices(n),
-            divided: combined.divided,
-            turned_by: Vec::new(),
-        };
-        let name = "hmat";
-        lines.push(Tactic::Have {
-            name: name.to_string(),
-            says,
-            proof: Box::new(doc::Proof::By(combination_closed(between_matrices, sum))),
-        });
-        let y = Printed::letter("Y", y_ty.clone());
-        Route::Built(congruence_in_y(y_ty, one_entry(y, n), t::hyp(name)))
-    }
-
     /// The sum of the cited equations of `combined`, each as the record
     /// multiplies it, that `linear_combination` takes; None of a step that
-    /// cites none. Where `converted` holds a cited equation for a term, it
-    /// stands for the one the term cites.
+    /// cites none.
     fn combination(
         &self,
         combined: &Combined,
-        converted: &[Option<super::super::algebra::Cited>],
         writer: &Writer,
     ) -> Route<Option<Printed>> {
         let Combined {
@@ -1299,14 +1248,11 @@ impl<'a> Proof<'a> {
         let mut sum: Option<Printed> = None;
         // The sides of the claim and of each equation it is made of.
         let mut sides: Vec<Node> = claim.children().to_vec();
-        for (k, t) in made.terms.iter().enumerate() {
+        for t in &made.terms {
             let multiplier = made.multiplier_as_written(t, writer.grammar);
-            let cited = match converted.get(k) {
-                Some(Some(c)) => c.clone(),
-                _ => match self.algebra_fact(&t.fact, writer) {
-                    Route::Built(c) => c,
-                    Route::Declined(d) => return Route::Declined(d),
-                },
+            let cited = match self.algebra_fact(&t.fact, writer) {
+                Route::Built(c) => c,
+                Route::Declined(d) => return Route::Declined(d),
             };
             sides.extend(cited.node.children().iter().cloned());
             let of_matrices = cited.node.children().first().is_some_and(matrix);
@@ -1360,9 +1306,12 @@ impl<'a> Proof<'a> {
                     };
                     Printed::infix(Op::SMUL, cited.proof, m, LeanType::Prop)
                 }
-                (false, true) if matches!(compared, Compared::Numbers(_)) => {
+                (false, true)
+                    if matches!(compared, Compared::Numbers(_))
+                        && t.into_number.is_none() =>
+                {
                     return Route::no(
-                        "an equation of matrices times a number in a claim of numbers",
+                        "an equation of matrices taken into no number in a claim of numbers",
                     );
                 }
                 (false, _) => {
@@ -1375,9 +1324,21 @@ impl<'a> Proof<'a> {
                         Compared::Matrices(_) => Op::SMUL,
                         Compared::Numbers(_) => Op::TIMES,
                     };
-                    let h = match t.transposed {
-                        false => cited.proof,
-                        true => {
+                    let h = match (&t.into_number, t.transposed) {
+                        (Some(between), _) => {
+                            let taken = TakenIntoNumber {
+                                cited: &cited.node,
+                                transposed: t.transposed,
+                                between,
+                                entries,
+                            };
+                            match taken.equation(cited.proof, writer) {
+                                Route::Built(h) => h,
+                                Route::Declined(d) => return Route::Declined(d),
+                            }
+                        }
+                        (None, false) => cited.proof,
+                        (None, true) => {
                             match transposed_equation(&cited.node, cited.proof, writer)
                             {
                                 Route::Built(h) => h,

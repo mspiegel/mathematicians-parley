@@ -266,32 +266,6 @@ theorem entry_mul_one (M N : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : �
   rw [mul_one_by_one, entry_smul]
   exact mul_comm (entry N 1 1) (entry M 1 1)
 
-/-- The number the 1 × 1 identity is, 1. -/
-theorem entry_one_by_one_one :
-    entry (1 : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) K) 1 1 = 1 := by
-  have he : entry (1 : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) K) 1 1 =
-      (1 : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) K) column1 column1 := by
-    unfold entry
-    exact dif_pos ⟨column1.2, column1.2⟩
-  rw [he, Matrix.one_apply_eq]
-
-/-- Two 1 × 1 matrices whose numbers are equal are equal: each has one
-entry. -/
-theorem one_by_one_ext [Zero R]
-    {M N : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) R}
-    (h : entry M 1 1 = entry N 1 1) : M = N := by
-  have hM : entry M 1 1 = M column1 column1 := by
-    unfold entry
-    exact dif_pos ⟨column1.2, column1.2⟩
-  have hN : entry N 1 1 = N column1 column1 := by
-    unfold entry
-    exact dif_pos ⟨column1.2, column1.2⟩
-  ext i j
-  obtain rfl : i = column1 := Subsingleton.elim i column1
-  obtain rfl : j = column1 := Subsingleton.elim j column1
-  rw [← hM, ← hN]
-  exact h
-
 /-- The row or column of the whole matrix that `x` of a minor stands for,
 when `i` is the one removed: `x` below it and `x + 1` from it on. -/
 def skipping (i x : ℤ) : ℤ := if x < i then x else x + 1
@@ -441,7 +415,7 @@ negations, numbers moved out of products, products associated to the
 right, the identity and the zero matrix dropped and a numeral power
 written out, all by Mathlib's laws of the matrix product, which hold at
 every size; an entry `entry M 1 1` taken through sums, differences,
-negations and multiples, and the 1 × 1 identity's taken as 1. A 1 × 1 factor of a vector or a row is taken out
+negations and multiples. A 1 × 1 factor of a vector or a row is taken out
 as the number it is (`mul_one_by_one`, `one_by_one_mul`) at a product
 before the products inside it are associated, which would part its
 factors: (xᵀ·y)·zᵀ is (xᵀ·y) times zᵀ before it is xᵀ·(y·zᵀ). What is left
@@ -457,8 +431,8 @@ macro "matrix_normal" : tactic =>
     ↓mul_one_by_one, ↓one_by_one_mul, one_by_one_mul_assoc, Matrix.mul_assoc,
     Matrix.one_mul, Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul,
     pow_zero, pow_succ, entry_add, entry_sub, entry_neg, entry_smul,
-    entry_zero, entry_one_by_one_one, resized_add, resized_sub, resized_smul,
-    resized_mul, resized_self])
+    entry_zero, resized_add, resized_sub, resized_smul, resized_mul,
+    resized_self])
 
 /-- The normalizer of an `algebra` step between matrices: `matrix_normal`,
 then `module` settles the sum of products that is left, its numbers as

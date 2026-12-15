@@ -9,9 +9,10 @@
 //! also multiplied by a term on the left or on the right, as written or
 //! transposed. An equation of numbers that writes a 1 × 1 product is read
 //! here too, its 1 × 1 products read as matrices and the rest as `field`
-//! reads numbers: each 1 × 1 product a number, or, where the step cites an
-//! equation between matrices, the equation a 1 × 1 matrix equation
-//! (`NumbersRead`).
+//! reads numbers, each 1 × 1 product a number. An equation between
+//! matrices it cites is taken into a number first: a row on its left and a
+//! column on its right, which the claim's own 1 × 1 products give
+//! (`Reader::numbers_made`).
 
 use std::cell::RefCell;
 use std::cmp::Ordering;
@@ -199,14 +200,6 @@ fn pieces_of(word: &[Atom]) -> Pieces {
     Pieces { pieces, rest }
 }
 
-/// The 1 × 1 pieces a 1 × 1 word is the product of, left to right
-/// (`pieces_of`): xᵀ·y·zᵀ·z as xᵀ·y and zᵀ·z. None where an atom is left
-/// between them, and the word is no product of pieces.
-pub fn one_by_one_pieces(word: &[Atom]) -> Option<Vec<Word>> {
-    let Pieces { pieces, rest } = pieces_of(word);
-    rest.is_empty().then_some(pieces)
-}
-
 /// A word with its 1 × 1 pieces taken out (`pieces_of`).
 struct Pieces {
     /// The pieces, as the word meets them, left to right.
@@ -311,9 +304,15 @@ impl Words {
     }
 
     fn atom(atom: Atom) -> Words {
+        Words::word(vec![atom])
+    }
+
+    /// The product of the atoms of `word`, once; of the empty word, the
+    /// identity.
+    fn word(word: Word) -> Words {
         let mut terms = IndexMap::new();
         let key = Key {
-            word: vec![atom],
+            word,
             numbers: Vec::new(),
         };
         terms.insert(key, field::q(1));
@@ -494,23 +493,24 @@ pub enum Side {
     Right,
 }
 
-/// How a step reads an equation of numbers that writes a 1 × 1 product,
-/// xᵀ·y or x·y. Which it is is decided by the step's shape
-/// (`Reader::numbers_read`). The record writes out, for the backends, the
-/// 1 × 1 matrix equation a claim read as matrices is, and each cited
-/// equation of numbers (`MatricesCombined::read_as`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NumbersRead {
-    /// Each 1 × 1 product a number, held in one of its two orientations,
-    /// so that xᵀ·y and yᵀ·x are one number (`OneByOneMet`).
-    OneByOneAsNumbers,
-    /// The equation a 1 × 1 matrix equation: each 1 × 1 product the product
-    /// of matrices it writes, in the order written, and every other number
-    /// that number times the 1 × 1 identity. A step whose claim is of
-    /// numbers and which cites an equation between matrices is read so,
-    /// since that equation, multiplied to 1 × 1, is a 1 × 1 matrix
-    /// equation: xᵀ·x = xᵀ·y is x = y times xᵀ on the left.
-    OneByOneAsMatrices,
+/// The row and the column an equation between matrices is multiplied by
+/// to be an equation of numbers (`Reader::numbers_made`): x = y as
+/// xᵀ·x = xᵀ·y, between xᵀ and nothing. Each is a word; the empty word
+/// stands where nothing multiplies, the identity.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Between {
+    /// What multiplies the equation on the left.
+    pub row: Word,
+    /// What multiplies the equation on the right.
+    pub column: Word,
+}
+
+/// One way `Reader::numbers_made` may take an equation between matrices
+/// into a number: as written or transposed, between a row and a column.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct IntoNumber {
+    transposed: bool,
+    between: Between,
 }
 
 /// How `follows` takes the cited equation a matrix term multiplies: as
@@ -556,50 +556,43 @@ pub struct MatrixTaken {
     pub side: Side,
     pub cleared: Poly,
     /// Whether the equation is transposed before it is multiplied: of a
-    /// number multiplier, false.
+    /// number multiplier, false, unless `between` takes the equation into
+    /// a number.
     pub transposed: bool,
+    /// Where an equation between matrices is taken into a number in a
+    /// claim of numbers (`Reader::numbers_made`), the row and the column it
+    /// is multiplied by first, transposed first where `transposed` says
+    /// so; the multiplier, a number, then multiplies that number equation.
+    pub between: Option<Between>,
 }
 
 /// What reads a step's terms as matrices: the page's context, for the
 /// identity elements dropped from an atom, and the targets terms are
-/// built with; how a side of numbers is read; and what its reading met of
-/// 1 × 1 products.
+/// built with; and what its reading met of 1 × 1 products.
 pub struct Reader<'a> {
     ctx: &'a Context,
     targets: &'a Targets,
-    numbers: NumbersRead,
     met: RefCell<OneByOneMet>,
 }
 
 /// Each product past this many terms is not multiplied out.
 const WORK: usize = field::WORK;
 
+/// A cited equation as `Reader::decide` takes it: its place among the
+/// facts cited, its difference cleared, and whether it is between
+/// matrices not 1 × 1.
+struct Given {
+    line: usize,
+    equation: Cleared,
+    of_matrices: bool,
+}
+
 impl<'a> Reader<'a> {
-    /// A reader of a side of numbers as `numbers` says.
-    pub fn new(
-        ctx: &'a Context,
-        targets: &'a Targets,
-        numbers: NumbersRead,
-    ) -> Reader<'a> {
+    pub fn new(ctx: &'a Context, targets: &'a Targets) -> Reader<'a> {
         Reader {
             ctx,
             targets,
-            numbers,
             met: RefCell::default(),
-        }
-    }
-
-    /// How a step whose claim is `claimed`, citing `cited`, reads a side of
-    /// numbers: an equation of numbers that writes a 1 × 1 product, in a
-    /// step that cites an equation between matrices not 1 × 1, as a 1 × 1
-    /// matrix equation; every other as numbers.
-    pub fn numbers_read(claimed: &Node, cited: &[Node]) -> NumbersRead {
-        match of_numbers(claimed)
-            && Reader::writes_one_by_one(claimed)
-            && cited.iter().any(between_matrices)
-        {
-            true => NumbersRead::OneByOneAsMatrices,
-            false => NumbersRead::OneByOneAsNumbers,
         }
     }
 
@@ -656,62 +649,12 @@ impl<'a> Reader<'a> {
         })
     }
 
-    /// Whether `a` and `b` read as one side (`side`): their difference is
-    /// nought.
-    pub fn same(&self, a: &Node, b: &Node) -> bool {
-        Read::equation(&self.side(a), &self.side(b))
-            .difference
-            .zero()
-    }
-
     /// A side of an equation: a matrix by its notations, a number as
-    /// `field` reads it, its 1 × 1 products as matrices, as `numbers` says.
+    /// `field` reads it, its 1 × 1 products as matrices.
     pub fn side(&self, node: &Node) -> Read {
-        match (Reader::matrix(node), self.numbers) {
-            (true, _) => self.read(node),
-            (false, NumbersRead::OneByOneAsNumbers) => {
-                Read::of_number(self.number(node))
-            }
-            (false, NumbersRead::OneByOneAsMatrices) => self.one_by_one_matrix(node),
-        }
-    }
-
-    /// A number as a 1 × 1 matrix (`NumbersRead::OneByOneAsMatrices`): as
-    /// `field` reads it, each 1 × 1 product in its numerator the product of
-    /// matrices it writes, and every other atom a number times the
-    /// identity. Its denominator is read as `number` reads one.
-    fn one_by_one_matrix(&self, node: &Node) -> Read {
-        let read = self.field_read(node);
-        let products = self.products_in(node);
-        let mut words: IndexMap<Rpn, Read> = IndexMap::new();
-        for monomial in read.over.terms.keys() {
-            for (atom, _) in monomial {
-                if words.contains_key(atom) {
-                    continue;
-                }
-                if let Some(word) = products.get(atom).map(|p| self.one_by_one_word(p))
-                {
-                    words.insert(atom.clone(), word);
-                }
-            }
-        }
-        let over = words_substituted(&read.over, &words);
-        let values = self.one_by_one_values(&products, &[&read.under]);
-        let under = substituted(&read.under, &values);
-        over.times(&Read {
-            over: Words::number(&under.under),
-            under: under.over,
-        })
-    }
-
-    /// A 1 × 1 product as the product of matrices it writes, in the order
-    /// written, the dot product x·y as xᵀ·y; no 1 × 1 piece of the whole
-    /// is taken out as a number.
-    fn one_by_one_word(&self, node: &Node) -> Read {
-        match (node.notation(), node.children()) {
-            (ONE_BY_ONE_PRODUCT, [a, b]) => self.read(a).times(&self.read(b)),
-            (DOT_PRODUCT, [a, b]) => self.read(a).transposed().times(&self.read(b)),
-            _ => self.atom(node),
+        match Reader::matrix(node) {
+            true => self.read(node),
+            false => Read::of_number(self.number(node)),
         }
     }
 
@@ -811,7 +754,7 @@ impl<'a> Reader<'a> {
 
     /// `words` with the 1 × 1 pieces of each word taken out as numbers, each
     /// held in one orientation (`held_orientation`), and what was met noted.
-    pub fn pieces_taken(&self, words: &Words) -> Words {
+    fn pieces_taken(&self, words: &Words) -> Words {
         let mut out: IndexMap<Key, Q> = IndexMap::new();
         for (key, weight) in &words.terms {
             let Pieces { pieces, rest } = pieces_of(&key.word);
@@ -915,34 +858,46 @@ impl<'a> Reader<'a> {
             }
         }
         let claim = Read::equation(&self.side(&left), &self.side(&right));
-        let mut given: Vec<Cleared> = Vec::new();
-        let mut from: Vec<usize> = Vec::new();
-        for (i, fact) in cited.iter().enumerate() {
+        // The 1 × 1 products the claim writes, as held, in the order met.
+        let products: Vec<Word> = self.met().held.into_values().collect();
+        let mut given: Vec<Given> = Vec::new();
+        for (line, fact) in cited.iter().enumerate() {
             let Some(EquationSides { left, right }) = equation_sides(fact) else {
                 continue;
             };
-            given.push(Read::equation(&self.side(&left), &self.side(&right)));
-            from.push(i);
+            given.push(Given {
+                line,
+                equation: Read::equation(&self.side(&left), &self.side(&right)),
+                of_matrices: between_matrices(fact),
+            });
         }
-        Route::Built(match follows(&given, &claim.difference) {
+        let into_number = !Reader::matrix(&left) && given.iter().any(|g| g.of_matrices);
+        let taken = match into_number {
+            true => self.numbers_made(&given, &claim.difference, &products),
+            false => {
+                let equations: Vec<Cleared> =
+                    given.iter().map(|g| g.equation.clone()).collect();
+                follows(&equations, &claim.difference).map(|taken| {
+                    taken
+                        .into_iter()
+                        .map(|t| MatrixTaken {
+                            line: given[t.line].line,
+                            ..t
+                        })
+                        .collect()
+                })
+            }
+        };
+        Route::Built(match taken {
             Some(taken) => {
-                let mut combined: Vec<usize> =
-                    taken.iter().map(|t| from[t.line]).collect();
+                let mut combined: Vec<usize> = taken.iter().map(|t| t.line).collect();
                 combined.sort();
                 combined.dedup();
-                let taken = taken
-                    .into_iter()
-                    .map(|t| MatrixTaken {
-                        line: from[t.line],
-                        ..t
-                    })
-                    .collect();
                 Verdict::Holds {
                     combined,
                     made: Made::Matrices(Box::new(MatricesMade {
                         taken,
                         cleared: claim.factor,
-                        numbers: self.numbers,
                         one_by_one: self.met(),
                     })),
                 }
@@ -950,6 +905,136 @@ impl<'a> Reader<'a> {
             None => Verdict::NoCombination,
         })
     }
+
+    /// How a claim of numbers, its difference `claim`, is made of the
+    /// cited equations where one of them is between matrices: that
+    /// equation, D = 0, taken into a number, M·D·N = 0, a row M on its left
+    /// and a column N on its right, and times a number, and each cited
+    /// equation of numbers times a number (`follows_from`, the equation
+    /// taken into a number the one a term multiplies). M and N come from
+    /// the claim's own 1 × 1 products, `products`: wherever the leading
+    /// word d of D, or of Dᵀ, stands in one of them, W = M·d·N, as held or
+    /// turned, M·D·N is a number that may be the one the claim needs. Each
+    /// is tried in turn: each cited equation between matrices in the order
+    /// cited, each product in the order met, D as written and then
+    /// transposed, W as held and then turned, and each place of d in W from
+    /// the left. None where no way holds.
+    fn numbers_made(
+        &self,
+        given: &[Given],
+        claim: &Words,
+        products: &[Word],
+    ) -> Option<Vec<MatrixTaken>> {
+        if claim.zero() {
+            return Some(Vec::new());
+        }
+        let numbers: Vec<&Given> = given.iter().filter(|g| !g.of_matrices).collect();
+        for between in given.iter().filter(|g| g.of_matrices) {
+            for way in ways_into_number(&between.equation.difference, products) {
+                let before = self.met();
+                let Some(number) = self.taken_into_number(&between.equation, &way)
+                else {
+                    *self.met.borrow_mut() = before;
+                    continue;
+                };
+                let mut equations: Vec<Cleared> =
+                    numbers.iter().map(|g| g.equation.clone()).collect();
+                equations.push(number);
+                let k = numbers.len();
+                let along = Way {
+                    transposed: false,
+                    side: Side::Left,
+                };
+                let Some(taken) = follows_from(&equations, claim, k, along) else {
+                    *self.met.borrow_mut() = before;
+                    continue;
+                };
+                let mut taken: Vec<MatrixTaken> = taken
+                    .into_iter()
+                    .map(|t| match t.line == k {
+                        true => MatrixTaken {
+                            line: between.line,
+                            transposed: way.transposed,
+                            between: Some(way.between.clone()),
+                            ..t
+                        },
+                        false => MatrixTaken {
+                            line: numbers[t.line].line,
+                            ..t
+                        },
+                    })
+                    .collect();
+                taken.sort_by_key(|t| t.line);
+                return Some(taken);
+            }
+        }
+        None
+    }
+
+    /// The equation between matrices `equation` taken into a number as
+    /// `way` says: transposed where it says so, then multiplied by the row
+    /// on its left and the column on its right, each 1 × 1 piece taken out
+    /// as a number. None where a matrix is left, or the number is nought.
+    fn taken_into_number(
+        &self,
+        equation: &Cleared,
+        way: &IntoNumber,
+    ) -> Option<Cleared> {
+        let difference = match way.transposed {
+            true => equation.difference.transposed(),
+            false => equation.difference.clone(),
+        };
+        let made = Words::word(way.between.row.clone())
+            .times(&difference)
+            .times(&Words::word(way.between.column.clone()));
+        let number = self.pieces_taken(&made);
+        let of_numbers = number.terms.keys().all(|k| k.word.is_empty());
+        (of_numbers && !number.zero()).then_some(Cleared {
+            difference: number,
+            factor: equation.factor.clone(),
+        })
+    }
+}
+
+/// The ways an equation between matrices, its difference `difference`, may
+/// be taken into a number for a claim whose 1 × 1 products are `products`
+/// (`Reader::numbers_made`), in the order tried, each once.
+fn ways_into_number(difference: &Words, products: &[Word]) -> Vec<IntoNumber> {
+    let turned = difference.transposed();
+    let mut out: Vec<IntoNumber> = Vec::new();
+    for product in products {
+        for transposed in [false, true] {
+            let held = match transposed {
+                true => &turned,
+                false => difference,
+            };
+            let atoms = atoms_of([held]);
+            let Some(lead) = leading(held, &atoms).map(|k| &k.word) else {
+                continue;
+            };
+            if lead.is_empty() {
+                continue;
+            }
+            for oriented in [product.clone(), word_transposed(product)] {
+                for (at, window) in oriented.windows(lead.len()).enumerate() {
+                    if window != lead.as_slice() {
+                        continue;
+                    }
+                    let way = IntoNumber {
+                        transposed,
+                        between: Between {
+                            row: oriented[..at].to_vec(),
+                            column: oriented[at + lead.len()..].to_vec(),
+                        },
+                    };
+                    if !out.contains(&way) {
+                        out.push(way);
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
 /// How a claim between matrices, or of numbers with 1 × 1 products in it,
@@ -963,8 +1048,6 @@ pub struct MatricesMade {
     /// cited equations, each times its multiplier, sum to the claim's
     /// difference times this.
     pub cleared: Poly,
-    /// How the step read its sides of numbers (`Reader::numbers_read`).
-    pub numbers: NumbersRead,
     /// What reading the claim and the cited equations met of 1 × 1
     /// products.
     pub one_by_one: OneByOneMet,
@@ -1020,32 +1103,6 @@ fn substituted(p: &Poly, values: &IndexMap<Rpn, Quotient>) -> Quotient {
         out = out.plus(&term);
     }
     out
-}
-
-/// A polynomial as a 1 × 1 matrix, each atom `words` holds written as the
-/// product of matrices it is, and each other atom a number times the
-/// identity (`NumbersRead::OneByOneAsMatrices`).
-fn words_substituted(p: &Poly, words: &IndexMap<Rpn, Read>) -> Read {
-    let mut out = Read::whole(Words::default());
-    for (monomial, weight) in &p.terms {
-        let mut term = Read::whole(Words::number(&field::constant(weight.clone())));
-        for (atom, power) in monomial {
-            let value = match words.get(atom) {
-                Some(word) => word.clone(),
-                None => Read::whole(Words::number(&field::atom(atom))),
-            };
-            for _ in 0..*power {
-                term = term.times(&value);
-            }
-        }
-        out = out.plus(&term);
-    }
-    out
-}
-
-/// Whether `node` is an equation of numbers, xᵀ·y = c among them.
-pub fn of_numbers(node: &Node) -> bool {
-    equation_sides(node).is_some_and(|sides| !Reader::matrix(&sides.left))
 }
 
 /// Whether `node` is an equation between matrices, vectors among them,
@@ -1257,64 +1314,78 @@ pub fn follows(given: &[Cleared], claim: &Words) -> Option<Vec<MatrixTaken>> {
     if claim.zero() {
         return Some(Vec::new());
     }
-    let factors: Vec<&Poly> = given.iter().map(|g| &g.factor).collect();
-    let given: Vec<Words> = given.iter().map(|g| g.difference.clone()).collect();
-    let atoms = atoms_of(given.iter().chain(iter::once(claim)));
-    for (k, as_written) in given.iter().enumerate() {
-        if as_written.zero() {
-            continue;
-        }
-        let turned = as_written.transposed();
-        for Way { transposed, side } in WAYS {
-            let held = match transposed {
-                true => &turned,
-                false => as_written,
-            };
-            let rest: Vec<usize> = (0..given.len())
-                .filter(|&j| j != k && !given[j].zero())
-                .collect();
-            let columns: Vec<Words> = rest
-                .iter()
-                .map(|&j| divided(&given[j], held, side, &atoms).remainder)
-                .collect();
-            let wanted = divided(claim, held, side, &atoms).remainder;
-            let column_terms: Vec<&IndexMap<Key, Q>> =
-                columns.iter().map(|c| &c.terms).collect();
-            let Some(numbers) = field::solved_by_key(&column_terms, &wanted.terms)
-            else {
-                continue;
-            };
-            let mut left = claim.clone();
-            for (&j, c) in rest.iter().zip(&numbers) {
-                left = left.minus(&given[j].scaled(c));
+    for k in 0..given.len() {
+        for way in WAYS {
+            if let Some(taken) = follows_from(given, claim, k, way) {
+                return Some(taken);
             }
-            let Divided {
-                quotient,
-                remainder,
-            } = divided(&left, held, side, &atoms);
-            debug_assert!(remainder.zero(), "the numbers solve the remainders");
-            let mut taken: Vec<MatrixTaken> = rest
-                .into_iter()
-                .zip(numbers)
-                .map(|(j, c)| MatrixTaken {
-                    line: j,
-                    multiplier: Words::number(&field::constant(c)),
-                    side: Side::Left,
-                    cleared: factors[j].clone(),
-                    transposed: false,
-                })
-                .collect();
-            taken.push(MatrixTaken {
-                line: k,
-                multiplier: quotient,
-                side,
-                cleared: factors[k].clone(),
-                transposed,
-            });
-            taken.sort_by_key(|t| t.line);
-            taken.retain(|t| !t.multiplier.zero());
-            return Some(taken);
         }
     }
     None
+}
+
+/// How the claim is a combination of the given equations with the `k`th
+/// the one a term may multiply, taken as `way` says, each other times a
+/// number (`follows`); None where it is not one so. `line` of each is the
+/// equation's place among `given`.
+fn follows_from(
+    given: &[Cleared],
+    claim: &Words,
+    k: usize,
+    way: Way,
+) -> Option<Vec<MatrixTaken>> {
+    let Way { transposed, side } = way;
+    let factors: Vec<&Poly> = given.iter().map(|g| &g.factor).collect();
+    let given: Vec<Words> = given.iter().map(|g| g.difference.clone()).collect();
+    let atoms = atoms_of(given.iter().chain(iter::once(claim)));
+    if given[k].zero() {
+        return None;
+    }
+    let held = match transposed {
+        true => given[k].transposed(),
+        false => given[k].clone(),
+    };
+    let rest: Vec<usize> = (0..given.len())
+        .filter(|&j| j != k && !given[j].zero())
+        .collect();
+    let columns: Vec<Words> = rest
+        .iter()
+        .map(|&j| divided(&given[j], &held, side, &atoms).remainder)
+        .collect();
+    let wanted = divided(claim, &held, side, &atoms).remainder;
+    let column_terms: Vec<&IndexMap<Key, Q>> =
+        columns.iter().map(|c| &c.terms).collect();
+    let numbers = field::solved_by_key(&column_terms, &wanted.terms)?;
+    let mut left = claim.clone();
+    for (&j, c) in rest.iter().zip(&numbers) {
+        left = left.minus(&given[j].scaled(c));
+    }
+    let Divided {
+        quotient,
+        remainder,
+    } = divided(&left, &held, side, &atoms);
+    debug_assert!(remainder.zero(), "the numbers solve the remainders");
+    let mut taken: Vec<MatrixTaken> = rest
+        .into_iter()
+        .zip(numbers)
+        .map(|(j, c)| MatrixTaken {
+            line: j,
+            multiplier: Words::number(&field::constant(c)),
+            side: Side::Left,
+            cleared: factors[j].clone(),
+            transposed: false,
+            between: None,
+        })
+        .collect();
+    taken.push(MatrixTaken {
+        line: k,
+        multiplier: quotient,
+        side,
+        cleared: factors[k].clone(),
+        transposed,
+        between: None,
+    });
+    taken.sort_by_key(|t| t.line);
+    taken.retain(|t| !t.multiplier.zero());
+    Some(taken)
 }

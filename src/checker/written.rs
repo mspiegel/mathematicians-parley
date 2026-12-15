@@ -535,15 +535,21 @@ fn made_parts<'m>(
             .iter_mut()
             .flat_map(|(_, one)| made_parts(one, facts))
             .collect(),
-        AlgebraMade::Matrices(made) => made
-            .terms
-            .iter_mut()
-            .flat_map(|t| {
-                facts.push(&mut t.fact);
-                iter::once(&mut t.multiplier).chain(t.cleared.as_mut())
-            })
-            .chain(made.cleared.as_mut())
-            .collect(),
+        AlgebraMade::Matrices(made) => {
+            made.terms
+                .iter_mut()
+                .flat_map(|t| {
+                    facts.push(&mut t.fact);
+                    let between = t.into_number.as_mut().into_iter().flat_map(|b| {
+                        b.row.as_mut().into_iter().chain(b.column.as_mut())
+                    });
+                    iter::once(&mut t.multiplier)
+                        .chain(t.cleared.as_mut())
+                        .chain(between)
+                })
+                .chain(made.cleared.as_mut())
+                .collect()
+        }
     }
 }
 

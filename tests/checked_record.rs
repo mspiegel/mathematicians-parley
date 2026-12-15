@@ -26,8 +26,10 @@
 //! requires line weakened to a disequality, and rows from a line; and a
 //! `suffices` line, its goal proved by a block and its own step carrying a
 //! requires line; and algebra steps between vectors: one that takes a 1 × 1
-//! piece out of a product, one that meets a 1 × 1 product turned, and one
-//! whose cited equation is cleared of the number it divides by.
+//! piece out of a product, one that meets a 1 × 1 product turned, one
+//! whose cited equation is cleared of the number it divides by, and claims
+//! of numbers that take a cited equation between vectors into a number
+//! between a row and a column.
 
 use std::path::{Path, PathBuf};
 use std::{env, fs};
@@ -38,7 +40,7 @@ use parley::source::Disk;
 mod record;
 
 /// The theorems whose records are kept, by full name.
-const KEPT: [&str; 32] = [
+const KEPT: [&str; 34] = [
     "proofs/setmm/floor-below-non-integer/floor-below-non-integer",
     "proofs/setmm/limit-unique/limit-unique",
     "proofs/setmm/remainder-bounds/remainder-nonnegative",
@@ -70,6 +72,8 @@ const KEPT: [&str; 32] = [
     "tests/elaborator/vectors/a-vector-equation-turned-into-a-row-times-a-column",
     "tests/elaborator/vectors/a-vector-equation-into-a-product-of-two-rows-times-columns",
     "tests/elaborator/vectors/a-number-equation-beside-a-vector-equation",
+    "tests/elaborator/vectors/a-vector-equation-into-the-second-of-two-numbers",
+    "tests/elaborator/vectors/a-vector-equation-into-a-number-written-both-ways",
     "tests/notations/vectors/a-vector-over-a-number",
 ];
 

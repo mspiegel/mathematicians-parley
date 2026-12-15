@@ -1938,8 +1938,9 @@ pub enum AlgebraMade {
     /// An equation between matrices or vectors, or of numbers that writes
     /// a 1 × 1 product, xᵀ·y or x·y: the sum of the cited equations each
     /// times its multiplier, in the order the step cites them. How its 1 × 1
-    /// products were read is `MatricesCombined::read_as` and
-    /// `CheckedTheorem::one_by_one`.
+    /// products were read is `CheckedTheorem::one_by_one`; an equation
+    /// between matrices in a claim of numbers is taken into a number
+    /// (`MatrixCombined::into_number`).
     Matrices(MatricesCombined),
 }
 
@@ -1955,18 +1956,6 @@ pub struct MatricesCombined {
     /// denominators, as a term of the page's; None where it has none to
     /// clear, and the number is 1.
     pub cleared: Option<Node>,
-    /// The 1 × 1 matrix equation a claim of numbers was read as, where the
-    /// step read it so (`NumbersRead::OneByOneAsMatrices`): each side a sum
-    /// of numbers times products of 1 × 1 matrices, each 1 × 1 product the
-    /// page writes the product of the matrices it multiplies, and a number
-    /// standing alone that number times the 1 × 1 identity, all joined by
-    /// the notations of matrices. (xᵀ·y)·(zᵀ·z) = (yᵀ·y)·(zᵀ·z) is read as
-    /// xᵀ·y·(zᵀ·z) = yᵀ·y·(zᵀ·z), and xᵀ·x + c = xᵀ·y + 2 as xᵀ·x +
-    /// c·I = xᵀ·y + 2·I. The terms combine into it as into an equation
-    /// between matrices, and the one entry of each side is the side the page
-    /// writes. None of a claim between matrices, and of one of numbers whose
-    /// 1 × 1 products were read as numbers (`CheckedTheorem::one_by_one`).
-    pub read_as: Option<Node>,
 }
 
 impl MatricesCombined {
@@ -2015,13 +2004,30 @@ pub struct MatrixCombined {
     pub cleared: Option<Node>,
     /// Whether the equation is transposed before it is multiplied: x = y
     /// as xᵀ = yᵀ, times y on the right, in xᵀ·y = yᵀ·y. Of a number
-    /// multiplier, false.
+    /// multiplier, false, unless `into_number` takes the equation into a
+    /// number.
     pub transposed: bool,
-    /// The 1 × 1 matrix equation a cited equation of numbers was read as,
-    /// in a claim read so (`MatricesCombined::read_as`): c = 2 as c·I =
-    /// 2·I. None of an equation between matrices, and in a claim read
-    /// otherwise.
-    pub read_as: Option<Node>,
+    /// Where the claim is of numbers and the equation is between matrices,
+    /// the row and the column it is taken into a number between: the
+    /// equation, transposed first where `transposed` says so, multiplied by
+    /// the row on its left and the column on its right, is an equation of
+    /// 1 × 1 matrices, and its one entry an equation of numbers, which
+    /// `multiplier`, a number, then multiplies as it would any cited
+    /// equation of numbers. x = y in xᵀ·x = xᵀ·y is taken between xᵀ and
+    /// nothing, as xᵀ·x = xᵀ·y. None of every other equation.
+    pub into_number: Option<RowAndColumn>,
+}
+
+/// The row and the column an equation between matrices is taken into a
+/// number between (`MatrixCombined::into_number`), each a product of the
+/// matrices the step writes, as the record writes a product
+/// (`OneByOneRead`).
+#[derive(Clone, Debug)]
+pub struct RowAndColumn {
+    /// What multiplies the equation on its left; None where nothing does.
+    pub row: Option<Node>,
+    /// What multiplies the equation on its right; None where nothing does.
+    pub column: Option<Node>,
 }
 
 /// How an `algebra` step read its 1 × 1 products as numbers
