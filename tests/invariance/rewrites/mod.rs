@@ -14,8 +14,8 @@ use std::sync::Arc;
 
 use indexmap::IndexSet;
 use parley::checker::{
-    statements_in_scope, BoundThere, CheckedTheorem, NeededThere, ObtainedThere,
-    SaidOnceThere,
+    statements_in_scope, BoundThere, CheckedTheorem, ConditionedThere, NeededThere,
+    ObtainedThere, SaidOnceThere,
 };
 use parley::corpus::proof::{
     chain, chain_cited, parse_proof, rows, substitute_rows, Head, Intro, Method,
@@ -87,6 +87,10 @@ pub struct Context {
     /// Each step a step citing it needs, by the file, the step's line and
     /// the citing step's line.
     needed: BTreeSet<(String, usize, usize)>,
+    /// Each step whose claim's condition rests on a line it cites or
+    /// requires, by the file and the step's line: stated as an `assume`,
+    /// nothing would show it.
+    conditioned: BTreeSet<(String, usize)>,
 }
 
 /// A theorem a rewrite left alone, and why.
@@ -242,6 +246,7 @@ impl Context {
         bound: Vec<BoundThere>,
         said_once: Vec<SaidOnceThere>,
         needed: Vec<NeededThere>,
+        conditioned: Vec<ConditionedThere>,
     ) -> Context {
         let g = Grammar::load(&corpus.records).expect("the grammar loads");
         let long_names: IndexSet<String> = g
@@ -298,6 +303,7 @@ impl Context {
                 .map(|s| (s.path, s.line, s.at))
                 .collect(),
             needed: needed.into_iter().map(|n| (n.path, n.line, n.at)).collect(),
+            conditioned: conditioned.into_iter().map(|c| (c.path, c.line)).collect(),
         };
         for record in &context.corpus.records {
             let mut texts: Vec<&str> =

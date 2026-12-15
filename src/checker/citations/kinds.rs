@@ -2,8 +2,11 @@
 
 use super::*;
 use crate::checker::formulas::row_reasons;
+use crate::checker::library::Stated;
+use crate::citing::GroupLine;
 use crate::corpus::proof;
 use crate::methods::membership;
+use crate::sorts::introduction::Form;
 
 /// A requires line needs what the item it cites concludes.
 ///
@@ -35,6 +38,90 @@ pub fn check_requires(
             report.say(&thm.path, found.line, said);
         }
     }
+}
+
+/// An item that lets a group is cited at a group: the value for its group
+/// is a letter a `let … be a group …` line in reach introduces, and the
+/// value for its identity, where the citation gives one, is that line's
+/// identity. A group's set has the sort of any set of its elements, so the
+/// sorts let a subgroup or a coset stand for it, where a law of the group,
+/// that a⁻¹ ∈ G, says something false (`SYNTAX.md`, a group).
+pub fn check_groups_cited(
+    report: &mut Report,
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+) {
+    for step in &thm.steps {
+        let mut citing = vec![step.clone()];
+        for req in &step.requires {
+            // A reason the reader could not cut is `check_citations`'s to
+            // report.
+            if let Ok(at) = proof::requires_as_step(step, req) {
+                citing.push(at);
+            }
+        }
+        for at in &citing {
+            for said in groups_not_let(at, library, known) {
+                report.say(&thm.path, at.just.line, said);
+            }
+        }
+    }
+}
+
+/// What `check_groups_cited` says of `step`'s citation: one sentence for
+/// each group of the item it cites that the citation's value for it is no
+/// group the page lets.
+fn groups_not_let(step: &Step, library: &Library, known: &Known) -> Vec<String> {
+    let (Some(cited), Some(written)) =
+        (cited(step, library, known), step.just.cited_item())
+    else {
+        return Vec::new();
+    };
+    let scope = known.scope(step);
+    let lets: Vec<GroupLine> = scope
+        .iter()
+        .filter(|(label, _)| known.in_reach(label, step))
+        .filter_map(|(_, stated)| match stated {
+            Stated::Introduced(i) => match &i.form {
+                Form::Group {
+                    group, identity, ..
+                } => Some(GroupLine {
+                    group: group.clone(),
+                    identity: identity.clone(),
+                }),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    let mut out = Vec::new();
+    for line in library.group_lines(&cited.item) {
+        let Some(group) = cited.binding.get(line.group.as_str()) else {
+            continue;
+        };
+        let identity = cited.binding.get(line.identity.as_str());
+        let let_here = lets.iter().any(|l| {
+            group.is_name()
+                && group.text() == l.group.as_str()
+                && identity
+                    .is_none_or(|i| i.is_name() && i.text() == l.identity.as_str())
+        });
+        if let_here {
+            continue;
+        }
+        let asked = format!(
+            "{} cites {written}, which asks that {} be a group, and {} is no group a `let` line in reach introduces",
+            step.called(),
+            line.group,
+            known.print(group)
+        );
+        out.push(match identity {
+            Some(i) => format!("{asked} with identity {}", known.print(i)),
+            None => asked,
+        });
+    }
+    out
 }
 
 /// A let saying what kind of number its name is gives the reason on the

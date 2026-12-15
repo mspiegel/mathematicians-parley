@@ -2012,6 +2012,9 @@ pub struct Checking<'a> {
     clashes: &'a [Vec<infer::Clash>],
     env: Env<'a>,
     library: &'a Library<'a>,
+    /// Every record: a citation of an item a Parley proof proves rests on
+    /// that proof (`structure::check_citation_cycles`).
+    records: &'a [Record],
     scopes: &'a [FileScope],
     words: &'a IndexSet<String>,
     /// Each definition's word, and the methods its record says decide it.
@@ -2117,14 +2120,21 @@ impl<'a> Checking<'a> {
         let Some(at) = self.scopes.iter().position(|s| s.path == cut.path) else {
             return vec![format!("{} is not a proof file of the corpus", cut.path)];
         };
-        let theorems = match parse_proof(&cut.path, &cut.text, at) {
-            Ok((_, found)) => found,
+        let theorems: Vec<Arc<Theorem>> = match parse_proof(&cut.path, &cut.text, at) {
+            Ok((_, found)) => found.into_iter().map(Arc::new).collect(),
             Err(p) => return vec![p.to_string()],
         };
         let Some(thm) = theorems.iter().find(|t| t.name == cut.theorem) else {
             return vec![format!("{} has no theorem {}", cut.path, cut.theorem)];
         };
-        self.problems_of(thm, Asked::Page)
+        let mut said = self.problems_of(thm, Asked::Page);
+        // A cut can close a cycle of citations, which no check of one
+        // theorem sees. The cycles followed run within one file, so the
+        // cut file's theorems are all the check reads.
+        let mut cycles = Report::default();
+        structure::check_citation_cycles(&mut cycles, &theorems, self.records);
+        said.extend(cycles.problems.iter().map(|p| p.to_string()));
+        said
     }
 
     /// Whether `thm`, a theorem with a line taken away, holds as written
@@ -2277,6 +2287,56 @@ pub fn said_once_there(source: &dyn Source) -> Result<Vec<SaidOnceThere>, Outcom
                             at: citer.line,
                         });
                     }
+                }
+            }
+        }
+        out
+    })
+    .map(|(_, _, said)| said)
+}
+
+/// A step whose claim writes a partial operation, `1/x` asking `x ≠ 0`,
+/// whose condition is shown by a line the step cites or requires
+/// (`CheckedTheorem::conditions`): stated as an `assume`, which cites
+/// nothing, the claim would ask a condition nothing there shows.
+pub struct ConditionedThere {
+    pub path: String,
+    /// The line of the step making the claim.
+    pub line: usize,
+}
+
+/// Each step, in every theorem, whose claim's condition rests on a line it
+/// cites or requires.
+pub fn conditioned_there(
+    source: &dyn Source,
+) -> Result<Vec<ConditionedThere>, Outcome> {
+    prepared(source, |_, c| {
+        let mut out = Vec::new();
+        for (thm, k) in c.theorems.iter().zip(c.known) {
+            let asked = formulas::conditions(thm, k, &c.library.targets, c.partial);
+            for step in &thm.steps {
+                let Some(shown) = asked.get(&step.just.line) else {
+                    continue;
+                };
+                // The step as an `assume` stands: citing nothing, with no
+                // requires line, its conditions shown by what is left.
+                let mut bare = step.clone();
+                bare.just.refs.clear();
+                bare.requires.clear();
+                bare.requires_within.clear();
+                let alone = Theorem {
+                    steps: vec![bare],
+                    ..(**thm).clone()
+                };
+                let shown_bare =
+                    formulas::conditions(&alone, k, &c.library.targets, c.partial)
+                        .get(&step.just.line)
+                        .map_or(0, Vec::len);
+                if shown_bare < shown.len() {
+                    out.push(ConditionedThere {
+                        path: thm.path.clone(),
+                        line: step.line,
+                    });
                 }
             }
         }
@@ -2940,6 +3000,7 @@ fn prepared_in<T>(
         clashes: &clashes,
         env,
         library: &library,
+        records,
         scopes,
         words: &words,
         defined: &defined,
@@ -3688,6 +3749,7 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
     formulas::check_closed_by_arithmetic(report, thm, k, targets);
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
     citations::check_hypotheses(report, thm, library, k);
+    citations::check_groups_cited(report, thm, library, k);
     citations::check_conclusion(report, thm, library, k);
     citations::check_recursions_cited(report, thm, library, k);
     citations::check_subjects(report, thm, library, k);
@@ -3775,6 +3837,7 @@ fn check_passes(
     intervals::check_interval_ends(report, thm, k);
     shapes::check_shapes(report, thm, k);
     citations::check_hypotheses(report, thm, library, k);
+    citations::check_groups_cited(report, thm, library, k);
     citations::check_conclusion(report, thm, library, k);
     citations::check_recursions_cited(report, thm, library, k);
     citations::check_subjects(report, thm, library, k);

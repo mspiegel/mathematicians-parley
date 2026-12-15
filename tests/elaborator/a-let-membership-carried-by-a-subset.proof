@@ -1,0 +1,16 @@
+import axiom              stdlib/groups/group-inverse
+import mundane theorem    stdlib/groups/subgroup-within
+
+theorem a-let-membership-carried-by-a-subset
+  note        group-inverse asks that x be in G. The step names H ⊆ G, and
+              x ∈ H is the let's, said once: the subset carries x into G.
+  let G be a group with operation · and identity e                    (H1)
+  assume H is a subgroup of G                                         (H2)
+  let x ∈ H                                                           (H3)
+  then x·x⁻¹ = e
+
+1.  H ⊆ G
+    mun:subgroup-within, from H2
+
+2.  x·x⁻¹ = e
+    axi:group-inverse a := x, from 1

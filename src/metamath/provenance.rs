@@ -801,9 +801,10 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> fact ) for one of the two facts a `Through` names: a line's
-    /// as the line says it (`line_fact`), or a membership the page says once
-    /// or walks to (`said_once_proof`). None for another kind of place, or
-    /// where it does not build.
+    /// as the line says it (`line_fact`), a membership the page says once,
+    /// as a hypothesis's is (`said_once_supplied`), one it walks to
+    /// (`said_once_proof`), or the member a claim's "for all" gives. None for
+    /// another kind of place, or where it does not build.
     fn through_fact(
         &mut self,
         by: &SuppliedBy,
@@ -811,7 +812,7 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         lines: &Lines,
     ) -> Checked<Option<(Rpn, Proof)>> {
-        let said_once = match by {
+        match by {
             // A function's type a line writes is kept among the step's facts,
             // as each step types its functions, and not in the line's claim
             // (`supplied_proof`).
@@ -820,25 +821,31 @@ impl<'a> Elaborator<'a> {
                 if self.to_term(&said).label() == Some("wf") {
                     return Ok(self.held(facts, &said, scope)?.map(|p| (said, p)));
                 }
-                return self.line_fact(at, scope, facts, lines);
+                self.line_fact(at, scope, facts, lines)
             }
-            SuppliedBy::SaidOnce(at) => at.written.clone(),
-            SuppliedBy::Walked(walked) => walked.fact.clone(),
+            SuppliedBy::SaidOnce(at) => {
+                let said = self.term(&at.written)?;
+                Ok(self
+                    .said_once_supplied(&said, scope, facts)?
+                    .map(|p| (said, p)))
+            }
+            SuppliedBy::Walked(walked) => {
+                let said = self.term(&walked.fact)?;
+                Ok(self
+                    .said_once_proof(&self.to_term(&said), scope, facts)?
+                    .built()
+                    .map(|proof| (said, proof)))
+            }
             // The member the claim's "for all" gives, held where the claim
             // is read at it.
             SuppliedBy::Bound { .. } => {
                 let Some(member) = self.member.clone() else {
                     return Ok(None);
                 };
-                return Ok(self.held(facts, &member, scope)?.map(|p| (member, p)));
+                Ok(self.held(facts, &member, scope)?.map(|p| (member, p)))
             }
-            _ => return Ok(None),
-        };
-        let said = self.term(&said_once)?;
-        Ok(self
-            .said_once_proof(&self.to_term(&said), scope, facts)?
-            .built()
-            .map(|proof| (said, proof)))
+            _ => Ok(None),
+        }
     }
 
     /// A fact read as the function's type it writes: `F : A -1-1-> B`,

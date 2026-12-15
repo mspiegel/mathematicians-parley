@@ -61,6 +61,16 @@ pub struct KindLine {
     pub letter: String,
 }
 
+/// A `let` line of an item that lets a group (`Library::group_lines`), by
+/// the item's letters for it.
+#[derive(Clone, Debug)]
+pub struct GroupLine {
+    /// The letter for the group's set of elements, G of `G be a group …`.
+    pub group: String,
+    /// The letter for its identity, e of `… and identity e`.
+    pub identity: String,
+}
+
 /// An item's hypotheses, each with its kind, and the sorts they are read
 /// with (`Library::hypotheses_of`).
 struct ItemHypotheses<'s> {
@@ -615,6 +625,24 @@ impl<'a> Library<'a> {
             Some(h) => self.finite_group_lines(h.said, h.sorts),
             None => Vec::new(),
         }
+    }
+
+    /// The `let` lines of the item of that full name that let a group, finite
+    /// or not, each by the item's letters for its set and its identity.
+    pub fn group_lines(&self, name: &str) -> Vec<GroupLine> {
+        let Some(h) = self.hypotheses_of(name) else {
+            return Vec::new();
+        };
+        h.said
+            .into_iter()
+            .filter(|(kind, _)| *kind == Intro::Let)
+            .filter_map(|(_, body)| match Introduction::read(body).form {
+                Form::Group {
+                    group, identity, ..
+                } => Some(GroupLine { group, identity }),
+                _ => None,
+            })
+            .collect()
     }
 
     /// The hypotheses of the item of that full name, a record or a theorem

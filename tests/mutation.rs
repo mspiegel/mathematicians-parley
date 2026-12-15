@@ -56,9 +56,9 @@ use std::ops::{Bound, Range};
 use std::panic::AssertUnwindSafe;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
-use std::{env, panic, thread};
+use std::{env, fs, panic, thread};
 
 use parley::checker::{check_cuts, Cut};
 use parley::citing::largest_search;
@@ -103,6 +103,22 @@ impl Phases {
         let now = Instant::now();
         println!("{phase}: {:.1}s", (now - self.last).as_secs_f64());
         self.last = now;
+    }
+}
+
+/// Tells the thread watching for slow checks that checking has ended, when
+/// it is dropped: at the end of checking, and as a panic in a checking
+/// thread unwinds past it, where the watcher left waiting would hold the
+/// scope open and the test would never end.
+struct CheckingEnded<'a> {
+    done: &'a AtomicBool,
+    watcher: &'a thread::Thread,
+}
+
+impl Drop for CheckingEnded<'_> {
+    fn drop(&mut self) {
+        self.done.store(true, Ordering::Relaxed);
+        self.watcher.unpark();
     }
 }
 
@@ -905,6 +921,10 @@ fn a_wrong_proof_is_refused_and_never_verified() {
                 }
             }
         });
+        let ended = CheckingEnded {
+            done: &done,
+            watcher: watching.thread(),
+        };
         let out = in_order_slots(
             SLOTS,
             &(0..shares.len()).collect::<Vec<usize>>(),
@@ -924,8 +944,7 @@ fn a_wrong_proof_is_refused_and_never_verified() {
                 said
             },
         );
-        done.store(true, Ordering::Relaxed);
-        watching.thread().unpark();
+        drop(ended);
         out.into_iter().flatten().collect()
     });
     phases.ended("checking");
@@ -1062,5 +1081,64 @@ fn a_wrong_proof_is_refused_and_never_verified() {
         faults.is_empty(),
         "mutants the tools took wrongly:\n{}",
         faults.join("\n")
+    );
+}
+
+/// A panic while checking ends the watch for slow checks, so the scope
+/// closes and the panic fails the test, where a watcher left waiting would
+/// hold the scope open for ever. The scope runs on a thread of its own, and
+/// a watch that does not end is a timeout here.
+#[test]
+fn a_panic_while_checking_ends_the_watch() {
+    let (sent, said) = mpsc::channel();
+    thread::spawn(move || {
+        let done = AtomicBool::new(false);
+        let checked = panic::catch_unwind(AssertUnwindSafe(|| {
+            thread::scope(|scope| {
+                let watching = scope.spawn(|| {
+                    while !done.load(Ordering::Relaxed) {
+                        thread::park_timeout(Duration::from_secs(5));
+                    }
+                });
+                let _ended = CheckingEnded {
+                    done: &done,
+                    watcher: watching.thread(),
+                };
+                panic!("a checking thread panicked");
+            })
+        }));
+        sent.send(checked.is_err()).unwrap();
+    });
+    let unwound = said
+        .recv_timeout(Duration::from_secs(60))
+        .expect("the watch ended after the panic, and the scope closed");
+    assert!(unwound, "the panic reached the test");
+}
+
+/// A cut whose theorem cites itself is refused, as the whole page is: the
+/// cycle is the corpus check's to find, and a cut is asked it too.
+#[test]
+fn a_cut_whose_theorem_cites_itself_is_refused() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let clean = Memory::copy(&Disk::new(root), &["corpus", "proofs", "tests"]).unwrap();
+    let path = "proofs/wiedijk/pythagoras.proof";
+    let text = fs::read_to_string(root.join(path)).unwrap();
+    let was = "    thm:angle-angle-similar, from H7, H8, H9, H10\n";
+    assert!(text.contains(was), "{path} cites angle-angle-similar");
+    let cut = Cut {
+        path: path.to_string(),
+        text: text.replacen(
+            was,
+            "    thm:similar-triangles, from H7, H8, H9, H10\n",
+            1,
+        ),
+        theorem: "similar-triangles".to_string(),
+    };
+    let said = check_cuts(&clean, &[cut]).expect("the corpus checks");
+    assert!(
+        said[0]
+            .iter()
+            .any(|p| p.ends_with("theorem similar-triangles cites itself")),
+        "the cut was not refused for citing itself: {said:?}"
     );
 }

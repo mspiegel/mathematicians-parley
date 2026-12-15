@@ -290,7 +290,7 @@ pub(super) fn bound(ctx: &Context, thm: &Theorem) -> Vec<String> {
         trees.extend(said(h.kind, h.body(&thm.path)));
     }
     trees.extend(said(Intro::Assume, thm.stated()));
-    for r in thm.let_requires() {
+    for r in thm.unstepped_requires() {
         trees.extend(said(Intro::Assume, r.fact.clone()));
     }
     for step in &thm.steps {

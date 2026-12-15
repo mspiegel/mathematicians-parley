@@ -215,6 +215,15 @@ pub(super) fn cases() -> Vec<Case> {
             "step 1 cites H1 by transitivity, and H1 states no relation of =, <, ≤, > or ≥",
         ),
         case(
+            "transitivity from a list that names no line",
+            vec![edit(
+                "tests/elaborator/transitivity.proof",
+                Some("    transitivity, from H4, H5\n".to_string()),
+                "    transitivity, from the theorem, H5\n".to_string(),
+            )],
+            "`from` names 'the theorem', which is neither a line nor a label",
+        ),
+        case(
             "transitivity chaining orders going both ways",
             vec![edit(
                 "tests/elaborator/transitivity.proof",

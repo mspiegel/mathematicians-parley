@@ -1025,6 +1025,23 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "step 3 cites def:coset, which asks for H is a subgroup of G",
         ),
+        // A group law is cited at a group a `let` line introduces. A
+        // subgroup or a coset has the sort of the group's set, and a law at
+        // one of them, a⁻¹ ∈ aH, is false.
+        case(
+            "cite a group law at a subgroup",
+            vec![
+                edit("proofs/wiedijk/lagrange.proof", Some("    axi:group-inverse a := h, from 3\n".to_string()), "    axi:group-inverse a := h, from 2\n".to_string()),
+            ],
+            "step 6 cites axi:group-inverse, which asks that G be a group, and H is no group a `let` line in reach introduces",
+        ),
+        case(
+            "cite a group law at a coset",
+            vec![
+                edit("proofs/wiedijk/lagrange.proof", Some("5.  h⁻¹ ∈ G\n    axi:group-inverse-closed a := h, from 3\n".to_string()), "5.  x⁻¹ ∈ aH\n    axi:group-inverse-closed a := x, from H4\n".to_string()),
+            ],
+            "step 5 cites axi:group-inverse-closed, which asks that G be a group, and aH is no group a `let` line in reach introduces",
+        ),
         // An equation names a witness read either way round, and only so: g
         // is in gH as g = g·h for some h ∈ H, and e·g = g fits that neither
         // way.

@@ -77,7 +77,7 @@ pub use self::joins::{
     join_claim_parts, join_places, join_wholes,
 };
 use self::kinds::*;
-pub use self::kinds::{check_kinds, check_requires};
+pub use self::kinds::{check_groups_cited, check_kinds, check_requires};
 pub(super) use self::kinds::{domains_asked, DomainsAsked};
 pub(super) use self::repeated::membership_said_once;
 pub use self::repeated::{

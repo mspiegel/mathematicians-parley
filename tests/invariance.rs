@@ -37,7 +37,7 @@ use parley::metamath::elaborate::Options;
 use parley::metamath::where_set_mm;
 use parley::metamath::Library;
 use parley::source::{Disk, Memory, Overlay, Source};
-use parley::threads::{in_order_slots, threads};
+use parley::threads::in_order_slots;
 use parley::tools::build::lean::{self, Failure, Made};
 use parley::tools::build::{library, verified, Libraries, Loaded};
 use parley::tools::{lean_gate, path_of, verify};
@@ -481,9 +481,12 @@ fn changed(clean: &Memory, context: &Context, change: &Change) -> Changed {
 /// however a line spells it. A requires line the rewrite changed may be
 /// read under another binding that fits it as well, `triangle` at the
 /// points of an equation turned round, so its own citation is left out.
-/// This half checks alone, and builds nothing.
+/// This half checks alone, and builds nothing. Each changed corpus is
+/// checked in a slot of its own, one thread a run, as the sweep below does.
+/// INVARIANCE_ONLY keeps the changes whose name holds it.
 #[test]
 fn a_line_spelt_otherwise_leaves_the_record_as_it_was() {
+    env::set_var("PARLEY_THREADS", "1");
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let clean = Memory::copy(&Disk::new(root), &["corpus", "proofs", "tests"]).unwrap();
     let before = checked(&clean).unwrap_or_else(|out| panic!("{}", out.printed));
@@ -492,46 +495,54 @@ fn a_line_spelt_otherwise_leaves_the_record_as_it_was() {
         checker::obtained_there(&clean).expect("the corpus reads"),
         checker::bound_there(&clean).expect("the corpus reads"),
         checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean, threads()).expect("the corpus reads"),
+        checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
+        checker::conditioned_there(&clean).expect("the corpus reads"),
     );
+    let only = env::var("INVARIANCE_ONLY").ok();
+    let changes: Vec<Change> = changes()
+        .into_iter()
+        .filter(|c| matches!(c.rewrite, Rewrite::Line(_)))
+        .filter(|c| only.as_ref().is_none_or(|o| c.name.contains(o.as_str())))
+        .collect();
+    // Each change's corpus and the requires lines it rewrote, worked out
+    // here, since the clean record is read on this thread alone.
+    let work: Vec<ChangeRecords> = changes
+        .iter()
+        .map(|change| {
+            let done = changed(&clean, &context, change);
+            let thms = corpus(&done.tree)
+                .expect("the changed corpus reads")
+                .theorems;
+            let rewritten = thms
+                .iter()
+                .filter(|t| done.files.contains(&t.path))
+                .map(|t| (t.qualified(), rewritten_requires(&before, t)))
+                .collect();
+            ChangeRecords { done, rewritten }
+        })
+        .collect();
+    // The checks, which are the work, in the slots.
+    let now: Vec<BTreeMap<String, String>> =
+        in_order_slots(SLOTS, &work, || (), |_, w| records_now(w));
     let mut compared = 0;
     let mut differ = Vec::new();
-    for change in changes() {
-        if !matches!(change.rewrite, Rewrite::Line(_)) {
-            continue;
-        }
-        let done = changed(&clean, &context, &change);
-        let after = checked(&done.tree).unwrap_or_else(|out| panic!("{}", out.printed));
-        for thm in &after.corpus.theorems {
-            if !done.files.contains(&thm.path) {
-                continue;
-            }
-            let name = thm.qualified();
-            let rewritten = rewritten_requires(&before, thm);
+    for ((change, w), now) in changes.iter().zip(&work).zip(&now) {
+        for (name, now) in now {
+            let rewritten = &w.rewritten[name];
             let omitted = |at: &str| rewritten.contains(at);
             // What the rewrite turns round, the record before it must read
             // the other way round to be what the record after it reads.
             let flipped = |at: &str| change.turns_facing() && rewritten.contains(at);
-            let (was, now) = (
-                record::printed_but(
-                    &before,
-                    &name,
-                    &record::RequiresRewrite {
-                        omitted: &omitted,
-                        flipped: &flipped,
-                    },
-                ),
-                record::printed_but(
-                    &after,
-                    &name,
-                    &record::RequiresRewrite {
-                        omitted: &omitted,
-                        flipped: &|_| false,
-                    },
-                ),
+            let was = record::printed_but(
+                &before,
+                name,
+                &record::RequiresRewrite {
+                    omitted: &omitted,
+                    flipped: &flipped,
+                },
             );
             compared += 1;
-            if was != now {
+            if was != *now {
                 differ.push(format!(
                     "{} | {name}\n--- was\n{was}--- now\n{now}",
                     change.name
@@ -540,8 +551,39 @@ fn a_line_spelt_otherwise_leaves_the_record_as_it_was() {
         }
     }
     // A test over nothing says nothing.
-    assert!(compared > 100, "only {compared} records were compared");
+    assert!(
+        only.is_some() || compared > 100,
+        "only {compared} records were compared"
+    );
     assert!(differ.is_empty(), "{}", differ.join("\n"));
+}
+
+/// One change's corpus, and for each theorem of a file it changed, the
+/// requires lines it rewrote (`rewritten_requires`).
+struct ChangeRecords {
+    done: Changed,
+    rewritten: BTreeMap<String, BTreeSet<String>>,
+}
+
+/// The record of each theorem of a file the change rewrote, by its
+/// qualified name, its rewritten requires lines' citations left out.
+fn records_now(w: &ChangeRecords) -> BTreeMap<String, String> {
+    let after = checked(&w.done.tree).unwrap_or_else(|out| panic!("{}", out.printed));
+    w.rewritten
+        .iter()
+        .map(|(name, rewritten)| {
+            let omitted = |at: &str| rewritten.contains(at);
+            let now = record::printed_but(
+                &after,
+                name,
+                &record::RequiresRewrite {
+                    omitted: &omitted,
+                    flipped: &|_| false,
+                },
+            );
+            (name.clone(), now)
+        })
+        .collect()
 }
 
 /// The requires lines of `after` whose fact is written otherwise than in
@@ -671,6 +713,7 @@ fn a_rewritten_proof_is_one_lean_accepts() {
         checker::bound_there(&clean).expect("the corpus reads"),
         checker::said_once_there(&clean).expect("the corpus reads"),
         checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
+        checker::conditioned_there(&clean).expect("the corpus reads"),
     );
     let trees: Vec<Memory> = changes
         .iter()
@@ -754,6 +797,7 @@ fn a_proof_means_what_it_says_however_it_spells_it() {
         checker::bound_there(&clean).expect("the corpus reads"),
         checker::said_once_there(&clean).expect("the corpus reads"),
         checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
+        checker::conditioned_there(&clean).expect("the corpus reads"),
     );
     let trees: Vec<Changed> = changes
         .iter()

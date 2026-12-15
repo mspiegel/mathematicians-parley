@@ -2185,6 +2185,30 @@ impl<'a> Elaborator<'a> {
         Ok(false)
     }
 
+    /// ( scope -> wanted ) for a membership the page says once
+    /// (`SuppliedBy::SaidOnce`). The membership a `let` writes, x ∈ X for
+    /// `let x ∈ X`, is its own, whatever set X is; any other is built as a
+    /// said-once membership is (`said_once_proof`). None where neither gives
+    /// it.
+    pub(in crate::metamath) fn said_once_supplied(
+        &mut self,
+        wanted: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if let Some(letter) = self.let_letter(wanted) {
+            let member = self.to_term(wanted);
+            let (said, set) = (
+                self.rpn(&member.children()[0]),
+                self.rpn(&member.children()[1]),
+            );
+            return self.introduced_held(&said, &letter, &set, scope, facts);
+        }
+        Ok(self
+            .said_once_proof(&self.to_term(wanted), scope, facts)?
+            .built())
+    }
+
     /// ( scope -> wanted ) for a hypothesis of a cited item, from what the
     /// checker recorded as supplying it (`SuppliedBy`): a line, as the
     /// record places the fact in it (`placed_proof`), or a "for all" of it
@@ -2313,21 +2337,7 @@ impl<'a> Elaborator<'a> {
                     .line_for_all(at, wanted, narrowed, scope, facts)?
                     .and_then(Route::built))
             }
-            SuppliedBy::SaidOnce(_) => {
-                // The membership a `let` writes, x ∈ X for `let x ∈ X`, is
-                // its own, whatever set X is.
-                if let Some(letter) = self.let_letter(wanted) {
-                    let member = self.to_term(wanted);
-                    let (said, set) = (
-                        self.rpn(&member.children()[0]),
-                        self.rpn(&member.children()[1]),
-                    );
-                    return self.introduced_held(&said, &letter, &set, scope, facts);
-                }
-                Ok(self
-                    .said_once_proof(&self.to_term(wanted), scope, facts)?
-                    .built())
-            }
+            SuppliedBy::SaidOnce(_) => self.said_once_supplied(wanted, scope, facts),
             // A walk's parts taken from lines, each from where the checker
             // placed it (`SaidOnceFact::stated`), among what the walk builds
             // on.
