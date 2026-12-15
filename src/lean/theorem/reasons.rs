@@ -63,13 +63,14 @@ impl Compared {
 }
 
 /// What a claim of an `algebra` step between matrices compares: matrices
-/// where its left side is one, numbers where it is a number.
+/// where its left side is one, numbers where it is a number, in the type
+/// both sides are in, so that 0 = xᵀ·y is not taken in the type of 0.
 fn compared_in(claim: &Node, writer: &Writer) -> Route<Compared> {
     let [left, _] = claim.children() else {
         return Route::no("a claim of matrices that is no equation");
     };
     match writer.is_number(left) {
-        true => writer.carrier(left).map(Compared::Numbers),
+        true => super::super::algebra::carrier_of(writer, claim).map(Compared::Numbers),
         false => match writer.matrix_term(left) {
             Route::Built(Printed {
                 ty: Some(LeanType::Matrix { entries, .. }),

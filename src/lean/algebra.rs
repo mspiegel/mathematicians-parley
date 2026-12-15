@@ -1064,7 +1064,7 @@ fn split_by_written(under: Vec<Poly>, written: &[(Poly, Node)]) -> Vec<Poly> {
 }
 
 /// The type an equation is computed in.
-fn carrier_of(writer: &Writer, claim: &Node) -> Route<Num> {
+pub fn carrier_of(writer: &Writer, claim: &Node) -> Route<Num> {
     let mut out = Num::Int;
     for side in claim.children() {
         match writer.carrier(side) {

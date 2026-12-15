@@ -215,6 +215,17 @@ struct Witnessed {
     said: String,
 }
 
+/// One theorem an item is restated as.
+struct Restated {
+    /// The line the theorem assumes, where a definition is unfolded from
+    /// one side of it or from a case's condition.
+    assumed: Option<String>,
+    /// What the theorem claims, as written.
+    claim: String,
+    /// The line of the item's `then` it restates.
+    at: usize,
+}
+
 /// The two sides of a sentence whose root joins two, as written.
 struct Sides {
     left: String,
@@ -320,11 +331,11 @@ pub fn restatements(records: &[Record], g: &Grammar) -> Checked<Restatements> {
         // say them, but for a membership in a number system, which is said
         // once, and a function's type, which declares the function and is
         // asked for by nothing (`unasked`).
-        let mut from: Vec<String> = Vec::new();
+        let mut cited_lines: Vec<&Hypothesis> = Vec::new();
         for h in &r.hypotheses {
             let claims = h.kind == Intro::Assume || is_claim(&h.text);
             if claims && !unasked(r, h, g, &sorts)? {
-                from.extend(h.label.clone());
+                cited_lines.push(h);
             }
         }
         // A step citing an item says what each of its names stands for,
@@ -342,8 +353,9 @@ pub fn restatements(records: &[Record], g: &Grammar) -> Checked<Restatements> {
                 format!(" {}", said.join(", "))
             }
         };
-        let mut ways: Vec<(Option<String>, String)> = Vec::new();
-        for (conclusion, _) in &r.conclusions {
+        let mut ways: Vec<Restated> = Vec::new();
+        for (conclusion, at) in &r.conclusions {
+            let at = *at;
             let claim = conclusion.split_whitespace().collect::<Vec<_>>().join(" ");
             let said = Written::new(&claim, &r.path, r.line).sentences();
             let sides = match said.as_slice() {
@@ -355,20 +367,37 @@ pub fn restatements(records: &[Record], g: &Grammar) -> Checked<Restatements> {
                 cases.extend(shapes.parts(s, &sorts, "wi")?);
             }
             if let (true, Some(sides)) = (r.kind.unfolds(), sides) {
-                ways.push((Some(sides.left.clone()), sides.right.clone()));
-                ways.push((Some(sides.right), sides.left));
+                ways.push(Restated {
+                    assumed: Some(sides.left.clone()),
+                    claim: sides.right.clone(),
+                    at,
+                });
+                ways.push(Restated {
+                    assumed: Some(sides.right),
+                    claim: sides.left,
+                    at,
+                });
             } else if r.kind.unfolds() && !cases.is_empty() && cases.len() == said.len()
             {
                 // A definition by cases is unfolded one case at a time, from
                 // a line saying its condition.
                 for case in cases {
-                    ways.push((Some(case.left), case.right));
+                    ways.push(Restated {
+                        assumed: Some(case.left),
+                        claim: case.right,
+                        at,
+                    });
                 }
             } else {
-                ways.push((None, claim));
+                ways.push(Restated {
+                    assumed: None,
+                    claim,
+                    at,
+                });
             }
         }
-        for (n, (assumed, claim)) in ways.iter().enumerate() {
+        for (n, way) in ways.iter().enumerate() {
+            let Restated { assumed, claim, at } = way;
             let name = if n == 0 {
                 r.name.clone()
             } else {
@@ -384,7 +413,14 @@ pub fn restatements(records: &[Record], g: &Grammar) -> Checked<Restatements> {
             for range in &r.ranges {
                 text.push_str(&format!("  {}\n", range.text));
             }
-            let mut from = from.clone();
+            // A conclusion is said of the lines above it, so the step cites
+            // only those: a `let` below it introduces what a later
+            // conclusion speaks of.
+            let mut from: Vec<String> = cited_lines
+                .iter()
+                .filter(|h| h.line < *at)
+                .filter_map(|h| h.label.clone())
+                .collect();
             let mut steps: Vec<String> = Vec::new();
             if let Some(side) = assumed {
                 text.push_str(&format!("  assume {side}    (R1)\n"));
