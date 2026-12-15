@@ -314,3 +314,37 @@ theorem a-complex-matrix-times-a-difference-of-vectors
 
 1.  A·(x − y) + A·y = A·x
     algebra
+
+theorem a-vector-equation-transposed-times-a-matrix
+  note        An equation of vectors transposed, then multiplied on the
+              right by a matrix: xᵀ·A is x = y as xᵀ = yᵀ, times A.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let x be a vector of n real numbers                                 (H3)
+  let y be a vector of n real numbers                                 (H4)
+  assume x = y                                                        (H5)
+  then xᵀ·A = yᵀ·A
+
+1.  xᵀ·A = yᵀ·A
+    algebra, from H5
+
+theorem two-vector-equations-one-step-each
+  note        Each cited equation of vectors is taken into a number in a
+              step of its own, and the two numbers are added.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  let u be a vector of n real numbers                                 (H4)
+  let v be a vector of n real numbers                                 (H5)
+  assume x = y                                                        (H6)
+  assume u = v                                                        (H7)
+  then xᵀ·x + uᵀ·u = xᵀ·y + uᵀ·v
+
+1.  xᵀ·x = xᵀ·y
+    algebra, from H6
+
+2.  uᵀ·u = uᵀ·v
+    algebra, from H7
+
+3.  xᵀ·x + uᵀ·u = xᵀ·y + uᵀ·v
+    algebra, from 1, 2

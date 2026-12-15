@@ -582,6 +582,21 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 writes A / c, which asks c ≠ 0, and nothing it cites or requires says so",
         ),
+        // One `algebra` step multiplies at most one cited equation by a
+        // term, so two equations of vectors taken into numbers are two
+        // steps.
+        case(
+            "two equations of vectors taken into numbers in one step",
+            vec![edit(
+                VECTOR_ALGEBRA,
+                Some(
+                    "1.  xᵀ·x = xᵀ·y\n    algebra, from H6\n\n2.  uᵀ·u = uᵀ·v\n    algebra, from H7\n\n3.  xᵀ·x + uᵀ·u = xᵀ·y + uᵀ·v\n    algebra, from 1, 2"
+                        .to_string(),
+                ),
+                "1.  xᵀ·x + uᵀ·u = xᵀ·y + uᵀ·v\n    algebra, from H6, H7".to_string(),
+            )],
+            "xᵀ·x + uᵀ·u = xᵀ·y + uᵀ·v is not an identity, nor does it follow from what step 1 cites, added and subtracted with at most one equation multiplied by a term",
+        ),
         // A 1 × 1 matrix and a vector of one number are numbers, and
         // declared as numbers.
         case(

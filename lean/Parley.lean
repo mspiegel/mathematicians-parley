@@ -1643,6 +1643,8 @@ public import Parley.Tests.Elaborator.Vectors.AProductOfMatricesTimesAVector
 public import Parley.Tests.Elaborator.Vectors.TheIdentityTimesAVector
 public import Parley.Tests.Elaborator.Vectors.AComplexMultipleOfAVector
 public import Parley.Tests.Elaborator.Vectors.AComplexMatrixTimesADifferenceOfVectors
+public import Parley.Tests.Elaborator.Vectors.AVectorEquationTransposedTimesAMatrix
+public import Parley.Tests.Elaborator.Vectors.TwoVectorEquationsOneStepEach
 public import Parley.Tests.Notations.Calculus.ALineTendsToItsValue
 public import Parley.Tests.Notations.Calculus.ALineIsContinuous
 public import Parley.Tests.Notations.Calculus.ALineIsDifferentiable
