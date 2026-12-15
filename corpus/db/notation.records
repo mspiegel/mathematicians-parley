@@ -416,6 +416,7 @@ notation identity-matrix
   reads       the identity matrix of rows and columns
   metamath-syntax the 1r of the square matrices over RRfld
   metamath-builds c1 _1 cfz co crefld cmat co cur cfv
+  condition   _1 ∈ ℕ and _2 ∈ ℕ
   note        Square, so its two sizes are one: the n × n identity matrix.
               Its entries are 0 and 1, real numbers, and a real matrix is a
               complex one too. Needs no level: a token sits at each edge.
@@ -586,6 +587,7 @@ notation zero-matrix
   reads       the zero matrix of rows and columns
   metamath-syntax the constant 0 on the rows and columns
   metamath-builds c1 _1 cfz co c1 _2 cfz co cxp cc0 csn cxp
+  condition   _1 ∈ ℕ and _2 ∈ ℕ
   note        n × m, every entry 0, a real number. Needs no level: a token
               sits at each edge.
 
@@ -595,6 +597,7 @@ notation zero-vector
   reads       the zero vector of length
   metamath-syntax the constant 0 on the rows and the one column
   metamath-builds c1 _1 cfz co c1 c1 cfz co cxp cc0 csn cxp
+  condition   _1 ∈ ℕ
   note        n × 1, every entry 0, a real number, as `zero-matrix` is.
               Needs no level: a token sits at each edge.
 
@@ -1184,6 +1187,7 @@ notation real-matrices
   reads       the matrices with real entries, of rows and columns
   metamath-syntax cmap of ℝ over the pairs of (1...n) and (1...m)
   metamath-builds cr c1 _1 cfz co c1 _2 cfz co cxp cmap co
+  condition   _1 ∈ ℕ and _2 ∈ ℕ
   note        What `let A be an n × m matrix over ℝ` puts A in. set.mm's
               matrix is a function on the pairs of its row and column
               numbers, so A(i, j) is ( i A j ), and `( N Mat R )` has these
@@ -1196,6 +1200,7 @@ notation complex-matrices
   reads       the matrices with complex entries, of rows and columns
   metamath-syntax cmap of ℂ over the pairs of (1...n) and (1...m)
   metamath-builds cc c1 _1 cfz co c1 _2 cfz co cxp cmap co
+  condition   _1 ∈ ℕ and _2 ∈ ℕ
   note        `real-matrices` with complex entries.
 
 notation real-vectors
@@ -1204,6 +1209,7 @@ notation real-vectors
   reads       the vectors of real numbers, of length
   metamath-syntax cmap of ℝ over the pairs of (1...n) and (1...1)
   metamath-builds cr c1 _1 cfz co c1 c1 cfz co cxp cmap co
+  condition   _1 ∈ ℕ
   note        What `let x be a vector of n real numbers` puts x in: an n × 1
               matrix, a function on the pairs of its row and its one
               column, so x(i) is ( i x 1 ).
@@ -1214,6 +1220,7 @@ notation complex-vectors
   reads       the vectors of complex numbers, of length
   metamath-syntax cmap of ℂ over the pairs of (1...n) and (1...1)
   metamath-builds cc c1 _1 cfz co c1 c1 cfz co cxp cmap co
+  condition   _1 ∈ ℕ
   note        `real-vectors` with complex entries.
 
 notation matrix-entry

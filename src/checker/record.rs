@@ -1046,6 +1046,8 @@ pub enum Sign {
     AtLeastZero,
     /// `t ∈ ℕ₀`.
     Whole,
+    /// `t ∈ ℕ`, of a size of a matrix or a vector.
+    Natural,
     /// A fact of numerals alone, decided whole: `5 is odd`.
     Closed,
     /// A membership in the set the condition names, whole: `i ∈ {1, …, n}`

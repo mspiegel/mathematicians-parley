@@ -169,6 +169,7 @@ mundane theorem minor-of-a-combination
   let Y be an n × n matrix over ℂ                                     (H4)
   let i ∈ {1, …, n}                                                   (H5)
   let j ∈ {1, …, n}                                                   (H6)
+  assume n ≥ 2                                                        (H7)
   then        (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
   metamath-proof metamath-bridges/matrices/gmcminorcomb
   metamath-hypotheses H1, H2, none, none, H5, H6

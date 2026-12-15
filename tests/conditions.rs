@@ -18,7 +18,7 @@ const FILES: [&str; 3] = [
 
 /// The partial operations the library has: each has a value only where a
 /// fact about its inputs holds.
-const PARTIAL: [&str; 13] = [
+const PARTIAL: [&str; 20] = [
     "multiplicative",
     "power",
     "real-power",
@@ -32,6 +32,13 @@ const PARTIAL: [&str; 13] = [
     "sign",
     "minor",
     "matrix-inverse",
+    "identity-matrix",
+    "zero-matrix",
+    "zero-vector",
+    "real-matrices",
+    "complex-matrices",
+    "real-vectors",
+    "complex-vectors",
 ];
 
 fn records() -> Vec<Record> {
@@ -74,15 +81,22 @@ fn every_partial_operation_states_a_condition_that_reads() {
         printed,
         [
             "_2 ≠ 0",
+            "_1 ∈ ℕ and _2 ∈ ℕ",
             "_2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1} and @rows1 ≥ 2 and @cols1 ≥ 2",
             "det(_1) ≠ 0",
             "_2 ≠ 0",
             "_2 ∈ ℕ₀",
+            "_1 ∈ ℕ and _2 ∈ ℕ",
+            "_1 ∈ ℕ",
             "_2 ∈ ℕ₀ or _1 ≠ 0",
             "_1 > 0 or (_1 ≥ 0 and _2 > 0)",
             "_1 ≥ 0",
             "_1 is odd or _2 ≥ 0",
             "_1 ∈ the permutations of @set1",
+            "_1 ∈ ℕ and _2 ∈ ℕ",
+            "_1 ∈ ℕ and _2 ∈ ℕ",
+            "_1 ∈ ℕ",
+            "_1 ∈ ℕ",
             "_2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1}",
             "_2 ∈ {1, …, @rows1}",
             "_1 > 0",
@@ -97,10 +111,22 @@ fn every_partial_operation_states_a_condition_that_reads() {
         .map(|c| c.ask.clone())
         .collect();
     assert!(matches!(asks[0], Ask::NotZero(1)));
+    // Each size an identity, a zero matrix, a zero vector or a set of
+    // matrices or vectors writes is in ℕ, at least 1.
+    for k in [1, 6, 13, 14] {
+        let sizes = both_parts(&asks[k]);
+        assert!(
+            matches!(sizes.as_slice(), [Ask::Natural(0), Ask::Natural(1)]),
+            "{sizes:?}"
+        );
+    }
+    for k in [7, 15, 16] {
+        assert!(matches!(asks[k], Ask::Natural(0)), "{:?}", asks[k]);
+    }
     // A minor's row and column are each asked in a range, sized by the
     // matrix, and the matrix has at least two rows and two columns, so
     // that what is left has a size of at least 1.
-    let minor = both_parts(&asks[1]);
+    let minor = both_parts(&asks[2]);
     assert!(
         matches!(
             minor.as_slice(),
@@ -114,29 +140,29 @@ fn every_partial_operation_states_a_condition_that_reads() {
         "{minor:?}"
     );
     // A matrix's inverse asks its determinant not 0.
-    assert!(matches!(asks[2], Ask::NotZeroOf(_)));
+    assert!(matches!(asks[3], Ask::NotZeroOf(_)));
     // A matrix or a vector is divided by a number that is not 0.
-    assert!(matches!(asks[3], Ask::NotZero(1)));
+    assert!(matches!(asks[4], Ask::NotZero(1)));
     // A matrix's power is taken to a whole number.
-    assert!(matches!(asks[4], Ask::Whole(1)));
-    assert!(matches!(&asks[5], Ask::Either(whole, nonzero)
+    assert!(matches!(asks[5], Ask::Whole(1)));
+    assert!(matches!(&asks[8], Ask::Either(whole, nonzero)
         if matches!(**whole, Ask::Whole(1)) && matches!(**nonzero, Ask::NotZero(0))));
-    assert!(matches!(&asks[6], Ask::Either(positive, both)
+    assert!(matches!(&asks[9], Ask::Either(positive, both)
         if matches!(**positive, Ask::Positive(0))
             && matches!(&**both, Ask::Both(base, exponent)
                 if matches!(**base, Ask::AtLeastZero(0))
                     && matches!(**exponent, Ask::Positive(1)))));
-    assert!(matches!(asks[7], Ask::AtLeastZero(0)));
-    assert!(matches!(&asks[8], Ask::Either(odd, at_least)
+    assert!(matches!(asks[10], Ask::AtLeastZero(0)));
+    assert!(matches!(&asks[11], Ask::Either(odd, at_least)
         if matches!(**odd, Ask::Closed(_)) && matches!(**at_least, Ask::AtLeastZero(1))));
     // A sign is taken of a member of the permutations of a set.
-    assert!(matches!(asks[9], Ask::Member { hole: 0, .. }));
+    assert!(matches!(asks[12], Ask::Member { hole: 0, .. }));
     // An entry's indices are each asked in a range, sized by the matrix.
-    assert!(matches!(&asks[10], Ask::Both(row, column)
+    assert!(matches!(&asks[17], Ask::Both(row, column)
         if matches!(**row, Ask::Member { hole: 1, .. })
             && matches!(**column, Ask::Member { hole: 2, .. })));
-    assert!(matches!(asks[11], Ask::Member { hole: 1, .. }));
-    assert!(matches!(asks[12], Ask::Positive(0)));
+    assert!(matches!(asks[18], Ask::Member { hole: 1, .. }));
+    assert!(matches!(asks[19], Ask::Positive(0)));
 }
 
 /// The parts an "and" of several asks, in the order they are written.

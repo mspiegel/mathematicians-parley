@@ -20,29 +20,33 @@ use std::sync::LazyLock;
 
 use indexmap::IndexMap;
 
+use super::conditions::{Ask, Conditions};
 use super::equal_by_algebra;
 use crate::citing;
-use crate::corpus::{Intro, Theorem};
+use crate::corpus::{Intro, Record, Theorem};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
+use crate::formula::symbol::Symbol;
 use crate::formula::Side;
 use crate::formula::{Grammar, Node, Sort, Sorts};
-use crate::matching::Defined;
+use crate::matching::{free_names, substitute_apart_by, Binding, Defined};
 use crate::methods::terms::Targets;
 use crate::notations::{
-    ADDITIVE, ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
-    COMPLEX_VECTORS, DETERMINANT, DOT_PRODUCT, EQUALITY, EQUAL_CHAIN, FOR_ALL,
-    FUNCTIONS_FROM, FUNCTION_TYPE, IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE,
-    MATRIX_ENTRY, MATRIX_INVERSE, MATRIX_NEGATION, MATRIX_OVER_NUMBER, MATRIX_POWER,
-    MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MEMBERSHIP, MINOR, MINUS, MULTIPLICATIVE,
-    NUMBER_SYSTEMS, NUMERAL, ONE_BY_ONE_PRODUCT, PLUS, POWER, REAL_MATRICES,
-    REAL_VECTORS, SCALAR_TIMES_MATRIX, THERE_IS, TIMES, TRACE, TRANSPOSE, UNARY_MINUS,
-    VECTOR_ENTRY, ZERO_MATRIX, ZERO_VECTOR,
+    ADDITIVE, ADJUGATE, AND, APPLICATION, AT_LEAST, BY_CASES, COLUMN_REPLACED,
+    COMPLEX_MATRICES, COMPLEX_VECTORS, CONDITIONAL, DETERMINANT, DOT_PRODUCT, EQUALITY,
+    EQUAL_CHAIN, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE, IDENTITY_MATRIX, IMPLICATION,
+    INTEGER_RANGE, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_INVERSE, MATRIX_NEGATION,
+    MATRIX_OVER_NUMBER, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM,
+    MEMBERSHIP, MINOR, MINUS, MULTIPLICATIVE, NATURALS, NUMBER_SYSTEMS, NUMERAL,
+    ONE_BY_ONE_PRODUCT, PLUS, POWER, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX,
+    THERE_IS, TIMES, TRACE, TRANSPOSE, UNARY_MINUS, VECTOR_ENTRY, ZERO_MATRIX,
+    ZERO_VECTOR,
 };
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
 use crate::sorts::introduction::{Entries, Form, Introduction};
-use crate::sorts::{cited_defines, Env};
+use crate::sorts::{cited_defines, unlabel, Env};
+use crate::targets::{shape_part, ShapeWord};
 
 use super::library::Known;
 use super::record::EqualByAlgebra;
@@ -237,17 +241,17 @@ fn natural_letter(said: &Node) -> Option<String> {
     system.within(System::N).then_some(letter)
 }
 
-/// Why `node` writes a size that is not one, a size being in ℕ (`SYNTAX.md`,
-/// a matrix is declared with its size): a letter no `let` line or binder
-/// puts in ℕ, as `let n ∈ ℕ₀` does not; and on a `let` line (`on_let`) a
-/// term not built from such letters and numerals by + and ·, as n − 1 is
-/// not, which nothing above the line can show. None where every size is
-/// one. A numeral 0 is `no_size_zero`'s, and a term size elsewhere is the
-/// condition of the operation writing it, n ≥ 2 of a minor's n − 1.
+/// Why `node`, said by a `let` line, writes a size that is not one, a size
+/// being in ℕ (`SYNTAX.md`, a matrix is declared with its size): a letter
+/// no `let` line or binder puts in ℕ, as `let n ∈ ℕ₀` does not, or a term
+/// not built from such letters and numerals by + and ·, as n − 1 is not,
+/// which nothing above the line can show. None where every size is one. A
+/// numeral 0 is `no_size_zero`'s. A size any other line writes is the
+/// condition of the operation writing it, `_1 ∈ ℕ` of a set of matrices
+/// and n ≥ 2 of a minor's n − 1 (`formulas::check_conditions`).
 fn size_problem(
     node: &Node,
     naturals: &BTreeSet<String>,
-    on_let: bool,
     g: &Grammar,
 ) -> Option<String> {
     node.walk().into_iter().find_map(|sized| {
@@ -263,7 +267,7 @@ fn size_problem(
                     g.print(size),
                     g.print(size)
                 )
-            } else if on_let && !natural_term(size, naturals) {
+            } else if !natural_term(size, naturals) {
                 format!(
                     "{} has a size of {}, and a `let` line's sizes are letters in ℕ and numerals, or built from them by + and ·: a size is at least 1",
                     g.print(&sized),
@@ -1012,7 +1016,7 @@ fn let_problem(introduced: &Introduction, known: &Known) -> Option<Problem> {
         });
         match zero {
             Some(set) => Some(no_size_zero(&set, known.env.g)),
-            None => size_problem(node, naturals, true, known.env.g),
+            None => size_problem(node, naturals, known.env.g),
         }
     });
     if let Some(why) = missized {
@@ -1063,10 +1067,6 @@ fn walked(thm: &Theorem, known: &Known) -> Walked {
             if let Err(problem) = shapes.of(&node, r, at) {
                 problems.push(problem);
             }
-            if let Some(why) = size_problem(&node, &shapes.naturals, false, known.env.g)
-            {
-                problems.push(Problem::new(&thm.path, w.line(), why));
-            }
         }
     }
     let lets = thm
@@ -1099,14 +1099,277 @@ fn walked(thm: &Theorem, known: &Known) -> Walked {
             if let Err(problem) = shapes.of(&term, r, at) {
                 problems.push(problem);
             }
-            if let Some(why) = size_problem(&term, &shapes.naturals, false, known.env.g)
-            {
-                problems.push(Problem::new(&thm.path, d.line, why));
-            }
         }
     }
     Walked {
         problems,
         met: met.into_inner(),
     }
+}
+
+/// Each size a library item's statement writes is one, as a page's line
+/// must show (`DATABASE.md`, condition): the parts of an operation's
+/// condition that ask a size, `_1 ∈ ℕ` of a set of matrices and `@rows1 ≥
+/// 2` of a minor, are asked of the record's `assume` and `then` lines. A
+/// size that is a letter a `let` line or a binder puts in ℕ, a numeral
+/// other than 0, or built from those by + and ·, is in ℕ by the membership
+/// rule; anything else is shown by an `assume` line of the record or an
+/// "if" the line opens that says it, as adj's `if n ≥ 2 then`.
+pub fn check_record_sizes(
+    report: &mut Report,
+    records: &[Record],
+    env: Env,
+    record_sorts: &IndexMap<usize, Sorts>,
+    targets: &Targets,
+    table: &Conditions,
+) {
+    for (i, r) in records.iter().enumerate() {
+        if !r.kind.is_item() {
+            continue;
+        }
+        let sorts = &record_sorts[&i];
+        let mut shapes = Shapes::default();
+        for h in r.hypotheses.iter().filter(|h| h.kind == Intro::Let) {
+            shapes.read_let(&Introduction::read(h.body(&r.path)), env.g, sorts);
+        }
+        let mut lines: Vec<Written> = r
+            .hypotheses
+            .iter()
+            .filter(|h| h.kind == Intro::Assume)
+            .map(|h| h.body(&r.path))
+            .collect();
+        lines.extend(
+            r.conclusions
+                .iter()
+                .map(|(text, line)| Written::new(unlabel(text), &r.path, *line)),
+        );
+        let mut read: Vec<RecordLine> = Vec::new();
+        for w in &lines {
+            for sentence in w.sentences() {
+                // A sentence that does not read is `check_statements`'s.
+                if let Ok(node) = sentence.read(env.g, sorts) {
+                    read.push(RecordLine {
+                        node,
+                        line: w.line(),
+                    });
+                }
+            }
+        }
+        let trees: Vec<Node> = read.iter().map(|l| l.node.clone()).collect();
+        shapes.read_bound_letters(&trees);
+        let mut assumed: Vec<Node> = Vec::new();
+        for h in r.hypotheses.iter().filter(|h| h.kind == Intro::Assume) {
+            let body = h.body(&r.path);
+            for sentence in body.sentences() {
+                if let Ok(node) = sentence.read(env.g, sorts) {
+                    assumed.extend(conjuncts(&node));
+                }
+            }
+        }
+        for said in &read {
+            let asker = SizesAsked {
+                shapes: &shapes,
+                reading: ShapeReading {
+                    g: env.g,
+                    targets,
+                    met: None,
+                },
+                at: WrittenAt {
+                    path: &r.path,
+                    line: said.line,
+                },
+                table,
+            };
+            let mut facts = assumed.clone();
+            let mut unshown = Vec::new();
+            asker.walk(&said.node, &mut facts, &mut unshown);
+            for u in unshown {
+                report.say(
+                    &r.path,
+                    said.line,
+                    format!(
+                        "{} {}: it writes {}, which asks {}, and no `assume` line of the record or \"if\" of the line says so",
+                        r.header(),
+                        r.name,
+                        env.g.print(&u.applied),
+                        u.asks
+                    ),
+                );
+            }
+        }
+    }
+}
+
+/// A sentence of a record's statement, read, and the line it is on.
+struct RecordLine {
+    node: Node,
+    line: usize,
+}
+
+/// A size a record's statement writes and does not show is one
+/// (`check_record_sizes`): the operation writing it, and what its
+/// condition asks there, printed.
+struct SizeUnshown {
+    applied: Node,
+    asks: String,
+}
+
+/// What asks the sizes of one line of a record's statement: the shapes its
+/// `let` lines give, read at the line, and the conditions of the
+/// operations.
+struct SizesAsked<'a> {
+    shapes: &'a Shapes,
+    reading: ShapeReading<'a>,
+    at: WrittenAt<'a>,
+    table: &'a Conditions,
+}
+
+impl SizesAsked<'_> {
+    /// Each size `node` writes that neither `facts` nor the sizes
+    /// themselves show, into `out`. An "if" puts what it says among the
+    /// facts of what it opens.
+    fn walk(&self, node: &Node, facts: &mut Vec<Node>, out: &mut Vec<SizeUnshown>) {
+        if let (IMPLICATION | CONDITIONAL, [given, then]) =
+            (node.notation(), node.children())
+        {
+            self.walk(given, facts, out);
+            let before = facts.len();
+            facts.extend(conjuncts(given));
+            self.walk(then, facts, out);
+            facts.truncate(before);
+            return;
+        }
+        if let Some(condition) = self.table.operations.get(&node.spelling()) {
+            if let Some(put) = self.put(node, &condition.formula) {
+                let holes = node.children();
+                let asks = self.unshown(&condition.ask, holes, &put, facts);
+                if !asks.is_empty() {
+                    out.push(SizeUnshown {
+                        applied: node.clone(),
+                        asks: asks.join(" and "),
+                    });
+                }
+            }
+        }
+        for child in node.children() {
+            self.walk(child, facts, out);
+        }
+    }
+
+    /// What the names of a condition stand for at `node`: each hole its
+    /// part, and each size its shape names, `@rows1` the rows of the first
+    /// hole. None where a part named by its shape has none.
+    fn put(&self, node: &Node, formula: &Node) -> Option<Binding> {
+        let g = self.reading.g;
+        let mut put = Binding::new();
+        for (i, hole) in node.children().iter().enumerate() {
+            put.insert(Symbol::of(&format!("_{}", i + 1)), hole.clone());
+        }
+        for name in free_names(formula, &g.binders()) {
+            let Some(part) = shape_part(&name) else {
+                continue;
+            };
+            let term = node.children().get(part.hole.checked_sub(1)?)?;
+            let Ok(Some(shape)) = self.shapes.of(term, self.reading, self.at) else {
+                return None;
+            };
+            let size = match part.word {
+                ShapeWord::Rows => shape.rows(),
+                ShapeWord::Columns => shape.columns(),
+                ShapeWord::Ring | ShapeWord::Set => return None,
+            };
+            put.insert(Symbol::of(&name), size.clone());
+        }
+        Some(put)
+    }
+
+    /// The parts of `ask` that ask a size and are not shown, printed; the
+    /// other parts are no size's, and asked of a page's lines alone.
+    fn unshown(
+        &self,
+        ask: &Ask,
+        holes: &[Node],
+        put: &Binding,
+        facts: &[Node],
+    ) -> Vec<String> {
+        let g = self.reading.g;
+        match ask {
+            Ask::Both(one, other) => {
+                let mut out = self.unshown(one, holes, put, facts);
+                out.extend(self.unshown(other, holes, put, facts));
+                out
+            }
+            Ask::Either(one, other) => {
+                let first = self.unshown(one, holes, put, facts);
+                if first.is_empty() {
+                    return first;
+                }
+                let second = self.unshown(other, holes, put, facts);
+                match second.is_empty() {
+                    true => second,
+                    false => first,
+                }
+            }
+            Ask::AtLeastOf(formula) => {
+                let fact = substitute_apart_by(formula, put, &g.binders());
+                match numerals_at_least(&fact) || said_among(&fact, facts) {
+                    true => Vec::new(),
+                    false => vec![g.print(&fact)],
+                }
+            }
+            Ask::Natural(k) => {
+                let Some(size) = holes.get(*k) else {
+                    return Vec::new();
+                };
+                let natural =
+                    !is_zero(size) && natural_term(size, &self.shapes.naturals);
+                match natural || facts.iter().any(|f| says_natural(f, size)) {
+                    true => Vec::new(),
+                    false => vec![format!("{} ∈ ℕ", g.print(size))],
+                }
+            }
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// The parts of a sentence joined by "and", each once; the sentence itself
+/// where it joins none.
+fn conjuncts(node: &Node) -> Vec<Node> {
+    match (node.spelling(), node.children()) {
+        (AND, [one, other]) => {
+            let mut out = conjuncts(one);
+            out.extend(conjuncts(other));
+            out
+        }
+        _ => vec![node.clone()],
+    }
+}
+
+/// Whether `fact` is among `facts`, as written.
+fn said_among(fact: &Node, facts: &[Node]) -> bool {
+    let wanted = fact.by_shape();
+    facts.iter().any(|f| f.by_shape() == wanted)
+}
+
+/// Whether `fact` says `size ∈ ℕ`.
+fn says_natural(fact: &Node, size: &Node) -> bool {
+    match (fact.notation(), fact.children()) {
+        (MEMBERSHIP, [x, set]) => {
+            set.spelling() == NATURALS && x.by_shape() == size.by_shape()
+        }
+        _ => false,
+    }
+}
+
+/// Whether `fact` is `a ≥ b` of two numerals, a at least b.
+fn numerals_at_least(fact: &Node) -> bool {
+    let (AT_LEAST, [a, b]) = (fact.spelling(), fact.children()) else {
+        return false;
+    };
+    let value = |n: &Node| match n.notation() {
+        NUMERAL => n.text().as_str().parse::<u64>().ok(),
+        _ => None,
+    };
+    matches!((value(a), value(b)), (Some(a), Some(b)) if a >= b)
 }

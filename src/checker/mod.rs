@@ -2973,6 +2973,14 @@ fn prepared_in<T>(
     let targets = Targets::of(env.g, records);
     if run {
         angles::check_record_angles(&mut report, records, env, record_sorts, &ctx);
+        shapes::check_record_sizes(
+            &mut report,
+            records,
+            env,
+            record_sorts,
+            &targets,
+            &partial,
+        );
     }
     let mut known: Vec<Known> = Vec::new();
     let mut clashes: Vec<Vec<infer::Clash>> = Vec::new();

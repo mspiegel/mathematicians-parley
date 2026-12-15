@@ -97,8 +97,12 @@ pub(super) fn cases() -> Vec<Case> {
             "a sum of matrices of two sizes",
             vec![edit(
                 FILE,
-                Some("  let B be an n × m matrix over ℝ".to_string()),
-                "  let B be an m × n matrix over ℝ".to_string(),
+                Some(
+                    "  let B be an n × m matrix over ℝ                                     (H4)\n  let C"
+                        .to_string(),
+                ),
+                "  let B be an m × n matrix over ℝ                                     (H4)\n  let C"
+                    .to_string(),
             )],
             "A + B joins a n × m matrix and a m × n one; a sum or difference of matrices needs one size",
         ),
@@ -476,6 +480,31 @@ pub(super) fn cases() -> Vec<Case> {
                 "  let B be an n − 1 × m matrix over ℝ                                 (H4)\n  let i ∈ {1, …, n + 1}".to_string(),
             )],
             "the n − 1 × m matrices over ℝ has a size of n − 1, and a `let` line's sizes are letters in ℕ and numerals, or built from them by + and ·: a size is at least 1",
+        ),
+        // A size written as a term in a claim is the condition of the set
+        // of matrices writing it, shown per line as a minor's n ≥ 2 is.
+        case(
+            "a size in a claim that nothing puts in ℕ",
+            vec![edit(
+                MEMBERSHIP,
+                Some("    membership, from 1, 2\n".to_string()),
+                "    membership\n".to_string(),
+            )],
+            "step 3 writes the n − 1 × m − 1 matrices over ℝ, which asks n − 1 ∈ ℕ and m − 1 ∈ ℕ, and nothing it cites or requires says so",
+        ),
+        // A record's statement is held to the condition of each size it
+        // writes, as a page's line is.
+        case(
+            "a record writing a minor with no line saying n ≥ 2",
+            vec![edit(
+                "corpus/stdlib/matrices.records",
+                Some(
+                    "  assume n ≥ 2                                                        (H7)\n  then        (c·X − Y)"
+                        .to_string(),
+                ),
+                "  then        (c·X − Y)".to_string(),
+            )],
+            "mundane theorem minor-of-a-combination: it writes X with row i and column j removed, which asks n ≥ 2 and n ≥ 2, and no `assume` line of the record or \"if\" of the line says so",
         ),
     ]
 }

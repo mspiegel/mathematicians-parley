@@ -21,9 +21,9 @@ use crate::methods::membership::{self as members, Facts, Range, Summed};
 use crate::notations::{
     APPLICATION, AT_MOST, CLOSED_INTERVAL, CONDITIONAL, DERIVATIVE, EMPTY_SET,
     EQUALITY, FUNCTION_LIMIT, IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS,
-    LOGICAL_NOT, MAP, MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS0, NTH_DERIVATIVE,
-    OPEN_INTERVAL, PERMUTATIONS, REAL_POWER, SERIES, SINGLETON, SUM_OVER, TENDS_TO,
-    THERE_IS, THERE_IS_SOME, UNARY_MINUS, UNION, WITHOUT,
+    LOGICAL_NOT, MAP, MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS, NATURALS0,
+    NTH_DERIVATIVE, OPEN_INTERVAL, PERMUTATIONS, REAL_POWER, SERIES, SINGLETON,
+    SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS, UNION, WITHOUT,
 };
 use crate::sorts;
 use crate::targets::{shape_part, ShapeWord};
@@ -991,6 +991,7 @@ impl Shower<'_> {
             Ask::AtLeastZero(k) => self.leaf(*k, Sign::AtLeastZero),
             Ask::AtLeastOf(formula) => self.at_least_of(formula),
             Ask::Whole(k) => self.leaf(*k, Sign::Whole),
+            Ask::Natural(k) => self.leaf(*k, Sign::Natural),
             Ask::Member { hole, set } => self.member(*hole, set),
         }
     }
@@ -1152,19 +1153,25 @@ impl Shower<'_> {
             Sign::NotZero => self.nonzero(term),
             Sign::Positive => self.signed(term, true),
             Sign::AtLeastZero => self.signed(term, false),
-            Sign::Whole => {
-                let shown = members::shown(term, System::N0, self.given)?;
-                Some(vec![ConditionPart {
-                    term: (*term).clone(),
-                    sign,
-                    by: ConditionBy::Member {
-                        system: System::N0,
-                        shown,
-                    },
-                }])
-            }
+            Sign::Whole => self.in_system(term, sign, System::N0),
+            Sign::Natural => self.in_system(term, sign, System::N),
             Sign::Closed | Sign::Member | Sign::AtLeast => None,
         }
+    }
+
+    /// `term ∈ system`, of ℕ₀ or ℕ, as the one membership rule shows it.
+    fn in_system(
+        &self,
+        term: &Node,
+        sign: Sign,
+        system: System,
+    ) -> Option<Vec<ConditionPart>> {
+        let shown = members::shown(term, system, self.given)?;
+        Some(vec![ConditionPart {
+            term: term.clone(),
+            sign,
+            by: ConditionBy::Member { system, shown },
+        }])
     }
 
     /// The fact `sign` asks of a term with no letter in it, where numerals
@@ -1188,6 +1195,11 @@ impl Shower<'_> {
                 g,
                 "_ ∈ _",
                 vec![term.clone(), page::made(g, NATURALS0, Vec::new())],
+            )?,
+            Sign::Natural => page::made_as(
+                g,
+                "_ ∈ _",
+                vec![term.clone(), page::made(g, NATURALS, Vec::new())],
             )?,
             Sign::Closed | Sign::Member | Sign::AtLeast => return None,
         };
