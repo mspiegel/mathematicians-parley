@@ -10,6 +10,7 @@ public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Module
+public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.Abel
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Complex.Module
@@ -397,39 +398,57 @@ theorem matrix_power_step (n : ℤ) (_h1 : 0 < n)
     A ^ (m + 1).toNat = A ^ m.toNat * A := by
   rw [Int.toNat_add h2 zero_le_one, Int.toNat_one, pow_succ]
 
-/-- The normalizer of an `algebra` step between matrices: transposes pushed
-to the letters, products distributed over sums, differences and
-negations, numbers moved out of products, products associated, a 1 × 1
-factor of a vector or a row taken out as the number it is, the identity and
-the zero matrix dropped and a numeral power written out, all by Mathlib's
-laws of the matrix product, which hold at every size; then `module` settles
-the sum of products that is left, its numbers as coefficients. -/
-macro "matrix_expand" : tactic =>
-  `(tactic| (simp -failIfUnchanged only [Matrix.transpose_mul, Matrix.transpose_add,
+/-- A row times a product of a column and a row is the number the row times
+the column is, times the second row: xᵀ·(y·zᵀ) = (xᵀ·y)·zᵀ, as a product
+written grouped on the right meets it. -/
+theorem one_by_one_mul_assoc {n m : ℤ}
+    (M : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc 1 n) K)
+    (N : Matrix (Finset.Icc 1 n) (Finset.Icc (1 : ℤ) 1) K)
+    (P : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc 1 m) K) :
+    M * (N * P) = entry (M * N) 1 1 • P := by
+  rw [← Matrix.mul_assoc, one_by_one_mul]
+
+/-- The normal form of an `algebra` step between matrices, vectors among
+them, or between numbers some of which are 1 × 1 matrices: transposes
+pushed to the letters, products distributed over sums, differences and
+negations, numbers moved out of products, products associated to the
+right, the identity and the zero matrix dropped and a numeral power
+written out, all by Mathlib's laws of the matrix product, which hold at
+every size; an entry `entry M 1 1` taken through sums, differences,
+negations and multiples. A 1 × 1 factor of a vector or a row is taken out
+as the number it is (`mul_one_by_one`, `one_by_one_mul`) at a product
+before the products inside it are associated, which would part its
+factors: (xᵀ·y)·zᵀ is (xᵀ·y) times zᵀ before it is xᵀ·(y·zᵀ). What is left
+is a sum of products of letters with numbers as coefficients, or an
+equation of numbers whose atoms are each the entry of a product of
+letters. -/
+macro "matrix_normal" : tactic =>
+  `(tactic| simp -failIfUnchanged only [Matrix.transpose_mul, Matrix.transpose_add,
     Matrix.transpose_sub, Matrix.transpose_smul, Matrix.transpose_neg,
     Matrix.transpose_transpose, Matrix.transpose_zero, Matrix.transpose_one,
     Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul,
     Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_smul, Matrix.smul_mul,
-    Matrix.mul_assoc, mul_one_by_one, one_by_one_mul, Matrix.one_mul,
-    Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul, pow_zero, pow_succ,
-    resized_add, resized_sub, resized_smul, resized_mul, resized_self]; module))
+    ↓mul_one_by_one, ↓one_by_one_mul, one_by_one_mul_assoc, Matrix.mul_assoc,
+    Matrix.one_mul, Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul,
+    pow_zero, pow_succ, entry_add, entry_sub, entry_neg, entry_smul,
+    entry_zero, resized_add, resized_sub, resized_smul, resized_mul,
+    resized_self])
+
+/-- The normalizer of an `algebra` step between matrices: `matrix_normal`,
+then `module` settles the sum of products that is left, its numbers as
+coefficients. -/
+macro "matrix_expand" : tactic => `(tactic| (matrix_normal; module))
 
 /-- The normalizer of an `algebra` step between numbers some of which are
-1 × 1 matrices, xᵀ·A·y or the dot product x·y, each the one entry `entry M
-1 1`: inside each entry the matrices are put as `matrix_expand` puts them,
-and the entry is taken through sums, differences, negations and multiples,
-so that each number left is the entry of a product of letters; then `ring1`
-settles the equation of numbers. -/
-macro "one_by_one_expand" : tactic =>
-  `(tactic| (simp -failIfUnchanged only [Matrix.transpose_mul, Matrix.transpose_add,
-    Matrix.transpose_sub, Matrix.transpose_smul, Matrix.transpose_neg,
-    Matrix.transpose_transpose, Matrix.transpose_zero, Matrix.transpose_one,
-    Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_smul, Matrix.smul_mul,
-    Matrix.mul_assoc, mul_one_by_one, one_by_one_mul, Matrix.one_mul,
-    Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul, entry_add, entry_sub,
-    entry_neg, entry_smul, entry_zero, resized_add, resized_sub, resized_smul,
-    resized_mul, resized_self]; ring1))
+1 × 1 matrices, xᵀ·A·y or the dot product x·y: `matrix_normal`, then
+`ring1` settles the equation of numbers. -/
+macro "one_by_one_expand" : tactic => `(tactic| (matrix_normal; ring1))
+
+/-- `module` of a step that divides by a number: the scalars of each
+product of letters matched as `module` matches them, and each equation of
+scalars settled by `field`, from the facts in scope that each number the
+step divides by is not 0. -/
+macro "module_field" : tactic => `(tactic| (match_scalars <;> field))
 
 /-- `mun:stdlib/matrices/matrix-entry-of-a-combination`: entry (i, j) of
 c·X − Y, the operations taken entry by entry. -/

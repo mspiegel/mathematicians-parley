@@ -10,17 +10,21 @@ use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
     AlgebraMade, AppliedDomain, Inspection, MatrixCombined, OrderFact, Restated, Side,
-    SuppliedBy, TakenCase,
+    SuppliedBy, TakenCase, TurnedOneByOne,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
 use crate::corpus::{skeleton, DefineParts, Recursion};
-use crate::formula::Sort;
+use crate::formula::grammar::Grammar;
+use crate::formula::notation_id::NotationId;
+use crate::formula::{page, Sort};
 use crate::matching::{Binding, Meeting};
+use crate::methods::matrix_algebra;
 use crate::methods::pairs::Coordinate;
 use crate::notations::{
     BY_CASES, CARDINALITY, CONJUNCTION, DISJUNCTION, FOR_ALL, INTEGER_RANGE, JOINS,
-    LOGICAL_NOT, MAP, MEMBERSHIP, NUMERAL, SET_BUILDER,
+    LOGICAL_NOT, MAP, MATRIX_PRODUCT, MEMBERSHIP, NUMERAL, ONE_BY_ONE_PRODUCT,
+    SET_BUILDER,
 };
 use crate::{corpus, matching};
 
@@ -56,6 +60,139 @@ impl Compared {
             Compared::Matrices(n) | Compared::Numbers(n) => n,
         }
     }
+}
+
+/// How an `algebra` step between matrices is closed once its cited
+/// equations are combined (`Proof::matrices_combined`).
+struct MatrixClosing {
+    compared: Compared,
+    /// The step divides by a number, each part of which a fact `hz` says
+    /// is not 0.
+    divided: bool,
+    /// The facts `ht` that a 1 × 1 product met the other way round is the
+    /// one held, which rewrite the normal form.
+    turned_by: Vec<Printed>,
+}
+
+impl MatrixClosing {
+    /// The `norm` of the step's `linear_combination`: the bridge's
+    /// `matrix_expand` or `one_by_one_expand` where the normal form needs
+    /// nothing of the record; otherwise `matrix_normal`, the turned
+    /// products rewritten as held, and what settles the rest: `module` or
+    /// `ring1`, or of a step that divides, the bridge's `module_field` or
+    /// `field`.
+    fn normalizer(self) -> Tactic {
+        let bridge = |name| Tactic::Call {
+            tactic: doc::TacticRef::Bridge {
+                name,
+                module: BridgeModule::Matrices,
+            },
+            args: Vec::new(),
+        };
+        let settled = match (self.compared, self.divided) {
+            (Compared::Matrices(_), false) if self.turned_by.is_empty() => {
+                return bridge("matrix_expand")
+            }
+            (Compared::Numbers(_), false) if self.turned_by.is_empty() => {
+                return bridge("one_by_one_expand")
+            }
+            (Compared::Matrices(_), false) => t::call("module", Vec::new()),
+            (Compared::Numbers(_), false) => t::call("ring1", Vec::new()),
+            (Compared::Matrices(_), true) => bridge("module_field"),
+            (Compared::Numbers(_), true) => t::call("field", Vec::new()),
+        };
+        let mut steps = vec![bridge("matrix_normal")];
+        if !self.turned_by.is_empty() {
+            steps.push(t::call("rw", vec![t::rules(self.turned_by)]));
+        }
+        steps.push(settled);
+        Tactic::Group(Box::new(Tactic::Seq(steps)))
+    }
+}
+
+/// `have ht1 : entry (yᵀ * x) 1 1 = entry (xᵀ * y) 1 1`: a 1 × 1 product as
+/// the step met it is the product as it is held, its transpose
+/// (`TurnedOneByOne`), in `at`. Each product is grouped on the right, as
+/// `matrix_normal` leaves it, so that the fact rewrites it there. It is
+/// shown by taking the transpose of the one met (`entry_transpose_one`) and
+/// pushing it to the letters: `Matrix.transpose_mul`,
+/// `Matrix.transpose_transpose` and `Matrix.mul_assoc` make it the one
+/// held.
+fn turned_have(
+    name: &str,
+    turned: &TurnedOneByOne,
+    at: Num,
+    writer: &Writer,
+) -> Route<Tactic> {
+    let g = writer.grammar;
+    let met = word_atoms(&turned.met);
+    let held = word_atoms(&turned.held);
+    let (Some(met_number), Some(held_number), Some(met_matrix)) = (
+        grouped_right(&met, ONE_BY_ONE_PRODUCT, g),
+        grouped_right(&held, ONE_BY_ONE_PRODUCT, g),
+        grouped_right(&met, MATRIX_PRODUCT, g),
+    ) else {
+        return Route::no("a turned 1 × 1 product of fewer than two matrices");
+    };
+    let (met_number, held_number, met_matrix) = match (
+        writer.number(&met_number, at),
+        writer.number(&held_number, at),
+        writer.matrix_term(&met_matrix),
+    ) {
+        (Route::Built(a), Route::Built(b), Route::Built(m)) => (a, b, m),
+        (Route::Declined(d), _, _)
+        | (_, Route::Declined(d), _)
+        | (_, _, Route::Declined(d)) => return Route::Declined(d),
+    };
+    let transposed = Printed::applied(
+        "LeanBridges.Matrices.entry_transpose_one",
+        doc::Source::Bridge(BridgeModule::Matrices),
+        vec![met_matrix],
+        LeanType::Prop,
+    );
+    let pushed = [
+        "Matrix.transpose_mul",
+        "Matrix.transpose_transpose",
+        "Matrix.mul_assoc",
+    ]
+    .into_iter()
+    .map(t::lemma)
+    .collect();
+    let proof = Tactic::Seq(vec![
+        t::call("rw", vec![TacticArg::Rules(vec![t::backwards(transposed)])]),
+        t::call("simp", vec![TacticArg::Only, t::rules(pushed)]),
+    ]);
+    Route::Built(Tactic::Have {
+        name: name.to_string(),
+        says: Printed::infix(Op::EQUALS, met_number, held_number, LeanType::Prop),
+        proof: Box::new(doc::Proof::By(proof)),
+    })
+}
+
+/// The matrices of a product the record builds, left to right: through
+/// the matrix product and the 1 × 1 product, which join them
+/// (`OneByOneRead`), each other term one matrix.
+fn word_atoms(node: &Node) -> Vec<Node> {
+    match (node.notation(), node.children()) {
+        (MATRIX_PRODUCT | ONE_BY_ONE_PRODUCT, [a, b]) => {
+            let mut out = word_atoms(a);
+            out.extend(word_atoms(b));
+            out
+        }
+        _ => vec![node.clone()],
+    }
+}
+
+/// The product of `atoms` grouped on the right, a·(b·c), the outer product
+/// by `outer` and those inside it by the matrix product. None of fewer
+/// than two.
+fn grouped_right(atoms: &[Node], outer: NotationId, g: &Grammar) -> Option<Node> {
+    let (first, rest) = atoms.split_first()?;
+    let (last, between) = rest.split_last()?;
+    let inner = between.iter().rev().fold(last.clone(), |acc, a| {
+        page::made_by_name(g, MATRIX_PRODUCT, vec![a.clone(), acc])
+    });
+    Some(page::made_by_name(g, outer, vec![first.clone(), inner]))
 }
 
 /// The number a 1 × 1 matrix is, `LeanBridges.Matrices.entry m 1 1`, of
@@ -868,8 +1005,19 @@ impl<'a> Proof<'a> {
     /// cited equation of matrices multiplied to 1 × 1 as the number it
     /// gives, `congrArg (fun Y => entry (M * Y) 1 1) h`; it is closed by
     /// the bridge's `one_by_one_expand`.
+    ///
+    /// The record of the reason on `line` supplies what the normal form
+    /// does not see. Each 1 × 1 product the step met the other way round
+    /// from how it is held (`CheckedTheorem::one_by_one`), yᵀ·x held as
+    /// xᵀ·y, is a fact `ht1` that the two are one number, which rewrites
+    /// it once the sides are in normal form. Each part the step divides by
+    /// (`CheckedTheorem::cleared`), c of x/c, is a fact `hz1 : c ≠ 0`, and
+    /// the equations of numbers left are settled by `field` rather than
+    /// `ring1`.
     fn matrices_combined(
         &self,
+        line: usize,
+        defines: &[CitedDefine],
         terms: &[MatrixCombined],
         claim: &Node,
         writer: &Writer,
@@ -894,11 +1042,14 @@ impl<'a> Proof<'a> {
         let entries = compared.entries();
         let matrix = |n: &Node| n.sort().name() == Some("matrix");
         let mut sum: Option<Printed> = None;
+        // The sides of the claim and of each equation it is made of.
+        let mut sides: Vec<Node> = claim.children().to_vec();
         for t in terms {
             let cited = match self.algebra_fact(&t.fact, writer) {
                 Route::Built(c) => c,
                 Route::Declined(d) => return Route::Declined(d),
             };
+            sides.extend(cited.node.children().iter().cloned());
             let of_matrices = cited.node.children().first().is_some_and(matrix);
             let piece = match (matrix(&t.multiplier), of_matrices) {
                 (true, true) => {
@@ -979,22 +1130,56 @@ impl<'a> Proof<'a> {
                 Some(s) => Printed::infix(Op::PLUS, s, piece, LeanType::Prop),
             });
         }
-        let normalizer = match compared {
-            Compared::Matrices(_) => "matrix_expand",
-            Compared::Numbers(_) => "one_by_one_expand",
+        let divisors = match self.divisors_at(line, defines) {
+            Route::Built(d) => d,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        // A matrix divided by a number asks of the record the fact that the
+        // number is not 0, as a quotient of numbers does.
+        let divided_matrix = sides.iter().flat_map(matrix_algebra::divisors_in).next();
+        if let (Some(c), true) = (divided_matrix, divisors.is_empty()) {
+            return Route::no(format!(
+                "a matrix divided by {}, which the record names no fact is not 0 for",
+                writer.grammar.print(&c)
+            ));
+        }
+        let mut lines =
+            match super::super::algebra::nonzero_facts(writer, &divisors, entries) {
+                Route::Built(h) => h,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+        let turned = self
+            .rec
+            .one_by_one
+            .get(&line)
+            .map_or(&[][..], |read| read.turned.as_slice());
+        let mut turned_by = Vec::new();
+        for (k, each) in turned.iter().enumerate() {
+            let name = format!("ht{}", k + 1);
+            match turned_have(&name, each, entries, writer) {
+                Route::Built(have) => lines.push(have),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+            turned_by.push(t::hyp(&name));
+        }
+        let closing = MatrixClosing {
+            compared,
+            divided: !divisors.is_empty(),
+            turned_by,
         };
         let mut args = vec![TacticArg::Setting {
             key: "norm",
-            value: Box::new(doc::Tactic::Call {
-                tactic: doc::TacticRef::Bridge {
-                    name: normalizer,
-                    module: BridgeModule::Matrices,
-                },
-                args: Vec::new(),
-            }),
+            value: Box::new(closing.normalizer()),
         }];
         args.extend(sum.map(TacticArg::Term));
-        Route::Built(doc::Proof::By(t::call("linear_combination", args)))
+        let combined = t::call("linear_combination", args);
+        Route::Built(match lines.is_empty() {
+            true => doc::Proof::By(combined),
+            false => {
+                lines.push(combined);
+                doc::Proof::Block(lines)
+            }
+        })
     }
 
     fn pairs_compared(
@@ -1127,7 +1312,9 @@ impl<'a> Proof<'a> {
                             Route::Built(d) => d,
                             Route::Declined(d) => return Route::Declined(d),
                         };
-                        let proof = match self.matrices_combined(terms, node, writer) {
+                        let proof = match self
+                            .matrices_combined(just.line, &defines, terms, node, writer)
+                        {
                             Route::Built(p) => p,
                             Route::Declined(d) => return Route::Declined(d),
                         };
