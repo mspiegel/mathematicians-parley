@@ -367,11 +367,24 @@ fn general_kind(
         || !matrices.sets.is_empty();
     let floor = parts.iter().any(|p| p.notation() == FLOOR);
     // An order between integers, b + 1 ≥ a of a range's ends, is an order
-    // of ℤ and asks nothing of the ring.
+    // of ℤ and asks nothing of the ring. A letter in ℕ or ℕ₀ is an integer
+    // in Lean, so n ≥ 2 of a size is one too.
+    let whole: Vec<String> = nodes
+        .iter()
+        .filter_map(|n| super::statement::introduces(n))
+        .filter(|(_, s)| {
+            matches!(
+                s,
+                super::expr::System::Positive | super::expr::System::NonNegative
+            )
+        })
+        .map(|(letter, _)| letter)
+        .chain(integers.iter().cloned())
+        .collect();
     let ordered = floor
         || parts.iter().any(|p| {
             p.notation() == ABSOLUTE_VALUE
-                || (p.notation() == ORDER && !order_of_integers(p, &integers))
+                || (p.notation() == ORDER && !order_of_integers(p, &whole))
         });
     if num == Num::Complex && ordered {
         return None;

@@ -31,9 +31,10 @@ public section
 
 namespace Parley.Tests.Stdlib.Matrices.ARealMinorOfACombination
 
-theorem a_real_minor_of_a_combination (n : ℤ) (hH1 : 0 < n) (c : ℝ) (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (i : ℤ) (hH5 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (hH6 : j ∈ Finset.Icc (1 : ℤ) n) :
+theorem a_real_minor_of_a_combination (n : ℤ) (hH1 : 0 < n) (c : ℝ) (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (i : ℤ) (hH5 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (hH6 : j ∈ Finset.Icc (1 : ℤ) n) (hH7 : n ≥ 2) :
     LeanBridges.Matrices.minor (c • X - Y) i j = c • LeanBridges.Matrices.minor X i j - LeanBridges.Matrices.minor Y i j := by
   -- 1. mun:minor-of-a-combination, from H5, H6
-  exact (Parley.Items.Stdlib.Matrices.mun_minor_of_a_combination (n := n) hH1 (c := c) (X := X) (Y := Y) (i := i) hH5 (j := j) hH6)
+  have r293_1 : n ≥ 2 := by exact hH7
+  exact (Parley.Items.Stdlib.Matrices.mun_minor_of_a_combination (n := n) hH1 (c := c) (X := X) (Y := Y) (i := i) hH5 (j := j) hH6 r293_1)
 
 end Parley.Tests.Stdlib.Matrices.ARealMinorOfACombination

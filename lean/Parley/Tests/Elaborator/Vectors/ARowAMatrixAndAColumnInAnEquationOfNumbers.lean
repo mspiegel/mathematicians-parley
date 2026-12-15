@@ -34,6 +34,6 @@ namespace Parley.Tests.Elaborator.Vectors.ARowAMatrixAndAColumnInAnEquationOfNum
 theorem a_row_a_matrix_and_a_column_in_an_equation_of_numbers (n : ℤ) (hH1 : 0 < n) (c : ℝ) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (hH6 : LeanBridges.Matrices.entry (Matrix.transpose x * A * y) 1 1 = c + 1) :
     2 * LeanBridges.Matrices.entry (Matrix.transpose x * A * y) 1 1 - c = c + 2 := by
   -- 1. algebra, from H6
-  linear_combination (2) * hH6
+  linear_combination (norm := one_by_one_expand) (2 : ℝ) * hH6
 
 end Parley.Tests.Elaborator.Vectors.ARowAMatrixAndAColumnInAnEquationOfNumbers

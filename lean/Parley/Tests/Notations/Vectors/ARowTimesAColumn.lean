@@ -34,6 +34,6 @@ namespace Parley.Tests.Notations.Vectors.ARowTimesAColumn
 theorem a_row_times_a_column (n : ℤ) (hH1 : 0 < n) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (hH4 : LeanBridges.Matrices.entry (Matrix.transpose x * y) 1 1 = 2) :
     LeanBridges.Matrices.entry (Matrix.transpose x * y) 1 1 + 1 = 3 := by
   -- 1. algebra, from H4
-  linear_combination hH4
+  linear_combination (norm := one_by_one_expand) (1 : ℝ) * hH4
 
 end Parley.Tests.Notations.Vectors.ARowTimesAColumn

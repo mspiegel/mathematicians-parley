@@ -473,7 +473,8 @@ entry by entry. -/
 theorem minor_of_a_combination (n : ℤ) (_h1 : 0 < n) (c : K)
     (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
-    (i : ℤ) (_h3 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (_h4 : j ∈ Finset.Icc (1 : ℤ) n) :
+    (i : ℤ) (_h3 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (_h4 : j ∈ Finset.Icc (1 : ℤ) n)
+    (_h5 : n ≥ 2) :
     minor (c • X - Y) i j = c • minor X i j - minor Y i j := by
   ext x y
   simp [minor]

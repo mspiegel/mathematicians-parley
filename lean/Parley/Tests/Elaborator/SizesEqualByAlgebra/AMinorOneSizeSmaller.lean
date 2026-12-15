@@ -32,6 +32,7 @@ namespace Parley.Tests.Elaborator.SizesEqualByAlgebra.AMinorOneSizeSmaller
 
 theorem a_minor_one_size_smaller (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) (n + 1)) (Finset.Icc (1 : ℤ) (n + 1)) ℝ) (B : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (i : ℤ) (hH4 : i ∈ Finset.Icc (1 : ℤ) (n + 1)) (hH5 : B = (LeanBridges.Matrices.resized (by ring) (by ring) (LeanBridges.Matrices.minor A i i) : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) :
     (LeanBridges.Matrices.resized (by ring) (by ring) (LeanBridges.Matrices.minor A i i) : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) = B := by
+  have r8_1 : n + 1 ≥ 2 := by linarith only [hH1]
   -- 1. restate H5
   exact hH5.symm
 

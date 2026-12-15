@@ -37,9 +37,9 @@ public section
 
 namespace Parley.Tests.Stdlib.Matrices.ARealAdjugate
 
-theorem a_real_adjugate (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (i : ℤ) (hH3 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (hH4 : j ∈ Finset.Icc (1 : ℤ) n) :
+theorem a_real_adjugate (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) (i : ℤ) (hH3 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (hH4 : j ∈ Finset.Icc (1 : ℤ) n) (hH5 : n ≥ 2) :
     LeanBridges.Matrices.entry (Matrix.adjugate A) i j = (-1) ^ (i + j).toNat * Matrix.det (LeanBridges.Matrices.minor A j i) := by
-  -- 1. def:adjugate, from H3, H4
-  exact (Parley.Items.Stdlib.Matrices.def_adjugate (n := n) hH1 (A := A) (i := i) hH3 (j := j) hH4)
+  -- 1. def:adjugate, from H3, H4, H5
+  exact (Parley.Items.Stdlib.Matrices.def_adjugate_2 (n := n) hH1 (A := A) (i := i) hH3 (j := j) hH4) hH5
 
 end Parley.Tests.Stdlib.Matrices.ARealAdjugate

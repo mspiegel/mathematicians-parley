@@ -41,7 +41,7 @@ public section
 
 namespace Parley.Tests.Stdlib.Matrices.ARealDeterminantOfALinearMatrix
 
-theorem a_real_determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 ≤ m) (P : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) m) ℝ) (Q : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) m) ℝ) :
+theorem a_real_determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 < m) (P : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) m) ℝ) (Q : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) m) ℝ) :
     (∃ c : ℤ → ℝ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, Matrix.det (t • P - Q) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℝ)))) := by
   -- 1. thm:determinant-of-a-linear-matrix
   exact (Parley.Stdlib.Matrices.DeterminantOfALinearMatrix.determinant_of_a_linear_matrix (m := m) hH1 (P := P) (Q := Q))

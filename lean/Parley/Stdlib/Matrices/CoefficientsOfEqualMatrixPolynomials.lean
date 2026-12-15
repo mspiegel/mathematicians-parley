@@ -70,7 +70,7 @@ theorem coefficients_of_equal_matrix_polynomials (n : ℤ) (hH1 : 0 < n) (d : �
         have hK4_bounds := Finset.mem_Icc.mp hK4
         -- 1.5.1.1. mun:function-value f := p, from K4, 1.2
         -- 1.5.1.2. calculation
-        have r1653_1 : m ∈ Finset.Icc (0 : ℤ) d := by exact hK4
+        have r1833_1 : m ∈ Finset.Icc (0 : ℤ) d := by exact hK4
         calc p m * t ^ m.toNat = t ^ m.toNat * p m := by ring1
           _ = t ^ m.toNat * LeanBridges.Matrices.entry (X m) i j := by simp (disch := omega) only [hD1]
       -- 1.5.2. proof
@@ -79,7 +79,7 @@ theorem coefficients_of_equal_matrix_polynomials (n : ℤ) (hH1 : 0 < n) (d : �
         have hK5_bounds := Finset.mem_Icc.mp hK5
         -- 1.5.2.1. mun:function-value f := q, from K5, 1.4
         -- 1.5.2.2. calculation
-        have r1666_1 : m ∈ Finset.Icc (0 : ℤ) d := by exact hK5
+        have r1846_1 : m ∈ Finset.Icc (0 : ℤ) d := by exact hK5
         calc q m * t ^ m.toNat = t ^ m.toNat * q m := by ring1
           _ = t ^ m.toNat * LeanBridges.Matrices.entry (Y m) i j := by simp (disch := omega) only [hD2]
       -- 1.5.3. membership, from 1.2
@@ -97,7 +97,7 @@ theorem coefficients_of_equal_matrix_polynomials (n : ℤ) (hH1 : 0 < n) (d : �
     -- 1.6. thm:coefficients-of-equal-polynomials a := p, b := q, from H6, 1.2, 1.4, 1.5
     have s1_6 : p k = q k := by exact (Parley.Items.Stdlib.Polynomials.thm_coefficients_of_equal_polynomials (a := p) (b := q) (d := d) hH2 s1_5 (k := k) hH6)
     -- 1.7. calculation
-    have r1692_1 : k ∈ Finset.Icc (0 : ℤ) d := by exact hH6
+    have r1872_1 : k ∈ Finset.Icc (0 : ℤ) d := by exact hH6
     calc LeanBridges.Matrices.entry (X k) i j = p k := by simp (disch := omega) only [hD1]
       _ = q k := congrArg (fun t : ℝ => t) s1_6
       _ = LeanBridges.Matrices.entry (Y k) i j := by simp (disch := omega) only [hD2]
