@@ -20,9 +20,10 @@ use crate::formula::symbol::Symbol;
 use crate::formula::Node;
 use crate::matching::{alike_how, substitute_apart, Binding, Context};
 use crate::notations::{
-    ADDITIVE, APPLICATION, BY_CASES, DETERMINANT, DIVIDED, EQUALITY, FOR_ALL,
-    INTEGER_RANGE, JUXTAPOSITION, MATRIX_ENTRY, MEMBERSHIP, MULTIPLICATIVE,
-    NUMBER_SYSTEMS, NUMERAL, POWER, SUM, SUPERSCRIPT, TRACE, UNARY_MINUS, VECTOR_ENTRY,
+    ADDITIVE, APPLICATION, BY_CASES, DETERMINANT, DIVIDED, DOT_PRODUCT, EQUALITY,
+    FOR_ALL, INTEGER_RANGE, JUXTAPOSITION, MATRIX_ENTRY, MEMBERSHIP, MULTIPLICATIVE,
+    NUMBER_SYSTEMS, NUMERAL, ONE_BY_ONE_PRODUCT, POWER, SUM, SUPERSCRIPT, TRACE,
+    UNARY_MINUS, VECTOR_ENTRY,
 };
 use crate::rules::{self, System};
 use crate::sorts::introduction::Entries;
@@ -106,7 +107,9 @@ pub enum Shown {
     Valued { typed: Node, at: Box<InDomain> },
     /// An entry of `matrix`, a matrix or a vector whose `let` line puts
     /// its entries in `entries`, ℝ or ℂ, said once; its indices are in
-    /// range by the entry's condition (`CheckedTheorem::conditions`).
+    /// range by the entry's condition (`CheckedTheorem::conditions`). A
+    /// 1 × 1 product, xᵀ·y or x·y, is the one entry of the product, and
+    /// `matrix` is the product itself.
     Entry { matrix: Node, entries: System },
     /// det(`matrix`), in the system of the matrix's entries, ℝ or ℂ, said
     /// once as an entry is: by the `let` lines of the matrices it is built
@@ -429,14 +432,24 @@ fn valued_shown(
 /// gives it, or the function whose value B(k) it is, said once
 /// (`Shapes::entries_of`). That its indices are in range
 /// is the entry's condition, asked where it is written
-/// (`checker::formulas::partial`).
+/// (`checker::formulas::partial`). A 1 × 1 product, xᵀ·y or x·y, is the
+/// one entry of itself as a matrix, real where both its sides are.
 fn entry_shown(term: &Node, system: System, facts: &Facts) -> Option<Shown> {
-    let (MATRIX_ENTRY | VECTOR_ENTRY, [matrix, ..]) =
-        (term.notation(), term.children())
-    else {
-        return None;
+    let (matrix, entries) = match (term.notation(), term.children()) {
+        (MATRIX_ENTRY | VECTOR_ENTRY, [matrix, ..]) => {
+            (matrix, facts.shapes.entries_of(matrix)?)
+        }
+        (ONE_BY_ONE_PRODUCT | DOT_PRODUCT, [a, b]) => {
+            let sides = [facts.shapes.entries_of(a)?, facts.shapes.entries_of(b)?];
+            let entries = match sides {
+                [Entries::Real, Entries::Real] => Entries::Real,
+                _ => Entries::Complex,
+            };
+            (term, entries)
+        }
+        _ => return None,
     };
-    let entries = match facts.shapes.entries_of(matrix)? {
+    let entries = match entries {
         Entries::Real => System::R,
         Entries::Complex => System::C,
     };
