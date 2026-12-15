@@ -25,7 +25,9 @@
 //! adds: a disequality taken both ways, an antisymmetry's two lines, a
 //! requires line weakened to a disequality, and rows from a line; and a
 //! `suffices` line, its goal proved by a block and its own step carrying a
-//! requires line.
+//! requires line; and algebra steps between vectors: one that takes a 1 × 1
+//! piece out of a product, one that meets a 1 × 1 product turned, and one
+//! whose cited equation is cleared of the number it divides by.
 
 use std::path::{Path, PathBuf};
 use std::{env, fs};
@@ -36,7 +38,7 @@ use parley::source::Disk;
 mod record;
 
 /// The theorems whose records are kept, by full name.
-const KEPT: [&str; 26] = [
+const KEPT: [&str; 29] = [
     "proofs/setmm/floor-below-non-integer/floor-below-non-integer",
     "proofs/setmm/limit-unique/limit-unique",
     "proofs/setmm/remainder-bounds/remainder-nonnegative",
@@ -63,6 +65,9 @@ const KEPT: [&str; 26] = [
     "proofs/setmm/function-into-empty/function-into-empty",
     "tests/elaborator/matrix-algebra/matrix-algebra-an-identity",
     "tests/elaborator/matrix-algebra/matrix-algebra-multiplied-on-the-left",
+    "tests/elaborator/vectors/an-outer-product-times-a-vector",
+    "tests/elaborator/vectors/a-row-times-a-column-turned",
+    "tests/notations/vectors/a-vector-over-a-number",
 ];
 
 /// Every sentence of the theorem's page as the checker read it and the build

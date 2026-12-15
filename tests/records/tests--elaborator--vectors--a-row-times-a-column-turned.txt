@@ -1,0 +1,18 @@
+theorem tests/elaborator/vectors/a-row-times-a-column-turned
+step 1 has letters n at H1 sentence 0
+step 1 is the matrix sum of nothing
+step 1 holds as numbers xᵀ · y
+step 1 meets yᵀ · x turned, held as xᵀ · y
+step 1 holds xᵀ · y in cc an entry of xᵀ · y
+step 1 holds xᵀ · y in cr an entry of xᵀ · y
+step 1 holds y · x in cc an entry of y · x
+step 1 holds y · x in cr an entry of y · x
+read 54: xᵀ·y = y·x  as  equality:=(one-by-one-product:·(transpose:ᵀ(name:x), name:y), dot-product:·(name:y, name:x))  a statement
+read 57: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 58: n  as  name:n  a number
+read 58: x  as  name:x  a vector
+read 59: n  as  name:n  a number
+read 59: y  as  name:y  a vector
+read 60: xᵀ·y = y·x  as  equality:=(one-by-one-product:·(transpose:ᵀ(name:x), name:y), dot-product:·(name:y, name:x))  a statement
+read 62: xᵀ·y = y·x  as  equality:=(one-by-one-product:·(transpose:ᵀ(name:x), name:y), dot-product:·(name:y, name:x))  a statement
+step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

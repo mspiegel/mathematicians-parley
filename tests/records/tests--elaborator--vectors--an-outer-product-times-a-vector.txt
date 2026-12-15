@@ -1,0 +1,16 @@
+theorem tests/elaborator/vectors/an-outer-product-times-a-vector
+step 1 has letters n at H1 sentence 0
+step 1 is the matrix sum of nothing
+step 1 holds as numbers uᵀ · v
+step 1 takes uᵀ · v out of u · uᵀ · v, leaving u
+step 1 holds uᵀ · v in cc an entry of uᵀ · v
+step 1 holds uᵀ · v in cr an entry of uᵀ · v
+read 86: (u·uᵀ)·v = (uᵀ·v)·u  as  equality:=(matrix-product:·(matrix-product:·(name:u, transpose:ᵀ(name:u)), name:v), scalar-times-matrix:·(one-by-one-product:·(transpose:ᵀ(name:u), name:v), name:u))  a statement
+read 89: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 90: n  as  name:n  a number
+read 90: u  as  name:u  a vector
+read 91: n  as  name:n  a number
+read 91: v  as  name:v  a vector
+read 92: (u·uᵀ)·v = (uᵀ·v)·u  as  equality:=(matrix-product:·(matrix-product:·(name:u, transpose:ᵀ(name:u)), name:v), scalar-times-matrix:·(one-by-one-product:·(transpose:ᵀ(name:u), name:v), name:u))  a statement
+read 94: (u·uᵀ)·v = (uᵀ·v)·u  as  equality:=(matrix-product:·(matrix-product:·(name:u, transpose:ᵀ(name:u)), name:v), scalar-times-matrix:·(one-by-one-product:·(transpose:ᵀ(name:u), name:v), name:u))  a statement
+step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
