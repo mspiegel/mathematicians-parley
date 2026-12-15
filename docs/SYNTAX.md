@@ -102,6 +102,11 @@ theorem even-square
   where the first is a group's element and the second a set of them. `·` is
   the one symbol a group's operation has. `assume H is a subgroup of G`
   introduces H as a `let` would, and says what it is.
+  An item stated of a group is cited at a group a `let` line in reach
+  introduces, and at that line's identity: H, aH or any other set of the
+  group's elements has the sort of G, and is not taken for it. A law at a
+  coset says something false, a⁻¹ ∈ aH; one at a subgroup holds, and is
+  cited by the subgroup records, `mun:subgroup-inverse` and the rest.
   A property line never names the thing the property holds of, because that
   name comes from the notation that binds it: in `{t ∈ X : P(t)}` the braces
   introduce `t`, and `t` does not exist on the line above. `P(t)` reads "the
