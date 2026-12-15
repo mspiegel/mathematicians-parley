@@ -597,6 +597,21 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "xᵀ·x + uᵀ·u = xᵀ·y + uᵀ·v is not an identity, nor does it follow from what step 1 cites, added and subtracted with at most one equation multiplied by a term",
         ),
+        // A claim of numbers that follows from the cited equations of
+        // numbers alone uses nothing an equation of vectors it cites says.
+        case(
+            "an equation of vectors cited by a step that does not need it",
+            vec![edit(
+                VECTOR_ALGEBRA,
+                Some(
+                    "  then xᵀ·x + c = xᵀ·y + 2\n\n1.  xᵀ·x + c = xᵀ·y + 2\n    algebra, from H5, H6"
+                        .to_string(),
+                ),
+                "  then xᵀ·x + c = xᵀ·x + 2\n\n1.  xᵀ·x + c = xᵀ·x + 2\n    algebra, from H5, H6"
+                    .to_string(),
+            )],
+            "step 1 cites H5 and uses nothing it says",
+        ),
         // A 1 × 1 matrix and a vector of one number are numbers, and
         // declared as numbers.
         case(

@@ -929,6 +929,22 @@ impl<'a> Reader<'a> {
             return Some(Vec::new());
         }
         let numbers: Vec<&Given> = given.iter().filter(|g| !g.of_matrices).collect();
+        // A claim that follows from the cited equations of numbers alone
+        // takes no equation between matrices: one the step cites is cited
+        // for nothing, which the check of what each citation gives reports.
+        let of_numbers: Vec<Cleared> =
+            numbers.iter().map(|g| g.equation.clone()).collect();
+        if let Some(taken) = follows(&of_numbers, claim) {
+            return Some(
+                taken
+                    .into_iter()
+                    .map(|t| MatrixTaken {
+                        line: numbers[t.line].line,
+                        ..t
+                    })
+                    .collect(),
+            );
+        }
         for between in given.iter().filter(|g| g.of_matrices) {
             for way in ways_into_number(&between.equation.difference, products) {
                 let before = self.met();
