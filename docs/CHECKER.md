@@ -695,7 +695,10 @@ out at that step.
 - `conditions`: each partial operation a step's claim, a requires line, a
   calculation row or a let's rule writes, by the line the claim's reason is
   on (a let's own line for its rule). Each entry holds the operation as
-  written, what its condition asks there (`n − 2 ≠ 0`), and how each part
+  written, what its condition asks there (`n − 2 ≠ 0`; a size written in a
+  claim or a define, the n − 1 of an (n − 1) × (n − 1) minor, asks to be in
+  ℕ, and the n of a minor asks n ≥ 2, each shown as any condition is, a
+  letter by its `let n ∈ ℕ`), and how each part
   is shown (`ConditionBy`): a line the claim rests on (`Stated`, placed as
   `cleared`'s are), the line itself (`Opened`, another sentence or what a
   binder it opens says), numerals alone, the membership rule (`Member`,
@@ -839,7 +842,40 @@ out at that step.
   each with its multiplier written as a page term (`Combination`); a
   disequality rescaling a cited one by a number, with how its claim is read
   back (`Rescaled`); or pairs compared coordinate by coordinate (`Pairs`).
+  Between matrices it is a sum of cited equations, each with its
+  multiplier, a number or a matrix on the left or right (`MatrixCombined`).
+  In a claim of numbers, a cited equation between matrices is taken into a
+  number between a row and a column (`MatrixCombined::into_number`,
+  `RowAndColumn`, None for the identity), transposed first where
+  `transposed` says so.
+  Each also records the factor the checker cleared the equation by, where
+  it divided by a term other than a numeral, and the claim's own factor
+  (`MatricesCombined::cleared`). A cited w = x/c is cleared by c, and both
+  backends multiply each equation as the page writes it by its multiplier
+  times its factor, over the claim's (`multiplier_as_written`).
   Both backends write the making recorded and search for none.
+- `one_by_one`: for each `algebra` step that reads a 1 × 1 product as a
+  number, by the line its reason is on (`OneByOneRead`). It records:
+  - each piece as it is held, `held`: xᵀ·y and yᵀ·x are held alike, so
+    they are one number;
+  - each piece met the other way round to how it is held, `turned`;
+  - each word a 1 × 1 piece was taken out of, `taken_out`: (u·uᵀ)·v as
+    (uᵀ·v)·u, with the pieces and the rest.
+
+  Metamath reads a turned piece by `ovtpos` and takes a piece out by
+  `gmcamu1l` and `gmcamu1r`. Lean proves each turned piece as a fact `ht`
+  by `entry_transpose_one`, and `matrix_normal` takes the pieces out.
+  Neither decides an orientation for itself.
+- `shapes`: the shape of each matrix and vector letter and of each defined
+  name, `A` of `let A be an n × m matrix over ℝ`: its rows, its columns,
+  and whether its entries are real or complex (`checker::shapes`,
+  `Shape`). A vector is a matrix of one column. Beside them are the number
+  letters a `let` line puts in ℝ, the letters it puts in ℕ (those a size
+  may be), the functions into ℝ, and the shape of each value of a function
+  into matrices, B(k) of `B : {0, …, n} → the n × n matrices over ℂ`. Each
+  backend builds a product, a sum and a transpose at the sizes recorded
+  here, and holds a matrix real or complex as its entries are recorded.
+  Neither works a size out for itself.
 - `equal_by_algebra`: terms the checker took as one where the page writes
   them apart, each pair equal by algebra with no facts
   (`checker::equal_by_algebra`, `TakenAsOne`).

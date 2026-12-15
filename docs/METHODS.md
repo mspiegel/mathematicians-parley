@@ -682,11 +682,13 @@ scalars**. The checker has already asked that every product and sum fits
 Sizes are compared by algebra with no facts (`SYNTAX.md`): a 2·n × 2·n
 matrix times an (n + n) × (n + n) one fits.
 
-**Atoms.** A matrix atom is a maximal subterm not built from `+`, `−`, a
-number times a matrix `c·A`, a product of matrices `A·B`, a power with a
-numeral exponent `A^2`, the identity and the zero matrix. A letter, `A with
-column i replaced by b`, and `A^k` with a letter exponent are atoms, as
-`a^k` is among numbers. The numbers in the coefficients are rational
+**Atoms.** A matrix atom is a maximal subterm not built from `+`, `−`, minus
+a matrix `−A`, a number times a matrix `c·A` or `A·c`, a matrix over a
+number `A/c`, a product of matrices `A·B`, a transpose `Aᵀ`, a power with a
+numeral exponent `A^2`, the identity, the zero matrix and the zero vector. A
+letter, `A with column i replaced by b`, and `A^k` with a letter exponent
+are atoms, as `a^k` is among numbers. A vector is a matrix of one column,
+and is read as any matrix. The numbers in the coefficients are rational
 expressions in number atoms, read as the section above reads them.
 
 **Normal form.** Each side is a sum of terms, each a number times a product
@@ -694,25 +696,46 @@ of matrix atoms in the order written. t·(A·B) − A·(t·B) is O, and A·B −
 B·A is not. The identity, of whatever size its place needs, is the product
 of no atoms, so I·X = X·I = X, and t·I is the number t standing where a
 matrix stands. The zero matrix is the empty sum. A^2 is A·A and A^0 is I,
-for A square.
+for A square. −A is (−1)·A, and A/c is (1/c)·A. A transpose is moved onto
+the atoms: (A·B)ᵀ is Bᵀ·Aᵀ, (A + B)ᵀ is Aᵀ + Bᵀ, (c·x)ᵀ is c·xᵀ, and (Aᵀ)ᵀ
+is A. So A·(x + y) = A·x + A·y and (c·x)ᵀ = c·xᵀ are steps.
+
+**A 1 × 1 product is a number.** xᵀ·y is 1 × 1, and so is the dot product
+x·y, which is xᵀ·y. A 1 × 1 matrix is its own transpose, so xᵀ·y and yᵀ·x
+are one number, and so are xᵀ·A·y and yᵀ·Aᵀ·x. xᵀ·A·y and yᵀ·A·x are two
+numbers, unless a cited line says A is symmetric. Where a 1 × 1 product
+stands inside a longer one, it is taken out as a number: (u·uᵀ)·v =
+(uᵀ·v)·u. An equation of numbers that writes a 1 × 1 product is decided
+this way, so (x + y)·(x + y) = x·x + 2·(x·y) + y·y and xᵀ·(A + B)·y = xᵀ·A·y
++ xᵀ·B·y are steps. The record says which products were turned and which
+were taken out (`CHECKER.md`), and both backends follow it.
 
 **Cited equations.** A claim L = R holds when L − R is a sum of cited
 equations lᵢ − rᵢ, each times a number. At most one of them is also
 multiplied by a matrix term, on the left or on the right: (A − t·I)·X = (A
 − t·I)·Z from X = Z is one step.
 
+A step whose claim is of numbers may cite an equation between vectors or
+matrices. The equation is multiplied into a number by a row on its left
+and a column on its right, both read from one of the claim's 1 × 1
+products where the equation's leading term stands, and it may be
+transposed first. The claim must then follow from that number equation and
+the other cited equations of numbers, as any `algebra` step does: (xᵀ·y)·(xᵀ·z)
+= (yᵀ·y)·(xᵀ·z) from x = y takes x = y into xᵀ·y = yᵀ·y.
+
 **Refusals,** besides those above:
 
-- Dividing by a matrix.
+- Dividing by a matrix or a vector.
 - A disequality between matrices.
 - A sum Σ of matrices taken apart. Splitting, shifting and telescoping are
   cited records, as for numbers; a sum is an atom.
-- Vectors. A line whose terms are vectors is not `algebra`'s; A·x is an
-  atom.
+- A cited equation between vectors or matrices whose leading term stands in
+  none of the claim's 1 × 1 products.
 
 **Hypotheses.** The scalars are numbers and their denominators are
 nonzero, as above. A matrix atom's entries are in the system its `let`
-lines give, said once.
+lines give, said once. A matrix over a number, A/c, asks c ≠ 0 of a line
+the step cites or requires, as a quotient of numbers does.
 
 **Expansion.** In Metamath, by set.mm's laws of `maMul` at each product's
 own sizes:
@@ -721,6 +744,9 @@ own sizes:
 - `mamudi` and `mamudir` for distributing over a sum;
 - `mamuvs1` and `mamuvs2` for a number times a product;
 - `mamulid` and `mamurid` for the identity, which is `mat1`'s map;
+- `mamutpos`, `oftpos` and set.mm's `tpos` laws for a transpose, and the
+  bridges `gmcamu1l` and `gmcamu1r` for a 1 × 1 product taken out as a
+  number;
 - and the laws of `oF +` and `oF x.` entry by entry, for sums and numbers
   times matrices.
 

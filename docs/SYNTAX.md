@@ -1275,6 +1275,20 @@ as the number in it, as textbooks do: x = (1, 2) and y = (3, 4) give xᵀ·y =
 divides by a number. A 1 × 1 matrix, or a vector of one number, is never
 declared: the page writes `let c ∈ ℝ`.
 
+**A size is at least 1.** A matrix has at least one row and one column, and
+a vector at least one entry, as in Lay. So `n × 0`, `1 × 1` and `of 1 real
+numbers` are refused on a `let` line.
+
+A size written as a letter is put in ℕ by its own `let` line, `let n ∈ ℕ`.
+A letter in ℕ₀ is not a size. A size written as a term, in a claim, a
+define or a set of matrices, asks to be in ℕ, and that is shown per line as
+any condition is. The n − 1 of `the (n − 1) × (n − 1) matrices over ℝ`
+needs a line saying n − 1 ∈ ℕ, or one it follows from.
+
+A minor of an n × m matrix, A with row i and column j removed, is (n − 1) ×
+(m − 1). So each line writing a minor shows n ≥ 2 and m ≥ 2, as it shows
+its row and column in range.
+
 **Every product is written with the dot, and what it joins says which
 product it is:**
 
