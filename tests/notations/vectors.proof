@@ -1,0 +1,143 @@
+theorem a-sum-of-vectors
+  note        x + y is the vector of the sums of their entries, of their
+              length.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  let w be a vector of n real numbers                                 (H4)
+  assume w = x + y                                                    (H5)
+  then x + y = w
+
+1.  x + y = w
+    restate H5
+
+theorem a-difference-of-vectors
+  note        x − y is the vector of the differences of their entries.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n complex numbers                              (H2)
+  let y be a vector of n complex numbers                              (H3)
+  let w be a vector of n complex numbers                              (H4)
+  assume w = x − y                                                    (H5)
+  then x − y = w
+
+1.  x − y = w
+    restate H5
+
+theorem the-negation-of-a-vector
+  note        −x is x with each entry negated.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let w be a vector of n real numbers                                 (H3)
+  assume w = −x                                                       (H4)
+  then −x = w
+
+1.  −x = w
+    restate H4
+
+theorem a-number-times-a-vector
+  note        c·x is x with each entry times c, a vector of its length.
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let x be a vector of n real numbers                                 (H3)
+  let w be a vector of n real numbers                                 (H4)
+  assume w = c·x                                                      (H5)
+  then c·x = w
+
+1.  c·x = w
+    restate H5
+
+theorem a-vector-times-a-number
+  note        x·c, the number on the right, is x with each entry times c.
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℂ                                                           (H2)
+  let x be a vector of n complex numbers                              (H3)
+  let w be a vector of n complex numbers                              (H4)
+  assume w = x·c                                                      (H5)
+  then x·c = w
+
+1.  x·c = w
+    restate H5
+
+theorem a-vector-over-a-number
+  note        x/c is (1/c)·x, and a line writing it cites c ≠ 0.
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let x be a vector of n real numbers                                 (H3)
+  let w be a vector of n real numbers                                 (H4)
+  assume c ≠ 0                                                        (H5)
+  assume w = x/c                                                      (H6)
+  then c·w = x
+
+1.  c·w = x
+    algebra, from H5, H6
+
+theorem the-transpose-of-a-vector
+  note        xᵀ is the vector x written as a row, a 1 × n matrix.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let R be a 1 × n matrix over ℝ                                      (H3)
+  assume R = xᵀ                                                       (H4)
+  then xᵀ = R
+
+1.  xᵀ = R
+    restate H4
+
+theorem a-row-times-a-matrix
+  note        xᵀ·A is a row times an n × m matrix, a 1 × m matrix.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let x be a vector of n real numbers                                 (H4)
+  let R be a 1 × m matrix over ℝ                                      (H5)
+  assume R = xᵀ·A                                                     (H6)
+  then xᵀ·A = R
+
+1.  xᵀ·A = R
+    restate H6
+
+theorem an-outer-product
+  note        u·uᵀ is a column times a row, an n × n matrix.
+  let n ∈ ℕ                                                           (H1)
+  let u be a vector of n real numbers                                 (H2)
+  let P be an n × n matrix over ℝ                                     (H3)
+  assume P = u·uᵀ                                                     (H4)
+  then u·uᵀ = P
+
+1.  u·uᵀ = P
+    restate H4
+
+theorem a-dot-product
+  note        x·y, of two vectors of one length, is the dot product, a
+              number.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  assume x·y = 2                                                      (H4)
+  then x·y + 1 = 3
+
+1.  x·y + 1 = 3
+    algebra, from H4
+
+theorem a-row-times-a-column
+  note        xᵀ·y is a 1 × 1 matrix, and the page takes it as the number
+              in it.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let y be a vector of n real numbers                                 (H3)
+  assume xᵀ·y = 2                                                     (H4)
+  then xᵀ·y + 1 = 3
+
+1.  xᵀ·y + 1 = 3
+    algebra, from H4
+
+theorem the-zero-vector
+  note        The zero vector of n numbers has every entry 0.
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let z = the zero vector of n numbers                                (D1)
+         reads the zero vector
+  assume x = z                                                        (H3)
+  then z = x
+
+1.  z = x
+    restate H3
