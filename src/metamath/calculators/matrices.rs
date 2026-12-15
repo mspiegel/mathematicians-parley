@@ -1712,9 +1712,31 @@ impl<'a> Elaborator<'a> {
         // of B : {0, …, n} → the n × n matrices over ℂ or F(k − 1) of `for
         // all k ∈ ℤ, F(k) ∈ …`; or a cited equation putting it beside a
         // matrix, G(k) of G(k) = t^k·F(k − 1) (`beside_held`).
+        // A function whose values are real matrices may be typed into the
+        // complex ones, E : {0, …, n − 1} → the n × n matrices over ℂ with
+        // E(k) the identity, and a line saying E(k) is a complex matrix
+        // holds it in a complex step as it stands.
         let space = domain.space(own);
         let claim = t!(term, &space, "wcel");
-        let stated = self.held(facts, &claim, scope)?;
+        let stated = match self.held(facts, &claim, scope)? {
+            Some(p) => Some(p),
+            None if own == Field::Real && field == Field::Complex => {
+                let wide = t!(term, domain.space(field), "wcel");
+                match self.held(facts, &wide, scope)? {
+                    Some(p) => {
+                        return Ok(Built(Held {
+                            term: term.clone(),
+                            domain,
+                            field,
+                            form: Form::Letter,
+                            proof: p,
+                        }))
+                    }
+                    None => None,
+                }
+            }
+            None => None,
+        };
         let proof = match stated {
             Some(p) => p,
             None => match self.function_value(term, &space, scope, facts)? {

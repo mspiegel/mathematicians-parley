@@ -1941,8 +1941,10 @@ fn introducing(known: &Known, step: &Step) -> Vec<IntroducingLine> {
     let path = &known.thm.path;
     // What each introducing line says, by the line it is on.
     let mut said = theorem_lets(known);
-    let visible = labels_in_scope(known.thm, known.shape(), step, known.env.scopes);
-    for other in &known.thm.steps {
+    let shape = known.shape();
+    let visible = labels_in_scope(known.thm, shape, step, known.env.scopes);
+    let at = CheckedTheorem::index_of(known.thm, step);
+    for (i, other) in known.thm.steps.iter().enumerate() {
         for o in &other.openers {
             if o.kind == Intro::Let
                 && visible.get(&o.label) == Some(&Declared::Block(o.line))
@@ -1952,7 +1954,13 @@ fn introducing(known: &Known, step: &Step) -> Vec<IntroducingLine> {
                 said.push((o.line, IntroducingLine { label, stated }));
             }
         }
-        let around = other.number.parent().contains(&step.number);
+        // An `obtain` in one case of a `cases` block names its letter in
+        // that case only: a sibling case, under the same step number, has
+        // its own.
+        let around = other.number.parent().contains(&step.number)
+            && at.is_none_or(|at| {
+                shape.encloses(shape.places.get(i).copied().flatten(), at)
+            });
         if other.just.head.is(Method::Obtain) && other.line < step.line && around {
             let stated = Stated::Written(other.claim.clone());
             let label = Some(other.number.to_string());
