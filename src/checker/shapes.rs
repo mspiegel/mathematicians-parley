@@ -1242,7 +1242,13 @@ impl SizesAsked<'_> {
         if let Some(condition) = self.table.operations.get(&node.spelling()) {
             if let Some(put) = self.put(node, &condition.formula) {
                 let holes = node.children();
-                let asks = self.unshown(&condition.ask, holes, &put, facts);
+                let binders = self.reading.g.binders();
+                let once = condition
+                    .parts_once(|formula| substitute_apart_by(formula, &put, &binders));
+                let asks: Vec<String> = once
+                    .iter()
+                    .flat_map(|part| self.unshown(part.ask, holes, &put, facts))
+                    .collect();
                 if !asks.is_empty() {
                     out.push(SizeUnshown {
                         applied: node.clone(),

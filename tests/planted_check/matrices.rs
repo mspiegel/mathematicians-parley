@@ -46,7 +46,7 @@ pub(super) fn cases() -> Vec<Case> {
                 "  let i ∈ ℤ                                                           (H3)\n  then A(i, i)"
                     .to_string(),
             )],
-            "step 1 writes A(i, i), which asks i ∈ {1, …, n} and i ∈ {1, …, n}, and nothing it cites or requires says so",
+            "step 1 writes A(i, i), which asks i ∈ {1, …, n}, and nothing it cites or requires says so",
         ),
         case(
             "a product of matrices whose sizes do not fit",
@@ -458,7 +458,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("    algebra, from H6\n    requires n ≥ 2: from H5".to_string()),
                 "    algebra, from H6".to_string(),
             )],
-            "step 1 writes A with row i and column j removed, which asks i ∈ {1, …, n} and j ∈ {1, …, n} and n ≥ 2 and n ≥ 2, and nothing it cites or requires says so",
+            "step 1 writes A with row i and column j removed, which asks i ∈ {1, …, n} and j ∈ {1, …, n} and n ≥ 2, and nothing it cites or requires says so",
         ),
         // A letter size is put in ℕ by its own `let` line; ℕ₀ holds 0.
         case(
@@ -508,7 +508,7 @@ pub(super) fn cases() -> Vec<Case> {
                 ),
                 "  then        (c·X − Y)".to_string(),
             )],
-            "mundane theorem minor-of-a-combination: it writes X with row i and column j removed, which asks n ≥ 2 and n ≥ 2, and no `assume` line of the record or \"if\" of the line says so",
+            "mundane theorem minor-of-a-combination: it writes X with row i and column j removed, which asks n ≥ 2, and no `assume` line of the record or \"if\" of the line says so",
         ),
         // The dot product is of real vectors, for now (`SYNTAX.md`).
         case(

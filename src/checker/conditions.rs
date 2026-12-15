@@ -113,6 +113,43 @@ impl Ask {
     }
 }
 
+/// One part of a condition that is asked beside the others, and the fact it
+/// asks where the operation is applied, its names filled.
+pub struct PartAsked<'c> {
+    pub ask: &'c Ask,
+    pub fact: Node,
+}
+
+impl Condition {
+    /// The parts of the condition joined by "and", each asked once where the
+    /// operation is applied: a part whose fact is spelt as an earlier one's
+    /// is that fact, so the minor of a square matrix, `@rows1 ≥ 2 and @cols1
+    /// ≥ 2`, asks n ≥ 2 once. `fill` writes a part's names in.
+    pub fn parts_once(&self, fill: impl Fn(&Node) -> Node) -> Vec<PartAsked<'_>> {
+        let mut out: Vec<PartAsked<'_>> = Vec::new();
+        for (ask, formula) in both_parts(&self.ask, &self.formula) {
+            let fact = fill(formula);
+            if !out.iter().any(|p| p.fact.spelt_alike(&fact)) {
+                out.push(PartAsked { ask, fact });
+            }
+        }
+        out
+    }
+}
+
+/// The parts of an `Ask::Both` and of the "and" it is read from, side by
+/// side; the whole, where it is no "and".
+fn both_parts<'c>(ask: &'c Ask, formula: &'c Node) -> Vec<(&'c Ask, &'c Node)> {
+    match (ask, formula.children()) {
+        (Ask::Both(one, other), [a, b]) if formula.spelling() == AND => {
+            let mut out = both_parts(one, a);
+            out.extend(both_parts(other, b));
+            out
+        }
+        _ => vec![(ask, formula)],
+    }
+}
+
 /// The place of the hole a name is, 0 for `_1`; None for any other term.
 fn hole(name: &Node) -> Option<usize> {
     if !name.is_name() {

@@ -6,7 +6,7 @@
 //! on, a line it cites, a requires line, or what the line itself says, in
 //! another sentence or by a binder or an "if" it opens.
 
-use super::super::conditions::{Ask, Condition, Conditions};
+use super::super::conditions::{Ask, Condition, Conditions, PartAsked};
 use super::super::record::{
     ConditionBy, ConditionPart, PartialCondition, Sign, StatedIn,
 };
@@ -655,12 +655,14 @@ fn ask(
         holes,
         put: &put,
     };
+    let once = condition.parts_once(|formula| filled(formula, &put, known));
     let parts = if complex_power(node, holes, &given) {
         Some(Vec::new())
     } else {
-        shown.ask(&condition.ask)
+        shown_each(&shown, &once)
     };
-    let asks = filled(&condition.formula, &put, known);
+    let asks =
+        page::conjoined(known.env.g, once.iter().map(|p| p.fact.clone()).collect())?;
     Some(Asked {
         line: reading.at.line,
         what: reading.what.to_string(),
@@ -949,6 +951,18 @@ fn number_valued(fact: &Node) -> Option<&Node> {
 }
 
 /// The condition's formula at the operation's inputs (`names_put`).
+/// How each part of a condition is shown, in order; None where any is not.
+fn shown_each(
+    shown: &Shower<'_>,
+    parts: &[PartAsked<'_>],
+) -> Option<Vec<ConditionPart>> {
+    let mut out = Vec::new();
+    for part in parts {
+        out.extend(shown.ask(part.ask)?);
+    }
+    Some(out)
+}
+
 fn filled(formula: &Node, put: &Binding, known: &Known) -> Node {
     substitute_apart_by(formula, put, &known.env.g.binders())
 }
