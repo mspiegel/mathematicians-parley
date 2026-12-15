@@ -34,6 +34,7 @@ namespace Parley.Tests.Elaborator.Vectors.AVectorEquationMultipliedIntoARowTimes
 theorem a_vector_equation_multiplied_into_a_row_times_a_column (n : ℤ) (hH1 : 0 < n) (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ) (hH4 : x = y) :
     LeanBridges.Matrices.entry (Matrix.transpose x * x) 1 1 = LeanBridges.Matrices.entry (Matrix.transpose x * y) 1 1 := by
   -- 1. algebra, from H4
-  linear_combination (norm := one_by_one_expand) congrArg (fun Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ => LeanBridges.Matrices.entry (Matrix.transpose x * Y) 1 1) hH4
+  have hmat : Matrix.transpose x * x = Matrix.transpose x * y := by linear_combination (norm := matrix_expand) congrArg (fun Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) 1) ℝ => Matrix.transpose x * Y) hH4
+  linear_combination (norm := one_by_one_expand) congrArg (fun Y : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ => LeanBridges.Matrices.entry Y 1 1) hmat
 
 end Parley.Tests.Elaborator.Vectors.AVectorEquationMultipliedIntoARowTimesAColumn

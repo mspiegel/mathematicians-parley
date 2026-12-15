@@ -1631,6 +1631,8 @@ public import Parley.Tests.Elaborator.Vectors.AMatrixAndItsNegation
 public import Parley.Tests.Elaborator.Vectors.AVectorEquationMultipliedOnTheLeft
 public import Parley.Tests.Elaborator.Vectors.AVectorEquationMultipliedIntoARowTimesAColumn
 public import Parley.Tests.Elaborator.Vectors.AVectorEquationTurnedIntoARowTimesAColumn
+public import Parley.Tests.Elaborator.Vectors.AVectorEquationIntoAProductOfTwoRowsTimesColumns
+public import Parley.Tests.Elaborator.Vectors.ANumberEquationBesideAVectorEquation
 public import Parley.Tests.Elaborator.Vectors.AMatrixDividedByANumber
 public import Parley.Tests.Elaborator.Vectors.AVectorDividedByANumber
 public import Parley.Tests.Elaborator.Vectors.AVectorLessItsProjection
