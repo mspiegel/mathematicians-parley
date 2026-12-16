@@ -534,11 +534,7 @@ impl<'a> Elaborator<'a> {
         if let Some((_, arguments)) = self.library_application(node) {
             return arguments.iter().all(|a| self.in_scope_here(a, bound));
         }
-        let held: Vec<usize> = self
-            .binders
-            .get(&node.notation())
-            .cloned()
-            .unwrap_or_default();
+        let held = self.bound_holes(node);
         let depth = bound.len();
         for &at in &held {
             if let Some(h) = node.children().get(at).filter(|h| h.is_name()) {

@@ -54,8 +54,64 @@ impl<'a> Elaborator<'a> {
         Some(self.b.ap(lemma, &self.spelt(&binding), given))
     }
 
+    /// A closed proof of `one = other`, two maps of two arguments or more
+    /// that differ only in the letters they bind. A map of three or more
+    /// holds a map of one inside it, whose letters are renamed first with
+    /// the outer two kept (`class_alpha`), and carried up through the outer
+    /// map (`mpoeq3ia`); the outer two are then renamed (`map_of_two_renamed`).
+    fn map_of_several_renamed(
+        &mut self,
+        one: &Term,
+        other: &Term,
+    ) -> Checked<Option<Proof>> {
+        let (ours, theirs) = (one.children(), other.children());
+        let mut put = Binding::new();
+        for at in 0..2 {
+            let (Some(mine), Some(their)) =
+                (ours[at].variable(), theirs[at].variable_symbol())
+            else {
+                return Ok(None);
+            };
+            put.insert(their, Term::var(mine));
+        }
+        let inner = theirs[4].substitute(&put);
+        if self.rpn(&inner) == self.rpn(&ours[4]) || ours[4].label() != Some("cmpt") {
+            return self.map_of_two_renamed(one, other);
+        }
+        let Some(renamed) = self.class_alpha(&ours[4], &inner)? else {
+            return Ok(None);
+        };
+        let mut kids = ours.to_vec();
+        kids[4] = inner.clone();
+        let middle = one.with_children(kids);
+        let k: Vec<Rpn> = ours.iter().map(|c| self.rpn(c)).collect();
+        let (rule, moved) = (self.rpn(&ours[4]), self.rpn(&inner));
+        let members = t!(
+            t!(k[0], "cv", k[2], "wcel"),
+            t!(k[1], "cv", k[3], "wcel"),
+            "wa"
+        );
+        let under = pf!(self.b; t!(rule, moved, "wceq"), members, renamed, "a1i");
+        let lifted = self.b.ap(
+            "mpoeq3ia",
+            &binds! {"x" => &k[0], "y" => &k[1], "A" => &k[2], "B" => &k[3], "C" => &rule, "D" => &moved},
+            &[&under],
+        );
+        if self.rpn(&middle) == self.rpn(other) {
+            return Ok(Some(lifted));
+        }
+        let Some(outer) = self.map_of_two_renamed(&middle, other)? else {
+            return Ok(None);
+        };
+        Ok(Some(self.b.ap(
+            "eqtri",
+            &binds! {"A" => self.rpn(one), "B" => self.rpn(&middle), "C" => self.rpn(other)},
+            &[&lifted, &outer],
+        )))
+    }
+
     /// A closed proof of `one = other`, two maps of two arguments that differ
-    /// only in the letters they bind, both letters renamed (`cbvmpov`): the
+    /// only in the two letters they bind, both renamed (`cbvmpov`): the
     /// rule with the first letter renamed stands between the two, and each
     /// renaming is shown of one letter. None where the maps differ in more,
     /// or keep a letter, which the lemma holds apart from the other.
@@ -125,7 +181,7 @@ impl<'a> Elaborator<'a> {
             return Ok(None);
         };
         if label == "cmpo" {
-            return self.map_of_two_renamed(one, other);
+            return self.map_of_several_renamed(one, other);
         }
         if lookup(rules::CLASS_BOUND, &label).is_some() {
             // The renaming lemmas hold their two letters apart, so they are

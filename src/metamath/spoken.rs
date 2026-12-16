@@ -556,10 +556,8 @@ impl Elaborator<'_> {
             let binding_at: Vec<usize> = self
                 .binders
                 .get(&r.node_spelling().notation)
-                .into_iter()
-                .flatten()
-                .copied()
-                .collect();
+                .map(|b| b.held_in(holes.len()))
+                .unwrap_or_default();
             // A binder's domain is read every way it reads, and each reading
             // is tried in turn as what the letter is a member of. The domain
             // is every hole that is neither a letter it binds nor where the

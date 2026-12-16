@@ -52,6 +52,7 @@ pub mod proofs;
 pub(crate) mod provenance;
 pub(crate) mod reading;
 pub(crate) mod real;
+pub(crate) mod recursion;
 pub(crate) mod scopes;
 pub mod spell;
 mod spoken;

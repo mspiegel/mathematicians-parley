@@ -682,11 +682,7 @@ impl<'a> Elaborator<'a> {
         // A binder's variable fills its slot as itself, and nothing rewrites
         // it; the body speaks of what the binder introduces. A hole that
         // holds its variable already is that variable (`Elaborator::term`).
-        let bound = self
-            .binders
-            .get(&node.notation())
-            .cloned()
-            .unwrap_or_default();
+        let bound = self.bound_holes(node);
         let walked = self.names_kept(|me| -> Checked<Route<Walked>> {
             for &i in &bound {
                 let c = &node.children()[i];

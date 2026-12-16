@@ -6,8 +6,8 @@ $( tests/elaborator/citing-a-theorem-over-a-header-recursion/counted-on-from-a-l
 $[ tests/elaborator/citing-a-theorem-over-a-header-recursion/counted-on-from.mm $]
 
 ${
-  $d k m p $.
-  $d A k m p $.
-  tests.elaborator.citing-a-theorem-over-a-header-recursion.counted-on-from-a-letter $p |- ( A e. NN0 -> ( ( k e. NN0 |-> ( seq 0 ( ( ( m e. _V |-> ( m + 1 ) ) o. 1st ) , ( NN0 X. { A } ) ) ` k ) ) ` 1 ) = ( A + 1 ) ) $=
-    ( cn0 wcel vp cv cvv c1 caddc co cmpt c1st ccom csn cxp cc0 cseq cfv wceq wex nn0ex a1i mptexg syl elisset wa simpl id tests.elaborator.citing-a-theorem-over-a-header-recursion.counted-on-from simpr fveq1d eqeq1d bicomd mpbid ex exlimdv mpd ) ADEZFGZBDBGZCHCGZIJKZLZMNZDAOZPZQRZSZLZTZFUAZIVJSZAIJKZTZUSVJHEZVLUSDHEZVPVQUSUBUCBDVIHUDUEFVJHUFUEUSVKVOFUSVKVOUSVKUGZIUTSZVNTZVOVRVOVTVRUSVOVRUSUSUSVKUHUSUIUEABCUJUEVRVTVOVRVSVMVNVRIUTVJUSVKUKZULZUMZUNUOWCUOUPUQUR $.
+  $d k m r s $.
+  $d A k m r s $.
+  tests.elaborator.citing-a-theorem-over-a-header-recursion.counted-on-from-a-letter $p |- ( A e. NN0 -> ( ( r e. NN0 |-> ( frecs ( < , NN0 , ( m e. _V , k e. _V |-> if ( m = 0 , A , ( ( k ` ( m - 1 ) ) + 1 ) ) ) ) ` r ) ) ` 1 ) = ( A + 1 ) ) $=
+    ( cn0 wcel vs cv clt cvv cc0 wceq c1 cmin co cfv caddc cif cmpo cfrecs cmpt wex nn0ex a1i mptexg syl elisset wa simpl id tests.elaborator.citing-a-theorem-over-a-header-recursion.counted-on-from simpr fveq1d eqeq1d bicomd mpbid ex exlimdv mpd ) AEFZGHZDEDHZEICBJJCHZKLZAVCMNOZBHZPZMQOZRZSZTZPZUAZLZGUBZMVMPZAMQOZLZUTVMJFZVOUTEJFZVSVTUTUCUDDEVLJUEUFGVMJUGUFUTVNVRGUTVNVRUTVNUHZMVAPZVQLZVRWAVRWCWAUTVRWAUTUTUTVNUIUTUJUFABCDUKUFWAWCVRWAWBVPVQWAMVAVMUTVNULZUMZUNZUOUPWFUPUQURUS $.
 $}

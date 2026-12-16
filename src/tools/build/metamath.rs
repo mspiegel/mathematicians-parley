@@ -536,8 +536,16 @@ pub fn run(root: &Path, wanted: Option<&str>, measure: Measure) -> Said {
     };
     let every = artifacts(&checked.corpus);
     let asked = wanted;
+    // A name is one theorem's artifact, or a file's, which builds each
+    // theorem the file holds.
     let wanted: Vec<&Artifact> = match asked {
-        Some(name) => every.iter().filter(|a| a.name == name).collect(),
+        Some(name) => {
+            let file = format!("{name}/");
+            every
+                .iter()
+                .filter(|a| a.name == name || a.name.starts_with(&file))
+                .collect()
+        }
         None => every.iter().collect(),
     };
     if wanted.is_empty() {
