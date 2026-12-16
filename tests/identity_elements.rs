@@ -1,0 +1,503 @@
+//! An identity element goes without saying, wherever it stands
+//! (`SYNTAX.md`): two formulas the same once their identity elements are
+//! dropped are one formula wherever the tools compare two. Each case is a
+//! proof file of two theorems held in memory over the repository: the
+//! proof as the rule has it, with an identity element written, and its
+//! control, the same proof without it. The control checks, so a refusal of
+//! the first is a refusal of the identity element alone.
+
+use std::path::PathBuf;
+
+use parley::checker::{self, Outcome};
+use parley::source::{Disk, Overlay};
+
+/// Where each case's file is put: a directory not on disk.
+const DIRECTORY: &str = "tests/identity-elements";
+
+/// The theorem each case's file holds with the identity element written.
+const DROPPED: &str = "dropped";
+
+/// The theorem each case's file holds without it.
+const CONTROL: &str = "control";
+
+/// What the checker says of the theorem `theorem` of the file `file`
+/// holding `text`, the rest of the corpus as it is on disk.
+fn checked(file: &str, text: &str, theorem: &str) -> Outcome {
+    let disk = Disk::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+    let mut tree = Overlay::new(&disk);
+    tree.write(
+        &format!("{DIRECTORY}/{file}.proof"),
+        text.as_bytes().to_vec(),
+    );
+    checker::run_named(&tree, Some(&format!("{DIRECTORY}/{file}/{theorem}")))
+}
+
+/// That the checker finds nothing wrong with the theorem `theorem` of the
+/// file `file` holding `text`, printing what it says where it does.
+fn assert_checks(file: &str, text: &str, theorem: &str) {
+    let said = checked(file, text, theorem);
+    assert!(
+        said.green(),
+        "{file}/{theorem} does not check:\n{}{}",
+        said.printed,
+        said.complained
+    );
+}
+
+/// That the control of the file `file` checks, and then the proof with the
+/// identity element written.
+fn assert_case(file: &str, text: &str) {
+    assert_checks(file, text, CONTROL);
+    assert_checks(file, text, DROPPED);
+}
+
+const MEMBERSHIP_OF_A_VALUE: &str = "\
+theorem dropped
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → B                                                       (H3)
+  let j ∈ ℤ                                                           (H4)
+  assume f(j + 0) ∈ ℝ                                                 (H5)
+  then f(j + 0) + 1 ∈ ℝ
+
+1.  f(j + 0) + 1 ∈ ℝ
+    membership, from H5
+
+theorem control
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → B                                                       (H3)
+  let j ∈ ℤ                                                           (H4)
+  assume f(j) ∈ ℝ                                                     (H5)
+  then f(j) + 1 ∈ ℝ
+
+1.  f(j) + 1 ∈ ℝ
+    membership, from H5
+";
+
+#[test]
+fn a_cited_membership_answers_with_its_zero_dropped() {
+    assert_case("membership-of-a-value", MEMBERSHIP_OF_A_VALUE);
+}
+
+const VALUE_BY_AN_EQUATION: &str = "\
+theorem dropped
+  let A be a set                                                      (H1)
+  let C be a set                                                      (H2)
+  let B : A × A → C                                                   (H3)
+  assume B(0, 0 + 1) = 0                                              (H4)
+  then B(0, 1) + 1 = 1
+
+1.  B(0, 1) + 1 = 1
+    algebra, from H4
+
+theorem control
+  let A be a set                                                      (H1)
+  let C be a set                                                      (H2)
+  let B : A × A → C                                                   (H3)
+  assume B(0, 1) = 0                                                  (H4)
+  then B(0, 1) + 1 = 1
+
+1.  B(0, 1) + 1 = 1
+    algebra, from H4
+";
+
+#[test]
+fn an_equation_says_its_value_is_a_number_with_its_zero_dropped() {
+    assert_case("value-by-an-equation", VALUE_BY_AN_EQUATION);
+}
+
+const POWER_BY_AN_EQUATION: &str = "\
+theorem dropped
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume 2^(x·y + 0) = 3                                              (H3)
+  then 2^(x·y)·2 = 6
+
+1.  2^(x·y)·2 = 6
+    algebra, from H3
+
+theorem control
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume 2^(x·y) = 3                                                  (H3)
+  then 2^(x·y)·2 = 6
+
+1.  2^(x·y)·2 = 6
+    algebra, from H3
+";
+
+#[test]
+fn an_equation_says_a_power_is_a_number_with_its_zero_dropped() {
+    assert_case("power-by-an-equation", POWER_BY_AN_EQUATION);
+}
+
+const RANGE_FROM_ZERO_PLUS_ONE: &str = "\
+theorem dropped
+  let n ∈ ℕ                                                           (H1)
+  let x ∈ ℤ                                                           (H2)
+  assume x ∈ {0 + 1, …, n}                                            (H3)
+  then x + 1 ∈ ℕ
+
+1.  x + 1 ∈ ℕ
+    membership, from H3
+
+theorem control
+  let n ∈ ℕ                                                           (H1)
+  let x ∈ ℤ                                                           (H2)
+  assume x ∈ {1, …, n}                                                (H3)
+  then x + 1 ∈ ℕ
+
+1.  x + 1 ∈ ℕ
+    membership, from H3
+";
+
+#[test]
+fn a_range_from_zero_plus_one_puts_its_member_in_the_naturals() {
+    assert_case("range-from-zero-plus-one", RANGE_FROM_ZERO_PLUS_ONE);
+}
+
+const MATRIX_SIZE: &str = "\
+theorem dropped
+  let n ∈ ℕ                                                           (H1)
+  let A be an (n + 0) × n matrix over ℝ                               (H2)
+  then 2·A ∈ the n × n matrices over ℝ
+
+1.  2·A ∈ the n × n matrices over ℝ
+    membership
+
+theorem control
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then 2·A ∈ the n × n matrices over ℝ
+
+1.  2·A ∈ the n × n matrices over ℝ
+    membership
+";
+
+#[test]
+fn a_matrix_membership_meets_a_size_with_its_zero_dropped() {
+    assert_case("matrix-size", MATRIX_SIZE);
+}
+
+const INSPECTED_ELEMENT: &str = "\
+theorem dropped
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let x ∈ {a, b}                                                      (H3)
+  then x = a + 0 or x = b
+
+1.  x = a + 0 or x = b
+    inspection, from H3
+
+theorem control
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let x ∈ {a, b}                                                      (H3)
+  then x = a or x = b
+
+1.  x = a or x = b
+    inspection, from H3
+";
+
+const INSPECTED_PRIME: &str = "\
+theorem dropped
+  let m ∈ ℕ                                                           (H1)
+  assume m + 0 = 97                                                   (H2)
+  then m is prime
+
+1.  m is prime
+    inspection, from H2
+
+theorem control
+  let m ∈ ℕ                                                           (H1)
+  assume m = 97                                                       (H2)
+  then m is prime
+
+1.  m is prime
+    inspection, from H2
+";
+
+#[test]
+fn inspection_reads_its_lines_with_their_zeros_dropped() {
+    assert_case("inspected-element", INSPECTED_ELEMENT);
+    assert_case("inspected-prime", INSPECTED_PRIME);
+}
+
+const INEQUALITY_OF_A_VALUE: &str = "\
+theorem dropped
+  let f : ℤ → ℝ                                                       (H1)
+  let j ∈ ℤ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume f(j + 0) ≤ c                                                 (H4)
+  then f(j) ≤ c + 1
+
+1.  f(j) ≤ c + 1
+    inequalities, from H4
+    requires f(j) ∈ ℝ: from H1
+
+theorem control
+  let f : ℤ → ℝ                                                       (H1)
+  let j ∈ ℤ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume f(j) ≤ c                                                     (H4)
+  then f(j) ≤ c + 1
+
+1.  f(j) ≤ c + 1
+    inequalities, from H4
+    requires f(j) ∈ ℝ: from H1
+";
+
+const INEQUALITY_OF_A_POWER: &str = "\
+theorem dropped
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume x^1 ≤ y                                                      (H3)
+  then x ≤ y + 1
+
+1.  x ≤ y + 1
+    inequalities, from H3
+
+theorem control
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume x ≤ y                                                        (H3)
+  then x ≤ y + 1
+
+1.  x ≤ y + 1
+    inequalities, from H3
+";
+
+#[test]
+fn inequalities_read_an_atom_with_its_identity_dropped() {
+    assert_case("inequality-of-a-value", INEQUALITY_OF_A_VALUE);
+    assert_case("inequality-of-a-power", INEQUALITY_OF_A_POWER);
+}
+
+const ALGEBRA_ROW: &str = "\
+theorem dropped
+  let f : ℤ → ℝ                                                       (H1)
+  let j ∈ ℤ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume f(j + 0) ≤ c                                                 (H4)
+  then f(j) ≤ c
+
+1.  f(j) ≤ c
+    inequalities
+      f(j + 0) ≤ c       H4
+      f(j) ≤ c           algebra
+    requires f(j) ∈ ℝ: from H1
+
+theorem control
+  let f : ℤ → ℝ                                                       (H1)
+  let j ∈ ℤ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume f(j) + 1 − 1 ≤ c                                             (H4)
+  then f(j) ≤ c
+
+1.  f(j) ≤ c
+    inequalities
+      f(j) + 1 − 1 ≤ c   H4
+      f(j) ≤ c           algebra
+    requires f(j) ∈ ℝ: from H1
+";
+
+#[test]
+fn an_algebra_row_drops_a_zero_inside_a_value() {
+    assert_case("algebra-row", ALGEBRA_ROW);
+}
+
+const MATRIX_POWER: &str = "\
+theorem dropped
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then A^(2 + 0) = A · A
+
+1.  A^(2 + 0) = A · A
+    algebra
+
+theorem control
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then A^2 = A · A
+
+1.  A^2 = A · A
+    algebra
+";
+
+#[test]
+fn matrix_algebra_reads_an_exponent_with_its_zero_dropped() {
+    assert_case("matrix-power", MATRIX_POWER);
+}
+
+const SIZES_OF_DEFINES: &str = "\
+theorem dropped
+  let g : ℕ → ℕ                                                       (H1)
+  let E(i, j) = i + j,   for i ∈ {1, …, g(0 + 1)}, j ∈ {1, …, g(0 + 1)}     (D1)
+         reads the sums
+  let F(i, j) = i·j,   for i ∈ {1, …, g(1)}, j ∈ {1, …, g(1)}         (D2)
+         reads the products
+  then E + F = F + E
+
+1.  E + F = F + E
+    algebra
+
+theorem control
+  let g : ℕ → ℕ                                                       (H1)
+  let E(i, j) = i + j,   for i ∈ {1, …, g(1)}, j ∈ {1, …, g(1)}       (D1)
+         reads the sums
+  let F(i, j) = i·j,   for i ∈ {1, …, g(1)}, j ∈ {1, …, g(1)}         (D2)
+         reads the products
+  then E + F = F + E
+
+1.  E + F = F + E
+    algebra
+";
+
+#[test]
+fn matrix_sizes_meet_with_a_zero_dropped_inside_a_value() {
+    assert_case("sizes-of-defines", SIZES_OF_DEFINES);
+}
+
+const SUBSTITUTE_ROW: &str = "\
+theorem dropped
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume y = 3                                                        (H3)
+  assume x + 0 < y                                                    (H4)
+  then x < 3
+
+1.  x < 3
+    substitute
+      x + 0 < y      H4
+      x < 3          substitute H3
+
+theorem control
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume y = 3                                                        (H3)
+  assume x < y                                                        (H4)
+  then x < 3
+
+1.  x < 3
+    substitute
+      x < y      H4
+      x < 3      substitute H3
+";
+
+#[test]
+fn a_substitute_row_makes_one_change_with_a_zero_dropped() {
+    assert_case("substitute-row", SUBSTITUTE_ROW);
+}
+
+const ARITHMETIC_LINK: &str = "\
+theorem dropped
+  let j ∈ ℤ                                                           (H1)
+  let y ∈ ℤ                                                           (H2)
+  assume y = j + 0 + (1 + 1)                                          (H3)
+  then y = j + 2
+
+1.  y = j + 2
+    calculation
+      y = j + 0 + (1 + 1)      H3
+        = j + 2                arithmetic
+
+theorem control
+  let j ∈ ℤ                                                           (H1)
+  let y ∈ ℤ                                                           (H2)
+  assume y = j + (1 + 1)                                              (H3)
+  then y = j + 2
+
+1.  y = j + 2
+    calculation
+      y = j + (1 + 1)          H3
+        = j + 2                arithmetic
+";
+
+#[test]
+fn an_arithmetic_link_changes_only_numerals_with_a_zero_dropped() {
+    assert_case("arithmetic-link", ARITHMETIC_LINK);
+}
+
+const CASES_SIDES: &str = "\
+theorem dropped
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume x = 1 or x = 2                                               (H3)
+  assume y = 1 or y = 2                                               (H4)
+  then x + y ≥ x + y
+
+1.  x + y ≥ x + y
+    cases, from H3, H4
+
+    case
+    assume x = 1                                                      (C1)
+    assume y = 1                                                      (C2)
+
+    1.1.  x + y ≥ x + y
+          inequalities
+
+    case
+    assume x = 0 + 1                                                  (C3)
+    assume y = 2                                                      (C4)
+
+    1.2.  x + y ≥ x + y
+          inequalities
+
+    case
+    assume x = 2                                                      (C5)
+    assume y = 1                                                      (C6)
+
+    1.3.  x + y ≥ x + y
+          inequalities
+
+    case
+    assume x = 2                                                      (C7)
+    assume y = 2                                                      (C8)
+
+    1.4.  x + y ≥ x + y
+          inequalities
+
+theorem control
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume x = 1 or x = 2                                               (H3)
+  assume y = 1 or y = 2                                               (H4)
+  then x + y ≥ x + y
+
+1.  x + y ≥ x + y
+    cases, from H3, H4
+
+    case
+    assume x = 1                                                      (C1)
+    assume y = 1                                                      (C2)
+
+    1.1.  x + y ≥ x + y
+          inequalities
+
+    case
+    assume x = 1                                                      (C3)
+    assume y = 2                                                      (C4)
+
+    1.2.  x + y ≥ x + y
+          inequalities
+
+    case
+    assume x = 2                                                      (C5)
+    assume y = 1                                                      (C6)
+
+    1.3.  x + y ≥ x + y
+          inequalities
+
+    case
+    assume x = 2                                                      (C7)
+    assume y = 2                                                      (C8)
+
+    1.4.  x + y ≥ x + y
+          inequalities
+";
+
+#[test]
+fn cases_group_a_side_written_with_its_zero_dropped() {
+    assert_case("cases-sides", CASES_SIDES);
+}

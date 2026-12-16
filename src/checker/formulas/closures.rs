@@ -83,6 +83,24 @@ impl ClosureRead {
         }
     }
 
+    /// The claim, its sentences, the lines and the member with their
+    /// identity elements dropped (`matching::bare`): what a method decides
+    /// on, the claim and everything it is compared against alike
+    /// (`SYNTAX.md`, "An identity element goes without saying"). What each
+    /// element dropped leaves is asked to be a number once, by
+    /// `check_identities_numbered`. A record keeps the read as the page
+    /// writes it.
+    pub(super) fn bare(&self, known: &Known) -> ClosureRead {
+        let bare = |n: &Node| matching::bare(n, known.ctx);
+        ClosureRead {
+            claimed: bare(&self.claimed),
+            sentences: self.sentences.iter().map(bare).collect(),
+            lines: self.lines.iter().map(bare).collect(),
+            line_of: self.line_of.clone(),
+            member: self.member.as_ref().map(bare),
+        }
+    }
+
     /// What the member's membership implies, `i ≥ 1` of i ∈ ℕ, where the
     /// claim is read at a member.
     pub(super) fn member_implies(&self, known: &Known) -> Vec<Node> {

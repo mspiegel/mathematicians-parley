@@ -103,7 +103,7 @@ pub struct Context {
     /// Each operation's identity element, by its spelling, from the
     /// records' `identity` field. It goes without saying wherever it
     /// stands, so every match and comparison reads x + 0 as x (`SYNTAX.md`).
-    pub identities: FxIndexMap<Spelling, IdentityElement>,
+    pub identities: IdentityLaws,
     /// Each fact the page may write in two forms, by the form that is not
     /// standard, with the standard one (`rules::OTHER_FORMS`): `x ⊆ S` read
     /// as `x ∈ 𝒫S`.
@@ -495,11 +495,11 @@ impl IdentityElement {
     }
 }
 
+/// Each operation's identity element, by the spelling of the operation.
+pub type IdentityLaws = FxIndexMap<Spelling, IdentityElement>;
+
 /// Each operation's identity element, from the `identity` field.
-fn identities(
-    notations: &[Notation],
-    records: &[Record],
-) -> FxIndexMap<Spelling, IdentityElement> {
+pub(crate) fn identities(notations: &[Notation], records: &[Record]) -> IdentityLaws {
     let mut out = FxIndexMap::default();
     for law in targets::identity_laws(records) {
         let Some(pattern) = notations
@@ -589,7 +589,7 @@ impl Context {
             filled,
             unordered: ids_of(unordered(records)),
             unordered_pairs: unordered_pairs(records),
-            identities: identities(notations, records),
+            identities: g.identities.clone(),
             other_forms: other_forms(g),
             id: records_digest(records),
         }
@@ -1759,10 +1759,15 @@ fn holds_identity(
 /// The identity element of the operation a node applies, where it has one
 /// and two holes.
 fn identity_of<'c>(node: &Node, ctx: &'c Context) -> Option<&'c IdentityElement> {
+    law_of(node, &ctx.identities)
+}
+
+/// `identity_of`, from the laws `laws`.
+fn law_of<'l>(node: &Node, laws: &'l IdentityLaws) -> Option<&'l IdentityElement> {
     if node.children().len() != 2 {
         return None;
     }
-    ctx.identities.get(&node.spelling())
+    laws.get(&node.spelling())
 }
 
 /// Every binding under which the pattern fits the ground, each once: what
@@ -3156,12 +3161,15 @@ fn alike_unfolded(
 /// otherwise. The identity may itself be written with one left out, so
 /// a^(0 + 1) leaves a.
 fn identity_kept<'c>(node: &Node, ctx: impl Into<Reading<'c>>) -> Option<Node> {
-    let ctx = ctx.into().ctx;
-    let law = identity_of(node, ctx)?;
+    kept_by(node, &ctx.into().ctx.identities)
+}
+
+/// `identity_kept`, by the laws `laws`.
+fn kept_by(node: &Node, laws: &IdentityLaws) -> Option<Node> {
+    let law = law_of(node, laws)?;
     law.holes.iter().find_map(|&hole| {
         let at = &node.children()[hole];
-        let is_element =
-            law.is(at) || identity_kept(at, ctx).is_some_and(|i| law.is(&i));
+        let is_element = law.is(at) || kept_by(at, laws).is_some_and(|i| law.is(&i));
         is_element.then(|| node.children()[1 - hole].clone())
     })
 }
@@ -3199,12 +3207,50 @@ pub fn identities_dropped(instance: &Node, ground: &Node, ctx: &Context) -> Vec<
 
 /// A term with every identity element dropped, its parts first.
 pub fn bare(node: &Node, ctx: &Context) -> Node {
+    bare_by(node, &ctx.identities)
+}
+
+/// `bare`, by the laws `laws`: what reading a formula drops by, where the
+/// grammar holds the laws and there is no `Context` (`page::changed`).
+pub fn bare_by(node: &Node, laws: &IdentityLaws) -> Node {
+    bared_into(node, laws, &mut Vec::new())
+}
+
+/// `bared`, by the laws `laws`.
+pub fn bared_by(node: &Node, laws: &IdentityLaws) -> Bared {
+    let mut left = Vec::new();
+    let node = bared_into(node, laws, &mut left);
+    Bared { node, left }
+}
+
+/// A formula with every identity element dropped (`bare`), and what each
+/// element dropped left, itself with its elements dropped: x of x + 0, and
+/// j of f(j + 0). An identity law holds of a number, so each is a term the
+/// formula is read as a number of (`SYNTAX.md`, "An identity element goes
+/// without saying").
+pub struct Bared {
+    pub node: Node,
+    pub left: Vec<Node>,
+}
+
+/// `node` with its identity elements dropped, and what each left.
+pub fn bared(node: &Node, ctx: &Context) -> Bared {
+    bared_by(node, &ctx.identities)
+}
+
+/// `bare_by`, putting what each element dropped leaves in `left`.
+fn bared_into(node: &Node, laws: &IdentityLaws, left: &mut Vec<Node>) -> Node {
     if node.children().is_empty() {
         return node.clone();
     }
-    let kids: Vec<Node> = node.children().iter().map(|c| bare(c, ctx)).collect();
+    let kids: Vec<Node> = node
+        .children()
+        .iter()
+        .map(|c| bared_into(c, laws, left))
+        .collect();
     let mut out = node.with_children(kids);
-    while let Some(kept) = identity_kept(&out, ctx) {
+    while let Some(kept) = kept_by(&out, laws) {
+        left.push(kept.clone());
         out = kept;
     }
     out

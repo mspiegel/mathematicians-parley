@@ -71,6 +71,17 @@ struct Size {
 }
 
 impl Size {
+    /// The size a shape the page gives says, read with its identity
+    /// elements dropped as the facts, the term and the set are
+    /// (`SYNTAX.md`, "An identity element goes without saying"): an (n + 0)
+    /// × n matrix is n × n.
+    fn of_shape(rows: &Node, columns: &Node, facts: &Facts) -> Size {
+        Size {
+            rows: matching::bare(rows, facts.ctx),
+            columns: matching::bare(columns, facts.ctx),
+        }
+    }
+
     fn alike(&self, other: &Size, facts: &Facts) -> bool {
         same(&self.rows, &other.rows, facts.ctx)
             && same(&self.columns, &other.columns, facts.ctx)
@@ -110,8 +121,12 @@ pub fn decides(set: &Node) -> bool {
     MatrixSet::of(set).is_some()
 }
 
-/// Whether the facts show `term` is in `set`, a set of matrices.
+/// Whether the facts show `term` is in `set`, a set of matrices. The two
+/// are read with their identity elements dropped, as `membership::shown`
+/// reads a term.
 pub fn holds_in(term: &Node, set: &Node, facts: &Facts) -> bool {
+    let term = &matching::bare(term, facts.ctx);
+    let set = &matching::bare(set, facts.ctx);
     let Some(set) = MatrixSet::of(set) else {
         return false;
     };
@@ -179,10 +194,7 @@ pub fn value_held(value: &Node, facts: &Facts) -> bool {
     else {
         return true;
     };
-    let wanted = Size {
-        rows: rows.clone(),
-        columns: columns.clone(),
-    };
+    let wanted = Size::of_shape(rows, columns, facts);
     let within = Within { entries: *entries };
     size_of(value, within, facts, CARRIED).is_some_and(|s| s.alike(&wanted, facts))
 }
@@ -340,10 +352,7 @@ fn said_once(letter: &Node, within: Within, facts: &Facts) -> Option<Size> {
     if !within.holds(shape.entries()) {
         return None;
     }
-    Some(Size {
-        rows: shape.rows().clone(),
-        columns: shape.columns().clone(),
-    })
+    Some(Size::of_shape(shape.rows(), shape.columns(), facts))
 }
 
 /// The size of f(x) where a cited line types f into a set of matrices over

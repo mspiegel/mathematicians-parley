@@ -51,8 +51,10 @@ pub(super) struct AlgebraDecided {
     /// Of a claim that two pairs differ, the coordinate a cited difference
     /// shows them apart at (`algebra::apart_at`).
     pub(super) pair_apart: Option<Coordinate>,
-    /// The claim, then the facts, as decided (`as_one_read`), and the
-    /// arguments found one.
+    /// The claim, then the facts, as decided: with identity elements
+    /// dropped (`matching::bare`) and each function value written as the
+    /// first of its function at arguments equal by algebra
+    /// (`values_as_one`); and the arguments found one.
     pub(super) as_one: ValuesAsOne,
 }
 
@@ -86,10 +88,16 @@ pub(super) fn algebra_decided(
     // is decided with its identity elements dropped, as the claim is
     // (`SYNTAX.md`, "An identity element goes without saying"): F(0 + 1) and
     // F(1) are one atom. So are two values of a function at arguments equal
-    // by algebra, f(n + 1 − 1) and f(n) (`values_as_one`).
+    // by algebra, f(n + 1 − 1) and f(n) (`values_as_one`). The matrix reader
+    // is handed them with their identity elements dropped too, A^(2 + 0)
+    // the square of A.
     let ctx = &known.ctx;
     let facts: Vec<Node> = read.lines.iter().flat_map(|n| known.conjuncts(n)).collect();
-    let as_one = as_one_read(&read.claimed, &facts, known, targets);
+    let bare: Vec<Node> = iter::once(&read.claimed)
+        .chain(&facts)
+        .map(|n| matching::bare(n, ctx))
+        .collect();
+    let as_one = values_as_one(&bare, targets);
     let claimed = term_of_node(&as_one.nodes[0], targets);
     let cited: Vec<Term> = as_one.nodes[1..]
         .iter()
@@ -100,7 +108,7 @@ pub(super) fn algebra_decided(
     // product in it, is read by its notations, the matrices never reordered
     // (`METHODS.md`, Matrices).
     let reader = matrix_algebra::Reader::new(ctx, targets);
-    let verdict = match reader.decide(&read.claimed, &facts) {
+    let verdict = match reader.decide(&bare[0], &bare[1..]) {
         Route::Built(verdict) => verdict,
         Route::Declined(_) => {
             field::reading_sums(linear, || algebra::decide(&claimed, &cited, &labels))
@@ -117,23 +125,6 @@ pub(super) fn algebra_decided(
         pair_apart,
         as_one,
     })
-}
-
-/// The claim, then each fact, with identity elements dropped
-/// (`matching::bare`) and each function value written as the first of its
-/// function at arguments equal by algebra (`values_as_one`): the terms an
-/// `algebra` step is decided on.
-fn as_one_read(
-    claimed: &Node,
-    facts: &[Node],
-    known: &Known,
-    targets: &Targets,
-) -> ValuesAsOne {
-    let bare: Vec<Node> = iter::once(claimed)
-        .chain(facts)
-        .map(|n| matching::bare(n, known.ctx))
-        .collect();
-    values_as_one(&bare, targets)
 }
 
 /// How each `algebra` equation is the sum of the equations it cites, by
@@ -856,6 +847,7 @@ pub(super) fn divided_at(
                 return Vec::new();
             };
             read.read_at_member(known);
+            let read = read.bare(known);
             let Some(relations) = inequalities_relations(&read, known, targets) else {
                 return Vec::new();
             };
@@ -1031,7 +1023,7 @@ pub(super) fn algebra_unsaid(
         linear,
         as_one,
     } = combines;
-    let held = MembershipIn::of(at, read, known);
+    let held = MembershipIn::of(at, read, known).bare(known);
     let given = held.given(targets, known);
     let mut relations = vec![as_one.read(&read.claimed)];
     relations.extend(
@@ -1204,6 +1196,8 @@ pub(super) fn inequalities_unsaid(
 /// The relations an `inequalities` claim's hypotheses are asked of: the
 /// claim's parts, and the facts of the cited lines the method combines
 /// (`inequalities::combined`); None where it combines none to the claim.
+/// `read` is the claim read as the method decides it, its identity
+/// elements dropped (`ClosureRead::bare`).
 pub(super) fn inequalities_relations(
     read: &ClosureRead,
     known: &Known,
@@ -1319,7 +1313,7 @@ pub(super) fn unsaid_of(
     known: &Known,
     targets: &Targets,
 ) -> Option<Unsaid> {
-    let held = MembershipIn::of(at, read, known);
+    let held = MembershipIn::of(at, read, known).bare(known);
     let given = held.given(targets, known);
     for relation in relations {
         for side in relation_sides(relation) {
@@ -2013,12 +2007,13 @@ pub(super) fn combined_order(
             });
         }
     }
+    // Decided on the claim and the facts with their identity elements
+    // dropped, as `inequalities_hold` decides it; each fact is placed as the
+    // page writes it.
     let labels = FloatLabels::new(IndexMap::new());
-    let terms: Vec<Term> = facts.iter().map(|n| term_of_node(n, targets)).collect();
-    let implied_terms: Vec<Term> = implied
-        .iter()
-        .map(|i| term_of_node(&i.node, targets))
-        .collect();
+    let bare_term = |n: &Node| term_of_node(&matching::bare(n, known.ctx), targets);
+    let terms: Vec<Term> = facts.iter().map(bare_term).collect();
+    let implied_terms: Vec<Term> = implied.iter().map(|i| bare_term(&i.node)).collect();
     let fact_of = |source: inequalities::Source| -> Option<OrderFact> {
         match source {
             inequalities::Source::Cited(i) => {
@@ -2052,7 +2047,7 @@ pub(super) fn combined_order(
     };
     let mut sentences = Vec::new();
     for sentence in &read.sentences {
-        let claimed = term_of_node(sentence, targets);
+        let claimed = bare_term(sentence);
         let combined = inequalities::combined(
             &claimed,
             &terms,

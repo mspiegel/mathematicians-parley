@@ -3839,6 +3839,7 @@ fn check_passes(
     formulas::check_antisymmetry(report, thm, k, targets);
     formulas::check_membership_holds(report, thm, k, targets);
     formulas::check_inspection_holds(report, thm, k, targets);
+    formulas::check_identities_numbered(report, thm, k, targets);
     formulas::check_membership_claims(report, thm, k);
     if c.conditions == ConditionsAsked::Yes {
         formulas::check_conditions(report, thm, k, targets, c.partial);

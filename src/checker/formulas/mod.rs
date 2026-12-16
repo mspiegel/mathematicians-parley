@@ -80,6 +80,7 @@ pub use self::ends::{
     check_ends_numbered, check_place_systems, ended_meetings, ended_written_out,
     ends_asking, ends_unnumbered, places_at, proof_end_read, Link,
 };
+pub use self::identities::check_identities_numbered;
 pub(super) use self::letters::wrappers;
 use self::letters::*;
 pub use self::letters::{
@@ -111,6 +112,7 @@ pub use self::rows::{
 mod clashes;
 mod closures;
 mod ends;
+mod identities;
 mod letters;
 mod partial;
 mod relations;

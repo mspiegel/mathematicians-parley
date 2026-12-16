@@ -146,9 +146,11 @@ pub fn check_antisymmetry(
 
 /// Whether two terms are one number by the field's identities, as `algebra`
 /// decides an identity (`methods::algebra`): what writing a side another way
-/// keeps.
+/// keeps. The two are read with their identity elements dropped, as an
+/// `algebra` step reads its claim.
 pub(super) fn one_number(a: &Node, b: &Node, known: &Known, targets: &Targets) -> bool {
-    let equation = made(known.env.g, EQUALS, vec![a.clone(), b.clone()]);
+    let bare = |n: &Node| matching::bare(n, known.ctx);
+    let equation = made(known.env.g, EQUALS, vec![bare(a), bare(b)]);
     let labels = FloatLabels::new(IndexMap::new());
     matches!(
         algebra::decide(&term_of_node(&equation, targets), &[], &labels),
@@ -882,6 +884,7 @@ pub(super) fn inequalities_hold(
         return false;
     };
     read.read_at_member(known);
+    let read = read.bare(known);
     let labels = FloatLabels::new(IndexMap::new());
     let implied: Vec<Term> = read
         .lines
@@ -958,16 +961,9 @@ pub(super) fn inspection_holds(
     let Some(claim) = known.whole_valued(at.step, at.claim) else {
         return false;
     };
-    let scope = known.scope(at.step);
-    let cited: Vec<Term> = at
-        .refs
-        .iter()
-        .filter_map(|r| scope.get(r))
-        .flat_map(|stated| known.supplied_valued(stated, &known.citing_step(at.step)))
-        .map(|n| term_of_node(&n, targets))
-        .collect();
+    let (cited, _) = inspection_cited(at, known, targets);
     let what = format!("{} claims {}", at.step.called(), known.print(&claim));
-    match Facts::of(&cited).decide(&term_of_node(&claim, targets)) {
+    match Facts::of(&cited).decide(&inspected_term(&claim, known, targets)) {
         Inspected::Holds => true,
         Inspected::Fails => {
             report.say(
@@ -1069,8 +1065,16 @@ pub fn inspected(
     out
 }
 
+/// A formula as `inspection` reads it: a kernel term, with its identity
+/// elements dropped (`SYNTAX.md`, "An identity element goes without
+/// saying"), so m + 0 = 97 says m is 97.
+fn inspected_term(node: &Node, known: &Known, targets: &Targets) -> Term {
+    term_of_node(&matching::bare(node, known.ctx), targets)
+}
+
 /// Each sentence the lines a claim cites supply, as `inspection` reads
-/// them, beside the reference it is read from.
+/// them (`inspected_term`), beside the reference it is read from, as the
+/// page writes it.
 fn inspection_cited<'a>(
     at: &'a ClosureClaim,
     known: &Known,
@@ -1085,7 +1089,7 @@ fn inspection_cited<'a>(
             continue;
         };
         for n in known.supplied_valued(stated, &defined) {
-            cited.push(term_of_node(&n, targets));
+            cited.push(inspected_term(&n, known, targets));
             from.push((r, n));
         }
     }
@@ -1102,7 +1106,7 @@ pub(super) fn inspection_pairs_apart(
 ) -> Option<Coordinate> {
     let claim = known.whole_valued(at.step, at.claim)?;
     let (cited, _) = inspection_cited(at, known, targets);
-    Facts::of(&cited).pairs_apart_at(&term_of_node(&claim, targets))
+    Facts::of(&cited).pairs_apart_at(&inspected_term(&claim, known, targets))
 }
 
 /// The case of `inspection` that decides one claim from the lines it
@@ -1117,7 +1121,7 @@ pub(super) fn inspection_case(
     let unfolds = known.unfolds_step(at.step);
     let (cited, from) = inspection_cited(at, known, targets);
     Some(
-        match Facts::of(&cited).case(&term_of_node(&claim, targets))? {
+        match Facts::of(&cited).case(&inspected_term(&claim, known, targets))? {
             inspection::Case::OneOf { fact, range } => {
                 // Where the membership stands in its line, as a citation's
                 // fact is placed (`citations::placed`).
@@ -1488,7 +1492,8 @@ pub(super) fn membership_holds(
     let Some(read) = at.read(known, targets, true) else {
         return false;
     };
-    let mut held = MembershipIn::of(at, &read, known);
+    let read = read.bare(known);
+    let mut held = MembershipIn::of(at, &read, known).bare(known);
     // A claim said of every member is decided at a member.
     let mut claimed = read.claimed.clone();
     if let (FOR_ALL, [bound, set, body]) = (claimed.notation(), claimed.children()) {
@@ -1672,6 +1677,44 @@ impl MembershipIn {
             ranged,
             typed,
             in_sums: super::super::library::typed_in_scope(known, at.step),
+        }
+    }
+
+    /// The facts with their identity elements dropped, as a method decides
+    /// a claim read so (`ClosureRead::bare`): f(j + 0) ∈ ℝ says f(j) ∈ ℝ,
+    /// and x ∈ {0 + 1, …, n} that x is in ℕ. A record keeps the facts as
+    /// the page writes them, and takes none of these.
+    pub(super) fn bare(self, known: &Known) -> MembershipIn {
+        let bare = |n: &Node| matching::bare(n, known.ctx);
+        let ranged = self
+            .ranged
+            .into_iter()
+            .map(|(letter, r)| {
+                let range = methods_membership::Range {
+                    start: bare(&r.start),
+                    end: bare(&r.end),
+                };
+                (letter, range)
+            })
+            .collect();
+        // What the facts imply is read off them as they are read, as
+        // `MembershipIn::of` reads it: x ≥ 1 of x ∈ {0 + 1, …, n}.
+        let stated: Vec<Node> = self.stated.iter().map(bare).collect();
+        let mut facts = stated.clone();
+        facts.extend(
+            stated
+                .iter()
+                .flat_map(|f| implied_facts(f, known.env, &known.sorts)),
+        );
+        let typed = self.typed.iter().map(bare).collect();
+        MembershipIn {
+            facts,
+            stated,
+            stated_in: self.stated_in,
+            letters: self.letters,
+            ranged,
+            typed,
+            in_sums: self.in_sums,
         }
     }
 

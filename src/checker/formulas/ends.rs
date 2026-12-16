@@ -7,7 +7,7 @@ use std::iter;
 use crate::checker::record::MetTrees;
 use crate::citing::{Cite, PlaceSystems};
 use crate::corpus;
-use crate::matching::{Context, Unfolds};
+use crate::matching::{self, Context, Unfolds};
 use crate::notations::MEMBERSHIP;
 use crate::sorts::statement_definitions;
 use crate::Route;
@@ -796,7 +796,8 @@ fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
         lines.extend(owner.just.refs.first());
     }
     // Each case's assumptions as formulas, in the order the page writes
-    // them.
+    // them, with their identity elements dropped (`SYNTAX.md`, "An identity
+    // element goes without saying"): x = 0 + 1 assumes the side x = 1.
     let mut parts: Vec<Vec<&Opener>> = Vec::new();
     for o in owner
         .openers
@@ -816,7 +817,10 @@ fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
         .iter()
         .map(|own| {
             own.iter()
-                .map(|o| known.whole_as_written(&o.body(&thm.path)))
+                .map(|o| {
+                    let node = known.whole_as_written(&o.body(&thm.path))?;
+                    Some(matching::bare(&node, known.ctx))
+                })
                 .collect()
         })
         .collect();
@@ -1350,9 +1354,15 @@ pub fn chain_links(just: &Justification, path: &str) -> Vec<Link> {
 ///
 /// `2/1 − 2/(n + 1)` and `2 − 2/(n + 1)` differ in `2/1` against `2`, and a
 /// chain link between them uses that fact and no other. The terms are walked
-/// in step; where they part, both pieces must be numerals alone.
+/// in step; where they part, both pieces must be numerals alone. Each is
+/// read with its identity elements dropped (`SYNTAX.md`, "An identity
+/// element goes without saying": a calculation's links), so j + 0 + (1 + 1)
+/// and j + 2 part only at 1 + 1 against 2.
 pub(super) fn changed_closed(link: &Link, known: &Known) -> bool {
-    let read = |term: &Written| known.read_as_written(&term.formula().ok()?);
+    let read = |term: &Written| {
+        let node = known.read_as_written(&term.formula().ok()?)?;
+        Some(matching::bare(&node, known.ctx))
+    };
     let (Some(one), Some(other)) = (read(&link.from), read(&link.line.term)) else {
         return false;
     };
@@ -1539,6 +1549,9 @@ pub(super) fn link_pieces_unworked(
     if claim.names().is_empty() {
         return unworked(&claim);
     }
+    // The pieces are where the two sides part with their identity elements
+    // dropped, as `changed_closed` reads them.
+    let claim = matching::bare(&claim, known.ctx);
     let (EQUALITY, [one, other]) = (claim.notation(), claim.children()) else {
         return None;
     };

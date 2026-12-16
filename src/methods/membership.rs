@@ -722,9 +722,12 @@ fn member(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
 }
 
 /// Whether two terms are one, as `Known::alike` reads them: x² is x^2,
-/// whichever way a line was read. No
-/// identity element is dropped: a + 0 is a only where a is a number, which
-/// is what a line about a + 0 would be read to show of a.
+/// whichever way a line was read. A meeting that drops an identity element
+/// is none: the term and the facts are read with their identity elements
+/// dropped before they are compared (`shown` reads the term, and a step
+/// its lines, `ClosureRead::bare`), and what an element dropped there
+/// leaves is asked to be a number where it is read
+/// (`check_identities_numbered`), which a drop made here would pass over.
 pub(super) fn same(a: &Node, b: &Node, ctx: &Context) -> bool {
     alike_how(a, b, ctx, &IndexMap::new(), &IndexMap::new())
         .is_some_and(|met| !met.drops_identity())

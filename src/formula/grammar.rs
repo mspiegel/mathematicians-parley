@@ -324,6 +324,10 @@ pub struct Grammar {
     /// The notations defines of phrases stand for, by name, each written
     /// only where it is in scope (`Sorts::phrases`).
     pub phrases: IndexSet<String>,
+    /// Each operation's identity element, from the records' `identity`
+    /// field: what reading the change a row makes drops (`page::changed`),
+    /// and what every comparison drops (`matching::Context::identities`).
+    pub identities: matching::IdentityLaws,
     /// The tighter levels, the functions' sorts and the two caches are
     /// hashed with Fx rather than the default SipHash: every sentence read
     /// is looked up in the caches and every node in the tables, and with
@@ -419,8 +423,10 @@ impl Grammar {
             .filter(|r| r.kind == RecordKind::Notation && r.phrase.is_some())
             .map(|r| r.name.clone())
             .collect();
+        let identities = matching::identities(&notations, records);
         Ok(Grammar {
             digest,
+            identities,
             notations,
             words,
             symbols,
