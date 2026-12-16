@@ -6,7 +6,6 @@ use crate::rules::System;
 
 use crate::formula::page::{Case, Written};
 use crate::outcome::{Built, Declined, Route};
-use crate::sorts::infer::VARIABLES;
 use crate::text::{repr, squash};
 
 /// What a `define` line says: a name, and the term it stands for.
@@ -1283,14 +1282,6 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         kinds: Vec::new(),
     };
     let slots = made.slots();
-    // Each slot is open to a sort of its own, one sort variable to a slot.
-    if slots.len() > VARIABLES {
-        return Route::no(format!(
-            "define {name}: {} has {} slots, and a phrase has at most {VARIABLES}, one for each sort variable from α to ω",
-            repr(&phrase),
-            slots.len()
-        ));
-    }
     if let Some(twice) = slots
         .iter()
         .enumerate()

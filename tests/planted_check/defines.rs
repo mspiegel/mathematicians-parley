@@ -727,13 +727,6 @@ pub(super) fn cases() -> Vec<Case> {
             "carries no `reads` line",
         ),
         case(
-            "give a phrase more slots than there are sort variables",
-            vec![
-                edit("tests/elaborator/a-phrase-with-and.proof", Some("d is a common divisor of a and b means".to_string()), "d is a common divisor of a and b and c and e and f and g and h and i and j and k and l and m and n and o and p and q and r and s and t and u and v and w and x and y and z means".to_string()),
-            ],
-            "has 26 slots, and a phrase has at most 25, one for each sort variable from α to ω",
-        ),
-        case(
             "write a phrase another notation already writes",
             vec![
                 edit("tests/elaborator/a-phrase-with-and.proof", Some("d is a common divisor of a and b means".to_string()), "d is a point means".to_string()),

@@ -476,20 +476,50 @@ enum Template {
     Var(usize),
 }
 
-/// How many letters a variable of a `sort` field may be: α to ω.
-pub const VARIABLES: usize = 'ω' as usize - 'α' as usize + 1;
+/// How many sort variables are single letters: α to ω.
+const LETTERS: usize = 'ω' as usize - 'α' as usize + 1;
 
-/// The sort variable at `place` among the letters a `sort` field may write,
-/// α at 0; None past ω.
-pub fn sort_variable(place: usize) -> Option<char> {
-    let code = u32::try_from(place).ok()?.checked_add('α' as u32)?;
-    char::from_u32(code).filter(|c| ('α'..='ω').contains(c))
+/// The sort variable at `place`, α at 0: a Greek letter to ω, and past it
+/// α with the place written after it, α25 after ω.
+pub fn sort_variable(place: usize) -> String {
+    match u32::try_from(place)
+        .ok()
+        .filter(|_| place < LETTERS)
+        .and_then(|p| char::from_u32('α' as u32 + p))
+    {
+        Some(letter) => letter.to_string(),
+        None => format!("α{place}"),
+    }
 }
 
-/// Whether `text` is one sort variable, a Greek letter from α to ω.
-pub fn is_sort_variable(text: &str) -> bool {
+/// The place of the sort variable `text` writes (`sort_variable`); None
+/// where it writes none.
+pub fn sort_variable_place(text: &str) -> Option<usize> {
     let mut letters = text.chars();
-    matches!((letters.next(), letters.next()), (Some('α'..='ω'), None))
+    let first = letters.next().filter(|c| ('α'..='ω').contains(c))?;
+    let rest = letters.as_str();
+    if rest.is_empty() {
+        return Some(first as usize - 'α' as usize);
+    }
+    let place: usize = rest.parse().ok().filter(|_| first == 'α')?;
+    (place >= LETTERS && rest.chars().all(|c| c.is_ascii_digit())).then_some(place)
+}
+
+/// Whether `text` is one sort variable.
+pub fn is_sort_variable(text: &str) -> bool {
+    sort_variable_place(text).is_some()
+}
+
+/// The variable at `place` of `names`, made the first time it is asked.
+fn named_at(
+    names: &mut Vec<Option<SortTerm>>,
+    place: usize,
+    store: &mut Store,
+) -> SortTerm {
+    if names.len() <= place {
+        names.resize(place + 1, None);
+    }
+    names[place].get_or_insert_with(|| store.var()).clone()
 }
 
 impl Template {
@@ -624,7 +654,7 @@ impl Signature {
 
     /// Fresh hole sorts and result sort, with fresh variables.
     pub fn fresh(&self, store: &mut Store) -> (HoleSorts, SortTerm) {
-        let mut names: [Option<SortTerm>; VARIABLES] = [const { None }; VARIABLES];
+        let mut names: Vec<Option<SortTerm>> = Vec::new();
         let mut holes = HoleSorts::new();
         for k in 0..self.parts.len() {
             holes.push(self.instance_of(k, &mut names, store));
@@ -678,8 +708,8 @@ impl Signature {
             .flat_map(Template::arguments)
             .collect();
         let mut made = RunInstances {
-            names: [const { None }; VARIABLES],
-            copies: vec![[const { None }; VARIABLES]; times],
+            names: Vec::new(),
+            copies: vec![Vec::new(); times],
             curried: in_run.into_iter().filter(|v| taken.contains(v)).collect(),
         };
         let count = run.written + times * run.size;
@@ -705,7 +735,7 @@ impl Signature {
     fn instance_of(
         &self,
         k: usize,
-        names: &mut [Option<SortTerm>; VARIABLES],
+        names: &mut Vec<Option<SortTerm>>,
         store: &mut Store,
     ) -> SortTerm {
         if let Some(sort) = &self.fixed[k] {
@@ -802,14 +832,12 @@ fn term_of(whole: &Whole, store: &mut Store) -> SortTerm {
 /// met, and the same one after, which `names` holds by place.
 fn instance(
     t: &Template,
-    names: &mut [Option<SortTerm>; VARIABLES],
+    names: &mut Vec<Option<SortTerm>>,
     store: &mut Store,
 ) -> SortTerm {
     match t {
         Template::Atom(a) => SortTerm::Atom(*a),
-        Template::Var(place) => {
-            names[*place].get_or_insert_with(|| store.var()).clone()
-        }
+        Template::Var(place) => named_at(names, *place, store),
         Template::Fresh => store.var(),
         Template::Matrix(a, b) => {
             let a = instance(a, names, store);
@@ -880,9 +908,9 @@ impl Template {
 /// node (`Signature::repeated`).
 struct RunInstances {
     /// Each variable by place, as `instance` makes them.
-    names: [Option<SortTerm>; VARIABLES],
+    names: Vec<Option<SortTerm>>,
     /// For each repeat of the run, its own copy of each curried variable.
-    copies: Vec<[Option<SortTerm>; VARIABLES]>,
+    copies: Vec<Vec<Option<SortTerm>>>,
     /// The variables of the run a function takes as its argument: each
     /// repeat has its own, and the function takes one more argument for
     /// each repeat.
@@ -942,13 +970,13 @@ impl RunInstances {
             Some(k) if self.curried.contains(&v) => &mut self.copies[k],
             _ => &mut self.names,
         };
-        names[v].get_or_insert_with(|| store.var()).clone()
+        named_at(names, v, store)
     }
 }
 
 regex!(
     TOKEN,
-    r"group-element|set of|property of|function from|pair of|to|and|number|point|formula|matrix|vector|[α-ω]|[(),]|1"
+    r"group-element|set of|property of|function from|pair of|to|and|number|point|formula|matrix|vector|α[0-9]+|[α-ω]|[(),]|1"
 );
 
 /// The holes of a `sort` field, between the commas outside every bracket:
@@ -1104,11 +1132,9 @@ fn term<'t>(tokens: &'t [&'t str]) -> Route<(Template, &'t [&'t str])> {
     if head == "and" {
         return Route::no("`and` stands without `pair of`");
     }
-    match head.chars().next() {
-        Some(letter @ 'α'..='ω') => {
-            Built((Template::Var(letter as usize - 'α' as usize), rest))
-        }
-        _ => Route::no(format!("{} is not a sort", repr(head))),
+    match sort_variable_place(head) {
+        Some(place) => Built((Template::Var(place), rest)),
+        None => Route::no(format!("{} is not a sort", repr(head))),
     }
 }
 
@@ -1124,11 +1150,9 @@ fn matrix_sides<'t>(tokens: &'t [&'t str]) -> Route<(Template, &'t [&'t str])> {
     };
     let side = |said: &str| match said {
         "1" => Built(Template::Atom(Atom::One)),
-        _ => match said.chars().next() {
-            Some(letter @ 'α'..='ω') => {
-                Built(Template::Var(letter as usize - 'α' as usize))
-            }
-            _ => Route::no(format!(
+        _ => match sort_variable_place(said) {
+            Some(place) => Built(Template::Var(place)),
+            None => Route::no(format!(
                 "{} is no side of a matrix: a side is 1 or a sort variable",
                 repr(said)
             )),
@@ -1725,10 +1749,7 @@ fn written_with_variables(
             let next = named.len();
             named
                 .entry(v)
-                .or_insert_with(|| match sort_variable(next) {
-                    Some(letter) => letter.to_string(),
-                    None => format!("α{next}"),
-                })
+                .or_insert_with(|| sort_variable(next))
                 .clone()
         }
         SortTerm::Atom(Atom::Number) => "number".to_string(),
@@ -2129,4 +2150,34 @@ pub fn read_theorem(
         }
     }
     reader
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sort_variables_go_on_past_omega() {
+        assert_eq!(sort_variable(0), "α");
+        assert_eq!(sort_variable(24), "ω");
+        assert_eq!(sort_variable(25), "α25");
+        for place in 0..60 {
+            assert_eq!(sort_variable_place(&sort_variable(place)), Some(place));
+        }
+        // α with a place a letter already writes is not a second spelling.
+        assert_eq!(sort_variable_place("α3"), None);
+        assert_eq!(sort_variable_place("β25"), None);
+    }
+
+    #[test]
+    fn a_sort_line_of_twenty_six_slots_reads() {
+        let vars: Vec<String> = (0..26).map(sort_variable).collect();
+        let line = format!("{} → formula", vars.join(", "));
+        let Built(said) = signature(&line) else {
+            panic!("{line} does not read");
+        };
+        let mut store = Store::default();
+        let (holes, _) = said.fresh(&mut store);
+        assert_eq!(holes.len(), 26);
+    }
 }

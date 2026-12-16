@@ -55,13 +55,9 @@ pub fn notation_name(d: &DefineLine, said: &Phrase) -> String {
 }
 
 /// The `sort` line of a phrase whose slots are left open, each a sort of
-/// its own: `α, β → formula`. A phrase has no more slots than there are
-/// sort variables (`define::phrase_parts`).
+/// its own: `α, β → formula`, past ω α25 and on (`sort_variable`).
 pub fn open_sort(said: &Phrase) -> String {
-    let vars: Vec<String> = (0..said.slots().len())
-        .filter_map(sort_variable)
-        .map(String::from)
-        .collect();
+    let vars: Vec<String> = (0..said.slots().len()).map(sort_variable).collect();
     format!("{} → formula", vars.join(", "))
 }
 
