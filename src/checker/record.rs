@@ -610,7 +610,10 @@ pub struct CheckedTheorem {
     /// its claim, by the line of its justification; none where the
     /// equation is put at places only a standard order of the trees finds,
     /// or an identity element is dropped on the way
-    /// (`citations::substitutions`).
+    /// (`citations::substitutions`). Of a `substitute` step writing rows,
+    /// each identity element a row drops where it parts from the row above
+    /// is in `identities_dropped` (`DroppedIn::Row`), with how what it
+    /// leaves is a number.
     pub substituted: IndexMap<usize, Substituted>,
     /// How each row of a `substitute` step after the first makes the row:
     /// the change its reason proves put into the row above, by the line of

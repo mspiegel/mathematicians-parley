@@ -506,6 +506,28 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "a link of step 1 drops an identity element from b(k), which nothing the step names says is a number; a requires line of the step says it",
         ),
+        // f maps into a set nothing says holds numbers, so f(j)·1 is f(j)
+        // only once something says f(j) is a number.
+        case(
+            "drop an identity element from the claim, of a value in no number system",
+            vec![edit(
+                "proofs/wiedijk/a-claim-drops-one.proof",
+                None,
+                "theorem a-claim-drops-one\n  let A be a set                                                      (H1)\n  let B be a set                                                      (H2)\n  let f : A → B                                                       (H3)\n  let j ∈ ℤ                                                           (H4)\n  then f(j) = f(j)·1\n\n1.  f(j) = f(j)·1\n    algebra\n".to_string(),
+            )],
+            "step 1 drops an identity element, and nothing says f(j) is a number; a requires line says it",
+        ),
+        // The cited line meets the claim only with its 1· dropped, which
+        // asks that f(j) be a number.
+        case(
+            "drop an identity element from a cited line, of a value in no number system",
+            vec![edit(
+                "proofs/wiedijk/a-cited-line-drops-one.proof",
+                None,
+                "theorem a-cited-line-drops-one\n  let A be a set                                                      (H1)\n  let B be a set                                                      (H2)\n  let f : A → B                                                       (H3)\n  let j ∈ ℤ                                                           (H4)\n  let z ∈ ℝ                                                           (H5)\n  assume z = 1·f(j)                                                   (H6)\n  then z = f(j)\n\n1.  z = f(j)\n    algebra, from H6\n".to_string(),
+            )],
+            "step 1 drops an identity element, and nothing says f(j) is a number; a requires line says it",
+        ),
         // A hypothesis not supplied is said at what the claim fixes, so the
         // instance shows the disjuncts the wrong way round.
         case(

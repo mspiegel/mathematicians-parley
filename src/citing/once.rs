@@ -212,7 +212,9 @@ fn said_once_read(
         .cloned()
         .collect();
     let ctx = &library.ctx;
-    let given = membership::Facts {
+    // Read with their identity elements dropped, as every membership's
+    // facts are (`membership::BaredFacts`).
+    let bared = membership::Facts {
         facts: &parts.facts,
         letters: introduced.clone(),
         ranged: IndexMap::new(),
@@ -221,7 +223,9 @@ fn said_once_read(
         shapes,
         targets: &library.targets,
         ctx,
-    };
+    }
+    .bared();
+    let given = bared.read();
     let mut local = sorts.without_names();
     local.insert("x".into(), Sort::of("number"));
     // The code's own forms, read once here and filled with each term at x
@@ -447,7 +451,7 @@ pub fn a_number(
         targets: &library.targets,
         ctx: &library.ctx,
     };
-    membership::holds(term, System::C, &given)
+    membership::holds(term, System::C, &given.bared().read())
 }
 
 /// Why the page says once that a term is in a number system (`within`):
@@ -987,7 +991,7 @@ pub fn sum_said_once(
         targets,
         ctx,
     };
-    membership::holds(term, system, &given)
+    membership::holds(term, system, &given.bared().read())
 }
 
 /// The number system a range from `start` puts its members in: ℕ from 1,

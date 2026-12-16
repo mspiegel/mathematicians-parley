@@ -21,9 +21,9 @@ use crate::formula::Node;
 use crate::matching::{alike_how, substitute_apart, Binding, Context};
 use crate::notations::{
     ADDITIVE, APPLICATION, BY_CASES, DETERMINANT, DIVIDED, DOT_PRODUCT, EQUALITY,
-    FOR_ALL, INTEGER_RANGE, JUXTAPOSITION, MATRIX_ENTRY, MEMBERSHIP, MULTIPLICATIVE,
-    NUMBER_SYSTEMS, NUMERAL, ONE_BY_ONE_PRODUCT, POWER, SUM, SUPERSCRIPT, TRACE,
-    UNARY_MINUS, VECTOR_ENTRY,
+    FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, JUXTAPOSITION, MATRIX_ENTRY, MEMBERSHIP,
+    MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, ONE_BY_ONE_PRODUCT, POWER, PROPERTY_OF,
+    SUM, SUPERSCRIPT, TRACE, UNARY_MINUS, VECTOR_ENTRY,
 };
 use crate::rules::{self, System};
 use crate::sorts::introduction::Entries;
@@ -68,9 +68,8 @@ pub struct Range {
 /// facts, the ranges' ends and the function types, as a membership is
 /// decided from them where the term asked is read so (`shown`). A citation
 /// asks `t : {0, …, 0 + 1} → ℝ` at n := 0 of `sum-last`, and k runs over
-/// the range ending at 1, so 1 − k ∈ ℕ₀. What each element dropped leaves
-/// is asked to be a number where the formula is read
-/// (`check_identities_numbered`).
+/// the range ending at 1, so 1 − k ∈ ℕ₀. A fact is read so only where what
+/// each element dropped leaves is shown a number (`Facts::numbered_bare`).
 pub struct BaredFacts<'a> {
     facts: Vec<Node>,
     letters: Introduced,
@@ -83,9 +82,11 @@ pub struct BaredFacts<'a> {
 }
 
 impl<'a> Facts<'a> {
-    /// These facts with their identity elements dropped.
+    /// These facts with their identity elements dropped, each where these
+    /// facts as the page writes them show that what every element it drops
+    /// leaves is a number (`numbered_bare`).
     pub fn bared(&self) -> BaredFacts<'a> {
-        let bare = |n: &Node| matching::bare(n, self.ctx);
+        let bare = |n: &Node| self.numbered_bare(n);
         let ranged = self
             .ranged
             .iter()
@@ -108,6 +109,85 @@ impl<'a> Facts<'a> {
             ctx: self.ctx,
         }
     }
+
+    /// `node` with its identity elements dropped where these facts, as the
+    /// page writes them, show that what each element leaves is a number,
+    /// and as written where they do not show one. An identity law holds of
+    /// a number, so a fact is read without its elements only where what
+    /// they leave is one; and the facts are taken as written, since a fact
+    /// read without an element would show its own leftover: Σ + 0 = c read
+    /// as Σ = c puts Σ beside c. A fact whose leftover nothing shows is
+    /// read as written, so a drop no membership uses asks nothing, and a
+    /// membership that needs one is not shown.
+    fn numbered_bare(&self, node: &Node) -> Node {
+        let bared = matching::bared(node, self.ctx);
+        if bared.drops.is_empty() {
+            return bared.node;
+        }
+        let mut letters = self.letters.clone();
+        letters.extend(bound_systems(node, self.ctx, &self.letters));
+        let written = Facts {
+            facts: self.facts,
+            letters,
+            ranged: self.ranged.clone(),
+            typed: self.typed,
+            in_sums: self.in_sums,
+            shapes: self.shapes,
+            targets: self.targets,
+            ctx: self.ctx,
+        };
+        let numbered = bared
+            .drops
+            .iter()
+            .all(|d| shown(&d.left, System::C, &written).is_some());
+        match numbered {
+            true => bared.node,
+            false => node.clone(),
+        }
+    }
+}
+
+/// The number system each letter `formula` binds is in by its binder, as
+/// what an identity element dropped inside the binder leaves is asked of:
+/// of a "for all" or a "there is" over a set, the set's system, ℤ of k in
+/// "for all k ∈ {a, …, b}"; of one over a bound, n of "for all n ≥ N", the
+/// system `letters` holds the letter in, and otherwise ℝ, as only a real
+/// number is ordered; and of the rule a function's type is written with,
+/// the system of the type's domain, k of `(k ↦ k + 0) : {1, …, n} → ℝ`.
+pub fn bound_systems(
+    formula: &Node,
+    ctx: &Context,
+    letters: &Introduced,
+) -> Introduced {
+    let mut out = Introduced::new();
+    for node in formula.walk() {
+        match (node.notation(), node.children()) {
+            (FUNCTION_TYPE, [rule, domain, _]) if rule.notation() == PROPERTY_OF => {
+                if let Some(system) = citing::set_system(domain) {
+                    out.insert(rule.text().to_string(), system);
+                }
+            }
+            (n, [name, over, _])
+                if name.is_name()
+                    && (ctx.existences.contains(&n) || ctx.universals.contains(&n)) =>
+            {
+                let system = match over.sort().is("number") {
+                    true => Some(
+                        letters
+                            .get(name.text().as_str())
+                            .copied()
+                            .unwrap_or(System::R),
+                    ),
+                    false => citing::set_system(over),
+                };
+                if let Some(system) = system {
+                    out.insert(name.text().to_string(), system);
+                }
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 impl BaredFacts<'_> {

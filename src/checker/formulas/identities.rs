@@ -2,27 +2,24 @@
 //! element goes without saying"). Every formula a method reads is read with
 //! its identity elements dropped on the way in, the claim and everything it
 //! is compared against alike (`ClosureRead::bare`, `matching::bare`), and
-//! so is what a citation of an item asks a function's type of: the
-//! hypothesis at its values and the lines it names
-//! (`membership::BaredFacts`, `citations::rule_term_shown`). A membership
-//! read anywhere else reads its facts as written, since nothing here asks
-//! what a drop among them would leave. An identity law holds of a number, so
-//! what each dropped element leaves is asked here, once, to be one: said
-//! once where it is a numeral or a letter a `let` line puts in a number
-//! system, and otherwise by a line the step names or a requires line, as
+//! so are a cited item's hypotheses at the citation's values and the lines
+//! the citation names, which it meets them with. An identity law holds of
+//! a number, so what each element those reasons drop leaves is asked here,
+//! once, to be one: said once where it is a numeral or a letter a `let`
+//! line puts in a number system, and otherwise by a line the step names or a requires line, as
 //! any other membership a method asks is (`methods::membership::shown`).
 //! The one walk that asks it records each drop with how what it leaves is a
-//! number (`CheckedTheorem::identities_dropped`).
-
-use std::iter;
+//! number (`CheckedTheorem::identities_dropped`). A fact a membership is
+//! read from anywhere else is read without an element only where what it
+//! leaves is already shown a number (`membership::Facts::bared`), so a
+//! drop no membership uses asks nothing.
 
 use super::super::citations;
 use super::super::record::{Cited, DroppedIn, IdentityDropped, ReadWithout};
 use super::*;
-use crate::citing::{filled, set_system, Introduced};
+use crate::citing::filled;
 use crate::formula::page::{row_drops, RowDrops};
 use crate::matching::{self, DroppedAt};
-use crate::notations::{FUNCTION_TYPE, PROPERTY_OF};
 
 /// Whether a method reads a claim and what it cites with their identity
 /// elements dropped.
@@ -104,14 +101,14 @@ pub fn identities_read(
     let mut out = IdentitiesRead::default();
     for step in &thm.steps {
         let whole = ClosureClaim::step(step);
-        let mut read = Vec::new();
-        if reads_bare(step.just.head.method()) {
-            read.extend(claim_read(&whole, known, targets));
+        let cited = match step.just.cited_item() {
+            Some(_) => citations::cited(step, library, known),
+            None => None,
+        };
+        let bare = reads_bare(step.just.head.method());
+        let mut read = reason_read(&whole, bare, cited.as_ref(), known, targets);
+        if bare {
             read.extend(requires_read(step, known));
-        }
-        if step.just.cited_item().is_some() {
-            let cited = citations::cited(step, library, known);
-            read.extend(cited_read(&whole, cited.as_ref(), known, targets));
         }
         read.extend(rows_read(thm, step, known));
         out.ask(&whole, step.just.line, read, known, library);
@@ -128,29 +125,49 @@ pub fn identities_read(
             let Ok(by) = &req.by else {
                 continue;
             };
-            let mut read = Vec::new();
-            if reads_bare(by.head.method()) {
-                read.extend(claim_read(&at, known, targets));
-            }
-            if req.cited_item().is_some() {
-                let cited = citations::cited_requires(step, req, library, known);
-                read.extend(cited_read(&at, cited.as_ref(), known, targets));
-            }
+            let cited = match req.cited_item() {
+                Some(_) => citations::cited_requires(step, req, library, known),
+                None => None,
+            };
+            let bare = reads_bare(by.head.method());
+            let read = reason_read(&at, bare, cited.as_ref(), known, targets);
             out.ask(&at, by.line, read, known, library);
         }
     }
     out
 }
 
-/// A closure claim and the lines it reads (`ClosureClaim::read`).
-fn claim_read(at: &ClosureClaim, known: &Known, targets: &Targets) -> Vec<Dropping> {
-    let Some(read) = at.read(known, targets, true) else {
-        return Vec::new();
-    };
-    let claim = Dropping::of(DroppedIn::Claim, read.claimed.clone(), known);
-    iter::once(claim)
-        .chain(lines_read(at, &read, known))
-        .collect()
+/// What a reason reads with its identity elements dropped: where `bare`,
+/// as a method reading formulas so reads them, its claim; where `bare` or
+/// it cites an item, which meets the item's hypotheses with them, the
+/// lines it names and the requires lines above it (`ClosureClaim::read`);
+/// and of an item it cites, each hypothesis of the group it takes at the
+/// citation's values. A fact a membership reads elsewhere is read without
+/// an element only where what it leaves is shown a number
+/// (`membership::Facts::bared`), and asks nothing here.
+fn reason_read(
+    at: &ClosureClaim,
+    bare: bool,
+    cited: Option<&Cited>,
+    known: &Known,
+    targets: &Targets,
+) -> Vec<Dropping> {
+    let mut out = Vec::new();
+    if let (true, Some(read)) = (bare || cited.is_some(), at.read(known, targets, true))
+    {
+        if bare {
+            out.push(Dropping::of(DroppedIn::Claim, read.claimed.clone(), known));
+        }
+        out.extend(lines_read(at, &read, known));
+    }
+    if let Some(cited) = cited {
+        let binding = cited.binding_with_written();
+        for (index, supplied) in cited.supplied.iter().enumerate() {
+            let asked = filled(&supplied.want, &binding, known.ctx);
+            out.push(Dropping::of(DroppedIn::Hypothesis { index }, asked, known));
+        }
+    }
+    out
 }
 
 /// The lines a closure claim reads, each by the line it is of
@@ -188,29 +205,6 @@ fn requires_read(step: &Step, known: &Known) -> Vec<Dropping> {
                 .collect::<Vec<_>>()
         })
         .collect()
-}
-
-/// What a citation reads with its identity elements dropped: each
-/// hypothesis of the group it takes, at the citation's values, and the
-/// lines it names.
-fn cited_read(
-    at: &ClosureClaim,
-    cited: Option<&Cited>,
-    known: &Known,
-    targets: &Targets,
-) -> Vec<Dropping> {
-    let mut out = Vec::new();
-    if let Some(cited) = cited {
-        let binding = cited.binding_with_written();
-        for (index, supplied) in cited.supplied.iter().enumerate() {
-            let asked = filled(&supplied.want, &binding, known.ctx);
-            out.push(Dropping::of(DroppedIn::Hypothesis { index }, asked, known));
-        }
-    }
-    if let Some(read) = at.read(known, targets, true) {
-        out.extend(lines_read(at, &read, known));
-    }
-    out
 }
 
 /// The rows and assumptions a step's method reads them from: an
@@ -275,41 +269,6 @@ fn rows_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
     out
 }
 
-/// The number system each letter `formula` binds is in by its binder, as
-/// a citation's identity elements are asked of (`citing::not_numbers`): of
-/// a "for all" or a "there is" over a set, the set's system, ℤ of k in
-/// "for all k ∈ {a, …, b}"; of one over a bound, ℝ, n of "for all n ≥ N",
-/// as only a real number is ordered; and of the rule a function's type is
-/// written with, the system of the type's domain, k of `(k ↦ k + 0) : {1,
-/// …, n} → ℝ`.
-fn bound_systems(formula: &Node, library: &Library) -> Introduced {
-    let mut out = Introduced::new();
-    for node in formula.walk() {
-        match (node.notation(), node.children()) {
-            (FUNCTION_TYPE, [rule, domain, _]) if rule.notation() == PROPERTY_OF => {
-                if let Some(system) = set_system(domain) {
-                    out.insert(rule.text().to_string(), system);
-                }
-            }
-            (n, [name, over, _])
-                if name.is_name()
-                    && (library.ctx.existences.contains(&n)
-                        || library.every.contains(&n)) =>
-            {
-                let system = match over.sort().is("number") {
-                    true => Some(System::R),
-                    false => set_system(over),
-                };
-                if let Some(system) = system {
-                    out.insert(name.text().to_string(), system);
-                }
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
 /// `drops` with each of `more` not placed where one of them is already.
 fn add_unplaced(drops: &mut Vec<DroppedAt>, more: Vec<DroppedAt>) {
     for d in more {
@@ -321,9 +280,11 @@ fn add_unplaced(drops: &mut Vec<DroppedAt>, more: Vec<DroppedAt>) {
 
 impl IdentitiesRead {
     /// Ask what each element `read` drops leaves to be a number by what
-    /// `at` rests on, its lines and requires lines read as a method reads
-    /// them (`MembershipIn::bare`), and keep each shown under `line`, the
-    /// line the reason is on. The first that is not is refused.
+    /// `at` rests on, its lines and requires lines as the page writes them,
+    /// and keep each shown under `line`, the line the reason is on. The
+    /// first that is not is refused. The facts are read with no element
+    /// dropped, since a drop read into them would show its own leftover:
+    /// Σ + 0 read as Σ puts Σ beside what the line equates it with.
     fn ask(
         &mut self,
         at: &ClosureClaim,
@@ -341,7 +302,7 @@ impl IdentitiesRead {
         let Some(claim) = at.read(known, targets, true) else {
             return;
         };
-        let held = MembershipIn::of(at, &claim.bare(known), known).bare(known);
+        let held = MembershipIn::of(at, &claim, known);
         let mut refused = false;
         for Dropping {
             read,
@@ -352,7 +313,9 @@ impl IdentitiesRead {
             // A letter the formula binds is the binder's, at every point it
             // ranges over, whatever the page lets under its name.
             let mut given = held.given(targets, known);
-            given.letters.extend(bound_systems(&formula, library));
+            let bound =
+                methods_membership::bound_systems(&formula, known.ctx, &given.letters);
+            given.letters.extend(bound);
             let mut asked: Vec<(Node, Option<methods_membership::Shown>)> = Vec::new();
             let mut shown_drops = Vec::new();
             for d in drops {

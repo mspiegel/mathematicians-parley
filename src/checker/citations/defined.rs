@@ -1161,7 +1161,7 @@ fn shown_read_out(
         targets: &library.targets,
         ctx: known.ctx,
     };
-    let shown = membership::shown(read, system, &given)?;
+    let shown = membership::shown(read, system, &given.bared().read())?;
     let mut lines = Vec::new();
     lines_named(&shown, &mut lines);
     let suppliers = Suppliers::new(step, &step.just.refs, None, None, known, library);
@@ -1912,7 +1912,7 @@ fn shown_in_domain(
         targets: known.targets,
         ctx: known.ctx,
     };
-    let shown = membership::shown(asked.arg, system, &read)?;
+    let shown = membership::shown(asked.arg, system, &read.bared().read())?;
     Some(DomainSaid::Shown { system, shown })
 }
 
@@ -3249,7 +3249,7 @@ pub(super) fn built_from(
         targets: &library.targets,
         ctx: known.ctx,
     };
-    membership::holds(term, system, &given)
+    membership::holds(term, system, &given.bared().read())
 }
 
 /// Every argument a statement's conclusion or one of its hypotheses gives a

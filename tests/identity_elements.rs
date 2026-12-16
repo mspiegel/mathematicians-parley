@@ -583,3 +583,86 @@ fn the_record_says_where_a_citation_drops_an_element_of_a_hypothesis() {
         "{drops:#?}"
     );
 }
+
+const DOMAIN_BY_A_LINE: &str = "\
+define T(k) := k·(k + 1), for k ∈ ℕ                                   (D1)
+       reads k times its successor
+
+theorem dropped
+  let j ∈ ℤ                                                           (H1)
+  assume j + 0 ∈ ℕ                                                    (H2)
+  then T(j) = j·(j + 1)
+
+1.  T(j) = j·(j + 1)
+    D1, from H2
+
+theorem control
+  let j ∈ ℤ                                                           (H1)
+  assume j ∈ ℕ                                                        (H2)
+  then T(j) = j·(j + 1)
+
+1.  T(j) = j·(j + 1)
+    D1, from H2
+";
+
+#[test]
+fn a_define_reads_its_argument_in_its_domain_with_its_zero_dropped() {
+    assert_case("domain-by-a-line", DOMAIN_BY_A_LINE);
+}
+
+const UNDER_A_DEFINE: &str = "\
+define T(k) := k·(k + 1), for k ∈ ℕ                                   (D1)
+       reads k times its successor
+
+theorem dropped
+  let j ∈ ℕ                                                           (H1)
+  assume T(j + 0) = 2                                                 (H2)
+  then T(j) + 1 = 3
+
+1.  T(j) + 1 = 3
+    algebra, from H2
+
+theorem control
+  let j ∈ ℕ                                                           (H1)
+  assume T(j) = 2                                                     (H2)
+  then T(j) + 1 = 3
+
+1.  T(j) + 1 = 3
+    algebra, from H2
+";
+
+#[test]
+fn the_written_record_places_a_drop_again_where_a_define_is_written_out() {
+    assert_case("under-a-define", UNDER_A_DEFINE);
+    let disk = Disk::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+    let mut tree = Overlay::new(&disk);
+    let file = format!("{DIRECTORY}/under-a-define");
+    tree.write(&format!("{file}.proof"), UNDER_A_DEFINE.as_bytes().to_vec());
+    let (record, g) = record_of(&tree, &format!("{file}/{DROPPED}"));
+    let read = drops_in(&record, &g);
+    let cited = DroppedIn::Cited {
+        line: "H2".to_string(),
+    };
+    assert!(
+        read.contains(&(cited.clone(), "j + 0".to_string(), "j".to_string())),
+        "{read:#?}"
+    );
+    // Written out, T(j + 0) is (j + 0)·((j + 0) + 1): the one drop the
+    // line makes stands at two places, each placed in the written formula.
+    let written = record.written.as_deref().expect("the file defines T");
+    let placed: Vec<Vec<usize>> = written
+        .identities_dropped
+        .values()
+        .flatten()
+        .filter(|r| r.read == cited)
+        .flat_map(|r| {
+            r.drops.iter().map(|d| {
+                assert_eq!(g.print(node_at(&r.formula, &d.at)), "j + 0");
+                assert_eq!(g.print(&d.left), "j");
+                d.at.clone()
+            })
+        })
+        .collect();
+    assert_eq!(placed.len(), 2, "{:#?}", written.identities_dropped);
+    assert_ne!(placed[0], placed[1]);
+}

@@ -379,7 +379,7 @@ pub(super) fn from_lines_give(
                 targets: &library.targets,
                 ctx: known.ctx,
             };
-            if member(term, system, &given) {
+            if member(term, system, &given.bared().read()) {
                 return true;
             }
         }
