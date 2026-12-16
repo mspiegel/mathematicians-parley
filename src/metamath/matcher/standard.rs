@@ -66,9 +66,10 @@ pub(in crate::metamath) enum Reads<'r> {
     /// (`Meeting::unfolded`); a map the two write where it read one as its
     /// rule (`Meeting::respells`); identity elements dropped where it
     /// dropped them (`Meeting::identities`). And each name of `spelt`, in
-    /// both terms wherever it stands: the names of a define by recursion
-    /// whose value the build writes as set.mm's sequence term
-    /// (`recursion_value`), where the checker's value keeps the name.
+    /// both terms wherever it stands: the names of a define by recursion,
+    /// each read as its map, which writes it as a part of the recursion's
+    /// function (`recursion_terms`), where the checker's value keeps the
+    /// name.
     Met {
         met: &'r Meeting,
         said_in: Tree,

@@ -16,6 +16,7 @@ use indexmap::{IndexMap, IndexSet};
 
 use super::calculators::Respelt;
 use super::matcher::ItemHypotheses;
+use super::recursion::{CallsRead, Recurrence};
 use super::{Facts, Lines, Written};
 use crate::checker::record::{AlgebraMade, CheckedTheorem, HeldByLines, NotZero};
 use crate::checker::shapes::Shapes;
@@ -328,23 +329,6 @@ pub struct RequiresMade {
     pub proof: Proof,
 }
 
-/// How a define by recursion is built in set.mm (`recursion_terms`).
-#[derive(Clone, Debug)]
-pub struct Recurrence {
-    /// The map from a state to the next, `(x ∈ _V ↦ …)`; for an indexed
-    /// recursion the map of two, `(z ∈ _V, w ∈ _V ↦ …)`, taking the state
-    /// and the input at the next index.
-    pub step: Rpn,
-    /// The values at 0, as one state.
-    pub start: Rpn,
-    /// How many names the define gives.
-    pub count: usize,
-    /// For a recursion whose rules name the index, the input `(i ∈ ℕ₀ ↦ ⟨i,
-    /// start⟩)` that hands each step its index; None for one whose rules
-    /// see only the values.
-    pub input: Option<Rpn>,
-}
-
 pub struct Elaborator<'a> {
     pub thm: &'a Theorem,
     /// The theorem as the checker reads it (`checker::CheckedTheorem`): the
@@ -556,12 +540,12 @@ pub struct Elaborator<'a> {
     pub defined_by: IndexMap<String, String>,
     /// Name -> tree, while a statement is read.
     pub from_outside: IndexMap<String, Defined>,
-    /// A define by recursion: its label -> each name's map; its seq term ->
-    /// how it is built; and while a step rule is read, each name -> its part
-    /// of the state.
+    /// A define by recursion: its label -> each name's map; its function,
+    /// frecs(T, D, G) -> how it is built; and while its rules are read,
+    /// what a call of its names is (`recursion`).
     pub recursion_maps: IndexMap<String, IndexMap<String, Rpn>>,
     pub recursions: IndexMap<Rpn, Recurrence>,
-    pub recurring: IndexMap<String, Rpn>,
+    pub recurring: Option<CallsRead>,
     pub file_given: bool,
     pub last: Option<String>,
     /// The scope frames, innermost last.
@@ -755,7 +739,7 @@ impl<'a> Elaborator<'a> {
             from_outside: IndexMap::new(),
             recursion_maps: IndexMap::new(),
             recursions: IndexMap::new(),
-            recurring: IndexMap::new(),
+            recurring: None,
             file_given: false,
             last: None,
             frames: Vec::new(),

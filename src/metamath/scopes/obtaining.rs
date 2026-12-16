@@ -947,14 +947,7 @@ impl<'a> Elaborator<'a> {
                 // Sequences by recursion are one define giving several names,
                 // each the map to its part of the one recursion.
                 DefineParts::Recursion(r) => {
-                    // Only a recursion of one index over ℕ₀ is built.
-                    let r = match r.one_index() {
-                        Route::Built(r) => r,
-                        Route::Declined(why) => {
-                            return Err(why.into_problem(&self.thm.path, d.line))
-                        }
-                    };
-                    let maps = self.recursion_terms(&d.label, d.line, &r)?;
+                    let maps = self.recursion_terms(&d.label, d.line, r)?;
                     for (name, made) in maps {
                         (scope, facts, closers) = self.one_define(
                             &d.label, d.line, &name, &made, &scope, &facts, closers,
