@@ -17,7 +17,6 @@ use crate::matching::{Defined, Definitions, Reading, Tree, Unfolds};
 use crate::methods::pairs::Coordinate;
 use crate::methods::surds::Verdict as Surd;
 use crate::methods::{field, matrix_membership, pairs};
-use crate::rules::System;
 
 /// A claim a closure method is asked of: a step's own, or a requires line's
 /// read as the step it would be, with the requires lines above it among what
@@ -1343,7 +1342,7 @@ pub(super) struct RuleFitted {
     /// the claim gives it.
     pub(super) term: Node,
     /// Each index the head binds a letter at, and each parameter over ℕ or
-    /// ℕ₀ (`asks_member`), at the value the claim gives it, in bracket
+    /// ℕ₀ (`RecursionArgument::asks_member`), at the value the claim gives it, in bracket
     /// order.
     pub(super) indices: Vec<IndexValue>,
 }
@@ -1419,7 +1418,7 @@ pub(super) fn rules_fitting(
                 Fit::No => fits = false,
                 Fit::Fixed => {}
                 Fit::Bound(bound) => {
-                    if asks_member(argument) {
+                    if argument.asks_member() {
                         indices.push(IndexValue {
                             value: bound.clone(),
                             domain: argument.domain.clone(),
@@ -1443,17 +1442,6 @@ pub(super) fn rules_fitting(
         });
     }
     Ok(out)
-}
-
-/// Whether a step taking a rule at a value of `argument` asks a line saying
-/// the value is in its domain: an index's, and a parameter's over ℕ or ℕ₀,
-/// which a whole number system's is not.
-fn asks_member(argument: &RecursionArgument) -> bool {
-    argument.role == ArgumentRole::Index
-        || matches!(
-            System::of_sign(&argument.domain),
-            Some(System::N | System::N0)
-        )
 }
 
 /// The sorts a recursion's rules are read with: each index a number.

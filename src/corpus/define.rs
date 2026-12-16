@@ -2,7 +2,7 @@
 
 use std::iter;
 
-use indexmap::IndexMap;
+use crate::rules::System;
 
 use crate::formula::page::{Case, Written};
 use crate::outcome::{Built, Declined, Route};
@@ -233,63 +233,7 @@ impl RecursionRule {
     }
 }
 
-/// A recursion of one index over ℕ₀, each name given at 0 and at k + 1 from
-/// the values at k: the shape both backends write
-/// (`Recursion::one_index`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OneIndex {
-    pub names: Vec<String>,
-    /// The index, k.
-    pub index: String,
-    /// ℕ₀.
-    pub domain: String,
-    /// Each name's value at 0.
-    pub start: IndexMap<String, RuleText>,
-    /// Each name's value at k + 1.
-    pub step: IndexMap<String, RuleText>,
-}
-
 impl Recursion {
-    /// The recursion as one index over ℕ₀, each name given at 0 and at
-    /// k + 1; a decline saying how it is another shape.
-    pub fn one_index(&self) -> Route<OneIndex> {
-        let [argument] = self.arguments.as_slice() else {
-            return Route::no(format!(
-                "a recursion of {} arguments, and only one of one index is written",
-                self.arguments.len()
-            ));
-        };
-        if argument.domain != "ℕ₀" {
-            return Route::no(format!(
-                "a recursion over {}, and only one over ℕ₀ is written",
-                argument.domain
-            ));
-        }
-        let mut start: IndexMap<String, RuleText> = IndexMap::new();
-        let mut step: IndexMap<String, RuleText> = IndexMap::new();
-        for r in &self.rules {
-            let table = match r.head.as_slice() {
-                [HeadArgument::Numeral(0)] => &mut start,
-                [HeadArgument::Step { by: 1, .. }] => &mut step,
-                _ => {
-                    return Route::no(format!(
-                        "a recursion with a rule for {}, and only rules at 0 and at {} + 1 are written",
-                        r.head_written(),
-                        argument.letter
-                    ))
-                }
-            };
-            table.insert(r.name.clone(), r.rule.clone());
-        }
-        Route::Built(OneIndex {
-            names: self.names.clone(),
-            index: argument.letter.clone(),
-            domain: argument.domain.clone(),
-            start,
-            step,
-        })
-    }
-
     /// The rules giving `name`, in the order written.
     pub fn rules_of<'r>(
         &'r self,
@@ -303,6 +247,14 @@ impl RecursionArgument {
     /// The least value an index's domain holds: 0 for ℕ₀, 1 for ℕ.
     pub fn least(&self) -> u32 {
         u32::from(self.domain == "ℕ")
+    }
+
+    /// Whether the value a step gives the argument asks a membership of its
+    /// domain: every index, and a parameter over ℕ or ℕ₀; a parameter over
+    /// a whole number system asks nothing (`RecursionStep::indices`).
+    pub fn asks_member(&self) -> bool {
+        self.role == ArgumentRole::Index
+            || matches!(System::of_sign(&self.domain), Some(System::N | System::N0))
     }
 }
 

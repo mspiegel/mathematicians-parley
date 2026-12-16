@@ -258,25 +258,28 @@ impl<'a> Elaborator<'a> {
         let mut indices = step.indices.iter();
         let mut values = Vec::new();
         for (i, head) in rule.head.iter().enumerate() {
-            let role = made.said.arguments[i].role;
-            let value = match (role, head) {
-                (_, HeadArgument::Numeral(n)) => self.numeral(*n)?,
-                (ArgumentRole::Parameter, _) => self.term(&step.args[i])?,
-                (ArgumentRole::Index, HeadArgument::Step { by, .. }) => {
-                    let Some(entry) = indices.next() else {
-                        return Err(self.unreached(self.at, "a recorded index too few"));
-                    };
-                    let j = self.term(&entry.arg)?;
-                    t!(j, self.numeral(*by)?, "caddc", "co")
-                }
-                (ArgumentRole::Index, HeadArgument::Letter(_)) => {
-                    let Some(entry) = indices.next() else {
-                        return Err(self.unreached(self.at, "a recorded index too few"));
-                    };
-                    self.term(&entry.arg)?
-                }
+            let argument = &made.said.arguments[i];
+            if let HeadArgument::Numeral(n) = head {
+                values.push(self.numeral(*n)?);
+                continue;
+            }
+            // A letter the head binds: its value in the record where the
+            // argument asks a membership, and the claim's argument where it
+            // asks none.
+            if !argument.asks_member() {
+                values.push(self.term(&step.args[i])?);
+                continue;
+            }
+            let Some(entry) = indices.next() else {
+                return Err(self.unreached(self.at, "a recorded argument too few"));
             };
-            values.push(value);
+            let letter = self.term(&entry.arg)?;
+            values.push(match head {
+                HeadArgument::Step { by, .. } => {
+                    t!(letter, self.numeral(*by)?, "caddc", "co")
+                }
+                _ => letter,
+            });
         }
         Ok(values)
     }
