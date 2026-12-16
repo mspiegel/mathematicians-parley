@@ -722,12 +722,22 @@ fn member(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
 }
 
 /// Whether two terms are one, as `Known::alike` reads them: x² is x^2,
-/// whichever way a line was read. No
-/// identity element is dropped: a + 0 is a only where a is a number, which
-/// is what a line about a + 0 would be read to show of a.
+/// whichever way a line was read. An identity element is dropped only
+/// where what it leaves is a numeral, B(0, 0 + 1) and B(0, 1): an identity
+/// law holds of a number, and a numeral is one with nothing said
+/// (`SYNTAX.md`, "An identity element goes without saying"). a + 0 is a
+/// only where a is a number, which is what a line about a + 0 would be
+/// read to show of a.
 pub(super) fn same(a: &Node, b: &Node, ctx: &Context) -> bool {
-    alike_how(a, b, ctx, &IndexMap::new(), &IndexMap::new())
-        .is_some_and(|met| !met.drops_identity())
+    let Some(met) = alike_how(a, b, ctx, &IndexMap::new(), &IndexMap::new()) else {
+        return false;
+    };
+    if !met.drops_identity() {
+        return true;
+    }
+    let kept = matching::identities_dropped(a, b, ctx);
+    kept.len() == met.identities().count()
+        && kept.iter().all(|k| k.notation() == NUMERAL)
 }
 
 /// Whether a divisor is not zero: numerals alone whose value is not zero,
