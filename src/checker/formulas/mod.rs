@@ -80,6 +80,7 @@ pub use self::ends::{
     check_ends_numbered, check_place_systems, ended_meetings, ended_written_out,
     ends_asking, ends_unnumbered, places_at, proof_end_read, Link,
 };
+pub(in crate::checker) use self::identities::met_by;
 pub use self::identities::{check_identities_numbered, identities_read};
 pub(super) use self::letters::wrappers;
 use self::letters::*;

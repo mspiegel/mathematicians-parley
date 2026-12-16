@@ -1012,6 +1012,7 @@ pub(super) fn unsaid_terms(
             },
             &asks.letters,
             &typed_in_scope(known, step),
+            step,
             known,
         );
         // Where the one rule judges the term, into a number system, it is
@@ -1138,11 +1139,13 @@ pub(super) struct PointOfASet<'a> {
 /// term is said once only where it holds the letter in values of functions
 /// a type in scope gives on that very set, `f(x)` where `f : X → ℝ` and the
 /// product runs over X. `∏(x ∈ X) x` over `X ⊆ ℤ` asks a line saying every
-/// x is a number.
+/// x is a number. A fact the rule takes with an identity element dropped
+/// is handed back for `reason` (`Known::used_bare`).
 pub(super) fn said_over_any_set(
     at: &PointOfASet,
     letters: &Introduced,
     typed: &[Node],
+    reason: &Step,
     known: &Known,
 ) -> bool {
     if matches!(at.domain.notation(), INTEGER_RANGE | NUMBER_SYSTEMS) {
@@ -1174,7 +1177,11 @@ pub(super) fn said_over_any_set(
         targets: known.targets,
         ctx: known.ctx,
     };
-    membership::holds(at.term, system, &given.bared().read())
+    let Some(found) = given.bared().shown(at.term, system) else {
+        return false;
+    };
+    known.used_bare(reason, &found.used);
+    true
 }
 
 /// Whether the term a function hypothesis `t : D → E` asks at every point
@@ -1243,11 +1250,11 @@ pub(super) fn rule_term_shown(
         .then(|| System::of_sign(&codomain.text()))
         .flatten()?;
     let given = RuleGiven::of(at, step, facts, known);
-    let shown =
-        membership::shown(at.term, system, &given.facts(known, library).read())?;
+    let found = given.facts(known, library).shown(at.term, system)?;
+    known.used_bare(step, &found.used);
     Some(RuleShown {
         system,
-        shown,
+        shown: found.shown,
         within: given.within,
     })
 }

@@ -44,6 +44,7 @@ step 4.4 holds a(n) in cc stated
 step 4.4 holds a(n) in cr stated
 step 4.5 holds |a(n)| in cc stated
 step 4.5 holds |a(n)| in cr stated
+step 2 reads line 1 at its values, there is N ∈ ℕ with (for all n ∈ ℕ, if n ≥ N then ||a(n)| − 0| < ε), without the 0 of − at [2, 2, 1, 0, 0], leaving |a(n)| walked Absolute { within: C, part: Stated } [a(n) in cc valued [n in cn walked Letter]]
 read 6: a(n) → 0 as n → ∞  as  tends-to:→as→∞(application:()(name:a, name:n), numeral:0, name:n)  a statement
 read 11: a : ℕ → ℝ  as  function-type::→(name:a, number-systems:ℕ, number-systems:ℝ)  a statement
 read 12: |a(n)| → 0 as n → ∞  as  tends-to:→as→∞(absolute-value:||(application:()(name:a, name:n)), numeral:0, name:n)  a statement

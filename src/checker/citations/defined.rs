@@ -356,17 +356,24 @@ fn domain_said(
     cited
         .and_then(|(f, meeting)| {
             let line = super::super::formulas::fact_placed(step, f, known)?;
-            Some((line, meeting))
+            Some((f, line, meeting))
         })
-        .map(|(line, meeting)| {
+        .map(|(f, line, meeting)| {
             match introduced_placed(thm, step, fact, known)
                 .filter(|i| stands_first(fact, i, &line, step, known))
             {
                 Some(introduced) => DomainSaid::Introduced(introduced),
-                None => DomainSaid::Line {
-                    at: line,
-                    meeting: Some(meeting),
-                },
+                None => {
+                    // What the line drops to meet the membership is handed
+                    // back for the walk to ask (`Known::used_bare`).
+                    let used =
+                        super::super::formulas::met_by(f, &meeting.second, known.ctx);
+                    known.used_bare(step, &used);
+                    DomainSaid::Line {
+                        at: line,
+                        meeting: Some(meeting),
+                    }
+                }
             }
         })
         .or_else(|| {
@@ -819,7 +826,7 @@ fn hypothesis_domains(
                     })
                     .or_else(|| {
                         let members = binder_members(&stated, ask.arg, known);
-                        shown_in_domain(ask, &members, &given, known)
+                        shown_in_domain(ask, &members, &given, None, known)
                     });
                 if let Some(said) = said {
                     found.push(AppliedDomain {
@@ -1074,7 +1081,7 @@ impl<'a> DomainPlacing<'a> {
     fn shown_in_tree(&self, asked: ArgAsked<'_>, tree: &Node) -> Option<DomainSaid> {
         let mut facts = self.cited.clone();
         facts.extend(binder_members(tree, asked.arg, self.known));
-        shown_in_domain(asked, &facts, &self.given, self.known)
+        shown_in_domain(asked, &facts, &self.given, Some(self.reason), self.known)
     }
 
     /// What says an argument is in a domain, a define's or a map's: a fact
@@ -1099,7 +1106,7 @@ impl<'a> DomainPlacing<'a> {
             // s on ℤ, under `for all n ∈ ℕ`, by d's type and n ∈ ℕ.
             let mut facts = self.cited.clone();
             facts.extend(binder_members(&self.claim, asked.arg, known));
-            shown_in_domain(asked, &facts, &self.given, known)
+            shown_in_domain(asked, &facts, &self.given, Some(self.reason), known)
         })
         .or_else(|| supplied_in_domain(self.reason, asked, known, library))
         .or_else(|| {
@@ -1161,7 +1168,9 @@ fn shown_read_out(
         targets: &library.targets,
         ctx: known.ctx,
     };
-    let shown = membership::shown(read, system, &given.bared().read())?;
+    let found = given.bared().shown(read, system)?;
+    known.used_bare(step, &found.used);
+    let shown = found.shown;
     let mut lines = Vec::new();
     lines_named(&shown, &mut lines);
     let suppliers = Suppliers::new(step, &step.just.refs, None, None, known, library);
@@ -1848,7 +1857,9 @@ pub fn recursion_steps(
             let ask = asked.asked();
             let said =
                 domain_said(thm, step, &claim, &parts.facts, ask, known, library)
-                    .or_else(|| shown_in_domain(ask, &cited, &given, known));
+                    .or_else(|| {
+                        shown_in_domain(ask, &cited, &given, Some(step), known)
+                    });
             let Some(said) = said else {
                 break;
             };
@@ -1886,11 +1897,14 @@ struct DomainGiven {
 
 /// Where the domain of the application `asked` is a number system, the one
 /// membership rule putting the argument in it from `facts` and what is in
-/// scope (`methods::membership::shown`); None otherwise.
+/// scope (`methods::membership::shown`); None otherwise. A fact it takes
+/// with an identity element dropped is handed back for `reason`, where
+/// the membership is asked by one (`Known::used_bare`).
 fn shown_in_domain(
     asked: ArgAsked<'_>,
     facts: &[Node],
     given: &DomainGiven,
+    reason: Option<&Step>,
     known: &Known,
 ) -> Option<DomainSaid> {
     let domain = asked.fact.children().get(1)?;
@@ -1912,8 +1926,14 @@ fn shown_in_domain(
         targets: known.targets,
         ctx: known.ctx,
     };
-    let shown = membership::shown(asked.arg, system, &read.bared().read())?;
-    Some(DomainSaid::Shown { system, shown })
+    let found = read.bared().shown(asked.arg, system)?;
+    if let Some(reason) = reason {
+        known.used_bare(reason, &found.used);
+    }
+    Some(DomainSaid::Shown {
+        system,
+        shown: found.shown,
+    })
 }
 
 /// Where the step supplies the domain's membership of the application
@@ -3249,7 +3269,11 @@ pub(super) fn built_from(
         targets: &library.targets,
         ctx: known.ctx,
     };
-    membership::holds(term, system, &given.bared().read())
+    let Some(found) = given.bared().shown(term, system) else {
+        return false;
+    };
+    known.used_bare(step, &found.used);
+    true
 }
 
 /// Every argument a statement's conclusion or one of its hypotheses gives a
@@ -3433,7 +3457,7 @@ fn statement_placed(
         return true;
     }
     let members = statement_members(stated, ask.arg, known, library);
-    if shown_in_domain(ask, &members, at.given, known).is_some() {
+    if shown_in_domain(ask, &members, at.given, None, known).is_some() {
         return true;
     }
     at.lines

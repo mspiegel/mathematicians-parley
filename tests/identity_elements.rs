@@ -608,6 +608,79 @@ theorem control
 #[test]
 fn a_define_reads_its_argument_in_its_domain_with_its_zero_dropped() {
     assert_case("domain-by-a-line", DOMAIN_BY_A_LINE);
+    let disk = Disk::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+    let mut tree = Overlay::new(&disk);
+    let file = format!("{DIRECTORY}/domain-by-a-line");
+    tree.write(
+        &format!("{file}.proof"),
+        DOMAIN_BY_A_LINE.as_bytes().to_vec(),
+    );
+    let (record, g) = record_of(&tree, &format!("{file}/{DROPPED}"));
+    let drops = drops_in(&record, &g);
+    assert!(
+        drops.contains(&(DroppedIn::Fact, "j + 0".to_string(), "j".to_string())),
+        "{drops:#?}"
+    );
+}
+
+/// A restatement meets its claim with the line with 1· dropped, which asks
+/// that w be a number: its `let` line says so once.
+const RESTATED: &str = "\
+theorem dropped
+  let w ∈ ℝ                                                           (H1)
+  let z ∈ ℝ                                                           (H2)
+  assume z = 1·w                                                      (H3)
+  then z = w
+
+1.  z = w
+    restate H3
+
+theorem control
+  let w ∈ ℝ                                                           (H1)
+  let z ∈ ℝ                                                           (H2)
+  assume z = w                                                        (H3)
+  then z = w
+
+1.  z = w
+    restate H3
+";
+
+#[test]
+fn a_restatement_meets_its_line_with_its_one_dropped() {
+    assert_case("restated", RESTATED);
+}
+
+/// The instance f(j) = f(j)·1 meets the claim with ·1 dropped, which asks
+/// that f(j) be a number: a requires line says so.
+const INSTANTIATED: &str = "\
+theorem dropped
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : ℤ → B                                                       (H3)
+  assume for all k ∈ ℤ, f(k) = f(k)·1                                 (H4)
+  let j ∈ ℤ                                                           (H5)
+  assume f(j) ∈ ℝ                                                     (H6)
+  then f(j) = f(j)
+
+1.  f(j) = f(j)
+    instantiate k := j in H4
+    requires f(j) ∈ ℝ: from H6
+
+theorem control
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : ℤ → B                                                       (H3)
+  assume for all k ∈ ℤ, f(k) = f(k)                                   (H4)
+  let j ∈ ℤ                                                           (H5)
+  then f(j) = f(j)
+
+1.  f(j) = f(j)
+    instantiate k := j in H4
+";
+
+#[test]
+fn an_instance_meets_its_claim_with_its_one_dropped() {
+    assert_case("instantiated", INSTANTIATED);
 }
 
 const UNDER_A_DEFINE: &str = "\

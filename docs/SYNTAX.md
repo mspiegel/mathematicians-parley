@@ -1732,6 +1732,10 @@ An identity law holds of a number, so dropping an element asks that what is
 left be one. That is said once where it is a letter's or a numeral's
 (`READERS.md`), and is a `requires` line like any other membership where it
 is not: x + 0 is x for a function's value only where the step says b(0) ∈ ℝ.
+An `instantiate` or `restate` that meets its claim only by dropping an
+element asks that what it leaves be a number, as any method does. A
+`restate` carries no requires line, so it meets so only where that is said
+once; where it is not, the step is an `algebra` step with its requires line.
 
 "The substitution made" is made on the parsed formula, not on the characters.
 Replacing the characters of n with those of k + 1 in n(n + 1)/2 would give

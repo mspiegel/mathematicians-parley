@@ -454,6 +454,8 @@ pub fn printed_but(
                 }
                 DroppedIn::Case { line } => format!("its case at page line {line}"),
                 DroppedIn::Hypothesis { index } => format!("hypothesis {index}"),
+                DroppedIn::Instance { line } => format!("line {line} at its values"),
+                DroppedIn::Fact => "a fact a membership read".to_string(),
             };
             for d in &read.drops {
                 writeln!(

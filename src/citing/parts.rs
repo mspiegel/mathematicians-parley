@@ -12,7 +12,7 @@ use crate::formula::{page, Binds, Node, Sort, Sorts, Whole};
 use std::sync::Arc;
 
 use crate::matching::{substitute_apart_by, Binding, Unfolds};
-use crate::methods::membership::Shown;
+use crate::methods::membership::{Shown, UsedBare};
 use crate::notations::{
     FOR_ALL, FUNCTION_TYPE, IN, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, POWERSET,
     PROPERTY_OF, REAL_MATRICES, REAL_VECTORS,
@@ -293,6 +293,10 @@ pub struct SaidOnceFact {
     /// where the page states it and the other side, as the checker places
     /// them (`Suppliers::with_places`); None as the walk makes it.
     pub beside: Option<Box<Besides>>,
+    /// Each fact `shown` takes with an identity element dropped, which the
+    /// checker's one walk asks what each element leaves of
+    /// (`membership::BaredFacts::used`).
+    pub used: Vec<UsedBare>,
 }
 
 /// The parts of a citation from the facts as read: each with its parts, what

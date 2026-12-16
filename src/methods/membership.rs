@@ -18,7 +18,7 @@ use crate::checker::shapes::Shapes;
 use crate::citing::{index_system, range_system, Introduced, NonzeroHow, OnceReason};
 use crate::formula::symbol::Symbol;
 use crate::formula::Node;
-use crate::matching::{alike_how, substitute_apart, Binding, Context};
+use crate::matching::{alike_how, substitute_apart, Binding, Context, DroppedAt};
 use crate::notations::{
     ADDITIVE, APPLICATION, BY_CASES, DETERMINANT, DIVIDED, DOT_PRODUCT, EQUALITY,
     FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, JUXTAPOSITION, MATRIX_ENTRY, MEMBERSHIP,
@@ -65,84 +65,89 @@ pub struct Range {
 }
 
 /// Facts read with their identity elements dropped (`Facts::bared`): the
-/// facts, the ranges' ends and the function types, as a membership is
-/// decided from them where the term asked is read so (`shown`). A citation
-/// asks `t : {0, …, 0 + 1} → ℝ` at n := 0 of `sum-last`, and k runs over
-/// the range ending at 1, so 1 − k ∈ ℕ₀. A fact is read so only where what
-/// each element dropped leaves is shown a number (`Facts::numbered_bare`).
+/// facts and the function types, as a membership is decided from them
+/// where the term asked is read so (`shown`). A citation asks `t : {0, …,
+/// 0 + 1} → ℝ` at n := 0 of `sum-last`, and k runs over the range ending at
+/// 1, so 1 − k ∈ ℕ₀. An identity law holds of a number, so each fact a
+/// derivation takes with an element dropped (`BaredFacts::used`) is handed
+/// back to the one walk that asks what the element leaves to be one
+/// (`checker::formulas::identities_read`). The ranges' ends are read so
+/// too: a range is the claim's or a cited item's hypothesis's, whose
+/// elements the walk asks of wherever a reason reads them.
 pub struct BaredFacts<'a> {
     facts: Vec<Node>,
     letters: Introduced,
     ranged: IndexMap<String, Range>,
     typed: Vec<Node>,
     in_sums: Vec<Node>,
+    /// Each fact and type that drops an element, as written and as read.
+    dropping: Vec<BaredFact>,
     shapes: &'a Shapes,
     targets: &'a Targets,
     ctx: &'a Context,
 }
 
+/// A fact that drops an identity element, as the page writes it and as a
+/// membership reads it.
+struct BaredFact {
+    written: Node,
+    bared: Node,
+    drops: Vec<DroppedAt>,
+}
+
+/// A fact a membership was shown from with identity elements dropped
+/// (`BaredFacts::used`): the fact as the page writes it, and each element
+/// dropped, placed in it.
+#[derive(Clone, Debug)]
+pub struct UsedBare {
+    pub fact: Node,
+    pub drops: Vec<DroppedAt>,
+}
+
 impl<'a> Facts<'a> {
-    /// These facts with their identity elements dropped, each where these
-    /// facts as the page writes them show that what every element it drops
-    /// leaves is a number (`numbered_bare`).
+    /// These facts with their identity elements dropped.
     pub fn bared(&self) -> BaredFacts<'a> {
-        let bare = |n: &Node| self.numbered_bare(n);
+        let mut dropping = Vec::new();
+        let mut bare = |n: &Node| {
+            let bared = matching::bared(n, self.ctx);
+            if !bared.drops.is_empty()
+                && !dropping
+                    .iter()
+                    .any(|d: &BaredFact| d.written.spelt_alike(n))
+            {
+                dropping.push(BaredFact {
+                    written: n.clone(),
+                    bared: bared.node.clone(),
+                    drops: bared.drops,
+                });
+            }
+            bared.node
+        };
+        let facts = self.facts.iter().map(&mut bare).collect();
+        let typed = self.typed.iter().map(&mut bare).collect();
+        let in_sums = self.in_sums.iter().map(&mut bare).collect();
+        let ends = |n: &Node| matching::bare(n, self.ctx);
         let ranged = self
             .ranged
             .iter()
             .map(|(letter, r)| {
                 let range = Range {
-                    start: bare(&r.start),
-                    end: bare(&r.end),
+                    start: ends(&r.start),
+                    end: ends(&r.end),
                 };
                 (letter.clone(), range)
             })
             .collect();
         BaredFacts {
-            facts: self.facts.iter().map(bare).collect(),
+            facts,
             letters: self.letters.clone(),
             ranged,
-            typed: self.typed.iter().map(bare).collect(),
-            in_sums: self.in_sums.iter().map(bare).collect(),
+            typed,
+            in_sums,
+            dropping,
             shapes: self.shapes,
             targets: self.targets,
             ctx: self.ctx,
-        }
-    }
-
-    /// `node` with its identity elements dropped where these facts, as the
-    /// page writes them, show that what each element leaves is a number,
-    /// and as written where they do not show one. An identity law holds of
-    /// a number, so a fact is read without its elements only where what
-    /// they leave is one; and the facts are taken as written, since a fact
-    /// read without an element would show its own leftover: Σ + 0 = c read
-    /// as Σ = c puts Σ beside c. A fact whose leftover nothing shows is
-    /// read as written, so a drop no membership uses asks nothing, and a
-    /// membership that needs one is not shown.
-    fn numbered_bare(&self, node: &Node) -> Node {
-        let bared = matching::bared(node, self.ctx);
-        if bared.drops.is_empty() {
-            return bared.node;
-        }
-        let mut letters = self.letters.clone();
-        letters.extend(bound_systems(node, self.ctx, &self.letters));
-        let written = Facts {
-            facts: self.facts,
-            letters,
-            ranged: self.ranged.clone(),
-            typed: self.typed,
-            in_sums: self.in_sums,
-            shapes: self.shapes,
-            targets: self.targets,
-            ctx: self.ctx,
-        };
-        let numbered = bared
-            .drops
-            .iter()
-            .all(|d| shown(&d.left, System::C, &written).is_some());
-        match numbered {
-            true => bared.node,
-            false => node.clone(),
         }
     }
 }
@@ -204,6 +209,36 @@ impl BaredFacts<'_> {
             ctx: self.ctx,
         }
     }
+
+    /// Each fact `shown` takes with an element dropped: those whose reading
+    /// the derivation names (`Shown::nodes_mut`).
+    pub fn used(&self, shown: &Shown) -> Vec<UsedBare> {
+        let mut named: Vec<Node> = Vec::new();
+        shown.clone().nodes_mut(&mut |n| named.push(n.clone()));
+        self.dropping
+            .iter()
+            .filter(|d| named.iter().any(|n| n.spelt_alike(&d.bared)))
+            .map(|d| UsedBare {
+                fact: d.written.clone(),
+                drops: d.drops.clone(),
+            })
+            .collect()
+    }
+
+    /// `shown` of `term` in `system` from these facts, with each fact it
+    /// takes with an element dropped (`used`).
+    pub fn shown(&self, term: &Node, system: System) -> Option<ShownFrom> {
+        let shown = shown(term, system, &self.read())?;
+        let used = self.used(&shown);
+        Some(ShownFrom { shown, used })
+    }
+}
+
+/// A membership shown, and the facts it was shown from with identity
+/// elements dropped (`BaredFacts::shown`).
+pub struct ShownFrom {
+    pub shown: Shown,
+    pub used: Vec<UsedBare>,
 }
 
 /// How deep a cited equation may carry a term to another, so that two lines

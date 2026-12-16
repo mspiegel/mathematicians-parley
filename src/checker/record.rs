@@ -314,6 +314,15 @@ pub enum DroppedIn {
     /// citation's values (`Cited::binding_with_written`), by its place
     /// among `Cited::supplied`.
     Hypothesis { index: usize },
+    /// What an `instantiate` reason's line says at its values, less the
+    /// conditions taken off on the way to the claim
+    /// (`Instantiated::met_trees`), by the reference that names the line.
+    Instance { line: String },
+    /// A fact the one membership rule took with an element dropped where
+    /// the reason asked a membership (`membership::BaredFacts::used`):
+    /// what a line it rests on says, a function's type in scope, or what
+    /// the page says once, as the rule read it.
+    Fact,
 }
 
 /// An identity element dropped from a formula a reason reads

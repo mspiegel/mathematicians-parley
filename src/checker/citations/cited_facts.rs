@@ -7,7 +7,7 @@ use crate::checker::record::{
     requires_label, BodyPart, ChainTerms, MatrixPointwise, MetTrees, Narrowed,
     Pointwise, SubsetLine,
 };
-use crate::corpus::proof;
+use crate::corpus::proof::{self, reason_as_step};
 use crate::matching::{Definitions, Meeting};
 use crate::methods::membership;
 use crate::{citing, matching};
@@ -189,6 +189,12 @@ pub(super) fn requires_parts(
         library,
         &known.sorts,
     );
+    if let Ok(by) = &req.by {
+        let reason = reason_as_step(step, req, by);
+        for walked in &parts.said_once {
+            known.used_bare(&reason, &walked.used);
+        }
+    }
     if let Some((named, _)) = req.cited_item() {
         typed_seed(&mut parts, &step.just.item(&named), step, known, library);
     }
@@ -865,7 +871,8 @@ pub(super) fn item_letters(
         ctx: known.ctx,
     };
     let bared = given.bared();
-    let given = bared.read();
+    // What the rule takes with an element dropped is handed back for the
+    // walk to ask (`Known::used_bare`).
     let narrowest = |value: &Node| {
         [
             System::N,
@@ -876,7 +883,11 @@ pub(super) fn item_letters(
             System::C,
         ]
         .into_iter()
-        .find(|s| membership::holds(value, *s, &given))
+        .find_map(|s| {
+            let found = bared.shown(value, s)?;
+            known.used_bare(step, &found.used);
+            Some(s)
+        })
     };
     binding
         .iter()

@@ -379,7 +379,13 @@ pub(super) fn from_lines_give(
                 targets: &library.targets,
                 ctx: known.ctx,
             };
-            if member(term, system, &given.bared().read()) {
+            let bared = given.bared();
+            if member(term, system, &bared.read()) {
+                // What the one rule takes with an element dropped is handed
+                // back for the walk to ask (`Known::used_bare`).
+                if let Some(found) = bared.shown(term, system) {
+                    known.used_bare(step, &found.used);
+                }
                 return true;
             }
         }

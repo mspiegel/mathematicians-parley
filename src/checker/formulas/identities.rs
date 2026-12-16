@@ -3,23 +3,29 @@
 //! its identity elements dropped on the way in, the claim and everything it
 //! is compared against alike (`ClosureRead::bare`, `matching::bare`), and
 //! so are a cited item's hypotheses at the citation's values and the lines
-//! the citation names, which it meets them with. An identity law holds of
-//! a number, so what each element those reasons drop leaves is asked here,
-//! once, to be one: said once where it is a numeral or a letter a `let`
-//! line puts in a number system, and otherwise by a line the step names or a requires line, as
-//! any other membership a method asks is (`methods::membership::shown`).
-//! The one walk that asks it records each drop with how what it leaves is a
-//! number (`CheckedTheorem::identities_dropped`). A fact a membership is
-//! read from anywhere else is read without an element only where what it
-//! leaves is already shown a number (`membership::Facts::bared`), so a
-//! drop no membership uses asks nothing.
+//! the citation names, which it meets them with. An `instantiate` or a
+//! `restate` meets its claim with what it reads as well, and drops what
+//! the meeting drops; and a membership any check asks reads its facts so
+//! (`membership::BaredFacts`), and hands back each fact its derivation
+//! took with an element dropped (`Known::used_bare`). A drop no reason
+//! uses asks nothing. An identity law holds of a number, so what each
+//! element dropped leaves is asked here, once, to be one: said once where
+//! it is a numeral or a letter a `let` line puts in a number system, and
+//! otherwise by a line the step names or a requires line, as any other
+//! membership a method asks is (`methods::membership::shown`). The one
+//! walk that asks it records each drop with how what it leaves is a number
+//! (`CheckedTheorem::identities_dropped`).
 
 use super::super::citations;
-use super::super::record::{Cited, DroppedIn, IdentityDropped, ReadWithout};
+use super::super::record::{
+    Cited, DroppedIn, IdentityDropped, Instantiated, ReadWithout, Restated,
+};
 use super::*;
 use crate::citing::filled;
+use crate::corpus::proof::reason_as_step;
 use crate::formula::page::{row_drops, RowDrops};
-use crate::matching::{self, DroppedAt};
+use crate::matching::{self, Context, DroppedAt, Rewrite, Rewritten};
+use crate::methods::membership::UsedBare;
 
 /// Whether a method reads a claim and what it cites with their identity
 /// elements dropped.
@@ -91,13 +97,19 @@ pub fn check_identities_numbered(
 /// Each identity element the theorem's reasons drop, by the line the
 /// reason is on: a step's own, read by its method or its citation, and
 /// its rows'; and each requires line's and row reason's. What each leaves
-/// is asked to be a number by what that reason rests on.
+/// is asked to be a number by what that reason rests on. Run after every
+/// check of the theorem, as a membership a check asks hands back the facts
+/// it took with an element dropped (`Known::used_bare`).
 pub fn identities_read(
     thm: &Theorem,
     known: &Known,
     library: &Library,
 ) -> IdentitiesRead {
     let targets = &library.targets;
+    let meetings = Meetings {
+        instantiated: citations::instantiations(thm, library, known),
+        restated: citations::restatements(thm, library, known),
+    };
     let mut out = IdentitiesRead::default();
     for step in &thm.steps {
         let whole = ClosureClaim::step(step);
@@ -111,6 +123,13 @@ pub fn identities_read(
             read.extend(requires_read(step, known));
         }
         read.extend(rows_read(thm, step, known));
+        let met = MetAt {
+            instantiated: step.just.line,
+            restated: step.just.line,
+            said: &step.claim,
+        };
+        read.extend(meetings.read(&met, known));
+        add_handed_back(&mut read, step, known);
         out.ask(&whole, step.just.line, read, known, library);
         let carried = row_reasons(step, &thm.path);
         let reasons = step
@@ -130,11 +149,177 @@ pub fn identities_read(
                 None => None,
             };
             let bare = reads_bare(by.head.method());
-            let read = reason_read(&at, bare, cited.as_ref(), known, targets);
+            let mut read = reason_read(&at, bare, cited.as_ref(), known, targets);
+            let met = MetAt {
+                instantiated: by.line,
+                restated: req.line,
+                said: &req.fact,
+            };
+            read.extend(meetings.read(&met, known));
+            add_handed_back(&mut read, &reason_as_step(step, req, by), known);
             out.ask(&at, by.line, read, known, library);
         }
     }
     out
+}
+
+/// How each `instantiate` reason's instance meets its claim, and each
+/// `restate` reason's claim the line stating it, by the line each is
+/// recorded under (`citations::instantiations`, `citations::restatements`).
+struct Meetings {
+    instantiated: IndexMap<usize, Instantiated>,
+    restated: IndexMap<usize, Restated>,
+}
+
+/// Where a reason's meetings are recorded, and what it claims: a step's
+/// both by its justification's line; a requires line's instantiation by
+/// its reason's line and its restatement by its own line.
+struct MetAt<'a> {
+    instantiated: usize,
+    restated: usize,
+    said: &'a Written,
+}
+
+impl Meetings {
+    /// What the reason at `at` drops where its instance meets its claim, or
+    /// its claim the line stating it: of the instance, the line read at its
+    /// values (`DroppedIn::Instance`); of a stated line, the part of it the
+    /// claim met (`DroppedIn::Cited`); and of the claim.
+    fn read(&self, at: &MetAt, known: &Known) -> Vec<Dropping> {
+        let ctx = known.ctx;
+        let mut out = Vec::new();
+        if let Some(inst) = self.instantiated.get(&at.instantiated) {
+            let instance = DroppedIn::Instance {
+                line: inst.at.line.clone(),
+            };
+            out.extend(met_drops(
+                instance,
+                &inst.met_trees.item,
+                &inst.meeting.first,
+                ctx,
+            ));
+            out.extend(met_drops(
+                DroppedIn::Claim,
+                &inst.met_trees.claim,
+                &inst.meeting.second,
+                ctx,
+            ));
+        }
+        let stated = match self.restated.get(&at.restated) {
+            Some(Restated::Stated {
+                at: line,
+                meeting: Some(meeting),
+            }) => Some((line, meeting, true)),
+            // The claim's side is the requires line under the claim's
+            // binders, which no line of the page writes.
+            Some(Restated::UnderClaim {
+                at: line,
+                meeting: Some(meeting),
+                ..
+            }) => Some((line, meeting, false)),
+            _ => None,
+        };
+        if let Some((line, meeting, claim_side)) = stated {
+            if let (true, Some(claim)) = (claim_side, known.whole_as_written(at.said)) {
+                out.extend(met_drops(DroppedIn::Claim, &claim, &meeting.first, ctx));
+            }
+            let cited = DroppedIn::Cited {
+                line: line.line.clone(),
+            };
+            out.extend(met_drops(cited, &line.written, &meeting.second, ctx));
+        }
+        out
+    }
+}
+
+/// What a meeting drops from one of its trees (`met_by`): each fact read
+/// with the elements dropped from it, the tree first.
+fn met_drops(
+    read: DroppedIn,
+    tree: &Node,
+    changes: &[Rewritten],
+    ctx: &Context,
+) -> Vec<Dropping> {
+    met_by(tree, changes, ctx)
+        .into_iter()
+        .map(|used| Dropping {
+            read: read.clone(),
+            formula: used.fact,
+            drops: used.drops,
+        })
+        .collect()
+}
+
+/// The identity elements `changes` drop from `tree` as they make them in
+/// turn (`Rewritten::made_in`), each with what it leaves, as the facts
+/// they are dropped from: `tree`, each placed in it as written where the
+/// changes before it leave its place there (`Rewritten::place_before`);
+/// and one a change before it moved no part to, a map read as its rule,
+/// in the tree that change made. Empty where nothing is dropped.
+pub(in crate::checker) fn met_by(
+    tree: &Node,
+    changes: &[Rewritten],
+    ctx: &Context,
+) -> Vec<UsedBare> {
+    let mut trees = vec![tree.clone()];
+    for change in changes {
+        let Some(made) = trees.last().and_then(|t| change.made_in(t, ctx)) else {
+            break;
+        };
+        trees.push(made);
+    }
+    let mut placed = Vec::new();
+    let mut out = Vec::new();
+    for (k, change) in changes.iter().enumerate().take(trees.len() - 1) {
+        let Rewrite::Dropped(dropped) = &change.rewrite else {
+            continue;
+        };
+        let Some(left) = matching::node_at(&trees[k], &change.at)
+            .and_then(|here| here.children().get(1 - dropped.hole))
+        else {
+            continue;
+        };
+        let drop = |at: Vec<usize>| DroppedAt {
+            at,
+            dropped: dropped.clone(),
+            left: matching::bare(left, ctx),
+        };
+        let carried = (0..k).rev().try_fold(change.at.clone(), |at, j| {
+            changes[j].place_before(&trees[j], &at, ctx)
+        });
+        match carried {
+            Some(at) => placed.push(drop(at)),
+            None => out.push(UsedBare {
+                fact: trees[k].clone(),
+                drops: vec![drop(change.at.clone())],
+            }),
+        }
+    }
+    if !placed.is_empty() {
+        out.insert(
+            0,
+            UsedBare {
+                fact: tree.clone(),
+                drops: placed,
+            },
+        );
+    }
+    out
+}
+
+/// The facts a membership asked by `reason` took with an element dropped
+/// (`Known::bare_used`), each not already among `read`.
+fn add_handed_back(read: &mut Vec<Dropping>, reason: &Step, known: &Known) {
+    for used in known.bare_used(reason) {
+        if read.iter().any(|d| d.formula.spelt_alike(&used.fact)) {
+            continue;
+        }
+        read.push(Dropping {
+            read: DroppedIn::Fact,
+            formula: used.fact,
+            drops: used.drops,
+        });
+    }
 }
 
 /// What a reason reads with its identity elements dropped: where `bare`,
@@ -142,9 +327,8 @@ pub fn identities_read(
 /// it cites an item, which meets the item's hypotheses with them, the
 /// lines it names and the requires lines above it (`ClosureClaim::read`);
 /// and of an item it cites, each hypothesis of the group it takes at the
-/// citation's values. A fact a membership reads elsewhere is read without
-/// an element only where what it leaves is shown a number
-/// (`membership::Facts::bared`), and asks nothing here.
+/// citation's values. A fact a membership reads elsewhere is asked of
+/// where the membership hands it back (`add_handed_back`).
 fn reason_read(
     at: &ClosureClaim,
     bare: bool,

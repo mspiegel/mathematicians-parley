@@ -22,7 +22,7 @@ assume ε > 0                                                          (A1)
     def:tends-to L := 0, from H2
 
 2.  There exists N ∈ ℕ such that ||a(n)|| < ε for all n ≥ N.
-    instantiate ε := ε in line 1, from A1
+    instantiate ε := ε in line 1, from A1, H1
 
 3.  N ∈ ℕ. ||a(n)|| < ε for all n ≥ N.
     obtain N from line 2

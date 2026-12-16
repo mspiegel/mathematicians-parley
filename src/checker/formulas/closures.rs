@@ -1304,6 +1304,9 @@ pub fn check_chain_links(
                 library,
                 &known.sorts,
             );
+            for walked in &parts.said_once {
+                known.used_bare(step, &walked.used);
+            }
             if let Some(left) =
                 link_unsaid(&said, &lines, &parts.facts, &parts.cite(library)).first()
             {
