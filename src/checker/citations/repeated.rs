@@ -3,7 +3,7 @@
 use std::slice;
 
 use super::super::conditions::Conditions;
-use super::super::formulas::{drops_unshown, step_shown};
+use super::super::formulas::{step_shown, walk_needs};
 use super::*;
 use crate::citing;
 use crate::corpus::proof;
@@ -23,20 +23,6 @@ fn drops_need(
     let mut without = step.clone();
     without.requires.remove(i);
     walk_needs(thm, step, &without, known, library)
-}
-
-/// Whether the walk that asks what each dropped identity element leaves
-/// (`formulas::drops_unshown`) refuses `lighter`, `step` with a line taken
-/// away, and not `step`: the line is needed for what a drop leaves.
-fn walk_needs(
-    thm: &Theorem,
-    step: &Step,
-    lighter: &Step,
-    known: &Known,
-    library: &Library,
-) -> bool {
-    drops_unshown(thm, lighter, known, library)
-        && !drops_unshown(thm, step, known, library)
 }
 
 /// `step` with the line `r` taken from what its requires line at page line

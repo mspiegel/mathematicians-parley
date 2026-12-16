@@ -3,7 +3,7 @@
 use std::{iter, slice};
 
 use super::super::conditions::Conditions;
-use super::super::formulas::step_shown;
+use super::super::formulas::{step_shown, walk_needs};
 use super::*;
 use crate::checker::record::{AtClaim, MetTrees};
 use crate::citing::ExistsLetter;
@@ -63,6 +63,7 @@ pub(super) fn check_exhibit_cites_used(
         if scratch.problems.is_empty()
             && !needed
             && !shows_value(step, r, library, known)
+            && !walk_needs(thm, step, &lighter, known, library)
         {
             report.say(
                 &thm.path,

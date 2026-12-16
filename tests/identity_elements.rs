@@ -767,6 +767,43 @@ fn a_line_cited_for_what_a_drop_leaves_is_cited_for_something() {
     assert_checks("matrix-rule-cited", MATRIX_RULE_CITED, CONTROL);
 }
 
+/// An algebra step and an exhibit each meet H6 only with 1· dropped, which
+/// asks that f(j) be a number: H7, which they cite, says so, and is cited
+/// for something.
+const CITED_FOR_A_DROP: &str = "\
+theorem control
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → B                                                       (H3)
+  let j ∈ ℤ                                                           (H4)
+  let z ∈ ℝ                                                           (H5)
+  assume z = 1·f(j)                                                   (H6)
+  assume f(j) ∈ ℝ                                                     (H7)
+  then z = f(j)
+
+1.  z = f(j)
+    algebra, from H6, H7
+
+theorem exhibited
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → B                                                       (H3)
+  let j ∈ ℤ                                                           (H4)
+  let z ∈ ℝ                                                           (H5)
+  assume z = 1·f(j)                                                   (H6)
+  assume f(j) ∈ ℝ                                                     (H7)
+  then there is w ∈ ℝ with w = f(j)
+
+1.  There is w ∈ ℝ with w = f(j).
+    exhibit, from H6, H7
+";
+
+#[test]
+fn a_method_and_an_exhibit_cite_a_line_for_what_a_drop_leaves() {
+    assert_checks("cited-for-a-drop", CITED_FOR_A_DROP, CONTROL);
+    assert_checks("cited-for-a-drop", CITED_FOR_A_DROP, "exhibited");
+}
+
 /// A requires line met from a line said of every member, under the
 /// claim's "for all", with 1· dropped from it, which asks that a(k) be a
 /// number by the lines it rests on: H5 says only a(k) ≠ 0, where in the

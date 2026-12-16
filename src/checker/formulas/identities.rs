@@ -140,6 +140,20 @@ pub fn drops_unshown(
     !out.unshown.is_empty()
 }
 
+/// Whether the walk (`drops_unshown`) refuses `lighter`, `step` with a
+/// line taken away, and not `step`: the line is needed for what a drop
+/// leaves, and so does work.
+pub fn walk_needs(
+    thm: &Theorem,
+    step: &Step,
+    lighter: &Step,
+    known: &Known,
+    library: &Library,
+) -> bool {
+    drops_unshown(thm, lighter, known, library)
+        && !drops_unshown(thm, step, known, library)
+}
+
 impl IdentitiesRead {
     /// Ask the drops `step` makes: its own reason's, read by its method or
     /// its citation, its rows', and each requires line's and row reason's.

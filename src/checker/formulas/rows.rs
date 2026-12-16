@@ -833,7 +833,10 @@ pub fn check_method_cites_used(
             lighter.just.refs = without.clone();
             let needed =
                 shown_whole && !step_shown(&lighter, &thm.path, known, targets, table);
-            if !needed && asked.holds_citing(thm, step, &without, known) {
+            if !needed
+                && asked.holds_citing(thm, step, &without, known)
+                && !walk_needs(thm, step, &lighter, known, library)
+            {
                 report.say(
                     &thm.path,
                     step.just.line,
