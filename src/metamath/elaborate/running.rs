@@ -380,6 +380,11 @@ impl<'a> Elaborator<'a> {
             if first.is_some_and(|f| d.line >= f) {
                 continue;
             }
+            // Only a recursion of one index over ℕ₀ is built.
+            let given = match given.one_index() {
+                Built(given) => given,
+                Declined(why) => return Err(why.into_problem(&self.thm.path, d.line)),
+            };
             for (name, made) in self.recursion_terms(&d.label, d.line, &given)? {
                 self.from_outside
                     .insert(name, Defined::Term(Node::literal(&made)));

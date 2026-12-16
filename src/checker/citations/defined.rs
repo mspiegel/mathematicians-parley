@@ -1828,46 +1828,49 @@ pub fn recursion_steps(
         let Some(label) = step.just.defined.clone() else {
             continue;
         };
-        let index = match &taken.index {
-            None => None,
-            Some(at) => {
-                let Some(claim) = known.whole_as_written(&step.claim) else {
-                    continue;
-                };
-                let parts = known.parts(step, library);
-                let asked = Applied {
-                    label: label.clone(),
-                    arg: at.index.clone(),
-                    says: at.fact.clone(),
-                };
-                let given = DomainGiven {
-                    letters: super::super::library::introduced(known, step),
-                    typed: typed_in_scope(known, step),
-                };
-                let refs: Vec<&str> =
-                    step.just.refs.iter().map(String::as_str).collect();
-                let cited = known.lines_say(step, &refs);
-                let ask = asked.asked();
-                let said =
-                    domain_said(thm, step, &claim, &parts.facts, ask, known, library)
-                        .or_else(|| shown_in_domain(ask, &cited, &given, known));
-                let Some(said) = said else {
-                    continue;
-                };
-                Some(AppliedDomain {
-                    applies: Applies::Define(label),
-                    binders: binder_letters(&claim, &at.index, known),
-                    arg: at.index.clone(),
-                    said,
-                })
-            }
-        };
+        let mut indices = Vec::new();
+        for at in &taken.indices {
+            let Some(claim) = known.whole_as_written(&step.claim) else {
+                break;
+            };
+            let parts = known.parts(step, library);
+            let asked = Applied {
+                label: label.clone(),
+                arg: at.index.clone(),
+                says: at.fact.clone(),
+            };
+            let given = DomainGiven {
+                letters: super::super::library::introduced(known, step),
+                typed: typed_in_scope(known, step),
+            };
+            let refs: Vec<&str> = step.just.refs.iter().map(String::as_str).collect();
+            let cited = known.lines_say(step, &refs);
+            let ask = asked.asked();
+            let said =
+                domain_said(thm, step, &claim, &parts.facts, ask, known, library)
+                    .or_else(|| shown_in_domain(ask, &cited, &given, known));
+            let Some(said) = said else {
+                break;
+            };
+            indices.push(AppliedDomain {
+                applies: Applies::Define(label.clone()),
+                binders: binder_letters(&claim, &at.index, known),
+                arg: at.index.clone(),
+                said,
+            });
+        }
+        // A step whose every index is not placed in its domain has no record.
+        if indices.len() != taken.indices.len() {
+            continue;
+        }
         out.insert(
             line,
             RecursionStep {
                 name: taken.name.clone(),
-                arg: taken.arg.clone(),
-                index,
+                args: taken.args.clone(),
+                rule: taken.rule,
+                indices,
+                calls: taken.calls.clone(),
             },
         );
     }
@@ -2269,7 +2272,11 @@ pub(in crate::checker) fn defined_functions(
                     functions.push(Defined {
                         name: name.clone(),
                         label: s.label.clone(),
-                        domains: vec![d.formula(&r.domain)],
+                        domains: r
+                            .arguments
+                            .iter()
+                            .map(|a| d.formula(&a.domain))
+                            .collect(),
                         recursive: true,
                     });
                 }

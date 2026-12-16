@@ -7,10 +7,11 @@ use super::*;
 use crate::checker::citations::lines_read_as_steps;
 use crate::checker::library;
 use crate::checker::record::{
-    requires_label, DefineSide, Facing, PassedCondition, TakenCase,
+    requires_label, CallBelow, DefineSide, Facing, PassedCondition, TakenCase,
 };
 use crate::citing::ReadAtMember;
 use crate::corpus::proof;
+use crate::corpus::{ArgumentRole, HeadArgument, RecursionArgument, RecursionRule};
 use crate::matching;
 use crate::matching::{Defined, Definitions, Reading, Tree, Unfolds};
 use crate::methods::pairs::Coordinate;
@@ -1330,43 +1331,128 @@ pub(super) fn recursion_cited(
     }
 }
 
-/// What the define by recursion says `name` is at the argument `at`, as
-/// (the rule's term there, the index it is taken at, or None at 0); or None
-/// where `at` is neither 0 nor something plus one. 1 is 0 + 1 with its 0
-/// dropped (`SYNTAX.md`, "An identity element goes without saying"), so
-/// F(1) is the step rule at 0; 2 is not 1 + 1 by any element dropped, and
-/// is a value no rule gives.
-pub(super) fn recursion_value(
+/// A rule of a define by recursion whose head the arguments a claim writes
+/// fit, and what it says the value there is (`rules_fitting`).
+pub(super) struct RuleFitted {
+    /// The rule's place among the define's rules, in the order written.
+    pub(super) rule: usize,
+    /// The rule's term as written.
+    pub(super) written: Node,
+    /// The rule's term with each letter its head binds put at the value
+    /// the claim gives it.
+    pub(super) term: Node,
+    /// Each index the head binds a letter at, at the value the claim gives
+    /// it, in bracket order.
+    pub(super) indices: Vec<IndexValue>,
+}
+
+/// An index a rule's head binds a letter at, at a claim's value.
+pub(super) struct IndexValue {
+    /// The value, n of F(n + 1).
+    pub(super) value: Node,
+    /// The set the index runs over, ℕ₀.
+    pub(super) domain: String,
+}
+
+/// The value a head argument binds its letter to, where `at` fits it: `0`
+/// fits only `0`; `n + 2` fits `k + 2` at n, and `2` fits it at 0 where 0
+/// is in the domain, 2 being 0 + 2 with its 0 dropped (`SYNTAX.md`, "An
+/// identity element goes without saying"); anything fits a bare letter.
+/// `Fit::No` where `at` does not fit: 3 is not 2 + 1 by any element
+/// dropped.
+enum Fit {
+    Bound(Node),
+    Fixed,
+    No,
+}
+
+fn fit(head: &HeadArgument, at: &Node, argument: &RecursionArgument) -> Fit {
+    let numeral = (at.notation() == NUMERAL)
+        .then(|| at.text().parse::<u32>().ok())
+        .flatten();
+    match head {
+        HeadArgument::Numeral(c) => match numeral == Some(*c) {
+            true => Fit::Fixed,
+            false => Fit::No,
+        },
+        HeadArgument::Step { by, .. } => {
+            let plus = at.spelling() == PLUS
+                && at.children().len() == 2
+                && at.children()[1].notation() == NUMERAL
+                && at.children()[1].text().parse::<u32>().ok() == Some(*by);
+            if plus {
+                Fit::Bound(at.children()[0].clone())
+            } else if numeral == Some(*by) && argument.least() == 0 {
+                Fit::Bound(Node::numeral("0"))
+            } else {
+                Fit::No
+            }
+        }
+        HeadArgument::Letter(_) => Fit::Bound(at.clone()),
+    }
+}
+
+/// The rules of the define by recursion giving `name` whose heads the
+/// arguments `at` fit, in the order written, each with its term at them.
+pub(super) fn rules_fitting(
     said: &Recursion,
     name: &str,
-    at: &Node,
+    at: &[Node],
     written: impl Fn(&RuleText) -> Written,
     env: Env,
     sorts: &Sorts,
-) -> Checked<Option<(Node, Option<Node>)>> {
-    let (rule, index) = if at.notation() == NUMERAL && at.text() == "0" {
-        (&said.start[name], None)
-    } else if at.spelling() == PLUS
-        && at.children().len() == 2
-        && at.children()[1].notation() == NUMERAL
-        && at.children()[1].text() == "1"
-    {
-        (&said.step[name], Some(at.children()[0].clone()))
-    } else if at.notation() == NUMERAL && at.text() == "1" {
-        (&said.step[name], Some(Node::numeral("0")))
-    } else {
-        return Ok(None);
-    };
-    let mut local = sorts.clone();
-    local.insert(Symbol::of(&said.index), Sort::of("number"));
-    let mut term = written(rule).formula()?.read(env.g, &local)?;
-    if let Some(index) = &index {
+) -> Checked<Vec<RuleFitted>> {
+    let mut out = Vec::new();
+    let local = recursion_sorts(said, sorts);
+    for (place, rule) in said.rules.iter().enumerate() {
+        if rule.name != name || rule.head.len() != at.len() {
+            continue;
+        }
         let mut put = Binding::new();
-        put.insert(Symbol::of(&said.index), index.clone());
+        let mut indices = Vec::new();
+        let mut fits = true;
+        for ((head, value), argument) in rule.head.iter().zip(at).zip(&said.arguments) {
+            match fit(head, value, argument) {
+                Fit::No => fits = false,
+                Fit::Fixed => {}
+                Fit::Bound(bound) => {
+                    if argument.role == ArgumentRole::Index {
+                        indices.push(IndexValue {
+                            value: bound.clone(),
+                            domain: argument.domain.clone(),
+                        });
+                    }
+                    put.insert(Symbol::of(&argument.letter), bound);
+                }
+            }
+        }
+        if !fits {
+            continue;
+        }
+        let tree = written(&rule.rule).formula()?.read(env.g, &local)?;
         // Apart from a letter the rule binds, a sum's index among them.
-        term = substitute_apart_by(&term, &put, &env.g.binders());
+        let term = substitute_apart_by(&tree, &put, &env.g.binders());
+        out.push(RuleFitted {
+            rule: place,
+            written: tree,
+            term,
+            indices,
+        });
     }
-    Ok(Some((term, index)))
+    Ok(out)
+}
+
+/// The sorts a recursion's rules are read with: each index a number.
+pub(super) fn recursion_sorts(said: &Recursion, sorts: &Sorts) -> Sorts {
+    let mut local = sorts.clone();
+    for a in said
+        .arguments
+        .iter()
+        .filter(|a| a.role == ArgumentRole::Index)
+    {
+        local.insert(Symbol::of(&a.letter), Sort::of("number"));
+    }
+    local
 }
 
 /// The value a term by cases takes where the facts say which case, with the
@@ -1518,17 +1604,23 @@ pub(in crate::checker) struct RecursionTaken {
     pub(super) passed: Vec<Passed>,
     pub(super) turned: bool,
     pub(super) meeting: Option<Meeting>,
-    /// The sequence whose value the define gives, F of F(n + 1).
+    /// The function whose value the define gives, F of F(n + 1).
     pub(in crate::checker) name: String,
-    /// Its argument as the claim writes it, n + 1.
-    pub(in crate::checker) arg: Node,
-    /// The index the step rule is taken at, n of F(n + 1); None at 0, the
-    /// start.
-    pub(in crate::checker) index: Option<IndexFact>,
+    /// Its arguments as the claim writes them, n + 1.
+    pub(in crate::checker) args: Vec<Node>,
+    /// The rule that gives the value, by its place among the define's
+    /// rules in the order written.
+    pub(in crate::checker) rule: usize,
+    /// Each index the rule's head binds a letter at, n of F(n + 1), in
+    /// bracket order: none at F(0).
+    pub(in crate::checker) indices: Vec<IndexFact>,
+    /// Each call the rule makes of the functions the define gives, and
+    /// where it is below the rule's head.
+    pub(in crate::checker) calls: Vec<CallBelow>,
 }
 
-/// The index a recursion's step rule is taken at, with the fact among the
-/// step's that says it is in the domain.
+/// An index a recursion's rule is taken at, with the fact among the step's
+/// that says it is in the domain.
 pub(in crate::checker) struct IndexFact {
     /// n.
     pub(in crate::checker) index: Node,
@@ -1560,67 +1652,77 @@ pub(super) fn recursion_taken(
     let kids = &claims[0].children();
     let orders = [(&kids[0], &kids[1], false), (&kids[1], &kids[0], true)];
     for (one, other, turned) in orders {
-        if !(one.notation() == APPLICATION
-            && one.children().len() == 2
-            && one.children()[0].is_name()
-            && said.names.iter().any(|n| *n == one.children()[0].text()))
-        {
+        let Some(applied) = applied_call(one, &said.names) else {
             continue;
-        }
+        };
         why = None;
-        let name = &one.children()[0].text();
+        let name = applied.name;
         let rule = |text: &RuleText| text.written(&known.thm.path, line);
-        let Ok(found) =
-            recursion_value(said, name, &one.children()[1], rule, known.env, sorts)
+        let Ok(fitting) =
+            rules_fitting(said, &name, applied.args, rule, known.env, sorts)
         else {
             continue; // `check_formulas` says it does not read
         };
-        let Some((term, index)) = found else {
+        if fitting.is_empty() {
+            let heads: Vec<String> =
+                said.rules_of(&name).map(|r| r.head_written()).collect();
             why = Some(format!(
-                "{name} is given at 0 and at {} + 1, and nowhere else",
-                said.index
+                "{} is given at {}, and nowhere else",
+                name,
+                heads.join(", ")
             ));
             continue;
-        };
-        let index_in = match &index {
-            None => None,
-            Some(index) => {
+        }
+        'rules: for fitted in fitting {
+            let mut indices = Vec::new();
+            for index in &fitted.indices {
                 let said_in = parts.facts.iter().find(|f| {
                     f.notation() == MEMBERSHIP
                         && f.children().len() == 2
-                        && known.alike_in(&f.children()[0], index, parts)
-                        && f.children()[1].text() == said.domain
+                        && known.alike_in(&f.children()[0], &index.value, parts)
+                        && f.children()[1].text() == index.domain
                 });
                 let Some(fact) = said_in else {
                     why = Some(format!(
                         "no line it cites says the index is in {}",
-                        said.domain
+                        index.domain
                     ));
-                    continue;
+                    continue 'rules;
                 };
-                Some(IndexFact {
-                    index: index.clone(),
+                indices.push(IndexFact {
+                    index: index.value.clone(),
                     fact: fact.clone(),
-                })
+                });
             }
-        };
-        match case_taken(&term, parts, wrappers, known) {
-            Case::Unsaid(reason) => {
-                why = Some(reason.to_string());
-                continue;
+            let mut calls = Vec::new();
+            for order in calls_ordered(said, &said.rules[fitted.rule], &fitted.written)
+            {
+                match order {
+                    CallOrder::Below(below) => calls.push(below),
+                    // `check_recursions` says the call is not below.
+                    CallOrder::NotBelow(_) => continue 'rules,
+                }
             }
-            Case::Value { value: got, passed } => {
-                let meeting =
-                    known.alike_through(&got, other, parts.unfolds.as_deref());
-                if meeting.is_some() {
-                    return Ok(RecursionTaken {
-                        passed,
-                        turned,
-                        meeting,
-                        name: name.to_string(),
-                        arg: one.children()[1].clone(),
-                        index: index_in,
-                    });
+            match case_taken(&fitted.term, parts, wrappers, known) {
+                Case::Unsaid(reason) => {
+                    why = Some(reason.to_string());
+                    continue;
+                }
+                Case::Value { value: got, passed } => {
+                    let meeting =
+                        known.alike_through(&got, other, parts.unfolds.as_deref());
+                    if meeting.is_some() {
+                        return Ok(RecursionTaken {
+                            passed,
+                            turned,
+                            meeting,
+                            name: name.to_string(),
+                            args: applied.args.to_vec(),
+                            rule: fitted.rule,
+                            indices,
+                            calls,
+                        });
+                    }
                 }
             }
         }
@@ -1633,12 +1735,14 @@ pub(super) fn recursion_taken(
     })
 }
 
-/// A define by recursion says each value from the values before it.
+/// A define by recursion says each value from the values below it.
 ///
-/// A value at 0 names none of the sequences, and a rule at k + 1 names them
-/// only at k: `a(k + 1) := a(k + 1) + 1` says nothing, and `a(k + 1) :=
-/// a(k − 1)` reaches a value the rule has not given yet. Each rule reads,
-/// since a rule that does not is a value nobody can cite.
+/// Each call a rule makes of the functions the define gives is below the
+/// rule's head: comparing the indices in bracket order, the call's are the
+/// head's up to one that is smaller, and after it any term. `a(k + 1) :=
+/// a(k + 1) + 1` says nothing, `a(0) := b(0)` goes round, and `a(k + 1) :=
+/// a(k − 1)` reaches a value no rule has given. A parameter takes any term.
+/// Each rule reads, since a rule that does not is a value nobody can cite.
 ///
 /// A rule at k + 1 may name k itself, as `c(k + 1) := c(k) + k` does; a
 /// value at 0 has no k to name.
@@ -1647,95 +1751,198 @@ pub fn check_recursions(report: &mut Report, thm: &Theorem, known: &Known) {
         let Built(DefineParts::Recursion(said)) = define_parts(&d.text) else {
             continue;
         };
-        let mut local = known.sorts.clone();
-        local.insert(Symbol::of(&said.index), Sort::of("number"));
+        let local = recursion_sorts(&said, &known.sorts);
         let label = &d.label;
-        for (given, at) in [(&said.start, None), (&said.step, Some(&said.index))] {
-            for (name, rule) in given {
-                let place = match at {
-                    None => format!("{name}(0)"),
-                    Some(at) => format!("{name}({at} + 1)"),
-                };
-                let rule = d.rule(rule);
-                let tree = match rule
-                    .formula()
-                    .and_then(|s| known.keep_read(&s, &local))
-                {
-                    Ok(tree) => tree,
-                    Err(p) => {
-                        report.say(
-                            &thm.path,
-                            d.line,
-                            format!(
-                                "define {label}: the rule for {place} does not read: {}",
-                                p.message
-                            ),
-                        );
-                        continue;
-                    }
-                };
-                let nodes = walk(slice::from_ref(&tree));
-                if at.is_none() && names_index_bare(&tree, &said.index, &said.names) {
+        for rule in &said.rules {
+            let place = rule.head_written();
+            let tree = match d
+                .rule(&rule.rule)
+                .formula()
+                .and_then(|s| known.keep_read(&s, &local))
+            {
+                Ok(tree) => tree,
+                Err(p) => {
                     report.say(
                         &thm.path,
                         d.line,
                         format!(
-                            "define {label}: the value of {place} names {}, which has no value at 0",
-                            said.index
+                            "define {label}: the rule for {place} does not read: {}",
+                            p.message
+                        ),
+                    );
+                    continue;
+                }
+            };
+            for (head, argument) in rule.head.iter().zip(&said.arguments) {
+                let HeadArgument::Numeral(c) = head else {
+                    continue;
+                };
+                if names_letter_bare(&tree, &argument.letter, &said.names) {
+                    report.say(
+                        &thm.path,
+                        d.line,
+                        format!(
+                            "define {label}: the value of {place} names {}, which has no value at {c}",
+                            argument.letter
                         ),
                     );
                 }
-                for node in &nodes {
-                    if !applied_sequence(node, &said.names) {
-                        continue;
-                    }
-                    let arg = &node.children()[1];
-                    if let Some(at) = at {
-                        if arg.is_name() && arg.text() == *at {
-                            continue;
-                        }
-                    }
-                    let message = match at {
-                        Some(_) => format!(
-                            "define {label}: the rule for {place} names {} at a place other than {}",
-                            node.children()[0].text(), said.index
-                        ),
-                        None => format!(
-                            "define {label}: the value of {place} names {}, which has no value before 0",
-                            node.children()[0].text()
-                        ),
-                    };
-                    report.say(&thm.path, d.line, message);
-                    break;
-                }
+            }
+            let not_below =
+                calls_ordered(&said, rule, &tree)
+                    .into_iter()
+                    .find_map(|order| match order {
+                        CallOrder::NotBelow(call) => Some(call),
+                        CallOrder::Below(_) => None,
+                    });
+            if let Some(call) = not_below {
+                report.say(
+                    &thm.path,
+                    d.line,
+                    format!(
+                        "define {label}: the rule for {place} names {}, which is not below {place}: a call's indices are the head's up to one that is smaller",
+                        known.print(&call)
+                    ),
+                );
             }
         }
     }
 }
 
-/// Whether `node` applies one of the sequences a recursion defines,
-/// `names`, to one argument: `a(k)` where the define names a.
-fn applied_sequence(node: &Node, names: &[String]) -> bool {
-    node.notation() == APPLICATION
-        && node.children().len() == 2
-        && node.children()[0].is_name()
-        && names.iter().any(|n| *n == node.children()[0].text())
+/// A call of one of the functions a recursion defines: `a(k)` or `C(n, k
+/// + 1)` where the define names a or C.
+pub(super) struct AppliedCall<'n> {
+    pub(super) name: String,
+    pub(super) args: &'n [Node],
 }
 
-/// Whether `node` writes the letter `index` anywhere but as the very
-/// argument of one of the sequences `names`: in `a(k) + k` the second k
-/// stands bare, and in `a(k)` none does. Asked by where each letter stands,
-/// since two occurrences of one letter are one leaf.
-fn names_index_bare(node: &Node, index: &str, names: &[String]) -> bool {
-    if node.is_name() && node.text() == index {
+/// `node` as a call of one of `names`; None where it is not one.
+pub(super) fn applied_call<'n>(
+    node: &'n Node,
+    names: &[String],
+) -> Option<AppliedCall<'n>> {
+    let applied = matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL);
+    let (head, args) = node.children().split_first()?;
+    let named = head.is_name() && names.iter().any(|n| *n == head.text());
+    (applied && named).then(|| AppliedCall {
+        name: head.text().to_string(),
+        args,
+    })
+}
+
+/// Whether `node` writes the letter `letter` anywhere but as the very
+/// argument of a call of one of `names`: in `a(k) + k` the second k stands
+/// bare, and in `a(k)` none does, a call standing wherever it stands being
+/// `calls_ordered`'s to judge. Asked by where each letter stands, since two
+/// occurrences of one letter are one leaf.
+fn names_letter_bare(node: &Node, letter: &str, names: &[String]) -> bool {
+    if node.is_name() && node.text() == letter {
         return true;
     }
-    let applied = applied_sequence(node, names);
+    let called = applied_call(node, names).is_some();
     node.children()
         .iter()
         .enumerate()
-        .filter(|(at, child)| !(applied && *at == 1 && child.is_name()))
-        .any(|(_, child)| names_index_bare(child, index, names))
+        .filter(|(at, child)| !(called && *at >= 1 && child.is_name()))
+        .any(|(_, child)| names_letter_bare(child, letter, names))
+}
+
+/// Whether a call of a recursion's functions is below the head of the rule
+/// it stands in (`calls_ordered`).
+pub(super) enum CallOrder {
+    Below(CallBelow),
+    /// The call as the rule writes it.
+    NotBelow(Node),
+}
+
+/// How one argument of a call stands to the head's argument at its place.
+enum Compared {
+    Below,
+    Same,
+    Not,
+}
+
+/// Each call `tree`, the term of `rule`, makes of the functions `said`
+/// gives, in the order written, and whether it is below the rule's head.
+pub(super) fn calls_ordered(
+    said: &Recursion,
+    rule: &RecursionRule,
+    tree: &Node,
+) -> Vec<CallOrder> {
+    let mut out = Vec::new();
+    for node in walk(slice::from_ref(tree)) {
+        let Some(call) = applied_call(&node, &said.names) else {
+            continue;
+        };
+        let mut below = None;
+        if call.args.len() == rule.head.len() {
+            for (at, argument) in said.arguments.iter().enumerate() {
+                if argument.role != ArgumentRole::Index {
+                    continue;
+                }
+                match compared(&call.args[at], &rule.head[at], argument) {
+                    Compared::Same => continue,
+                    Compared::Not => break,
+                    Compared::Below => {
+                        below = Some(CallBelow {
+                            call: node.clone(),
+                            at,
+                            head: rule.head[at].clone(),
+                            argument: call.args[at].clone(),
+                        });
+                        break;
+                    }
+                }
+            }
+        }
+        out.push(match below {
+            Some(below) => CallOrder::Below(below),
+            None => CallOrder::NotBelow(node.clone()),
+        });
+    }
+    out
+}
+
+/// How a call's argument `at` stands to the head's argument `head` at the
+/// place of the index `argument`: below where it is less at every value the
+/// head's letter takes, the same where it is the head's argument written
+/// alike.
+fn compared(at: &Node, head: &HeadArgument, argument: &RecursionArgument) -> Compared {
+    let least = argument.least();
+    let numeral = (at.notation() == NUMERAL)
+        .then(|| at.text().parse::<u32>().ok())
+        .flatten();
+    let letter_alone = at.is_name() && at.text() == argument.letter;
+    // `k + i`: the index's letter plus a numeral.
+    let plus = (at.spelling() == PLUS
+        && at.children().len() == 2
+        && at.children()[0].is_name()
+        && at.children()[0].text() == argument.letter
+        && at.children()[1].notation() == NUMERAL)
+        .then(|| at.children()[1].text().parse::<u32>().ok())
+        .flatten();
+    match head {
+        HeadArgument::Numeral(c) => match numeral {
+            Some(n) if n == *c => Compared::Same,
+            Some(n) if n >= least && n < *c => Compared::Below,
+            _ => Compared::Not,
+        },
+        HeadArgument::Step { by, .. } => {
+            if letter_alone {
+                return Compared::Below;
+            }
+            match (plus, numeral) {
+                (Some(i), _) if i == *by => Compared::Same,
+                (Some(i), _) if i < *by => Compared::Below,
+                (_, Some(n)) if n >= least && n < least + by => Compared::Below,
+                _ => Compared::Not,
+            }
+        }
+        HeadArgument::Letter(_) => match letter_alone {
+            true => Compared::Same,
+            false => Compared::Not,
+        },
+    }
 }
 
 /// A step citing a define claims what the define says the name is.

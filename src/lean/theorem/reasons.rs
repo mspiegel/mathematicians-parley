@@ -14,7 +14,7 @@ use crate::checker::record::{
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
-use crate::corpus::{skeleton, DefineParts, Recursion};
+use crate::corpus::{skeleton, DefineParts, OneIndex};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::{page, Sort};
@@ -406,21 +406,24 @@ impl<'a> Proof<'a> {
     }
 
     /// The recursion a step cites by its label, the header's or one the
-    /// proof lets, whose hypotheses are written alike; None for a citation
-    /// of any other define.
+    /// proof lets, whose hypotheses are written alike, or a decline where
+    /// it is of a shape not written (`Recursion::one_index`); None for a
+    /// citation of any other define.
     pub(super) fn recursion_cited(
         &self,
         just: &Justification,
-    ) -> Option<CitedRecursion> {
+    ) -> Option<Route<CitedRecursion>> {
         let label = just.defined.as_deref()?;
         let d = self.thm.defines.iter().find(|d| d.label == label)?;
         let by_cases = self.define_by_cases(label);
         match corpus::define_parts(&d.text) {
-            Route::Built(DefineParts::Recursion(rule)) => Some(CitedRecursion {
-                rule,
-                hypothesis: line_name(&d.label),
-                by_cases,
-            }),
+            Route::Built(DefineParts::Recursion(r)) => {
+                Some(r.one_index().map(|rule| CitedRecursion {
+                    rule,
+                    hypothesis: line_name(&d.label),
+                    by_cases,
+                }))
+            }
             _ => None,
         }
     }
@@ -455,7 +458,8 @@ impl<'a> Proof<'a> {
         let step = projection_path(at, n);
         let closed = t::call("linarith", vec![]);
         let worked = t::call("ring_nf", vec![t::at_h(true)]);
-        let Some(index) = &taken.index else {
+        // A recursion of one index binds at most that one.
+        let Some(index) = taken.indices.first() else {
             return Route::Built(doc::Proof::By(Tactic::Seq(vec![
                 t::name_h(&fields(t::hyp(hyp), &start)),
                 worked,
@@ -680,8 +684,9 @@ impl<'a> Proof<'a> {
             // A step citing a define claims its equation, which Lean's `set`
             // put in scope under the define's label.
             Head::Define => match self.recursion_cited(reason.just) {
+                Some(Route::Declined(why)) => Route::Declined(why),
                 // A rule said for every n, F(n + 1) = 2F(n): said of one n.
-                Some(r) => {
+                Some(Route::Built(r)) => {
                     let (intros, _, writer) = self.peel(node);
                     // The claim's member, where it is said of every one.
                     let member = match (
@@ -2182,7 +2187,7 @@ impl<'a> Proof<'a> {
     pub(super) fn define_recursion(
         &mut self,
         d: usize,
-        r: &Recursion,
+        r: &OneIndex,
         depth: usize,
     ) -> Route<()> {
         let line = self.thm.defines[d].clone();
@@ -2375,7 +2380,10 @@ impl<'a> Proof<'a> {
         let def = match corpus::define_parts(&line.text) {
             Route::Built(DefineParts::One(def)) => def,
             Route::Built(DefineParts::Recursion(r)) => {
-                return self.define_recursion(d, &r, depth)
+                return match r.one_index() {
+                    Route::Built(r) => self.define_recursion(d, &r, depth),
+                    Route::Declined(why) => Route::Declined(why),
+                };
             }
             _ => return Route::no("a define of a phrase"),
         };

@@ -29,8 +29,8 @@ use smallvec::SmallVec;
 
 use crate::corpus::define::{KindSaid, SlotKind, Thing};
 use crate::corpus::{
-    define_parts, phrases, DefineParts, Intro, ItemImport, Method, Range, Record,
-    Recursion, Requires, Step, Theorem,
+    define_parts, phrases, ArgumentRole, DefineParts, HeadArgument, Intro, ItemImport,
+    Method, Range, Record, Recursion, Requires, Step, Theorem,
 };
 use crate::formula::interner::{Interner, Near};
 use crate::formula::notation::HoleRun;
@@ -1845,10 +1845,11 @@ fn curried(taken: Vec<SortTerm>, gives: SortTerm) -> SortTerm {
         .fold(gives, |inner, one| SortTerm::function(one, inner))
 }
 
-/// The sorts of the sequences a define by recursion gives: each takes a
-/// number, the index, and gives what its value at 0 is, which each rule at
-/// k + 1 must give too. Every name is in scope in every rule, since a rule
-/// may name any of the sequences at k.
+/// The sorts of the functions a define by recursion gives: each takes its
+/// arguments one at a time, an index a number and a parameter a member of
+/// its domain, and gives what its first rule gives, which every other rule
+/// must give too. Every name is in scope in every rule, since a rule may
+/// name any of the functions below its head.
 fn recursion_sorts(
     reader: &mut Reader,
     said: &Recursion,
@@ -1856,31 +1857,67 @@ fn recursion_sorts(
     env: Env,
     store: &mut Store,
 ) {
+    let mut local_sorts = reader.sorts(store);
+    let mut taken: IndexMap<String, SortTerm> = IndexMap::new();
+    for a in &said.arguments {
+        let one = match a.role {
+            ArgumentRole::Index => NUMBER,
+            ArgumentRole::Parameter => {
+                let domain = Written::set(Written::new(
+                    a.domain.as_str(),
+                    &reader.path,
+                    line.line,
+                ));
+                let one = store.var();
+                // A domain that does not read is `check_formulas`'s to report.
+                if let Ok(tree) =
+                    domain.formula().and_then(|s| s.read(env.g, &local_sorts))
+                {
+                    let over = reader.sort_of(&tree, line, &IndexMap::new(), store);
+                    let wanted = SortTerm::set(one.clone());
+                    if store.unify(&over, &wanted).is_declined() {
+                        reader.clash(
+                            line,
+                            a.domain.clone(),
+                            store.apart(&over, &wanted),
+                        );
+                    }
+                }
+                one
+            }
+        };
+        taken.insert(a.letter.clone(), one);
+    }
     let mut gives: IndexMap<String, SortTerm> = IndexMap::new();
     for name in &said.names {
         gives.insert(name.clone(), store.var());
     }
     for name in &said.names {
-        reader.env.insert(
-            Symbol::of(name),
-            SortTerm::function(NUMBER, gives[name].clone()),
-        );
+        let curried_sort =
+            curried(taken.values().cloned().collect(), gives[name].clone());
+        reader.env.insert(Symbol::of(name), curried_sort);
     }
-    let mut local_sorts = reader.sorts(store);
-    local_sorts.insert(Symbol::of(&said.index), Sort::of("number"));
-    let mut at_step = IndexMap::new();
-    at_step.insert(said.index.clone(), NUMBER);
-    for (rules, local) in [(&said.start, IndexMap::new()), (&said.step, at_step)] {
-        for (name, rule) in rules {
-            let rule = rule.written(&reader.path, line.line);
-            let Ok(tree) = rule.formula().and_then(|s| s.read(env.g, &local_sorts))
-            else {
-                continue; // `check_recursions` says it does not read
-            };
-            let got = reader.sort_of(&tree, line, &local, store);
-            if store.unify(&got, &gives[name]).is_declined() {
-                reader.clash(line, name, store.apart(&got, &gives[name]));
-            }
+    for a in &said.arguments {
+        if let Some(sort) = sort(store, &taken[&a.letter]) {
+            local_sorts.insert(Symbol::of(&a.letter), sort);
+        }
+    }
+    for rule in &said.rules {
+        // The letters its head binds, at their sorts.
+        let local: IndexMap<String, SortTerm> = rule
+            .head
+            .iter()
+            .filter_map(HeadArgument::letter)
+            .map(|letter| (letter.to_string(), taken[letter].clone()))
+            .collect();
+        let written = rule.rule.written(&reader.path, line.line);
+        let Ok(tree) = written.formula().and_then(|s| s.read(env.g, &local_sorts))
+        else {
+            continue; // `check_recursions` says it does not read
+        };
+        let got = reader.sort_of(&tree, line, &local, store);
+        if store.unify(&got, &gives[&rule.name]).is_declined() {
+            reader.clash(line, &rule.name, store.apart(&got, &gives[&rule.name]));
         }
     }
 }

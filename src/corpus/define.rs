@@ -134,21 +134,176 @@ impl RuleText {
     }
 }
 
-/// What a `define` of sequences by recursion says: each name's value at 0,
-/// and its value at k + 1 in terms of the values at k.
+/// What a `define` of functions by recursion says: rules, each giving one
+/// name's value where its head's arguments say, in terms of values below.
 ///
 /// `define a(0) := M, b(0) := N, a(k + 1) := b(k), b(k + 1) := a(k) mod
 /// b(k), for k ∈ ℕ₀` defines two sequences together, as a textbook writes
 /// Euclid's algorithm; one name alone is the same form with one sequence.
-/// `start` and `step` hold each name's rule as written, a term or by cases
-/// as a `Define`'s is.
+/// A name may take several arguments, `C(n, 0) := 1, C(0, k + 1) := 0,
+/// C(n + 1, k + 1) := C(n, k) + C(n, k + 1), for n ∈ ℕ₀, k ∈ ℕ₀`, and a
+/// rule may reach further back, `F(k + 2) := F(k + 1) + F(k)`.
+///
+/// The rules give each name exactly one value at each combination of its
+/// indices, which `recursion_parts` holds. Every name takes the same
+/// arguments.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Recursion {
+    /// The names given, in the order their first rules are written.
     pub names: Vec<String>,
-    pub index: String,
+    /// Each argument, in bracket order, as the `for` clause gives it.
+    pub arguments: Vec<RecursionArgument>,
+    /// Each rule, in the order written.
+    pub rules: Vec<RecursionRule>,
+}
+
+/// One argument of the functions a recursion gives: `k ∈ ℕ₀` of its `for`
+/// clause, and whether the rules recur on it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecursionArgument {
+    /// The letter every rule writes at this place, k.
+    pub letter: String,
+    /// The set the `for` clause says it runs over, ℕ₀.
     pub domain: String,
+    pub role: ArgumentRole,
+}
+
+/// Whether the rules recur on an argument.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ArgumentRole {
+    /// Some rule writes a numeral or `k + j` here: the rules are taken by
+    /// its value, and a call is below its head by these arguments. Its
+    /// domain is ℕ₀ or ℕ.
+    Index,
+    /// Every rule writes the same bare letter here, and a call may put any
+    /// term at it: x of `P(x, k + 1) := P(x, k)·x`.
+    Parameter,
+}
+
+/// One rule of a recursion, `C(n + 1, k + 1) := C(n, k) + C(n, k + 1)`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecursionRule {
+    /// The name whose value it gives, C.
+    pub name: String,
+    /// Each argument its head writes, in bracket order.
+    pub head: Vec<HeadArgument>,
+    /// The value, a term or by cases as a `Define`'s is.
+    pub rule: RuleText,
+}
+
+/// One argument a rule's head writes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HeadArgument {
+    /// A numeral, the 0 of `F(0)`: the rule gives the value there alone.
+    Numeral(u32),
+    /// The argument's letter plus a numeral at least 1, `k + 2` of `F(k +
+    /// 2)`: the rule gives the value at each k of the domain plus `by`.
+    Step { letter: String, by: u32 },
+    /// The argument's letter alone, n of `C(n, 0)`: the rule gives the
+    /// value at each n of the domain.
+    Letter(String),
+}
+
+impl HeadArgument {
+    /// The argument as the head writes it.
+    pub fn written(&self) -> String {
+        match self {
+            HeadArgument::Numeral(c) => c.to_string(),
+            HeadArgument::Step { letter, by } => format!("{letter} + {by}"),
+            HeadArgument::Letter(letter) => letter.clone(),
+        }
+    }
+
+    /// The letter the argument binds, where it writes one.
+    pub fn letter(&self) -> Option<&str> {
+        match self {
+            HeadArgument::Numeral(_) => None,
+            HeadArgument::Step { letter, .. } | HeadArgument::Letter(letter) => {
+                Some(letter)
+            }
+        }
+    }
+}
+
+impl RecursionRule {
+    /// The head as written, `C(n + 1, k + 1)`.
+    pub fn head_written(&self) -> String {
+        let args: Vec<String> = self.head.iter().map(HeadArgument::written).collect();
+        format!("{}({})", self.name, args.join(", "))
+    }
+}
+
+/// A recursion of one index over ℕ₀, each name given at 0 and at k + 1 from
+/// the values at k: the shape both backends write
+/// (`Recursion::one_index`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OneIndex {
+    pub names: Vec<String>,
+    /// The index, k.
+    pub index: String,
+    /// ℕ₀.
+    pub domain: String,
+    /// Each name's value at 0.
     pub start: IndexMap<String, RuleText>,
+    /// Each name's value at k + 1.
     pub step: IndexMap<String, RuleText>,
+}
+
+impl Recursion {
+    /// The recursion as one index over ℕ₀, each name given at 0 and at
+    /// k + 1; a decline saying how it is another shape.
+    pub fn one_index(&self) -> Route<OneIndex> {
+        let [argument] = self.arguments.as_slice() else {
+            return Route::no(format!(
+                "a recursion of {} arguments, and only one of one index is written",
+                self.arguments.len()
+            ));
+        };
+        if argument.domain != "ℕ₀" {
+            return Route::no(format!(
+                "a recursion over {}, and only one over ℕ₀ is written",
+                argument.domain
+            ));
+        }
+        let mut start: IndexMap<String, RuleText> = IndexMap::new();
+        let mut step: IndexMap<String, RuleText> = IndexMap::new();
+        for r in &self.rules {
+            let table = match r.head.as_slice() {
+                [HeadArgument::Numeral(0)] => &mut start,
+                [HeadArgument::Step { by: 1, .. }] => &mut step,
+                _ => {
+                    return Route::no(format!(
+                        "a recursion with a rule for {}, and only rules at 0 and at {} + 1 are written",
+                        r.head_written(),
+                        argument.letter
+                    ))
+                }
+            };
+            table.insert(r.name.clone(), r.rule.clone());
+        }
+        Route::Built(OneIndex {
+            names: self.names.clone(),
+            index: argument.letter.clone(),
+            domain: argument.domain.clone(),
+            start,
+            step,
+        })
+    }
+
+    /// The rules giving `name`, in the order written.
+    pub fn rules_of<'r>(
+        &'r self,
+        name: &'r str,
+    ) -> impl Iterator<Item = &'r RecursionRule> {
+        self.rules.iter().filter(move |r| r.name == name)
+    }
+}
+
+impl RecursionArgument {
+    /// The least value an index's domain holds: 0 for ℕ₀, 1 for ℕ.
+    pub fn least(&self) -> u32 {
+        u32::from(self.domain == "ℕ")
+    }
 }
 
 /// What a define of a phrase says: `define triangular-number: n is a
@@ -514,26 +669,64 @@ fn rule_head(body: &str, start: usize, from: usize) -> Option<RuleHead<'_>> {
     })
 }
 
-/// A recursion's closing `, for k ∈ ℕ₀`: where it starts, the index and the
-/// domain.
-struct RecursionFor<'t> {
+/// A recursion's closing `, for x ∈ ℝ, k ∈ ℕ₀`: where it starts, and each
+/// argument's letter and domain in bracket order.
+struct RecursionFor {
     start: usize,
-    index: &'t str,
-    domain: &'t str,
+    arguments: Vec<ForLetter>,
 }
 
-/// The closing `for` of a recursion's text; None where it ends otherwise.
-fn recursion_for(said: &str) -> Option<RecursionFor<'_>> {
+/// One `k ∈ ℕ₀` of a recursion's `for` clause.
+struct ForLetter {
+    letter: String,
+    domain: String,
+}
+
+/// The closing `for` of a recursion's text; None where it ends otherwise,
+/// or where a piece of it is not one letter in one set.
+fn recursion_for(said: &str) -> Option<RecursionFor> {
     said.match_indices(',').find_map(|(start, _)| {
         let after = said[start + 1..].trim_start().strip_prefix("for")?;
         let after = after.strip_prefix(char::is_whitespace)?;
-        let (index, domain) = after.split_once('∈')?;
-        let (index, domain) = (index.trim(), domain.trim());
-        (one_word(index) && one_word(domain)).then_some(RecursionFor {
-            start,
-            index,
-            domain,
-        })
+        let arguments = for_pieces(after)
+            .iter()
+            .map(|piece| {
+                let one = for_one(piece).filter(|one| one.how == '∈')?;
+                one_word(one.domain).then(|| ForLetter {
+                    letter: one.over.to_string(),
+                    domain: one.domain.to_string(),
+                })
+            })
+            .collect::<Option<Vec<ForLetter>>>()?;
+        Some(RecursionFor { start, arguments })
+    })
+}
+
+/// An argument a rule's head writes, read: `0`, `k + 2` or `n`; None for
+/// anything else.
+fn head_argument(text: &str) -> Option<HeadArgument> {
+    let text = squash(text);
+    if let Ok(c) = text.parse::<u32>() {
+        return Some(HeadArgument::Numeral(c));
+    }
+    if let Some((letter, by)) = text.split_once(" + ") {
+        let by = by.parse::<u32>().ok().filter(|by| *by >= 1)?;
+        return super::skeleton::is_letter_name(letter).then(|| HeadArgument::Step {
+            letter: letter.to_string(),
+            by,
+        });
+    }
+    super::skeleton::is_letter_name(&text).then_some(HeadArgument::Letter(text))
+}
+
+/// Whether a rule's head says where it gives its value: some argument a
+/// numeral or `k + j`, which a function's head never writes.
+fn recurs(head: &RuleHead<'_>) -> bool {
+    for_pieces(head.at).iter().any(|a| {
+        matches!(
+            head_argument(a),
+            Some(HeadArgument::Numeral(_) | HeadArgument::Step { .. })
+        )
     })
 }
 
@@ -576,8 +769,8 @@ fn let_names_a_term(text: &str) -> bool {
         .is_some_and(|c| c != '=')
 }
 
-/// Whether a define opens a recursion: its first rule is said at 0,
-/// `define a(0) := …`.
+/// Whether a define opens a recursion: its first rule's head writes a
+/// numeral or `k + j`, `define a(0) := …` or `define C(n, 0) := …`.
 fn opens_recursion(said: &str) -> bool {
     let Some(rest) = ["define", "let"].iter().find_map(|word| {
         said.strip_prefix(word)
@@ -585,7 +778,7 @@ fn opens_recursion(said: &str) -> bool {
     }) else {
         return false;
     };
-    rule_head(rest, 0, 0).is_some_and(|head| head.at == "0")
+    rule_head(rest, 0, 0).is_some_and(|head| recurs(&head))
 }
 
 /// Which word a naming line opens with (`SYNTAX.md`): `define`, for a name
@@ -694,40 +887,21 @@ fn rule_term(text: &str) -> Route<RuleText> {
     Built(RuleText::Term(pieces.join(" ")))
 }
 
-/// The index value at which an argument is a recursion's step: `a(m + 1)`
-/// is the step rule at m (`SYNTAX.md`: a value at 0 and a rule from k to
-/// k + 1). None for any other argument, the value at 0 among them. A rule
-/// is read by this, and so is an application of the sequence.
-pub fn step_index(arg: &str) -> Option<String> {
-    squash(arg)
-        .strip_suffix(" + 1")
-        .map(|index| str::trim(index).to_string())
-}
-
-/// A define of sequences by recursion, without its label, read into its
+/// A define of functions by recursion, without its label, read into its
 /// parts; or a decline saying what is wrong with it.
 fn recursion_parts(said: &str) -> Route<DefineParts> {
     let Some(closing) = recursion_for(said) else {
         return Route::no(
-            "a define by recursion ends `, for k ∈ ℕ₀`, naming the index its rules are written in",
+            "a define by recursion ends `, for k ∈ ℕ₀`, naming each argument its rules are written in and the set it runs over",
         );
     };
-    let index = closing.index.to_string();
-    let domain = closing.domain.to_string();
-    if domain != "ℕ₀" {
-        return Route::no(format!(
-            "a define by recursion starts at 0, so its index runs over ℕ₀, not {domain}"
-        ));
-    }
     let word = naming(said).map_or("define", Naming::word);
     let body = &said[word.len()..closing.start];
     let heads = rule_heads(body);
     let mut names: Vec<String> = Vec::new();
-    let mut start: IndexMap<String, RuleText> = IndexMap::new();
-    let mut step: IndexMap<String, RuleText> = IndexMap::new();
+    let mut rules: Vec<RecursionRule> = Vec::new();
     for (i, head) in heads.iter().enumerate() {
         let name = head.name.to_string();
-        let at = squash(head.at);
         let end = heads.get(i + 1).map(|after| after.start);
         let from = head.end;
         let text = match end {
@@ -738,38 +912,188 @@ fn recursion_parts(said: &str) -> Route<DefineParts> {
             Built(rule) => rule,
             Declined(d) => return Declined(d),
         };
-        let table = if at == "0" {
-            &mut start
-        } else if step_index(&at).as_deref() == Some(index.as_str()) {
-            &mut step
-        } else {
+        let at = squash(head.at);
+        let mut args: Vec<HeadArgument> = Vec::new();
+        for written in for_pieces(head.at) {
+            let Some(arg) = head_argument(&written) else {
+                return Route::no(format!(
+                    "{name}({at}) writes {}, and a rule's head writes at each argument a numeral, its letter plus a numeral, or its letter alone",
+                    squash(&written)
+                ));
+            };
+            args.push(arg);
+        }
+        if args.len() != closing.arguments.len() {
             return Route::no(format!(
-                "{name}({at}) is neither {name}(0) nor {name}({index} + 1): a rule gives a value at 0 or at the step"
+                "{name}({at}) and the `for` clause give different numbers of arguments, {} and {}",
+                args.len(),
+                closing.arguments.len()
             ));
-        };
-        if table.contains_key(&name) {
-            return Route::no(format!("{name}({at}) is given twice"));
         }
-        table.insert(name.clone(), rule);
+        for (arg, given) in args.iter().zip(&closing.arguments) {
+            match arg.letter() {
+                Some(letter) if letter != given.letter => {
+                    return Route::no(format!(
+                        "{name}({at}) writes {letter} where the `for` clause names {}",
+                        given.letter
+                    ));
+                }
+                _ => {}
+            }
+        }
         if !names.contains(&name) {
-            names.push(name);
+            names.push(name.clone());
         }
+        rules.push(RecursionRule {
+            name,
+            head: args,
+            rule,
+        });
     }
-    for name in &names {
-        if !start.contains_key(name) {
-            return Route::no(format!("{name} has no value at 0"));
+    let mut arguments: Vec<RecursionArgument> = Vec::new();
+    for (at, given) in closing.arguments.iter().enumerate() {
+        let recurs = rules
+            .iter()
+            .any(|r| !matches!(r.head[at], HeadArgument::Letter(_)));
+        let role = match recurs {
+            true => ArgumentRole::Index,
+            false => ArgumentRole::Parameter,
+        };
+        if role == ArgumentRole::Index && !["ℕ₀", "ℕ"].contains(&given.domain.as_str())
+        {
+            return Route::no(format!(
+                "a define by recursion takes its rules by {}, which runs over ℕ₀ or ℕ, and not over {}",
+                given.letter, given.domain
+            ));
         }
-        if !step.contains_key(name) {
-            return Route::no(format!("{name} has no rule for {name}({index} + 1)"));
-        }
+        arguments.push(RecursionArgument {
+            letter: given.letter.clone(),
+            domain: given.domain.clone(),
+            role,
+        });
     }
-    Built(DefineParts::Recursion(Recursion {
+    let recursion = Recursion {
         names,
-        index,
-        domain,
-        start,
-        step,
-    }))
+        arguments,
+        rules,
+    };
+    for name in &recursion.names {
+        if let Some(why) = covered_once(&recursion, name) {
+            return Route::no(why);
+        }
+    }
+    Built(DefineParts::Recursion(recursion))
+}
+
+/// What is wrong with how a recursion's rules cover `name`'s indices; None
+/// where each combination of index values is given by exactly one rule.
+///
+/// The values of each index are cut where the heads differ: each value
+/// below the highest any head names alone, `0` of F(0) or `2` of F(k + 2),
+/// and every value from there on together. A head covers a cut wholly or
+/// not at all, so counting the rules covering each combination of cuts
+/// counts them at every combination of values.
+fn covered_once(r: &Recursion, name: &str) -> Option<String> {
+    let indices: Vec<(usize, &RecursionArgument)> = r
+        .arguments
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| a.role == ArgumentRole::Index)
+        .collect();
+    let mut cuts: Vec<IndexCuts> = Vec::new();
+    for &(at, argument) in &indices {
+        let least = argument.least();
+        let mut top = least;
+        for rule in r.rules_of(name) {
+            let reached = match &rule.head[at] {
+                HeadArgument::Numeral(c) if *c < least => {
+                    return Some(format!(
+                        "{} is given where {} is {c}, which is not in {}",
+                        rule.head_written(),
+                        argument.letter,
+                        argument.domain
+                    ));
+                }
+                HeadArgument::Numeral(c) => c + 1,
+                HeadArgument::Step { by, .. } => least + by,
+                HeadArgument::Letter(_) => least,
+            };
+            top = top.max(reached);
+        }
+        cuts.push(IndexCuts { at, least, top });
+    }
+    let mut cell: Vec<u32> = cuts.iter().map(|c| c.least).collect();
+    loop {
+        let covering: Vec<&RecursionRule> = r
+            .rules_of(name)
+            .filter(|rule| covers(rule, &cuts, &cell))
+            .collect();
+        match covering.as_slice() {
+            [] => {
+                return Some(format!(
+                    "{name} has no value at {}",
+                    cell_written(r, &cuts, &cell)
+                ))
+            }
+            [_] => {}
+            [first, second, ..] => {
+                return Some(format!(
+                    "{name} is given twice at {}, by {} and by {}",
+                    cell_written(r, &cuts, &cell),
+                    first.head_written(),
+                    second.head_written()
+                ))
+            }
+        }
+        // The next combination, the last index varying fastest; none after
+        // the last.
+        let place = (0..cell.len()).rev().find(|&i| cell[i] < cuts[i].top)?;
+        cell[place] += 1;
+        for later in place + 1..cell.len() {
+            cell[later] = cuts[later].least;
+        }
+    }
+}
+
+/// How one index's values are cut (`covered_once`): each value from
+/// `least` below `top` alone, and those from `top` on together.
+struct IndexCuts {
+    /// Where the index stands among the arguments.
+    at: usize,
+    least: u32,
+    top: u32,
+}
+
+/// Whether `rule`'s head gives a value at the combination of cuts `cell`,
+/// a value for each index: `top` stands for every value from it on.
+fn covers(rule: &RecursionRule, cuts: &[IndexCuts], cell: &[u32]) -> bool {
+    cuts.iter()
+        .zip(cell)
+        .all(|(cut, &value)| match &rule.head[cut.at] {
+            HeadArgument::Numeral(c) => value == *c && value < cut.top,
+            HeadArgument::Step { by, .. } => value >= cut.least + by,
+            HeadArgument::Letter(_) => true,
+        })
+}
+
+/// A combination of cuts as a message writes it: `0` for one index, `(0,
+/// k ≥ 1)` for several, a parameter by its letter.
+fn cell_written(r: &Recursion, cuts: &[IndexCuts], cell: &[u32]) -> String {
+    let mut parts: Vec<String> = r.arguments.iter().map(|a| a.letter.clone()).collect();
+    for (cut, &value) in cuts.iter().zip(cell) {
+        let letter = &r.arguments[cut.at].letter;
+        parts[cut.at] = if value < cut.top {
+            value.to_string()
+        } else if value == cut.least {
+            letter.clone()
+        } else {
+            format!("{letter} ≥ {value}")
+        };
+    }
+    match parts.as_slice() {
+        [one] => one.clone(),
+        _ => format!("({})", parts.join(", ")),
+    }
 }
 
 // What a define may be called: one name as the lexer reads one, a letter

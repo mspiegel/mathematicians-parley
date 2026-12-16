@@ -190,14 +190,17 @@ pub fn record_formulas(r: &Record) -> Vec<Written> {
 }
 
 /// A define's parts that are formula text: its rule and each domain, or a
-/// recursion's rules and the set its index runs over.
+/// recursion's rules and the set each argument runs over.
 pub fn define_formulas(d: &DefineLine) -> Vec<Written> {
     match define_parts(&d.text) {
         Built(DefineParts::One(one)) => iter::once(d.rule(&one.body))
             .chain(one.params.iter().map(|p| d.domain(p)))
             .collect(),
-        Built(DefineParts::Recursion(r)) => iter::once(d.formula(&r.domain))
-            .chain(r.start.values().chain(r.step.values()).map(|v| d.rule(v)))
+        Built(DefineParts::Recursion(r)) => r
+            .arguments
+            .iter()
+            .map(|a| d.formula(&a.domain))
+            .chain(r.rules.iter().map(|rule| d.rule(&rule.rule)))
             .collect(),
         Built(DefineParts::Phrase(p)) => vec![d.formula(&p.meaning)],
         Declined(_) => Vec::new(),

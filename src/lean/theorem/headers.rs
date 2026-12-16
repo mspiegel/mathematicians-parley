@@ -10,7 +10,7 @@ use super::super::templates::Num;
 use super::*;
 use crate::citing::HypothesisAt;
 use crate::corpus;
-use crate::corpus::{Define, DefineLine, DefineParts, Recursion, RuleText};
+use crate::corpus::{Define, DefineLine, DefineParts, OneIndex, RuleText};
 use crate::formula::ByShape;
 use crate::formula::Sort;
 use crate::matching::Defined;
@@ -979,7 +979,7 @@ pub(super) struct RecursionRule<'r> {
 
 /// Each function's rules of a recursion, as the checker read them.
 pub(super) fn recursion_rules<'r>(
-    r: &'r Recursion,
+    r: &'r OneIndex,
     d: &DefineLine,
     rec: &CheckedTheorem,
 ) -> Route<Vec<RecursionRule<'r>>> {
@@ -1021,7 +1021,12 @@ pub(super) fn recursion_arithmetic(
     let mut out = BTreeMap::new();
     for d in thm.defines.iter().filter(|d| !rec.opened_in_proof(thm, d)) {
         let r = match corpus::define_parts(&d.text) {
-            Route::Built(DefineParts::Recursion(r)) => r,
+            // A recursion of another shape is declined where it is stated
+            // (`header_recursions`).
+            Route::Built(DefineParts::Recursion(r)) => match r.one_index() {
+                Route::Built(r) => r,
+                Route::Declined(_) => continue,
+            },
             // A function the header lets by its value: the value, which its
             // hypothesis states (`header_function`). One of several
             // arguments is written out, and has no hypothesis.
@@ -1089,10 +1094,19 @@ pub(super) fn header_recursions(
     let mut out = Vec::new();
     for d in thm.defines.iter().filter(|d| !rec.opened_in_proof(thm, d)) {
         let r = match corpus::define_parts(&d.text) {
-            Route::Built(DefineParts::Recursion(r)) => r,
-            // A function of more than one argument is written out where it is
-            // applied (`checker::written`), and has no binder.
-            Route::Built(DefineParts::One(one)) if one.params.len() > 1 => continue,
+            Route::Built(DefineParts::Recursion(r)) => match r.one_index() {
+                Route::Built(r) => r,
+                Route::Declined(why) => return Route::Declined(why),
+            },
+            // A function of more than one argument the header lets stays
+            // named (`checker::written`), and is not yet stated.
+            Route::Built(DefineParts::One(one)) if one.params.len() > 1 => {
+                return Route::no(format!(
+                    "a function of {} arguments the header lets, {}, which is not yet stated",
+                    one.params.len(),
+                    one.name
+                ));
+            }
             // A function the header lets by its value, f(x) = 2x + 1, for x
             // ∈ ℝ: a function letter, and that equation for every x.
             Route::Built(DefineParts::One(one)) if !one.params.is_empty() => {

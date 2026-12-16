@@ -57,13 +57,13 @@ fn formulas(thm: &Theorem, g: &Grammar, sorts: &Sorts) -> Vec<Node> {
         out.extend(said(h.kind, h.body(&thm.path)));
     }
     out.extend(read(thm.stated()));
-    // A define's rule, as `define_parts` reads it: the body, or each value
-    // a recursion gives at the start and at a step.
+    // A define's rule, as `define_parts` reads it: the body, or the value
+    // each rule of a recursion gives.
     for d in &thm.defines {
         let rules = match define_parts(d.text.trim()) {
             Built(DefineParts::One(one)) => vec![one.body],
             Built(DefineParts::Recursion(r)) => {
-                r.start.into_values().chain(r.step.into_values()).collect()
+                r.rules.into_iter().map(|rule| rule.rule).collect()
             }
             // A define of a phrase is its file's, never a theorem's.
             Built(DefineParts::Phrase(_)) | Declined(_) => Vec::new(),

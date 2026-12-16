@@ -3,7 +3,7 @@
 use super::*;
 use crate::checker::shapes::Shape;
 use crate::citing;
-use crate::corpus::{proof, DefineLine, Recursion};
+use crate::corpus::{proof, ArgumentRole, DefineLine, HeadArgument, Recursion};
 use crate::formula::page::chain_links;
 use crate::formula::Sorts;
 use crate::matching;
@@ -152,52 +152,78 @@ pub(super) fn recursion_differs(
             theirs.names.join(", ")
         ));
     }
+    let shape = |r: &Recursion| -> Vec<(ArgumentRole, String)> {
+        r.arguments
+            .iter()
+            .map(|a| (a.role, a.domain.clone()))
+            .collect()
+    };
+    if shape(&ours) != shape(theirs) || ours.rules.len() != theirs.rules.len() {
+        return Some(format!(
+            "{label} here takes other arguments or gives other rules than the theorem's define"
+        ));
+    }
     let g = known.env.g;
     let mut theirs_local = sorts.clone();
-    theirs_local.insert(Symbol::of(&theirs.index), Sort::of("number"));
     let mut ours_local = known.sorts.clone();
-    ours_local.insert(Symbol::of(&ours.index), Sort::of("number"));
     let mut put = binding.clone();
-    put.insert(
-        Symbol::of(&theirs.index),
-        Node::name(Sort::of("number"), &ours.index),
-    );
-    for (rules_theirs, rules_ours, at) in [
-        (&theirs.start, &ours.start, None),
-        (&theirs.step, &ours.step, Some(&ours.index)),
-    ] {
-        for name in &ours.names {
-            let (Some(a), Some(b)) = (rules_theirs.get(name), rules_ours.get(name))
-            else {
-                continue;
-            };
-            // A rule that does not read is `check_recursions`'s to report, in
-            // the theorem that writes it.
-            let read = |rule: Written, local: &Sorts| {
-                rule.formula().and_then(|s| s.read(g, local))
-            };
-            let (Ok(a_tree), Ok(b_tree)) = (
-                read(a.written(&other.path, theirs_line), &theirs_local),
-                read(b.written(&thm.path, define.line), &ours_local),
-            ) else {
-                continue;
-            };
-            let a_tree = substitute_apart(&a_tree, &put, known.ctx);
-            // The rules as written, not as alike: a sequence by recursion is
-            // the term its rules build, and F(k) + 1 + 0 builds another term
-            // than F(k) + 1, which the kernel will not fit to it.
-            let as_written = |t: &Node| standard(t, known.ctx);
-            if !as_written(&a_tree).spelt_alike(&as_written(&b_tree)) {
-                let place = match at {
-                    None => format!("{name}(0)"),
-                    Some(k) => format!("{name}({k} + 1)"),
-                };
-                return Some(format!(
-                    "there {place} is {}, and {label} here says it is {}",
-                    known.print(&a_tree),
-                    str::trim(b.text())
-                ));
-            }
+    for (a, b) in theirs.arguments.iter().zip(&ours.arguments) {
+        if a.role == ArgumentRole::Index {
+            theirs_local.insert(Symbol::of(&a.letter), Sort::of("number"));
+            ours_local.insert(Symbol::of(&b.letter), Sort::of("number"));
+        }
+        let sort = theirs_local
+            .get(&Symbol::of(&a.letter))
+            .cloned()
+            .unwrap_or_default();
+        put.insert(Symbol::of(&a.letter), Node::name(sort, &b.letter));
+    }
+    for (a, b) in theirs.rules.iter().zip(&ours.rules) {
+        // Their head with each letter ours at its place.
+        let renamed: Vec<HeadArgument> = a
+            .head
+            .iter()
+            .zip(&ours.arguments)
+            .map(|(h, o)| match h {
+                HeadArgument::Numeral(c) => HeadArgument::Numeral(*c),
+                HeadArgument::Step { by, .. } => HeadArgument::Step {
+                    letter: o.letter.clone(),
+                    by: *by,
+                },
+                HeadArgument::Letter(_) => HeadArgument::Letter(o.letter.clone()),
+            })
+            .collect();
+        let heads_meet = a.name == b.name && renamed == b.head;
+        if !heads_meet {
+            return Some(format!(
+                "there a rule gives {}, and {label} here gives {} in its place",
+                a.head_written(),
+                b.head_written()
+            ));
+        }
+        // A rule that does not read is `check_recursions`'s to report, in
+        // the theorem that writes it.
+        let read = |rule: Written, local: &Sorts| {
+            rule.formula().and_then(|s| s.read(g, local))
+        };
+        let (Ok(a_tree), Ok(b_tree)) = (
+            read(a.rule.written(&other.path, theirs_line), &theirs_local),
+            read(b.rule.written(&thm.path, define.line), &ours_local),
+        ) else {
+            continue;
+        };
+        let a_tree = substitute_apart(&a_tree, &put, known.ctx);
+        // The rules as written, not as alike: a function by recursion is
+        // the term its rules build, and F(k) + 1 + 0 builds another term
+        // than F(k) + 1, which the kernel will not fit to it.
+        let as_written = |t: &Node| standard(t, known.ctx);
+        if !as_written(&a_tree).spelt_alike(&as_written(&b_tree)) {
+            return Some(format!(
+                "there {} is {}, and {label} here says it is {}",
+                b.head_written(),
+                known.print(&a_tree),
+                str::trim(b.rule.text())
+            ));
         }
     }
     None

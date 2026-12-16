@@ -436,7 +436,8 @@ impl<'a> Elaborator<'a> {
         let stepped = self
             .reason_line
             .and_then(|l| self.checked.recursion_steps.get(&l))
-            .and_then(|r| r.index.clone());
+            .map(|r| r.indices.clone())
+            .unwrap_or_default();
         entries.extend(stepped);
         // At the last step, the conclusion's applications too, which the
         // step carried to the statement as set.mm writes it reads

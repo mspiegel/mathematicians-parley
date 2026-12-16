@@ -22,7 +22,7 @@ use crate::checker::record::Cited;
 use crate::checker::shapes::{ShapeReading, Shapes, WrittenAt};
 use crate::corpus::proof::{visible, Visible};
 use crate::corpus::{
-    DefineLine, Intro, Item, RecordKind, Recursion, ScopeId, Step, Theorem,
+    DefineLine, Intro, Item, OneIndex, RecordKind, ScopeId, Step, Theorem,
 };
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{
@@ -1116,9 +1116,12 @@ impl<'a> Elaborator<'a> {
             ([x], [a]) => t!(x, a, body, "cmpt"),
             ([x, y], [a, b]) => t!(x, y, a, b, body, "cmpo"),
             _ => {
-                return Err(self.unreached(
+                return Err(self.defect(
                     self.thm.line,
-                    "a define from outside takes more arguments than two",
+                    format!(
+                    "a define from outside of {} arguments, which is not yet written",
+                    vars.len()
+                ),
                 ))
             }
         };
@@ -1170,7 +1173,7 @@ impl<'a> Elaborator<'a> {
         &mut self,
         label: &str,
         line: usize,
-        said: &Recursion,
+        said: &OneIndex,
     ) -> Checked<IndexMap<String, Rpn>> {
         if let Some(maps) = self.recursion_maps.get(label) {
             return Ok(maps.clone());
@@ -1268,7 +1271,7 @@ impl<'a> Elaborator<'a> {
     /// The rules are written on the define's `line`.
     fn rules_read(
         &mut self,
-        said: &Recursion,
+        said: &OneIndex,
         line: usize,
         parts: Vec<Rpn>,
         k: &Rpn,

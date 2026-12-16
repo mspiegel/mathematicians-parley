@@ -21,7 +21,7 @@ use crate::citing::things::ThingTypes;
 use crate::citing::{
     Concluded, Group, HypothesisAt, Implication, Introduced, SaidOnceFact, Want,
 };
-use crate::corpus::{DefineLine, Step, StepPlace, Theorem};
+use crate::corpus::{DefineLine, HeadArgument, Step, StepPlace, Theorem};
 use crate::formula::grammar::Grammar;
 use crate::formula::node::ByShape;
 use crate::formula::page::{self, Sentence};
@@ -1702,17 +1702,48 @@ pub struct BinderLetter {
 }
 
 /// The value a step citing a define by recursion takes
-/// (`CheckedTheorem::recursion_steps`): F(n + 1) by the step rule at n.
+/// (`CheckedTheorem::recursion_steps`): F(n + 1) by the rule for F(k + 1)
+/// at n.
 #[derive(Clone, Debug)]
 pub struct RecursionStep {
-    /// The sequence, F.
+    /// The function, F.
     pub name: String,
-    /// Its argument as the claim writes it, n + 1.
-    pub arg: Node,
-    /// The index the step rule is taken at, n, as an application of the
-    /// rule at it whose argument is in the domain; None at 0, where the
-    /// start gives the value.
-    pub index: Option<AppliedDomain>,
+    /// Its arguments as the claim writes them, n + 1 of F(n + 1).
+    pub args: Vec<Node>,
+    /// The rule that gives the value, by its place among the define's
+    /// rules in the order written (`corpus::Recursion::rules`).
+    pub rule: usize,
+    /// Each index the rule's head binds a letter at, in bracket order, at
+    /// the value the claim gives it, as an application of the rule at it
+    /// whose argument is in the domain: n of F(n + 1), and none at F(0),
+    /// where the head binds no letter.
+    pub indices: Vec<AppliedDomain>,
+    /// Each call the rule makes of the functions the define gives, in the
+    /// order written, and where it is below the rule's head.
+    pub calls: Vec<CallBelow>,
+}
+
+/// A call a recursion's rule makes of the functions the define gives, and
+/// the index at which it is below the rule's head (`RecursionStep::calls`).
+///
+/// Comparing the indices in bracket order, the call's are the head's up to
+/// the one at `at`, where the call's is smaller at every value the head's
+/// letters take; after it the call may put any term. C(n, k + 1) in the
+/// rule for C(n + 1, k + 1) is below at n; A(m + 1, n) in the rule for
+/// A(m + 1, n + 1) is below at n.
+#[derive(Clone, Debug)]
+pub struct CallBelow {
+    /// The call as the rule writes it, F(k) of F(k + 2) := F(k + 1) + F(k).
+    pub call: Node,
+    /// The place among the arguments, from 0 in bracket order, of the index
+    /// at which the call is below.
+    pub at: usize,
+    /// The head's argument there, k + 2.
+    pub head: HeadArgument,
+    /// The call's argument there as the rule writes it: k, `k + i` with i
+    /// less than the head adds, or a numeral below the least value the
+    /// head's argument takes.
+    pub argument: Node,
 }
 
 /// What says a define's argument is in the define's domain

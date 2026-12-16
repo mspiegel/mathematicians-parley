@@ -47,7 +47,7 @@ use super::expr::System;
 use super::templates::Num;
 use crate::checker::record::HeldByLines;
 use crate::citing::HypothesisAt;
-use crate::corpus::{DefineParts, Recursion};
+use crate::corpus::{DefineParts, OneIndex};
 use crate::notations::{MEMBERSHIP, NUMBER_SYSTEMS};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::{corpus, rules};
@@ -771,7 +771,7 @@ impl SaidLine {
 
 /// A recursion the header lets, as a step cites it.
 struct CitedRecursion {
-    rule: Recursion,
+    rule: OneIndex,
     /// The Lean name of its hypothesis, `hD1`.
     hypothesis: String,
     /// Whether a rule of it is by cases, F(k) if b(k) = 0, G(k) otherwise.
