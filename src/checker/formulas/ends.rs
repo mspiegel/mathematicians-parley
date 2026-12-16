@@ -1638,16 +1638,23 @@ pub(super) fn closed_pieces(
 /// (`methods::algebra::decide`). Each is read with the defines the step
 /// cites written out, as kernel terms (`term_of_node`), and a finite sum
 /// read as linear where some term of the step is linear in something, as
-/// the build reads it, and as one atom where none is.
+/// the build reads it, and as one atom where none is. A step saying an
+/// equation one line says is `restate` of it, unless restate would be
+/// refused for an identity element whose leftover nothing says once is a
+/// number (`restate_refused`): that step is algebra, with its requires line.
 pub fn check_algebra_holds(
     report: &mut Report,
     thm: &Theorem,
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) {
+    let targets = &library.targets;
     for step in &thm.steps {
         if step.just.head.is(Method::Algebra) {
-            if let Some(order) = cited_chain(thm, step, known) {
+            let chain = cited_chain(thm, step, known).filter(|order| {
+                order.len() != 1 || !super::restate_refused(step, known, library)
+            });
+            if let Some(order) = chain {
                 let said = match order.as_slice() {
                     [one] => format!(
                         "{} says an equation {one} says, which is `restate {one}`, not algebra",

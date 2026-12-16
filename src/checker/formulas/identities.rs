@@ -21,7 +21,7 @@ use super::super::record::{
     Cited, DroppedIn, IdentityDropped, Instantiated, ReadWithout, Restated,
 };
 use super::*;
-use crate::citing::filled;
+use crate::citing::{filled, under_claim_binders};
 use crate::corpus::proof::reason_as_step;
 use crate::formula::page::{row_drops, RowDrops};
 use crate::matching::{self, Context, DroppedAt, Rewrite, Rewritten};
@@ -105,13 +105,53 @@ pub fn identities_read(
     known: &Known,
     library: &Library,
 ) -> IdentitiesRead {
-    let targets = &library.targets;
     let meetings = Meetings {
         instantiated: citations::instantiations(thm, library, known),
         restated: citations::restatements(thm, library, known),
     };
     let mut out = IdentitiesRead::default();
     for step in &thm.steps {
+        out.ask_step(thm, step, &meetings, known, library);
+    }
+    for h in &thm.hypotheses {
+        let called = h.label.as_deref().unwrap_or("a hypothesis");
+        out.ask_statement(thm, h.line, called, known, library);
+    }
+    let called = format!("the conclusion of {}", thm.name);
+    out.ask_statement(thm, thm.conclusion_line, &called, known, library);
+    out
+}
+
+/// Whether the walk refuses a drop `step` makes, read with the requires
+/// lines it has (`identities_read`): a requires line the walk needs for
+/// what a drop leaves does work where taking it away makes this true.
+pub fn drops_unshown(
+    thm: &Theorem,
+    step: &Step,
+    known: &Known,
+    library: &Library,
+) -> bool {
+    let meetings = Meetings {
+        instantiated: citations::instantiations(thm, library, known),
+        restated: citations::restatements(thm, library, known),
+    };
+    let mut out = IdentitiesRead::default();
+    out.ask_step(thm, step, &meetings, known, library);
+    !out.unshown.is_empty()
+}
+
+impl IdentitiesRead {
+    /// Ask the drops `step` makes: its own reason's, read by its method or
+    /// its citation, its rows', and each requires line's and row reason's.
+    fn ask_step(
+        &mut self,
+        thm: &Theorem,
+        step: &Step,
+        meetings: &Meetings,
+        known: &Known,
+        library: &Library,
+    ) {
+        let targets = &library.targets;
         let whole = ClosureClaim::step(step);
         let cited = match step.just.cited_item() {
             Some(_) => citations::cited(step, library, known),
@@ -127,10 +167,14 @@ pub fn identities_read(
             instantiated: step.just.line,
             restated: step.just.line,
             said: &step.claim,
+            under: None,
         };
         read.extend(meetings.read(&met, known));
+        // The sums the record says the page says once are read as every
+        // check reads a membership, and hand back what they take so.
+        super::super::library::sums_said_once(known, step);
         add_handed_back(&mut read, step, known);
-        out.ask(&whole, step.just.line, read, known, library);
+        self.ask(&whole, step.just.line, read, known, library);
         let carried = row_reasons(step, &thm.path);
         let reasons = step
             .requires
@@ -150,17 +194,54 @@ pub fn identities_read(
             };
             let bare = reads_bare(by.head.method());
             let mut read = reason_read(&at, bare, cited.as_ref(), known, targets);
+            // A method reads a requires line at the member the step's claim
+            // gives, the range it runs over among its facts (`MembershipIn`),
+            // which the step's own reason may not read.
+            if let (true, true, Some(member)) =
+                (bare, step.openers.is_empty(), known.step_member(step))
+            {
+                read.push(Dropping::of(DroppedIn::Fact, member, known));
+            }
             let met = MetAt {
                 instantiated: by.line,
                 restated: req.line,
                 said: &req.fact,
+                under: Some(&step.claim),
             };
             read.extend(meetings.read(&met, known));
             add_handed_back(&mut read, &reason_as_step(step, req, by), known);
-            out.ask(&at, by.line, read, known, library);
+            self.ask(&at, by.line, read, known, library);
         }
     }
-    out
+}
+
+/// Whether `step`, read as `restate` of the lines it cites with no
+/// requires line, meets them by dropping an identity element whose
+/// leftover nothing says once is a number, so that the walk would refuse
+/// it (`identities_read`). Such a step is written with a method that takes
+/// a requires line.
+pub fn restate_refused(step: &Step, known: &Known, library: &Library) -> bool {
+    let mut as_restate = step.clone();
+    as_restate.just.head = Head::Method(Method::Restate);
+    as_restate.requires.clear();
+    let Some(restated) = citations::restated_by(&as_restate, known, library) else {
+        return false;
+    };
+    let line = step.just.line;
+    let meetings = Meetings {
+        instantiated: IndexMap::new(),
+        restated: IndexMap::from([(line, restated)]),
+    };
+    let met = MetAt {
+        instantiated: line,
+        restated: line,
+        said: &as_restate.claim,
+        under: None,
+    };
+    let read = meetings.read(&met, known);
+    let mut out = IdentitiesRead::default();
+    out.ask(&ClosureClaim::step(&as_restate), line, read, known, library);
+    !out.unshown.is_empty()
 }
 
 /// How each `instantiate` reason's instance meets its claim, and each
@@ -178,6 +259,9 @@ struct MetAt<'a> {
     instantiated: usize,
     restated: usize,
     said: &'a Written,
+    /// Of a requires line, its step's claim, whose binders a line said of
+    /// every member meets it under (`Restated::UnderClaim`).
+    under: Option<&'a Written>,
 }
 
 impl Meetings {
@@ -210,8 +294,6 @@ impl Meetings {
                 at: line,
                 meeting: Some(meeting),
             }) => Some((line, meeting, true)),
-            // The claim's side is the requires line under the claim's
-            // binders, which no line of the page writes.
             Some(Restated::UnderClaim {
                 at: line,
                 meeting: Some(meeting),
@@ -219,9 +301,25 @@ impl Meetings {
             }) => Some((line, meeting, false)),
             _ => None,
         };
-        if let Some((line, meeting, claim_side)) = stated {
-            if let (true, Some(claim)) = (claim_side, known.whole_as_written(at.said)) {
-                out.extend(met_drops(DroppedIn::Claim, &claim, &meeting.first, ctx));
+        if let Some((line, meeting, stands_alone)) = stated {
+            let said = known.whole_as_written(at.said);
+            // Under the claim's binders the requires line is read as the
+            // step's claim wraps it (`citing::under_claim_binders`), the tree
+            // its meeting is of.
+            let under = at
+                .under
+                .and_then(|c| c.sentences().into_iter().next())
+                .and_then(|s| known.read_as_written(&s));
+            let claim_side = match (stands_alone, said, under) {
+                (true, Some(said), _) => Some((DroppedIn::Claim, said)),
+                (false, Some(said), Some(claim)) => Some((
+                    DroppedIn::Requires { line: at.restated },
+                    under_claim_binders(&claim, &said),
+                )),
+                _ => None,
+            };
+            if let Some((read, tree)) = claim_side {
+                out.extend(met_drops(read, &tree, &meeting.first, ctx));
             }
             let cited = DroppedIn::Cited {
                 line: line.line.clone(),
@@ -487,6 +585,44 @@ impl IdentitiesRead {
             return;
         };
         let held = MembershipIn::of(at, &claim, known);
+        // A restate carries no requires line, so it drops an element only
+        // where what it leaves is said once; a step that needs a line saying
+        // so is an algebra step.
+        let restates = at.requires.is_none() && at.step.just.head.is(Method::Restate);
+        let refusal = |left: &Node| {
+            let said = match restates {
+                true => format!(
+                    "{} restates a line by dropping an identity element, and nothing says once that {} is a number; it is an algebra step, with a requires line saying so",
+                    at.step.called(),
+                    known.print(left)
+                ),
+                false => format!(
+                    "{} drops an identity element, and nothing says {} is a number; a requires line says it",
+                    at.step.called(),
+                    known.print(left)
+                ),
+            };
+            Unshown {
+                line: at.line,
+                said: at.said(said),
+            }
+        };
+        self.ask_of(line, read, &|| held.given(targets, known), &refusal, known);
+    }
+
+    /// Ask what each element `read` drops leaves to be a number by the
+    /// facts `given` makes, and keep each shown under `line`; the first
+    /// that is not is refused as `refusal` says. A letter a formula binds
+    /// is the binder's, at every point it ranges over, whatever the page
+    /// lets under its name (`membership::bound_systems`).
+    fn ask_of<'g>(
+        &mut self,
+        line: usize,
+        read: Vec<Dropping>,
+        given: &dyn Fn() -> methods_membership::Facts<'g>,
+        refusal: &dyn Fn(&Node) -> Unshown,
+        known: &Known,
+    ) {
         let mut refused = false;
         for Dropping {
             read,
@@ -494,9 +630,7 @@ impl IdentitiesRead {
             drops,
         } in read
         {
-            // A letter the formula binds is the binder's, at every point it
-            // ranges over, whatever the page lets under its name.
-            let mut given = held.given(targets, known);
+            let mut given = given();
             let bound =
                 methods_membership::bound_systems(&formula, known.ctx, &given.letters);
             given.letters.extend(bound);
@@ -516,15 +650,7 @@ impl IdentitiesRead {
                 let Some(shown) = shown else {
                     if !refused {
                         refused = true;
-                        let said = format!(
-                            "{} drops an identity element, and nothing says {} is a number; a requires line says it",
-                            at.step.called(),
-                            known.print(&d.left)
-                        );
-                        self.unshown.push(Unshown {
-                            line: at.line,
-                            said: at.said(said),
-                        });
+                        self.unshown.push(refusal(&d.left));
                     }
                     continue;
                 };
@@ -543,5 +669,60 @@ impl IdentitiesRead {
                 });
             }
         }
+    }
+
+    /// Ask what each element a membership of the statement's line at page
+    /// line `line`, a hypothesis or the conclusion, took a fact without
+    /// leaves (`Known::bare_used_in_statement`), by what the statement says
+    /// above that line as the page writes it, the letters the `let` lines
+    /// put in number systems and the function types they give.
+    fn ask_statement(
+        &mut self,
+        thm: &Theorem,
+        line: usize,
+        called: &str,
+        known: &Known,
+        library: &Library,
+    ) {
+        let read: Vec<Dropping> = known
+            .bare_used_in_statement(line)
+            .into_iter()
+            .map(|used| Dropping {
+                read: DroppedIn::Fact,
+                formula: used.fact,
+                drops: used.drops,
+            })
+            .collect();
+        let Some(first) = thm.steps.first().filter(|_| !read.is_empty()) else {
+            return;
+        };
+        let facts: Vec<Node> = thm
+            .hypotheses
+            .iter()
+            .filter(|h| h.line < line)
+            .flat_map(|h| h.body(&thm.path).sentences())
+            .filter_map(|s| known.read_as_written(&s))
+            .collect();
+        let typed = super::super::library::typed_in_scope(known, first);
+        let given = || methods_membership::Facts {
+            facts: &facts,
+            letters: super::super::library::introduced(known, first),
+            ranged: IndexMap::new(),
+            typed: &typed,
+            in_sums: &typed,
+            shapes: known.shapes(),
+            targets: &library.targets,
+            ctx: known.ctx,
+        };
+        let refusal = |left: &Node| {
+            Unshown {
+            line,
+            said: format!(
+                "{called} drops an identity element, and nothing says {} is a number; a hypothesis above it says it",
+                known.print(left)
+            ),
+        }
+        };
+        self.ask_of(line, read, &given, &refusal, known);
     }
 }

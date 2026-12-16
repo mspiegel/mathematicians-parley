@@ -1276,11 +1276,16 @@ pub(super) fn rule_matrix_held(
         return false;
     }
     let given = RuleGiven::of(at, step, facts, known);
-    matrix_membership::holds_in(
-        at.term,
-        at.codomain,
-        &given.facts(known, library).read(),
-    )
+    // The facts the rule needs with an element dropped are handed back for
+    // the walk to ask (`Known::used_bare`).
+    let held = given
+        .facts(known, library)
+        .held(|read| matrix_membership::holds_in(at.term, at.codomain, read));
+    let Some(used) = held else {
+        return false;
+    };
+    known.used_bare(step, &used);
+    true
 }
 
 /// What a membership rule is given to judge a rule's term at its letter: the

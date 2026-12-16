@@ -232,6 +232,50 @@ impl BaredFacts<'_> {
         let used = self.used(&shown);
         Some(ShownFrom { shown, used })
     }
+
+    /// Where `decide` holds of these facts, each fact it takes with an
+    /// element dropped, for a rule whose derivation names no fact (the
+    /// matrix membership rule, `matrix_membership::holds_in`): those it no
+    /// longer holds without, read as the page writes them. None where it
+    /// does not hold.
+    pub fn held(&self, decide: impl Fn(&Facts) -> bool) -> Option<Vec<UsedBare>> {
+        if !decide(&self.read()) {
+            return None;
+        }
+        let used = self
+            .dropping
+            .iter()
+            .filter(|d| !decide(&self.without_drop(d).read()))
+            .map(|d| UsedBare {
+                fact: d.written.clone(),
+                drops: d.drops.clone(),
+            })
+            .collect();
+        Some(used)
+    }
+
+    /// These facts with `kept` read as the page writes it.
+    fn without_drop(&self, kept: &BaredFact) -> BaredFacts<'_> {
+        let restore = |list: &[Node]| -> Vec<Node> {
+            list.iter()
+                .map(|n| match n.spelt_alike(&kept.bared) {
+                    true => kept.written.clone(),
+                    false => n.clone(),
+                })
+                .collect()
+        };
+        BaredFacts {
+            facts: restore(&self.facts),
+            letters: self.letters.clone(),
+            ranged: self.ranged.clone(),
+            typed: restore(&self.typed),
+            in_sums: restore(&self.in_sums),
+            dropping: Vec::new(),
+            shapes: self.shapes,
+            targets: self.targets,
+            ctx: self.ctx,
+        }
+    }
 }
 
 /// A membership shown, and the facts it was shown from with identity

@@ -3352,6 +3352,9 @@ fn check_holds(
     check_passes(report, c, thm, k, clashes);
     formulas::check_ends_numbered(report, thm, k, c.library);
     citations::check_statement_domains(report, thm, c.library, k, c.scopes);
+    // Last, as every membership the checks above ask hands back the facts
+    // it took with an identity element dropped (`Known::used_bare`).
+    formulas::check_identities_numbered(report, thm, k, c.library);
 }
 
 /// A requires line does work (`SYNTAX.md`, requires; `DATABASE.md`, a named
@@ -3531,6 +3534,7 @@ fn found_alone(
     // What the step owes where it ends a part of a block or the proof is
     // read in the whole theorem, which the one step's theorem has not.
     formulas::ends_unnumbered(&mut seen, thm, step, k, c.library);
+    formulas::check_identities_numbered(&mut seen, &alone, k, c.library);
     let mut said = BTreeMap::new();
     for p in &seen.problems {
         *said.entry(p.to_string()).or_insert(0) += 1;
@@ -3727,7 +3731,7 @@ fn method_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
     formulas::check_arithmetic_holds(report, thm, k, targets);
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
-    formulas::check_algebra_holds(report, thm, k, targets);
+    formulas::check_algebra_holds(report, thm, k, library);
     formulas::check_inequalities_holds(report, thm, k, targets);
     formulas::check_transitivity(report, thm, k, targets);
     formulas::check_antisymmetry(report, thm, k, targets);
@@ -3759,7 +3763,7 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
         c.real_functions,
         targets,
     );
-    formulas::check_algebra_holds(report, thm, k, targets);
+    formulas::check_algebra_holds(report, thm, k, library);
     formulas::check_closed_by_arithmetic(report, thm, k, targets);
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
     citations::check_hypotheses(report, thm, library, k);
@@ -3835,7 +3839,7 @@ fn check_passes(
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
     formulas::check_arithmetic_holds(report, thm, k, targets);
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
-    formulas::check_algebra_holds(report, thm, k, targets);
+    formulas::check_algebra_holds(report, thm, k, library);
     formulas::check_inequalities_holds(report, thm, k, targets);
     formulas::check_inequality_rows(report, thm, k, targets);
     formulas::check_requires_manipulations(report, thm, k, targets);
@@ -3925,9 +3929,6 @@ fn check_passes(
         structure::check_chain(report, thm, step);
     }
     structure::check_citations(report, thm, c.items, c.methods, scopes);
-    // Last, as every membership the checks above ask hands back the facts
-    // it took with an identity element dropped (`Known::used_bare`).
-    formulas::check_identities_numbered(report, thm, k, library);
 }
 
 /// What the run found, as printed, and the exit status.

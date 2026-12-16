@@ -318,7 +318,8 @@ pub struct Known<'a> {
 
 /// A reason a membership is asked for: the line its justification is on,
 /// and the requires lines of the step it is read as, so that a step with a
-/// requires line taken away (`check_requires_work`) is asked afresh.
+/// requires line taken away (`check_requires_work`) is asked afresh; or a
+/// line of the statement, by its page line, with none.
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct ReasonKey {
     line: usize,
@@ -326,6 +327,13 @@ struct ReasonKey {
 }
 
 impl ReasonKey {
+    fn statement(line: usize) -> ReasonKey {
+        ReasonKey {
+            line,
+            requires: Vec::new(),
+        }
+    }
+
     fn of(reason: &Step) -> ReasonKey {
         ReasonKey {
             line: reason.just.line,
@@ -372,11 +380,15 @@ impl<'a> Known<'a> {
     /// Hand back the facts a membership asked by `reason` was shown from
     /// with an identity element dropped (`membership::BaredFacts::used`).
     pub fn used_bare(&self, reason: &Step, used: &[UsedBare]) {
+        self.hand_back(ReasonKey::of(reason), used);
+    }
+
+    fn hand_back(&self, key: ReasonKey, used: &[UsedBare]) {
         if used.is_empty() {
             return;
         }
         let mut uses = self.bare_uses.borrow_mut();
-        let held = uses.entry(ReasonKey::of(reason)).or_default();
+        let held = uses.entry(key).or_default();
         for u in used {
             if !held.iter().any(|h| h.fact.spelt_alike(&u.fact)) {
                 held.push(u.clone());
@@ -384,11 +396,28 @@ impl<'a> Known<'a> {
         }
     }
 
+    /// Hand back the facts a membership asked of the statement's line at
+    /// page line `line`, a hypothesis or the conclusion, was shown from with
+    /// an identity element dropped.
+    pub fn used_bare_in_statement(&self, line: usize, used: &[UsedBare]) {
+        self.hand_back(ReasonKey::statement(line), used);
+    }
+
     /// The facts handed back for `reason` (`used_bare`).
     pub fn bare_used(&self, reason: &Step) -> Vec<UsedBare> {
+        self.handed_back(&ReasonKey::of(reason))
+    }
+
+    /// The facts handed back for the statement's line at page line `line`
+    /// (`used_bare_in_statement`).
+    pub fn bare_used_in_statement(&self, line: usize) -> Vec<UsedBare> {
+        self.handed_back(&ReasonKey::statement(line))
+    }
+
+    fn handed_back(&self, key: &ReasonKey) -> Vec<UsedBare> {
         self.bare_uses
             .borrow()
-            .get(&ReasonKey::of(reason))
+            .get(key)
             .cloned()
             .unwrap_or_default()
     }

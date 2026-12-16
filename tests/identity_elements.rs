@@ -623,31 +623,49 @@ fn a_define_reads_its_argument_in_its_domain_with_its_zero_dropped() {
     );
 }
 
-/// A restatement meets its claim with the line with 1· dropped, which asks
-/// that w be a number: its `let` line says so once.
+/// A restatement meets its claim with the line only with 1· dropped, which
+/// asks that f(j) be a number, and a restate carries no requires line to say
+/// it: the step is an algebra step, whose requires line does.
 const RESTATED: &str = "\
 theorem dropped
-  let w ∈ ℝ                                                           (H1)
-  let z ∈ ℝ                                                           (H2)
-  assume z = 1·w                                                      (H3)
-  then z = w
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → B                                                       (H3)
+  let j ∈ ℤ                                                           (H4)
+  let z ∈ ℝ                                                           (H5)
+  assume z = 1·f(j)                                                   (H6)
+  assume f(j) ∈ ℝ                                                     (H7)
+  then z = f(j)
 
-1.  z = w
-    restate H3
+1.  z = f(j)
+    restate H6
 
 theorem control
-  let w ∈ ℝ                                                           (H1)
-  let z ∈ ℝ                                                           (H2)
-  assume z = w                                                        (H3)
-  then z = w
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → B                                                       (H3)
+  let j ∈ ℤ                                                           (H4)
+  let z ∈ ℝ                                                           (H5)
+  assume z = 1·f(j)                                                   (H6)
+  assume f(j) ∈ ℝ                                                     (H7)
+  then z = f(j)
 
-1.  z = w
-    restate H3
+1.  z = f(j)
+    algebra, from H6
+    requires f(j) ∈ ℝ: from H7
 ";
 
 #[test]
-fn a_restatement_meets_its_line_with_its_one_dropped() {
-    assert_case("restated", RESTATED);
+fn a_restatement_dropping_what_is_not_said_once_is_an_algebra_step() {
+    assert_checks("restated", RESTATED, CONTROL);
+    let said = checked("restated", RESTATED, DROPPED);
+    assert!(
+        said.printed.contains(
+            "step 1 restates a line by dropping an identity element, and nothing says once that f(j) is a number; it is an algebra step, with a requires line saying so"
+        ),
+        "{}",
+        said.printed
+    );
 }
 
 /// The instance f(j) = f(j)·1 meets the claim with ·1 dropped, which asks

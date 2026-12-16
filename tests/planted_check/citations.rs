@@ -536,7 +536,7 @@ pub(super) fn cases() -> Vec<Case> {
                 None,
                 "theorem a-restatement-drops-one\n  let A be a set                                                      (H1)\n  let B be a set                                                      (H2)\n  let f : A → B                                                       (H3)\n  let j ∈ ℤ                                                           (H4)\n  let z ∈ ℝ                                                           (H5)\n  assume z = 1·f(j)                                                   (H6)\n  then z = f(j)\n\n1.  z = f(j)\n    restate H6\n".to_string(),
             )],
-            "step 1 drops an identity element, and nothing says f(j) is a number; a requires line says it",
+            "step 1 restates a line by dropping an identity element, and nothing says once that f(j) is a number; it is an algebra step, with a requires line saying so",
         ),
         // The instance f(j) = f(j)·1 meets the claim only with ·1 dropped.
         case(
@@ -558,6 +558,17 @@ pub(super) fn cases() -> Vec<Case> {
                 "define T(k) := k·(k + 1), for k ∈ ℕ                                   (D1)\n       reads k times its successor\n\ntheorem a-domain-line-drops-zero\n  let A be a set                                                      (H1)\n  let B be a set                                                      (H2)\n  let g : A → B                                                       (H3)\n  let j ∈ ℤ                                                           (H4)\n  assume g(j) + 0 ∈ ℕ                                                 (H5)\n  then T(g(j)) = g(j)·(g(j) + 1)\n\n1.  T(g(j)) = g(j)·(g(j) + 1)\n    D1, from H5\n".to_string(),
             )],
             "step 1 drops an identity element, and nothing says g(j) is a number; a requires line says it",
+        ),
+        // H6 applies T at g(j), placed in T's domain by H5 only with + 0
+        // dropped, which asks that g(j) be a number by the lines above H6.
+        case(
+            "place a hypothesis's define argument by a line with an identity element dropped, of a value in no number system",
+            vec![edit(
+                "proofs/wiedijk/a-hypothesis-drops-zero.proof",
+                None,
+                "define T(k) := k·(k + 1), for k ∈ ℕ                                   (D1)\n       reads k times its successor\n\ntheorem a-hypothesis-drops-zero\n  let A be a set                                                      (H1)\n  let B be a set                                                      (H2)\n  let g : A → B                                                       (H3)\n  let j ∈ ℤ                                                           (H4)\n  assume g(j) + 0 ∈ ℕ                                                 (H5)\n  assume T(g(j)) = 2                                                  (H6)\n  then T(g(j)) = 2\n\n1.  T(g(j)) = 2\n    restate H6\n".to_string(),
+            )],
+            "H6 drops an identity element, and nothing says g(j) is a number; a hypothesis above it says it",
         ),
         // A hypothesis not supplied is said at what the claim fixes, so the
         // instance shows the disjuncts the wrong way round.

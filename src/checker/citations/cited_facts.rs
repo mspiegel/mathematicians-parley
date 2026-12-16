@@ -1642,6 +1642,12 @@ pub(super) fn restated_at(
     restated_node_at(step, refs, &written, known, library)
 }
 
+/// How `step`'s claim would be met as `restate` of the lines it cites, as
+/// `restatements` records a restate step's.
+pub fn restated_by(step: &Step, known: &Known, library: &Library) -> Option<Restated> {
+    restated_at(step, &step.just.refs, &step.claim, known, library).map(stated)
+}
+
 /// `restated_at` of a restatement read, `written`.
 fn restated_node_at(
     step: &Step,

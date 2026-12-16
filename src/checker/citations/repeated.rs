@@ -3,12 +3,28 @@
 use std::slice;
 
 use super::super::conditions::Conditions;
-use super::super::formulas::step_shown;
+use super::super::formulas::{drops_unshown, step_shown};
 use super::*;
 use crate::citing;
 use crate::corpus::proof;
 use crate::matching::same_statement;
 use crate::methods::membership;
+
+/// Whether the walk that asks what each dropped identity element leaves
+/// (`formulas::drops_unshown`) refuses `step` without its requires line
+/// `i` and not with it.
+fn drops_need(
+    thm: &Theorem,
+    step: &Step,
+    i: usize,
+    known: &Known,
+    library: &Library,
+) -> bool {
+    let mut without = step.clone();
+    without.requires.remove(i);
+    drops_unshown(thm, &without, known, library)
+        && !drops_unshown(thm, step, known, library)
+}
 
 /// A requires line says something the step's other lines do not.
 ///
@@ -75,6 +91,13 @@ pub fn check_repeated(
                     && says(&known.parts(&lighter, library))
                     && !bounded
                     && !needed_below(step, i, &said, known, library));
+            // The other lines may say the fact only by a drop whose leftover
+            // is the fact's term: z = 1·f(j) and z ∈ ℝ say f(j) ∈ ℝ only with
+            // 1· dropped, which asks f(j) to be a number. The one walk that
+            // asks drops judges whether the line is needed for that.
+            if repeated && drops_need(thm, step, i, known, library) {
+                continue;
+            }
             if repeated {
                 // A membership the page says once is said where its letters
                 // are introduced, and the step's lines may say nothing.
