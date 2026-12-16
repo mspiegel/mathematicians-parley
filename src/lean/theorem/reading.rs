@@ -263,10 +263,10 @@ impl<'a> Proof<'a> {
                 {
                     self.writer.letters.insert(
                         letter,
-                        LetterType::Function {
-                            from: super::super::templates::Num::Complex,
-                            to: super::super::templates::Num::Complex,
-                        },
+                        LetterType::function(
+                            super::super::templates::Num::Complex,
+                            super::super::templates::Num::Complex,
+                        ),
                     );
                 }
             }

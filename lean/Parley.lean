@@ -23,6 +23,7 @@ public import Parley.Items.Proofs.Wiedijk.PrimeFactorisation
 public import Parley.Items.Proofs.Wiedijk.PythagoreanTriples
 public import Parley.Items.Proofs.Wiedijk.Ramsey
 public import Parley.Items.Tests.Elaborator.APhraseDefined
+public import Parley.Items.Tests.Elaborator.APhraseOfFourSlots
 public import Parley.Items.Tests.Elaborator.APhraseOfThreeSlots
 public import Parley.Items.Tests.Elaborator.APhraseWithAWherePart
 public import Parley.Items.Tests.Elaborator.APhraseWithAnd
@@ -914,6 +915,10 @@ public import Parley.Tests.Elaborator.AForAllRelatingTwoSets.AForAllRelatingTwoS
 public import Parley.Tests.Elaborator.AFunctionExhibitedByItsType.AFunctionExhibitedByItsType
 public import Parley.Tests.Elaborator.AFunctionExhibitedByItsType.AFunctionAndItsLengthExhibited
 public import Parley.Tests.Elaborator.AFunctionNarrowedByALine.AFunctionNarrowedByALine
+public import Parley.Tests.Elaborator.AFunctionOfThreeArguments.AFunctionOfThreeArguments
+public import Parley.Tests.Elaborator.AFunctionOfThreeArguments.AMapOfThreeApplied
+public import Parley.Tests.Elaborator.AFunctionOfThreeArguments.AMapOfTwoWrittenShort
+public import Parley.Tests.Elaborator.AFunctionOfThreeArguments.AMapOfThreeWrittenShort
 public import Parley.Tests.Elaborator.AFunctionOnALongerRange.AFunctionOnALongerRange
 public import Parley.Tests.Elaborator.AFunctionTypeWidened.AFunctionTypeWidened
 public import Parley.Tests.Elaborator.AGroupNamedOtherwise.AGroupNamedH
@@ -972,6 +977,7 @@ public import Parley.Tests.Elaborator.APhraseDefined.SixIsTriangular
 public import Parley.Tests.Elaborator.APhraseDefined.ATriangularNumberIsNatural
 public import Parley.Tests.Elaborator.APhraseImported.TenIsTriangular
 public import Parley.Tests.Elaborator.APhraseImported.NotTriangularSaidTwoWays
+public import Parley.Tests.Elaborator.APhraseOfFourSlots.ASharedDivisorOfThreeDividesTheLast
 public import Parley.Tests.Elaborator.APhraseOfThreeSlots.TwoIsACubeRootOfEight
 public import Parley.Tests.Elaborator.APhraseOfThreeSlots.ARootHasANaturalPower
 public import Parley.Tests.Elaborator.APhraseWithAWherePart.ACliqueIsLarge
@@ -1236,7 +1242,6 @@ public import Parley.Tests.Elaborator.IdentityLeftOut.ACitedExistentialWithoutIt
 public import Parley.Tests.Elaborator.IdentityLeftOut.TwoWitnessesWithoutAZero
 public import Parley.Tests.Elaborator.ImpliedBounds.ANaturalAtLeastOneForAnItem
 public import Parley.Tests.Elaborator.InductionOverASet.AProductOfOnesByInduction
-public import Parley.Tests.Elaborator.InductionUnderACondition.WalkParityByInduction
 public import Parley.Tests.Elaborator.InequalityRows.HalfwayAbove
 public import Parley.Tests.Elaborator.InequalityRows.ANegativeTurned
 public import Parley.Tests.Elaborator.InequalityRows.AnEquationReadAsAnOrder
@@ -1550,6 +1555,12 @@ public import Parley.Tests.Elaborator.RecursionShapesCited.NamesTheIndexAgain
 public import Parley.Tests.Elaborator.RecursionShapesCited.DefinedInTheBody
 public import Parley.Tests.Elaborator.Recursion.OneSequence
 public import Parley.Tests.Elaborator.Recursion.RuleNamesIndex
+public import Parley.Tests.Elaborator.RecursionsOfSeveralArguments.ARecursionOfTwoIndices
+public import Parley.Tests.Elaborator.RecursionsOfSeveralArguments.ARecursionNested
+public import Parley.Tests.Elaborator.RecursionsOfSeveralArguments.ARecursionReachingTwoBack
+public import Parley.Tests.Elaborator.RecursionsOfSeveralArguments.ARecursionWithAParameter
+public import Parley.Tests.Elaborator.RecursionsOfSeveralArguments.ARecursionWhoseParameterChanges
+public import Parley.Tests.Elaborator.RecursionsOfSeveralArguments.ARecursionOverTheNaturals
 public import Parley.Tests.Elaborator.RelationsWrittenTheOtherWay.AnAssumptionWrittenTheOtherWay
 public import Parley.Tests.Elaborator.RelationsWrittenTheOtherWay.AClaimedCaseWrittenTheOtherWay
 public import Parley.Tests.Elaborator.RelationsWrittenTheOtherWay.AnObtainedPartWrittenTheOtherWay

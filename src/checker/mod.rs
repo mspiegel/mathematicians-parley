@@ -1733,6 +1733,7 @@ fn theorem_record(
     record.function_types = citations::function_types(thm, &c.known[i]);
     record.recursion_steps =
         citations::recursion_steps(thm, c.library, &c.known[i], &recursions);
+    record.recursion_calls = formulas::recursion_calls(thm, &c.known[i]);
     record.at_member =
         citations::at_member(thm, c.library, &c.known[i], &record.instantiated);
     let ctx = &c.library.ctx;

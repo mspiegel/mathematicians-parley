@@ -38,6 +38,7 @@ use self::conversions::*;
 use self::headers::*;
 use self::helpers::*;
 use self::proved::*;
+use self::recursions::*;
 use self::terms::*;
 pub use self::terms::{
     as_item, as_written, set_valued, Origin, Sources, Spot, SET_VALUED,
@@ -47,7 +48,7 @@ use super::expr::System;
 use super::templates::Num;
 use crate::checker::record::HeldByLines;
 use crate::citing::HypothesisAt;
-use crate::corpus::{DefineParts, OneIndex};
+use crate::corpus::{DefineParts, Recursion};
 use crate::notations::{MEMBERSHIP, NUMBER_SYSTEMS};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::{corpus, rules};
@@ -63,6 +64,7 @@ mod orders;
 mod proved;
 mod reading;
 mod reasons;
+mod recursions;
 mod rests;
 mod roots;
 mod substitution;
@@ -287,8 +289,7 @@ fn statement(
         .filter(|d| !rec.opened_in_proof(thm, d))
         .filter(|d| match corpus::define_parts(&d.text) {
             Route::Built(DefineParts::Recursion(_)) => true,
-            // One of several arguments is written out, and lets nothing.
-            Route::Built(DefineParts::One(one)) => one.params.len() == 1,
+            Route::Built(DefineParts::One(one)) => !one.params.is_empty(),
             _ => false,
         })
         .map(|d| d.line)
@@ -771,11 +772,12 @@ impl SaidLine {
 
 /// A recursion the header lets, as a step cites it.
 struct CitedRecursion {
-    rule: OneIndex,
+    rule: Recursion,
     /// The Lean name of its hypothesis, `hD1`.
     hypothesis: String,
-    /// Whether a rule of it is by cases, F(k) if b(k) = 0, G(k) otherwise.
-    by_cases: bool,
+    /// Whether each rule, in the order written, gives its value by cases,
+    /// F(k) if b(k) = 0, G(k) otherwise.
+    by_cases: Vec<bool>,
 }
 
 /// A writer for a theorem's statement, with what the checker records of it
@@ -918,8 +920,7 @@ fn written(
     for d in thm.defines.iter().filter(|d| !rec.opened_in_proof(thm, d)) {
         let function = match corpus::define_parts(&d.text) {
             Route::Built(DefineParts::Recursion(_)) => true,
-            // One of several arguments is written out, and has no hypothesis.
-            Route::Built(DefineParts::One(one)) => one.params.len() == 1,
+            Route::Built(DefineParts::One(one)) => !one.params.is_empty(),
             _ => false,
         };
         if function {

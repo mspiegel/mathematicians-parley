@@ -11,8 +11,8 @@ use std::slice;
 use super::doc::bridges::BridgeModule;
 use super::doc::{CountForm, LeanType, Source, TermKind};
 use super::expr::{
-    letter_type, listed_set, relation_of, set_type, system_of, witnessed, LetterType,
-    Members, Printed, System, Writer,
+    letter_type, listed_set, relation_of, set_type, system_of, witnessed,
+    FunctionTypes, LetterType, Members, Printed, System, Writer,
 };
 use super::templates::Num;
 use crate::citing::finite::{is_finite, FiniteSets, SaidFinite};
@@ -279,18 +279,14 @@ impl Writer<'_> {
             IMAGE => match self.preimage_of(node) {
                 Some(f) => match self.letters.get(f.text().as_str()) {
                     Some(LetterType::Map { from, .. }) => Some(from.clone()),
-                    Some(LetterType::Function { from, .. }) => {
-                        Some(Members::Numbers(*from))
-                    }
-                    _ => None,
+                    Some(ty) => Some(Members::Numbers(ty.of_one()?.from)),
+                    None => None,
                 },
                 None => {
                     match self.letters.get(node.children().first()?.text().as_str()) {
                         Some(LetterType::Map { to, .. }) => Some(to.clone()),
-                        Some(LetterType::Function { to, .. }) => {
-                            Some(Members::Numbers(*to))
-                        }
-                        _ => None,
+                        Some(ty) => Some(Members::Numbers(ty.of_one()?.to)),
+                        None => None,
                     }
                 }
             },
@@ -815,12 +811,14 @@ impl Writer<'_> {
                 let [f, set] = node.children() else {
                     return Route::no("an image of other than a map and a set");
                 };
-                let Some(LetterType::Function { from, .. }) =
-                    self.letters.get(f.text().as_str())
+                let Some(FunctionTypes { from, .. }) = self
+                    .letters
+                    .get(f.text().as_str())
+                    .and_then(LetterType::of_one)
                 else {
-                    return Route::no("an image under no function");
+                    return Route::no("an image under no function of one argument");
                 };
-                match self.numbers_at(set, *from) {
+                match self.numbers_at(set, from) {
                     Route::Built(s) => self.image_within(f, &s),
                     Route::Declined(d) => Route::Declined(d),
                 }
@@ -976,9 +974,9 @@ impl Writer<'_> {
         if let Some(d) = self.domains.get(f) {
             return Some(d.clone());
         }
-        match self.letters.get(f) {
-            Some(LetterType::Function { from, .. }) if *from != Num::Nat => {
-                let of = LeanType::Set(Box::new(LeanType::Num(*from)));
+        match self.letters.get(f).and_then(LetterType::of_one) {
+            Some(FunctionTypes { from, .. }) if from != Num::Nat => {
+                let of = LeanType::Set(Box::new(LeanType::Num(from)));
                 Some(Printed::cast(
                     Printed::head("Set.univ", Source::Mathlib),
                     of,
@@ -1702,10 +1700,7 @@ impl Writer<'_> {
         let mut inner = self.with_letters(self.letters.clone());
         inner.letters.insert(
             letter.text().to_string(),
-            LetterType::Function {
-                from: Num::Complex,
-                to: Num::Complex,
-            },
+            LetterType::function(Num::Complex, Num::Complex),
         );
         let body = match inner.formula(body) {
             Route::Built(p) => p,

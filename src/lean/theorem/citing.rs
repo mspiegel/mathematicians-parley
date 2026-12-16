@@ -1416,6 +1416,11 @@ impl<'a> Proof<'a> {
             (LetterType::Function { from, to }, given)
                 if value.notation() == PROPERTY_OF =>
             {
+                let [from] = from.as_slice() else {
+                    return Route::no(
+                        "a function by its values for a letter of several arguments",
+                    );
+                };
                 // A function into the general type gives the
                 // type chosen for it.
                 let gives = given.unwrap_or(*to);
@@ -1456,6 +1461,11 @@ impl<'a> Proof<'a> {
                 _ => Route::no("a map by its values of other than one body"),
             },
             (LetterType::Function { from, to }, given) => {
+                let [from] = from.as_slice() else {
+                    return Route::no(
+                        "a function given for a letter of several arguments",
+                    );
+                };
                 match self.writer.function_type(value) {
                     Route::Built(t)
                         if t == (FunctionTypes {
@@ -2068,6 +2078,11 @@ impl<'a> Proof<'a> {
             (LetterType::Function { from, .. }, [body])
                 if value.notation() == PROPERTY_OF =>
             {
+                let [from] = from.as_slice() else {
+                    return Route::no(
+                        "a function by its values for a letter of several arguments",
+                    );
+                };
                 let mut letters = self.writer.letters.clone();
                 letters.insert(value.text().to_string(), LetterType::Number(*from));
                 self.writer.with_letters(letters).carrier(body)

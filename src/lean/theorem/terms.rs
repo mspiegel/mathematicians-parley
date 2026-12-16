@@ -1192,38 +1192,6 @@ pub(super) fn recorded_part_path(
     Some(path)
 }
 
-/// A recursion's rules as one hypothesis: its starts, then for every k
-/// from 0 its steps, `F 0 = a ∧ ∀ k : ℤ, 0 ≤ k → F (k + 1) = b`.
-pub(super) fn rules_said(
-    k: &str,
-    starts: Vec<Printed>,
-    steps: Vec<Printed>,
-) -> Printed {
-    let int = LeanType::Num(super::super::templates::Num::Int);
-    let from_0 = Printed::infix(
-        Op::AT_MOST,
-        Printed::numeral("0", int.clone()),
-        super::super::tactics::hyp(k),
-        LeanType::Prop,
-    );
-    let every = Printed::of(
-        super::super::doc::TermKind::Quantified {
-            quant: super::super::doc::Quant::ForAll,
-            letter: k.to_string(),
-            letter_ty: int,
-            guard: Some(Box::new(from_0)),
-            body: Box::new(conjunction(steps).unwrap_or_else(Printed::truth)),
-            bounded: false,
-        },
-        LeanType::Prop,
-    );
-    // One chain to the right, the starts and then the steps' "for all",
-    // `F 0 = a ∧ G 0 = b ∧ ∀ k : ℤ, …`, whose projections take each.
-    let mut parts = starts;
-    parts.push(every);
-    conjunction(parts).unwrap_or_else(Printed::truth)
-}
-
 /// The parts joined by `∧`, which chains to the right; None of no parts.
 pub(super) fn conjunction(parts: Vec<Printed>) -> Option<Printed> {
     parts.into_iter().rev().reduce(|right, left| {

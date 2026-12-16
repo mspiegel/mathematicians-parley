@@ -3,7 +3,7 @@
 use std::iter;
 
 use super::super::doc::forms::{differences, relation_type, FormDifference};
-use super::super::doc::{forms, CountForm, LeanType, Location, Op, Quant, TermKind};
+use super::super::doc::{forms, CountForm, LeanType, Location, Op, TermKind};
 use super::super::expr::letter_type_of;
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
@@ -14,10 +14,10 @@ use crate::checker::record::{
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
-use crate::corpus::{skeleton, DefineParts, OneIndex};
+use crate::corpus::{skeleton, DefineParts};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
-use crate::formula::{page, Sort};
+use crate::formula::page;
 use crate::matching::{Binding, Meeting};
 use crate::methods::matrix_algebra;
 use crate::methods::pairs::Coordinate;
@@ -406,105 +406,42 @@ impl<'a> Proof<'a> {
     }
 
     /// The recursion a step cites by its label, the header's or one the
-    /// proof lets, whose hypotheses are written alike, or a decline where
-    /// it is of a shape not written (`Recursion::one_index`); None for a
-    /// citation of any other define.
+    /// proof lets, whose hypotheses are written alike; None for a citation
+    /// of any other define.
     pub(super) fn recursion_cited(
         &self,
         just: &Justification,
-    ) -> Option<Route<CitedRecursion>> {
+    ) -> Option<CitedRecursion> {
         let label = just.defined.as_deref()?;
         let d = self.thm.defines.iter().find(|d| d.label == label)?;
-        let by_cases = self.define_by_cases(label);
         match corpus::define_parts(&d.text) {
-            Route::Built(DefineParts::Recursion(r)) => {
-                Some(r.one_index().map(|rule| CitedRecursion {
-                    rule,
-                    hypothesis: line_name(&d.label),
-                    by_cases,
-                }))
-            }
+            Route::Built(DefineParts::Recursion(rule)) => Some(CitedRecursion {
+                by_cases: rule
+                    .rules
+                    .iter()
+                    .map(|r| {
+                        rule_tree(&r.rule, d, self.rec).is_some_and(|tree| {
+                            tree.walk().iter().any(|m| m.notation() == BY_CASES)
+                        })
+                    })
+                    .collect(),
+                rule,
+                hypothesis: line_name(&d.label),
+            }),
             _ => None,
         }
-    }
-
-    /// A step citing a recursion's rule, F(k + 1) = G(k), at the value and
-    /// index the checker took (`CheckedTheorem::recursion_steps`): F's start
-    /// at 0, and otherwise F's step at the index, `hD1.2 n h`, `h` what the
-    /// record says puts the index in the domain (`member`, the claim's
-    /// member's fact, where that is the claim's member), with the arguments
-    /// put in one form. A step rule by cases is taken at the case the
-    /// checker took (`recursion_case`).
-    pub(super) fn recursion_clause(
-        &self,
-        cited: &CitedRecursion,
-        line: usize,
-        member: Option<Printed>,
-        writer: &Writer,
-    ) -> Route<super::super::doc::Proof> {
-        let (r, hyp) = (&cited.rule, &cited.hypothesis);
-        let Some(taken) = self.rec.recursion_steps.get(&line) else {
-            return Route::no("a recursion step the checker did not record");
-        };
-        let Some(at) = r.names.iter().position(|name| *name == taken.name) else {
-            return Route::no(
-                "a recursion step of a sequence the define does not give",
-            );
-        };
-        let n = r.names.len();
-        // The hypothesis is the starts and then the steps, joined by ∧.
-        let start = projection_path(at, n + 1);
-        let steps = projection_path(n, n + 1);
-        let step = projection_path(at, n);
-        let closed = t::call("linarith", vec![]);
-        let worked = t::call("ring_nf", vec![t::at_h(true)]);
-        // A recursion of one index binds at most that one.
-        let Some(index) = taken.indices.first() else {
-            return Route::Built(doc::Proof::By(Tactic::Seq(vec![
-                t::name_h(&fields(t::hyp(hyp), &start)),
-                worked,
-                closed,
-            ])));
-        };
-        let i = match writer.number_fixed(&index.arg, super::super::templates::Num::Int)
-        {
-            Route::Built(i) => i,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let domain = match self.domain_proof(index, member) {
-            Route::Built(p) => p,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let rule = fields(t::hyp(hyp), &steps);
-        let at = Printed {
-            kind: super::super::doc::TermKind::App {
-                head: Box::new(rule),
-                args: vec![
-                    super::super::doc::Arg::Explicit(i),
-                    super::super::doc::Arg::Explicit(domain),
-                ],
-                explicit: false,
-            },
-            ty: None,
-        };
-        let at_step = fields(t::bracket(at), &step);
-        let mut tactics = vec![t::name_h(&at_step)];
-        if cited.by_cases {
-            match self.recursion_case(line, hyp, &taken.name) {
-                Route::Built(rewrites) => tactics.extend(rewrites),
-                Route::Declined(d) => return Route::Declined(d),
-            }
-        }
-        tactics.push(worked);
-        tactics.push(closed);
-        Route::Built(doc::Proof::By(Tactic::Seq(tactics)))
     }
 
     /// The rewrites that take a recursion's step rule by cases to the case
     /// the checker took at the step on `line` (`CheckedTheorem::define_cases`),
     /// each condition as `case_conditions` proves it. The rule is that of the
     /// sequence `name`, of the recursion whose hypothesis is `hyp`.
-    fn recursion_case(&self, line: usize, hyp: &str, name: &str) -> Route<Vec<Tactic>> {
+    pub(super) fn recursion_case(
+        &self,
+        line: usize,
+        hyp: &str,
+        name: &str,
+    ) -> Route<Vec<Tactic>> {
         let Some(taken) = self.rec.define_cases.get(&line) else {
             return Route::no("a recursion's case the checker did not record");
         };
@@ -684,9 +621,8 @@ impl<'a> Proof<'a> {
             // A step citing a define claims its equation, which Lean's `set`
             // put in scope under the define's label.
             Head::Define => match self.recursion_cited(reason.just) {
-                Some(Route::Declined(why)) => Route::Declined(why),
                 // A rule said for every n, F(n + 1) = 2F(n): said of one n.
-                Some(Route::Built(r)) => {
+                Some(r) => {
                     let (intros, _, writer) = self.peel(node);
                     // The claim's member, where it is said of every one.
                     let member = match (
@@ -2177,197 +2113,6 @@ impl<'a> Proof<'a> {
         Some(out)
     }
 
-    /// A recursion a proof lets, `let N(0) = 0, N(k + 1) = 10·N(k) + d(k +
-    /// 1), for k ∈ ℕ₀`: its function, of ℤ into the type its rules compute
-    /// in, obtained from `recursion_exists`, and its rules one hypothesis
-    /// named by its label, as a recursion the header lets is written
-    /// (`header_recursions`), which a step cites alike. A recursion of
-    /// several functions, over other than ℕ₀, or whose step applies its
-    /// function at other than k, is declined.
-    pub(super) fn define_recursion(
-        &mut self,
-        d: usize,
-        r: &OneIndex,
-        depth: usize,
-    ) -> Route<()> {
-        let line = self.thm.defines[d].clone();
-        if r.domain.trim() != "ℕ₀" {
-            return Route::no("a recursion over other than ℕ₀");
-        }
-        let rules = match recursion_rules(r, &line, self.rec) {
-            Route::Built(rules) => rules,
-            Route::Declined(why) => return Route::Declined(why),
-        };
-        let [rule] = rules.as_slice() else {
-            return Route::no("a recursion of several functions a proof lets");
-        };
-        let saved = self.writer.letters.clone();
-        self.writer
-            .letters
-            .insert(r.index.clone(), LetterType::Number(Num::Int));
-        let mut to = Num::Int;
-        for n in [&rule.start, &rule.step] {
-            self.writer.letters.insert(
-                rule.name.clone(),
-                LetterType::Function { from: Num::Int, to },
-            );
-            match self.writer.carrier(n) {
-                Route::Built(c) => to = to.max(c),
-                Route::Declined(why) => {
-                    self.writer.letters = saved;
-                    return Route::Declined(why);
-                }
-            }
-        }
-        let ty = LetterType::Function { from: Num::Int, to };
-        self.writer.letters.insert(rule.name.clone(), ty.clone());
-        // The step as `recursion_exists` takes it: of k and the value at k,
-        // N(k) in it a letter for that value.
-        let previous = fresh_letter(&self.writer, &r.index);
-        let at_index = rule
-            .step
-            .walk()
-            .into_iter()
-            .find(|n| applied_at(n, rule.name, &r.index));
-        let stepped = match &at_index {
-            Some(at) => super::super::expr::put_for(
-                &rule.step,
-                at,
-                &Node::name(Sort::none(), &previous),
-            ),
-            None => rule.step.clone(),
-        };
-        let still_applied = stepped
-            .walk()
-            .iter()
-            .any(|n| n.is_name() && &*n.text() == rule.name.as_str());
-        self.writer
-            .letters
-            .insert(previous.clone(), LetterType::Number(to));
-        let written = (
-            self.writer.number_fixed(&rule.start, to),
-            self.writer.number_fixed(&rule.step, to),
-            self.writer.number_fixed(&stepped, to),
-        );
-        self.writer.letters = saved;
-        self.writer.letters.insert(rule.name.clone(), ty);
-        if still_applied {
-            return Route::no(
-                "a recursion whose step applies its function at other than k",
-            );
-        }
-        let (start, step, by_previous) = match written {
-            (Route::Built(s), Route::Built(t), Route::Built(g)) => (s, t, g),
-            (Route::Declined(why), _, _)
-            | (_, Route::Declined(why), _)
-            | (_, _, Route::Declined(why)) => return Route::Declined(why),
-        };
-        let f = super::super::names::letter(rule.name);
-        let k = super::super::names::letter(&r.index);
-        let v = super::super::names::letter(&previous);
-        let label = line_name(&line.label);
-        // ∃ f : ℤ → T, f 0 = start ∧ ∀ k : ℤ, 0 ≤ k → f (k + 1) = step.
-        let int = LeanType::Num(super::super::templates::Num::Int);
-        let value = LeanType::Num(to);
-        let function = LeanType::Fun {
-            from: Box::new(int.clone()),
-            to: Box::new(value.clone()),
-        };
-        let k_letter = || Printed::letter(k.clone(), int.clone());
-        let f_at = |at: Printed| {
-            Printed::of(
-                TermKind::App {
-                    head: Box::new(Printed::letter(f.clone(), function.clone())),
-                    args: vec![super::super::doc::Arg::Explicit(at)],
-                    explicit: false,
-                },
-                value.clone(),
-            )
-        };
-        let equal =
-            |a: Printed, b: Printed| Printed::infix(Op::EQUALS, a, b, LeanType::Prop);
-        let Some(and) = Op::of("∧") else {
-            return Route::no("no ∧ among the writer's operators");
-        };
-        let Some(le) = Op::of("≤") else {
-            return Route::no("no ≤ among the writer's operators");
-        };
-        let Some(plus) = Op::of("+") else {
-            return Route::no("no + among the writer's operators");
-        };
-        let next = Printed::infix(
-            plus,
-            k_letter(),
-            Printed::numeral("1", int.clone()),
-            int.clone(),
-        );
-        let every = Printed::of(
-            TermKind::Quantified {
-                quant: Quant::ForAll,
-                letter: k.clone(),
-                letter_ty: int.clone(),
-                guard: Some(Box::new(Printed::infix(
-                    le,
-                    Printed::numeral("0", int.clone()),
-                    k_letter(),
-                    LeanType::Prop,
-                ))),
-                body: Box::new(equal(f_at(next), step)),
-                bounded: false,
-            },
-            LeanType::Prop,
-        );
-        let both = Printed::infix(
-            and,
-            equal(f_at(Printed::numeral("0", int.clone())), start),
-            every,
-            LeanType::Prop,
-        );
-        let rules = Printed::of(
-            TermKind::Quantified {
-                quant: Quant::Exists,
-                letter: f.clone(),
-                letter_ty: function,
-                guard: None,
-                body: Box::new(both),
-                bounded: false,
-            },
-            LeanType::Prop,
-        );
-        let exists = Printed::of(
-            TermKind::App {
-                head: Box::new(super::super::tactics::bridge_lemma(
-                    "LeanBridges.Functions.recursion_exists",
-                    BridgeModule::Functions,
-                )),
-                args: vec![
-                    super::super::doc::Arg::Explicit(Printed::of(
-                        TermKind::Elided,
-                        LeanType::Prop,
-                    )),
-                    super::super::doc::Arg::Explicit(untyped_lambda(
-                        &[k.as_str(), v.as_str()],
-                        by_previous,
-                    )),
-                ],
-                explicit: false,
-            },
-            LeanType::Prop,
-        );
-        self.push_at(
-            depth,
-            Tactic::Obtain {
-                names: vec![f, label.clone()],
-                says: Some(rules),
-                from: exists,
-            },
-            line.line,
-            Spot::Statement,
-        );
-        self.named.insert(line.label.clone(), vec![label]);
-        Route::Built(())
-    }
-
     /// A define in a proof, `let t = 1/j, a real number`: Lean's `set`, of
     /// the type the line names, or else of the least that holds its value,
     /// whose hypothesis is the define's equation, named by its label.
@@ -2380,10 +2125,7 @@ impl<'a> Proof<'a> {
         let def = match corpus::define_parts(&line.text) {
             Route::Built(DefineParts::One(def)) => def,
             Route::Built(DefineParts::Recursion(r)) => {
-                return match r.one_index() {
-                    Route::Built(r) => self.define_recursion(d, &r, depth),
-                    Route::Declined(why) => Route::Declined(why),
-                };
+                return self.define_recursion(d, &r, depth);
             }
             _ => return Route::no("a define of a phrase"),
         };
@@ -2463,7 +2205,7 @@ impl<'a> Proof<'a> {
                     Route::Declined(why) => return Route::Declined(why),
                 }
             }
-            let ty = LetterType::Function { from, to };
+            let ty = LetterType::function(from, to);
             self.name_value(d, &def.name, ty, value, body, depth);
             return Route::Built(());
         }

@@ -3,18 +3,20 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::doc::CountForm::{Extended, Natural};
-use super::super::doc::{Arg, Brackets, LeanType, Op, Quant, TermKind};
+use super::super::doc::{Arg, Brackets, LeanType, Quant, TermKind};
 use super::super::expr::Members;
 use super::super::tactics as t;
 use super::super::templates::Num;
 use super::*;
+use crate::checker::shapes::Shape;
 use crate::citing::HypothesisAt;
 use crate::corpus;
-use crate::corpus::{Define, DefineLine, DefineParts, OneIndex, RuleText};
+use crate::corpus::{Define, DefineLine, DefineParts, RuleText};
 use crate::formula::ByShape;
 use crate::formula::Sort;
 use crate::matching::Defined;
 use crate::notations::{IN, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS};
+use crate::sorts::introduction::Entries;
 
 /// A statement with the numbers a step names as an integer's `toNat` put
 /// back as the integers (`put_back`).
@@ -879,7 +881,7 @@ pub(super) fn header_function(
                 };
                 inside
                     .number_fixed(body, to)
-                    .map(|v| (LetterType::Function { from: *from, to }, v))
+                    .map(|v| (LetterType::function(*from, to), v))
             }
             Route::Declined(why) => Route::Declined(why),
         },
@@ -969,33 +971,113 @@ pub(super) fn header_function(
     ])
 }
 
-/// One function's rules of a recursion, as the checker read them: its name,
-/// its value at 0, and its value at k + 1.
-pub(super) struct RecursionRule<'r> {
-    pub(super) name: &'r String,
-    pub(super) start: Node,
-    pub(super) step: Node,
+/// A matrix a define writes entry by entry, as Lean writes it
+/// (`entrywise_written`).
+pub(super) struct Entrywise {
+    /// The bridges' `ofEntries` of its entries.
+    pub(super) matrix: Printed,
+    /// Its `Matrix` type.
+    pub(super) ty: LeanType,
+    /// Its letter's type.
+    pub(super) letter: LetterType,
 }
 
-/// Each function's rules of a recursion, as the checker read them.
-pub(super) fn recursion_rules<'r>(
-    r: &'r OneIndex,
-    d: &DefineLine,
+/// A matrix a define writes entry by entry, `let E(x, y) = …, for x ∈ {1,
+/// …, n}, y ∈ {1, …, m}` (`Shapes::entrywise`): the bridges' `ofEntries`
+/// of its value at each row and column, of the size and entries the
+/// checker found.
+pub(super) fn entrywise_written(
+    writer: &Writer,
+    line: &DefineLine,
+    def: &Define,
     rec: &CheckedTheorem,
-) -> Route<Vec<RecursionRule<'r>>> {
-    let mut out = Vec::new();
-    for name in &r.names {
-        let (Some(start), Some(step)) = (
-            r.start.get(name).and_then(|rule| rule_tree(rule, d, rec)),
-            r.step.get(name).and_then(|rule| rule_tree(rule, d, rec)),
-        ) else {
-            return Route::no(format!(
-                "a recursion whose rules for {name} did not read"
-            ));
-        };
-        out.push(RecursionRule { name, start, step });
-    }
-    Route::Built(out)
+) -> Route<Entrywise> {
+    let [row, column] = def.params.as_slice() else {
+        return Route::no("a matrix written entry by entry of other than two indices");
+    };
+    let Some(Shape {
+        rows,
+        columns,
+        entries,
+    }) = rec.shapes.letters.get(&def.name).cloned()
+    else {
+        return Route::no("a matrix written entry by entry of no size");
+    };
+    let indices = [row.name.as_str(), column.name.as_str()];
+    let values: Vec<&Node> = rec
+        .page
+        .entries()
+        .filter(|(key, _)| key.line == line.line)
+        .map(|(_, node)| node)
+        .filter(|n| {
+            n.notation() != INTEGER_RANGE
+                && !(n.is_name() && indices.contains(&n.text().as_str()))
+        })
+        .collect();
+    let [value] = values.as_slice() else {
+        return Route::no("a matrix written entry by entry of no one value");
+    };
+    let map = super::super::expr::EntrywiseMap {
+        row: &row.name,
+        rows: &rows,
+        column: &column.name,
+        columns: &columns,
+        value,
+    };
+    let entries = match entries {
+        Entries::Real => Num::Real,
+        Entries::Complex => Num::Complex,
+    };
+    let matrix = match writer.entrywise_matrix(&map, entries) {
+        Route::Built(m) => m,
+        Route::Declined(d) => return Route::Declined(d),
+    };
+    let Some(ty) = matrix.ty.clone() else {
+        return Route::no("a matrix written entry by entry of no type");
+    };
+    let Some(letter) = super::super::expr::letter_type_of(&ty) else {
+        return Route::no("a matrix written entry by entry of no matrix type");
+    };
+    Route::Built(Entrywise { matrix, ty, letter })
+}
+
+/// A matrix the header writes entry by entry, `let C(i, j) = A(i, j) +
+/// conj(A(i, j)), for i ∈ {1, …, n}, j ∈ {1, …, n}`: a letter of its
+/// `Matrix` type, and its hypothesis, named by the label, that it is the
+/// matrix of those entries (`entrywise_written`), as a proof's `set` of it
+/// says.
+fn header_entrywise(
+    writer: &mut Writer,
+    d: &DefineLine,
+    def: &Define,
+    rec: &CheckedTheorem,
+) -> Route<Vec<Binder>> {
+    let Entrywise { matrix, ty, letter } = match entrywise_written(writer, d, def, rec)
+    {
+        Route::Built(e) => e,
+        Route::Declined(why) => return Route::Declined(why),
+    };
+    let name = super::super::names::letter(&def.name);
+    writer.letters.insert(def.name.clone(), letter.clone());
+    let says = Printed::infix(
+        super::super::doc::Op::EQUALS,
+        Printed::letter(name.clone(), ty),
+        matrix,
+        LeanType::Prop,
+    );
+    Route::Built(vec![
+        Binder::Letter {
+            name,
+            page: def.name.clone(),
+            general: false,
+            ty: letter,
+        },
+        Binder::Fact {
+            name: line_name(&d.label),
+            says,
+            at: None,
+        },
+    ])
 }
 
 /// A rule of a recursion as the checker read it; None where it read none.
@@ -1010,9 +1092,10 @@ pub(super) fn rule_tree(
     }
 }
 
-/// The arithmetic the page writes in the recursions a theorem's header
-/// lets, as their hypothesis states them (`header_recursions`): each rule's
-/// value, and the k + 1 each function is applied to in its step.
+/// The arithmetic the page writes in the recursions and functions a
+/// theorem's header lets, as their hypotheses state them
+/// (`header_recursions`): each rule's value, and each k + 1 a rule's head
+/// writes.
 pub(super) fn recursion_arithmetic(
     writer: &Writer,
     thm: &Theorem,
@@ -1020,13 +1103,12 @@ pub(super) fn recursion_arithmetic(
 ) -> BTreeMap<String, usize> {
     let mut out = BTreeMap::new();
     for d in thm.defines.iter().filter(|d| !rec.opened_in_proof(thm, d)) {
-        let r = match corpus::define_parts(&d.text) {
-            // A recursion of another shape is declined where it is stated
-            // (`header_recursions`).
-            Route::Built(DefineParts::Recursion(r)) => match r.one_index() {
-                Route::Built(r) => r,
-                Route::Declined(_) => continue,
-            },
+        match corpus::define_parts(&d.text) {
+            Route::Built(DefineParts::Recursion(r)) => {
+                for (op, n) in recursion_counts(writer, &r, d, rec) {
+                    *out.entry(op).or_insert(0) += n;
+                }
+            }
             // A function the header lets by its value: the value, which its
             // hypothesis states (`header_function`). One of several
             // arguments is written out, and has no hypothesis.
@@ -1059,33 +1141,20 @@ pub(super) fn recursion_arithmetic(
                 for (op, n) in counts {
                     *out.entry(op).or_insert(0) += n;
                 }
-                continue;
             }
-            _ => continue,
-        };
-        let Route::Built(rules) = recursion_rules(&r, d, rec) else {
-            continue;
-        };
-        let values: Vec<Node> = rules
-            .iter()
-            .flat_map(|rule| [rule.start.clone(), rule.step.clone()])
-            .collect();
-        for (op, n) in super::super::readback::page_arithmetic(writer, &values) {
-            *out.entry(op).or_insert(0) += n;
+            _ => {}
         }
-        *out.entry("addition".to_string()).or_insert(0) += rules.len();
     }
     out
 }
 
-/// The recursions a theorem's header lets,
-/// `let F(0) = 0, G(0) = 1, F(k + 1) = G(k), G(k + 1) = F(k) + G(k), for k ∈ ℕ₀`:
-/// as the page reads a let,
-/// letters for its functions, of ℤ into the type its rules compute in, and
-/// its rules one hypothesis named by its label, its step for k ≥ 0. Of
-/// every pair F, G the rules hold of, which agree from 0 on, the theorem
-/// says what it says of the Fibonacci numbers. A recursion from 1, over ℕ,
-/// is declined.
+/// The recursions and functions a theorem's header lets, `let F(0) = 0,
+/// G(0) = 1, F(k + 1) = G(k), G(k + 1) = F(k) + G(k), for k ∈ ℕ₀`: as the
+/// page reads a let, letters for its functions, an integer for each index
+/// (`recursion_written`), and its rules one hypothesis named by its label,
+/// each rule said for every value of its letters from where their domains
+/// start. Of every pair F, G the rules hold of, which agree there, the
+/// theorem says what it says of the Fibonacci numbers.
 pub(super) fn header_recursions(
     writer: &mut Writer,
     thm: &Theorem,
@@ -1094,18 +1163,17 @@ pub(super) fn header_recursions(
     let mut out = Vec::new();
     for d in thm.defines.iter().filter(|d| !rec.opened_in_proof(thm, d)) {
         let r = match corpus::define_parts(&d.text) {
-            Route::Built(DefineParts::Recursion(r)) => match r.one_index() {
-                Route::Built(r) => r,
-                Route::Declined(why) => return Route::Declined(why),
-            },
-            // A function of more than one argument the header lets stays
-            // named (`checker::written`), and is not yet stated.
-            Route::Built(DefineParts::One(one)) if one.params.len() > 1 => {
-                return Route::no(format!(
-                    "a function of {} arguments the header lets, {}, which is not yet stated",
-                    one.params.len(),
-                    one.name
-                ));
+            Route::Built(DefineParts::Recursion(r)) => r,
+            Route::Built(DefineParts::One(one))
+                if rec.shapes.entrywise.contains(&one.name) =>
+            {
+                match header_entrywise(writer, d, &one, rec) {
+                    Route::Built(b) => {
+                        out.extend(b);
+                        continue;
+                    }
+                    Route::Declined(why) => return Route::Declined(why),
+                }
             }
             // A function the header lets by its value, f(x) = 2x + 1, for x
             // ∈ ℝ: a function letter, and that equation for every x.
@@ -1120,85 +1188,22 @@ pub(super) fn header_recursions(
             }
             _ => continue,
         };
-        if r.domain.trim() != "ℕ₀" {
-            return Route::no("a recursion over other than ℕ₀");
-        }
-        let rules = match recursion_rules(&r, d, rec) {
-            Route::Built(rules) => rules,
-            Route::Declined(d) => return Route::Declined(d),
+        let written = match recursion_written(writer, &r, d, rec) {
+            Route::Built(w) => w,
+            Route::Declined(why) => return Route::Declined(why),
         };
-        // The functions take integers, as the writer's sequences do, so
-        // that F(k) of a sum's index is written as it stands; the rules say
-        // what they are from 0. What they give is the type their rules
-        // compute in, an integer at least.
-        let index = r.index.clone();
-        let before = writer
-            .letters
-            .insert(index.clone(), LetterType::Number(Num::Int));
-        let mut to = Num::Int;
-        for name in &r.names {
-            writer
-                .letters
-                .insert(name.clone(), LetterType::Function { from: Num::Int, to });
-        }
-        for rule in &rules {
-            for n in [&rule.start, &rule.step] {
-                match writer.carrier(n) {
-                    Route::Built(c) => to = to.max(c),
-                    Route::Declined(d) => return Route::Declined(d),
-                }
-            }
-        }
-        for name in &r.names {
-            writer
-                .letters
-                .insert(name.clone(), LetterType::Function { from: Num::Int, to });
-        }
-        let int = LeanType::Num(Num::Int);
-        let k = super::super::names::letter(&index);
-        let mut starts = Vec::new();
-        let mut steps = Vec::new();
-        for rule in &rules {
-            let f = super::super::names::letter(rule.name);
-            let (s, t) = match (
-                writer.number_fixed(&rule.start, to),
-                writer.number_fixed(&rule.step, to),
-            ) {
-                (Route::Built(s), Route::Built(t)) => (s, t),
-                (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                    return Route::Declined(d)
-                }
-            };
-            let at = |arg: Printed| applied_to(super::super::tactics::hyp(&f), arg);
-            let next = Printed::infix(
-                Op::PLUS,
-                super::super::tactics::hyp(&k),
-                Printed::numeral("1", int.clone()),
-                int.clone(),
-            );
-            starts.push(Printed::infix(
-                Op::EQUALS,
-                at(Printed::numeral("0", int.clone())),
-                s,
-                LeanType::Prop,
-            ));
-            steps.push(Printed::infix(Op::EQUALS, at(next), t, LeanType::Prop));
-        }
-        match before {
-            Some(ty) => writer.letters.insert(index.clone(), ty),
-            None => writer.letters.shift_remove(&index),
-        };
-        for name in &r.names {
+        for (name, letter) in r.names.iter().zip(&written.letters) {
+            writer.letters.insert(name.clone(), written.ty.clone());
             out.push(Binder::Letter {
-                name: super::super::names::letter(name),
+                name: letter.clone(),
                 page: name.clone(),
                 general: false,
-                ty: LetterType::Function { from: Num::Int, to },
+                ty: written.ty.clone(),
             });
         }
         out.push(Binder::Fact {
             name: line_name(&d.label),
-            says: rules_said(&k, starts, steps),
+            says: written.said(),
             at: Some(StatedAt::Recursion(d.label.clone())),
         });
     }

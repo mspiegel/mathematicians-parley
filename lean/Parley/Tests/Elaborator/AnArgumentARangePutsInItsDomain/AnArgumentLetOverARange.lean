@@ -32,6 +32,6 @@ namespace Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentLetO
 theorem an_argument_let_over_a_range (N : ℤ) (hH1 : N ∈ Finset.Icc (1 : ℤ) (9 : ℤ)) (b : ℤ → ℤ) (hD1 : b 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → b (k + 1) = @ite _ (k ≥ 1) (Classical.propDecidable (k ≥ 1)) 0 (b k + 1))) :
     b (N + 1) = 0 := by
   -- 1. D1, from H1
-  have h := (hD1.2 N (le_trans (by norm_num) (Finset.mem_Icc.mp hH1).1)); rw [ite_eq_left (Finset.mem_Icc.mp hH1).1] at h; ring_nf at h ⊢; linarith
+  have h := hD1.2 N (le_trans (by norm_num) (Finset.mem_Icc.mp hH1).1); rw [ite_eq_left (Finset.mem_Icc.mp hH1).1] at h; ring_nf at h ⊢; linarith
 
 end Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentLetOverARange

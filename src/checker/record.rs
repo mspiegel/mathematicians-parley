@@ -709,6 +709,11 @@ pub struct CheckedTheorem {
     /// the index the step rule is taken at, with what says the index is in
     /// the domain (`citations::recursion_steps`). By the step's line.
     pub recursion_steps: IndexMap<usize, RecursionStep>,
+    /// Of each define by recursion, by its label, each rule's calls of the
+    /// functions the define gives, rule by rule in the order written, and
+    /// where each is below its rule's head (`formulas::recursion_calls`): a
+    /// backend that proves such functions exist proves each call below.
+    pub recursion_calls: IndexMap<String, Vec<Vec<CallBelow>>>,
     /// Each step and requires line the checker reads at a member of its
     /// claim's "for all" (`SYNTAX.md`, a step said of every member;
     /// `citing::at_a_member`), by the line of its justification, with the

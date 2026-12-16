@@ -121,7 +121,10 @@ impl Binder {
                 ty: LetterType::Function { from, .. },
                 general: true,
                 ..
-            } => format!("({name} : {} → {})", from.lean(), super::expr::GENERAL),
+            } => {
+                let from: Vec<&str> = from.iter().map(|n| n.lean()).collect();
+                format!("({name} : {} → {})", from.join(" → "), super::expr::GENERAL)
+            }
             // A map of things into the general type's numbers, `α → K`.
             Binder::Letter {
                 name,
@@ -224,10 +227,10 @@ pub fn introduces_function(
     if between.to == rules::System::N {
         return None;
     }
-    let ty = LetterType::Function {
-        from: super::expr::recorded_set_type(between.from),
-        to: super::expr::recorded_set_type(between.to),
-    };
+    let ty = LetterType::function(
+        super::expr::recorded_set_type(between.from),
+        super::expr::recorded_set_type(between.to),
+    );
     Some((f.text().to_string(), ty))
 }
 
@@ -307,10 +310,10 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
     if introduces_polynomial(node).is_some() {
         return Some(InSet {
             letter: letter.text().to_string(),
-            ty: LetterType::Function {
-                from: super::templates::Num::Complex,
-                to: super::templates::Num::Complex,
-            },
+            ty: LetterType::function(
+                super::templates::Num::Complex,
+                super::templates::Num::Complex,
+            ),
             fact: Fact::Line,
             domain: None,
         });
@@ -394,10 +397,7 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
                 (
                     super::expr::Members::Numbers(from),
                     super::expr::Members::Numbers(to),
-                ) => LetterType::Function {
-                    from: *from,
-                    to: *to,
-                },
+                ) => LetterType::function(*from, *to),
                 _ => LetterType::Map { from: a, to: b },
             };
             let map_type = ty.lean_type();

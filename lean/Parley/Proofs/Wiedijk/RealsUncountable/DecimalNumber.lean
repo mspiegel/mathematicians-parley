@@ -3,6 +3,7 @@ module
 public import Functions
 public import Batteries.Classes.RatCast
 public import Batteries.Util.ExtendedBinder
+public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
@@ -65,7 +66,11 @@ namespace Parley.Proofs.Wiedijk.RealsUncountable.DecimalNumber
 
 lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n ∧ d n ≤ 9) :
     (∃ x : ℝ, ∀ n : ℤ, 0 < n → ⌊10 ^ n.toNat * x⌋ % (10 : ℤ) = d n ∨ ⌊10 ^ n.toNat * x⌋ % (10 : ℤ) = (d n + 1) % (10 : ℤ)) := by
-  obtain ⟨N, hD3⟩ : ∃ N : ℤ → ℤ, N 0 = (0 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → N (k + 1) = 10 * N k + d (k + 1)) := LeanBridges.Functions.recursion_exists _ (fun k v => 10 * v + d (k + 1))
+  obtain ⟨N, hD3⟩ : ∃ N : ℤ → ℤ, N 0 = (0 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → N (k + 1) = 10 * N k + d (k + 1)) := by
+    obtain ⟨H, hH⟩ := LeanBridges.Functions.recursion_exists LeanBridges.Functions.below_wf (fun x : ℤ => x) (fun x F => if h : x = 0 then (0 : ℤ) else (if h : 1 ≤ x then (10 * F (x - 1) (LeanBridges.Functions.below (by omega) (by omega)) + d (x - 1 + 1)) else default))
+    refine ⟨H, ?_, ?_⟩
+    · rw [hH 0]; dsimp only; rw [dite_eq_left (show (0 : ℤ) = 0 by omega)]
+    · intro k hk; rw [hH (k + 1)]; dsimp only; rw [dite_eq_right (show ¬ k + 1 = 0 by omega), dite_eq_left (show 1 ≤ k + 1 by omega)]; simp only [add_sub_cancel_right]
   set S : Set ℝ := {y : ℝ | ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat} with hD4
   set L : ℤ → ℚ := fun k : ℤ => (N k : ℚ) / 10 ^ k.toNat with hD5
   set U : ℤ → ℚ := fun k : ℤ => ((N k : ℚ) + 1) / 10 ^ k.toNat with hD6
@@ -77,7 +82,7 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
   have s3 : ∀ k : ℤ, 0 ≤ k → L k ≤ L (k + 1) ∧ U (k + 1) ≤ U k := by
     intro k hK1
     -- 3.1. D3
-    have s3_1 : N (k + 1) = 10 * N k + d (k + 1) := by have h := (hD3.2 k hK1); ring_nf at h ⊢; linarith
+    have s3_1 : N (k + 1) = 10 * N k + d (k + 1) := by have h := hD3.2 k hK1; ring_nf at h ⊢; linarith
     -- 3.2. mun:pos-int-nat
     have r193_1 : 0 < k + 1 := by linarith only [hK1]
     have s3_2 : 0 < k + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := k + 1) r193_1)
@@ -301,7 +306,7 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
     have s16_1 : 0 ≤ n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := n) hK7)
     -- 16.2. D3
     have r532_1 : 0 ≤ n - 1 := by exact s16_1
-    have s16_2 : N (n - 1 + 1) = 10 * N (n - 1) + d (n - 1 + 1) := by have h := (hD3.2 (n - 1) r532_1); ring_nf at h ⊢; linarith
+    have s16_2 : N (n - 1 + 1) = 10 * N (n - 1) + d (n - 1 + 1) := by have h := hD3.2 (n - 1) r532_1; ring_nf at h ⊢; linarith
     -- 16.3. substitute
     have r536_1 : 0 ≤ n - 1 := by exact s16_1
     have s16_3 : N n = 10 * N (n - 1) + d n := by

@@ -45,7 +45,7 @@ public section
 
 namespace Parley.Proofs.Hammack.BinetFormula.BinetFormula
 
-theorem binet_formula (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : ℤ) ∧ G 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → F (k + 1) = G k ∧ G (k + 1) = F k + G k)) :
+theorem binet_formula (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : ℤ) ∧ G 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → F (k + 1) = G k) ∧ (∀ k : ℤ, 0 ≤ k → G (k + 1) = F k + G k)) :
     (F n : ℝ) = (((1 + Real.sqrt (5 : ℝ)) / 2) ^ n.toNat - ((1 - Real.sqrt (5 : ℝ)) / 2) ^ n.toNat) / Real.sqrt (5 : ℝ) := by
   -- 1. real arithmetic
   have s1 : Real.sqrt (5 : ℝ) ≠ 0 := by
@@ -101,9 +101,9 @@ theorem binet_formula (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
       exact ⟨by simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s4_5a, by simpa only [Int.reduceAdd, Int.reduceToNat, Nat.reduceAdd, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s4_5b⟩
     | succ j hK hIH =>
       -- 4.6. D1
-      have s4_6 : F (j + 1) = G j := by have h := (hD1.2.2 j hK).1; ring_nf at h ⊢; linarith
+      have s4_6 : F (j + 1) = G j := by have h := hD1.2.2.1 j hK; ring_nf at h ⊢; linarith
       -- 4.7. D1
-      have s4_7 : G (j + 1) = F j + G j := by have h := (hD1.2.2 j hK).2; ring_nf at h ⊢; linarith
+      have s4_7 : G (j + 1) = F j + G j := by have h := hD1.2.2.2 j hK; ring_nf at h ⊢; linarith
       -- 4.8. substitute G(j) = (φ^(j + 1) − ψ^(j + 1))/√5 (IH) into line 4.6
       have r94_1 : Real.sqrt (5 : ℝ) ≠ 0 := by exact s1
       have s4_8 : (F (j + 1) : ℝ) = (φ ^ (j + 1).toNat - ψ ^ (j + 1).toNat) / Real.sqrt (5 : ℝ) := by

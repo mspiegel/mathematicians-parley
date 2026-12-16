@@ -1380,11 +1380,9 @@ impl<'a> Proof<'a> {
         to: &Node,
     ) -> Route<Printed> {
         match writer.function_between(from, to) {
-            Some(LetterType::Function { from, to }) => {
+            Some(ty @ LetterType::Function { .. }) => {
                 match writer.function_type(value) {
-                    Route::Built(t)
-                        if t == (super::super::expr::FunctionTypes { from, to }) =>
-                    {
+                    Route::Built(t) if Some(t) == ty.of_one() => {
                         writer.function_printed(value)
                     }
                     Route::Built(_) => {

@@ -56,8 +56,10 @@ mod permutations;
 pub enum LetterType {
     /// A number of this type.
     Number(Num),
-    /// A function from numbers of one type to numbers of another.
-    Function { from: Num, to: Num },
+    /// A function of numbers to numbers: of one argument, `f : ℝ → ℝ`, or
+    /// of several, taken one at a time, `V : ℝ → ℝ → ℝ → ℝ`. `from` holds
+    /// the type of each argument, in order.
+    Function { from: Vec<Num>, to: Num },
     /// A statement, the P of "if P then Q" in a rule of reasoning.
     Statement,
     /// A set whose members are these, `A : Set α`.
@@ -283,6 +285,30 @@ pub fn bracketed(ty: &str) -> String {
 }
 
 impl LetterType {
+    /// A function of one argument, from numbers of one type to numbers of
+    /// another.
+    pub fn function(from: Num, to: Num) -> LetterType {
+        LetterType::Function {
+            from: vec![from],
+            to,
+        }
+    }
+
+    /// Of a function of one argument, the types it takes and gives; None of
+    /// a function of several arguments and of any other letter.
+    pub fn of_one(&self) -> Option<FunctionTypes> {
+        match self {
+            LetterType::Function { from, to } => match from.as_slice() {
+                [from] => Some(FunctionTypes {
+                    from: *from,
+                    to: *to,
+                }),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     /// How Lean writes the type.
     pub fn lean(&self) -> String {
         self.lean_type().text()
@@ -312,9 +338,10 @@ impl LetterType {
         match self {
             LetterType::Statement => LeanType::Prop,
             LetterType::Number(n) => LeanType::Num(*n),
-            LetterType::Function { from, to } => {
-                fun(LeanType::Num(*from), LeanType::Num(*to))
-            }
+            LetterType::Function { from, to } => from
+                .iter()
+                .rev()
+                .fold(LeanType::Num(*to), |to, from| fun(LeanType::Num(*from), to)),
             LetterType::Set(m) => LeanType::Set(Box::new(m.member_type())),
             LetterType::Member(m) => m.member_type(),
             LetterType::Map { from, to } => fun(from.member_type(), to.member_type()),

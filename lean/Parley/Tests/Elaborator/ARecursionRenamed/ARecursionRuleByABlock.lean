@@ -27,6 +27,6 @@ theorem a_recursion_rule_by_a_block (F : ℤ → ℤ) (hD1 : F 0 = (0 : ℤ) ∧
   -- 1. proof
   intro n hK1
   -- 1.1. D1
-  have h := (hD1.2 n hK1); ring_nf at h ⊢; linarith
+  have h := hD1.2 n hK1; ring_nf at h ⊢; linarith
 
 end Parley.Tests.Elaborator.ARecursionRenamed.ARecursionRuleByABlock

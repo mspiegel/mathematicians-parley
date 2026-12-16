@@ -10,7 +10,7 @@ use super::*;
 use crate::citing::conjuncts_in;
 use crate::formula::page;
 use crate::matching::Meeting;
-use crate::notations::{APPLICATION, INTEGER_RANGE, MEMBERSHIP, MOD, NUMBER_SYSTEMS};
+use crate::notations::{INTEGER_RANGE, MEMBERSHIP, MOD, NUMBER_SYSTEMS};
 use crate::rules::System;
 
 /// The child indices that lead from `node` to a part of the shape of `part`,
@@ -32,37 +32,6 @@ pub(super) fn at_path<'n>(node: &'n Node, path: &[usize]) -> Option<&'n Node> {
     match path.split_first() {
         None => Some(node),
         Some((i, rest)) => at_path(node.children().get(*i)?, rest),
-    }
-}
-
-/// Whether the node is the function `f` applied at the letter `k`, N(k).
-pub(super) fn applied_at(node: &Node, f: &str, k: &str) -> bool {
-    match node.children() {
-        [head, arg] => {
-            node.notation() == APPLICATION
-                && head.is_name()
-                && &*head.text() == f
-                && arg.is_name()
-                && &*arg.text() == k
-        }
-        _ => false,
-    }
-}
-
-/// A letter for a value no letter of the writer's or `taken` is: v, or w,
-/// u, or v with a number.
-pub(super) fn fresh_letter(writer: &Writer, taken: &str) -> String {
-    let free = |l: &str| l != taken && !writer.letters.contains_key(l);
-    if let Some(l) = ["v", "w", "u"].into_iter().find(|l| free(l)) {
-        return l.to_string();
-    }
-    let mut i = 1;
-    loop {
-        let l = format!("v{i}");
-        if free(&l) {
-            return l;
-        }
-        i += 1;
     }
 }
 

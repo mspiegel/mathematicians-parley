@@ -1809,6 +1809,44 @@ pub fn check_recursions(report: &mut Report, thm: &Theorem, known: &Known) {
     }
 }
 
+/// Of each define by recursion, by its label, each rule's calls of the
+/// functions the define gives, rule by rule in the order written, and where
+/// each call is below its rule's head (`CheckedTheorem::recursion_calls`).
+/// A define with a rule that does not read, or a call not below, is
+/// `check_recursions`'s to report, and has none here.
+pub fn recursion_calls(
+    thm: &Theorem,
+    known: &Known,
+) -> IndexMap<String, Vec<Vec<CallBelow>>> {
+    let mut out = IndexMap::new();
+    'defines: for d in &thm.defines {
+        let Built(DefineParts::Recursion(said)) = define_parts(&d.text) else {
+            continue;
+        };
+        let local = recursion_sorts(&said, &known.sorts);
+        let mut rules = Vec::new();
+        for rule in &said.rules {
+            let Ok(tree) = d
+                .rule(&rule.rule)
+                .formula()
+                .and_then(|s| known.keep_read(&s, &local))
+            else {
+                continue 'defines;
+            };
+            let mut calls = Vec::new();
+            for order in calls_ordered(&said, rule, &tree) {
+                match order {
+                    CallOrder::Below(below) => calls.push(below),
+                    CallOrder::NotBelow(_) => continue 'defines,
+                }
+            }
+            rules.push(calls);
+        }
+        out.insert(d.label.clone(), rules);
+    }
+    out
+}
+
 /// A call of one of the functions a recursion defines: `a(k)` or `C(n, k
 /// + 1)` where the define names a or C.
 pub(super) struct AppliedCall<'n> {
