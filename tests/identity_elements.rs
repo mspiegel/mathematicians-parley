@@ -668,6 +668,71 @@ fn a_restatement_dropping_what_is_not_said_once_is_an_algebra_step() {
     );
 }
 
+/// The matrix membership rule puts k·F(g(j)) among the n × n matrices
+/// over ℂ, g(j) in F's domain by H6 read as g(j) ∈ ℤ, with + 0 dropped,
+/// which asks that g(j) be a number: in the control a requires line says
+/// so.
+const MATRIX_RULE: &str = "\
+import mundane theorem    stdlib/matrices/matrix-sum-last
+
+theorem dropped
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let B be a set                                                      (H3)
+  let g : ℤ → B                                                       (H4)
+  let j ∈ ℤ                                                           (H5)
+  assume g(j) + 0 ∈ ℤ                                                 (H6)
+  let F(k) = k·A, for k ∈ ℤ                                           (D1)
+         reads k times A
+  then Σ(k = 0 to n) k·F(g(j)) = Σ(k = 0 to n − 1) k·F(g(j)) + n·F(g(j))
+
+1.  For all m ∈ ℤ, F(m) ∈ the n × n matrices over ℂ.
+    proof
+    let m ∈ ℤ                                                         (K1)
+
+    1.1.  F(m) ∈ the n × n matrices over ℂ
+          membership, from D1
+
+2.  Σ(k = 0 to n) k·F(g(j)) = Σ(k = 0 to n − 1) k·F(g(j)) + n·F(g(j))
+    mun:matrix-sum-last d := n, from H6, 1
+
+theorem control
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let B be a set                                                      (H3)
+  let g : ℤ → B                                                       (H4)
+  let j ∈ ℤ                                                           (H5)
+  assume g(j) + 0 ∈ ℤ                                                 (H6)
+  assume g(j) ∈ ℂ                                                     (H7)
+  let F(k) = k·A, for k ∈ ℤ                                           (D1)
+         reads k times A
+  then Σ(k = 0 to n) k·F(g(j)) = Σ(k = 0 to n − 1) k·F(g(j)) + n·F(g(j))
+
+1.  For all m ∈ ℤ, F(m) ∈ the n × n matrices over ℂ.
+    proof
+    let m ∈ ℤ                                                         (K1)
+
+    1.1.  F(m) ∈ the n × n matrices over ℂ
+          membership, from D1
+
+2.  Σ(k = 0 to n) k·F(g(j)) = Σ(k = 0 to n − 1) k·F(g(j)) + n·F(g(j))
+    mun:matrix-sum-last d := n, from H6, 1
+    requires g(j) ∈ ℂ: from H7
+";
+
+#[test]
+fn a_matrix_membership_dropping_what_is_not_a_number_is_refused() {
+    assert_checks("matrix-rule", MATRIX_RULE, CONTROL);
+    let said = checked("matrix-rule", MATRIX_RULE, DROPPED);
+    assert!(
+        said.printed.contains(
+            "step 2 drops an identity element, and nothing says g(j) is a number; a requires line says it"
+        ),
+        "{}",
+        said.printed
+    );
+}
+
 /// The instance f(j) = f(j)·1 meets the claim with ·1 dropped, which asks
 /// that f(j) be a number: a requires line says so.
 const INSTANTIATED: &str = "\
