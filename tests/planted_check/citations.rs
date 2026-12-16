@@ -570,6 +570,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "H6 drops an identity element, and nothing says g(j) is a number; a hypothesis above it says it",
         ),
+        // The requires line meets H5 under the claim's "for all" only with
+        // 1· dropped, and H5 does not say a(k) is a number.
+        case(
+            "meet a requires line under the claim with an identity element dropped, of a value no line it rests on says is a number",
+            vec![edit(
+                "proofs/wiedijk/a-requires-line-under-the-claim-drops-one.proof",
+                None,
+                "theorem a-requires-line-under-the-claim-drops-one\n  let N ∈ ℕ                                                           (H1)\n  let B be a set                                                      (H2)\n  let a : {1, …, N} → B                                               (H3)\n  assume for all k ∈ {1, …, N}, a(k) ∈ ℝ ∖ {0}                        (H4)\n  assume for all k ∈ {1, …, N}, a(k) ≠ 0                              (H5)\n  let c(x) = 2·x, for x ∈ ℝ ∖ {0}                                     (D1)\n         reads twice x\n  then for all k ∈ {1, …, N}, c(a(k)) = 2·a(k)\n\n1.  For all k ∈ {1, …, N}, c(a(k)) = 2·a(k).\n    D1\n    requires a(k) ∈ ℝ ∖ {0}: from H4\n    requires 1·a(k) ≠ 0: from H5\n".to_string(),
+            )],
+            "the requires line 1·a(k) ≠ 0 of step 1, read as a step citing what it cites: step 1 drops an identity element, and nothing says a(k) is a number; a requires line says it",
+        ),
         // A hypothesis not supplied is said at what the claim fixes, so the
         // instance shows the disjuncts the wrong way round.
         case(

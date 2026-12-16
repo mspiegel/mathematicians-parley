@@ -733,6 +733,87 @@ fn a_matrix_membership_dropping_what_is_not_a_number_is_refused() {
     );
 }
 
+/// The matrix control with g(j) ∈ ℂ cited beside H6 rather than said by a
+/// requires line: the walk needs H7 for what + 0 leaves, so H7 is cited
+/// for something.
+const MATRIX_RULE_CITED: &str = "\
+import mundane theorem    stdlib/matrices/matrix-sum-last
+
+theorem control
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let B be a set                                                      (H3)
+  let g : ℤ → B                                                       (H4)
+  let j ∈ ℤ                                                           (H5)
+  assume g(j) + 0 ∈ ℤ                                                 (H6)
+  assume g(j) ∈ ℂ                                                     (H7)
+  let F(k) = k·A, for k ∈ ℤ                                           (D1)
+         reads k times A
+  then Σ(k = 0 to n) k·F(g(j)) = Σ(k = 0 to n − 1) k·F(g(j)) + n·F(g(j))
+
+1.  For all m ∈ ℤ, F(m) ∈ the n × n matrices over ℂ.
+    proof
+    let m ∈ ℤ                                                         (K1)
+
+    1.1.  F(m) ∈ the n × n matrices over ℂ
+          membership, from D1
+
+2.  Σ(k = 0 to n) k·F(g(j)) = Σ(k = 0 to n − 1) k·F(g(j)) + n·F(g(j))
+    mun:matrix-sum-last d := n, from H6, H7, 1
+";
+
+#[test]
+fn a_line_cited_for_what_a_drop_leaves_is_cited_for_something() {
+    assert_checks("matrix-rule-cited", MATRIX_RULE_CITED, CONTROL);
+}
+
+/// A requires line met from a line said of every member, under the
+/// claim's "for all", with 1· dropped from it, which asks that a(k) be a
+/// number by the lines it rests on: H5 says only a(k) ≠ 0, where in the
+/// control H3 read at the member says a(k) ∈ ℝ ∖ {0}, so a(k) ∈ ℝ.
+const UNDER_THE_CLAIM: &str = "\
+theorem dropped
+  let N ∈ ℕ                                                           (H1)
+  let B be a set                                                      (H2)
+  let a : {1, …, N} → B                                               (H3)
+  assume for all k ∈ {1, …, N}, a(k) ∈ ℝ ∖ {0}                        (H4)
+  assume for all k ∈ {1, …, N}, a(k) ≠ 0                              (H5)
+  let c(x) = 2·x, for x ∈ ℝ ∖ {0}                                     (D1)
+         reads twice x
+  then for all k ∈ {1, …, N}, c(a(k)) = 2·a(k)
+
+1.  For all k ∈ {1, …, N}, c(a(k)) = 2·a(k).
+    D1
+    requires a(k) ∈ ℝ ∖ {0}: from H4
+    requires 1·a(k) ≠ 0: from H5
+
+theorem control
+  let N ∈ ℕ                                                           (H1)
+  let a : {1, …, N} → ℝ                                               (H2)
+  assume for all k ∈ {1, …, N}, a(k) ∈ ℝ ∖ {0}                        (H3)
+  let c(x) = 2·x, for x ∈ ℝ ∖ {0}                                     (D1)
+         reads twice x
+  then for all k ∈ {1, …, N}, c(a(k)) = 2·a(k)
+
+1.  For all k ∈ {1, …, N}, c(a(k)) = 2·a(k).
+    D1
+    requires a(k) ∈ ℝ: from H2
+    requires 1·a(k) ∈ ℝ ∖ {0}: from H3
+";
+
+#[test]
+fn a_requires_line_under_the_claim_dropping_what_is_not_a_number_is_refused() {
+    assert_checks("under-the-claim", UNDER_THE_CLAIM, CONTROL);
+    let said = checked("under-the-claim", UNDER_THE_CLAIM, DROPPED);
+    assert!(
+        said.printed.contains(
+            "the requires line 1·a(k) ≠ 0 of step 1, read as a step citing what it cites: step 1 drops an identity element, and nothing says a(k) is a number; a requires line says it"
+        ),
+        "{}",
+        said.printed
+    );
+}
+
 /// The instance f(j) = f(j)·1 meets the claim with ·1 dropped, which asks
 /// that f(j) be a number: a requires line says so.
 const INSTANTIATED: &str = "\

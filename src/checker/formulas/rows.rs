@@ -1577,6 +1577,25 @@ pub(super) struct MembershipIn {
     pub(super) in_sums: Vec<Node>,
 }
 
+/// What `line`, "for all v ∈ S, P(v)", says at the member of `claim`,
+/// "for all k ∈ X, …": P(k), where the line is P(k) under the claim's
+/// binders (`citing::under_claim_binders`), as a requires line is met from
+/// such a line. None for any other line.
+fn said_at_member(line: &Node, claim: &Node, known: &Known) -> Option<Node> {
+    let (FOR_ALL, [bound, _, body]) = (line.notation(), line.children()) else {
+        return None;
+    };
+    let (FOR_ALL, [letter, _, _]) = (claim.notation(), claim.children()) else {
+        return None;
+    };
+    let mut put = Binding::new();
+    put.insert(Symbol::of(&bound.text()), letter.clone());
+    let at = matching::substitute_apart(body, &put, known.ctx);
+    known
+        .alike(&citing::under_claim_binders(claim, &at), line)
+        .then_some(at)
+}
+
 impl MembershipIn {
     pub(super) fn of(
         at: &ClosureClaim,
@@ -1642,6 +1661,33 @@ impl MembershipIn {
                     (member.notation(), member.children())
                 {
                     member_of(bound, set, &mut letters, &mut ranged);
+                }
+            }
+            // A requires line's lines, said of every member of the claim's
+            // set, say their bodies at the member, as a requires line is met
+            // from such a line under the claim's binders
+            // (`Restated::UnderClaim`); a requires line read as a step
+            // speaks of the same member.
+            let of_requires = at.requires.is_some() || at.step.under_claim.is_some();
+            let claim = at
+                .step
+                .member_claim()
+                .sentences()
+                .into_iter()
+                .next()
+                .filter(|_| of_requires)
+                .and_then(|s| known.read_as_written(&s));
+            if let Some(claim) = claim {
+                let at_member: Vec<(Node, Option<StatedIn>)> = lines
+                    .iter()
+                    .zip(&sources)
+                    .filter_map(|(line, source)| {
+                        Some((said_at_member(line, &claim, known)?, source.clone()))
+                    })
+                    .collect();
+                for (line, source) in at_member {
+                    lines.push(line);
+                    sources.push(source);
                 }
             }
         }

@@ -22,8 +22,34 @@ fn drops_need(
 ) -> bool {
     let mut without = step.clone();
     without.requires.remove(i);
-    drops_unshown(thm, &without, known, library)
+    walk_needs(thm, step, &without, known, library)
+}
+
+/// Whether the walk that asks what each dropped identity element leaves
+/// (`formulas::drops_unshown`) refuses `lighter`, `step` with a line taken
+/// away, and not `step`: the line is needed for what a drop leaves.
+fn walk_needs(
+    thm: &Theorem,
+    step: &Step,
+    lighter: &Step,
+    known: &Known,
+    library: &Library,
+) -> bool {
+    drops_unshown(thm, lighter, known, library)
         && !drops_unshown(thm, step, known, library)
+}
+
+/// `step` with the line `r` taken from what its requires line at page line
+/// `line` cites.
+fn without_requires_ref(step: &Step, line: usize, r: &str) -> Step {
+    let mut lighter = step.clone();
+    for req in lighter.requires.iter_mut().filter(|q| q.line == line) {
+        if let Ok(by) = &mut req.by {
+            by.from.retain(|x| x != r);
+            by.refs.retain(|x| x != r);
+        }
+    }
+    lighter
 }
 
 /// A requires line says something the step's other lines do not.
@@ -313,6 +339,10 @@ pub fn check_from_lines(
                 .map(String::as_str)
                 .filter(|r| gives(&[r]))
                 .filter(|r| !shows_condition(thm, step, req, r, known, library, table))
+                .filter(|r| {
+                    let lighter = without_requires_ref(step, req.line, r);
+                    !walk_needs(thm, step, &lighter, known, library)
+                })
                 .collect();
             // Lines each spare alone that the fact needs one of say it twice,
             // which `check_repeated` and the elaborator judge.
@@ -759,6 +789,13 @@ pub fn check_surplus(
                     .collect();
                 if !fails_without(&as_step, &lighter, &ways, &facts, known, library)
                     && holds_given(&lighter, true)
+                    && !walk_needs(
+                        thm,
+                        step,
+                        &without_requires_ref(step, req.line, r),
+                        known,
+                        library,
+                    )
                 {
                     // A let's reason is the last requires line it is read
                     // as, which the page writes as no line.
@@ -813,7 +850,10 @@ pub fn check_surplus(
             }
             let mut lighter = step.clone();
             lighter.just.refs = just.refs.iter().filter(|x| *x != r).cloned().collect();
-            if !lost_without(&lighter) && holds_given(&lighter, true) {
+            if !lost_without(&lighter)
+                && holds_given(&lighter, true)
+                && !walk_needs(thm, step, &lighter, known, library)
+            {
                 spare_refs.push(r);
             }
         }

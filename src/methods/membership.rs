@@ -23,7 +23,7 @@ use crate::notations::{
     ADDITIVE, APPLICATION, BY_CASES, DETERMINANT, DIVIDED, DOT_PRODUCT, EQUALITY,
     FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, JUXTAPOSITION, MATRIX_ENTRY, MEMBERSHIP,
     MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, ONE_BY_ONE_PRODUCT, POWER, PROPERTY_OF,
-    SUM, SUPERSCRIPT, TRACE, UNARY_MINUS, VECTOR_ENTRY,
+    SUM, SUPERSCRIPT, TRACE, UNARY_MINUS, VECTOR_ENTRY, WITHOUT,
 };
 use crate::rules::{self, System};
 use crate::sorts::introduction::Entries;
@@ -840,8 +840,13 @@ fn stated_by<'f>(term: &Node, system: System, facts: &'f Facts) -> Option<&'f No
 
 /// The number system a line saying a term is in `set` puts it in: the
 /// system `set` is, or the least one a range lies in, ℕ₀ of {0, …, b}
-/// (`citing::range_system`, `SYNTAX.md`). None for any other set.
+/// (`citing::range_system`, `SYNTAX.md`), and each with points taken out,
+/// since a member of S ∖ {c} is a member of S (`citing::set_system`): ℝ of
+/// x ∈ ℝ ∖ {0}. None for any other set.
 fn stated_system(set: &Node) -> Option<System> {
+    if let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
+        return stated_system(from);
+    }
     match set.notation() {
         n if n == NUMBER_SYSTEMS => System::of_sign(&set.text()),
         n if n == INTEGER_RANGE => range_system(set),
