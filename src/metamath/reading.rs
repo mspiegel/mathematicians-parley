@@ -29,7 +29,7 @@ use crate::formula::page::{
     conjoined, filled, made, made_as, template, Sentence, Written,
 };
 use crate::formula::symbol::Symbol;
-use crate::formula::{fits, Node};
+use crate::formula::{fits, Binds, Node};
 use crate::matching::{substitute_apart_by, Binding, Defined, Definitions, FxIndexMap};
 use crate::metamath::state;
 use crate::metamath::Kind;
@@ -67,7 +67,7 @@ pub fn literal(rpn: &Rpn) -> Node {
 fn with_own_letters(
     node: &Node,
     own: &BTreeMap<Symbol, String>,
-    binders: &FxIndexMap<NotationId, Vec<usize>>,
+    binders: &FxIndexMap<NotationId, Binds>,
 ) -> Node {
     let mine = |c: &Node| c.is_name().then(|| own.get(&c.text())).flatten();
     if let Some(label) = mine(node) {
@@ -76,19 +76,37 @@ fn with_own_letters(
     if node.children().is_empty() {
         return node.clone();
     }
-    let holes = binders.get(&node.notation());
+    let holes = binders
+        .get(&node.notation())
+        .map(|b| b.held_of(node))
+        .unwrap_or_default();
     let kids = node
         .children()
         .iter()
         .enumerate()
         .map(|(i, c)| match mine(c) {
-            Some(label) if holes.is_some_and(|h| h.contains(&i)) => {
-                literal(&t!(label.as_str()))
-            }
+            Some(label) if holes.contains(&i) => literal(&t!(label.as_str())),
             _ => with_own_letters(c, own, binders),
         })
         .collect();
     node.with_children(kids)
+}
+
+/// The map sending each letter of `vars` in the set `overs` holds at its
+/// place to `body`: one argument is a map, `cmpt`; two are a map of two,
+/// `cmpo`; and each further argument a map of one inside it, ( x ∈ A, y ∈ B
+/// ↦ ( z ∈ C ↦ body ) ), which `application-to-several` applies to two and
+/// then to each further argument in turn.
+pub fn map_over(vars: &[String], overs: &[Rpn], body: Rpn) -> Rpn {
+    let mut inner = body;
+    for (x, a) in vars.iter().zip(overs).skip(2).rev() {
+        inner = t!(x, a, inner, "cmpt");
+    }
+    match (vars, overs) {
+        ([x], [a]) => t!(x, a, inner, "cmpt"),
+        ([x, y, ..], [a, b, ..]) => t!(x, y, a, b, inner, "cmpo"),
+        _ => unreachable!("a define gives each argument its domain"),
+    }
 }
 
 impl<'a> Elaborator<'a> {
@@ -470,9 +488,7 @@ impl<'a> Elaborator<'a> {
             .walk()
             .iter()
             .flat_map(|n| {
-                let holes =
-                    self.binders.get(&n.notation()).cloned().unwrap_or_default();
-                holes
+                self.bound_holes(n)
                     .into_iter()
                     .filter_map(|i| n.children().get(i))
                     .filter(|c| c.is_name() && !slots.contains(&c.text()))
@@ -635,11 +651,7 @@ impl<'a> Elaborator<'a> {
         // for itself rather than for whatever a name is bound to. A hole
         // that holds its variable already, as a phrase's meaning's does
         // (`with_own_letters`), is that variable.
-        let bound = self
-            .binders
-            .get(&node.notation())
-            .cloned()
-            .unwrap_or_default();
+        let bound = self.bound_holes(node);
         let holes = self.names_kept(|me| -> Checked<Vec<Rpn>> {
             for &i in &bound {
                 let c = &node.children()[i];
@@ -1111,20 +1123,7 @@ impl<'a> Elaborator<'a> {
             }
             Ok((body, overs))
         })?;
-        // One argument is a map, `cmpt`; two are a map of two, `cmpo`.
-        let made = match (vars.as_slice(), overs.as_slice()) {
-            ([x], [a]) => t!(x, a, body, "cmpt"),
-            ([x, y], [a, b]) => t!(x, y, a, b, body, "cmpo"),
-            _ => {
-                return Err(self.defect(
-                    self.thm.line,
-                    format!(
-                    "a define from outside of {} arguments, which is not yet written",
-                    vars.len()
-                ),
-                ))
-            }
-        };
+        let made = map_over(&vars, &overs, body);
         self.apart(&made)
     }
 
@@ -1464,11 +1463,7 @@ impl<'a> Elaborator<'a> {
             }
             return Ok(node.with_children(kids));
         }
-        let bound = self
-            .binders
-            .get(&node.notation())
-            .cloned()
-            .unwrap_or_default();
+        let bound = self.bound_holes(node);
         self.names_kept(|me| -> Checked<Node> {
             for &i in &bound {
                 let said = node.children()[i].text().to_string();

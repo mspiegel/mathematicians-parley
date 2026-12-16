@@ -237,7 +237,7 @@ impl<'a> Elaborator<'a> {
                 None => Route::no("the equation a define holds is not in hand"),
             }),
             How::Applied if cur.label() == Some("co") => {
-                self.applied_proof_of_two(cur, nxt, where_, held)
+                self.proof_at_first_two(cur, nxt, where_, held)
             }
             How::Applied => self.applied_proof(cur, nxt, where_, held, None),
             How::Eqcom => {
@@ -292,8 +292,9 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// The map a function application applies, written as a map or as the
-    /// name a define gave it; else None.
+    /// The map a function application applies, written as a map, as the
+    /// name a define gave it, or as a map of several arguments applied to
+    /// the ones before (`function_read`); else None.
     pub(crate) fn applied_map(&self, term: &Term) -> Option<Term> {
         if term.variable().is_some()
             || term.label() != Some("cfv")
@@ -304,6 +305,8 @@ impl<'a> Elaborator<'a> {
         let mut f = term.children()[1].clone();
         if let Some(named) = self.named_body(&f, &self.binding) {
             f = named;
+        } else if let Some(read) = self.function_read(&f) {
+            f = read;
         }
         if f.variable().is_some()
             || f.label() != Some("cmpt")
@@ -404,10 +407,17 @@ impl<'a> Elaborator<'a> {
         if written_f == mapped {
             return Ok(Built(direct));
         }
-        // A defined name is carried to its map first.
+        // A defined name is carried to its map first, and a map of several
+        // arguments applied to the ones before is carried to the map of the
+        // rest its rule gives there.
         let spelt = self.rpn(&own);
         let mut named = None;
-        if written_f != spelt {
+        if written_f != spelt && self.function_read(&written).is_some() {
+            let how = How::Applied;
+            named = Some(take!(
+                self.standard_proof(&written, &how, &own, where_, held)?
+            ));
+        } else if written_f != spelt {
             named = self.held(held, &t!(written_f, spelt, "wceq"), where_)?;
             if named.is_none() {
                 return Ok(Route::no("the equation a define holds is not in hand"));
@@ -858,8 +868,9 @@ impl<'a> Elaborator<'a> {
         // number is bounded by the defines in scope.
         for _ in 0..=self.definitions.len() {
             let map = self
-                .applied_map(&at)
-                .or_else(|| self.applied_map_of_two(&at))?;
+                .map_of_several_applied(&at)
+                .or_else(|| self.applied_map(&at))
+                .or_else(|| self.map_at_first_two(&at))?;
             if !only.contains(&self.rpn(&map)) {
                 return None;
             }
@@ -1797,8 +1808,14 @@ impl<'a> Elaborator<'a> {
     /// function or a recursion whose name it is, or whose map it is as the
     /// build spells the name written out (`maps_of_setvar`); otherwise a
     /// map, the page's own or one a define's name stands for, which the
-    /// checker reads as that map (`maps_asked`).
+    /// checker reads as that map (`maps_asked`). A function of several
+    /// arguments applied to the ones before, ( a V b ) of V(a, b, c),
+    /// applies what V applies, as the record places each argument of V.
     pub(in crate::metamath) fn applies_of(&mut self, function: &Rpn) -> Applies {
+        let term = self.to_term(function);
+        if let Some(head) = self.head_of_several(&term) {
+            return self.applies_of(&self.rpn(&head));
+        }
         let functions: Vec<String> = proof::in_scope(self.thm, self.scopes)
             .into_iter()
             .filter(|s| match &*s.parts {
@@ -1966,7 +1983,7 @@ impl<'a> Elaborator<'a> {
             return Ok(Some((Written::Proved(proof), body)));
         }
         let applies = match term.label() {
-            Some("co") => self.applied_map_of_two(term).is_some(),
+            Some("co") => self.map_at_first_two(term).is_some(),
             _ => self.applied_map(term).is_some(),
         };
         if !applies {

@@ -24,7 +24,7 @@ use crate::citing;
 use crate::corpus::{proof, written_text, FileScope, Item, Record, Step, Theorem};
 use crate::formula::notation_id::{LiteralId, NotationId, Spelling};
 use crate::formula::symbol::Symbol;
-use crate::formula::{Grammar, Node, Sorts};
+use crate::formula::{self, Grammar, Node, Sorts};
 use crate::matching::Meeting;
 use crate::matching::{binding_context, Defined, FxIndexMap};
 use crate::metamath::library::{render, Layered, Signature};
@@ -571,8 +571,9 @@ pub struct Elaborator<'a> {
     /// `pattern` and `metamath-builds` fields both use, each as a spelling of the
     /// record's own notation.
     pub literals: FxIndexMap<NotationId, Vec<Spelling>>,
-    /// Notation -> the holes each binder introduces a name in.
-    pub binders: FxIndexMap<NotationId, Vec<usize>>,
+    /// Notation -> which holes each binder introduces a name in, at any
+    /// count of children (`Elaborator::bound_holes`).
+    pub binders: FxIndexMap<NotationId, formula::Binds>,
     /// The statement a cited theorem's file proves, where it is known.
     pub statements: &'a dyn Fn(&str) -> Option<String>,
     /// Whether the search is offered every fact in scope (`Options`).
@@ -678,11 +679,7 @@ impl<'a> Elaborator<'a> {
                 LiteralId::of(n.record_id, &n.literal),
             ));
         }
-        let binders = binding_context(&g.notations)
-            .0
-            .into_iter()
-            .map(|(notation, b)| (notation, b.held_as_written().to_vec()))
-            .collect();
+        let binders = binding_context(&g.notations).0;
         Elaborator {
             thm,
             checked,
@@ -776,6 +773,16 @@ impl<'a> Elaborator<'a> {
             phrases: OnceCell::new(),
             phrase_bound: OnceCell::new(),
         }
+    }
+
+    /// The children of `node` holding the letters its notation binds, none
+    /// where it binds nothing: holes 1 and 3 of a map of two, and 1, 3 and
+    /// 5 of a map of three.
+    pub fn bound_holes(&self, node: &Node) -> Vec<usize> {
+        self.binders
+            .get(&node.notation())
+            .map(|b| b.held_of(node))
+            .unwrap_or_default()
     }
 
     /// What each record asks a citation and concludes, read once. Only

@@ -174,11 +174,9 @@ impl<'a> Elaborator<'a> {
                 let mut bound = Vec::new();
                 let mut rest = vec![right.clone()];
                 while let Some(node) = rest.pop() {
-                    if let Some(held) = me.binders.get(&node.notation()) {
-                        for &at in held {
-                            if node.children()[at].is_name() {
-                                bound.push(node.children()[at].text());
-                            }
+                    for at in me.bound_holes(&node) {
+                        if node.children()[at].is_name() {
+                            bound.push(node.children()[at].text());
                         }
                     }
                     rest.extend(node.children().iter().cloned());
