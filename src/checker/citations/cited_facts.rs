@@ -864,6 +864,8 @@ pub(super) fn item_letters(
         targets: &library.targets,
         ctx: known.ctx,
     };
+    let bared = given.bared();
+    let given = bared.read();
     let narrowest = |value: &Node| {
         [
             System::N,

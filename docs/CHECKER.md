@@ -887,6 +887,19 @@ out at that step.
 
   Each backend proves the pairs equal where it needs them one, and finds no
   pair for itself.
+- `identities_dropped`: each formula a reason reads with its identity
+  elements dropped (`SYNTAX.md`, "An identity element goes without
+  saying"), by the line the reason is on (`formulas::identities_read`,
+  `ReadWithout`): which formula (`DroppedIn`: the claim, a cited line, a
+  requires line, a row, a link's term, a case's assumption, or a cited
+  item's hypothesis at the citation's values), the formula as read, and
+  each element dropped: its place, the operation and element
+  (`Dropped`), what it leaves, and how that is in ℂ (`Shown`). The rest
+  of the record keeps the page's text; this says what was read away.
+  Metamath proves each drop by the operation's identity law, its
+  hypothesis by `shown` (x + 0 = x needs x ∈ ℂ); Lean reads the
+  written record, whose drops are placed again in each formula written
+  out.
 - `interval_ends`: each closed interval a line lets a letter range over,
   with how its ends are numbers (`IntervalEnds`). Metamath proves a member
   real from it (`out_of_interval`).

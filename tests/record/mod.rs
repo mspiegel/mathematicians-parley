@@ -10,9 +10,9 @@ use std::fmt::Write as _;
 use std::slice;
 
 use parley::checker::record::{
-    Added, AlgebraMade, Cited, DomainSaid, Facing, First, FirstAt, InDomain, NonzeroBy,
-    OrderFact, OrderPart, Restated, RowAndColumn, Shown, ShownPart, StatedIn,
-    SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
+    Added, AlgebraMade, Cited, DomainSaid, DroppedIn, Facing, First, FirstAt, InDomain,
+    NonzeroBy, OrderFact, OrderPart, Restated, RowAndColumn, Shown, ShownPart,
+    StatedIn, SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
@@ -439,6 +439,36 @@ pub fn printed_but(
         holds.sort();
         for h in holds {
             writeln!(out, "{h}").unwrap();
+        }
+    }
+    for (line, reads) in &record.identities_dropped {
+        for read in reads {
+            let formula = match &read.read {
+                DroppedIn::Claim => "its claim".to_string(),
+                DroppedIn::Cited { line } => format!("line {line}"),
+                DroppedIn::Requires { line } => reason_at(*line),
+                DroppedIn::Row { line } => format!("its row at page line {line}"),
+                DroppedIn::Link { line, from } => {
+                    let end = if *from { "from" } else { "to" };
+                    format!("the term its link at page line {line} goes {end}")
+                }
+                DroppedIn::Case { line } => format!("its case at page line {line}"),
+                DroppedIn::Hypothesis { index } => format!("hypothesis {index}"),
+            };
+            for d in &read.drops {
+                writeln!(
+                    out,
+                    "{} reads {formula}, {}, without the {} of {} at {:?}, leaving {} {}",
+                    reason_at(*line),
+                    g.print(&read.formula),
+                    d.dropped.element,
+                    d.dropped.literal,
+                    d.at,
+                    g.print(&d.left),
+                    shown_words(&d.shown, g)
+                )
+                .unwrap();
+            }
         }
     }
     for (line, names) in &record.defines_read {

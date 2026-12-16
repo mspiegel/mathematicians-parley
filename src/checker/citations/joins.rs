@@ -1174,7 +1174,7 @@ pub(super) fn said_over_any_set(
         targets: known.targets,
         ctx: known.ctx,
     };
-    membership::holds(at.term, system, &given)
+    membership::holds(at.term, system, &given.bared().read())
 }
 
 /// Whether the term a function hypothesis `t : D → E` asks at every point
@@ -1243,7 +1243,8 @@ pub(super) fn rule_term_shown(
         .then(|| System::of_sign(&codomain.text()))
         .flatten()?;
     let given = RuleGiven::of(at, step, facts, known);
-    let shown = membership::shown(at.term, system, &given.facts(known, library))?;
+    let shown =
+        membership::shown(at.term, system, &given.facts(known, library).read())?;
     Some(RuleShown {
         system,
         shown,
@@ -1268,7 +1269,11 @@ pub(super) fn rule_matrix_held(
         return false;
     }
     let given = RuleGiven::of(at, step, facts, known);
-    matrix_membership::holds_in(at.term, at.codomain, &given.facts(known, library))
+    matrix_membership::holds_in(
+        at.term,
+        at.codomain,
+        &given.facts(known, library).read(),
+    )
 }
 
 /// What a membership rule is given to judge a rule's term at its letter: the
@@ -1348,12 +1353,15 @@ impl RuleGiven {
         }
     }
 
-    /// The facts as the membership rules read them.
+    /// The facts as the membership rules read them, with their identity
+    /// elements dropped (`membership::BaredFacts`): the range's ends among
+    /// them, so the rule's letter of {0, …, 0 + 1} runs over a range ending
+    /// at 1.
     fn facts<'g>(
         &'g self,
         known: &'g Known,
         library: &'g Library,
-    ) -> membership::Facts<'g> {
+    ) -> membership::BaredFacts<'g> {
         membership::Facts {
             facts: &self.facts,
             letters: self.letters.clone(),
@@ -1364,6 +1372,7 @@ impl RuleGiven {
             targets: &library.targets,
             ctx: known.ctx,
         }
+        .bared()
     }
 }
 

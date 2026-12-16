@@ -7,9 +7,12 @@
 //! the first is a refusal of the identity element alone.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
-use parley::checker::{self, Outcome};
-use parley::source::{Disk, Overlay};
+use parley::checker::record::{CheckedTheorem, DroppedIn};
+use parley::checker::{self, checked_where, Outcome};
+use parley::formula::{Grammar, Node};
+use parley::source::{Disk, Overlay, Source};
 
 /// Where each case's file is put: a directory not on disk.
 const DIRECTORY: &str = "tests/identity-elements";
@@ -500,4 +503,83 @@ theorem control
 #[test]
 fn cases_group_a_side_written_with_its_zero_dropped() {
     assert_case("cases-sides", CASES_SIDES);
+}
+
+/// The checker's record of the theorem `name` of `tree`, which checks.
+fn record_of(tree: &dyn Source, name: &str) -> (CheckedTheorem, Arc<Grammar>) {
+    let mut read = match checked_where(tree, |n| n == name) {
+        Ok(read) => read,
+        Err(said) => panic!("{name} does not check:\n{}", said.complained),
+    };
+    let record = read
+        .theorems
+        .shift_remove(name)
+        .expect("the theorem is recorded");
+    (record, read.grammar)
+}
+
+/// The node at the place `at` of `node`.
+fn node_at<'n>(node: &'n Node, at: &[usize]) -> &'n Node {
+    at.iter().fold(node, |n, &i| &n.children()[i])
+}
+
+/// Each element the record says a reason of the theorem drops, as printed:
+/// which formula, the operation at its place, and what it leaves.
+fn drops_in(record: &CheckedTheorem, g: &Grammar) -> Vec<(DroppedIn, String, String)> {
+    record
+        .identities_dropped
+        .values()
+        .flatten()
+        .flat_map(|read| {
+            read.drops.iter().map(|d| {
+                (
+                    read.read.clone(),
+                    g.print(node_at(&read.formula, &d.at)),
+                    g.print(&d.left),
+                )
+            })
+        })
+        .collect()
+}
+
+#[test]
+fn the_record_says_where_an_algebra_step_drops_an_element_of_a_cited_line() {
+    let disk = Disk::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+    let mut tree = Overlay::new(&disk);
+    let file = format!("{DIRECTORY}/value-by-an-equation");
+    tree.write(
+        &format!("{file}.proof"),
+        VALUE_BY_AN_EQUATION.as_bytes().to_vec(),
+    );
+    let (record, g) = record_of(&tree, &format!("{file}/{DROPPED}"));
+    let cited = DroppedIn::Cited {
+        line: "H4".to_string(),
+    };
+    assert_eq!(
+        drops_in(&record, &g),
+        vec![(cited, "0 + 1".to_string(), "1".to_string())],
+        "{:#?}",
+        record.identities_dropped
+    );
+    let reads = record.identities_dropped.values().next().expect("a drop");
+    let read = &reads[0];
+    assert_eq!(g.print(&read.formula), "B(0, 0 + 1) = 0");
+    assert_eq!(read.drops[0].dropped.element, "0");
+}
+
+#[test]
+fn the_record_says_where_a_citation_drops_an_element_of_a_hypothesis() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let name =
+        "tests/elaborator/a-last-term-without-its-zero/a-last-term-without-its-zero";
+    let (record, g) = record_of(&Disk::new(root), name);
+    // `sum-last` at n := 0 asks t : {0, …, 0 + 1} → ℝ, read as the range
+    // ending at 1.
+    let drops = drops_in(&record, &g);
+    assert!(
+        drops.iter().any(|(read, at, left)| {
+            matches!(read, DroppedIn::Hypothesis { .. }) && at == "0 + 1" && left == "1"
+        }),
+        "{drops:#?}"
+    );
 }

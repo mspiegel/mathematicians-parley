@@ -26,7 +26,7 @@ use super::notation_id::{NotationId, Spelling};
 use super::symbol::Symbol;
 use super::token::{Lexing, Token};
 use crate::matching;
-use crate::matching::{Binding, IdentityLaws};
+use crate::matching::{Binding, DroppedAt, IdentityLaws};
 use crate::notations::{AND, EQUALS, EQUAL_CHAIN, OR, SINGLETON};
 use crate::outcome::{Built, Checked, Declined, Problem, Route};
 
@@ -521,8 +521,8 @@ fn parts_of(made: &Made) -> Vec<&Written> {
 /// pieces their children part at, and otherwise the two whole. Two pieces
 /// that are one once their identity elements are dropped, by the laws
 /// `laws`, do not part (`SYNTAX.md`, "An identity element goes without
-/// saying": a `substitute` and the line it makes); what each element
-/// dropped there leaves is kept in `out.left`.
+/// saying": a `substitute` and the line it makes); each element dropped
+/// there is kept in `out.drops`, placed in its own row.
 fn parted(
     above: &Node,
     below: &Node,
@@ -538,8 +538,16 @@ fn parted(
         matching::bared_by(below, laws),
     );
     if bare_above.node.spelt_alike(&bare_below.node) {
-        out.left.extend(bare_above.left);
-        out.left.extend(bare_below.left);
+        let placed = |d: DroppedAt| DroppedAt {
+            at: path.iter().chain(&d.at).copied().collect(),
+            ..d
+        };
+        out.drops
+            .above
+            .extend(bare_above.drops.into_iter().map(placed));
+        out.drops
+            .below
+            .extend(bare_below.drops.into_iter().map(placed));
         return;
     }
     let alike = above.spelling() == below.spelling()
@@ -565,19 +573,26 @@ fn parted(
 #[derive(Default)]
 struct RowsParted {
     pieces: Vec<Parting>,
-    /// What each identity element dropped where two pieces are one without
-    /// it leaves: a term the row is read as a number of.
-    left: Vec<Node>,
+    /// Each identity element dropped where two pieces are one without it.
+    drops: RowDrops,
 }
 
-/// What each identity element a row of a `substitute` step drops where it
-/// and the row above part leaves (`parted`): x of x + 0 < y to x < 3. A
-/// row is read across such a drop only where what is left is a number,
-/// which the checker asks (`check_identities_numbered`).
-pub fn row_drops(above: &Node, below: &Node, g: &Grammar) -> Vec<Node> {
+/// The identity elements dropped where a row of a `substitute` step and
+/// the row above part (`row_drops`), each placed in the row it stands in.
+#[derive(Default)]
+pub struct RowDrops {
+    pub above: Vec<DroppedAt>,
+    pub below: Vec<DroppedAt>,
+}
+
+/// The identity elements a row of a `substitute` step drops where it and
+/// the row above part (`parted`): the 0 of x + 0 < y to x < 3, which leaves
+/// x. A row is read across such a drop only where what is left is a
+/// number, which the checker asks (`check_identities_numbered`).
+pub fn row_drops(above: &Node, below: &Node, g: &Grammar) -> RowDrops {
     let mut parts = RowsParted::default();
     parted(above, below, &g.identities, &mut Vec::new(), &mut parts);
-    parts.left
+    parts.drops
 }
 
 /// One place two rows part: what the row above has there, what the row

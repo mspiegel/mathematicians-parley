@@ -1698,6 +1698,8 @@ fn theorem_record(
     record.combinations = combinations.made;
     record.one_by_one = combinations.one_by_one;
     record.equal_by_algebra.values = combinations.met;
+    record.identities_dropped =
+        formulas::identities_read(thm, &c.known[i], c.library).dropped;
     record.interval_ends = intervals::interval_ends(thm, &c.known[i]);
     record.rests_on = rests::rests_on(thm, &c.known[i], c.library);
     record.defines_read = formulas::defines_read(thm, &c.known[i]);
@@ -3839,7 +3841,7 @@ fn check_passes(
     formulas::check_antisymmetry(report, thm, k, targets);
     formulas::check_membership_holds(report, thm, k, targets);
     formulas::check_inspection_holds(report, thm, k, targets);
-    formulas::check_identities_numbered(report, thm, k, targets);
+    formulas::check_identities_numbered(report, thm, k, library);
     formulas::check_membership_claims(report, thm, k);
     if c.conditions == ConditionsAsked::Yes {
         formulas::check_conditions(report, thm, k, targets, c.partial);

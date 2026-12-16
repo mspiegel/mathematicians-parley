@@ -27,7 +27,9 @@ use crate::formula::node::ByShape;
 use crate::formula::page::{self, Sentence};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
-use crate::matching::{Binding, Definitions, Flip, Meeting, SubstitutionPlaces};
+use crate::matching::{
+    Binding, Definitions, Dropped, Flip, Meeting, SubstitutionPlaces,
+};
 pub use crate::methods::inequalities::{Added, Multiple, Weighed};
 pub use crate::methods::matrix_algebra::Side;
 pub use crate::methods::membership::{InDomain, Shown, ShownPart};
@@ -273,6 +275,68 @@ impl TakenAsOne {
     }
 }
 
+/// A formula a reason reads with its identity elements dropped, and each
+/// element it drops there (`CheckedTheorem::identities_dropped`).
+#[derive(Clone, Debug)]
+pub struct ReadWithout {
+    /// Which of the reason's formulas it is.
+    pub read: DroppedIn,
+    /// The formula as the reason read it, its defines written out as the
+    /// reason reads them and nothing dropped: the tree each drop's place is
+    /// counted in.
+    pub formula: Node,
+    /// Each element dropped, parts before the terms that hold them.
+    pub drops: Vec<IdentityDropped>,
+}
+
+/// Which formula of a reason a `ReadWithout` is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DroppedIn {
+    /// The reason's claim: a step's, a requires line's or a row's, its
+    /// sentences joined by "and".
+    Claim,
+    /// A line the reason cites, by the reference that names it.
+    Cited { line: String },
+    /// A requires line, the step's own or one above the requires line the
+    /// reason is of, by the page line it is on.
+    Requires { line: usize },
+    /// A row of the step, an `inequalities` row or a `substitute` row, by
+    /// the page line it is on.
+    Row { line: usize },
+    /// A term of a calculation link naming `arithmetic`, by the link's page
+    /// line: the term it starts from, written on the line above, where
+    /// `from`, and otherwise the term it reaches.
+    Link { line: usize, from: bool },
+    /// The assumption of a case of a `cases` step, by the page line of its
+    /// `assume`.
+    Case { line: usize },
+    /// A hypothesis of the group of the item the reason cites, at the
+    /// citation's values (`Cited::binding_with_written`), by its place
+    /// among `Cited::supplied`.
+    Hypothesis { index: usize },
+}
+
+/// An identity element dropped from a formula a reason reads
+/// (`ReadWithout`), and how what it leaves is a number: an identity law
+/// holds of a number (`SYNTAX.md`, "An identity element goes without
+/// saying"), so a backend proving x + 0 = x proves x ∈ ℂ as `shown` says.
+#[derive(Clone, Debug)]
+pub struct IdentityDropped {
+    /// The place of the operation that holds the element, in
+    /// `ReadWithout::formula`: the way down to it, a child's index at each
+    /// level.
+    pub at: Vec<usize>,
+    /// The operation and the element, and the hole it stands in.
+    pub dropped: Dropped,
+    /// What dropping it leaves, the operation's other part, with its own
+    /// identity elements dropped: 1 of 0 + 1, and j of f(j + 0) + 0.
+    pub left: Node,
+    /// How the page says `left` is in ℂ, by what the reason rests on
+    /// (`methods::membership::shown`): a numeral or a letter said once, a
+    /// line it cites, or a requires line.
+    pub shown: Shown,
+}
+
 /// What one group of an item says of its terms, read as a theorem's lines
 /// are (`LibraryReading::item_facts`).
 #[derive(Clone, Debug)]
@@ -379,6 +443,16 @@ pub struct CheckedTheorem {
     /// each pair equal by algebra with no facts (`checker::equal_by_algebra`).
     /// A backend proves each pair equal where it needs the two one.
     pub equal_by_algebra: TakenAsOne,
+    /// Each formula a reason reads with its identity elements dropped, with
+    /// each element dropped, where it stands, what it leaves and how that is
+    /// a number, by the line the reason is on: a step's, a requires line's,
+    /// a calculation's or a substitution's row
+    /// (`formulas::identities_read`). The page's lines stay as written
+    /// everywhere else in the record: B(0, 0 + 1) = 0 cited for B(0, 1) is
+    /// recorded as written, and here as read without the 0 of 0 + 1, which
+    /// leaves 1. A backend proves each drop by the operation's identity law
+    /// where it needs the two forms one.
+    pub identities_dropped: IndexMap<usize, Vec<ReadWithout>>,
     /// The number system each set letter of numbers holds, D of `D ⊆ ℝ` or
     /// c of `{1, …, i} ∖ c` (`citing::number_sets::set_letter_systems`):
     /// what a backend whose sets are typed gives the letter.

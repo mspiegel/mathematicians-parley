@@ -13,7 +13,8 @@ use std::{iter, slice};
 use indexmap::IndexMap;
 
 use super::record::{
-    AlgebraMade, CheckedTheorem, OrderFact, ShownBy, SuppliedBy, Unfolded,
+    AlgebraMade, CheckedTheorem, IdentityDropped, OrderFact, ReadWithout, ShownBy,
+    SuppliedBy, Unfolded,
 };
 use super::CheckedCorpus;
 use crate::citing::bounds::PartBounds;
@@ -477,6 +478,9 @@ pub fn written_out(
         }
         held.shown.nodes_mut(&mut |n| *n = out(n));
     }
+    for read in written.identities_dropped.values_mut().flatten() {
+        *read = read_without_written(read, &out, ctx);
+    }
     // The sets the page makes finite, read of the page as written here: a
     // letter bound in a define written out, the c of {c ∈ 𝒫{1, …, k} : …},
     // is one the page as read does not bind.
@@ -552,6 +556,43 @@ fn written_key(key: &ByShape, out: &impl Fn(&Node) -> Node) -> ByShape {
 }
 
 /// Finite sets with each set and why written out.
+/// A formula read without its identity elements (`ReadWithout`), written
+/// out. A define written out moves an element it holds, and writes one
+/// its argument holds as often as the define's value names it: T(k + 0) is
+/// (k + 0)(k + 0 + 1)/2. So each element is placed again in the formula
+/// written out, every drop there of an element the formula as read drops,
+/// leaving what that one leaves written out, with how that is a number
+/// written out too.
+fn read_without_written(
+    read: &ReadWithout,
+    out: &impl Fn(&Node) -> Node,
+    ctx: &Context,
+) -> ReadWithout {
+    let formula = out(&read.formula);
+    let drops = matching::bared(&formula, ctx)
+        .drops
+        .into_iter()
+        .filter_map(|d| {
+            let was = read.drops.iter().find(|was| {
+                was.dropped == d.dropped && out(&was.left).spelt_alike(&d.left)
+            })?;
+            let mut shown = was.shown.clone();
+            shown.nodes_mut(&mut |n| *n = out(n));
+            Some(IdentityDropped {
+                at: d.at,
+                dropped: d.dropped,
+                left: d.left,
+                shown,
+            })
+        })
+        .collect();
+    ReadWithout {
+        read: read.read.clone(),
+        formula,
+        drops,
+    }
+}
+
 fn finite_sets_written(sets: &FiniteSets, out: &impl Fn(&Node) -> Node) -> FiniteSets {
     sets.iter()
         .map(|(set, why)| (written_key(set, out), finite_by_written(why, out)))

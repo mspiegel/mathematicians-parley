@@ -3166,12 +3166,7 @@ fn identity_kept<'c>(node: &Node, ctx: impl Into<Reading<'c>>) -> Option<Node> {
 
 /// `identity_kept`, by the laws `laws`.
 fn kept_by(node: &Node, laws: &IdentityLaws) -> Option<Node> {
-    let law = law_of(node, laws)?;
-    law.holes.iter().find_map(|&hole| {
-        let at = &node.children()[hole];
-        let is_element = law.is(at) || kept_by(at, laws).is_some_and(|i| law.is(&i));
-        is_element.then(|| node.children()[1 - hole].clone())
-    })
+    dropped_by(node, laws).map(|(kept, _)| kept)
 }
 
 /// What each identity element dropped between `instance` and `ground`
@@ -3213,47 +3208,104 @@ pub fn bare(node: &Node, ctx: &Context) -> Node {
 /// `bare`, by the laws `laws`: what reading a formula drops by, where the
 /// grammar holds the laws and there is no `Context` (`page::changed`).
 pub fn bare_by(node: &Node, laws: &IdentityLaws) -> Node {
-    bared_into(node, laws, &mut Vec::new())
+    bared_by(node, laws).node
 }
 
 /// `bared`, by the laws `laws`.
 pub fn bared_by(node: &Node, laws: &IdentityLaws) -> Bared {
-    let mut left = Vec::new();
-    let node = bared_into(node, laws, &mut left);
-    Bared { node, left }
+    let mut drops = Vec::new();
+    let node = bared_into(node, laws, &mut Vec::new(), &mut drops);
+    Bared { node, drops }
 }
 
-/// A formula with every identity element dropped (`bare`), and what each
-/// element dropped left, itself with its elements dropped: x of x + 0, and
-/// j of f(j + 0). An identity law holds of a number, so each is a term the
-/// formula is read as a number of (`SYNTAX.md`, "An identity element goes
-/// without saying").
+/// A formula with every identity element dropped (`bare`), and each
+/// element dropped: x + 0 read as x, and f(j + 0) as f(j). An identity law
+/// holds of a number, so what each leaves is a term the formula is read as
+/// a number of (`SYNTAX.md`, "An identity element goes without saying").
 pub struct Bared {
     pub node: Node,
-    pub left: Vec<Node>,
+    /// Each element dropped, parts before the terms that hold them.
+    pub drops: Vec<DroppedAt>,
 }
 
-/// `node` with its identity elements dropped, and what each left.
+impl Bared {
+    /// What each element dropped leaves (`DroppedAt::left`).
+    pub fn left(&self) -> impl Iterator<Item = &Node> {
+        self.drops.iter().map(|d| &d.left)
+    }
+}
+
+/// An identity element a formula is read without (`Bared`).
+#[derive(Clone, Debug)]
+pub struct DroppedAt {
+    /// The place of the operation that holds the element, in the formula
+    /// as written: the way down to it, a child's index at each level.
+    pub at: Vec<usize>,
+    /// The operation and the element (`Rewrite::Dropped`).
+    pub dropped: Dropped,
+    /// What dropping it leaves, the operation's other part, itself with
+    /// its identity elements dropped: x of x + 0, and j of f(j + 0) + 0.
+    pub left: Node,
+}
+
+/// `node` with its identity elements dropped, and each element dropped.
 pub fn bared(node: &Node, ctx: &Context) -> Bared {
     bared_by(node, &ctx.identities)
 }
 
-/// `bare_by`, putting what each element dropped leaves in `left`.
-fn bared_into(node: &Node, laws: &IdentityLaws, left: &mut Vec<Node>) -> Node {
+/// `bare_by` of the node at `here` in the formula, putting each element
+/// dropped in `drops`.
+fn bared_into(
+    node: &Node,
+    laws: &IdentityLaws,
+    here: &mut Vec<usize>,
+    drops: &mut Vec<DroppedAt>,
+) -> Node {
     if node.children().is_empty() {
         return node.clone();
     }
-    let kids: Vec<Node> = node
-        .children()
-        .iter()
-        .map(|c| bared_into(c, laws, left))
-        .collect();
+    let mut kids: Vec<Node> = Vec::with_capacity(node.children().len());
+    for (i, c) in node.children().iter().enumerate() {
+        here.push(i);
+        kids.push(bared_into(c, laws, here, drops));
+        here.pop();
+    }
     let mut out = node.with_children(kids);
-    while let Some(kept) = kept_by(&out, laws) {
-        left.push(kept.clone());
+    let mut at = here.clone();
+    while let Some((kept, dropped)) = dropped_by(&out, laws) {
+        let hole = 1 - dropped.hole;
+        drops.push(DroppedAt {
+            at: at.clone(),
+            dropped,
+            left: kept.clone(),
+        });
+        at.push(hole);
         out = kept;
     }
     out
+}
+
+/// The operand an identity element leaves where `node` is an operation
+/// with its identity in a hole the law allows it, as `kept_by` finds it,
+/// with the element dropped.
+fn dropped_by(node: &Node, laws: &IdentityLaws) -> Option<(Node, Dropped)> {
+    let law = law_of(node, laws)?;
+    law.holes.iter().find_map(|&hole| {
+        // The element may itself be written with one left out, so
+        // a^(0 + 1) leaves a.
+        let at = &node.children()[hole];
+        let is_element = law.is(at) || kept_by(at, laws).is_some_and(|i| law.is(&i));
+        is_element.then(|| {
+            let dropped = Dropped {
+                operation: node.notation_name().to_string(),
+                literal: node.spelling().text().to_string(),
+                hole,
+                element: law.element.clone(),
+                pattern: law.pattern,
+            };
+            (node.children()[1 - hole].clone(), dropped)
+        })
+    })
 }
 
 /// What two binders of one notation hold at one of the places that hold

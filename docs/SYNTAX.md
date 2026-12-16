@@ -1704,7 +1704,8 @@ once. Which spellings build one formula is the notation records' to say.
 formulas that are the same once their identity elements are dropped are one
 formula, wherever the tools compare two: a claim and the instance it must
 be, a `substitute` and the line it makes, a calculation's links, a cited
-line and what it answers. P(n) saying L(p) ≤ L(p + n) has the base case
+line and what it answers, and a citation's hypothesis at its values:
+sum-last at n := 0 asks t on {0, …, 0 + 1}, the range ending at 1. P(n) saying L(p) ≤ L(p + n) has the base case
 L(p) ≤ L(p), not L(p) ≤ L(p + 0); substituting p(a) = 0 into p(x) = (x −
 a)·q(x) + p(a) gives p(x) = (x − a)·q(x); and no step says p = p + 0.
 Nothing is cited for it. Which element is an identity, and on which side,

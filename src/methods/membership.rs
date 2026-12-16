@@ -64,6 +64,68 @@ pub struct Range {
     pub end: Node,
 }
 
+/// Facts read with their identity elements dropped (`Facts::bared`): the
+/// facts, the ranges' ends and the function types, as a membership is
+/// decided from them where the term asked is read so (`shown`). A citation
+/// asks `t : {0, …, 0 + 1} → ℝ` at n := 0 of `sum-last`, and k runs over
+/// the range ending at 1, so 1 − k ∈ ℕ₀. What each element dropped leaves
+/// is asked to be a number where the formula is read
+/// (`check_identities_numbered`).
+pub struct BaredFacts<'a> {
+    facts: Vec<Node>,
+    letters: Introduced,
+    ranged: IndexMap<String, Range>,
+    typed: Vec<Node>,
+    in_sums: Vec<Node>,
+    shapes: &'a Shapes,
+    targets: &'a Targets,
+    ctx: &'a Context,
+}
+
+impl<'a> Facts<'a> {
+    /// These facts with their identity elements dropped.
+    pub fn bared(&self) -> BaredFacts<'a> {
+        let bare = |n: &Node| matching::bare(n, self.ctx);
+        let ranged = self
+            .ranged
+            .iter()
+            .map(|(letter, r)| {
+                let range = Range {
+                    start: bare(&r.start),
+                    end: bare(&r.end),
+                };
+                (letter.clone(), range)
+            })
+            .collect();
+        BaredFacts {
+            facts: self.facts.iter().map(bare).collect(),
+            letters: self.letters.clone(),
+            ranged,
+            typed: self.typed.iter().map(bare).collect(),
+            in_sums: self.in_sums.iter().map(bare).collect(),
+            shapes: self.shapes,
+            targets: self.targets,
+            ctx: self.ctx,
+        }
+    }
+}
+
+impl BaredFacts<'_> {
+    /// The facts as the membership rules read them.
+    pub fn read(&self) -> Facts<'_> {
+        Facts {
+            facts: &self.facts,
+            letters: self.letters.clone(),
+            ranged: self.ranged.clone(),
+            typed: &self.typed,
+            in_sums: &self.in_sums,
+            shapes: self.shapes,
+            targets: self.targets,
+            ctx: self.ctx,
+        }
+    }
+}
+
 /// How deep a cited equation may carry a term to another, so that two lines
 /// saying t = u and u = t end.
 const CARRIED: usize = 3;
