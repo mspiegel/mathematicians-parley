@@ -849,7 +849,6 @@ impl<'a> Elaborator<'a> {
             (SuppliedBy::Line(_) | SuppliedBy::SaidOnce(_), Some(met)) => Reads::Met {
                 met,
                 said_in: Tree::Second,
-                spelt: &[],
             },
             _ => Reads::Reason { side: Tree::First },
         };

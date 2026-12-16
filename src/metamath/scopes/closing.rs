@@ -1185,11 +1185,7 @@ impl<'a> Elaborator<'a> {
                 }
             }
             let (given, wanted) = (self.to_term(said), self.to_term(want));
-            let reads = Reads::Met {
-                met,
-                said_in,
-                spelt: &[],
-            };
+            let reads = Reads::Met { met, said_in };
             let across = self.written_out_read(&given, &wanted, reads, scope, facts)?;
             return Ok(across
                 .built()
@@ -1291,11 +1287,7 @@ impl<'a> Elaborator<'a> {
             return self.written_out_carried(said, proof, want, scope, facts);
         }
         let (given, wanted) = (self.to_term(said), self.to_term(want));
-        let reads = Reads::Met {
-            met,
-            said_in,
-            spelt: &[],
-        };
+        let reads = Reads::Met { met, said_in };
         let across = self.written_out_read(&given, &wanted, reads, scope, facts)?;
         Ok(across
             .built()

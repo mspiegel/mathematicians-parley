@@ -1504,9 +1504,7 @@ impl<'a> Elaborator<'a> {
                     };
                     let (a, b) = (self.to_term(&old), self.to_term(&new));
                     let turned = named == Facing::Turned;
-                    match self.equation_by_define(
-                        step, &by_define, &a, &b, turned, scope, facts,
-                    )? {
+                    match self.equation_by_define(step, &a, &b, turned, scope, facts)? {
                         Built(p) => p,
                         Declined(d) => {
                             return Err(self.defect(

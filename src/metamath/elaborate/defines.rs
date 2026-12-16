@@ -35,15 +35,6 @@ struct LettersAdded {
     sets: Vec<String>,
 }
 
-/// A step citing a define, and the define's label: whose record a value it
-/// reads out is met by (`CheckedTheorem::value_meetings`,
-/// `PassedCondition::meeting`).
-#[derive(Clone, Copy)]
-pub(super) struct DefineCited<'c> {
-    pub step: &'c Step,
-    pub label: &'c str,
-}
-
 impl<'a> Elaborator<'a> {
     /// The proof of one link of a chain, from what it cites.
     #[allow(clippy::too_many_arguments)]
@@ -401,11 +392,7 @@ impl<'a> Elaborator<'a> {
         self.written_out_read(
             &claim.children()[0],
             &claim.children()[1],
-            Reads::Met {
-                met,
-                said_in,
-                spelt: &[],
-            },
+            Reads::Met { met, said_in },
             scope,
             &offered,
         )
@@ -481,17 +468,6 @@ impl<'a> Elaborator<'a> {
             }
         }
         Ok(None)
-    }
-
-    /// The names the define `label` gives, where it is a define by
-    /// recursion: a value read by it is met with each name read as its map,
-    /// a part of the recursion's function, where the checker keeps the
-    /// names (`Reads::Met`'s `spelt`). None for another define.
-    fn sequences_spelt(&self, label: &str) -> Vec<String> {
-        self.recursion_maps
-            .get(label)
-            .map(|maps| maps.keys().cloned().collect())
-            .unwrap_or_default()
     }
 
     /// The label of the define whose function `term` applies at its head,
@@ -1027,19 +1003,17 @@ impl<'a> Elaborator<'a> {
         let supplied = self.supplied(Some(step), scope, facts)?;
         let held = self.with_cited(Some(step), scope, &supplied, None)?;
         let turned = side == DefineSide::Right;
-        self.equation_by_define(step, &label, &a, &b, turned, scope, &held)
+        self.equation_by_define(step, &a, &b, turned, scope, &held)
     }
 
     /// ( scope -> a = b ) where one side is a defined name, applied or not,
     /// and the other its value, as the define says it: the left side is the
     /// name, or the right where `turned`, as the checker recorded
     /// (`CheckedTheorem::define_sides`); a decline where the side's value is
-    /// not the other. `label` is the define the step cites.
-    #[allow(clippy::too_many_arguments)]
+    /// not the other.
     pub(super) fn equation_by_define(
         &mut self,
         step: &Step,
-        label: &str,
         a: &Term,
         b: &Term,
         turned: bool,
@@ -1053,9 +1027,8 @@ impl<'a> Elaborator<'a> {
             .get(&step.just.line)
             .map(|taken| taken.passed.clone())
             .unwrap_or_default();
-        let cited = DefineCited { step, label };
         let (value, mut proof) =
-            take!(self.define_value(Some(cited), one, &passed, scope, held)?);
+            take!(self.define_value(Some(step), one, &passed, scope, held)?);
         if self.rpn(&value) != self.rpn(other) {
             // The value meets the other side with the step's defines read out
             // where the checker read them out (`CheckedTheorem::value_meetings`).
@@ -1066,11 +1039,9 @@ impl<'a> Elaborator<'a> {
                     "the checker recorded no meeting of the define's value",
                 ));
             };
-            let spelt = self.sequences_spelt(label);
             let reads = Reads::Met {
                 met: &met,
                 said_in: Tree::First,
-                spelt: &spelt,
             };
             let alike =
                 take!(self.written_out_read(&value, other, reads, scope, held)?);
@@ -1236,14 +1207,13 @@ impl<'a> Elaborator<'a> {
     /// where the line is not in hand or does not say it.
     fn condition_said(
         &mut self,
-        cited: DefineCited<'_>,
+        step: &Step,
         at: &FirstAt,
         met: Option<&Meeting>,
         asked: &Term,
         scope: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
-        let DefineCited { step, label } = cited;
         let wanted = self.rpn(asked);
         let by = SuppliedBy::Line(at.clone());
         if let Some(p) = self.supplied_proof(step, &by, None, &wanted, scope, held)? {
@@ -1272,11 +1242,9 @@ impl<'a> Elaborator<'a> {
         // The condition as the define the step cites writes it, the step's
         // defines read out where the checker read them out
         // (`PassedCondition::meeting`).
-        let spelt = self.sequences_spelt(label);
         let reads = Reads::Met {
             met,
             said_in: Tree::First,
-            spelt: &spelt,
         };
         let across = take!(self.written_out_read(
             &self.to_term(&said),
@@ -1298,7 +1266,7 @@ impl<'a> Elaborator<'a> {
     /// names no condition for.
     pub(super) fn define_value(
         &mut self,
-        cited: Option<DefineCited<'_>>,
+        cited: Option<&Step>,
         one: &Term,
         passed: &[PassedCondition],
         scope: &Rpn,

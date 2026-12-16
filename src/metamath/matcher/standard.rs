@@ -65,16 +65,8 @@ pub(in crate::metamath) enum Reads<'r> {
     /// `said_in`): each define it read out, in the tree it read it in
     /// (`Meeting::unfolded`); a map the two write where it read one as its
     /// rule (`Meeting::respells`); identity elements dropped where it
-    /// dropped them (`Meeting::identities`). And each name of `spelt`, in
-    /// both terms wherever it stands: the names of a define by recursion,
-    /// each read as its map, which writes it as a part of the recursion's
-    /// function (`recursion_terms`), where the checker's value keeps the
-    /// name.
-    Met {
-        met: &'r Meeting,
-        said_in: Tree,
-        spelt: &'r [String],
-    },
+    /// dropped them (`Meeting::identities`).
+    Met { met: &'r Meeting, said_in: Tree },
     /// Each application of the defines `labels` the step cites, in either
     /// term, wherever they stand: the two sides of a link or a step citing
     /// a define (`CheckedTheorem::define_links`, `define_sides`). A map the
@@ -1086,11 +1078,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let reads = Reads::Met {
-            met,
-            said_in,
-            spelt: &[],
-        };
+        let reads = Reads::Met { met, said_in };
         let by_met = met.reads_out() || met.crosses_other_form();
         if !met.turned {
             return match by_met {
@@ -1730,16 +1718,7 @@ impl<'a> Elaborator<'a> {
                 out.given = written.clone();
                 out.want = written;
             }
-            Reads::Met {
-                met,
-                said_in,
-                spelt,
-            } => {
-                for name in spelt {
-                    let maps = self.maps_of_name(name);
-                    out.given.extend(maps.iter().cloned());
-                    out.want.extend(maps);
-                }
+            Reads::Met { met, said_in } => {
                 for read_out in met.read_outs() {
                     let maps = self.maps_of_name(&read_out.unfold.name);
                     match read_out.tree == said_in {
