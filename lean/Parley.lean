@@ -1235,6 +1235,11 @@ public import Parley.Tests.Elaborator.FactorialsByArithmetic.AFactorialInALink
 public import Parley.Tests.Elaborator.FloorInABound.ABoundOnTheSizeOfAFloor
 public import Parley.Tests.Elaborator.FloorInABound.ARoundingErrorAtMostAHalf
 public import Parley.Tests.Elaborator.FunctionWitness.TraversableFoldedFromItsWitnesses
+public import Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.AHeaderFunctionOfThreeArguments
+public import Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.AFunctionOfTwoArgumentsAProofLets
+public import Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.ARecursionOfTwoIndicesAProofLets
+public import Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.TwoSequencesAProofLets
+public import Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.ARecursionWithAParameterOverTheNaturals
 public import Parley.Tests.Elaborator.IdentityLeftOut.AnItemInstanceWithoutItsZero
 public import Parley.Tests.Elaborator.IdentityLeftOut.AnObtainWithoutItsZero
 public import Parley.Tests.Elaborator.IdentityLeftOut.AnExhibitWithoutItsZero
@@ -1242,6 +1247,7 @@ public import Parley.Tests.Elaborator.IdentityLeftOut.ACitedExistentialWithoutIt
 public import Parley.Tests.Elaborator.IdentityLeftOut.TwoWitnessesWithoutAZero
 public import Parley.Tests.Elaborator.ImpliedBounds.ANaturalAtLeastOneForAnItem
 public import Parley.Tests.Elaborator.InductionOverASet.AProductOfOnesByInduction
+public import Parley.Tests.Elaborator.InductionUnderACondition.WalkParityByInduction
 public import Parley.Tests.Elaborator.InequalityRows.HalfwayAbove
 public import Parley.Tests.Elaborator.InequalityRows.ANegativeTurned
 public import Parley.Tests.Elaborator.InequalityRows.AnEquationReadAsAnOrder

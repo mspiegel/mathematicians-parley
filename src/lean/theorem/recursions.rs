@@ -33,8 +33,10 @@ pub(super) struct ArgumentType {
 }
 
 /// How Lean takes each argument of a recursion's functions, in bracket
-/// order. A parameter over ℕ or ℕ₀ is declined: a step citing a rule says
-/// nothing of where its value lies.
+/// order: one over ℕ or ℕ₀ an integer from where its domain starts, which
+/// a step citing a rule puts there as the checker records
+/// (`RecursionStep::indices`), and a parameter over a whole number system
+/// a number of that type.
 fn argument_types(r: &Recursion) -> Route<Vec<ArgumentType>> {
     let mut out = Vec::new();
     for a in &r.arguments {
@@ -46,7 +48,7 @@ fn argument_types(r: &Recursion) -> Route<Vec<ArgumentType>> {
             ));
         };
         out.push(match (a.role, system) {
-            (ArgumentRole::Index, System::Positive | System::NonNegative) => ArgumentType {
+            (_, System::Positive | System::NonNegative) => ArgumentType {
                 num: Num::Int,
                 order: system.order(),
             },
@@ -55,12 +57,6 @@ fn argument_types(r: &Recursion) -> Route<Vec<ArgumentType>> {
             }
             (ArgumentRole::Parameter, System::Type(num)) => {
                 ArgumentType { num, order: None }
-            }
-            (ArgumentRole::Parameter, _) => {
-                return Route::no(format!(
-                    "a recursion's parameter over {}, which a step citing a rule does not put there",
-                    a.domain
-                ))
             }
         });
     }
@@ -894,12 +890,14 @@ impl Proof<'_> {
         };
         let mut indices = taken.indices.iter();
         let mut args = Vec::new();
-        for (at, (h, a)) in rule.head.iter().zip(&r.arguments).enumerate() {
+        for (at, (h, a)) in rule.head.iter().zip(&arguments).enumerate() {
             if h.letter().is_none() {
                 continue;
             }
-            match a.role {
-                ArgumentRole::Index => {
+            // An argument over ℕ or ℕ₀ with what the record says puts it
+            // there; one over a whole number system at its value alone.
+            match a.order {
+                Some(_) => {
                     let Some(index) = indices.next() else {
                         return Route::no(
                             "a recursion step with an index the checker did not record",
@@ -916,13 +914,13 @@ impl Proof<'_> {
                     args.push(value);
                     args.push(domain);
                 }
-                ArgumentRole::Parameter => {
+                None => {
                     let Some(value) = taken.args.get(at) else {
                         return Route::no(
                             "a recursion step without a parameter's value",
                         );
                     };
-                    match writer.number_fixed(value, arguments[at].num) {
+                    match writer.number_fixed(value, a.num) {
                         Route::Built(v) => args.push(v),
                         Route::Declined(why) => return Route::Declined(why),
                     }

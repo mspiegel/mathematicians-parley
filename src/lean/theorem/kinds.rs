@@ -686,7 +686,7 @@ impl<'a> Proof<'a> {
             return self.define_entrywise(d, def, depth);
         }
         let [param] = def.params.as_slice() else {
-            return Route::no("a define of a function of more than one argument");
+            return self.define_several(d, def, depth);
         };
         let FunctionRead { domain, body } =
             match self.function_read(line.line, &param.name) {
@@ -848,6 +848,61 @@ impl<'a> Proof<'a> {
         Route::Built(())
     }
 
+    /// A define of a function of several arguments in a proof, `let V(a, b)
+    /// = a·b + 1, for a ∈ ℝ, b ∈ ℝ`: Lean's `set` of a function taking each
+    /// argument's numbers or things in turn into what the value is among,
+    /// `set V : ℝ → ℝ → ℝ := fun a b => a * b + 1 with hD1`, each argument's
+    /// set and the value as the checker read them (`header_reading`). A
+    /// step citing it unfolds it by its hypothesis, as one of one argument.
+    fn define_several(&mut self, d: usize, def: &Define, depth: usize) -> Route<()> {
+        let line = self.thm.defines[d].clone();
+        let reading = match header_reading(&self.writer, &line, def, self.rec) {
+            Route::Built(r) => r,
+            Route::Declined(why) => return Route::Declined(why),
+        };
+        let inside = reading.inside(&self.writer);
+        let value = function_value(&inside, &reading, set_valued(self.rec, &def.name));
+        let (ty, value) = match value {
+            Route::Built(v) => v,
+            Route::Declined(why) => return Route::Declined(why),
+        };
+        let function = ty.lean_type();
+        let lambda = reading
+            .arguments
+            .iter()
+            .rev()
+            .fold(value, |body, a| Printed {
+                kind: TermKind::Quantified {
+                    quant: Quant::Fun,
+                    letter: super::super::names::letter(&a.name),
+                    letter_ty: a.takes.letter().lean_type(),
+                    guard: None,
+                    body: Box::new(body),
+                    bounded: false,
+                },
+                ty: None,
+            });
+        let lambda = Printed {
+            ty: Some(function.clone()),
+            ..lambda
+        };
+        let label = line_name(&line.label);
+        self.push_at(
+            depth,
+            Tactic::Set {
+                name: super::super::names::letter(&def.name),
+                ty: function,
+                value: lambda,
+                with: label.clone(),
+            },
+            line.line,
+            Spot::Statement,
+        );
+        self.writer.letters.insert(def.name.clone(), ty);
+        self.named.insert(line.label.clone(), vec![label]);
+        Route::Built(())
+    }
+
     /// A map's value that is a matrix, with the members it is among: the
     /// matrices of its type.
     fn matrix_valued(&self, body: &Node) -> Route<(expr::Members, Printed)> {
@@ -928,10 +983,7 @@ impl<'a> Proof<'a> {
         };
         let name = super::super::names::letter(&def.name);
         let label = line_name(&line.label);
-        let ty = LetterType::Map {
-            from: from.clone(),
-            to,
-        };
+        let ty = LetterType::map(from.clone(), to);
         let function = ty.lean_type();
         let lambda = Printed {
             kind: super::super::doc::TermKind::Quantified {

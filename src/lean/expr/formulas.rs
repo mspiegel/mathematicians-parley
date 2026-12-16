@@ -193,7 +193,9 @@ impl Writer<'_> {
                         Some(ty @ LetterType::Function { .. }),
                         Some(Members::Numbers(n)),
                     ) => ty.of_one().is_some_and(|t| n <= t.from),
-                    (Some(LetterType::Map { from, .. }), Some(m)) => *from == m,
+                    (Some(ty @ LetterType::Map { .. }), Some(m)) => {
+                        ty.map_of_one().is_some_and(|t| t.from == m)
+                    }
                     _ => false,
                 };
             return match takes {
@@ -1090,7 +1092,7 @@ impl Writer<'_> {
             (Members::Numbers(m), Members::Numbers(n)) => {
                 Some(LetterType::function(m, n))
             }
-            (a, b) => Some(LetterType::Map { from: a, to: b }),
+            (a, b) => Some(LetterType::map(a, b)),
         }
     }
 

@@ -67,8 +67,10 @@ pub enum LetterType {
     /// A member of a set whose members are these, `t : α`.
     Member(Members),
     /// A function from members of one kind to members of another, `f : α
-    /// → α`; where it maps one set into another is a fact beside it.
-    Map { from: Members, to: Members },
+    /// → α`, or of several arguments taken one at a time, `c : ℤ → α →
+    /// ℤ`; where it maps one set into another is a fact beside it. `from`
+    /// holds the kind of each argument, in order.
+    Map { from: Vec<Members>, to: Members },
     /// A group, `{G : Type*} [Group G]`: its elements are a type, and as a
     /// set it is all of them.
     Group,
@@ -309,6 +311,29 @@ impl LetterType {
         }
     }
 
+    /// A map of one argument, `f : α → β`.
+    pub fn map(from: Members, to: Members) -> LetterType {
+        LetterType::Map {
+            from: vec![from],
+            to,
+        }
+    }
+
+    /// Of a map of one argument, the kinds it takes and gives; None of a
+    /// map of several arguments and of any other letter.
+    pub fn map_of_one(&self) -> Option<MapTypes> {
+        match self {
+            LetterType::Map { from, to } => match from.as_slice() {
+                [from] => Some(MapTypes {
+                    from: from.clone(),
+                    to: to.clone(),
+                }),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     /// How Lean writes the type.
     pub fn lean(&self) -> String {
         self.lean_type().text()
@@ -344,7 +369,10 @@ impl LetterType {
                 .fold(LeanType::Num(*to), |to, from| fun(LeanType::Num(*from), to)),
             LetterType::Set(m) => LeanType::Set(Box::new(m.member_type())),
             LetterType::Member(m) => m.member_type(),
-            LetterType::Map { from, to } => fun(from.member_type(), to.member_type()),
+            LetterType::Map { from, to } => from
+                .iter()
+                .rev()
+                .fold(to.member_type(), |to, from| fun(from.member_type(), to)),
             LetterType::Group => LeanType::Universe,
             LetterType::Identity(g) => LeanType::Elements(g.clone()),
             LetterType::Subgroup(g) => LeanType::Subgroup(g.clone()),
@@ -372,8 +400,13 @@ impl LetterType {
             LetterType::Set(m) | LetterType::Member(m) | LetterType::Property(m) => {
                 m.things_vars()
             }
-            LetterType::Map { from, to }
-            | LetterType::Graph {
+            LetterType::Map { from, to } => {
+                let mut out: Vec<usize> =
+                    from.iter().flat_map(Members::things_vars).collect();
+                out.extend(to.things_vars());
+                out
+            }
+            LetterType::Graph {
                 vertex: from,
                 edge: to,
                 ..
@@ -1362,6 +1395,15 @@ pub struct FunctionTypes {
     pub from: Num,
     /// The type of what it gives, `B`.
     pub to: Num,
+}
+
+/// The kinds a map of one argument takes and gives, `f : α → β`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MapTypes {
+    /// The kind of what it takes, `α`.
+    pub from: Members,
+    /// The kind of what it gives, `β`.
+    pub to: Members,
 }
 
 /// The system the index of a sum, product or series in `node` is in, where one runs

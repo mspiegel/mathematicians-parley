@@ -801,8 +801,8 @@ impl Writer<'_> {
         else {
             return Route::no(format!("{} is no map into a set of matrices", f.text()));
         };
-        let x = match from {
-            Members::Numbers(n) => self.number(x, *n),
+        let x = match from.as_slice() {
+            [Members::Numbers(n)] => self.number(x, *n),
             _ => return Route::no("a map into matrices from what are no numbers"),
         };
         x.map(|x| {

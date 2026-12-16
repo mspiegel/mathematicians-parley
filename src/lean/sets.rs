@@ -12,7 +12,7 @@ use super::doc::bridges::BridgeModule;
 use super::doc::{CountForm, LeanType, Source, TermKind};
 use super::expr::{
     letter_type, listed_set, relation_of, set_type, system_of, witnessed,
-    FunctionTypes, LetterType, Members, Printed, System, Writer,
+    FunctionTypes, LetterType, MapTypes, Members, Printed, System, Writer,
 };
 use super::templates::Num;
 use crate::citing::finite::{is_finite, FiniteSets, SaidFinite};
@@ -21,12 +21,12 @@ use crate::citing::{bounds, finite};
 use crate::formula::{Node, Sort, Sorts, Whole};
 use crate::notations;
 use crate::notations::{
-    ADDITIVE, APPLICATION, BY_CASES, CARDINALITY, CLOSED_INTERVAL, COMPOSITION, COSET,
-    EMPTY_SET, EQUALITY, FINITE, GROUP_INVERSE, GROUP_OPERATION, IMAGE,
-    INDEXED_INTERSECTION, INDEXED_UNION, INTEGER_RANGE, IS_AN_INTEGER_POLYNOMIAL,
-    IS_A_POLYNOMIAL, LISTED_FOUR, LISTED_THREE, LISTED_TWO, MEMBERSHIP, MULTIPLICATIVE,
-    NUMBER_SYSTEMS, OPEN_INTERVAL, PAIR, POWERSET, PRODUCT_SET, SET_BUILDER, SET_IMAGE,
-    SET_OPERATIONS, SINGLETON, SUBGROUP,
+    ADDITIVE, APPLICATION, APPLICATION_TO_SEVERAL, BY_CASES, CARDINALITY,
+    CLOSED_INTERVAL, COMPOSITION, COSET, EMPTY_SET, EQUALITY, FINITE, GROUP_INVERSE,
+    GROUP_OPERATION, IMAGE, INDEXED_INTERSECTION, INDEXED_UNION, INTEGER_RANGE,
+    IS_AN_INTEGER_POLYNOMIAL, IS_A_POLYNOMIAL, LISTED_FOUR, LISTED_THREE, LISTED_TWO,
+    MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, OPEN_INTERVAL, PAIR, POWERSET,
+    PRODUCT_SET, SET_BUILDER, SET_IMAGE, SET_OPERATIONS, SINGLETON, SUBGROUP,
 };
 use crate::outcome::Route;
 
@@ -118,7 +118,10 @@ pub fn set_type_in(
     let ty = sorts.and_then(|s| s.get(name)).and_then(set_letter_type)?;
     Some(match ty {
         LetterType::Map { from, to } => LetterType::Map {
-            from: from.with_things(things.var(&ThingsOf::From(name.to_string()))),
+            from: from
+                .into_iter()
+                .map(|m| m.with_things(things.var(&ThingsOf::From(name.to_string()))))
+                .collect(),
             to: to.with_things(things.var(&ThingsOf::To(name.to_string()))),
         },
         LetterType::Set(m) => {
@@ -170,10 +173,9 @@ pub fn set_letter_type(sort: &Sort) -> Option<LetterType> {
         Whole::Set(_) => Members::of_set(sort.full()?).map(LetterType::Set),
         Whole::Open => Some(LetterType::Member(Members::Things(0))),
         Whole::Property(inner) => Members::of(inner).map(LetterType::Property),
-        Whole::Function(from, to) => Some(LetterType::Map {
-            from: Members::of(from)?,
-            to: Members::of(to)?,
-        }),
+        Whole::Function(from, to) => {
+            Some(LetterType::map(Members::of(from)?, Members::of(to)?))
+        }
         _ => None,
     }
 }
@@ -278,7 +280,7 @@ impl Writer<'_> {
             // A preimage holds what the map takes, an image what it gives.
             IMAGE => match self.preimage_of(node) {
                 Some(f) => match self.letters.get(f.text().as_str()) {
-                    Some(LetterType::Map { from, .. }) => Some(from.clone()),
+                    Some(ty @ LetterType::Map { .. }) => Some(ty.map_of_one()?.from),
                     Some(ty) => Some(Members::Numbers(ty.of_one()?.from)),
                     None => None,
                 },
@@ -438,17 +440,24 @@ impl Writer<'_> {
             .first()
             .and_then(|f| self.letters.get(f.text().as_str()))
         {
-            if node.notation() == APPLICATION {
-                return Some(to.clone());
+            // Of several arguments, a member of what it gives where that is
+            // no number, which the number writer writes (`applied_to_several`).
+            match node.notation() {
+                APPLICATION => return Some(to.clone()),
+                APPLICATION_TO_SEVERAL if !matches!(to, Members::Numbers(_)) => {
+                    return Some(to.clone())
+                }
+                _ => {}
             }
         }
         // g⁻¹(y) is a member of the set g maps from.
         let inverse = node.children().first().and_then(|f| self.inverted(f));
-        if let Some(LetterType::Map { from, .. }) =
-            inverse.and_then(|g| self.letters.get(g.text().as_str()))
+        if let Some(map) = inverse
+            .and_then(|g| self.letters.get(g.text().as_str()))
+            .and_then(LetterType::map_of_one)
         {
             if node.notation() == APPLICATION {
-                return Some(from.clone());
+                return Some(map.from);
             }
         }
         self.members_of(node).map(|m| Members::Sets(Box::new(m)))
@@ -868,6 +877,7 @@ impl Writer<'_> {
             }
             SET_IMAGE => self.set_image(node),
             APPLICATION => self.map_applied(node),
+            APPLICATION_TO_SEVERAL => self.member_applied_to_several(node),
             notations::FUNCTIONS_FROM => self.functions_set(node),
             notations::PERMUTATIONS => self.permutations_set(node),
             other => Route::no(format!("{} as a set", other.name())),
@@ -1239,13 +1249,17 @@ impl Writer<'_> {
         let Some(map) = self.map_term(f) else {
             return Route::no(format!("{} applied, which is no map", f.text()));
         };
-        let (from, to) = match self.letters.get(f.text().as_str()) {
-            Some(LetterType::Map { from, to }) => (Some(from), Some(to.member_type())),
-            _ => (None, None),
+        let (from, to) = match self
+            .letters
+            .get(f.text().as_str())
+            .and_then(LetterType::map_of_one)
+        {
+            Some(MapTypes { from, to }) => (Some(from), Some(to.member_type())),
+            None => (None, None),
         };
         // A map from numbers, v : ℕ₀ → V, takes a number, v(0).
         let argument = match from {
-            Some(Members::Numbers(n)) => self.number_fixed(x, *n),
+            Some(Members::Numbers(n)) => self.number_fixed(x, n),
             _ => self.set_term(x),
         };
         argument.map(|p| Printed {
@@ -1270,15 +1284,11 @@ impl Writer<'_> {
                 ty: g_ty.map(LetterType::lean_type),
             };
             // g⁻¹ takes what g gives back to what g takes.
-            let ty = match g_ty {
-                Some(LetterType::Map { from, to }) => Some(
-                    LetterType::Map {
-                        from: to.clone(),
-                        to: from.clone(),
-                    }
-                    .lean_type(),
-                ),
-                other => other.map(LetterType::lean_type),
+            let ty = match g_ty.and_then(LetterType::map_of_one) {
+                Some(MapTypes { from, to }) => {
+                    Some(LetterType::map(to, from).lean_type())
+                }
+                None => g_ty.map(LetterType::lean_type),
             };
             return Some(Printed {
                 kind: TermKind::App {

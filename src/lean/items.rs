@@ -424,7 +424,7 @@ fn map_into_things(w: &Writer, node: &Node) -> Option<(String, LetterType)> {
         (
             from @ super::expr::Members::Numbers(_),
             to @ super::expr::Members::Things(_),
-        ) => Some((f.text().to_string(), LetterType::Map { from, to })),
+        ) => Some((f.text().to_string(), LetterType::map(from, to))),
         _ => None,
     }
 }
@@ -707,7 +707,7 @@ fn function_into_numbers(
             Some((f.text().to_string(), LetterType::function(a, b)))
         }
         (from, to @ super::expr::Members::Numbers(_)) => {
-            Some((f.text().to_string(), LetterType::Map { from, to }))
+            Some((f.text().to_string(), LetterType::map(from, to)))
         }
         _ => None,
     }

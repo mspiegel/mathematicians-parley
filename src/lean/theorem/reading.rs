@@ -2535,9 +2535,12 @@ impl<'a> Proof<'a> {
             .iter()
             .find(|d| d.label == label && !self.rec.opened_in_proof(self.thm, d))?;
         match corpus::define_parts(&d.text) {
-            // One of several arguments is written out where it is applied
-            // (`checker::written`), and has no hypothesis to name.
-            Route::Built(DefineParts::One(one)) if one.params.len() == 1 => {
+            // A matrix written entry by entry is a matrix letter, whose
+            // hypothesis is its matrix (`header_entrywise`).
+            Route::Built(DefineParts::One(one))
+                if !one.params.is_empty()
+                    && !self.rec.shapes.entrywise.contains(&one.name) =>
+            {
                 Some(line_name(&d.label))
             }
             _ => None,

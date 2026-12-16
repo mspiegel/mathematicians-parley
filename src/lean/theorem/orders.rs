@@ -1,6 +1,5 @@
 //! Proof methods: chains, orders and instantiation.
 
-use std::collections::BTreeMap;
 use std::{cmp, iter, ptr};
 
 use super::super::doc::{forms, CountForm, LeanType, Source, TermKind};
@@ -19,8 +18,8 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{page, Sort};
 use crate::matching::Binding;
 use crate::notations::{
-    APPLICATION, CARDINALITY, EQUALS, FOR_ALL, FOR_ALL_SETS, FUNCTIONS_FROM,
-    INTEGER_RANGE, SET_BUILDER,
+    APPLICATION, APPLICATION_TO_SEVERAL, CARDINALITY, EQUALS, FOR_ALL, FOR_ALL_SETS,
+    FUNCTIONS_FROM, INTEGER_RANGE, SET_BUILDER,
 };
 use crate::{corpus, matching};
 
@@ -798,63 +797,61 @@ impl<'a> Proof<'a> {
     }
 
     /// The equation of a function the header lets, `label`, at the one
-    /// argument the step applies it to (`domains_read`): `hD1 _ ha`,
+    /// application the step makes of it (`domains_read`): `hD1 _ ha`,
     /// saying `q a = a + 1`, ha the membership from where the record found
-    /// it. Declined where the step applies it at no argument or at several.
+    /// it. Declined where the step applies it at no application or at
+    /// several.
     fn header_equation_at(&self, label: &str, w: &Writer) -> Route<OrderFactTerm> {
         let Some(step) = self.step_now.get().map(|i| &self.thm.steps[i]) else {
             return Route::no("a define an order step adds outside a step");
-        };
-        let at: Vec<&AppliedDomain> = self
-            .rec
-            .domains_read
-            .get(&step.just.line)
-            .map(|all| all.iter().filter(|a| a.define() == Some(label)).collect())
-            .unwrap_or_default();
-        let [applied] = at.as_slice() else {
-            return Route::no(
-                "a function the header lets, applied at other than one argument",
-            );
         };
         let Some(hyp) = self.header_function_named(label) else {
             return Route::no(
                 "a define an order step adds, no function the header lets",
             );
         };
-        let Some(said) = self.header_equations.get(&hyp) else {
+        let applications = self.header_applications(&hyp, step.just.line);
+        let [applied] = applications.as_slice() else {
+            return Route::no(
+                "a function the header lets, applied at other than one place",
+            );
+        };
+        let Some(equation) =
+            self.header_equations.get(&hyp).and_then(HeaderEquation::of)
+        else {
             return Route::no("a function the header lets, with no equation in Lean");
         };
-        // `∀ j : ℤ, 0 < j → q j = j + 1` at the argument.
-        let TermKind::Quantified {
-            letter,
-            letter_ty,
-            body,
-            ..
-        } = &bare_term(said).kind
-        else {
-            return Route::no("a function the header lets, said for no argument");
-        };
-        let arg = match letter_ty {
-            super::super::doc::LeanType::Num(n) => {
-                match w.number_fixed(&applied.arg, *n) {
-                    Route::Built(a) => a,
-                    Route::Declined(d) => return Route::Declined(d),
+        // `∀ j : ℤ, 0 < j → q j = j + 1` at the arguments.
+        let mut values = Vec::new();
+        for (a, entry) in equation.arguments.iter().zip(applied) {
+            match &a.letter_ty {
+                super::super::doc::LeanType::Num(n) => {
+                    match w.number_fixed(&entry.arg, *n) {
+                        Route::Built(v) => values.push(v),
+                        Route::Declined(d) => return Route::Declined(d),
+                    }
+                }
+                _ => {
+                    return Route::no(
+                        "a function the header lets on other than numbers",
+                    )
                 }
             }
-            _ => return Route::no("a function the header lets on other than numbers"),
+        }
+        // The equation past the guards, `q a = a + 1`.
+        let Some(statement) = equation.at(values) else {
+            return Route::no(
+                "a function the header lets, applied at too few arguments",
+            );
         };
-        // The body past the guard, `q a = a + 1`: the quantifier holds the
-        // guard apart from it.
-        let statement = body.substituted(&BTreeMap::from([(letter.clone(), arg)]));
-        let domain = match self.domain_proof(applied, None) {
+        let proof = match self.header_applied(&hyp, applied, None) {
             Route::Built(p) => p,
             Route::Declined(d) => return Route::Declined(d),
         };
-        let proof =
-            super::terms::hyp_applied(&hyp, vec![super::terms::elided_term(), domain]);
         // The equation as the page writes it: the application the step
-        // reads, and the define's rule at its argument.
-        let node = match self.header_equation_node(label, &applied.arg) {
+        // reads, and the define's rule at its arguments.
+        let args: Vec<&Node> = applied.iter().map(|a| &a.arg).collect();
+        let node = match self.header_equation_node(label, &args) {
             Some(n) => n,
             None => {
                 return Route::no("a function the header lets, read on no page line")
@@ -888,17 +885,8 @@ impl<'a> Proof<'a> {
             let Some(hyp) = self.header_function_named(label) else {
                 continue;
             };
-            let at: Vec<&AppliedDomain> = self
-                .rec
-                .domains_read
-                .get(&just.line)
-                .map(|all| {
-                    all.iter()
-                        .filter(|a| a.define() == Some(label.as_str()))
-                        .collect()
-                })
-                .unwrap_or_default();
-            if at.is_empty() {
+            let applications = self.header_applications(&hyp, just.line);
+            if applications.is_empty() {
                 return Route::no(
                     "a function the header lets, applied where no domain is recorded",
                 );
@@ -906,53 +894,47 @@ impl<'a> Proof<'a> {
             let Some(define) = self.header_define(label, &hyp) else {
                 return Route::no("a function the header lets, read on no page line");
             };
-            for applied in at {
+            for applied in applications {
                 // At a sum's index, under the sum: each term the sum adds by
                 // the equation at its index, whose range the record found
                 // inside the domain, `Finset.sum_congr rfl (by intro k h;
                 // exact hD1 k (…))`, k's fact from its place in the range.
-                if let DomainSaid::SumRange { range } = &applied.said {
+                if let [AppliedDomain {
+                    said: DomainSaid::SumRange { range },
+                    arg,
+                    ..
+                }] = applied.as_slice()
+                {
                     out.push(HeaderApplied {
                         define: define.clone(),
                         equation: sum_term_by_term(
                             &hyp,
                             &define.name.text(),
-                            &applied.arg.text(),
+                            &arg.text(),
                         ),
                         place: HeaderPlace::Summed(range.clone()),
                     });
                     continue;
                 }
-                let place = HeaderPlace::Argument(applied.arg.clone());
-                // A function on the whole of a type asks nothing.
-                if self.header_guard(&hyp).is_none() {
-                    out.push(HeaderApplied {
-                        define: define.clone(),
-                        equation: super::terms::hyp_applied(
-                            &hyp,
-                            vec![super::terms::elided_term()],
-                        ),
-                        place,
-                    });
-                    continue;
-                }
-                let member = match applied.said {
-                    DomainSaid::Member { .. } => {
-                        self.claim_member_fact(&hyp, just.line).map(|m| m.fact)
-                    }
-                    _ => None,
+                // An argument the claim says of every member, with that
+                // member's fact.
+                let member = match applied
+                    .iter()
+                    .any(|a| matches!(a.said, DomainSaid::Member { .. }))
+                {
+                    true => self.claim_member_fact(&hyp, just.line).map(|m| m.fact),
+                    false => None,
                 };
-                let domain = match self.domain_proof(applied, member) {
-                    Route::Built(p) => p,
+                let equation = match self.header_applied(&hyp, &applied, member) {
+                    Route::Built(e) => e,
                     Route::Declined(d) => return Route::Declined(d),
                 };
                 out.push(HeaderApplied {
                     define: define.clone(),
-                    equation: super::terms::hyp_applied(
-                        &hyp,
-                        vec![super::terms::elided_term(), domain],
+                    equation,
+                    place: HeaderPlace::Arguments(
+                        applied.iter().map(|a| a.arg.clone()).collect(),
                     ),
-                    place,
                 });
             }
         }
@@ -967,9 +949,9 @@ impl<'a> Proof<'a> {
         let Route::Built(DefineParts::One(def)) = corpus::define_parts(&d.text) else {
             return None;
         };
-        let [param] = def.params.as_slice() else {
+        if def.params.is_empty() {
             return None;
-        };
+        }
         let RuleText::Term(body_text) = &def.body else {
             return None;
         };
@@ -983,7 +965,7 @@ impl<'a> Proof<'a> {
             name: Node::name(Sort::none(), &def.name),
             value: body.clone(),
             proof: hyp.to_string(),
-            param: Some(param.name.clone()),
+            params: def.params.iter().map(|p| p.name.clone()).collect(),
         })
     }
 
@@ -991,14 +973,14 @@ impl<'a> Proof<'a> {
     /// `arg`, as the page writes it: the application the page reads, q(a),
     /// equal to the define's rule with its letter given `arg`, a + 1. None
     /// where the define or the application reads on no line of the page.
-    fn header_equation_node(&self, label: &str, arg: &Node) -> Option<Node> {
+    fn header_equation_node(&self, label: &str, args: &[&Node]) -> Option<Node> {
         let d = self.thm.defines.iter().find(|d| d.label == label)?;
         let Route::Built(DefineParts::One(def)) = corpus::define_parts(&d.text) else {
             return None;
         };
-        let [param] = def.params.as_slice() else {
+        if def.params.len() != args.len() {
             return None;
-        };
+        }
         let RuleText::Term(body_text) = &def.body else {
             return None;
         };
@@ -1010,14 +992,20 @@ impl<'a> Proof<'a> {
             .map(|(_, node)| node)?;
         let application = self.rec.page.entries().find_map(|(_, node)| {
             node.walk().into_iter().find(|n| {
-                matches!(
-                    (n.notation(), n.children()),
-                    (APPLICATION, [f, a])
-                        if f.is_name() && *f.text() == def.name && a.spelt_alike(arg)
-                )
+                matches!(n.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
+                    && matches!(n.children().split_first(),
+                        Some((f, given)) if f.is_name()
+                            && *f.text() == def.name
+                            && given.len() == args.len()
+                            && given.iter().zip(args).all(|(g, a)| g.spelt_alike(a)))
             })
         })?;
-        let put = Binding::from([(Symbol::of(&param.name), arg.clone())]);
+        let put: Binding = def
+            .params
+            .iter()
+            .zip(args)
+            .map(|(p, a)| (Symbol::of(&p.name), (*a).clone()))
+            .collect();
         let rule = matching::substitute_apart_by(
             body,
             &put,
@@ -2028,7 +2016,7 @@ impl<'a> Proof<'a> {
                         name: name.clone(),
                         value: value.clone(),
                         proof: line.name.clone()?,
-                        param: None,
+                        params: Vec::new(),
                     })
                 }
                 _ => None,
@@ -2147,9 +2135,9 @@ impl<'a> Proof<'a> {
         )
     }
 
-    /// A define of a function of one argument a step cites by its label,
-    /// q(j) = F(j)²: its name, its body, its argument and the name of the
-    /// line Lean's `set` gives it; None for any other reference.
+    /// A define of a function a step cites by its label, q(j) = F(j)²: its
+    /// name, its body as the checker read it, its arguments and the name of
+    /// the line Lean's `set` gives it; None for any other reference.
     pub(super) fn cited_function_define(&self, label: &str) -> Option<CitedDefine> {
         let line = self
             .thm
@@ -2160,34 +2148,43 @@ impl<'a> Proof<'a> {
         else {
             return None;
         };
-        let [param] = def.params.as_slice() else {
+        if def.params.is_empty() {
             return None;
-        };
-        let body = self.function_read(line.line, &param.name).built()?.body;
+        }
+        let body = rule_tree(&def.body, line, self.rec)?;
         let proof = self.named.get(label)?.first()?.clone();
         Some(CitedDefine {
             name: Node::name(Sort::none(), &def.name),
             value: body,
             proof,
-            param: Some(param.name.clone()),
+            params: def.params.iter().map(|p| p.name.clone()).collect(),
         })
     }
 
     /// A line with a cited define put in: its name for its value, or each
-    /// application q(a) of a function's for its body at a.
+    /// application q(a) or c(a, b) of a function's for its body there.
     pub(super) fn put_define(&self, node: &Node, d: &CitedDefine) -> Node {
-        let Some(param) = &d.param else {
+        if d.params.is_empty() {
             return put_for(node, &d.name, &d.value);
-        };
-        if let (APPLICATION, [f, a]) = (node.notation(), node.children()) {
-            if f.is_name() && f.text() == d.name.text() {
-                let a = self.put_define(a, d);
-                let put = Binding::from([(Symbol::of(param), a)]);
-                return matching::substitute_apart_by(
-                    &d.value,
-                    &put,
-                    &self.sources.checked.grammar.binders(),
-                );
+        }
+        if matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL) {
+            if let Some((f, args)) = node.children().split_first() {
+                if f.is_name()
+                    && f.text() == d.name.text()
+                    && args.len() == d.params.len()
+                {
+                    let put: Binding = d
+                        .params
+                        .iter()
+                        .zip(args)
+                        .map(|(p, a)| (Symbol::of(p), self.put_define(a, d)))
+                        .collect();
+                    return matching::substitute_apart_by(
+                        &d.value,
+                        &put,
+                        &self.sources.checked.grammar.binders(),
+                    );
+                }
             }
         }
         if node.children().is_empty() {

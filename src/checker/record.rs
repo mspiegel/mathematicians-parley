@@ -1718,10 +1718,12 @@ pub struct RecursionStep {
     /// The rule that gives the value, by its place among the define's
     /// rules in the order written (`corpus::Recursion::rules`).
     pub rule: usize,
-    /// Each index the rule's head binds a letter at, in bracket order, at
-    /// the value the claim gives it, as an application of the rule at it
-    /// whose argument is in the domain: n of F(n + 1), and none at F(0),
-    /// where the head binds no letter.
+    /// Each index the rule's head binds a letter at, and each parameter
+    /// over ℕ or ℕ₀ it binds, in bracket order, at the value the claim
+    /// gives it, as an application of the rule at it whose argument is in
+    /// the domain: n of F(n + 1), and none at F(0), where the head binds no
+    /// letter. A parameter over a whole number system asks nothing, and has
+    /// none.
     pub indices: Vec<AppliedDomain>,
     /// Each call the rule makes of the functions the define gives, in the
     /// order written, and where it is below the rule's head.

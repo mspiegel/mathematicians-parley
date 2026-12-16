@@ -679,282 +679,281 @@ pub(super) fn recorded_number_set_type(
     )))
 }
 
-/// A theorem's binders, from its `let` and `assume` lines, and each
-/// sentence of its `then` line with its Lean text.
-/// A function the header lets by its value, `let f(x) = 2x + 1, for x ∈ ℝ`:
-/// as the page reads a let, a letter of the type the value computes in,
-/// taking the domain's numbers (integers for ℕ, ℕ₀ or a range, as the
-/// writer's sequences do), and the equation for every x as one hypothesis
-/// named by the label.
-/// A function the header lets by its value, as read: the set its argument
-/// is in, its value, what the argument is among, and the argument's
-/// membership in the set, where the value is read.
-pub(super) struct HeaderReading {
+/// One argument of a function the header lets, as read: its letter, the
+/// set it is in, what it is among, and its membership in the set.
+pub(super) struct HeaderArgument {
+    /// The page's letter, x.
+    pub(super) name: String,
+    /// The set it is in, with the header's own names written out.
     pub(super) domain: Node,
-    pub(super) body: Node,
-    pub(super) takes: super::super::expr::Members,
+    /// What it is among: the domain's numbers, integers for ℕ, ℕ₀ or a
+    /// range as the writer's sequences take; or the things of a set of
+    /// things.
+    pub(super) takes: Members,
+    /// `x ∈ D`.
     pub(super) member: Node,
 }
 
-/// What `header_function` reads of a function the header lets, and the
-/// read-back counts the arithmetic of alike.
+/// A function the header lets by its value, as read: each argument, in the
+/// order the name takes them, and its value.
+pub(super) struct HeaderReading {
+    pub(super) arguments: Vec<HeaderArgument>,
+    pub(super) body: Node,
+}
+
+/// What `header_function` reads of a function the header lets, the
+/// read-back counts the arithmetic of alike, and `define_several` reads of
+/// one of several arguments a proof lets: each argument's set and the
+/// value, as the checker read them, with the header's own names written
+/// out, as the statement is: the I of p(t) = det(t·I − A) is the identity.
 pub(super) fn header_reading(
     writer: &Writer,
     d: &DefineLine,
     def: &Define,
     rec: &CheckedTheorem,
 ) -> Route<HeaderReading> {
-    let sets = set_valued(rec, &def.name);
-    let [param] = def.params.as_slice() else {
-        return Route::no("a function the header lets of more than one argument");
-    };
-    let read: Vec<&Node> = rec
-        .page
-        .entries()
-        .filter(|(key, _)| key.line == d.line)
-        .map(|(_, node)| node)
-        .collect();
-    // The domain: a number system or range written in the line, or a set,
-    // a letter or a set the header itself defines, written out.
-    let domain = match read.iter().copied().find(|n| system_or_range(n)) {
-        Some(n) => n.clone(),
-        None => {
-            let sets: Vec<&Node> = read
-                .iter()
-                .copied()
-                .filter(|n| !(n.is_name() && *n.text() == *param.name))
-                .filter(|n| {
-                    let out = defined_out(n, rec);
-                    writer.set_members(&out).is_some()
-                })
-                .collect();
-            match sets.as_slice() {
-                [one] => defined_out(one, rec),
-                _ => {
-                    return Route::no(
-                        "a function the header lets on no set Lean has a type for",
-                    )
-                }
-            }
-        }
-    };
-    let bodies: Vec<&Node> = read
-        .iter()
-        .copied()
-        .filter(|n| !system_or_range(n))
-        .filter(|n| !(n.is_name() && *n.text() == *param.name))
-        // A value that is a set, V(k) = {S ⊆ {1, …, k} : k ∈ S}, is the set
-        // that names the argument; any other value is no set.
-        .filter(|n| match sets {
-            true => n.names().iter().any(|m| *m == *param.name),
-            false => writer.set_members(&defined_out(n, rec)).is_none(),
-        })
-        .collect();
-    // A value that is the argument itself, f(n) = n, is read once with it.
-    let identity = read
-        .iter()
-        .copied()
-        .find(|n| n.is_name() && *n.text() == *param.name);
-    let body = match (bodies.as_slice(), identity) {
-        ([body], _) => *body,
-        ([], Some(arg)) => arg,
-        _ => {
+    let mut arguments = Vec::new();
+    for param in &def.params {
+        let read = match param.domain_written(&d.path, d.line).sentences().as_slice() {
+            [one] => rec.page.get(one).map(|n| defined_out(n, rec)),
+            _ => None,
+        };
+        let Some(domain) = read else {
+            return Route::no(format!(
+                "a function the header lets whose set for {} did not read",
+                param.name
+            ));
+        };
+        let Some(takes) = taken_from(writer, &domain) else {
             return Route::no(
-                "a function the header lets whose value did not read as one term",
-            )
-        }
+                "a function the header lets on no set Lean has a type for",
+            );
+        };
+        let x = Node::name(Sort::none(), &param.name);
+        let member = Node::of(IN, Sort::none(), vec![x, domain.clone()]);
+        arguments.push(HeaderArgument {
+            name: param.name.clone(),
+            domain,
+            takes,
+            member,
+        });
+    }
+    let Some(body) = rule_tree(&def.body, d, rec) else {
+        return Route::no("a function the header lets whose value did not read");
     };
-    // What it takes: the domain's numbers, integers for ℕ, ℕ₀ or a range
-    // as the writer's sequences take; or the things of a set of things.
-    let takes = match super::super::expr::system_of(&domain) {
-        Some(system) => super::super::expr::Members::Numbers(
-            super::super::expr::letter_type(system).max(Num::Int),
-        ),
-        None if domain.notation() == INTEGER_RANGE => {
-            super::super::expr::Members::Numbers(Num::Int)
-        }
-        None => match writer.set_members(&domain) {
-            Some(m) => m,
-            None => {
-                return Route::no(
-                    "a function the header lets on no set Lean has a type for",
-                )
-            }
-        },
-    };
-    let x = Node::name(Sort::none(), &param.name);
-    let member = Node::of(IN, Sort::none(), vec![x, domain.clone()]);
-    // The value is read with the header's own names written out, as the
-    // statement is: the I of p(t) = det(t·I − A) is the identity.
     Route::Built(HeaderReading {
-        domain,
-        body: defined_out(body, rec),
-        takes,
-        member,
+        arguments,
+        body: defined_out(&body, rec),
     })
 }
 
-impl HeaderReading {
-    /// The writer the value is read with: the argument of what it takes,
-    /// knowing it is in the set, √x of x ∈ {y ∈ ℝ : y > 0} the real square
-    /// root.
-    pub(super) fn inside<'a>(&self, writer: &Writer<'a>, param: &str) -> Writer<'a> {
-        let mut w = writer.with_letters(writer.letters.clone());
-        w.letters.insert(param.to_string(), self.takes.letter());
-        let x = Node::name(Sort::none(), param);
-        w.in_domain(&x, &self.domain)
+/// What an argument in `domain` is among: the domain's numbers, integers
+/// for ℕ, ℕ₀ or a range as the writer's sequences take; or the things of a
+/// set of things. None of a set Lean has no type for.
+fn taken_from(writer: &Writer, domain: &Node) -> Option<Members> {
+    match super::super::expr::system_of(domain) {
+        Some(system) => Some(Members::Numbers(
+            super::super::expr::letter_type(system).max(Num::Int),
+        )),
+        None if domain.notation() == INTEGER_RANGE => Some(Members::Numbers(Num::Int)),
+        None => writer.set_members(domain),
     }
 }
 
+/// The type of a function a define lets, read as `reading`, and its value
+/// as Lean writes it, read with `inside` (`HeaderReading::inside`). Its
+/// value a matrix: a map into their type, as a `let` line's `B : {0, …, n}
+/// → the n × n matrices over ℂ` is. A set (`set_valued`): a map to sets of
+/// the value's members. Of numbers: a function, which of a real or complex
+/// argument gives values of at least that type, as continuity and
+/// derivatives read it: a step of 0 and 1 on [0, 1] is a function into ℝ.
+/// Of things: a map into the members the value is among, or into numbers,
+/// |{i ∈ {1, …, j} : y is incident with e(i)}|.
+pub(super) fn function_value(
+    inside: &Writer,
+    reading: &HeaderReading,
+    set_valued: bool,
+) -> Route<(LetterType, Printed)> {
+    let body = &reading.body;
+    let from: Vec<Members> =
+        reading.arguments.iter().map(|a| a.takes.clone()).collect();
+    let numbers: Option<Vec<Num>> = from
+        .iter()
+        .map(|m| match m {
+            Members::Numbers(n) => Some(*n),
+            _ => None,
+        })
+        .collect();
+    let map = |to: Members, v: Printed| {
+        (
+            LetterType::Map {
+                from: from.clone(),
+                to,
+            },
+            v,
+        )
+    };
+    if body.sort().is("matrix") {
+        return match inside.matrix_term(body) {
+            Route::Built(v) => match v.ty.clone() {
+                Some(ty) => Route::Built(map(Members::Matrices(Box::new(ty)), v)),
+                None => {
+                    Route::no("a function a define lets whose value has no Lean type")
+                }
+            },
+            Route::Declined(why) => Route::Declined(why),
+        };
+    }
+    if set_valued {
+        return match inside.members_of(body) {
+            Some(members) => inside
+                .set_term(body)
+                .map(|v| map(Members::Sets(Box::new(members)), v)),
+            None => Route::no("a function a define lets whose value has no Lean type"),
+        };
+    }
+    match numbers {
+        Some(nums) => match inside.carrier(body) {
+            Route::Built(to) => {
+                let to = nums
+                    .iter()
+                    .filter(|n| **n >= Num::Real)
+                    .fold(to, |to, n| to.max(*n));
+                inside
+                    .number_fixed(body, to)
+                    .map(|v| (LetterType::Function { from: nums, to }, v))
+            }
+            Route::Declined(why) => Route::Declined(why),
+        },
+        None => match inside.member_kind(body) {
+            Some(to) => inside.set_term(body).map(|v| map(to, v)),
+            None => match inside.carrier(body) {
+                Route::Built(to) => inside
+                    .number_fixed(body, to)
+                    .map(|v| map(Members::Numbers(to), v)),
+                Route::Declined(why) => Route::Declined(why),
+            },
+        },
+    }
+}
+
+impl HeaderReading {
+    /// The writer the value is read with: each argument of what it takes,
+    /// knowing it is in its set, √x of x ∈ {y ∈ ℝ : y > 0} the real square
+    /// root.
+    pub(super) fn inside<'a>(&self, writer: &Writer<'a>) -> Writer<'a> {
+        let mut w = writer.with_letters(writer.letters.clone());
+        for a in &self.arguments {
+            w.letters.insert(a.name.clone(), a.takes.letter());
+        }
+        for a in &self.arguments {
+            let x = Node::name(Sort::none(), &a.name);
+            w = w.in_domain(&x, &a.domain);
+        }
+        w
+    }
+}
+
+/// A function the header lets by its value, `let f(x) = 2x + 1, for x ∈ ℝ`
+/// or `let c(j, y) = …, for j ∈ ℕ₀, y ∈ V`: as the page reads a let, a
+/// letter taking each argument's numbers or things in turn (integers for
+/// ℕ, ℕ₀ or a range, as the writer's sequences do) into the type the value
+/// computes in, and its equation for every argument, each guarded by its
+/// set where that is no whole type, as one hypothesis named by the label,
+/// `∀ j : ℤ, 0 ≤ j → ∀ y : α, y ∈ V → c j y = …`.
 pub(super) fn header_function(
     writer: &mut Writer,
     d: &DefineLine,
     def: &Define,
     rec: &CheckedTheorem,
 ) -> Route<Vec<Binder>> {
-    let HeaderReading {
-        domain,
-        body,
-        takes,
-        member,
-    } = match header_reading(writer, d, def, rec) {
+    let reading = match header_reading(writer, d, def, rec) {
         Route::Built(r) => r,
         Route::Declined(d) => return Route::Declined(d),
     };
-    let [param] = def.params.as_slice() else {
-        return Route::no("a function the header lets of more than one argument");
-    };
-    let body = &body;
-    let before = writer.letters.insert(param.name.clone(), takes.letter());
-    // Said for every x of the domain: all of a type, or each member of a
-    // set, x ∈ D, as the writer writes that membership.
-    let whole_type = super::super::expr::whole_type(&domain);
-    let guard = match whole_type {
-        true => Route::Built(None),
-        false => writer.formula(&member).map(Some),
-    };
-    // The value is read where x is in the domain: √x of x ∈ {y ∈ ℝ : y >
-    // 0} the real square root.
-    let x = Node::name(Sort::none(), &param.name);
-    let inside = writer.in_domain(&x, &domain);
-    // A function of a real or complex argument gives values of at least
-    // that type, as continuity and derivatives read it: a step of 0 and 1
-    // on [0, 1] is a function into ℝ.
-    let value = match &takes {
-        // Values that are matrices: a map into their type, as a `let` line's
-        // `B : {0, …, n} → the n × n matrices over ℂ` is.
-        m if body.sort().is("matrix") => match inside.matrix_term(body) {
-            Route::Built(v) => match v.ty.clone() {
-                Some(ty) => Route::Built((
-                    LetterType::Map {
-                        from: m.clone(),
-                        to: super::super::expr::Members::Matrices(Box::new(ty)),
-                    },
-                    v,
-                )),
-                None => {
-                    Route::no("a function the header lets whose value has no Lean type")
-                }
+    // Said for every argument of its set: all of a type, or each member of
+    // a set, x ∈ D, as the writer writes that membership.
+    let mut letters = writer.letters.clone();
+    for a in &reading.arguments {
+        letters.insert(a.name.clone(), a.takes.letter());
+    }
+    let outside = writer.with_letters(letters);
+    let mut guards = Vec::new();
+    for a in &reading.arguments {
+        guards.push(match super::super::expr::whole_type(&a.domain) {
+            true => None,
+            false => match outside.formula(&a.member) {
+                Route::Built(g) => Some(g),
+                Route::Declined(why) => return Route::Declined(why),
             },
-            Route::Declined(why) => Route::Declined(why),
-        },
-        // Values that are sets: a map to sets of the value's members.
-        m if set_valued(rec, &def.name) => match inside.members_of(body) {
-            Some(members) => inside.set_term(body).map(|v| {
-                (
-                    LetterType::Map {
-                        from: m.clone(),
-                        to: super::super::expr::Members::Sets(Box::new(members)),
-                    },
-                    v,
-                )
-            }),
-            None => {
-                Route::no("a function the header lets whose value has no Lean type")
-            }
-        },
-        super::super::expr::Members::Numbers(from) => match inside.carrier(body) {
-            Route::Built(to) => {
-                let to = match *from >= Num::Real {
-                    true => to.max(*from),
-                    false => to,
-                };
-                inside
-                    .number_fixed(body, to)
-                    .map(|v| (LetterType::function(*from, to), v))
-            }
-            Route::Declined(why) => Route::Declined(why),
-        },
-        m => match writer.member_kind(body) {
-            Some(to) => writer.set_term(body).map(|v| {
-                (
-                    LetterType::Map {
-                        from: m.clone(),
-                        to,
-                    },
-                    v,
-                )
-            }),
-            None => {
-                Route::no("a function the header lets whose value has no Lean type")
-            }
-        },
-    };
-    match before {
-        Some(ty) => writer.letters.insert(param.name.clone(), ty),
-        None => writer.letters.shift_remove(&param.name),
-    };
-    let ((ty, value), guard) = match (value, guard) {
-        (Route::Built(v), Route::Built(g)) => (v, g),
-        (Route::Declined(why), _) | (_, Route::Declined(why)) => {
-            return Route::Declined(why)
-        }
+        });
+    }
+    // The value is read where each argument is in its set: √x of x ∈ {y ∈
+    // ℝ : y > 0} the real square root.
+    let inside = reading.inside(writer);
+    let value = function_value(&inside, &reading, set_valued(rec, &def.name));
+    let (ty, value) = match value {
+        Route::Built(v) => v,
+        Route::Declined(why) => return Route::Declined(why),
     };
     writer.letters.insert(def.name.clone(), ty.clone());
-    // On a set, D ∖ {c}: that set is its domain, within which its images,
-    // preimages and limits are taken (`domain_of`).
-    if !whole_type {
-        let written = match &takes {
-            super::super::expr::Members::Numbers(n) => writer.numbers_at(&domain, *n),
-            _ => writer.set_term(&domain),
-        };
-        match written {
-            Route::Built(p) => {
-                writer.domains.insert(def.name.clone(), p);
+    // Of one argument on a set, D ∖ {c}: that set is its domain, within
+    // which its images, preimages and limits are taken (`domain_of`).
+    if let [a] = reading.arguments.as_slice() {
+        if !super::super::expr::whole_type(&a.domain) {
+            let written = match &a.takes {
+                Members::Numbers(n) => writer.numbers_at(&a.domain, *n),
+                _ => writer.set_term(&a.domain),
+            };
+            match written {
+                Route::Built(p) => {
+                    writer.domains.insert(def.name.clone(), p);
+                }
+                Route::Declined(why) => return Route::Declined(why),
             }
-            Route::Declined(why) => return Route::Declined(why),
         }
     }
     let f = super::super::names::letter(&def.name);
-    let x = super::super::names::letter(&param.name);
-    // ∀ x : T, guard → f x = value.
-    let takes_ty = takes.letter().lean_type();
+    // ∀ x : T, guard → ∀ y : U, guard → f x y = value.
+    let args: Vec<Printed> = reading
+        .arguments
+        .iter()
+        .map(|a| {
+            Printed::letter(
+                super::super::names::letter(&a.name),
+                a.takes.letter().lean_type(),
+            )
+        })
+        .collect();
     let applied = Printed {
-        kind: super::super::doc::TermKind::App {
+        kind: TermKind::App {
             head: Box::new(Printed::letter(f.clone(), ty.lean_type())),
-            args: vec![super::super::doc::Arg::Explicit(Printed::letter(
-                x.clone(),
-                takes_ty.clone(),
-            ))],
+            args: args.into_iter().map(Arg::Explicit).collect(),
             explicit: false,
         },
         ty: value.ty.clone(),
     };
-    let says = Printed::of(
-        super::super::doc::TermKind::Quantified {
-            quant: super::super::doc::Quant::ForAll,
-            letter: x,
-            letter_ty: takes_ty,
-            guard: guard.map(Box::new),
-            body: Box::new(Printed::infix(
-                super::super::doc::Op::EQUALS,
-                applied,
-                value,
-                super::super::doc::LeanType::Prop,
-            )),
-            bounded: false,
+    let equation = Printed::infix(
+        super::super::doc::Op::EQUALS,
+        applied,
+        value,
+        LeanType::Prop,
+    );
+    let says = reading.arguments.iter().zip(guards).rev().fold(
+        equation,
+        |body, (a, guard)| {
+            Printed::of(
+                TermKind::Quantified {
+                    quant: Quant::ForAll,
+                    letter: super::super::names::letter(&a.name),
+                    letter_ty: a.takes.letter().lean_type(),
+                    guard: guard.map(Box::new),
+                    body: Box::new(body),
+                    bounded: false,
+                },
+                LeanType::Prop,
+            )
         },
-        super::super::doc::LeanType::Prop,
     );
     Route::Built(vec![
         Binder::Letter {
@@ -1110,9 +1109,11 @@ pub(super) fn recursion_arithmetic(
                 }
             }
             // A function the header lets by its value: the value, which its
-            // hypothesis states (`header_function`). One of several
-            // arguments is written out, and has no hypothesis.
-            Route::Built(DefineParts::One(one)) if one.params.len() == 1 => {
+            // hypothesis states (`header_function`).
+            Route::Built(DefineParts::One(one))
+                if !one.params.is_empty()
+                    && !rec.shapes.entrywise.contains(&one.name) =>
+            {
                 let values: Vec<Node> = rec
                     .page
                     .entries()
@@ -1131,8 +1132,8 @@ pub(super) fn recursion_arithmetic(
                         })
                     });
                 let mut counts = super::super::readback::page_arithmetic(writer, &rest);
-                if let (Some(r), [param]) = (&reading, one.params.as_slice()) {
-                    let w = r.inside(writer, &param.name);
+                if let Some(r) = &reading {
+                    let w = r.inside(writer);
                     for (op, n) in super::super::readback::page_arithmetic(&w, &inside)
                     {
                         *counts.entry(op).or_insert(0) += n;

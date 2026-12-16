@@ -131,11 +131,13 @@ impl Binder {
                 ty: LetterType::Map { from, .. },
                 general: true,
                 ..
-            } => format!(
-                "({name} : {} → {})",
-                super::expr::bracketed(&from.lean()),
-                super::expr::GENERAL
-            ),
+            } => {
+                let from: Vec<String> = from
+                    .iter()
+                    .map(|m| super::expr::bracketed(&m.lean()))
+                    .collect();
+                format!("({name} : {} → {})", from.join(" → "), super::expr::GENERAL)
+            }
             // A set of the general type's numbers, `Set K`.
             Binder::Letter {
                 name,
@@ -398,7 +400,7 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
                     super::expr::Members::Numbers(from),
                     super::expr::Members::Numbers(to),
                 ) => LetterType::function(*from, *to),
-                _ => LetterType::Map { from: a, to: b },
+                _ => LetterType::map(a, b),
             };
             let map_type = ty.lean_type();
             Some(InSet {

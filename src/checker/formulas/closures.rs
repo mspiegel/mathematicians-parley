@@ -17,6 +17,7 @@ use crate::matching::{Defined, Definitions, Reading, Tree, Unfolds};
 use crate::methods::pairs::Coordinate;
 use crate::methods::surds::Verdict as Surd;
 use crate::methods::{field, matrix_membership, pairs};
+use crate::rules::System;
 
 /// A claim a closure method is asked of: a step's own, or a requires line's
 /// read as the step it would be, with the requires lines above it among what
@@ -1341,12 +1342,14 @@ pub(super) struct RuleFitted {
     /// The rule's term with each letter its head binds put at the value
     /// the claim gives it.
     pub(super) term: Node,
-    /// Each index the head binds a letter at, at the value the claim gives
-    /// it, in bracket order.
+    /// Each index the head binds a letter at, and each parameter over ℕ or
+    /// ℕ₀ (`asks_member`), at the value the claim gives it, in bracket
+    /// order.
     pub(super) indices: Vec<IndexValue>,
 }
 
-/// An index a rule's head binds a letter at, at a claim's value.
+/// An index, or a parameter over ℕ or ℕ₀, a rule's head binds a letter
+/// at, at a claim's value.
 pub(super) struct IndexValue {
     /// The value, n of F(n + 1).
     pub(super) value: Node,
@@ -1416,7 +1419,7 @@ pub(super) fn rules_fitting(
                 Fit::No => fits = false,
                 Fit::Fixed => {}
                 Fit::Bound(bound) => {
-                    if argument.role == ArgumentRole::Index {
+                    if asks_member(argument) {
                         indices.push(IndexValue {
                             value: bound.clone(),
                             domain: argument.domain.clone(),
@@ -1440,6 +1443,17 @@ pub(super) fn rules_fitting(
         });
     }
     Ok(out)
+}
+
+/// Whether a step taking a rule at a value of `argument` asks a line saying
+/// the value is in its domain: an index's, and a parameter's over ℕ or ℕ₀,
+/// which a whole number system's is not.
+fn asks_member(argument: &RecursionArgument) -> bool {
+    argument.role == ArgumentRole::Index
+        || matches!(
+            System::of_sign(&argument.domain),
+            Some(System::N | System::N0)
+        )
 }
 
 /// The sorts a recursion's rules are read with: each index a number.
@@ -1611,8 +1625,9 @@ pub(in crate::checker) struct RecursionTaken {
     /// The rule that gives the value, by its place among the define's
     /// rules in the order written.
     pub(in crate::checker) rule: usize,
-    /// Each index the rule's head binds a letter at, n of F(n + 1), in
-    /// bracket order: none at F(0).
+    /// Each index the rule's head binds a letter at, n of F(n + 1), and
+    /// each parameter over ℕ or ℕ₀ it binds, in bracket order: none at
+    /// F(0).
     pub(in crate::checker) indices: Vec<IndexFact>,
     /// Each call the rule makes of the functions the define gives, and
     /// where it is below the rule's head.
@@ -1694,15 +1709,12 @@ pub(super) fn recursion_taken(
                     fact: fact.clone(),
                 });
             }
-            let mut calls = Vec::new();
-            for order in calls_ordered(said, &said.rules[fitted.rule], &fitted.written)
-            {
-                match order {
-                    CallOrder::Below(below) => calls.push(below),
-                    // `check_recursions` says the call is not below.
-                    CallOrder::NotBelow(_) => continue 'rules,
-                }
-            }
+            // `check_recursions` says where a call is not below.
+            let Some(calls) =
+                calls_below(said, &said.rules[fitted.rule], &fitted.written)
+            else {
+                continue 'rules;
+            };
             match case_taken(&fitted.term, parts, wrappers, known) {
                 Case::Unsaid(reason) => {
                     why = Some(reason.to_string());
@@ -1833,18 +1845,31 @@ pub fn recursion_calls(
             else {
                 continue 'defines;
             };
-            let mut calls = Vec::new();
-            for order in calls_ordered(&said, rule, &tree) {
-                match order {
-                    CallOrder::Below(below) => calls.push(below),
-                    CallOrder::NotBelow(_) => continue 'defines,
-                }
-            }
+            let Some(calls) = calls_below(&said, rule, &tree) else {
+                continue 'defines;
+            };
             rules.push(calls);
         }
         out.insert(d.label.clone(), rules);
     }
     out
+}
+
+/// Each call `rule`, read as `tree`, makes of the functions the define
+/// gives, in the order written, with where it is below the rule's head;
+/// None where a call is not below, which `check_recursions` reports.
+fn calls_below(
+    said: &Recursion,
+    rule: &RecursionRule,
+    tree: &Node,
+) -> Option<Vec<CallBelow>> {
+    calls_ordered(said, rule, tree)
+        .into_iter()
+        .map(|order| match order {
+            CallOrder::Below(below) => Some(below),
+            CallOrder::NotBelow(_) => None,
+        })
+        .collect()
 }
 
 /// A call of one of the functions a recursion defines: `a(k)` or `C(n, k

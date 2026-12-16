@@ -3079,22 +3079,15 @@ impl<'a> Proof<'a> {
                     return None;
                 };
                 // A define of a name, its equation under the define's label;
-                // a function the header lets, of one argument, its equation at
-                // the argument the record puts in its domain
-                // (`domains_read`), `hD1 _ h`.
+                // a function the header lets, its equation at the arguments
+                // the record puts in their domains (`domains_read`), `hD1 _
+                // h`.
                 let equation = match one.params.len() {
                     0 => t::hyp(self.named.get(label)?.first()?),
-                    1 => {
+                    _ => {
                         let hyp = self.header_function_named(label)?;
-                        let domain = self
-                            .domain_proof(
-                                self.rec.domains_read.get(&just.line)?.first()?,
-                                None,
-                            )
-                            .built()?;
-                        hyp_applied(&hyp, vec![elided_term(), domain])
+                        self.header_equation(&hyp, just.line).built()?
                     }
-                    _ => return None,
                 };
                 // Turned where the step writes it the other way round from
                 // the define, as the checker found (`define_facing`).
@@ -3119,29 +3112,115 @@ impl<'a> Proof<'a> {
     /// argument in the domain (`domains_read`), or `hD1 _` where Lean states
     /// the equation of the whole type and asks nothing of the argument.
     fn header_equation(&self, hyp: &str, line: usize) -> Route<Printed> {
-        let guarded = matches!(
-            self.header_equations.get(hyp).map(|s| &bare_term(s).kind),
-            Some(TermKind::Quantified { guard: Some(_), .. })
-        );
-        if !guarded {
-            return Route::Built(hyp_applied(hyp, vec![elided_term()]));
+        let applications = self.header_applications(hyp, line);
+        match applications.first() {
+            Some(first) => self.header_applied(hyp, first, None),
+            None => self.header_applied(hyp, &[], None),
         }
-        let Some(applied) = self.rec.domains_read.get(&line).and_then(|a| a.first())
+    }
+
+    /// The record's domain of each argument of each application, on
+    /// `line`, of the header function of equation `hyp`, one list to an
+    /// application, in the order the arguments are written
+    /// (`domains_read`), as the record lists them for each application in
+    /// turn.
+    pub(super) fn header_applications(
+        &self,
+        hyp: &str,
+        line: usize,
+    ) -> Vec<Vec<&AppliedDomain>> {
+        let Some(equation) =
+            self.header_equations.get(hyp).and_then(HeaderEquation::of)
         else {
-            return Route::no("a header's function at an argument with no domain");
+            return Vec::new();
         };
-        self.domain_proof(applied, None)
-            .map(|domain| hyp_applied(hyp, vec![elided_term(), domain]))
+        let Some(d) = self.thm.defines.iter().find(|d| line_name(&d.label) == hyp)
+        else {
+            return Vec::new();
+        };
+        let entries: Vec<&AppliedDomain> = self
+            .rec
+            .domains_read
+            .get(&line)
+            .map(|all| {
+                all.iter()
+                    .filter(|a| a.define() == Some(d.label.as_str()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        entries
+            .chunks(equation.arguments.len())
+            .map(<[&AppliedDomain]>::to_vec)
+            .collect()
+    }
+
+    /// The equation of a header function, `hyp`, at one application,
+    /// `entries` the record's domain of each argument in order: `hD1 _ h`,
+    /// `hD1 _ h1 _ h2`, an argument its equation asks nothing of given `_`
+    /// alone, `hD1 _`. h is what puts the argument in its domain, `member`
+    /// where that is the claim's member's fact. An argument whose proof is a
+    /// tactic block is written, `hD1 (0 : ℤ) (by norm_num)`: the block fixes
+    /// nothing before it runs, which `simp` asks of its rules.
+    pub(super) fn header_applied(
+        &self,
+        hyp: &str,
+        entries: &[&AppliedDomain],
+        member: Option<Printed>,
+    ) -> Route<Printed> {
+        let Some(equation) =
+            self.header_equations.get(hyp).and_then(HeaderEquation::of)
+        else {
+            return Route::no("a header's function with no equation in Lean");
+        };
+        let mut args = Vec::new();
+        for (i, a) in equation.arguments.iter().enumerate() {
+            if a.guard.is_none() {
+                args.push(elided_term());
+                continue;
+            }
+            let Some(applied) = entries.get(i) else {
+                return Route::no("a header's function at an argument with no domain");
+            };
+            let proof = match self.domain_proof(applied, member.clone()) {
+                Route::Built(p) => p,
+                Route::Declined(why) => return Route::Declined(why),
+            };
+            let value = match (&proof.kind, &a.letter_ty) {
+                (TermKind::By(_), LeanType::Num(n)) => {
+                    match self.writer.number_fixed(&applied.arg, *n) {
+                        Route::Built(v) => v,
+                        Route::Declined(why) => return Route::Declined(why),
+                    }
+                }
+                (TermKind::By(_), _) => match self.writer.set_term(&applied.arg) {
+                    Route::Built(v) => v,
+                    Route::Declined(why) => return Route::Declined(why),
+                },
+                _ => elided_term(),
+            };
+            args.push(value);
+            args.push(proof);
+        }
+        Route::Built(hyp_applied(hyp, args))
     }
 
     /// The equation of a define, `hyp`, as `simp` puts it in for the reason on
     /// `line`: the hypothesis, whose condition `omega` shows; or, of a header
-    /// function on a set, `i ∈ Finset.Icc 1 n`, at the reason's argument
-    /// (`header_equation`).
+    /// function with an argument on a set, `i ∈ Finset.Icc 1 n`, at the
+    /// reason's arguments (`header_equation`).
     pub(super) fn define_rule(&self, hyp: &str, line: usize) -> Route<Printed> {
-        match self.header_guard(hyp) {
-            Some(g) if g.is_member() => self.header_equation(hyp, line),
-            _ => Route::Built(t::hyp(hyp)),
+        let on_a_set = self
+            .header_equations
+            .get(hyp)
+            .and_then(HeaderEquation::of)
+            .is_some_and(|e| {
+                e.arguments
+                    .iter()
+                    .any(|a| a.guard.as_ref().is_some_and(asks_membership))
+            });
+        match on_a_set {
+            true => self.header_equation(hyp, line),
+            false => Route::Built(t::hyp(hyp)),
         }
     }
 
@@ -3156,9 +3235,15 @@ impl<'a> Proof<'a> {
         let Some(member) = self.claim_member_fact(hyp, line) else {
             return self.header_equation(hyp, line).built();
         };
-        let applied = self.rec.domains_read.get(&line)?.first()?;
-        let domain = self.domain_proof(applied, Some(member.fact)).built()?;
-        Some(hyp_applied(hyp, vec![t::hyp(&member.letter), domain]))
+        let applications = self.header_applications(hyp, line);
+        let first = applications.first()?;
+        match first.as_slice() {
+            [applied] => {
+                let domain = self.domain_proof(applied, Some(member.fact)).built()?;
+                Some(hyp_applied(hyp, vec![t::hyp(&member.letter), domain]))
+            }
+            _ => self.header_applied(hyp, first, Some(member.fact)).built(),
+        }
     }
 
     /// The member the step at `line` says its claim of, with its fact as what
@@ -3189,6 +3274,15 @@ impl<'a> Proof<'a> {
             letter: letter.clone(),
             fact,
         })
+    }
+
+    /// Whether a header function's equation `hyp` asks a condition of any of
+    /// its arguments, so that it is applied to a proof of each.
+    pub(super) fn header_asks(&self, hyp: &str) -> bool {
+        self.header_equations
+            .get(hyp)
+            .and_then(HeaderEquation::of)
+            .is_some_and(|e| e.arguments.iter().any(|a| a.guard.is_some()))
     }
 
     /// The condition a header function's equation `hyp` asks of its argument.
