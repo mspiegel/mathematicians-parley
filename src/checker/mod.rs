@@ -625,7 +625,7 @@ fn unstated_defines(
             Route::Built(parts @ DefineParts::Recursion(_)) => {
                 !parts.names().iter().any(|n| written.contains(n))
             }
-            Route::Built(DefineParts::One(one)) if one.params.len() == 1 => {
+            Route::Built(DefineParts::One(one)) if !one.params.is_empty() => {
                 !written.contains(&one.name)
             }
             _ => false,

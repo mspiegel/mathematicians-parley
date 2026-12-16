@@ -18,7 +18,7 @@ use crate::lean::tactics as t;
 use crate::matching::matrix_domains;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
-    COMPLEX_VECTORS, DETERMINANT, DOT_PRODUCT, IDENTITY_MATRIX, MAP_OF_TWO,
+    COMPLEX_VECTORS, DETERMINANT, DOT_PRODUCT, IDENTITY_MATRIX, MAP_OF_SEVERAL,
     MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_INVERSE, MATRIX_NEGATION,
     MATRIX_OVER_NUMBER, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MINOR,
     ONE_BY_ONE_PRODUCT, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, TRACE,
@@ -647,7 +647,7 @@ impl Writer<'_> {
             // The map sending i ∈ {1, …, n}, j ∈ {1, …, m} to v, a matrix a
             // define of two reads out as: entry by entry, as a define in a
             // proof is (`entrywise_matrix`), over the numbers v is in.
-            (MAP_OF_TWO, [row, rows, column, columns, value]) => {
+            (MAP_OF_SEVERAL, [row, rows, column, columns, value]) => {
                 let Some(size) = matrix_domains(&[rows, columns]) else {
                     return Route::no("a map of two on other than ranges from 1");
                 };

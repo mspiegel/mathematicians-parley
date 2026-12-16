@@ -127,11 +127,153 @@ pub struct Nest {
 }
 
 /// A notation's `binds` line: the holes naming what a binder introduces, and
-/// the holes where those names are its own, counted from 0.
+/// the holes where those names are its own, counted from 0 as the pattern
+/// writes them. A node of a binder whose holes repeat has more children
+/// than the pattern writes holes, so where each hole stands in a node is
+/// asked of the node's count (`held_in`, `body_in`): `the map sending x ∈
+/// A, y ∈ B, z ∈ C to e` binds x, y and z over e.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Binds {
-    pub held: Vec<usize>,
-    pub body: Vec<usize>,
+    held: Vec<usize>,
+    body: Vec<usize>,
+    /// The holes that repeat, where some do (`Repeat`).
+    run: Option<HoleRun>,
+}
+
+impl Binds {
+    /// A binder of a pattern no hole of which repeats.
+    pub fn new(held: Vec<usize>, body: Vec<usize>) -> Binds {
+        Binds {
+            held,
+            body,
+            run: None,
+        }
+    }
+
+    /// What binds nothing.
+    pub fn none() -> Binds {
+        Binds::new(Vec::new(), Vec::new())
+    }
+
+    /// The children holding the letters bound, in a node of `count`
+    /// children.
+    pub fn held_in(&self, count: usize) -> Vec<usize> {
+        self.placed(&self.held, count)
+    }
+
+    /// The children the letters are bound in, in a node of `count`
+    /// children.
+    pub fn body_in(&self, count: usize) -> Vec<usize> {
+        self.placed(&self.body, count)
+    }
+
+    /// The holes holding the letters bound, as the pattern writes them: the
+    /// children of a node of no more children than that.
+    pub fn held_as_written(&self) -> &[usize] {
+        &self.held
+    }
+
+    /// The children of `node` holding the letters bound.
+    pub fn held_of(&self, node: &Node) -> Vec<usize> {
+        self.held_in(node.children().len())
+    }
+
+    /// The children of `node` the letters are bound in.
+    pub fn body_of(&self, node: &Node) -> Vec<usize> {
+        self.body_in(node.children().len())
+    }
+
+    /// Whether child `at` of a node of `count` children holds a letter
+    /// bound.
+    pub fn holds(&self, at: usize, count: usize) -> bool {
+        self.held_in(count).contains(&at)
+    }
+
+    /// Whether child `at` of a node of `count` children is where the
+    /// letters are bound.
+    pub fn is_body(&self, at: usize, count: usize) -> bool {
+        self.body_in(count).contains(&at)
+    }
+
+    /// Whether the binder binds no letter.
+    pub fn is_empty(&self) -> bool {
+        self.held.is_empty()
+    }
+
+    fn placed(&self, holes: &[usize], count: usize) -> Vec<usize> {
+        match &self.run {
+            None => holes.to_vec(),
+            Some(run) => holes
+                .iter()
+                .flat_map(|&h| run.children_of(h, count))
+                .collect(),
+        }
+    }
+}
+
+/// The holes of a pattern that repeat as one run (`Repeat`), counted from
+/// 0: `x ∈ A` of `the map sending _ ∈ _, _ ∈ _ to _`, holes 2 and 3 of 5.
+/// A node of the pattern has the holes before the run, the run as many
+/// times as the text writes it, and the holes after it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HoleRun {
+    /// The run's first hole.
+    pub first: usize,
+    /// How many holes it has.
+    pub size: usize,
+    /// How many holes the pattern writes, the run once among them.
+    pub written: usize,
+}
+
+impl HoleRun {
+    /// One past the run's last hole as the pattern writes it.
+    fn end(&self) -> usize {
+        self.first + self.size
+    }
+
+    /// How many more children than holes the pattern writes a node of
+    /// `count` children has; None for a count the run does not make.
+    pub fn extra(&self, count: usize) -> Option<usize> {
+        let extra = count.checked_sub(self.written)?;
+        (extra % self.size == 0).then_some(extra)
+    }
+
+    /// The hole, as the pattern writes it, that child `child` of a node of
+    /// `count` children fills: each child of a repeat fills the hole of the
+    /// run it stands at.
+    pub fn hole_of(&self, child: usize, count: usize) -> usize {
+        let extra = count.saturating_sub(self.written);
+        if child < self.end() {
+            child
+        } else if child < self.end() + extra {
+            self.first + (child - self.end()) % self.size
+        } else {
+            child - extra
+        }
+    }
+
+    /// The children of a node of `count` children that fill the pattern's
+    /// hole `hole`: one for a hole outside the run, and one for each time
+    /// the run is written for a hole in it.
+    pub fn children_of(&self, hole: usize, count: usize) -> Vec<usize> {
+        let extra = count.saturating_sub(self.written);
+        if hole < self.first {
+            return vec![hole];
+        }
+        if hole >= self.end() {
+            return vec![hole + extra];
+        }
+        let times = 1 + extra / self.size;
+        (0..times)
+            .map(|k| {
+                if k == 0 {
+                    hole
+                } else {
+                    self.end() + (k - 1) * self.size + hole - self.first
+                }
+            })
+            .collect()
+    }
 }
 
 /// One pattern of a notation record, ready to be matched.
@@ -290,6 +432,16 @@ impl Notation {
         self.literals_after.get(place).map_or(&[], Vec::as_slice)
     }
 
+    /// The hole, counted from 0 as the pattern writes it, that child
+    /// `child` of a node of `count` children fills: itself, unless a run of
+    /// holes repeats (`Repeat`).
+    pub fn hole_of(&self, child: usize, count: usize) -> usize {
+        match &self.repeat {
+            Some(r) => r.run.hole_of(child, count),
+            None => child,
+        }
+    }
+
     /// The literals that follow the first part (`literals_after`): the
     /// words that show the text writes this notation.
     pub fn following(&self) -> &[Symbol] {
@@ -305,10 +457,7 @@ impl Notation {
         // Each node a nesting spelling builds has its name first, its
         // domain second and its body third, and binds the one over the other.
         if self.nests.is_some() {
-            return Some(Binds {
-                held: vec![0],
-                body: vec![2],
-            });
+            return Some(Binds::new(vec![0], vec![2]));
         }
         // A bounded spelling's node has its name, its set and then either the
         // condition and the body or the two joined, and binds the name over
@@ -321,10 +470,7 @@ impl Notation {
                         - (b.to - b.name + 1)
                 }
             };
-            return Some(Binds {
-                held: vec![0],
-                body: (2..2 + after).collect(),
-            });
+            return Some(Binds::new(vec![0], (2..2 + after).collect()));
         }
         // A filled hole is a part of the node the page never writes, so the
         // written holes from it on stand one place further along.
@@ -335,13 +481,13 @@ impl Notation {
                     .map(|h| if *h + 1 >= f.hole { h + 1 } else { *h })
                     .collect()
             };
-            return Some(Binds {
-                held: shift(&binds.held),
-                body: shift(&binds.body),
-            });
+            return Some(Binds::new(shift(&binds.held), shift(&binds.body)));
         }
         if self.places.is_none() && self.joins.is_none() {
-            return Some(binds.clone());
+            return Some(Binds {
+                run: self.repeat.as_ref().map(|r| r.run),
+                ..binds.clone()
+            });
         }
         // A joined pair is one hole, where the first of the two stood.
         let at = |own: &usize| {
@@ -366,10 +512,7 @@ impl Notation {
             }
             out
         };
-        Some(Binds {
-            held: mapped(&binds.held),
-            body: mapped(&binds.body),
-        })
+        Some(Binds::new(mapped(&binds.held), mapped(&binds.body)))
     }
 
     /// The name the node it builds carries.
@@ -407,47 +550,103 @@ regex!(WRAPS, r"^\s*hole\s+(\d+)\s+in\s+(\S+)\s*$");
 regex!(FILLS, r"^\s*hole\s+(\d+)\s+with\s+(\S+)\s*$");
 // `repeats hole 4 after , building _ csn cun`: the hole may be followed by
 // more of its kind, each after the separator, and each adds that term,
-// with `_` its own, to what the node stands for.
+// with `_` its own, to what the node stands for. `repeats holes 3 and 4
+// after , building _ _ _… cmpt around hole 5` repeats the two holes as one
+// run, and each run builds inside the term of hole 5.
 regex!(
     REPEATS,
-    r"^\s*hole\s+(\d+)\s+after\s+(\S+)\s+building\s+(\S.*?)\s*$"
+    r"^\s*holes?\s+(\d+)(?:\s+and\s+(\d+))?\s+after\s+(\S+)\s+building\s+(\S.*?)(?:\s+around\s+hole\s+(\d+))?\s*$"
 );
 
-/// A notation's `repeats` line: a hole that may be followed by any number
-/// more of its kind, as a listed set holds as many elements as it lists.
+/// What a repeat's `building` writes for the term it builds on: the term
+/// built so far, or with `around`, the term of the hole it builds inside.
+pub const BUILT_SO_FAR: &str = "_…";
+
+/// A notation's `repeats` line: a hole, or a run of neighbouring holes,
+/// that may be followed by any number more of its kind, as a listed set
+/// holds as many elements as it lists and a map takes as many arguments as
+/// it names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Repeat {
-    /// The hole that repeats, counted from 1; each further one takes its
-    /// category.
-    pub hole: usize,
-    /// The token written before each further one.
+    /// The holes that repeat, counted from 0 as the pattern writes them;
+    /// each child of a repeat takes the category and the sort of the hole
+    /// it stands for.
+    pub run: HoleRun,
+    /// The token written before each further run.
     pub after: Symbol,
-    /// What each further one adds to the term the node stands for, `_` being
-    /// that one's term and `_′` the term of the one before it, applied to
-    /// what the holes before it built.
+    /// What each further run adds to the term the node stands for: each `_`
+    /// is the term of the run's next hole in order, `_′` the term of the
+    /// hole before it, and `_…` the term it builds on (`BUILT_SO_FAR`).
+    /// Without `_…` it is applied to what the holes before it built.
     pub building: String,
+    /// The hole, counted from 1 as the pattern writes it, whose term each
+    /// run builds inside (`around hole N`): `_…` is that hole's term, and
+    /// what the run builds stands in its place, so that runs nest inward. A
+    /// map of three is ( x, y ↦ ( z ↦ e ) ). None where each run builds on
+    /// the whole term so far.
+    pub around: Option<usize>,
+}
+
+impl Repeat {
+    /// The hole that repeats, counted from 1, where one hole repeats alone.
+    pub fn single(&self) -> Option<usize> {
+        (self.run.size == 1).then_some(self.run.first + 1)
+    }
 }
 
 /// A notation record's `repeats` line, read; None for a record with none.
-pub fn repeat_of(r: &Record) -> Checked<Option<Repeat>> {
+/// `written` is how many holes its pattern writes.
+pub fn repeat_of(r: &Record, written: usize) -> Checked<Option<Repeat>> {
     let Some(said) = r.field("repeats") else {
         return Ok(None);
     };
+    let at = r.lines.get("repeats").copied().unwrap_or(r.line);
     let Some(m) = REPEATS.captures(said) else {
         return Err(Problem::new(
             &r.path,
-            r.lines.get("repeats").copied().unwrap_or(r.line),
+            at,
             format!(
-                "notation {}: `repeats {}` is not `hole N after <token> building <term>`",
+                "notation {}: `repeats {}` is not `hole N after <token> building <term>`, or `holes N and M after …`, perhaps ending `around hole K`",
                 r.name,
                 str::trim(said)
             ),
         ));
     };
+    let first: usize = m[1].parse().unwrap();
+    let last: usize = m.get(2).map_or(first, |l| l.as_str().parse().unwrap());
+    let around: Option<usize> = m.get(5).map(|h| h.as_str().parse().unwrap());
+    let building = m[4].to_string();
+    let size = last.saturating_sub(first) + 1;
+    let wrong = if first == 0 || last < first || last > written {
+        Some(format!("names holes {first} to {last} of {written}"))
+    } else if around.is_some_and(|h| h <= last || h > written) {
+        Some(format!(
+            "builds around hole {}, which is not a hole after the ones that repeat",
+            around.unwrap_or_default()
+        ))
+    } else if building.split_whitespace().filter(|t| *t == "_").count() != size {
+        Some(format!(
+            "builds `{building}`, which writes `_` other than once for each of its {size} holes"
+        ))
+    } else {
+        None
+    };
+    if let Some(wrong) = wrong {
+        return Err(Problem::new(
+            &r.path,
+            at,
+            format!("notation {}: `repeats` {wrong}", r.name),
+        ));
+    }
     Ok(Some(Repeat {
-        hole: m[1].parse().unwrap(),
-        after: Symbol::of(&m[2]),
-        building: m[3].to_string(),
+        run: HoleRun {
+            first: first - 1,
+            size,
+            written,
+        },
+        after: Symbol::of(&m[3]),
+        building,
+        around,
     }))
 }
 // `joins hole 3 to hole 4 by conditional`: the node holds the two holes as
@@ -500,10 +699,7 @@ fn binding(r: &Record) -> Checked<Option<Binds>> {
             .map(|d| d.as_str().parse::<usize>().unwrap() - 1)
             .collect()
     };
-    Ok(Some(Binds {
-        held: holes(&m[1]),
-        body: holes(&m[2]),
-    }))
+    Ok(Some(Binds::new(holes(&m[1]), holes(&m[2]))))
 }
 
 /// What a notation record's holes take and what it yields, as the parser
@@ -728,25 +924,9 @@ pub fn compile_notations(
             }
         };
         let binds = binding(r)?;
-        let repeat = repeat_of(r)?;
         let instead = instead_of(r)?;
         let (holes, yields) = categories(r, raw, binds.as_ref());
-        // Only the last hole repeats, so every hole before it is the one its
-        // place says.
-        if let Some(rep) = &repeat {
-            if rep.hole != holes.len() {
-                return Err(Problem::new(
-                    &r.path,
-                    r.lines.get("repeats").copied().unwrap_or(r.line),
-                    format!(
-                        "notation {}: `repeats` names hole {}, and only the last, hole {}, may repeat",
-                        r.name,
-                        rep.hole,
-                        holes.len()
-                    ),
-                ));
-            }
-        }
+        let repeat = repeat_of(r, holes.len())?;
         let mut shapes: Vec<Vec<Part>> = Vec::new();
         for pat in patterns_of(raw) {
             let mut parts = Vec::new();

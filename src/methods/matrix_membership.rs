@@ -21,7 +21,7 @@ use crate::formula::Node;
 use crate::matching;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COMPLEX_MATRICES, EQUALITY, FOR_ALL,
-    FUNCTION_TYPE, IDENTITY_MATRIX, MAP_OF_TWO, MATRIX_DIFFERENCE, MATRIX_INVERSE,
+    FUNCTION_TYPE, IDENTITY_MATRIX, MAP_OF_SEVERAL, MATRIX_DIFFERENCE, MATRIX_INVERSE,
     MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MEMBERSHIP, MINOR,
     REAL_MATRICES, SCALAR_TIMES_MATRIX, TRANSPOSE, ZERO_MATRIX,
 };
@@ -277,7 +277,7 @@ fn built(term: &Node, within: Within, facts: &Facts, carry: usize) -> Option<Siz
             let otherwise = size(otherwise)?;
             value.alike(&otherwise, facts).then_some(value)
         }
-        (MAP_OF_TWO, [row, rows, column, columns, value]) => {
+        (MAP_OF_SEVERAL, [row, rows, column, columns, value]) => {
             mapped(row, rows, column, columns, value, within, facts)
         }
         (APPLICATION, [f, x]) => valued(f, x, within, facts),

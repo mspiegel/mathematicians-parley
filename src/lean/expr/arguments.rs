@@ -3,7 +3,7 @@
 use super::*;
 use crate::citing;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_TWO, COMPOSITION, DERIVATIVE,
+    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMPOSITION, DERIVATIVE,
     INTEGRAL, INVERSE, MAP, NTH_DERIVATIVE, POLYNOMIAL_DEGREE, POWER,
     SUM_OVER_CONDITION, SUPREMUM, UNARY_MINUS,
 };
@@ -101,7 +101,7 @@ impl Writer<'_> {
     /// The Lean form of the library function a node applies, `gcd(a, b)`;
     /// None for any other node, a letter of the page applied included.
     pub fn library_function(&self, node: &Node) -> Option<&Template> {
-        if !matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO) {
+        if !matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL) {
             return None;
         }
         let f = node.children().first()?;

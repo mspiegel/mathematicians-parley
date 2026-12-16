@@ -269,8 +269,8 @@ read 134: −f(c)  as  unary-minus:−(application:()(name:f, name:c))  a number
 read 136: For all x ∈ [a, b], if |x − c| < δ then |f(x) − f(c)| < −f(c)  as  for-all:forall∈,(name:x, closed-interval:[,](name:a, name:b), conditional:ifthen(order:<(absolute-value:||(additive:−(name:x, name:c)), name:δ), order:<(absolute-value:||(additive:−(application:()(name:f, name:x), application:()(name:f, name:c))), unary-minus:−(application:()(name:f, name:c)))))  a statement
 read 136: δ > 0  as  order:>(name:δ, numeral:0)  a statement
 read 136: δ ∈ ℝ  as  membership:∈(name:δ, number-systems:ℝ)  a statement
-read 140: min(b, c + δ/2)  as  application-to-two:(,)(name:min, name:b, additive:+(name:c, multiplicative:/(name:δ, numeral:2)))  a number
-read 141: min(b, c + δ/2) ∈ ℝ  as  membership:∈(application-to-two:(,)(name:min, name:b, additive:+(name:c, multiplicative:/(name:δ, numeral:2))), number-systems:ℝ)  a statement
+read 140: min(b, c + δ/2)  as  application-to-several:(,)(name:min, name:b, additive:+(name:c, multiplicative:/(name:δ, numeral:2)))  a number
+read 141: min(b, c + δ/2) ∈ ℝ  as  membership:∈(application-to-several:(,)(name:min, name:b, additive:+(name:c, multiplicative:/(name:δ, numeral:2))), number-systems:ℝ)  a statement
 read 141: x₁  as  name:x₁  a number
 read 141: ℝ  as  number-systems:ℝ  a set
 read 144: δ/2 > 0  as  order:>(multiplicative:/(name:δ, numeral:2), numeral:0)  a statement

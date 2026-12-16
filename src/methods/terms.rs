@@ -20,10 +20,10 @@ use crate::term::Term;
 
 use super::numerals::numeral_term;
 use crate::corpus::Record;
-use crate::formula::notation::Binds;
+use crate::formula::notation::{Binds, Repeat};
 use crate::matching;
 use crate::matching::Binding;
-use crate::notations::{APPLICATION, APPLICATION_TO_TWO, NUMERAL};
+use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL, NUMERAL};
 
 /// The labels a decider reads, with how many terms each takes.
 pub const VOCABULARY: &[(&str, usize)] = &[
@@ -112,12 +112,12 @@ pub struct Targets {
 }
 
 /// How a node holds more children than its pattern's holes: the holes the
-/// pattern writes, and what each further child adds to the term the ones
-/// before it built, `_` standing for that child.
+/// pattern writes, and how each further run of children builds onto the
+/// term (`targets::repeated`).
 #[derive(Clone)]
 struct Repeats {
     holes: usize,
-    building: String,
+    repeat: Repeat,
 }
 
 /// An operation a term applies, read off its target: the label, `cmo`, and
@@ -147,7 +147,7 @@ impl Targets {
                     n.spelling(),
                     Repeats {
                         holes: n.holes.len(),
-                        building: r.building.clone(),
+                        repeat: r.clone(),
                     },
                 ))
             })
@@ -171,7 +171,7 @@ impl Targets {
     /// The name a function application applies, and its arguments, where
     /// the head is a name, as a library function's value is written: f(x).
     fn library_head<'n>(&self, node: &'n Node) -> Option<(&'n str, &'n [Node])> {
-        let applied = matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO);
+        let applied = matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL);
         match node.children() {
             [head, args @ ..] if applied && head.is_name() => {
                 Some((head.text().as_str(), args))
@@ -262,7 +262,8 @@ fn letters_blind(
     };
     let mut put = Binding::new();
     let mut children = node.children().to_vec();
-    for (n, &at) in binds.held.iter().enumerate() {
+    let (held, body) = (binds.held_of(node), binds.body_of(node));
+    for (n, &at) in held.iter().enumerate() {
         let Some(letter) = node.children().get(at).filter(|c| c.is_name()) else {
             continue;
         };
@@ -270,15 +271,15 @@ fn letters_blind(
         put.insert(letter.text(), blind.clone());
         children[at] = blind;
     }
-    let inner = depth + binds.held.len();
+    let inner = depth + held.len();
     let children = children
         .iter()
         .enumerate()
         .map(|(at, c)| {
-            if binds.held.contains(&at) {
+            if held.contains(&at) {
                 return c.clone();
             }
-            let c = if binds.body.contains(&at) && !put.is_empty() {
+            let c = if body.contains(&at) && !put.is_empty() {
                 matching::substitute_apart_by(c, &put, binders)
             } else {
                 c.clone()
@@ -351,11 +352,7 @@ fn term_under(
         .get(&node.spelling())
         .filter(|r| holes.len() > r.holes);
     let made = match repeats {
-        Some(r) => built(pattern, &holes[..r.holes]).and_then(|start| {
-            (r.holes..holes.len()).try_fold(start, |acc, k| {
-                built_onto(&r.building, &acc, &holes[k - 1], &holes[k])
-            })
-        }),
+        Some(r) => built(&targets::repeated(pattern, &r.repeat, holes.len()), &holes),
         None => built(pattern, &holes),
     };
     made.unwrap_or_else(|| atom(node, indices, targets))
@@ -374,42 +371,6 @@ fn library_builds<'t>(
         return None;
     }
     targets.builds.get(head).map(String::as_str)
-}
-
-/// What a repeated hole's `building` makes of the term built so far and
-/// one further child: `_ csn cun` joins `so_far` with the child's singleton,
-/// and `_′ _ wceq wa` joins it with the child's equation to the one
-/// `before` it.
-fn built_onto(
-    building: &str,
-    so_far: &Term,
-    before: &Term,
-    child: &Term,
-) -> Option<Term> {
-    let mut stack = vec![so_far.clone()];
-    for token in building.split_whitespace() {
-        match token {
-            "_" => {
-                stack.push(child.clone());
-                continue;
-            }
-            "_′" => {
-                stack.push(before.clone());
-                continue;
-            }
-            _ => {}
-        }
-        let (_, arity) = VOCABULARY.iter().find(|(label, _)| *label == token)?;
-        if stack.len() < *arity {
-            return None;
-        }
-        let args = stack.split_off(stack.len() - arity);
-        stack.push(Term::apply(token, args));
-    }
-    match stack.as_slice() {
-        [one] => Some(one.clone()),
-        _ => None,
-    }
 }
 
 /// The atom a part of the page the deciders do not look inside stands as,

@@ -12,6 +12,7 @@ use indexmap::IndexMap;
 
 use crate::corpus::records::LemmaReading;
 use crate::corpus::{Record, RecordKind};
+use crate::formula::notation::{Repeat, BUILT_SO_FAR};
 use crate::formula::symbol::Symbol;
 use crate::regex;
 use crate::rules::PAIRS_EXCHANGED;
@@ -632,25 +633,72 @@ pub fn fill(pattern: &str, holes: &[Rpn]) -> Rpn {
     Rpn::from(out)
 }
 
-/// A repeating notation's target for a node of `count` children: its own
-/// target, which takes the holes the pattern writes, and then, for each
-/// child after those, `building` with that child's hole in place of `_`:
-/// `_1 _2 _3 ctp _4 csn cun` and `_5 csn cun` for {a, b, c, d, e}. `_′` is
-/// the hole of the child before, as a chain's link joins each term to the
-/// one before it: `_3 _4 wceq wa` for the fourth term of a = b = c = d.
-pub fn repeated(target: &str, building: &str, written: usize, count: usize) -> String {
-    let mut out = target.to_string();
-    for k in written + 1..=count {
-        for token in building.split_whitespace() {
-            out.push(' ');
+/// A repeating notation's target for a node of `count` children, its holes
+/// numbered as the node's children are: its own target, which takes the
+/// holes the pattern writes, with each hole after the run that repeats
+/// numbered past the repeats, and then, for each repeat of the run,
+/// `building` with the repeat's children in place of its `_`s in order
+/// (`Repeat`).
+///
+/// `_′` is the hole of the child before the repeat, as a chain's link joins
+/// each term to the one before it: `_3 _4 wceq wa` for the fourth term of a
+/// = b = c = d. Where `building` writes `_…` (`BUILT_SO_FAR`), that is the
+/// term built so far, `_4 _2 _3 _1 co cfv` for f(a, b, c); where it does
+/// not, what it builds is applied to that term, `_1 _2 _3 ctp _4 csn cun _5
+/// csn cun` for {a, b, c, d, e}. With `around`, `_…` is the term of that
+/// hole and what the repeat builds stands in its place: `_1 _3 _2 _4 _5 _6
+/// _7 cmpt cmpo` for a map of three.
+pub fn repeated(target: &str, repeat: &Repeat, count: usize) -> String {
+    let run = repeat.run;
+    let Some(extra) = run.extra(count) else {
+        return target.to_string();
+    };
+    let end = run.first + run.size;
+    let numbered = |k: usize| if k > end { k + extra } else { k };
+    let mut out: Vec<String> = target
+        .split_whitespace()
+        .map(|token| match hole_number(token) {
+            Some(k) => format!("_{}", numbered(k)),
+            None => token.to_string(),
+        })
+        .collect();
+    let around = repeat.around.map(|h| format!("_{}", numbered(h)));
+    for times in 0..extra / run.size {
+        let before = end + times * run.size;
+        let mut holes = (before + 1..).map(|k| format!("_{k}"));
+        let mut built: Vec<String> = Vec::new();
+        let mut so_far = false;
+        for token in repeat.building.split_whitespace() {
             match token {
-                "_" => out.push_str(&format!("_{k}")),
-                "_′" => out.push_str(&format!("_{}", k - 1)),
-                _ => out.push_str(token),
+                "_" => built.push(holes.next().unwrap_or_default()),
+                "_′" => built.push(format!("_{before}")),
+                BUILT_SO_FAR => {
+                    so_far = true;
+                    match &around {
+                        Some(hole) => built.push(hole.clone()),
+                        None => built.append(&mut out.clone()),
+                    }
+                }
+                _ => built.push(token.to_string()),
             }
         }
+        match &around {
+            Some(hole) => {
+                if let Some(at) = out.iter().position(|t| t == hole) {
+                    out.splice(at..=at, built);
+                }
+            }
+            None if so_far => out = built,
+            None => out.extend(built),
+        }
     }
-    out
+    out.join(" ")
+}
+
+/// The number of a hole a target writes, 3 of `_3`; None for any other
+/// token.
+fn hole_number(token: &str) -> Option<usize> {
+    HOLE_WHOLE.captures(token)?[1].parse().ok()
 }
 
 /// Which operand position each hole occupies, by hole number from 0.

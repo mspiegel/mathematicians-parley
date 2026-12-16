@@ -12,6 +12,7 @@ use super::notation_id::{LiteralId, NotationId, Spelling, NO_LITERAL};
 use super::symbol::Symbol;
 use crate::matching::Standardized;
 use crate::notations::{LITERAL, NAME, NUMERAL, PROPERTY_OF};
+use crate::sorts::infer::is_sort_variable;
 use crate::term::Rpn;
 
 /// The sort of a node: what kind of thing its term is, or none at all.
@@ -124,7 +125,7 @@ impl Side {
     fn read(text: &str, open: bool) -> Option<Side> {
         match str::trim(text) {
             "1" => Some(Side::One),
-            "α" | "β" | "γ" if open => Some(Side::Open),
+            said if open && is_sort_variable(said) => Some(Side::Open),
             _ => None,
         }
     }
@@ -224,10 +225,10 @@ impl Whole {
                 Arc::new(Whole::read_open(second)?),
             ));
         }
-        match text {
-            "α" | "β" | "γ" => Some(Whole::Open),
-            _ => read_matrix(text, true).or_else(|| Whole::read(text)),
+        if is_sort_variable(text) {
+            return Some(Whole::Open);
         }
+        read_matrix(text, true).or_else(|| Whole::read(text))
     }
 
     /// The sort as a record's `sort` line writes it, the text `read` reads

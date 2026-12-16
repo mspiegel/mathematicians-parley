@@ -6,6 +6,7 @@ use indexmap::IndexMap;
 
 use crate::formula::page::{Case, Written};
 use crate::outcome::{Built, Declined, Route};
+use crate::sorts::infer::VARIABLES;
 use crate::text::{repr, squash};
 
 /// What a `define` line says: a name, and the term it stands for.
@@ -13,9 +14,9 @@ use crate::text::{repr, squash};
 /// A name with a parameter is a function, as a reader writes
 /// "S(m) = 1 + 2 + … + m": `define S(m) := Σ(j = 1 to m) j, for m ∈ ℕ`. Its
 /// domain is said with it, because a rule without one says what S does and
-/// not where S is defined. A function of two arguments says each one's
+/// not where S is defined. A function of several arguments says each one's
 /// domain in order: `define G(a, n) := Σ(j = 0 to n) a^j, for a ∈ ℝ, n ∈
-/// ℕ₀`.
+/// ℕ₀`, and `define V(a, b, c) := …, for a ∈ A, b ∈ B, c ∈ C` takes three.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Define {
     pub name: String,
@@ -899,12 +900,6 @@ pub fn define_parts(text: &str) -> Route<DefineParts> {
             names.len()
         ));
     }
-    if params.len() > 2 {
-        return Route::no(format!(
-            "define {name}({said}) takes {} arguments, and a function here takes one or two",
-            params.len()
-        ));
-    }
     Built(DefineParts::One(Define {
         name,
         head: m.head.to_string(),
@@ -939,9 +934,10 @@ fn phrase_head(said: &str) -> Option<PhraseHead<'_>> {
 /// wrong with it. The phrase opens with a slot, `is` and `a` or `an`, then a
 /// word or an attached slot; a word of two letters or more is a word, a
 /// letter a slot, and a letter joined to the word after it by a hyphen an
-/// attached slot. Slots are never side by side, and there are one, two or
-/// three of them. Which letters the meaning uses is the checker's to compare, since
-/// only a reading of the meaning says so.
+/// attached slot. Slots are never side by side, and there are as many as the
+/// phrase writes, up to one for each sort variable. Which letters the
+/// meaning uses is the checker's to compare, since only a reading of the
+/// meaning says so.
 fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
     let name = head.name;
     let words: Vec<&str> = head.rest.split_whitespace().collect();
@@ -1011,9 +1007,10 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         kinds: Vec::new(),
     };
     let slots = made.slots();
-    if slots.len() > 3 {
+    // Each slot is open to a sort of its own, one sort variable to a slot.
+    if slots.len() > VARIABLES {
         return Route::no(format!(
-            "define {name}: {} has {} slots, and a phrase has one, two or three",
+            "define {name}: {} has {} slots, and a phrase has at most {VARIABLES}, one for each sort variable from α to ω",
             repr(&phrase),
             slots.len()
         ));

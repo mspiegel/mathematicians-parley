@@ -27,7 +27,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{ByShape, Node, Sort, Sorts};
 use crate::matching::{alike, expand, standard, substitute_apart, Binding, FxIndexSet};
 use crate::notations::{
-    ABSOLUTE_VALUE, APPLICATION, APPLICATION_TO_TWO, DEGREES, DISTANCE, DIVIDED,
+    ABSOLUTE_VALUE, APPLICATION, APPLICATION_TO_SEVERAL, DEGREES, DISTANCE, DIVIDED,
     EQUALITY, EULER, FACTORIAL, GREATER, IN, INTEGER_RANGE, JUXTAPOSITION, LESS,
     LOGICAL_NOT, MAP, MEMBERSHIP, MINUS, MOD, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL,
     PI, PLUS, POWER, SQUARE_ROOT, SUM, SUPERSCRIPT, TIMES, UNARY_MINUS, WITHOUT,
@@ -920,7 +920,7 @@ impl OnceAsk for PageOnce<'_> {
             (ABSOLUTE_VALUE, _, [x]) => Shape::Absolute(x),
             // The library's C, gcd and lcm: one the theorem introduces as a
             // letter of its own is not it.
-            (APPLICATION_TO_TWO, _, [head, a, b])
+            (APPLICATION_TO_SEVERAL, _, [head, a, b])
                 if head.is_name()
                     && !self.letters.contains_key(head.text().as_str()) =>
             {

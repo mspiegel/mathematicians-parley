@@ -826,7 +826,7 @@ pub fn check_real_decided_words(
                     );
                 }
                 let applied =
-                    matches!(part.notation(), APPLICATION | APPLICATION_TO_TWO);
+                    matches!(part.notation(), APPLICATION | APPLICATION_TO_SEVERAL);
                 let Some(head) =
                     part.children().first().filter(|h| applied && h.is_name())
                 else {

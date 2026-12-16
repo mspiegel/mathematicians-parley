@@ -2461,7 +2461,7 @@ pub(in crate::checker) fn letters_bound(
     ctx: &Context,
     out: &mut BTreeSet<String>,
 ) {
-    let held = ctx.held_body(node.notation()).held;
+    let held = ctx.held_body(node.notation()).held_of(node);
     for at in held {
         if let Some(letter) = node.children().get(at).filter(|c| c.is_name()) {
             out.insert(letter.text().to_string());
@@ -2690,7 +2690,7 @@ fn sum_range(
 /// notation database declares each sum holds its index in.
 pub(super) fn sum_indices(node: &Node, ctx: &Context, out: &mut BTreeSet<String>) {
     if ctx.sums.contains(&node.notation()) {
-        let held = ctx.held_body(node.notation()).held;
+        let held = ctx.held_body(node.notation()).held_of(node);
         for at in held {
             if let Some(letter) = node.children().get(at).filter(|c| c.is_name()) {
                 out.insert(letter.text().to_string());

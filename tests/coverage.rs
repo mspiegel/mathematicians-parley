@@ -30,10 +30,7 @@ use parley::source::Disk;
 
 /// The methods and notations no proof writes yet, by the record a pattern
 /// stands under and the literal it writes.
-const UNWRITTEN: &[&str] = &[
-    "notation holds-of ()",
-    "notation map-of-two themapsending∈,∈to",
-];
+const UNWRITTEN: &[&str] = &["notation holds-of ()"];
 
 /// Everything a theorem writes as a formula, read: its statement, its
 /// defines' rules, and each step's claim, requires lines and opening lines.

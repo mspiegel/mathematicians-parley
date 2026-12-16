@@ -29,8 +29,8 @@ use crate::formula::notation_id::{NotationId, Spelling, NO_LITERAL};
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, ByShape, Node, NodeId, Notation, Sort, Sorts};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_TWO, INTEGER_RANGE, MAP, MAP_OF_TWO, MATRIX_ENTRY,
-    NAME, NUMERAL, PROPERTY_OF,
+    APPLICATION, APPLICATION_TO_SEVERAL, INTEGER_RANGE, MAP, MAP_OF_SEVERAL,
+    MATRIX_ENTRY, NAME, NUMERAL, PROPERTY_OF,
 };
 use crate::targets::Commutes;
 use crate::{regex, rules, targets};
@@ -612,14 +612,8 @@ impl Context {
     /// the body they are bound in; neither for a notation that binds none.
     pub fn held_body(&self, notation: NotationId) -> Binds {
         match self.binders.get(&notation) {
-            Some(b) => Binds {
-                held: b.held.clone(),
-                body: b.body.clone(),
-            },
-            None => Binds {
-                held: Vec::new(),
-                body: Vec::new(),
-            },
+            Some(b) => b.clone(),
+            None => Binds::none(),
         }
     }
 }
@@ -694,14 +688,15 @@ fn free_names_under(
             free_names_under(child, binders, bound, out);
             continue;
         };
-        if binds.held.contains(&at) {
+        let count = node.children().len();
+        if binds.holds(at, count) {
             continue;
         }
-        if binds.body.contains(&at) {
+        if binds.is_body(at, count) {
             let held: Vec<Symbol> = binds
-                .held
-                .iter()
-                .filter_map(|&h| node.children().get(h))
+                .held_in(count)
+                .into_iter()
+                .filter_map(|h| node.children().get(h))
                 .filter(|h| h.is_name())
                 .map(|h| h.text())
                 .collect();
@@ -758,7 +753,8 @@ pub fn binding_sites(
     {
         out.insert(pattern.id());
     }
-    let Binds { held, body } = ctx.held_body(pattern.notation());
+    let binds = ctx.held_body(pattern.notation());
+    let (held, body) = (binds.held_of(pattern), binds.body_of(pattern));
     let own: Vec<Symbol> = held
         .iter()
         .filter(|&&at| pattern.children()[at].is_name())
@@ -1509,29 +1505,49 @@ fn standardized_here(
 }
 
 /// A map applied to a value, read as the map's rule with the value for the
-/// letter it binds, and a map of two applied to two values the same way with
-/// each for its letter; None for anything else.
+/// letter it binds, and a map of several applied to as many values the same
+/// way with each for its letter; None for anything else.
 pub fn map_applied(node: &Node, ctx: &Context) -> Option<Node> {
-    let (letters, rule, values) = match (node.notation(), node.children()) {
-        (APPLICATION, [map, at]) => match (map.notation(), map.children()) {
-            (MAP, [letter, _, rule]) => (vec![letter], rule, vec![at]),
-            _ => return None,
-        },
-        (APPLICATION_TO_TWO, [map, a, b]) => match (map.notation(), map.children()) {
-            (MAP_OF_TWO, [x, _, y, _, rule]) => (vec![x, y], rule, vec![a, b]),
-            _ => return None,
-        },
-        _ => return None,
-    };
-    if !letters.iter().all(|l| l.is_name()) {
+    let applied = map_applied_parts(node)?;
+    if !applied.letters.iter().all(|l| l.is_name()) {
         return None;
     }
-    let binding: Binding = letters
+    let binding: Binding = applied
+        .letters
         .iter()
-        .zip(values)
+        .zip(applied.values)
         .map(|(l, v)| (l.text(), v.clone()))
         .collect();
-    Some(substitute_apart(rule, &binding, ctx))
+    Some(substitute_apart(applied.rule, &binding, ctx))
+}
+
+/// A map applied to as many values as it names letters: its letters, each
+/// with its domain, its rule, and the values, in order.
+struct MapApplied<'n> {
+    letters: Vec<&'n Node>,
+    domains: Vec<&'n Node>,
+    rule: &'n Node,
+    values: &'n [Node],
+}
+
+/// The parts of a map, of one argument or of several, applied to as many
+/// values; None for anything else.
+fn map_applied_parts(node: &Node) -> Option<MapApplied<'_>> {
+    let (map, values) = node.children().split_first()?;
+    let applied = matches!(
+        (node.notation(), map.notation()),
+        (APPLICATION, MAP) | (APPLICATION_TO_SEVERAL, MAP_OF_SEVERAL)
+    );
+    let (rule, named) = map.children().split_last()?;
+    if !applied || named.len() != 2 * values.len() {
+        return None;
+    }
+    Some(MapApplied {
+        letters: named.iter().step_by(2).collect(),
+        domains: named.iter().skip(1).step_by(2).collect(),
+        rule,
+        values,
+    })
 }
 
 /// A value a map is applied at, and the domain the map gives that value.
@@ -1541,34 +1557,21 @@ pub struct MapArgument {
 }
 
 /// Each value a map applied in `node` is read at, with the domain the map
-/// gives that value: one for a map, two for a map of two. Empty for
-/// anything else.
+/// gives that value: one for a map, one for each argument of a map of
+/// several. Empty for anything else.
 pub fn map_arguments(node: &Node) -> Vec<MapArgument> {
-    match (node.notation(), node.children()) {
-        (APPLICATION, [map, at]) => match (map.notation(), map.children()) {
-            (MAP, [_, domain, _]) => vec![MapArgument {
-                value: at.clone(),
-                domain: domain.clone(),
-            }],
-            _ => Vec::new(),
-        },
-        (APPLICATION_TO_TWO, [map, a, b]) => match (map.notation(), map.children()) {
-            (MAP_OF_TWO, [_, first, _, second, _]) => {
-                vec![
-                    MapArgument {
-                        value: a.clone(),
-                        domain: first.clone(),
-                    },
-                    MapArgument {
-                        value: b.clone(),
-                        domain: second.clone(),
-                    },
-                ]
-            }
-            _ => Vec::new(),
-        },
-        _ => Vec::new(),
-    }
+    let Some(applied) = map_applied_parts(node) else {
+        return Vec::new();
+    };
+    applied
+        .values
+        .iter()
+        .zip(applied.domains)
+        .map(|(value, domain)| MapArgument {
+            value: value.clone(),
+            domain: domain.clone(),
+        })
+        .collect()
 }
 
 /// The notations whose `metamath-syntax` is set.mm's `Fn`: what a define with a
@@ -2046,7 +2049,7 @@ fn fit_structure(
         // over, wherever the notation writes them: ∫(a to x) f(t) dt names
         // its letter last, and f(t) read before t is paired would make f
         // a function of a letter it does not mention.
-        let held = ctx.held_body(pattern.notation()).held;
+        let held = ctx.held_body(pattern.notation()).held_of(&pattern);
         let mut first: Vec<usize> = held.clone();
         // A part holding an occurrence that decides what a function letter
         // stands for is paired before the parts that only check it:
@@ -2436,7 +2439,8 @@ fn bound_as(
     variables: &BTreeSet<String>,
     ctx: &Context,
 ) -> Node {
-    let Binds { held, body } = ctx.held_body(pattern.notation());
+    let binds = ctx.held_body(pattern.notation());
+    let (held, body) = (binds.held_of(pattern), binds.body_of(pattern));
     let mut pattern = pattern.clone();
     for at in held {
         let ours = pattern.children()[at].clone();
@@ -3243,8 +3247,8 @@ fn alike_as_written(
             alike_how(x, y, ctx, ours, theirs)
         });
     };
-    let pairs: Vec<HeldLetters> = shape
-        .held
+    let (held, body) = (shape.held_of(a), shape.body_of(a));
+    let pairs: Vec<HeldLetters> = held
         .iter()
         .map(|&at| HeldLetters {
             ours: &a.children()[at],
@@ -3270,10 +3274,10 @@ fn alike_as_written(
         ..Meeting::default()
     };
     for (i, (p, q)) in a.children().iter().zip(b.children().iter()).enumerate() {
-        if shape.held.contains(&i) {
+        if held.contains(&i) {
             continue;
         }
-        let met = match shape.body.contains(&i) {
+        let met = match body.contains(&i) {
             true => alike_how(p, q, ctx, &inner_ours, &inner_theirs),
             false => alike_how(p, q, ctx, ours, theirs),
         };
@@ -3730,7 +3734,7 @@ impl Rule {
             return None;
         };
         Some(Node::of(
-            Spelling::new(MAP_OF_TWO, NO_LITERAL),
+            Spelling::new(MAP_OF_SEVERAL, NO_LITERAL),
             Sort::of("matrix"),
             vec![
                 row.name.clone(),
@@ -3762,7 +3766,7 @@ pub fn matrix_domains(domains: &[&Node]) -> Option<MatrixSize> {
 pub fn applies(node: &Node) -> bool {
     matches!(
         node.notation(),
-        APPLICATION | APPLICATION_TO_TWO | MATRIX_ENTRY
+        APPLICATION | APPLICATION_TO_SEVERAL | MATRIX_ENTRY
     )
 }
 
@@ -3894,7 +3898,7 @@ pub fn bound_apart(
 ) -> Node {
     let held = binders
         .get(&node.notation())
-        .map(|b| (b.held.clone(), b.body.clone()));
+        .map(|b| (b.held_of(node), b.body_of(node)));
     let mut renamed = Binding::new();
     let mut spelt: IndexMap<usize, Node> = IndexMap::new();
     if let Some((held, _)) = &held {
@@ -3959,7 +3963,7 @@ pub fn substitute_apart_by(
         return node.clone();
     }
     let (held, body) = match binders.get(&node.notation()) {
-        Some(b) => (b.held.clone(), b.body.clone()),
+        Some(b) => (b.held_of(node), b.body_of(node)),
         None => (Vec::new(), Vec::new()),
     };
     if held.is_empty() || held.iter().any(|&at| !node.children()[at].is_name()) {

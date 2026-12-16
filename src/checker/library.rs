@@ -526,7 +526,7 @@ impl<'a> Known<'a> {
             let Some(binds) = binders.get(&n.notation()) else {
                 continue;
             };
-            for &at in &binds.held {
+            for at in binds.held_of(&n) {
                 if let Some(letter) = n.children().get(at).filter(|l| l.is_name()) {
                     out.insert(letter.text().to_string());
                 }

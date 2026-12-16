@@ -135,7 +135,7 @@ impl<'a> Shapes<'a> {
                 return None;
             };
             let members = sig.members();
-            for &held in &binds.held {
+            for held in binds.held_of(&tree) {
                 let set = members.iter().find(|m| m.element == held)?.set;
                 let name_node = tree.children().get(held)?;
                 let set_node = tree.children().get(set)?;
@@ -144,10 +144,10 @@ impl<'a> Shapes<'a> {
                     membership: self.g.print(&self.membership(name_node, set_node)),
                 });
             }
-            let [body] = binds.body.as_slice() else {
+            let [body] = binds.body_of(&tree)[..] else {
                 return None;
             };
-            let body = tree.children().get(*body)?.clone();
+            let body = tree.children().get(body)?.clone();
             if self.builds.get(&body.notation()).map(String::as_str) != Some("wrex") {
                 return Some(Witnessed {
                     names,

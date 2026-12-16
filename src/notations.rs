@@ -50,7 +50,7 @@ notations! {
     CONDITIONAL = 18, "conditional";
     LOGICAL_NOT = 19, "logical-not";
     APPLICATION = 20, "application";
-    APPLICATION_TO_TWO = 21, "application-to-two";
+    APPLICATION_TO_SEVERAL = 21, "application-to-several";
     FUNCTIONS_FROM = 22, "functions-from";
     SUM = 23, "sum";
     SUBGROUP = 24, "subgroup";
@@ -93,7 +93,7 @@ notations! {
     OPEN_INTERVAL = 61, "open-interval";
     SET_BUILDER = 62, "set-builder";
     MAP = 63, "map";
-    MAP_OF_TWO = 64, "map-of-two";
+    MAP_OF_SEVERAL = 64, "map-of-several";
     EMPTY_SET = 65, "empty-set";
     SINGLETON = 66, "singleton";
     FINITE = 67, "finite";

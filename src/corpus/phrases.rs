@@ -17,6 +17,7 @@ use super::module_of;
 use super::proof::{DefineLine, FileScope};
 use super::records::{Record, RecordKind};
 use crate::outcome::Built;
+use crate::sorts::infer::sort_variable;
 
 /// A define of a phrase as the records are made from: the define, what it
 /// says, and the `reads` line under it.
@@ -54,12 +55,12 @@ pub fn notation_name(d: &DefineLine, said: &Phrase) -> String {
 }
 
 /// The `sort` line of a phrase whose slots are left open, each a sort of
-/// its own: `α, β → formula`.
+/// its own: `α, β → formula`. A phrase has no more slots than there are
+/// sort variables (`define::phrase_parts`).
 pub fn open_sort(said: &Phrase) -> String {
-    let vars: Vec<String> = ['α', 'β', 'γ']
-        .iter()
-        .take(said.slots().len())
-        .map(|c| c.to_string())
+    let vars: Vec<String> = (0..said.slots().len())
+        .filter_map(sort_variable)
+        .map(String::from)
         .collect();
     format!("{} → formula", vars.join(", "))
 }

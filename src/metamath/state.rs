@@ -681,7 +681,7 @@ impl<'a> Elaborator<'a> {
         let binders = binding_context(&g.notations)
             .0
             .into_iter()
-            .map(|(notation, b)| (notation, b.held))
+            .map(|(notation, b)| (notation, b.held_as_written().to_vec()))
             .collect();
         Elaborator {
             thm,

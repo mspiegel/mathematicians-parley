@@ -13,7 +13,7 @@ use crate::matching::{Meeting, Tree};
 use crate::metamath::matcher::Reads;
 use crate::metamath::spell::Binds;
 use crate::metamath::tables::RecordedLetter;
-use crate::notations::{APPLICATION, APPLICATION_TO_TWO, FOR_ALL, MEMBERSHIP};
+use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL, FOR_ALL, MEMBERSHIP};
 use crate::rules::System;
 
 /// A defined function's type proved from a line saying its values
@@ -496,7 +496,7 @@ impl<'a> Elaborator<'a> {
     /// The label of the define whose function `term` applies at its head,
     /// f of f(x) or of f(x, y); None where it applies no define's function.
     fn define_at_head(&self, term: &Node) -> Option<String> {
-        if !matches!(term.notation(), APPLICATION | APPLICATION_TO_TWO) {
+        if !matches!(term.notation(), APPLICATION | APPLICATION_TO_SEVERAL) {
             return None;
         }
         let function = term.children().first().filter(|f| f.is_name())?;

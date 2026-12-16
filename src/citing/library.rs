@@ -19,7 +19,8 @@ use crate::matching::{
 use crate::memo::Memo;
 use crate::methods::terms::Targets;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_TWO, EQUALITY, EQUAL_CHAIN, MEMBERSHIP, NUMBER_SYSTEMS,
+    APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY, EQUAL_CHAIN, MEMBERSHIP,
+    NUMBER_SYSTEMS,
 };
 use crate::regex;
 use crate::sorts::introduction::{Form, Introduction};
@@ -232,7 +233,7 @@ fn applied_functions<'t>(
     let mut out = BTreeSet::new();
     for tree in trees {
         for node in tree.walk() {
-            let (APPLICATION | APPLICATION_TO_TWO, Some(head)) =
+            let (APPLICATION | APPLICATION_TO_SEVERAL, Some(head)) =
                 (node.notation(), node.children().first())
             else {
                 continue;
@@ -1099,7 +1100,7 @@ fn defined_side<'n>(
     let side = stated.children().first().filter(|_| defines)?;
     let general = matches!(
         side.notation(),
-        APPLICATION | APPLICATION_TO_TWO | MEMBERSHIP
+        APPLICATION | APPLICATION_TO_SEVERAL | MEMBERSHIP
     );
     (!side.is_name() && !general).then_some(side)
 }

@@ -868,15 +868,16 @@ pub fn made_as(g: &Grammar, pattern: &str, children: Vec<Node>) -> Option<Node> 
     let shared: SmallVec<[&Notation; 2]> = g
         .notations
         .iter()
-        .filter(|n| n.pattern == pattern && n.holes.len() == children.len())
+        .filter(|n| n.pattern == pattern && takes_count(n, children.len()))
         .collect();
     let n = match shared.as_slice() {
         [one] => *one,
         _ => *shared.iter().find(|n| {
-            n.holes
-                .iter()
-                .zip(&children)
-                .all(|(hole, c)| made_fits(hole, c))
+            children.iter().enumerate().all(|(at, c)| {
+                n.holes
+                    .get(n.hole_of(at, children.len()))
+                    .is_some_and(|hole| made_fits(hole, c))
+            })
         })?,
     };
     let node = Node::of(n.spelling(), Sort::of(&n.yields), children);
@@ -886,6 +887,15 @@ pub fn made_as(g: &Grammar, pattern: &str, children: Vec<Node>) -> Option<Node> 
         Some(fold) => Node::of(fold, Sort::of("formula"), vec![node]),
         None => node,
     })
+}
+
+/// Whether a node of `n` may have `count` children: as many as its pattern
+/// writes holes, or more by repeats of a run of them (`Repeat`).
+fn takes_count(n: &Notation, count: usize) -> bool {
+    n.holes.len() == count
+        || n.repeat
+            .as_ref()
+            .is_some_and(|r| r.run.extra(count).is_some())
 }
 
 /// Whether `child` fills `hole` of a notation `made_as` builds: a letter

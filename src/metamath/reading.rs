@@ -34,7 +34,8 @@ use crate::matching::{substitute_apart_by, Binding, Defined, Definitions, FxInde
 use crate::metamath::state;
 use crate::metamath::Kind;
 use crate::notations::{
-    AND, APPLICATION, APPLICATION_TO_TWO, BICONDITIONAL, MEMBERSHIP, NUMERAL, SUBGROUP,
+    AND, APPLICATION, APPLICATION_TO_SEVERAL, BICONDITIONAL, MEMBERSHIP, NUMERAL,
+    SUBGROUP,
 };
 use crate::outcome::Checked;
 use crate::rules::NUMERALS;
@@ -510,7 +511,7 @@ impl<'a> Elaborator<'a> {
         &self,
         node: &'n Node,
     ) -> Option<(String, &'n [Node])> {
-        let applied = matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
+        let applied = matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
             && node.children().first().is_some_and(Node::is_name);
         if !applied {
             return None;
@@ -542,9 +543,10 @@ impl<'a> Elaborator<'a> {
         if let Some(meaning) = self.phrase_written_out(node) {
             return self.term(&meaning);
         }
-        let applies_name = matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
-            && node.children().len() >= 2
-            && node.children()[0].is_name();
+        let applies_name =
+            matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
+                && node.children().len() >= 2
+                && node.children()[0].is_name();
         // A step rule of a define by recursion speaks of the values at k,
         // which in set.mm are the parts of the state the step is applied to
         // (`recursion_terms`).
@@ -585,16 +587,7 @@ impl<'a> Elaborator<'a> {
                 let rule = rule.clone();
                 let pattern = match rule.params.len() {
                     1 => "the map sending _ ∈ _ to _",
-                    2 => "the map sending _ ∈ _, _ ∈ _ to _",
-                    _ => {
-                        return Err(self.unreached(
-                            self.at,
-                            format!(
-                                "{} takes more arguments than two",
-                                repr(&node.text())
-                            ),
-                        ))
-                    }
+                    _ => "the map sending _ ∈ _, _ ∈ _ to _",
                 };
                 let mut held = Vec::new();
                 for p in &rule.read {
@@ -673,9 +666,9 @@ impl<'a> Elaborator<'a> {
             .notations
             .iter()
             .find(|n| n.writes(node))
-            .and_then(|n| n.repeat.as_ref().map(|r| (r, n.holes.len())));
-        if let Some((r, written)) = repeat {
-            pattern = targets::repeated(&pattern, &r.building, written, holes.len());
+            .and_then(|n| n.repeat.as_ref());
+        if let Some(r) = repeat {
+            pattern = targets::repeated(&pattern, r, holes.len());
         }
         Ok(targets::fill(&pattern, &holes))
     }

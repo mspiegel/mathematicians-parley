@@ -157,19 +157,13 @@ pub fn written_out(
     thm: &Theorem,
     rec: &CheckedTheorem,
 ) -> Option<CheckedTheorem> {
-    // The file's functions, and the header's of more than one argument,
-    // c(j, y), which a backend has no letter of one type for: each written
-    // out where it is applied.
-    let several = |d: &Defined| matches!(d, Defined::Rule(r) if r.params.len() > 1);
+    // The file's functions, each written out where it is applied. The
+    // header's, of any number of arguments, stay named: a backend states
+    // each as a hypothesis of the theorem.
     let rules: Definitions = rec
         .outside
         .iter()
         .filter(|(_, d)| matches!(d, Defined::Rule(_)))
-        .chain(
-            rec.statement_definitions
-                .iter()
-                .filter(|(n, d)| several(d) && !rec.outside.contains_key(*n)),
-        )
         .map(|(n, d)| (n.clone(), d.clone()))
         .collect();
     let phrases = phrase_meanings(checked, rec);
