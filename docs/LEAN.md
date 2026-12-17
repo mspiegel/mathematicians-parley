@@ -145,10 +145,17 @@ range's bound is
 itself, and `n ≠ 0` is its `.ne'`. `X ⊆ A` of `X ∈ 𝒫A` is the hypothesis as it
 stands.
 A claim the record reads without identity elements is taken there first,
-`refine (show P ↔ P′ by simp only [laws]).mpr ?_`, and proved as read; a
-line the record holds a term by is read as the check read it. A range the
-record names as the reason a term is in ℕ is that bound, its start read as
-the check read it. An identity law holds of every term of Lean's type, so a
+`refine (show P ↔ P′ by simp only [laws]).mpr ?_`, and proved as read.
+Both sides of that `↔` are written in the type the goal is stated in, so
+a link of a calculation over ℝ is taken to its reading over ℝ. A line the
+record holds a term by is read as the check read it. A range the record
+names as the reason a term is in ℕ is that bound, its start read as the
+check read it. A range line Lean states as a witness, `∃ m : ℤ, ↑m = f a ∧
+m ∈ Finset.Icc 0 (p − 1)` of a real-valued f, gives no such bound: the
+bound is the witness's, not the line's. A citation's identity laws are
+those with an element left to drop in the item or the claim as Lean writes
+them. A law with nothing left to drop is left out, because Lean rejects a
+`simp only` that makes no progress. An identity law holds of every term of Lean's type, so a
 drop's `shown` is not written in Lean.
 The writer puts no tree in a standard form and compares none. It asks
 the record of a term by the tree it writes, and the record keeps the

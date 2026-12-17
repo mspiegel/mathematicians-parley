@@ -269,6 +269,8 @@ out at that step.
   (`ObtainedPart`). Lean restates a part the checker met otherwise than as
   written. Each pairing carries the body's part as the checker read it
   (`owed_written`), since the checker counts parts as the page writes them.
+  It also carries the claim's part as the checker met it (`claimed`), which
+  the identity-drop reading places its drops in.
   Each pairing also keeps where the two stand: the claim's part in its
   sentence (`part_at`) and the body's part in the "there is" (`owed_at`),
   down each "there is" and the sides of each "and". A place the meeting
@@ -806,7 +808,10 @@ out at that step.
   (`Cited::met_trees`, `Cited::given`, `Cited::unfolded`, the values
   themselves). It also holds what it instantiates, substitutes into or
   obtains from, the defines written at it, and what the block it stands in
-  owes. `statement_part_bounds` holds the statement's formulas, as the page
+  owes. It holds each formula its reasons read without identity elements,
+  both as recorded and as read (`identities_dropped`,
+  `ReadWithout::without`), since Lean writes both where it takes one to
+  the other. `statement_part_bounds` holds the statement's formulas, as the page
   writes them and with its defines written out (`statement_written`), read
   with the header's letters and `statement_bounds`. An item's group holds
   its own (`GroupFacts::part_bounds`). Lean writes each formula knowing
@@ -893,10 +898,16 @@ out at that step.
   `ReadWithout`): which formula (`DroppedIn`: the claim, a cited line, a
   requires line, a row, a link's term, a case's assumption; a cited
   item's hypothesis, a sentence of it as met, or a part a reading asks
-  first, at the citation's values; an instantiated line at its values;
-  what a substitution makes; a part of a step's claim where it ends a
-  block or the proof, and what that part owes; or a fact a membership
-  took), the formula as read, and
+  first, at the citation's values; a fact of a cited definition read
+  backwards that no line shows, `P = 1·P` of "1 divides P"; an
+  instantiated line at its values; what a substitution makes; a part of a
+  step's claim where it ends a block or the proof, and what that part
+  owes; an end of a `transitivity` chain and the claim's side there; a
+  recursion rule's value and the claim's side it meets; a fact an
+  `exhibit` asks of its values and the line that shows it; a part of what
+  an `obtain` claims and the part of the "there is" it meets; a
+  calculation link and the line it cites; or a fact a membership took),
+  the formula as read, and
   each element dropped: its place, the operation and element
   (`Dropped`), what it leaves, and how that is in ℂ (`Shown`). The rest
   of the record keeps the page's text; this says what was read away.
@@ -905,7 +916,10 @@ out at that step.
   Metamath proves each drop by the operation's identity law, its
   hypothesis by `shown` (x + 0 = x needs x ∈ ℂ); Lean reads the
   written record, whose drops are placed again in each formula written
-  out.
+  out. A leftover that divides, the n of 1/n read from 1/(n·1), joins the
+  divisors its step clears (`cleared`, `formulas::cleared_with_drops`).
+  The formula as read, each drop made, is `ReadWithout::without`, which
+  both the checker and Lean use.
 - `interval_ends`: each closed interval a line lets a letter range over,
   with how its ends are numbers (`IntervalEnds`). Metamath proves a member
   real from it (`out_of_interval`).

@@ -1515,6 +1515,12 @@ item's domain and a matrix's size are read the same way. Each law's
 hypothesis, that its operand is in ℂ, is proved from the record's `shown`.
 A leftover naming a letter its formula binds is proved under that binder,
 the letter a member of the set the binder's scope gives it.
+A requires line that a drop's leftover is shown by is used as already
+proved, with its proof taken where the step stands (`requirement_proved`),
+and never rebuilt from its reason inside a link's narrower facts. Under
+R2, the proof must come from that requires line. An `inequalities` step
+whose last row the record reads without an element carries that row to its
+reading before closing the claim (`rows_proved`, `mpbid`).
 
 #### Terms the checker took as one
 
