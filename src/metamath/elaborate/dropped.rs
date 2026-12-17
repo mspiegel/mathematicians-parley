@@ -6,37 +6,13 @@
 
 use super::*;
 use crate::checker::record::{DroppedIn, IdentityDropped, ReadWithout};
-use crate::metamath::state::PlacedDrops;
+use crate::metamath::state::{Assumed, PlacedDrops};
 use crate::metamath::tables::Row;
 use crate::notations::FUNCTION_TYPE;
 use crate::rules::System;
-use std::cmp::Reverse;
 
 /// The place of a function type's domain among its parts: D of f : D → E.
 const FUNCTION_DOMAIN: usize = 1;
-
-/// `node` with the part at the place `at` put as `with`.
-fn put_at(node: &Node, at: &[usize], with: &Node) -> Node {
-    let Some((&first, rest)) = at.split_first() else {
-        return with.clone();
-    };
-    let mut kids = node.children().to_vec();
-    kids[first] = put_at(&kids[first], rest, with);
-    node.with_children(kids)
-}
-
-/// `read`'s formula with each element the record says it drops dropped:
-/// each drop's place given what it leaves, deepest first. Every place is
-/// in the formula as written, so putting a deeper part leaves each
-/// shallower place where it was, and a drop holding another gives what it
-/// leaves with that one already dropped.
-fn read_bare(read: &ReadWithout) -> Node {
-    let mut drops: Vec<&IdentityDropped> = read.drops.iter().collect();
-    drops.sort_by_key(|d| Reverse(d.at.len()));
-    drops.into_iter().fold(read.formula.clone(), |node, d| {
-        put_at(&node, &d.at, &d.left)
-    })
-}
 
 /// Whether `read` is a line the reason holds as a fact: a line it cites, a
 /// requires line, a case's assumption, or a fact the membership rule took.
@@ -106,6 +82,19 @@ pub(super) struct ClaimRead {
 }
 
 impl<'a> Elaborator<'a> {
+    /// `read`'s formula with each element the record says it drops dropped
+    /// (`ReadWithout::without`), read by the reason on page line `line`. A
+    /// drop the record places at no part of its formula is the checker's
+    /// defect.
+    fn read_bare(&self, read: &ReadWithout, line: usize) -> Checked<Node> {
+        read.without().ok_or_else(|| {
+            self.unreached(
+                line,
+                "the record drops an element at no part of its formula",
+            )
+        })
+    }
+
     /// The claim `term` of the reason on page line `line` as the record
     /// says the reason reads it, where it drops an element of it. None where
     /// the record drops none from the claim, or reads a claim other than
@@ -129,7 +118,7 @@ impl<'a> Elaborator<'a> {
         if self.term(&read.formula)? != *term {
             return Ok(None);
         }
-        let node = read_bare(&read);
+        let node = self.read_bare(&read, line)?;
         let bare = self.term(&node)?;
         Ok(Some(ClaimRead {
             node,
@@ -165,7 +154,7 @@ impl<'a> Elaborator<'a> {
         if self.term(&read.formula)? != written {
             return Ok(None);
         }
-        let bare = self.term(&read_bare(&read))?;
+        let bare = self.term(&self.read_bare(&read, line)?)?;
         let proof =
             self.read_across(step, &written, &bare, &read.drops, scope, facts)?;
         Ok(Some(ChainLink {
@@ -185,13 +174,14 @@ impl<'a> Elaborator<'a> {
         reference: &str,
         written: &Node,
     ) -> Checked<Rpn> {
+        let at = step.just.line;
         let read = self.recorded_reading(
-            Some(step.just.line),
+            at,
             |r| matches!(&r.read, DroppedIn::Cited { line } if line == reference),
             written,
         )?;
         match read {
-            Some(read) => self.term(&read_bare(&read)),
+            Some(read) => self.term(&self.read_bare(&read, at)?),
             None => self.term(written),
         }
     }
@@ -205,13 +195,16 @@ impl<'a> Elaborator<'a> {
         reference: &str,
         written: &Node,
     ) -> Checked<Rpn> {
+        let Some(at) = self.reason_line else {
+            return self.term(written);
+        };
         let read = self.recorded_reading(
-            self.reason_line,
+            at,
             |r| matches!(&r.read, DroppedIn::Cited { line } if line == reference),
             written,
         )?;
         match read {
-            Some(read) => self.term(&read_bare(&read)),
+            Some(read) => self.term(&self.read_bare(&read, at)?),
             None => self.term(written),
         }
     }
@@ -221,9 +214,12 @@ impl<'a> Elaborator<'a> {
     /// elements the record says it drops dropped, x ∈ {1, …, n} of the
     /// cited x ∈ {0 + 1, …, n}, and as written where it drops none.
     pub(in crate::metamath) fn stated_as_read(&mut self, line: &Node) -> Checked<Rpn> {
-        let read = self.recorded_reading(self.reason_line, read_from_a_fact, line)?;
+        let Some(at) = self.reason_line else {
+            return self.term(line);
+        };
+        let read = self.recorded_reading(at, read_from_a_fact, line)?;
         match read {
-            Some(read) => self.term(&read_bare(&read)),
+            Some(read) => self.term(&self.read_bare(&read, at)?),
             None => self.term(line),
         }
     }
@@ -235,12 +231,14 @@ impl<'a> Elaborator<'a> {
     /// record drops nothing from it there.
     fn recorded_reading(
         &mut self,
-        line: Option<usize>,
+        line: usize,
         which: impl Fn(&ReadWithout) -> bool,
         written: &Node,
     ) -> Checked<Option<ReadWithout>> {
-        let reads: Vec<ReadWithout> = line
-            .and_then(|l| self.checked.identities_dropped.get(&l))
+        let reads: Vec<ReadWithout> = self
+            .checked
+            .identities_dropped
+            .get(&line)
             .into_iter()
             .flatten()
             .filter(|r| which(r))
@@ -282,7 +280,7 @@ impl<'a> Elaborator<'a> {
             if self.term(&read.formula)? != *row {
                 continue;
             }
-            let bare = self.term(&read_bare(&read))?;
+            let bare = self.term(&self.read_bare(&read, step.line)?)?;
             let proof =
                 self.read_across(step, row, &bare, &read.drops, scope, facts)?;
             return Ok(Some(ChainLink {
@@ -523,22 +521,32 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<()> {
-        let read = self
+        // The function types the record reads so, their domains compared
+        // with `domain` as set.mm spells them.
+        let typed: Vec<ReadWithout> = self
             .checked
             .identities_dropped
             .get(&step.just.line)
             .into_iter()
             .flatten()
-            .find(|r| {
+            .filter(|r| {
                 matches!(r.read, DroppedIn::Hypothesis { .. })
                     && r.formula.notation() == FUNCTION_TYPE
-                    && r.formula
-                        .children()
-                        .get(FUNCTION_DOMAIN)
-                        .is_some_and(|d| d.spelt_alike(domain))
             })
-            .cloned();
-        let Some(read) = read else {
+            .cloned()
+            .collect();
+        let spelt = self.term(domain)?;
+        let mut found = None;
+        for r in typed {
+            let Some(d) = r.formula.children().get(FUNCTION_DOMAIN) else {
+                continue;
+            };
+            if self.term(d)? == spelt {
+                found = Some(r);
+                break;
+            }
+        }
+        let Some(read) = found else {
             return Ok(());
         };
         let drops: Vec<IdentityDropped> = read
@@ -547,7 +555,7 @@ impl<'a> Elaborator<'a> {
             .filter(|d| d.at.first() == Some(&FUNCTION_DOMAIN))
             .cloned()
             .collect();
-        let read_as = read_bare(&read);
+        let read_as = self.read_bare(&read, step.just.line)?;
         let x = self.rpn(x);
         let written = t!(&x, "cv", self.term(domain)?, "wcel");
         let bare = t!(
@@ -688,7 +696,7 @@ impl<'a> Elaborator<'a> {
         let mut cited = Vec::new();
         for read in reads.iter().filter(|r| read_from_a_fact(r)) {
             let written = self.term(&read.formula)?;
-            let node = read_bare(read);
+            let node = self.read_bare(read, line)?;
             let bare = self.term(&node)?;
             if bare == written {
                 continue;
@@ -745,7 +753,7 @@ impl<'a> Elaborator<'a> {
             if self.term(&read.formula)? != written {
                 continue;
             }
-            let bare = self.term(&read_bare(&read))?;
+            let bare = self.term(&self.read_bare(&read, line)?)?;
             let across =
                 self.read_across(step, &written, &bare, &read.drops, scope, facts)?;
             let proof = pf!(self.b; scope, written, bare, proof, across, "mpbid");
@@ -761,31 +769,32 @@ impl<'a> Elaborator<'a> {
 
     /// The record's reading of `assumed`, an assumption of a case of the
     /// `cases` step `step`, where the step reads it with an identity
-    /// element dropped (`DroppedIn::Case`).
-    fn case_read(&self, step: &Step, assumed: &Node) -> Option<ReadWithout> {
-        self.checked
-            .identities_dropped
-            .get(&step.just.line)
-            .into_iter()
-            .flatten()
-            .find(|r| {
-                matches!(r.read, DroppedIn::Case { .. })
-                    && r.formula.spelt_alike(assumed)
-            })
-            .cloned()
+    /// element dropped (`DroppedIn::Case`): the reading of its `assume`
+    /// line, compared as set.mm spells them.
+    fn case_read(
+        &mut self,
+        step: &Step,
+        assumed: &Assumed,
+    ) -> Checked<Option<ReadWithout>> {
+        let at = assumed.line;
+        self.recorded_reading(
+            step.just.line,
+            |r| r.read == DroppedIn::Case { line: at },
+            &assumed.node,
+        )
     }
 
     /// `assumed`, an assumption of a case of the `cases` step `step`, as
     /// the step reads it: x = 1 of `assume x = 0 + 1`, and as written where
     /// the record drops nothing from it.
     pub(in crate::metamath) fn case_as_read(
-        &self,
+        &mut self,
         step: &Step,
-        assumed: &Node,
-    ) -> Node {
-        match self.case_read(step, assumed) {
-            Some(read) => read_bare(&read),
-            None => assumed.clone(),
+        assumed: &Assumed,
+    ) -> Checked<Node> {
+        match self.case_read(step, assumed)? {
+            Some(read) => self.read_bare(&read, assumed.line),
+            None => Ok(assumed.node.clone()),
         }
     }
 
@@ -801,12 +810,14 @@ impl<'a> Elaborator<'a> {
         step: &Step,
         scope: &Rpn,
         facts: &Facts,
-        assumed: &[Node],
+        assumed: &[Assumed],
         proof: Proof,
         claim: &Rpn,
     ) -> Checked<Proof> {
-        let reads: Vec<Option<ReadWithout>> =
-            assumed.iter().map(|a| self.case_read(step, a)).collect();
+        let mut reads: Vec<Option<ReadWithout>> = Vec::new();
+        for a in assumed {
+            reads.push(self.case_read(step, a)?);
+        }
         if reads.iter().all(Option::is_none) {
             return Ok(proof);
         }
@@ -815,8 +826,8 @@ impl<'a> Elaborator<'a> {
         // ( read_under -> written_under ) and ( read_under -> scope ).
         let mut onto = pf!(self.b; scope, "id");
         let mut to_scope = onto.clone();
-        for (node, read) in assumed.iter().zip(&reads) {
-            let written = self.term(node)?;
+        for (a, read) in assumed.iter().zip(&reads) {
+            let written = self.term(&a.node)?;
             let (bare, this) = match read {
                 None => {
                     let this = self.b.ap(
@@ -827,7 +838,7 @@ impl<'a> Elaborator<'a> {
                     (written.clone(), this)
                 }
                 Some(read) => {
-                    let bare = self.term(&read_bare(read))?;
+                    let bare = self.term(&self.read_bare(read, a.line)?)?;
                     let across = self.read_across(
                         step,
                         &written,

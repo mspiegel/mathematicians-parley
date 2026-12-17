@@ -1,0 +1,39 @@
+theorem dropped
+  let x ∈ ℝ                                                           (H1)
+  assume x² = 1 or x² = 4                                             (H2)
+  then x² ≥ x²
+
+1.  x² ≥ x²
+    cases, from H2
+
+    case
+    assume x² = 0 + 1                                                 (C1)
+
+    1.1.  x² ≥ x²
+          inequalities
+
+    case
+    assume x² = 4                                                     (C2)
+
+    1.2.  x² ≥ x²
+          inequalities
+
+theorem control
+  let x ∈ ℝ                                                           (H1)
+  assume x² = 1 or x² = 4                                             (H2)
+  then x² ≥ x²
+
+1.  x² ≥ x²
+    cases, from H2
+
+    case
+    assume x² = 1                                                     (C1)
+
+    1.1.  x² ≥ x²
+          inequalities
+
+    case
+    assume x² = 4                                                     (C2)
+
+    1.2.  x² ≥ x²
+          inequalities

@@ -152,6 +152,11 @@ fn cases_group_a_side_written_with_its_zero_dropped() {
     assert_case("cases-sides");
 }
 
+#[test]
+fn cases_group_a_side_written_as_a_superscript_with_its_zero_dropped() {
+    assert_case("cases-sides-squared");
+}
+
 /// The checker's record of the theorem `name` of `tree`, which checks.
 fn record_of(tree: &dyn Source, name: &str) -> (CheckedTheorem, Arc<Grammar>) {
     let mut read = match checked_where(tree, |n| n == name) {

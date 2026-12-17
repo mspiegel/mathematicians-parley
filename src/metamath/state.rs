@@ -206,6 +206,9 @@ pub struct Assumed {
     /// What it assumes, read.
     pub node: Node,
     pub label: String,
+    /// The page line of its `assume`, which the record keys a case's
+    /// reading by (`DroppedIn::Case`).
+    pub line: usize,
 }
 
 /// A block being elaborated: what it opened over and what it opened.

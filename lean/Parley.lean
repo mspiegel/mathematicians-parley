@@ -1244,6 +1244,8 @@ public import Parley.Tests.Elaborator.IdentityElements.AlgebraRow.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.AlgebraRow.Control
 public import Parley.Tests.Elaborator.IdentityElements.ArithmeticLink.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.ArithmeticLink.Control
+public import Parley.Tests.Elaborator.IdentityElements.CasesSidesSquared.Dropped
+public import Parley.Tests.Elaborator.IdentityElements.CasesSidesSquared.Control
 public import Parley.Tests.Elaborator.IdentityElements.CasesSides.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.CasesSides.Control
 public import Parley.Tests.Elaborator.IdentityElements.CitedForADrop.Control

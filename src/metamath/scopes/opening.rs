@@ -890,6 +890,7 @@ impl<'a> Elaborator<'a> {
                         Assumed {
                             node,
                             label: o.label.clone(),
+                            line: o.line,
                         },
                     );
                 }
@@ -949,7 +950,7 @@ impl<'a> Elaborator<'a> {
         let mut scope = block.outer.clone();
         let mut facts = block.outside.clone();
         let mut laid = Vec::new();
-        for Assumed { node, label } in block.assumed[&part].clone() {
+        for Assumed { node, label, .. } in block.assumed[&part].clone() {
             let assumed = self.term(&node)?;
             let origin = assumption(block, &label);
             (scope, facts) = self.widen(&scope, &facts, &assumed, Some(&origin));

@@ -9,6 +9,7 @@ use crate::matching::{Meeting, Tree};
 use crate::metamath;
 use crate::metamath::elaborate::Carry;
 use crate::metamath::matcher::Reads;
+use crate::metamath::state::Assumed;
 use crate::metamath::tables::{Leaf, Row};
 
 impl<'a> Elaborator<'a> {
@@ -1358,10 +1359,8 @@ impl<'a> Elaborator<'a> {
         let claim = self.claim_of(&step.claim)?;
         let order: Vec<usize> = assumed_parts.into_iter().collect();
         // Each case's assumptions, one for each line split.
-        let assumed: Vec<Vec<Node>> = order
-            .iter()
-            .map(|p| block.assumed[p].iter().map(|a| a.node.clone()).collect())
-            .collect();
+        let assumed: Vec<Vec<Assumed>> =
+            order.iter().map(|p| block.assumed[p].clone()).collect();
         // A case may end on the claim written another way, `x ≠ y` for
         // `y ≠ x`, as the checker reads it; it is carried to the claim.
         // A case whose assumption the step reads with an identity element
@@ -1378,10 +1377,15 @@ impl<'a> Elaborator<'a> {
                 self.case_carried(step, scope, &block.outside, written, shown, &claim)?;
             said.push(shown);
         }
-        let assumed: Vec<Vec<Node>> = assumed
-            .iter()
-            .map(|a| a.iter().map(|n| self.case_as_read(step, n)).collect())
-            .collect();
+        let mut read: Vec<Vec<Node>> = Vec::new();
+        for case in &assumed {
+            let mut nodes = Vec::new();
+            for a in case {
+                nodes.push(self.case_as_read(step, a)?);
+            }
+            read.push(nodes);
+        }
+        let assumed = read;
         // The lines the cases split, where the checker recorded the "or" in
         // each (`CheckedTheorem::cases_from`).
         let Some(splits) = self.checked.cases_from.get(&step.just.line).cloned() else {
