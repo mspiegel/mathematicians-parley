@@ -2426,11 +2426,11 @@ pub(super) fn chain_of(
             "step {number} chains orders going up and going down, which say nothing of its ends"
         )));
     };
-    // The skeleton refuses a `transitivity` with no `from`.
-    let (first, last) = (
-        chain.first().expect("a chain's first line"),
-        chain.last().expect("a chain's last line"),
-    );
+    // The skeleton refuses a `transitivity` with no `from`, and a reader
+    // that asks for the chain after it gets the same defect.
+    let (Some(first), Some(last)) = (chain.first(), chain.last()) else {
+        return Err(defect(format!("step {number} chains no lines")));
+    };
     Ok(Related {
         left: first.left.clone(),
         right: last.right.clone(),
