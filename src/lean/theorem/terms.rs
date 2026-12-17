@@ -549,36 +549,10 @@ pub(super) fn dropped_read(read: &ReadWithout) -> Route<DroppedRead> {
             lemmas.push(lemma);
         }
     }
-    let outer = read.drops.iter().filter(|d| {
-        !read
-            .drops
-            .iter()
-            .any(|o| o.at.len() < d.at.len() && d.at.starts_with(&o.at))
-    });
-    let mut formula = read.formula.clone();
-    for d in outer {
-        match put_at(&formula, &d.at, &d.left) {
-            Some(made) => formula = made,
-            None => {
-                return Route::no(
-                    "an identity element dropped at no place of its formula",
-                )
-            }
-        }
-    }
-    Route::Built(DroppedRead { formula, lemmas })
-}
-
-/// `node` with the part at `at`, a child's index at each level, put as
-/// `by`; None where `node` has no part there.
-fn put_at(node: &Node, at: &[usize], by: &Node) -> Option<Node> {
-    let Some((first, rest)) = at.split_first() else {
-        return Some(by.clone());
+    let Some(formula) = read.without() else {
+        return Route::no("an identity element dropped at no place of its formula");
     };
-    let mut children = node.children().to_vec();
-    let child = children.get_mut(*first)?;
-    *child = put_at(child, rest, by)?;
-    Some(node.with_children(children))
+    Route::Built(DroppedRead { formula, lemmas })
 }
 
 /// Whether the writer turns the parts of this notation, one that stands in

@@ -623,16 +623,30 @@ impl SystemSaid {
     /// of a member of the system: a member of S ∖ {c} is a member of S,
     /// `h.1` (`Set.mem_diff`), once for each set taken out; a member of a
     /// range from 1 is above 0, `lt_of_lt_of_le (by norm_num)
-    /// (Finset.mem_Icc.mp h).1` (`range_bound`).
-    fn of_system(&self, line: Printed, says: Option<&Printed>) -> Printed {
+    /// (Finset.mem_Icc.mp h).1` (`range_bound`). None of a range line Lean
+    /// states as a witness, `∃ m : ℤ, ↑m = f a ∧ m ∈ Finset.Icc 0 (p − 1)`
+    /// of a term it does not compute as a whole number: the bound is of the
+    /// witness, not of the line.
+    fn of_system(&self, line: Printed, says: Option<&Printed>) -> Option<Printed> {
         match self.from {
-            SaidFrom::TakenOut(n) => fields(line, &vec!["1"; n]),
+            SaidFrom::TakenOut(n) => Some(fields(line, &vec!["1"; n])),
             SaidFrom::Range { lemma } => {
+                if says.is_some_and(|s| {
+                    matches!(
+                        s.kind,
+                        super::doc::TermKind::Quantified {
+                            quant: super::doc::Quant::Exists,
+                            ..
+                        }
+                    )
+                }) {
+                    return None;
+                }
                 let set_lemma = match says.is_some_and(|s| s.names("Set.Icc")) {
                     true => "Set.mem_Icc",
                     false => "Finset.mem_Icc",
                 };
-                range_bound(lemma, set_lemma, line)
+                Some(range_bound(lemma, set_lemma, line))
             }
         }
     }

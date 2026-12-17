@@ -275,6 +275,40 @@ impl TakenAsOne {
     }
 }
 
+impl ReadWithout {
+    /// `formula` with each drop made, what each leaves put at its place: the
+    /// formula as the reason reads it. A drop inside another's leftover is
+    /// already made in that leftover. None where a drop's place is no part
+    /// of `formula`.
+    pub fn without(&self) -> Option<Node> {
+        let mut formula = self.formula.clone();
+        for d in self.drops.iter().filter(|d| self.outermost(d)) {
+            formula = put_at(&formula, &d.at, &d.left)?;
+        }
+        Some(formula)
+    }
+
+    /// Whether no other drop holds `d` inside the term it drops from.
+    fn outermost(&self, d: &IdentityDropped) -> bool {
+        !self
+            .drops
+            .iter()
+            .any(|o| o.at.len() < d.at.len() && d.at.starts_with(&o.at))
+    }
+}
+
+/// `node` with the part at `at`, a child's index at each level, put as
+/// `by`; None where `node` has no part there.
+fn put_at(node: &Node, at: &[usize], by: &Node) -> Option<Node> {
+    let Some((first, rest)) = at.split_first() else {
+        return Some(by.clone());
+    };
+    let mut children = node.children().to_vec();
+    let child = children.get_mut(*first)?;
+    *child = put_at(child, rest, by)?;
+    Some(node.with_children(children))
+}
+
 /// A formula a reason reads with its identity elements dropped, and each
 /// element it drops there (`CheckedTheorem::identities_dropped`).
 #[derive(Clone, Debug)]

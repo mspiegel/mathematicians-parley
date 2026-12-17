@@ -100,7 +100,7 @@ theorem determinant_of_a_linear_matrix_complex (m : ℤ) (hH1 : 0 < m) (P : Matr
         have r346_1 : 0 ≤ m := by linarith only [hH1]
         calc (∑ᶠ τ ∈ (∅ : Set (↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) = 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_empty_set_complex (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) (t := (fun τ : ↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ => (LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)))))
           _ = ((m : ℂ) - 0 + 1) * 0 := by
-              refine (show 0 = (m - 0 + 1) * 0 ↔ 0 = (m + 1) * 0 by simp only [sub_zero]).mpr ?_
+              refine (show 0 = ((m : ℂ) - 0 + 1) * 0 ↔ 0 = ((m : ℂ) + 1) * 0 by simp only [sub_zero]).mpr ?_
               ring1
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℂ)) := by
               have hI : (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℂ)) = ((m : ℂ) - 0 + 1) * 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := m) r346_1 (c := (0 : ℂ)))); push_cast at h ⊢; exact h)

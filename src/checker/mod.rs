@@ -1030,6 +1030,18 @@ pub fn part_bounds_of(
         for sub in substituted {
             substitution_trees(sub, &mut lines);
         }
+        // Each formula its reasons read with identity elements dropped, as
+        // recorded and as read without them, which a backend writes where it
+        // reads the two as one (`CheckedTheorem::identities_dropped`).
+        let read_without = record
+            .identities_dropped
+            .iter()
+            .filter(|(line, _)| (step.just.line..rows_end).contains(*line))
+            .flat_map(|(_, reads)| reads);
+        for read in read_without {
+            lines.push(read.formula.clone());
+            lines.extend(read.without());
+        }
         // A define of the proof written at this step, the first below it in
         // its block: its line's formulas.
         for d in defines_written_at(thm, record, i) {

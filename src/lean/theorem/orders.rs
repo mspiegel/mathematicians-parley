@@ -926,13 +926,16 @@ impl<'a> Proof<'a> {
             Route::Built(d) => d,
             Route::Declined(d) => return Route::Declined(d),
         };
-        let (page, says) =
-            match (self.writer.formula(node), self.writer.formula(&d.formula)) {
-                (Route::Built(p), Route::Built(s)) => (p, s),
-                (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                    return Route::Declined(d)
-                }
-            };
+        // Both sides as the goal is met: the page's claim as it is stated
+        // there, and the reading in the same type.
+        let (Some(page), Some(says)) = (
+            self.claim_as_stated(line, node),
+            self.claim_typed(&d.formula),
+        ) else {
+            return Route::no(
+                "a claim read without identity elements that Lean cannot write",
+            );
+        };
         let Some(iff) = Op::of("↔") else {
             return Route::no("Lean's ↔");
         };

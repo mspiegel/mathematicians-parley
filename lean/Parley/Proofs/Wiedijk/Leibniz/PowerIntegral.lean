@@ -177,7 +177,7 @@ lemma power_integral (m : ℤ) (hH1 : 0 ≤ m) :
     _ = 1 / ((m : ℝ) + 1) * 1 - F 0 := congrArg (fun t : ℝ => t - F 0) s28
     _ = 1 / ((m : ℝ) + 1) * 1 - 1 / ((m : ℝ) + 1) * 0 := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * 1 - t) s29
     _ = 1 / ((m : ℝ) + 1) := by
-        refine (show 1 / ((m : ℚ) + 1) * 1 - 1 / ((m : ℚ) + 1) * 0 = 1 / ((m : ℚ) + 1) ↔ 1 / ((m : ℚ) + 1) - 1 / ((m : ℚ) + 1) * 0 = 1 / ((m : ℚ) + 1) by simp only [mul_one]).mpr ?_
+        refine (show 1 / ((m : ℝ) + 1) * 1 - 1 / ((m : ℝ) + 1) * 0 = 1 / ((m : ℝ) + 1) ↔ 1 / ((m : ℝ) + 1) - 1 / ((m : ℝ) + 1) * 0 = 1 / ((m : ℝ) + 1) by simp only [mul_one]).mpr ?_
         have hz1 : (m : ℝ) + 1 ≠ 0 := (by exact_mod_cast r193_1); field
 
 end Parley.Proofs.Wiedijk.Leibniz.PowerIntegral

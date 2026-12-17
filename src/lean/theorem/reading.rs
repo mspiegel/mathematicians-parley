@@ -1905,7 +1905,7 @@ impl<'a> Proof<'a> {
                 // identity elements.
                 let here = self.held_line_read(line, &here).unwrap_or(here);
                 Some(NamedLine {
-                    name: said.of_system(here.proof, Some(&here.says)),
+                    name: said.of_system(here.proof, Some(&here.says))?,
                     system: said.system,
                 })
             }
@@ -1913,10 +1913,13 @@ impl<'a> Proof<'a> {
             // reads it.
             Shown::Beside { .. } => facts.iter().find_map(|f| {
                 let said = system_said(&f.node)?;
-                (f.node.children()[0].spelt_alike(&held.term)
+                if !(f.node.children()[0].spelt_alike(&held.term)
                     && said.system.within(within))
-                .then(|| NamedLine {
-                    name: said.of_system(f.proof.clone(), f.says.as_ref()),
+                {
+                    return None;
+                }
+                Some(NamedLine {
+                    name: said.of_system(f.proof.clone(), f.says.as_ref())?,
                     system: said.system,
                 })
             }),

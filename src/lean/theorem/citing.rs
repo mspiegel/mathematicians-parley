@@ -2572,7 +2572,11 @@ impl<'a> Proof<'a> {
                 };
                 // The identity elements the checker dropped meeting the two,
                 // x − 0 read as x (`Cited::meetings`), dropped from both as
-                // the conversion's rewrites drop them, and compared so.
+                // the conversion's rewrites drop them, and compared so: each
+                // rewrite that has an element to drop in the two as Lean
+                // writes them (`rewrites_standing`). A claim the goal was
+                // already taken to without its elements (`claim_without`)
+                // may leave a drop the checker made nothing to drop.
                 identities = cited
                     .meetings
                     .get(k)
@@ -2582,6 +2586,7 @@ impl<'a> Proof<'a> {
                     .unwrap_or_default();
                 identities.sort_unstable();
                 identities.dedup();
+                identities = rewrites_standing(identities, &compared, &claim);
                 // With functions given as values applied first, as `simp`
                 // reads them: (fun k => x ^ (m + 1 - k)) 0 is x ^ (m + 1 - 0).
                 let (compared, claim_read) = match identities.is_empty() {
@@ -4060,6 +4065,26 @@ impl<'a> Proof<'a> {
             lean,
         })
     }
+}
+
+/// Each identity law of `lemmas` with an element to drop in `compared` or
+/// `claim` as Lean writes them, their functions applied
+/// (`forms::beta_reduced`): `simp only` with a law that drops nothing in
+/// either makes no progress, which Lean refuses.
+fn rewrites_standing(
+    lemmas: Vec<&'static str>,
+    compared: &Printed,
+    claim: &Printed,
+) -> Vec<&'static str> {
+    let forms = [forms::beta_reduced(compared), forms::beta_reduced(claim)];
+    lemmas
+        .into_iter()
+        .filter(|lemma| {
+            forms.iter().any(|form| {
+                forms::with_identities_dropped(form, &[lemma]).text() != form.text()
+            })
+        })
+        .collect()
 }
 
 /// Of a "there is" as Lean states it, `∃ m : ℤ, 0 ≤ m ∧ …` or `∃ m : ℤ, …`,

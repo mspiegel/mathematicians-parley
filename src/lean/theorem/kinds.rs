@@ -1355,6 +1355,12 @@ impl<'a> Proof<'a> {
         if let Some(stated) = self.stated_form(line, node) {
             return Some(stated);
         }
+        self.claim_typed(node)
+    }
+
+    /// A relation of numbers in a calculation's type, told that type
+    /// (`Writer::closed_formula`); else `node` as the writer writes it.
+    pub(super) fn claim_typed(&self, node: &Node) -> Option<Printed> {
         let relation = node.notation() == EQUALITY || node.notation() == ORDER;
         let of_numbers = node.children().iter().all(|c| self.writer.is_number(c));
         match self.worked_in.get() {

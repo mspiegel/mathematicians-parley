@@ -691,11 +691,14 @@ public import Parley.Proofs.Wiedijk.Ballot.LeadToTheEnd
 public import Parley.Proofs.Wiedijk.Ballot.PrefixUnchanged
 public import Parley.Proofs.Wiedijk.Ballot.PlacesBeforeLast
 public import Parley.Proofs.Wiedijk.Ballot.TieAtTheEnd
+public import Parley.Proofs.Wiedijk.Ballot.NoVotesForB
 public import Parley.Proofs.Wiedijk.Ballot.AddLastPlace
 public import Parley.Proofs.Wiedijk.Ballot.LastVoteForA
 public import Parley.Proofs.Wiedijk.Ballot.LastVoteForB
 public import Parley.Proofs.Wiedijk.Ballot.BallotRecurrence
 public import Parley.Proofs.Wiedijk.Ballot.TieCount
+public import Parley.Proofs.Wiedijk.Ballot.BallotCount
+public import Parley.Proofs.Wiedijk.Ballot.Ballot
 public import Parley.Proofs.Wiedijk.Bezout.LeastCombinationDivides
 public import Parley.Proofs.Wiedijk.Bezout.Bezout
 public import Parley.Proofs.Wiedijk.Binomial.BinomialStep
