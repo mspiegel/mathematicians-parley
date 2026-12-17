@@ -785,6 +785,8 @@ short proofs in their records or by bridges in `Geometry.lean`.
 A define in a proof is Lean's `set`: `let m = (a + b)/2` is
 `set m : ℚ := … with D1`, and a function of one argument,
 `let q(j) = F(j)², for j ∈ ℕ₀`, is `set q : ℤ → ℤ := fun j => …`. A function
+of several arguments a proof lets is a `set` of a curried function, `fun a b
+c => …`. A function
 on ℕ, ℕ₀ or a range takes integers, as the build's sequences do, so that q(j)
 of a sum's index is written as it stands. A define of a kind of number,
 `let e = p/d, a positive integer`, names a number of that kind from the kind's
@@ -806,17 +808,31 @@ fact, a citation of an item or an algebra rewrites the goal by it, and at a
 sum's index it is used term by term,
 `Finset.sum_congr rfl (by intro k h; exact hD1 k (…))`, the index's fact read
 off the range. A limit of such a function is taken across from where the
-domain starts, `h.congr' (Filter.eventually_atTop.mpr ⟨1, …⟩)`. A recursion,
-`let F(0) = 0, G(0) = 1, F(k + 1) = G(k), G(k + 1) = F(k) + G(k), for k ∈ ℕ₀`,
-is `(F G : ℤ → ℤ)` with its starts and its step for k ≥ 0 as one hypothesis. A
-step citing the define, or a calculation row citing it, rewrites with that
-hypothesis; a step citing F(k + 1) by the recursion is its step at k. A
-theorem that cites another theorem over the same recursion gives it its own F
-and G.
+domain starts, `h.congr' (Filter.eventually_atTop.mpr ⟨1, …⟩)`.
 
-A function the header lets of more than one argument, `let c(j, y) = …, for
-j ∈ ℕ₀, y ∈ V`, is written out where it is applied, as a file's defines are.
-It has no letter or hypothesis of its own.
+A function the header lets of several arguments is a letter too, taking
+them one at a time, `let W(a, b, c) = a·b + c, for a ∈ ℝ, b ∈ ℝ, c ∈ ℝ` as
+`(W : ℝ → ℝ → ℝ → ℝ) (hD1 : ∀ a : ℝ, ∀ b : ℝ, ∀ c : ℝ, W a b c = a * b +
+c)`. A step applies it as `hD1 _ h₁ _ h₂ …`, with one domain proof for each
+argument (`domains_read`).
+
+A recursion the header lets is its functions as letters, each taking an
+integer at each index and its domain's number at each parameter, with one
+equation per rule, said for every letter its head writes and for an index
+from where its domain starts. Pascal's rule is `(B : ℤ → ℤ → ℤ)` with `hD1 :
+(∀ n, 0 ≤ n → B n 0 = 1) ∧ (∀ k, 0 ≤ k → B 0 (k + 1) = 0) ∧ (∀ n, 0 ≤ n →
+∀ k, 0 ≤ k → B (n + 1) (k + 1) = B n k + B n (k + 1))`. A step citing the
+define, or a calculation row citing it, takes the rule the checker recorded
+at the values it took. A theorem that cites another theorem over the same
+recursion gives it its own functions.
+
+A recursion a proof lets is obtained from one bridge, `recursion_exists` in
+`Functions.lean`, which gives a function over any well-founded order on an
+index of its arguments. The order is `Below` on the integers from 0 and its
+lexicographic products. Each function's value is given by the first rule
+whose condition holds. Each call is below its head by `omega`, from the call
+the checker records (`recursion_calls`). Each rule's equation is read out of
+that step with `dite_eq_left` and `dite_eq_right`.
 
 ## Analysis
 

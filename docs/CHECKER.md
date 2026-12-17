@@ -53,7 +53,8 @@ out at that step.
   whose names the statement does not write, in a hypothesis, the
   conclusion, or a header define the statement writes. Lean, which states
   a header's function, opens these in the proof, as it opens a define
-  below the conclusion (`opened_in_proof`).
+  below the conclusion (`opened_in_proof`). It counts functions of every
+  arity.
 - `sorts`: the sort of each name, as the theorem's one reading settles it.
 - `problems`: what the checker reports. A backend builds a theorem only where
   this is empty.
@@ -426,10 +427,8 @@ out at that step.
   step citing the define or a `substitute` from it, how the value at the
   side the define names meets the other side, the step's defines read out
   where the two differ (`value_met`, `recursion_taken`). Metamath reads a
-  define out at the meeting's places. A recursion's value, as Metamath
-  writes it, spells its sequences as set.mm's term where the checker keeps
-  their names, so Metamath reads those names out in both terms as well
-  (`Reads::Met`'s `spelt`).
+  define out at the meeting's places. A recursion's value is met with its
+  names kept, as the checker met it.
 - `define_sides`: of each step citing a define of a name, a function or a
   recursion whose claim is one equation, which side has the define at its
   head (`DefineSide`): left, right, or inside a side, as `p` in
@@ -440,6 +439,21 @@ out at that step.
   link's line or the step's line. A transitivity chain's link carries the
   same fact as `ChainLink::define_facing`. A define of a function or a
   recursion says no one equation and has none.
+- `recursion_steps`: of each step citing a define by recursion, by the
+  step's line, the value it takes (`RecursionStep`). That is the function,
+  its arguments as the claim writes them, and the rule that gives the
+  value, by its place among the define's rules. It also holds each index,
+  and each parameter over ℕ or ℕ₀, that the rule's head binds a letter at,
+  with the value the claim gives it and what puts that in the domain. And
+  it holds each call the rule makes, with where the call is below the head
+  (`CallBelow`). Metamath takes the value by `frr2` at that rule. Lean
+  takes the rule's equation at those values.
+- `recursion_calls`: of each define by recursion, by its label, each rule's
+  calls of the functions the define gives, in the order written, and the
+  index at which each is below its rule's head (`formulas::recursion_calls`):
+  C(n, k + 1) in the rule for C(n + 1, k + 1) is below at n, and A(m + 1, n)
+  in the rule for A(m + 1, n + 1) is below at n. Lean proves each call below
+  where it builds a recursion a proof lets.
 - `substitute_ends`: of each `substitute` step with rows, where the first
   row stands in the line it cites and how it met that line (`first_met`),
   and how the last row meets the claim, with whether it meets it as the

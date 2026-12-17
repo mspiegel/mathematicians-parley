@@ -589,7 +589,8 @@ wherever it stands inside other notation it is written in brackets, `(x ∈ [a,
 b] ↦ F(x)) is continuous on [a, b]`. Those brackets are grouping, as around
 any term. Within it, `x ∈ A` before the arrow is the map's letter and domain,
 not a membership: the arrow decides, and a reading that reaches it is taken
-over one that stops at `x ∈ A`.
+over one that stops at `x ∈ A`. Several letters may stand before the arrow,
+`x ∈ A, y ∈ B ↦ e`, which is `the map sending x ∈ A, y ∈ B to e`.
 
 The range a sum runs over is written as a set, `{0, …, n}`, where a line says
 something of every index in it: "for all k ∈ {0, …, m}, …" is the line a
@@ -817,11 +818,15 @@ said of every member of a set speak of that member. Any other naming
 `let`'s are read as requires lines of the first step below the let. None
 cites a line below the let.
 
-A define whose first rule is said at 0 defines sequences by recursion. Each
-name it gives has exactly one rule at `0` and one at the index `+ 1`, where
-the index is the name after `for`; a rule at any other place, a second rule
-at one, or a name missing either is a defect (`parse.recursion_parts`). A
-define written between a theorem's hypotheses and its conclusion is part of
+A define whose rules are said at numerals or at a letter plus a numeral
+defines functions by recursion (`parse.recursion_parts`). Its `for` clause
+gives each argument of the brackets its domain, in order. A head argument
+written as a numeral or `k + j` makes that argument an index, over ℕ₀ or ℕ.
+One every rule writes as its bare letter is a parameter, and a parameter
+written another way in any rule is a defect. The rules must cover each
+combination of index values exactly once (`covered_once`), and each call a
+rule makes must be below its head (`checker::formulas::check_recursions`).
+A define written between a theorem's hypotheses and its conclusion is part of
 the statement, and the conclusion may use the names it gives.
 
 A define continues until the line carrying its label. Written over several
@@ -835,10 +840,11 @@ A define with a name in brackets after its own is a function: `let S(m) =
 that sum, as a reader writes "let S(m) = 1 + 2 + … + m". Its domain is said
 with it, after `for`, and names the same letter as the brackets; a parameter
 with no domain, or a domain with no parameter, is a defect. After it `S(n)` is
-S applied to n. Two names in the brackets make a function of two arguments,
-`define G(a, n) := …, for a ∈ ℝ, n ∈ ℕ₀`: the `for` clause gives each one's
-domain in the brackets' order, split at commas outside brackets so that `x ∈
-[a, b]` is one piece, and `G(a, n)` is `application-to-two`. The checker reads it as the rule with n for m wherever it
+S applied to n. Several names in the brackets make a function of as many
+arguments, `define G(a, n) := …, for a ∈ ℝ, n ∈ ℕ₀`. The `for` clause gives
+each one's domain in the brackets' order, split at commas outside brackets
+so that `x ∈ [a, b]` is one piece, and `G(a, n)` is `application-to-several`,
+whose pattern repeats its last hole after each comma. The checker reads it as the rule with n for m wherever it
 compares two formulas, and a line whose sides agree read that way cites the
 define's label.
 
@@ -853,9 +859,9 @@ theorem's is, and what it gives is a pattern. The phrase is read word by
 word: after `is` the article is a word whatever its length, a `<name>` is a
 slot, a `<name>` joined by a hyphen to the word after it an attached slot,
 and anything longer a word. Two slots never stand side by side, and a phrase
-has one, two or three; a function's two arguments and a phrase's three are
-each a form of their own, as `f(x)` and `f(x, y)` are, and no rule speaks of
-a phrase of any number. The phrase and its negation, with `not` after `is`,
+has any number of them. Each phrase is a pattern of its own, as `f(x)` and
+`f(x, y)` are, and its slots take sort variables in turn, past ω as α25,
+α26 and on. The phrase and its negation, with `not` after `is`,
 are added to the grammar of the file that writes the define and of each file
 that imports it, and to no other; a phrase another notation already writes
 is a defect where it is declared, and is added to no grammar. Each slot takes
