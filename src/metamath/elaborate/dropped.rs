@@ -10,6 +10,7 @@ use crate::metamath::state::PlacedDrops;
 use crate::metamath::tables::Row;
 use crate::notations::FUNCTION_TYPE;
 use crate::rules::System;
+use std::cmp::Reverse;
 
 /// The place of a function type's domain among its parts: D of f : D → E.
 const FUNCTION_DOMAIN: usize = 1;
@@ -25,10 +26,14 @@ fn put_at(node: &Node, at: &[usize], with: &Node) -> Node {
 }
 
 /// `read`'s formula with each element the record says it drops dropped:
-/// each drop's place given what it leaves, parts before the terms that
-/// hold them, as the record lists them.
+/// each drop's place given what it leaves, deepest first. Every place is
+/// in the formula as written, so putting a deeper part leaves each
+/// shallower place where it was, and a drop holding another gives what it
+/// leaves with that one already dropped.
 fn read_bare(read: &ReadWithout) -> Node {
-    read.drops.iter().fold(read.formula.clone(), |node, d| {
+    let mut drops: Vec<&IdentityDropped> = read.drops.iter().collect();
+    drops.sort_by_key(|d| Reverse(d.at.len()));
+    drops.into_iter().fold(read.formula.clone(), |node, d| {
         put_at(&node, &d.at, &d.left)
     })
 }
@@ -180,17 +185,11 @@ impl<'a> Elaborator<'a> {
         reference: &str,
         written: &Node,
     ) -> Checked<Rpn> {
-        let read = self
-            .checked
-            .identities_dropped
-            .get(&step.just.line)
-            .into_iter()
-            .flatten()
-            .find(|r| {
-                matches!(&r.read, DroppedIn::Cited { line } if line == reference)
-                    && r.formula.spelt_alike(written)
-            })
-            .cloned();
+        let read = self.recorded_reading(
+            Some(step.just.line),
+            |r| matches!(&r.read, DroppedIn::Cited { line } if line == reference),
+            written,
+        )?;
         match read {
             Some(read) => self.term(&read_bare(&read)),
             None => self.term(written),
@@ -206,16 +205,11 @@ impl<'a> Elaborator<'a> {
         reference: &str,
         written: &Node,
     ) -> Checked<Rpn> {
-        let read = self
-            .reason_line
-            .and_then(|l| self.checked.identities_dropped.get(&l))
-            .into_iter()
-            .flatten()
-            .find(|r| {
-                matches!(&r.read, DroppedIn::Cited { line } if line == reference)
-                    && r.formula.spelt_alike(written)
-            })
-            .cloned();
+        let read = self.recorded_reading(
+            self.reason_line,
+            |r| matches!(&r.read, DroppedIn::Cited { line } if line == reference),
+            written,
+        )?;
         match read {
             Some(read) => self.term(&read_bare(&read)),
             None => self.term(written),
@@ -227,17 +221,41 @@ impl<'a> Elaborator<'a> {
     /// elements the record says it drops dropped, x ∈ {1, …, n} of the
     /// cited x ∈ {0 + 1, …, n}, and as written where it drops none.
     pub(in crate::metamath) fn stated_as_read(&mut self, line: &Node) -> Checked<Rpn> {
-        let read = self
-            .reason_line
-            .and_then(|l| self.checked.identities_dropped.get(&l))
-            .into_iter()
-            .flatten()
-            .find(|r| read_from_a_fact(r) && r.formula.spelt_alike(line))
-            .cloned();
+        let read = self.recorded_reading(self.reason_line, read_from_a_fact, line)?;
         match read {
             Some(read) => self.term(&read_bare(&read)),
             None => self.term(line),
         }
+    }
+
+    /// The record's reading on page line `line` that `which` picks and
+    /// whose formula is `written`, the two compared as set.mm spells them:
+    /// the record holds a formula in its standard form, 0^2 for the page's
+    /// 0², and the page's own form is what a caller has. None where the
+    /// record drops nothing from it there.
+    fn recorded_reading(
+        &mut self,
+        line: Option<usize>,
+        which: impl Fn(&ReadWithout) -> bool,
+        written: &Node,
+    ) -> Checked<Option<ReadWithout>> {
+        let reads: Vec<ReadWithout> = line
+            .and_then(|l| self.checked.identities_dropped.get(&l))
+            .into_iter()
+            .flatten()
+            .filter(|r| which(r))
+            .cloned()
+            .collect();
+        if reads.is_empty() {
+            return Ok(None);
+        }
+        let spelt = self.term(written)?;
+        for read in reads {
+            if self.term(&read.formula)? == spelt {
+                return Ok(Some(read));
+            }
+        }
+        Ok(None)
     }
 
     /// A row of a step, `row` as set.mm spells it, as the record says the
@@ -415,7 +433,9 @@ impl<'a> Elaborator<'a> {
     /// Whether `left` names a letter bound in its drop's formula, one the
     /// proof does not name.
     fn names_bound(&self, left: &Node) -> bool {
-        left.names().iter().any(|n| {
+        let mut letters = Vec::new();
+        self.letters_of(left, &mut letters);
+        letters.iter().any(|n| {
             !self.names.contains_key(n.as_str())
                 && !self.from_outside.contains_key(n.as_str())
         })
@@ -426,7 +446,9 @@ impl<'a> Elaborator<'a> {
     /// neither named by the proof nor bound so.
     fn letters_bound_in(&self, left: &Node) -> Option<Vec<BoundLetter>> {
         let mut bound = Vec::new();
-        for n in left.names() {
+        let mut letters = Vec::new();
+        self.letters_of(left, &mut letters);
+        for n in &letters {
             let n = n.as_str();
             if self.names.contains_key(n) || self.from_outside.contains_key(n) {
                 continue;
@@ -448,6 +470,28 @@ impl<'a> Elaborator<'a> {
             });
         }
         Some(bound)
+    }
+
+    /// The letters `node` writes, each once: a library function applied, C
+    /// of C(N, k), is its arguments' letters and not a letter of its own
+    /// (`library_application`).
+    fn letters_of(&self, node: &Node, out: &mut Vec<String>) {
+        if node.is_name() {
+            let name = node.text().to_string();
+            if !out.contains(&name) {
+                out.push(name);
+            }
+            return;
+        }
+        if let Some((_, arguments)) = self.library_application(node) {
+            for a in arguments {
+                self.letters_of(a, out);
+            }
+            return;
+        }
+        for child in node.children() {
+            self.letters_of(child, out);
+        }
     }
 
     /// `f` run with each of `bound` named as its setvar.

@@ -261,6 +261,10 @@ pub struct Block {
     /// one meeting for each part of its "and", as the checker recorded it
     /// (`CheckedTheorem::ends_met`); empty until the block closes.
     pub last_meetings: Vec<Meeting>,
+    /// For a `proof` block, the line of its last step's justification,
+    /// under which the checker records what that step drops where it ends
+    /// the block (`DroppedIn::Ended`); None until the block closes.
+    pub last_line: Option<usize>,
     /// The frames the block opened, given back when it closes and kept
     /// here: its last line is carried to what it owes inside them, where a
     /// lemma it asks is proved at the frame its letters stand in.
@@ -311,6 +315,10 @@ pub struct PartEnd {
     /// build chose inside it, and the part's end carries it to the instance
     /// (`Elaborator::end_met`). None for any other part.
     pub by_block: Option<Vec<Meeting>>,
+    /// The page's names where the claim was proved, the part's own letters
+    /// among them: what a drop the record places at the end leaves is
+    /// spelt by them, m + 1 of (m + 1) + 0 under the step's `let m`.
+    pub names: IndexMap<String, Rpn>,
 }
 
 /// A claim and its denial, which a block or a case closes on (`pm2.21dd`):

@@ -154,7 +154,14 @@ impl<'a> Elaborator<'a> {
                 self.link_term_read(step, line.line, false, end, scope, facts)?;
             let one = start_read.as_ref().map_or(start, |r| &r.to).clone();
             let other = end_read.as_ref().map_or(end, |r| &r.to).clone();
-            let made =
+            // Terms that read alike once their identity elements are dropped,
+            // F(1) and F(0 + 1), are equal as they stand; arithmetic has
+            // nothing left to work out between them.
+            let alike = self.rpn(&one);
+            let made = if alike == self.rpn(&other) {
+                self.b
+                    .ap("eqidd", &binds! {"ph" => scope, "A" => &alike}, &[])
+            } else {
                 match self.congruence(&one, &other, scope, facts, Some(step), &leaf)? {
                     Built(p) => p,
                     Declined(d) => {
@@ -166,7 +173,8 @@ impl<'a> Elaborator<'a> {
                             ),
                         ));
                     }
-                };
+                }
+            };
             let mut links: Vec<ChainLink> = start_read.into_iter().collect();
             links.push(ChainLink {
                 from: one,

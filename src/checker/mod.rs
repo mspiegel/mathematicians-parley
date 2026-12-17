@@ -1798,8 +1798,9 @@ fn theorem_record(
     }
     // After every reading above, as a membership one asks hands back the
     // facts it took with an identity element dropped (`Known::used_bare`).
-    record.identities_dropped =
-        formulas::identities_read(thm, &c.known[i], c.library).dropped;
+    let identities = formulas::identities_read(thm, &c.known[i], c.library);
+    record.identities_dropped = identities.dropped;
+    formulas::cleared_with_drops(&mut record.cleared, identities.divided, &c.known[i]);
     record.page = c.known[i].page_reading();
     let header = record.introduced.first().cloned().unwrap_or_default();
     record.statement_bounds =

@@ -684,7 +684,9 @@ impl<'a> Elaborator<'a> {
         };
         let here = lines.copy();
         let mut above: Option<(Rpn, Proof)> = None;
+        let mut last_line = step.just.line;
         for row in cut? {
+            last_line = row.line;
             let node = self.read_one(&row.formula)?;
             let said = self.term(&node)?;
             let made = match (&row.reason, above.take()) {
@@ -711,8 +713,19 @@ impl<'a> Elaborator<'a> {
             };
             above = Some((said, made));
         }
-        let Some(last) = above else {
+        let Some((said, proof)) = above else {
             return Ok(Route::no("the step writes no rows"));
+        };
+        // The last row as the record says the step reads it, with its
+        // identity elements dropped (`DroppedIn::Row`), which is how it
+        // meets the claim as the step reads it.
+        let last = match self.row_read(step, &[last_line], &said, scope, facts)? {
+            Some(r) => {
+                let read = self.rpn(&r.to);
+                let carried = pf!(self.b; scope, said, read, proof, r.proof, "mpbid");
+                (read, carried)
+            }
+            None => (said, proof),
         };
         self.carried_to_goal(last, &self.to_term(term), scope, facts)
     }

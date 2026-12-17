@@ -18,14 +18,17 @@
 
 use super::super::citations;
 use super::super::record::{
-    Cited, DroppedIn, IdentityDropped, Instantiated, ReadWithout, Restated, Substituted,
+    Cited, DroppedIn, Exhibit, IdentityDropped, Instantiated, NotZero, ObtainedPart,
+    ReadWithout, Restated, Substituted, SuppliedBy, Unfolded,
 };
 use super::*;
-use crate::citing::{filled, under_claim_binders};
+use crate::citing::{self, filled, under_claim_binders};
 use crate::corpus::proof::reason_as_step;
 use crate::formula::page::{row_drops, RowDrops};
 use crate::matching::{self, Context, DroppedAt, Rewrite, Rewritten};
 use crate::methods::membership::UsedBare;
+use crate::notations::{DIVIDED, MEMBERSHIP};
+use std::iter;
 
 /// Whether a method reads a claim and what it cites with their identity
 /// elements dropped.
@@ -47,9 +50,32 @@ pub struct IdentitiesRead {
     /// Each formula read with elements dropped, by the line its reason is
     /// on, with each drop whose leftover the reason shows is a number.
     pub dropped: IndexMap<usize, Vec<ReadWithout>>,
+    /// The parts each leftover divides by, with why each is not zero, by
+    /// the line its reason is on: what the said-once walk asks of a
+    /// quotient's divisor where it shows the leftover a number, a letter
+    /// its formula binds read in the set its binder gives it (`n` of `1/n`
+    /// under "for all n ≥ N", n ranging over ℕ). They join the reason's
+    /// `CheckedTheorem::cleared` (`cleared_with_drops`).
+    pub divided: IndexMap<usize, Vec<NotZero>>,
     /// The first leftover of each reason that nothing it rests on shows is
     /// a number.
     unshown: Vec<Unshown>,
+}
+
+/// `cleared` with each divisor a drop's leftover writes
+/// (`IdentitiesRead::divided`) not already among its reason's.
+pub fn cleared_with_drops(
+    cleared: &mut IndexMap<usize, Vec<NotZero>>,
+    divided: IndexMap<usize, Vec<NotZero>>,
+    known: &Known,
+) {
+    for (line, more) in divided {
+        let parts = cleared.entry(line).or_default();
+        relations::merge_divisors(parts, more, known);
+        if parts.is_empty() {
+            cleared.shift_remove(&line);
+        }
+    }
 }
 
 /// A term an element dropped leaves that nothing a reason rests on shows
@@ -171,6 +197,8 @@ impl IdentitiesRead {
             read.extend(requires_read(step, known));
         }
         read.extend(rows_read(thm, step, known));
+        read.extend(chain_ends_read(thm, step, known));
+        read.extend(meetings.links_read(thm, step, known));
         let met = MetAt {
             reason: step.just.line,
             restated: step.just.line,
@@ -182,7 +210,11 @@ impl IdentitiesRead {
         // check reads a membership, and hand back what they take so.
         super::super::library::sums_said_once(known, step);
         add_handed_back(&mut read, step, known);
+        let (obtained, read): (Vec<Dropping>, Vec<Dropping>) = read
+            .into_iter()
+            .partition(|d| matches!(d.read, DroppedIn::Obtained { .. }));
         self.ask(&whole, step.just.line, read, known, library);
+        self.ask_obtained(step, obtained, known, library);
         self.ask_ended(thm, step, known, library);
         let carried = row_reasons(step, &thm.path);
         let reasons = step
@@ -241,6 +273,10 @@ pub fn restate_refused(step: &Step, known: &Known, library: &Library) -> bool {
         instantiated: IndexMap::new(),
         restated: IndexMap::from([(line, restated)]),
         substituted: IndexMap::new(),
+        recursions: IndexMap::new(),
+        exhibited: IndexMap::new(),
+        obtained: IndexMap::new(),
+        links: LinkPlaces::default(),
     };
     let met = MetAt {
         reason: line,
@@ -263,6 +299,19 @@ struct Meetings {
     instantiated: IndexMap<usize, Instantiated>,
     restated: IndexMap<usize, Restated>,
     substituted: IndexMap<usize, Substituted>,
+    /// Each step citing a define by recursion, the value its rule gives
+    /// and how that meets the claim (`recursions_taken`).
+    recursions: IndexMap<usize, RecursionTaken>,
+    /// Each `exhibit`, for each sentence, the facts it asks of its values
+    /// and how the lines showing them meet them
+    /// (`citations::exhibit_values`).
+    exhibited: IndexMap<usize, Vec<Option<Exhibit>>>,
+    /// Each `obtain`, the parts it claims and how each meets the part of
+    /// the "there is" it obtains (`citations::obtained_parts`).
+    obtained: IndexMap<usize, Vec<ObtainedPart>>,
+    /// Each calculation link citing a line, where it stands in that line
+    /// and how the two met, by the link's line (`link_places`).
+    links: LinkPlaces,
 }
 
 /// Where a reason's meetings are recorded, and what it claims: a step's
@@ -285,7 +334,37 @@ impl Meetings {
             instantiated: citations::instantiations(thm, library, known),
             restated: citations::restatements(thm, library, known),
             substituted: citations::substitutions(thm, library, known),
+            recursions: recursions_taken(thm, library, known),
+            exhibited: citations::exhibit_values(thm, library, known),
+            obtained: citations::obtained_parts(thm, library, known).parts,
+            links: link_places(thm, library, known),
         }
+    }
+
+    /// What `step`'s calculation links citing a line drop where each met
+    /// that line (`DroppedIn::LinkLine`): the link's equation, and the
+    /// line's fact it was met with.
+    fn links_read(&self, thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
+        let mut out = Vec::new();
+        for link in chain_links(&step.just, &thm.path) {
+            let line = link.line.line;
+            let (Some(met), Some(at)) =
+                (self.links.meetings.get(&line), self.links.places.get(&line))
+            else {
+                continue;
+            };
+            let Some(claim) = link.claim(known) else {
+                continue;
+            };
+            for (tree, changes, cited) in [
+                (&claim, &met.first, false),
+                (&at.written, &met.second, true),
+            ] {
+                let read = DroppedIn::LinkLine { line, cited };
+                out.extend(met_drops(read, tree, changes, known.ctx));
+            }
+        }
+        out
     }
 
     /// What the reason at `at` drops where its instance meets its claim, or
@@ -303,6 +382,62 @@ impl Meetings {
                 &sub.meeting.first,
                 ctx,
             ));
+        }
+        if let Some(taken) = self.recursions.get(&at.reason) {
+            if let Some(meeting) = &taken.meeting {
+                for (tree, changes, claim) in [
+                    (&taken.value, &meeting.first, false),
+                    (&taken.other, &meeting.second, true),
+                ] {
+                    let read = DroppedIn::RuleValue { claim };
+                    out.extend(met_drops(read, tree, changes, ctx));
+                }
+            }
+        }
+        for exhibit in self
+            .exhibited
+            .get(&at.reason)
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            for (index, shown) in exhibit.shown.iter().enumerate() {
+                // A fact no line shows, an equation whose sides are one once
+                // its elements are dropped at the values, `P = 1·P`, is read
+                // without every one.
+                if let SuppliedBy::Identity(_) = shown.by {
+                    let at_values = filled(&shown.want, &exhibit.values, ctx);
+                    let read = DroppedIn::Exhibited { index, line: false };
+                    out.push(Dropping::of(read, at_values, known));
+                    continue;
+                }
+                let (Some(meeting), Some(trees)) = (&shown.meeting, &shown.met_trees)
+                else {
+                    continue;
+                };
+                for (tree, changes, line) in [
+                    (&trees.item, &meeting.first, false),
+                    (&trees.claim, &meeting.second, true),
+                ] {
+                    let read = DroppedIn::Exhibited { index, line };
+                    out.extend(met_drops(read, tree, changes, ctx));
+                }
+            }
+        }
+        for (index, part) in self
+            .obtained
+            .get(&at.reason)
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            for (tree, changes, owed) in [
+                (&part.claimed, &part.meeting.first, false),
+                (&part.owed_written, &part.meeting.second, true),
+            ] {
+                let read = DroppedIn::Obtained { index, owed };
+                out.extend(met_drops(read, tree, changes, ctx));
+            }
         }
         if let Some(inst) = self.instantiated.get(&at.reason) {
             let instance = DroppedIn::Instance {
@@ -429,7 +564,7 @@ pub(in crate::checker) fn met_by(
             left: matching::bare(left, ctx),
         };
         let carried = (0..k).rev().try_fold(change.at.clone(), |at, j| {
-            changes[j].place_before(&trees[j], &at, ctx)
+            placed_before(&changes[j], &trees[j], &at, ctx)
         });
         match carried {
             Some(at) => placed.push(drop(at)),
@@ -449,6 +584,23 @@ pub(in crate::checker) fn met_by(
         );
     }
     out
+}
+
+/// Where `place`, in the tree `change` made of `before`, stood in `before`
+/// as written (`Rewritten::place_before`). None at or under a define read
+/// out: its parts are the rule's, which `before` does not hold, so
+/// `{1, …, m + 0}` of K(m, 0) read as its rule is placed in the tree the
+/// read-out made.
+fn placed_before(
+    change: &Rewritten,
+    before: &Node,
+    place: &[usize],
+    ctx: &Context,
+) -> Option<Vec<usize>> {
+    if matches!(change.rewrite, Rewrite::ReadOut(_)) && place.starts_with(&change.at) {
+        return None;
+    }
+    change.place_before(before, place, ctx)
 }
 
 /// The facts a membership asked by `reason` took with an element dropped
@@ -522,8 +674,40 @@ fn reason_read(
                 out.extend(met_drops(asked, &trees.item, &meeting.first, known.ctx));
             }
         }
+        // Each fact of a definition's right side read backwards that no
+        // line shows, read without every element it drops.
+        for (index, parts) in cited.unfolded.iter().enumerate() {
+            let mut facts = Vec::new();
+            unfolded_facts(parts.iter().flatten(), &mut facts);
+            for (part, fact) in facts.into_iter().enumerate() {
+                if let Some(fact) = fact {
+                    let read = DroppedIn::Unfolded { index, part };
+                    out.push(Dropping::of(read, fact.clone(), known));
+                }
+            }
+        }
     }
     out
+}
+
+/// The facts of `parts` in order, each witness's membership then its
+/// body's, each that no line shows (`SuppliedBy::Identity`) by its tree
+/// and every other as None, so that a fact's place counts them all.
+fn unfolded_facts<'u>(
+    parts: impl Iterator<Item = &'u Unfolded>,
+    out: &mut Vec<Option<&'u Node>>,
+) {
+    for part in parts {
+        match part {
+            Unfolded::Fact { fact, by, .. } => {
+                out.push(matches!(by, SuppliedBy::Identity(_)).then_some(fact));
+            }
+            Unfolded::Witness { member, body, .. } => {
+                unfolded_facts(iter::once(member.as_ref()), out);
+                unfolded_facts(body.iter(), out);
+            }
+        }
+    }
 }
 
 /// The lines a closure claim reads, each by the line it is of
@@ -645,6 +829,57 @@ fn ended_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
     out
 }
 
+/// What a `transitivity` step drops where its chain's ends meet its
+/// claim's sides (`relations::chain_ends_met`): `n·1` of a chain from
+/// `n·1 ≤ n·n` read as the claim's `n`.
+fn chain_ends_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
+    if !step.just.head.is(Method::Transitivity) {
+        return Vec::new();
+    }
+    let Ok(links) = relations::cited_links(thm, step, known, "transitivity") else {
+        return Vec::new();
+    };
+    let Some(met) = relations::chain_ends_met(thm, step, &links, known) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (end, last) in [(&met.first, false), (&met.last, true)] {
+        for (tree, changes, claim) in [
+            (&end.claim, &end.meeting.first, true),
+            (&end.end, &end.meeting.second, false),
+        ] {
+            let read = DroppedIn::ChainEnd { last, claim };
+            out.extend(met_drops(read, tree, changes, known.ctx));
+        }
+    }
+    out
+}
+
+/// The number system each letter an `obtain` step obtains is put in by a
+/// membership sentence of its claim: ℤ for q of `q ∈ ℤ. q·N = A.`
+fn obtained_systems(step: &Step, known: &Known) -> citing::Introduced {
+    let mut out = citing::Introduced::new();
+    for sentence in step.claim.sentences() {
+        let Some(said) = known.read_as_written(&sentence) else {
+            continue;
+        };
+        let [member, set] = said.children() else {
+            continue;
+        };
+        if said.notation() != MEMBERSHIP || !member.is_name() {
+            continue;
+        }
+        let name = member.text().to_string();
+        if !step.just.obtained.contains(&name) {
+            continue;
+        }
+        if let Some(system) = citing::set_system(set) {
+            out.insert(name, system);
+        }
+    }
+    out
+}
+
 /// `drops` with each of `more` not placed where one of them is already.
 fn add_unplaced(drops: &mut Vec<DroppedAt>, more: Vec<DroppedAt>) {
     for d in more {
@@ -679,6 +914,7 @@ impl IdentitiesRead {
             return;
         };
         let held = MembershipIn::of(at, &claim, known);
+        self.keep_divided(at, line, &read, &held, known, library);
         // A restate carries no requires line, so it drops an element only
         // where what it leaves is said once; a step that needs a line saying
         // so is an algebra step.
@@ -732,8 +968,78 @@ impl IdentitiesRead {
             return;
         };
         let held = MembershipIn::of(&at, &claim, known);
+        self.keep_divided(&at, step.just.line, &read, &held, known, library);
         let given = || held.given(targets, known);
         self.ask_of(step.just.line, read, &given, None, known);
+    }
+
+    /// Ask what each element dropped where an `obtain`'s parts meet the
+    /// "there is" leaves (`DroppedIn::Obtained`), as its own reason's drops
+    /// are asked, each letter the step obtains in the set its own
+    /// membership sentence puts it in (`q ∈ ℤ` of `q ∈ ℤ. q·N = A.`), and
+    /// keep each shown under the line of its justification. What the
+    /// obtain claims is `check_obtained_claims`'s to refuse.
+    fn ask_obtained(
+        &mut self,
+        step: &Step,
+        read: Vec<Dropping>,
+        known: &Known,
+        library: &Library,
+    ) {
+        if read.is_empty() {
+            return;
+        }
+        let targets = &library.targets;
+        let at = ClosureClaim::step(step);
+        let Some(claim) = at.read(known, targets, true) else {
+            return;
+        };
+        let held = MembershipIn::of(&at, &claim, known);
+        let obtained = obtained_systems(step, known);
+        self.keep_divided(&at, step.just.line, &read, &held, known, library);
+        let given = || {
+            let mut given = held.given(targets, known);
+            given.letters.extend(
+                obtained
+                    .iter()
+                    .map(|(name, system)| (name.clone(), *system)),
+            );
+            given
+        };
+        self.ask_of(step.just.line, read, &given, None, known);
+    }
+
+    /// Keep under `line` each part a leftover of `read` divides by, as
+    /// `at`'s membership facts `held` show it not zero, a letter its
+    /// formula binds in the set the binder gives it
+    /// (`IdentitiesRead::divided`).
+    fn keep_divided(
+        &mut self,
+        at: &ClosureClaim,
+        line: usize,
+        read: &[Dropping],
+        held: &MembershipIn,
+        known: &Known,
+        library: &Library,
+    ) {
+        let letters = held.given(&library.targets, known).letters;
+        for d in read {
+            let quotients: Vec<Node> = d
+                .drops
+                .iter()
+                .flat_map(|drop| drop.left.walk())
+                .filter(|n| n.spelling() == DIVIDED && n.children().len() == 2)
+                .collect();
+            if quotients.is_empty() {
+                continue;
+            }
+            let bound =
+                methods_membership::bound_systems(&d.formula, known.ctx, &letters);
+            let more =
+                relations::nonzero_bound_in(at, &quotients, &bound, known, library);
+            let parts = self.divided.entry(line).or_default();
+            relations::merge_divisors(parts, more, known);
+        }
     }
 
     /// Ask what each element `read` drops leaves to be a number by the

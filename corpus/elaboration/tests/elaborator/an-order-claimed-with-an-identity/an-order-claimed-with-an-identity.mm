@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.an-order-claimed-with-an-identity.an-order-claimed-with-an-identity $p |- ( ( ( A e. RR /\ B e. RR ) /\ A = B ) -> A <_ ( ( B / 1 ) ^ 1 ) ) $=
-    ( cr wcel wa wceq cle wbr c1 cdiv co cexp simpl id syl simpr eqled cc recn div1 oveq1d exp1 eqtrd eqcomd breq2d mpbid ) ACDZBCDZEZABFZEZABGHABIJKZILKZGHUKABUKUIUGUIUJMZUIUGUGUGUHMUGNOOUIUJPQUKBUMAGUKUMBUKUMBILKZBUKULBILUKBRDZULBFUKUHUPUKUIUHUNUGUHPZOZBSZOZBTOUAUKUPUOBFUTBUBOUCUDUEUF $.
+    ( cr wcel wa wceq c1 cdiv co cexp cle wbr simpl id syl simpr eqled cc recn div1 oveq1d exp1 eqtrd breq2d mpbird ) ACDZBCDZEZABFZEZABGHIZGJIZKLABKLUJABUJUHUFUHUIMZUHUFUFUFUGMUFNOOUHUIPQUJULBAKUJULBGJIZBUJUKBGJUJBRDZUKBFUJUGUOUJUHUGUMUFUGPZOZBSZOZBTOUAUJUOUNBFUSBUBOUCUDUE $.
 $}

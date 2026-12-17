@@ -82,7 +82,8 @@ pub use self::ends::{
 };
 pub(in crate::checker) use self::identities::met_by;
 pub use self::identities::{
-    check_identities_numbered, identities_read, restate_refused, walk_needs,
+    check_identities_numbered, cleared_with_drops, identities_read, restate_refused,
+    walk_needs,
 };
 pub(super) use self::letters::wrappers;
 use self::letters::*;

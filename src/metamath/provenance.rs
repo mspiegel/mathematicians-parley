@@ -1176,10 +1176,9 @@ impl<'a> Elaborator<'a> {
             if self.term(&node)? == *goal {
                 // The line proved once already, by its own reason, where the
                 // step's requires lines were supplied: that proof is the line.
-                if let Some(p) = self.held(facts, goal, scope)? {
-                    if p.origin.contains(&requirement(r.line)) {
-                        return Ok(p);
-                    }
+                let origin = requirement(r.line);
+                if let Some(p) = self.requirement_proved(goal, &origin, scope, facts)? {
+                    return Ok(p);
                 }
                 // `side` is where a line is discharged by what it names, so
                 // it is given `how` as well as the claim.

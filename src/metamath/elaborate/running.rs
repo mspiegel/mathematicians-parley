@@ -773,6 +773,7 @@ impl<'a> Elaborator<'a> {
             facts: ended,
             ended_by: Some(step.just.line),
             by_block: None,
+            names: self.names.clone(),
         };
         // A case ending on the claim written another way, |OP|² for
         // |PO|², is carried to the claim here, while the case's
@@ -1016,8 +1017,14 @@ impl<'a> Elaborator<'a> {
         let named = self.in_hand(facts);
         // The method proves the claim as its reason reads it, with the
         // identity elements the record says it drops dropped, and the claim
-        // as written is carried from it.
-        let read = self.claim_read_without(step.just.line, &term)?;
+        // as written is carried from it. A join or a restate proves the
+        // claim as written from the line it meets, as the record says the
+        // two meet (`placed_proof`), and is handed no claim to prove.
+        let proves_written = matches!(how, How::Named(Method::Join | Method::Restate));
+        let read = match proves_written {
+            true => None,
+            false => self.claim_read_without(step.just.line, &term)?,
+        };
         let (read_node, read_term) = match &read {
             Some(r) => (&r.node, &r.term),
             None => (&node, &term),

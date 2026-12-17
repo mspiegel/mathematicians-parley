@@ -803,7 +803,11 @@ fn walked_divisors(
 }
 
 /// `parts` with each of `more` not already among them, by its term.
-fn merge_divisors(parts: &mut Vec<NotZero>, more: Vec<NotZero>, known: &Known) {
+pub(super) fn merge_divisors(
+    parts: &mut Vec<NotZero>,
+    more: Vec<NotZero>,
+    known: &Known,
+) {
     for m in more {
         if !parts.iter().any(|p| known.alike(&p.term, &m.term)) {
             parts.push(m);
@@ -914,13 +918,28 @@ fn nonzero_in(
     known: &Known,
     library: &Library,
 ) -> Vec<NotZero> {
+    nonzero_bound_in(at, sides, &citing::Introduced::new(), known, library)
+}
+
+/// `nonzero_in`, with the letters `bound` puts in number systems beside
+/// those in scope: the letters a formula the sides stand in binds.
+pub(super) fn nonzero_bound_in(
+    at: &ClosureClaim,
+    sides: &[Node],
+    bound: &citing::Introduced,
+    known: &Known,
+    library: &Library,
+) -> Vec<NotZero> {
     let targets = &library.targets;
     let Some(mut with_unequal) = at.read(known, targets, true) else {
         return Vec::new();
     };
     with_unequal.read_at_member(known);
     let held = MembershipIn::of(at, &with_unequal, known);
-    let given = held.given(targets, known);
+    let mut given = held.given(targets, known);
+    given
+        .letters
+        .extend(bound.iter().map(|(name, system)| (name.clone(), *system)));
     let mut out: Vec<NotZero> = Vec::new();
     {
         for side in sides {
@@ -1872,30 +1891,22 @@ pub fn transitivity_links(
                         .flatten(),
                 })
                 .collect();
-            // The claim runs from the chain's first left side, or from its
-            // last right side, written the other way round.
-            let ends = chain_of(thm, s, &links, known).ok()?;
-            let claim = Related::of(&known.whole_as_written(&s.claim)?)?;
-            let claim_turned = !known.alike(&claim.left, &ends.left);
+            let met = chain_ends_met(thm, s, &links, known)?;
             let same = |a: &Node, b: &Node| known.print(a) == known.print(b);
-            let (left, right) = match claim_turned {
-                false => (&claim.left, &claim.right),
-                true => (&claim.right, &claim.left),
-            };
             let as_written = chain.windows(2).all(|w| same(&w[0].right, &w[1].left))
-                && same(left, &ends.left)
-                && same(right, &ends.right);
+                && [&met.first, &met.last]
+                    .iter()
+                    .all(|e| same(&e.claim, &e.end));
             let falls = chain.iter().any(|l| matches!(l.rel, Rel::Gt | Rel::Ge));
-            let meets = |a: &Node, b: &Node| known.alike_how(a, b).unwrap_or_default();
             let ends = super::super::record::ChainEnds {
-                first: meets(left, &ends.left),
-                last: meets(right, &ends.right),
+                first: met.first.meeting,
+                last: met.last.meeting,
             };
             Some((
                 s.just.line,
                 Chain {
                     links: linked,
-                    claim_turned,
+                    claim_turned: met.claim_turned,
                     as_written,
                     falls,
                     ends,
@@ -1903,6 +1914,60 @@ pub fn transitivity_links(
             ))
         })
         .collect()
+}
+
+/// How a `transitivity` step's chain's ends meet its claim's sides
+/// (`chain_ends_met`).
+pub(super) struct ChainEndsMet {
+    /// Whether the claim runs from the chain's last right side, written the
+    /// other way round.
+    pub claim_turned: bool,
+    pub first: EndMet,
+    pub last: EndMet,
+}
+
+/// One end of a chain and the claim's side it meets.
+pub(super) struct EndMet {
+    /// The claim's side, as written.
+    pub claim: Node,
+    /// The chain's term at that end, as the cited line writes it.
+    pub end: Node,
+    /// How the two meet (`Known::alike_how`), the claim's side the first
+    /// tree: n·1 met with n drops 1 from the second.
+    pub meeting: Meeting,
+}
+
+/// How the chain `links` of the `transitivity` step `s` meets its claim at
+/// each end. The claim runs from the chain's first left side, or from its
+/// last right side, written the other way round. None where the step does
+/// not read as a chain.
+pub(super) fn chain_ends_met(
+    thm: &Theorem,
+    s: &Step,
+    links: &[Related],
+    known: &Known,
+) -> Option<ChainEndsMet> {
+    let ends = chain_of(thm, s, links, known).ok()?;
+    let claim = Related::of(&known.whole_as_written(&s.claim)?)?;
+    let claim_turned = !known.alike(&claim.left, &ends.left);
+    let (left, right) = match claim_turned {
+        false => (claim.left, claim.right),
+        true => (claim.right, claim.left),
+    };
+    Some(ChainEndsMet {
+        claim_turned,
+        first: end_met(left, ends.left, known),
+        last: end_met(right, ends.right, known),
+    })
+}
+
+/// The claim's side `claim` and the chain's end `end`, with how they meet.
+fn end_met(claim: Node, end: Node, known: &Known) -> EndMet {
+    EndMet {
+        meeting: known.alike_how(&claim, &end).unwrap_or_default(),
+        claim,
+        end,
+    }
 }
 
 /// What each order step rests on (`CheckedTheorem::orders`), by the line of

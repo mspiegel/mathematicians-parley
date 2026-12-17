@@ -33,9 +33,30 @@ impl<'a> Elaborator<'a> {
         }
     }
 
+    /// Whether two terms have one head over parts that are one, part by
+    /// part, once their identity elements are dropped: one syntax label over
+    /// as many parts, each pair alike bared, so that 2^(0 + 1) and 2^1 do
+    /// and (m + 1) + 0 and m + 1, whose first parts differ, do not.
+    fn one_head(&self, one: &Term, other: &Term) -> bool {
+        if one.variable().is_some() || other.variable().is_some() {
+            return false;
+        }
+        let (a, b) = (one.children(), other.children());
+        if a.is_empty() || one.label() != other.label() || a.len() != b.len() {
+            return false;
+        }
+        a.iter().zip(b).all(|(x, y)| {
+            self.rpn(&self.without_identities(x))
+                == self.rpn(&self.without_identities(y))
+        })
+    }
+
     /// Two terms that are one once their identity elements are dropped, x + 0
     /// and x, or a^(0 + 1) and a: each is carried to that one (`bared`).
-    /// The walk goes a level in at a formula, and where the two are not one.
+    /// The walk goes a level in at a formula, where the two are not one, and
+    /// where both have one head over as many parts: an element dropped is
+    /// dropped where it stands, `0 + 1` of 2^(0 + 1) beside 2^1, as the
+    /// checker places it, and not by baring the whole of both.
     pub(super) fn closed_identity(
         &mut self,
         one: &Term,
@@ -44,6 +65,9 @@ impl<'a> Elaborator<'a> {
         held: &Facts,
     ) -> Checked<Option<Route<Proof>>> {
         if self.rpn(one) == self.rpn(other) || self.is_wff(one) {
+            return Ok(None);
+        }
+        if self.one_head(one, other) {
             return Ok(None);
         }
         let bare = self.without_identities(one);

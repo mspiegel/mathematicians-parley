@@ -105,6 +105,33 @@ impl Elaborator<'_> {
         self.held(&own, &crate::t!(name, body, "wceq"), scope)
     }
 
+    /// ( scope -> goal ) where the step's requires line `origin` proved it
+    /// once already by its own reason, in `facts` or among what the step
+    /// writes (`writing`), named by the route being built or not: a reason
+    /// inside the step, a link resting on what it names, may ask what the
+    /// record shows by that line (`Shown::Stated`), and the line is the
+    /// same line there.
+    pub(super) fn requirement_proved(
+        &mut self,
+        goal: &Rpn,
+        origin: &str,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if let Some(p) = self.held(facts, goal, scope)? {
+            if p.origin.contains(origin) {
+                return Ok(Some(p));
+            }
+        }
+        let Some(w) = self.written_held(goal)? else {
+            return Ok(None);
+        };
+        if !w.proof.origin.contains(origin) {
+            return Ok(None);
+        }
+        Ok(self.lifted_to(goal, &w.proof, &w.at, scope))
+    }
+
     /// ( scope -> -. a = b ) from anything in scope saying the two points
     /// differ, named or not: the page writes an angle only where its points
     /// are said to differ, and says it once (`citing::once`, an angle). What

@@ -340,6 +340,39 @@ pub enum DroppedIn {
     /// `owed`, what it owes. `S(0 + 1) = G(0 + 1)`, the base's instance,
     /// met with `S(1) = G(1)`.
     Ended { part: usize, owed: bool },
+    /// An end of a `transitivity` step's chain, its first where not `last`,
+    /// met with the claim's side there (`CheckedTheorem::links`,
+    /// `Chain::ends`): the chain's term as the cited line writes it, or,
+    /// where `claim`, the claim's side. `n·1` of `n·1 ≤ n·n` met with the
+    /// claim's `n`.
+    ChainEnd { last: bool, claim: bool },
+    /// The value a define by recursion's rule gives at the point a step's
+    /// claim names, met with the claim's other side
+    /// (`CheckedTheorem::recursion_steps`): the rule's value, or, where
+    /// `claim`, the claim's side. `B(0, 0 + 1)` of B(n + 1, k + 1) at
+    /// B(1, 1) met with the claim's `B(0, 1)`.
+    RuleValue { claim: bool },
+    /// A fact an `exhibit` asks of its values, by its place among them
+    /// (`Exhibit::shown`), met with the line that shows it: the fact at
+    /// the values, or, where `line`, the line's fact as compared.
+    /// `k·N + 0 = A` at q := k met with the line's `k·N = A`.
+    Exhibited { index: usize, line: bool },
+    /// A part of what an `obtain` claims, by its place among them
+    /// (`CheckedTheorem::obtained_parts`), met with the part of the "there
+    /// is" it obtains: the claim's part, or, where `owed`, the "there is"'s.
+    /// `q·N + 0 = A` of the "there is" met with the claim's `q·N = A`.
+    Obtained { index: usize, owed: bool },
+    /// A fact of a cited definition's right side read backwards, at the
+    /// citation's values and its witnesses (`Cited::unfolded`), that no
+    /// line shows: an equation whose sides are one once its elements are
+    /// dropped (`SuppliedBy::Identity`), by its concluded sentence and its
+    /// place among the facts in order. `P = 1·P` of "1 divides P".
+    Unfolded { index: usize, part: usize },
+    /// A calculation link citing a line, met with what that line says
+    /// (`CheckedTheorem::link_meetings`): the link's equation, or, where
+    /// `cited`, the line's fact. `1·(b·u + c·v) = 1` met with the cited
+    /// `b·u + c·v = 1`.
+    LinkLine { line: usize, cited: bool },
     /// A fact the one membership rule took with an element dropped where
     /// the reason asked a membership (`membership::BaredFacts::used`):
     /// what a line it rests on says, a function's type in scope, or what
@@ -1963,6 +1996,9 @@ pub struct ObtainedPart {
     /// for the one the "there is" binds: what a backend finds among the
     /// body's parts.
     pub owed_written: Node,
+    /// The claim's part as the checker read it, the first tree of
+    /// `meeting`.
+    pub claimed: Node,
     /// How the two meet (`Known::alike_how`), the claim's part the first
     /// tree: its places count from that part.
     pub meeting: Meeting,

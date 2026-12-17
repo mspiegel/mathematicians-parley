@@ -466,6 +466,34 @@ pub fn printed_but(
                     true => format!("what part {part} of it owes where it ends"),
                     false => format!("part {part} of it where it ends"),
                 },
+                DroppedIn::ChainEnd { last, claim } => {
+                    let end = if *last { "last" } else { "first" };
+                    match claim {
+                        true => format!("the claim's side at its chain's {end} end"),
+                        false => format!("its chain's {end} end"),
+                    }
+                }
+                DroppedIn::RuleValue { claim } => match claim {
+                    true => "the claim's side its recursion's rule meets".to_string(),
+                    false => "its recursion's rule at the claim's point".to_string(),
+                },
+                DroppedIn::Exhibited { index, line } => match line {
+                    true => format!("the line showing its exhibit's fact {index}"),
+                    false => format!("its exhibit's fact {index} at its values"),
+                },
+                DroppedIn::Obtained { index, owed } => match owed {
+                    true => {
+                        format!("the part of the \"there is\" its part {index} obtains")
+                    }
+                    false => format!("part {index} of what it obtains"),
+                },
+                DroppedIn::Unfolded { index, part } => {
+                    format!("fact {part} of its item's sentence {index} read backwards")
+                }
+                DroppedIn::LinkLine { line, cited } => match cited {
+                    true => format!("the line its link at page line {line} cites"),
+                    false => format!("its link at page line {line}"),
+                },
                 DroppedIn::Fact => "a fact a membership read".to_string(),
             };
             for d in &read.drops {

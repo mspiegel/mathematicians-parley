@@ -1206,7 +1206,7 @@ impl<'a> Elaborator<'a> {
     /// ( scope -> line ) for a line a derivation names: one of `step`'s
     /// requires lines, proved as that line is (`required`), or else one in
     /// hand (`line_in_hand`). None where it is neither.
-    fn named_line(
+    pub(in crate::metamath) fn named_line(
         &mut self,
         step: Option<&Step>,
         line: &Rpn,

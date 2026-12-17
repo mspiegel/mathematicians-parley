@@ -54,14 +54,17 @@ impl<'a> Elaborator<'a> {
                     .expect("the block's last line");
                 // How the block's last step meets what the block owes, as
                 // the checker recorded it (`CheckedTheorem::ends_met`).
-                block.last_meetings = self
+                let last_line = self
                     .thm
                     .steps
                     .iter()
                     .find(|s| number_of(s) == last)
-                    .and_then(|s| self.checked.ends_met.get(&s.just.line))
+                    .map(|s| s.just.line);
+                block.last_meetings = last_line
+                    .and_then(|line| self.checked.ends_met.get(&line))
                     .cloned()
                     .unwrap_or_default();
+                block.last_line = last_line;
                 let owed = owed.expect("a proof block's goal");
                 let made = self.close_proof_block(block, &held, &inside, &owed)?;
                 closers.truncate(block.opened_at);
@@ -796,7 +799,16 @@ impl<'a> Elaborator<'a> {
             Some(placed) => self.drops_placed.replace(placed),
             None => self.drops_placed.clone(),
         };
-        let met = self.end_met_as_recorded(end, want);
+        // The part's own letters are named as where its claim was proved,
+        // so that what a drop leaves is spelt as there.
+        let met = self.names_kept(|me| {
+            for (name, kernel) in &end.names {
+                me.names
+                    .entry(name.clone())
+                    .or_insert_with(|| kernel.clone());
+            }
+            me.end_met_as_recorded(end, want)
+        });
         self.drops_placed = kept;
         met
     }

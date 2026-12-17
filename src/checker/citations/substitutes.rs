@@ -1144,6 +1144,7 @@ pub(super) fn obtained_reading(
             part: *part,
             owed,
             owed_written: owes[owed].clone(),
+            claimed: c.clone(),
             meeting,
             part_at: sides(&said[*sentence], *part),
             owed_at: sides(body, owed).map(|s| [body_at.clone(), s].concat()),

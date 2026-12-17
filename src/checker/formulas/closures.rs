@@ -1627,6 +1627,11 @@ pub(in crate::checker) struct RecursionTaken {
     pub(super) passed: Vec<Passed>,
     pub(super) turned: bool,
     pub(super) meeting: Option<Meeting>,
+    /// The value the rule gives at the claim's point, the first tree of
+    /// `meeting`: B(0, 0) + B(0, 0 + 1) of B(n + 1, k + 1) at B(1, 1).
+    pub(super) value: Node,
+    /// The claim's other side, the second tree of `meeting`.
+    pub(super) other: Node,
     /// The function whose value the define gives, F of F(n + 1).
     pub(in crate::checker) name: String,
     /// Its arguments as the claim writes them, n + 1.
@@ -1737,6 +1742,8 @@ pub(super) fn recursion_taken(
                             passed,
                             turned,
                             meeting,
+                            value: got,
+                            other: other.clone(),
                             name: name.to_string(),
                             args: applied.args.to_vec(),
                             rule: fitted.rule,
