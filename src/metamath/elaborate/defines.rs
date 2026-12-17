@@ -145,20 +145,43 @@ impl<'a> Elaborator<'a> {
                 what,
                 step: Box::new(step.clone()),
             };
-            return match self.congruence(
-                &claim.children()[0],
-                &claim.children()[1],
-                scope,
-                facts,
-                Some(step),
-                &leaf,
-            )? {
-                Built(p) => Ok(p),
-                Declined(d) => Err(self.defect(
-                    step.line,
-                    format!("{written} changes more than numerals: {}", self.say(&d)),
-                )),
-            };
+            // Each term as the record says the link reads it, with its
+            // identity elements dropped, and arithmetic between the two.
+            let (start, end) = (&claim.children()[0], &claim.children()[1]);
+            let start_read =
+                self.link_term_read(step, line.line, true, start, scope, facts)?;
+            let end_read =
+                self.link_term_read(step, line.line, false, end, scope, facts)?;
+            let one = start_read.as_ref().map_or(start, |r| &r.to).clone();
+            let other = end_read.as_ref().map_or(end, |r| &r.to).clone();
+            let made =
+                match self.congruence(&one, &other, scope, facts, Some(step), &leaf)? {
+                    Built(p) => p,
+                    Declined(d) => {
+                        return Err(self.defect(
+                            step.line,
+                            format!(
+                                "{written} changes more than numerals: {}",
+                                self.say(&d)
+                            ),
+                        ));
+                    }
+                };
+            let mut links: Vec<ChainLink> = start_read.into_iter().collect();
+            links.push(ChainLink {
+                from: one,
+                to: other,
+                proof: made,
+            });
+            if let Some(r) = end_read {
+                let (written_end, read_end) = (self.rpn(&r.from), self.rpn(&r.to));
+                links.push(ChainLink {
+                    from: r.to,
+                    to: r.from,
+                    proof: pf!(self.b; scope, written_end, read_end, r.proof, "eqcomd"),
+                });
+            }
+            return Ok(self.chained(scope, &links));
         }
         let line = self
             .line_written(cite, lines)

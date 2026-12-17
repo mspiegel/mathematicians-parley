@@ -23,7 +23,6 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Tactic.Ring.RingNF
 public import Parley.Items.Stdlib.Divisibility
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Proofs.Hammack.GcdIntegerNatural.GcdIntegerNatural
@@ -60,7 +59,9 @@ theorem odd_and_quartic_coprime (n : ℤ) :
   have s8 : (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ (2 * n + 1) * 1 + 2 * -n := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_combination (e := (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ)) (a := 2 * n + 1) (b := (2 : ℤ)) (x := (1 : ℤ)) (y := -n) s4b s7)
   -- 9. substitute
   have s9 : (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ (1 : ℤ) := by
-    have c1 : (2 * n + 1) * 1 + 2 * -n = 1 := by ring_nf
+    have c1 : (2 * n + 1) * 1 + 2 * -n = 1 := by
+      refine (show (2 * n + 1) * 1 + 2 * -n = 1 ↔ 2 * n + 1 + 2 * -n = 1 by simp only [mul_one]).mpr ?_
+      ring1
     have row1 : (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (Int.gcd (2 * n + 1) (4 * n ^ 2 + 1) : ℤ) ∣ t)) c1 s8; push_cast at h ⊢; exact_mod_cast h)
     exact row1
   -- 10. mun:divides-one d := gcd(2n + 1, 4n² + 1), from 4, 9

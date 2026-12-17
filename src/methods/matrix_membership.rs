@@ -14,7 +14,7 @@
 //! any term the size of a set a cited line puts it in, or the size of the
 //! other side of a cited equation.
 
-use super::membership::{holds, in_domain, same, Facts, Range};
+use super::membership::{holds, in_domain, same, Facts, Range, UsedBare};
 use crate::checker::shapes::{less_one, Shape};
 use crate::citing::index_system;
 use crate::formula::Node;
@@ -352,7 +352,48 @@ fn said_once(letter: &Node, within: Within, facts: &Facts) -> Option<Size> {
     if !within.holds(shape.entries()) {
         return None;
     }
+    if facts.shapes.as_written.contains(letter.text().as_str()) {
+        return Some(Size {
+            rows: shape.rows().clone(),
+            columns: shape.columns().clone(),
+        });
+    }
     Some(Size::of_shape(shape.rows(), shape.columns(), facts))
+}
+
+/// Of a membership `term ∈ set` the facts show (`holds_in`), what each
+/// letter's `let` line says that it was shown from with an identity element
+/// dropped from the letter's size, an (n + 0) × n matrix read as n × n:
+/// each such fact it no longer holds without, as the page writes it, with
+/// the elements dropped, for the walk to ask what each leaves
+/// (`Known::used_bare`), as `BaredFacts::held` hands back the facts.
+pub fn shapes_used(term: &Node, set: &Node, facts: &Facts) -> Vec<UsedBare> {
+    let mut used = Vec::new();
+    for (letter, said) in &facts.shapes.said {
+        let drops = matching::bared(said, facts.ctx).drops;
+        if drops.is_empty() {
+            continue;
+        }
+        let mut shapes = facts.shapes.clone();
+        shapes.as_written.insert(letter.clone());
+        let written = Facts {
+            facts: facts.facts,
+            letters: facts.letters.clone(),
+            ranged: facts.ranged.clone(),
+            typed: facts.typed,
+            in_sums: facts.in_sums,
+            shapes: &shapes,
+            targets: facts.targets,
+            ctx: facts.ctx,
+        };
+        if !holds_in(term, set, &written) {
+            used.push(UsedBare {
+                fact: said.clone(),
+                drops,
+            });
+        }
+    }
+    used
 }
 
 /// The size of f(x) where a cited line types f into a set of matrices over

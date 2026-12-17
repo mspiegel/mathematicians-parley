@@ -1,0 +1,17 @@
+theorem dropped
+  let n ∈ ℕ                                                           (H1)
+  let x ∈ ℤ                                                           (H2)
+  assume x ∈ {0 + 1, …, n}                                            (H3)
+  then x + 1 ∈ ℕ
+
+1.  x + 1 ∈ ℕ
+    membership, from H3
+
+theorem control
+  let n ∈ ℕ                                                           (H1)
+  let x ∈ ℤ                                                           (H2)
+  assume x ∈ {1, …, n}                                                (H3)
+  then x + 1 ∈ ℕ
+
+1.  x + 1 ∈ ℕ
+    membership, from H3

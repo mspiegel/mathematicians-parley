@@ -26,6 +26,7 @@ namespace Parley.Tests.Elaborator.ACitedConclusionWithoutItsZero.DoubledSuccesso
 theorem doubled_successor_at_zero :
     (2 * 1 : ℤ) = 2 * 0 + 2 := by
   -- 1. thm:doubled-successor n := 0
+  refine (show (2 * 1 : ℤ) = 2 * 0 + 2 ↔ (2 : ℤ) = 2 * 0 + 2 by simp only [mul_one]).mpr ?_
   simpa only [zero_add, mul_one] using (Parley.Tests.Elaborator.ACitedConclusionWithoutItsZero.DoubledSuccessor.doubled_successor (n := (0 : ℤ)) (by norm_num))
 
 end Parley.Tests.Elaborator.ACitedConclusionWithoutItsZero.DoubledSuccessorAtZero

@@ -303,7 +303,49 @@ fn product(a: Printed, b: Printed) -> Option<Printed> {
     ))
 }
 
+/// A size of a set of matrices as a membership's line writes it, and as a
+/// reason reads it without its identity elements
+/// (`Writer::sizes_read`).
+#[derive(Clone, Debug)]
+pub struct SizeRead {
+    /// The size as written, n + 0.
+    pub written: Node,
+    /// The size as read, n.
+    pub read: Node,
+}
+
 impl Writer<'_> {
+    /// `ty` with each size of a matrix type as a reason reads it where the
+    /// record says it reads it without an identity element
+    /// (`Writer::sizes_read`): `Matrix (Finset.Icc 1 (n + 0)) …` as
+    /// `Matrix (Finset.Icc 1 n) …`. Any other type as it stands.
+    fn sizes_as_read(&self, ty: &LeanType) -> LeanType {
+        let LeanType::Matrix {
+            rows,
+            columns,
+            entries,
+        } = ty
+        else {
+            return ty.clone();
+        };
+        let read = |range: &Printed| -> Printed {
+            self.sizes_read
+                .iter()
+                .find_map(|s| {
+                    let written = self.index_range(&s.written).built()?;
+                    (written == *range)
+                        .then(|| self.index_range(&s.read).built())
+                        .flatten()
+                })
+                .unwrap_or_else(|| range.clone())
+        };
+        LeanType::Matrix {
+            rows: Box::new(read(rows)),
+            columns: Box::new(read(columns)),
+            entries: *entries,
+        }
+    }
+
     /// The Lean type the set `set` gives a letter its `let` line puts in
     /// it: `the n × m matrices over ℝ` a matrix of those sizes, `the
     /// vectors of n real numbers` an n × 1 one. None for any other set.
@@ -950,15 +992,20 @@ impl Writer<'_> {
         };
         entries_of(set)?;
         let wanted = self.matrix_letter(set)?;
+        // Both types with their sizes as the reasons read them, where the
+        // record says one reads a size without an identity element.
+        let within_read = |ty: &LeanType, wanted: &LeanType| {
+            within(&self.sizes_as_read(ty), &self.sizes_as_read(wanted))
+        };
         let typed = match (&wanted, self.letters.get(a.text().as_str())) {
             (Route::Built(wanted), Some(own)) if a.is_name() => {
-                within(&own.lean_type(), &wanted.lean_type())
+                within_read(&own.lean_type(), &wanted.lean_type())
             }
             (Route::Built(wanted), _) => match self.matrix_term(a) {
                 Route::Built(term) => term
                     .ty
                     .as_ref()
-                    .is_some_and(|ty| within(ty, &wanted.lean_type())),
+                    .is_some_and(|ty| within_read(ty, &wanted.lean_type())),
                 Route::Declined(_) => false,
             },
             _ => false,

@@ -2,13 +2,15 @@
 
 use std::{cmp, iter, ptr};
 
-use super::super::doc::{forms, CountForm, LeanType, Source, TermKind};
+use super::super::doc::{
+    forms, Arg, CountForm, LeanType, Op, Source, TacticArg, TermKind,
+};
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
-    AppliedDomain, DomainSaid, Instantiated, JoinedPart, JoinedWhole, OrderFact,
-    OrderPart, Weakened,
+    AppliedDomain, DomainSaid, DroppedIn, FirstAt, Instantiated, JoinedPart,
+    JoinedWhole, OrderFact, OrderPart, ReadWithout, Weakened,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{finite, forward_side, Implication};
@@ -405,7 +407,7 @@ impl<'a> Proof<'a> {
             return Route::no("an order step the checker recorded no facts for");
         };
         let mut left = parts.iter();
-        let proof = match self.order_joined(node, &mut left, w) {
+        let proof = match self.order_joined(line, node, &mut left, w) {
             Route::Built(p) => p,
             Route::Declined(d) => return Route::Declined(d),
         };
@@ -419,9 +421,10 @@ impl<'a> Proof<'a> {
 
     /// The proof of `node`, a sentence or a part of one, taking its parts
     /// joined by "and" from `parts` left to right, as the checker counts
-    /// them.
+    /// them. `line` is the justification's.
     pub(super) fn order_joined<'p>(
         &self,
+        line: usize,
         node: &Node,
         parts: &mut impl Iterator<Item = &'p OrderPart>,
         w: &Writer,
@@ -432,11 +435,11 @@ impl<'a> Proof<'a> {
                     "an order step recorded with fewer parts than its claim",
                 );
             };
-            return self.order_part(part, node, w);
+            return self.order_part(line, part, node, w);
         };
         let mut items = Vec::new();
         for child in [left, right] {
-            match self.order_joined(child, parts, w) {
+            match self.order_joined(line, child, parts, w) {
                 Route::Built(doc::Proof::Term(t)) => items.push(t),
                 Route::Built(p) => items.push(super::super::tactics::by_term(p)),
                 Route::Declined(d) => return Route::Declined(d),
@@ -456,8 +459,13 @@ impl<'a> Proof<'a> {
     /// widest of them: a fact in a narrower one is taken up to it by
     /// `exact_mod_cast`, and a claim in a narrower one is proved there and
     /// taken down by `exact_mod_cast`.
+    ///
+    /// A fact the reason on `line` reads with identity elements dropped
+    /// (`CheckedTheorem::identities_dropped`) is added as it reads it
+    /// (`read_without`).
     pub(super) fn order_part(
         &self,
+        line: usize,
         part: &OrderPart,
         node: &Node,
         w: &Writer,
@@ -537,7 +545,13 @@ impl<'a> Proof<'a> {
             .map(|f| (f, false))
             .chain(part.split.iter().map(|f| (f, true)));
         for (f, apart) in read {
-            match self.order_fact(f, w) {
+            let fact = match (self.order_fact(f, w), f) {
+                (Route::Built(t), OrderFact::Line(at)) => {
+                    self.read_without(line, at, t, w)
+                }
+                (fact, _) => fact,
+            };
+            match fact {
                 Route::Built(t) if apart => split.push(t),
                 Route::Built(t) => facts.push(t),
                 Route::Declined(d) => return Route::Declined(d),
@@ -794,6 +808,200 @@ impl<'a> Proof<'a> {
             widens: !at_intros && !matches!(fact, OrderFact::Kind { .. }),
             define: matches!(fact, OrderFact::Define(_)),
         })
+    }
+
+    /// A fact the reason on `line` adds from the line `at`, as the reason
+    /// reads it (`cited_without`): linear arithmetic takes `f (j + 0)` and
+    /// `f j` for two atoms.
+    fn read_without(
+        &self,
+        line: usize,
+        at: &FirstAt,
+        fact: OrderFactTerm,
+        w: &Writer,
+    ) -> Route<OrderFactTerm> {
+        match self.cited_without(line, &at.line, &at.written, &fact.proof, w) {
+            Route::Built(Some(read)) => Route::Built(OrderFactTerm {
+                proof: read.proof,
+                says: read.says,
+                node: read.node,
+                ..fact
+            }),
+            Route::Built(None) => Route::Built(fact),
+            Route::Declined(d) => Route::Declined(d),
+        }
+    }
+
+    /// A part of the line `reference`, `written` as the page writes it and
+    /// proved by `proof`, as the reason on `line` reads it, where the record
+    /// says it reads it with identity elements dropped
+    /// (`CheckedTheorem::identities_dropped`, `DroppedIn::Cited`): the part
+    /// without them, `f j ≤ c` of `f (j + 0) ≤ c`, by each drop's identity
+    /// law, `(show f j ≤ c by simpa only [add_zero] using hH4)`. An identity
+    /// law holds of every term of Lean's type, so what a drop leaves needs
+    /// no membership here. None where the record has no such reading.
+    pub(super) fn cited_without(
+        &self,
+        line: usize,
+        reference: &str,
+        written: &Node,
+        proof: &Printed,
+        w: &Writer,
+    ) -> Route<Option<ReadAs>> {
+        let cited = DroppedIn::Cited {
+            line: reference.to_string(),
+        };
+        // The reason may read the line whole and each part it uses: the
+        // reading of this part is the one whose formula is the part.
+        let Some(read) = self.drops_read(line, &cited, written) else {
+            return Route::Built(None);
+        };
+        let dropped = match dropped_read(read) {
+            Route::Built(d) => d,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let says = match w.formula(&dropped.formula) {
+            Route::Built(s) => s,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let proof = t::bracket(shown(
+            says.clone(),
+            doc::Proof::By(t::simpa_only(dropped.lemmas, proof.clone())),
+        ));
+        Route::Built(Some(ReadAs {
+            node: dropped.formula,
+            says,
+            proof,
+        }))
+    }
+
+    /// The line a reason's check holds a term by (`HeldByLines`,
+    /// `Shown::Stated`), `read` as the check read it, where that is without
+    /// identity elements the record says it drops
+    /// (`CheckedTheorem::identities_dropped`): `x ∈ {1, …, n}` of the line
+    /// `x ∈ {0 + 1, …, n}`, `here` its proof as the page writes it, as
+    /// `(show x ∈ Finset.Icc 1 n by simpa only [zero_add] using hH3)`. None
+    /// where the check read the line as written.
+    pub(super) fn held_line_read(
+        &self,
+        read: &Node,
+        here: &ProofSays,
+    ) -> Option<ProofSays> {
+        let dropped = self
+            .rec
+            .identities_dropped
+            .values()
+            .flatten()
+            .filter(|r| !r.drops.is_empty() && !r.formula.spelt_alike(read))
+            .find_map(|r| {
+                dropped_read(r)
+                    .built()
+                    .filter(|d| d.formula.spelt_alike(read))
+            })?;
+        let says = self.writer.formula(read).built()?;
+        let proof = t::bracket(shown(
+            says.clone(),
+            doc::Proof::By(t::simpa_only(dropped.lemmas, here.proof.clone())),
+        ));
+        Some(ProofSays { proof, says })
+    }
+
+    /// The claim of the reason on `line`, `node`, as the reason reads it
+    /// (`DroppedIn::Claim`), `x = a ∨ x = b` of `x = a + 0 ∨ x = b`, and
+    /// the tactic that takes the goal there by the identity laws,
+    /// `refine (show x = a + 0 ∨ x = b ↔ x = a ∨ x = b by simp only
+    /// [add_zero]).mpr ?_`. Through the equivalence, as `simp only` on the
+    /// goal is not: that would close a claim the laws alone prove, `x · 1 =
+    /// x`, before its reason is written. None where the record has no such
+    /// reading.
+    pub(super) fn claim_without(
+        &self,
+        line: usize,
+        node: &Node,
+    ) -> Route<Option<ClaimRead>> {
+        let Some(read) = self.drops_read(line, &DroppedIn::Claim, node) else {
+            return Route::Built(None);
+        };
+        let d = match dropped_read(read) {
+            Route::Built(d) => d,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let (page, says) =
+            match (self.writer.formula(node), self.writer.formula(&d.formula)) {
+                (Route::Built(p), Route::Built(s)) => (p, s),
+                (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                    return Route::Declined(d)
+                }
+            };
+        let Some(iff) = Op::of("↔") else {
+            return Route::no("Lean's ↔");
+        };
+        let equivalent = t::bracket(shown(
+            Printed::infix(iff, page, says, LeanType::Prop),
+            doc::Proof::By(t::simp_only(false, None, lemma_rules(&d.lemmas), None)),
+        ));
+        let open = Printed {
+            kind: TermKind::Open,
+            ty: None,
+        };
+        let taken = Printed {
+            kind: TermKind::App {
+                head: Box::new(fields(equivalent, &["mpr"])),
+                args: vec![Arg::Explicit(open)],
+                explicit: false,
+            },
+            ty: None,
+        };
+        Route::Built(Some(ClaimRead {
+            laws: t::call("refine", vec![TacticArg::Term(taken)]),
+            read: d.formula,
+        }))
+    }
+
+    /// `formula`, a part of a line the reason on `line` cites, as the
+    /// reason reads it: without the identity elements the record says it
+    /// drops (`CheckedTheorem::identities_dropped`), `F(1)` of `F(0 + 1)`.
+    /// None where the record has no such reading of it. The claim is read
+    /// so before its reason is written (`proof_of`).
+    pub(super) fn recorded_without(
+        &self,
+        line: usize,
+        formula: &Node,
+    ) -> Route<Option<Node>> {
+        let found = self
+            .rec
+            .identities_dropped
+            .get(&line)
+            .into_iter()
+            .flatten()
+            .find(|r| {
+                matches!(r.read, DroppedIn::Cited { .. })
+                    && !r.drops.is_empty()
+                    && r.formula.spelt_alike(formula)
+            });
+        match found.map(dropped_read) {
+            None => Route::Built(None),
+            Some(Route::Built(d)) => Route::Built(Some(d.formula)),
+            Some(Route::Declined(d)) => Route::Declined(d),
+        }
+    }
+
+    /// The record's reading of the formula `formula`, which is `read` of
+    /// the reason on `line`, where it drops an identity element.
+    fn drops_read(
+        &self,
+        line: usize,
+        read: &DroppedIn,
+        formula: &Node,
+    ) -> Option<&ReadWithout> {
+        self.rec
+            .identities_dropped
+            .get(&line)
+            .into_iter()
+            .flatten()
+            .find(|r| {
+                &r.read == read && !r.drops.is_empty() && r.formula.spelt_alike(formula)
+            })
     }
 
     /// The equation of a function the header lets, `label`, at the one

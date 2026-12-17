@@ -455,6 +455,17 @@ pub fn printed_but(
                 DroppedIn::Case { line } => format!("its case at page line {line}"),
                 DroppedIn::Hypothesis { index } => format!("hypothesis {index}"),
                 DroppedIn::Instance { line } => format!("line {line} at its values"),
+                DroppedIn::Concluded { index } => {
+                    format!("its item's sentence {index} at its values")
+                }
+                DroppedIn::Asked { index, part } => {
+                    format!("part {part} of what its item's reading {index} asks first")
+                }
+                DroppedIn::Put => "what its substitution makes".to_string(),
+                DroppedIn::Ended { part, owed } => match owed {
+                    true => format!("what part {part} of it owes where it ends"),
+                    false => format!("part {part} of it where it ends"),
+                },
                 DroppedIn::Fact => "a fact a membership read".to_string(),
             };
             for d in &read.drops {

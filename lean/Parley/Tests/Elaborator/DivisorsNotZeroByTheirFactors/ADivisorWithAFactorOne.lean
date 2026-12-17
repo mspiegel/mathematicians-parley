@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Algebra.Group.DivInvMonoid
+public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.Order.Field.Basic
@@ -29,6 +30,7 @@ theorem a_divisor_with_a_factor_one (y : ℝ) (z : ℝ) (hH3 : 1 * y ≠ 0) :
     (z - y) / (1 * y) = (z - y) / (1 * y) := by
   -- 1. algebra
   have r79_1 : 1 * y ≠ 0 := by exact hH3
+  refine (show (z - y) / (1 * y) = (z - y) / (1 * y) ↔ (z - y) / y = (z - y) / y by simp only [one_mul]).mpr ?_
   have hz1 : y ≠ 0 := right_ne_zero_of_mul r79_1; field
 
 end Parley.Tests.Elaborator.DivisorsNotZeroByTheirFactors.ADivisorWithAFactorOne

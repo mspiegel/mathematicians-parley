@@ -176,6 +176,8 @@ lemma power_integral (m : ℤ) (hH1 : 0 ≤ m) :
     _ = F 1 - F 0 := by exact (Parley.Proofs.Wiedijk.FundamentalCalculus.FundamentalCalculus.fundamental_calculus (a := (0 : ℝ)) (b := (1 : ℝ)) (by norm_num) (f := p) (Set.mapsTo_univ _ _) s12 (F := F) (Set.mapsTo_univ _ _) s14 s17 s19)
     _ = 1 / ((m : ℝ) + 1) * 1 - F 0 := congrArg (fun t : ℝ => t - F 0) s28
     _ = 1 / ((m : ℝ) + 1) * 1 - 1 / ((m : ℝ) + 1) * 0 := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * 1 - t) s29
-    _ = 1 / ((m : ℝ) + 1) := by have hz1 : (m : ℝ) + 1 ≠ 0 := (by exact_mod_cast r193_1); field
+    _ = 1 / ((m : ℝ) + 1) := by
+        refine (show 1 / ((m : ℚ) + 1) * 1 - 1 / ((m : ℚ) + 1) * 0 = 1 / ((m : ℚ) + 1) ↔ 1 / ((m : ℚ) + 1) - 1 / ((m : ℚ) + 1) * 0 = 1 / ((m : ℚ) + 1) by simp only [mul_one]).mpr ?_
+        have hz1 : (m : ℝ) + 1 ≠ 0 := (by exact_mod_cast r193_1); field
 
 end Parley.Proofs.Wiedijk.Leibniz.PowerIntegral

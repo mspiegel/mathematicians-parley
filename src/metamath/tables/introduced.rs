@@ -570,7 +570,7 @@ impl<'a> Elaborator<'a> {
             return Ok(None);
         };
         let line = match hold.shown {
-            Shown::Stated { ref line } => self.term(line)?,
+            Shown::Stated { ref line } => self.stated_as_read(line)?,
             shown => {
                 // A reason's requires lines are among its facts already.
                 let Some(proof) = self.derived_membership(
@@ -621,6 +621,18 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         let set = self.rpn(&self.to_term(&line).children()[1]);
+        // A member of S ∖ {c} is a member of S (`membership::stated_system`),
+        // carried by `eldifi` into S and on into the system asked.
+        if self.taken_from(&set).is_some() {
+            let one = Facts::new();
+            self.know(&one, line, proof);
+            let Some(held) = self.held(&one, &t!(said, &set, "wcel"), scope)? else {
+                return Ok(None);
+            };
+            return Ok(self
+                .member_within(said, &set, system, held, scope, facts)?
+                .built());
+        }
         let Some(label) = set.alone().map(String::from) else {
             let more = self.implied(&line, &proof, scope, facts)?;
             return self.held(&more, &t!(said, system, "wcel"), scope);

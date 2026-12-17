@@ -988,6 +988,7 @@ impl<'a> Elaborator<'a> {
         self.in_family += 1;
         let each = self.frames_kept(|me| {
             let (inner, lifted) = me.fixed(scope, facts, &x, &domain)?;
+            me.know_domain_read(step, &x, rule.domain(), &inner, &lifted)?;
             if let RuleHeld::Numbers(Pointwise {
                 within: Some(within),
                 ..
@@ -1240,7 +1241,7 @@ impl<'a> Elaborator<'a> {
         let shown = shown.as_held();
         match shown {
             Shown::Stated { line } => {
-                let line = self.term(line)?;
+                let line = self.stated_as_read(line)?;
                 let Some(proof) = self.named_line(step, &line, scope, facts)? else {
                     return Ok(None);
                 };

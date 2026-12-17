@@ -1,0 +1,19 @@
+theorem dropped
+  let A be a set                                                      (H1)
+  let C be a set                                                      (H2)
+  let B : A × A → C                                                   (H3)
+  assume B(0, 0 + 1) = 0                                              (H4)
+  then B(0, 1) + 1 = 1
+
+1.  B(0, 1) + 1 = 1
+    algebra, from H4
+
+theorem control
+  let A be a set                                                      (H1)
+  let C be a set                                                      (H2)
+  let B : A × A → C                                                   (H3)
+  assume B(0, 1) = 0                                                  (H4)
+  then B(0, 1) + 1 = 1
+
+1.  B(0, 1) + 1 = 1
+    algebra, from H4

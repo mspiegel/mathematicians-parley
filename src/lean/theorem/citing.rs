@@ -16,6 +16,7 @@ use crate::corpus::{proof, RecordKind};
 use crate::formula::page;
 use crate::formula::symbol::Symbol;
 use crate::matching::Binding;
+use crate::methods::membership::Shown;
 use crate::notations::{EMPTY_SET, FOR_ALL, MEMBERSHIP, POWER, PROPERTY_OF};
 use crate::outcome::Decline;
 use crate::{matching, rules};
@@ -3909,12 +3910,21 @@ impl<'a> Proof<'a> {
         };
         // The check reads a step with the defines it names written out, d of
         // `from D3` as its value 2^(r!), and records what it found so.
-        let at = self.held_place(&self.with_named_defines(value), asked)?;
+        let held = self.held_entry(&self.with_named_defines(value), asked)?;
+        let at = held.stated_at?;
         let (MEMBERSHIP, [_, set]) = (at.written.notation(), at.written.children())
         else {
             return None;
         };
         let found = self.line_says(&at).built()?;
+        // The line as the check read it, where that is without identity
+        // elements (`held_line_read`).
+        let found = match &held.shown {
+            Shown::Stated { line } => {
+                self.held_line_read(line, &found).unwrap_or(found)
+            }
+            _ => found,
+        };
         // The line as Lean stated it where it was written: the number of T
         // the wider term is, `∃ m : T, ↑m = x`, and of ℕ and ℕ₀ with the
         // order beside m, whose witness is an integer too (`member_form`);

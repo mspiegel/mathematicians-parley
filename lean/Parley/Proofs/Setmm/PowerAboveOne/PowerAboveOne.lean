@@ -41,7 +41,9 @@ theorem power_above_one (A : ℝ) (hH2 : 1 < A) (n : ℤ) (hH3 : 0 < n) :
     induction k, h_k using LeanBridges.Functions.le_induction with
     | base =>
       -- 1. restate H2
-      have s1 : 1 < A ^ 1 := by simpa only [pow_one] using hH2
+      have s1 : 1 < A ^ 1 := by
+        refine (show 1 < A ^ 1 ↔ 1 < A by simp only [pow_one]).mpr ?_
+        simpa only [pow_one] using hH2
       simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s1
     | succ k hK hIH =>
       -- 2. inequalities
@@ -51,7 +53,7 @@ theorem power_above_one (A : ℝ) (hH2 : 1 < A) (n : ℤ) (hH3 : 0 < n) :
       -- 4. mun:multiply-le x := 1, y := A^k, c := A, from 2, 3
       have s4 : A * 1 ≤ A * A ^ k.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (1 : ℝ)) (y := A ^ k.toNat) (c := A) s2 s3)
       -- 5. inequalities
-      have s5 : A ≤ A * A ^ k.toNat := by linarith only [s4]
+      have s5 : A ≤ A * A ^ k.toNat := by linarith only [(show A ≤ A * A ^ k.toNat by simpa only [mul_one] using s4)]
       -- 6. transitivity, from H2, 5
       have s6 : 1 < A * A ^ k.toNat := by exact lt_of_lt_of_le hH2 s5
       -- 7. calculation

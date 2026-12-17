@@ -8,7 +8,7 @@ use super::super::doc::{
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
-use crate::checker::record::Narrowed;
+use crate::checker::record::{Narrowed, ReadWithout};
 use crate::citing::{conjuncts_in, part_at};
 use crate::formula::Whole;
 use crate::matching::{Context, Dropped, Flip, Meeting};
@@ -501,6 +501,84 @@ pub(super) fn facing_of_turned(turned: bool) -> Facing {
 /// of x + 0, `zero_add` of 0 + x; None for a law with no row.
 pub(super) fn identity_lemma(d: &Dropped) -> Option<&'static str> {
     rules::identity_law(&d.operation, d.pattern, d.hole).map(|law| law.lean)
+}
+
+/// A formula as a reason read it without its identity elements, and the
+/// rewrites that take the formula as written to it (`dropped_read`).
+pub(super) struct DroppedRead {
+    /// The formula with each drop the record places in it made: what each
+    /// leaves put at its place.
+    pub(super) formula: Node,
+    /// Each drop's identity law, `add_zero` of x + 0, once.
+    pub(super) lemmas: Vec<&'static str>,
+}
+
+/// A reason's claim as it reads it, without the identity elements the
+/// record says it drops (`Proof::claim_without`).
+pub(super) struct ClaimRead {
+    /// The tactic that takes the goal to `read`, `simp only [add_zero]`.
+    pub(super) laws: Tactic,
+    /// The claim as read.
+    pub(super) read: Node,
+}
+
+/// A cited part as a reason reads it, without the identity elements the
+/// record says it drops (`Proof::cited_without`).
+pub(super) struct ReadAs {
+    /// The part as read, as the page would write it.
+    pub(super) node: Node,
+    /// What Lean states it as.
+    pub(super) says: Printed,
+    /// The term that proves it from the line.
+    pub(super) proof: Printed,
+}
+
+/// The formula `read` as the reason read it, each element dropped where
+/// the record places it (`IdentityDropped::at`), with what it leaves
+/// (`IdentityDropped::left`), which has its own elements dropped already:
+/// so a drop inside another's place is made by the outer one. Declined
+/// where a drop's law has no Lean rewrite, or its place is not in the
+/// formula.
+pub(super) fn dropped_read(read: &ReadWithout) -> Route<DroppedRead> {
+    let mut lemmas = Vec::new();
+    for d in &read.drops {
+        let Some(lemma) = identity_lemma(&d.dropped) else {
+            return Route::no("an identity element dropped that no lemma names");
+        };
+        if !lemmas.contains(&lemma) {
+            lemmas.push(lemma);
+        }
+    }
+    let outer = read.drops.iter().filter(|d| {
+        !read
+            .drops
+            .iter()
+            .any(|o| o.at.len() < d.at.len() && d.at.starts_with(&o.at))
+    });
+    let mut formula = read.formula.clone();
+    for d in outer {
+        match put_at(&formula, &d.at, &d.left) {
+            Some(made) => formula = made,
+            None => {
+                return Route::no(
+                    "an identity element dropped at no place of its formula",
+                )
+            }
+        }
+    }
+    Route::Built(DroppedRead { formula, lemmas })
+}
+
+/// `node` with the part at `at`, a child's index at each level, put as
+/// `by`; None where `node` has no part there.
+fn put_at(node: &Node, at: &[usize], by: &Node) -> Option<Node> {
+    let Some((first, rest)) = at.split_first() else {
+        return Some(by.clone());
+    };
+    let mut children = node.children().to_vec();
+    let child = children.get_mut(*first)?;
+    *child = put_at(child, rest, by)?;
+    Some(node.with_children(children))
 }
 
 /// Whether the writer turns the parts of this notation, one that stands in

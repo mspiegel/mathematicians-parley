@@ -40,7 +40,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.RingNF
+public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Set
 public import Mathlib.Tactic.SetNotationForOrder
 public import Mathlib.Topology.Defs.Filter
@@ -135,7 +135,7 @@ lemma integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
     -- 12.8. algebra, from D1, K4
     have s12_8 : x ^ (2 * n).toNat / 1 = f x := by
       simp only [hD1] at ⊢
-      ring_nf
+      ring1
     -- 12.9. transitivity, from 12.7, 12.6, 12.8
     have r699_1 : 1 + x ^ 2 ≠ 0 := ne_of_gt (by linarith only [s12_5])
     exact LE.le.trans_eq (Eq.trans_le s12_7 s12_6) s12_8

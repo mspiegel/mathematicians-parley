@@ -96,7 +96,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFu
   -- 5. mun:power-order a := 2, m := 1, n := p, from 4
   have s5 : (2 ^ 1 : ℤ) < 2 ^ p.toNat := by (have h := ((Parley.Items.Stdlib.Numbers.mun_power_order (a := (2 : ℚ)) (m := (1 : ℤ)) (n := p) (by norm_num))).mp s4; simp only [parley_zpow_toNat (n := (1 : ℤ)) (h := by norm_num), parley_zpow_toNat (n := p) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s4))] at h ⊢; exact_mod_cast h)
   -- 6. inequalities, from 5
-  have s6 : (2 ^ p.toNat - 1 : ℤ) > 1 := by linarith only [s5]
+  have s6 : (2 ^ p.toNat - 1 : ℤ) > 1 := by linarith only [(show (2 : ℤ) < 2 ^ p.toNat by simpa only [pow_one] using s5)]
   -- 7. mun:pos-int-nat
   have r356_1 : (0 : ℤ) < 2 ^ p.toNat - 1 := by linarith only [s6]
   have s7 : (0 : ℤ) < 2 ^ p.toNat - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := (2 ^ p.toNat - 1 : ℤ)) r356_1)

@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Algebra.Group.DivInvMonoid
+public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Analysis.Complex.Trigonometric
@@ -21,7 +22,6 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Tactic.Ring.RingNF
 public import Parley.Items.Stdlib.Trigonometry
 
 /-! Written from proofs/identities/sine-of-half-pi-minus.proof by parley build lean. -/
@@ -56,6 +56,8 @@ theorem sine_of_half_pi_minus (x : ℝ) :
         linear_combination (Real.sin (-x)) * hv1
     _ = 1 * Real.cos x + 0 * Real.sin (-x) := congrArg (fun t : ℝ => 1 * t + 0 * Real.sin (-x)) s2
     _ = 1 * Real.cos x + 0 * -Real.sin x := congrArg (fun t : ℝ => 1 * Real.cos x + 0 * t) s3
-    _ = Real.cos x := by ring_nf
+    _ = Real.cos x := by
+        refine (show 1 * Real.cos x + 0 * -Real.sin x = Real.cos x ↔ Real.cos x + 0 * -Real.sin x = Real.cos x by simp only [one_mul]).mpr ?_
+        ring1
 
 end Parley.Proofs.Identities.SineOfHalfPiMinus.SineOfHalfPiMinus

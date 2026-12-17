@@ -64,6 +64,8 @@ theorem choose_next_row (N : ℤ) (hH1 : 0 ≤ N) :
     _ = (LeanBridges.Counting.factorial N : ℚ) * ((N : ℚ) + 1) / (1 * (LeanBridges.Counting.factorial N : ℚ)) := by
         have e_w : (LeanBridges.Counting.factorial (N + 1) : ℚ) = (LeanBridges.Counting.factorial N : ℚ) * ((N : ℚ) + 1) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s5; push_cast at h ⊢; linear_combination h
         exact congrArg (fun t : ℚ => t / (1 * (LeanBridges.Counting.factorial N : ℚ))) e_w
-    _ = (N : ℚ) + 1 := by have hz1 : (LeanBridges.Counting.factorial N : ℚ) ≠ 0 := (by positivity); field
+    _ = (N : ℚ) + 1 := by
+        refine (show (LeanBridges.Counting.factorial N : ℚ) * ((N : ℚ) + 1) / (1 * (LeanBridges.Counting.factorial N : ℚ)) = (N : ℚ) + 1 ↔ (LeanBridges.Counting.factorial N : ℚ) * ((N : ℚ) + 1) / (LeanBridges.Counting.factorial N : ℚ) = (N : ℚ) + 1 by simp only [one_mul]).mpr ?_
+        have hz1 : (LeanBridges.Counting.factorial N : ℚ) ≠ 0 := (by positivity); field
 
 end Parley.Proofs.Setmm.BinomialBasics.ChooseNextRow

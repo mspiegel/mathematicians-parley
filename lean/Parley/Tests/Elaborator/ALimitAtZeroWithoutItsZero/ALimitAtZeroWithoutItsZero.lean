@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Algebra.Group.Basic
+public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
@@ -55,7 +56,7 @@ theorem a_limit_at_zero_without_its_zero (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f
       -- 1.1.4. transitivity, from 1.1.3, 1.1.1
       have s1_1_4 : 2 - ε < f x := by exact LT.lt.trans_eq s1_1_3 s1_1_1.symm
       -- 1.1.5. inequalities
-      have s1_1_5 : x + 2 < 2 + ε := by linarith only [s1_1_2.2]
+      have s1_1_5 : x + 2 < 2 + ε := by linarith only [(show x < ε by simpa only [zero_add] using s1_1_2.2)]
       -- 1.1.6. transitivity, from 1.1.1, 1.1.5
       have s1_1_6 : f x < 2 + ε := by exact Eq.trans_lt s1_1_1 s1_1_5
       -- 1.1.7. join 1.1.4, 1.1.6

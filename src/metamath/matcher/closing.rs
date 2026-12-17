@@ -157,17 +157,17 @@ impl<'a> Elaborator<'a> {
         where_: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
-        // What a law asks, that the operand is a number, may be what a
-        // requires line of the step says (`SYNTAX.md`), so the step's own
-        // lines are offered over the scope's, as a membership is searched
-        // for elsewhere.
-        let written = held.filtered(|_, v| from_requires(v));
-        for (k, w) in self.written.entries() {
-            if let Some(lifted) = self.lifted_to(&k, &w.proof, &w.at, where_) {
-                self.know(&written, k, lifted);
-            }
-        }
-        let offered = held.with(&written);
+        // What the law asks, that the operand is a number, is what the
+        // record shows of the drop it places (`IdentityDropped::shown`), and
+        // the law is offered that alone.
+        let Some(placed) = self.recorded_drop(kept)? else {
+            return Ok(Route::no(
+                "an identity element dropped where the record places no drop",
+            ));
+        };
+        let shown = self.drop_shown(&placed.step, &placed.drop, where_, held)?;
+        let offered = Facts::new();
+        self.know(&offered, shown.claim, shown.proof);
         let goal_rpn = t!(self.rpn(term), self.rpn(kept), "wceq");
         let goal = self.to_term(&goal_rpn);
         let p =

@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
@@ -31,6 +32,7 @@ theorem a_recursion_value_without_its_zero (F : ℤ → ℤ) (hD1 : F 0 = (0 : �
   -- 2. D1
   have s2 : F 1 = F 0 + 2 := by have h := hD1.2 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
   -- 3. algebra, from 1, 2
-  linear_combination (norm := ring_nf) s1 + s2
+  refine (show F (0 + 1) = 2 ↔ F 1 = 2 by simp only [zero_add]).mpr ?_
+  linear_combination s1 + s2
 
 end Parley.Tests.Elaborator.ARecursionValueWithoutItsZero.ARecursionValueWithoutItsZero

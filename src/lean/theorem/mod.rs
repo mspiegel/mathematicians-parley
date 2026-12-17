@@ -47,9 +47,9 @@ use super::doc::{Op, TermKind};
 use super::expr::System;
 use super::templates::Num;
 use crate::checker::record::HeldByLines;
-use crate::citing::HypothesisAt;
+use crate::citing::{range_system, HypothesisAt};
 use crate::corpus::{DefineParts, Recursion};
-use crate::notations::{MEMBERSHIP, NUMBER_SYSTEMS};
+use crate::notations::{INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, WITHOUT};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::{corpus, rules};
 
@@ -343,6 +343,11 @@ fn statement(
         Route::Declined(d) => return Route::Declined(d),
     };
     let mut binders = binders;
+    for h in written_above.iter().chain(&written_below) {
+        if let Route::Declined(d) = integer_read_without(writer, rec, h) {
+            return Route::Declined(d);
+        }
+    }
     for at_least in &rec.statement_roots {
         let says = match writer.formula(at_least) {
             Route::Built(says) => says,
@@ -595,16 +600,138 @@ struct NamedLine {
     system: rules::System,
 }
 
-/// The system a membership `x ∈ S` puts its term in; None of another
-/// fact.
-fn system_said(fact: &Node) -> Option<rules::System> {
+/// The system a membership puts its term in, and how the line's proof is
+/// taken to what Lean states of a member of that system.
+struct SystemSaid {
+    system: rules::System,
+    from: SaidFrom,
+}
+
+/// What set a membership's line writes, as `SystemSaid` takes it to its
+/// system.
+enum SaidFrom {
+    /// The system with this many sets of points taken out: 1 of `x ∈ ℕ ∖
+    /// {1}`.
+    TakenOut(usize),
+    /// A range {a, …, b} from a numeral, which lies inside the system
+    /// (`rules::RANGE_WITHIN`), by the row's Lean lemma from a's own bound.
+    Range { lemma: &'static str },
+}
+
+impl SystemSaid {
+    /// The line's proof, `line` stating `says`, taken to what Lean states
+    /// of a member of the system: a member of S ∖ {c} is a member of S,
+    /// `h.1` (`Set.mem_diff`), once for each set taken out; a member of a
+    /// range from 1 is above 0, `lt_of_lt_of_le (by norm_num)
+    /// (Finset.mem_Icc.mp h).1` (`range_bound`).
+    fn of_system(&self, line: Printed, says: Option<&Printed>) -> Printed {
+        match self.from {
+            SaidFrom::TakenOut(n) => fields(line, &vec!["1"; n]),
+            SaidFrom::Range { lemma } => {
+                let set_lemma = match says.is_some_and(|s| s.names("Set.Icc")) {
+                    true => "Set.mem_Icc",
+                    false => "Finset.mem_Icc",
+                };
+                range_bound(lemma, set_lemma, line)
+            }
+        }
+    }
+}
+
+/// Where a reason reads the hypothesis `h`, a term said to be an integer
+/// that Lean names the integer of (`SaidInteger`), without identity
+/// elements (`CheckedTheorem::identities_dropped`), `g(j) + 0 ∈ ℤ` as
+/// `g(j) ∈ ℤ`: the term as read names that integer too, by the hypothesis
+/// read so, `(show ∃ m : ℤ, ↑m = g j by simpa only [add_zero] using hH6)`.
+/// A term has one Lean form in a theorem, so a step asking `g(j)` for an
+/// integer is given this one. Nothing where no reason reads it so.
+fn integer_read_without(
+    writer: &mut Writer,
+    rec: &CheckedTheorem,
+    h: &StatedHypothesis,
+) -> Route<()> {
+    let ([term, _], MEMBERSHIP) = (h.node.children(), h.node.notation()) else {
+        return Route::Built(());
+    };
+    let Some(read) = rec
+        .identities_dropped
+        .values()
+        .flatten()
+        .find(|r| !r.drops.is_empty() && r.formula.spelt_alike(&h.node))
+    else {
+        return Route::Built(());
+    };
+    let line = super::tactics::hyp(&h.name);
+    let written = writer.grammar.print(term);
+    let Some(named) = writer
+        .integers
+        .iter()
+        .find(|i| i.term == written && i.proof.text() == line.text())
+    else {
+        return Route::Built(());
+    };
+    let (ty, slot_only) = (named.ty, named.slot_only);
+    let dropped = match dropped_read(read) {
+        Route::Built(d) => d,
+        Route::Declined(d) => return Route::Declined(d),
+    };
+    let [read_term, _] = dropped.formula.children() else {
+        return Route::Built(());
+    };
+    let says = match writer.formula(&dropped.formula) {
+        Route::Built(s) => s,
+        Route::Declined(d) => return Route::Declined(d),
+    };
+    let proof = super::tactics::bracket(shown(
+        says,
+        super::doc::Proof::By(super::tactics::simpa_only(dropped.lemmas, line)),
+    ));
+    let term = writer.grammar.print(read_term);
+    writer.integers.push(super::expr::SaidInteger {
+        term,
+        proof,
+        ty,
+        value: None,
+        slot_only,
+        back: None,
+    });
+    Route::Built(())
+}
+
+/// The system a membership `x ∈ S` puts its term in, as the checker reads
+/// a line stating it (`membership::shown`, `stated_system`): S a number
+/// system, one with points taken out, ℕ of `x ∈ ℕ ∖ {1}`, or a range lying
+/// inside one, ℕ of `x ∈ {1, …, n}` (`citing::range_system`), where Lean
+/// states that system's membership as a bound; None of another fact.
+fn system_said(fact: &Node) -> Option<SystemSaid> {
     let [_, set] = fact.children() else {
         return None;
     };
-    if fact.notation() != MEMBERSHIP || set.notation() != NUMBER_SYSTEMS {
+    if fact.notation() != MEMBERSHIP {
         return None;
     }
-    rules::System::of_sign(&set.text())
+    if set.notation() == INTEGER_RANGE {
+        let system = range_system(set)?;
+        let lemma = range_row(Some(system), set.children().first()?)?.lean?;
+        return Some(SystemSaid {
+            system,
+            from: SaidFrom::Range { lemma },
+        });
+    }
+    let mut set = set;
+    let mut taken_out = 0;
+    while let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
+        set = from;
+        taken_out += 1;
+    }
+    if set.notation() != NUMBER_SYSTEMS {
+        return None;
+    }
+    let system = rules::System::of_sign(&set.text())?;
+    Some(SystemSaid {
+        system,
+        from: SaidFrom::TakenOut(taken_out),
+    })
 }
 
 /// A term a formula puts in a whole-number slot that Lean does not compute
@@ -804,7 +931,43 @@ pub(super) fn statement_writer<'a>(
     writer.whole_bounds = rec.statement_bounds.clone();
     writer.page_bounds = Rc::new(rec.page_bounds.clone());
     writer.part_bounds = Rc::new(rec.statement_part_bounds.clone());
+    writer.sizes_read = Rc::new(sizes_read(rec));
     writer
+}
+
+/// Each size of a set of matrices that a membership the record says a
+/// reason reads without an identity element writes otherwise than the
+/// reason reads it, `A ∈ the (n + 0) × n matrices over ℝ` read with n
+/// rows (`CheckedTheorem::identities_dropped`).
+fn sizes_read(rec: &CheckedTheorem) -> Vec<super::expr::SizeRead> {
+    let mut out = Vec::new();
+    for read in rec.identities_dropped.values().flatten() {
+        let (MEMBERSHIP, [_, set]) = (read.formula.notation(), read.formula.children())
+        else {
+            continue;
+        };
+        if super::expr::entries_of(set).is_none() || read.drops.is_empty() {
+            continue;
+        }
+        let Route::Built(dropped) = dropped_read(read) else {
+            continue;
+        };
+        let Some(read_set) = dropped.formula.children().get(1) else {
+            continue;
+        };
+        for (written, read) in set.children().iter().zip(read_set.children()) {
+            let new = !out
+                .iter()
+                .any(|s: &super::expr::SizeRead| s.written.spelt_alike(written));
+            if !written.spelt_alike(read) && new {
+                out.push(super::expr::SizeRead {
+                    written: written.clone(),
+                    read: read.clone(),
+                });
+            }
+        }
+    }
+    out
 }
 
 /// The theorem written as a Lean file's declaration: its statement and its

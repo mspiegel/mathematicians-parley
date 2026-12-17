@@ -18,7 +18,7 @@
 
 use super::super::citations;
 use super::super::record::{
-    Cited, DroppedIn, IdentityDropped, Instantiated, ReadWithout, Restated,
+    Cited, DroppedIn, IdentityDropped, Instantiated, ReadWithout, Restated, Substituted,
 };
 use super::*;
 use crate::citing::{filled, under_claim_binders};
@@ -105,10 +105,7 @@ pub fn identities_read(
     known: &Known,
     library: &Library,
 ) -> IdentitiesRead {
-    let meetings = Meetings {
-        instantiated: citations::instantiations(thm, library, known),
-        restated: citations::restatements(thm, library, known),
-    };
+    let meetings = Meetings::of(thm, known, library);
     let mut out = IdentitiesRead::default();
     for step in &thm.steps {
         out.ask_step(thm, step, &meetings, known, library);
@@ -131,10 +128,7 @@ pub fn drops_unshown(
     known: &Known,
     library: &Library,
 ) -> bool {
-    let meetings = Meetings {
-        instantiated: citations::instantiations(thm, library, known),
-        restated: citations::restatements(thm, library, known),
-    };
+    let meetings = Meetings::of(thm, known, library);
     let mut out = IdentitiesRead::default();
     out.ask_step(thm, step, &meetings, known, library);
     !out.unshown.is_empty()
@@ -178,7 +172,7 @@ impl IdentitiesRead {
         }
         read.extend(rows_read(thm, step, known));
         let met = MetAt {
-            instantiated: step.just.line,
+            reason: step.just.line,
             restated: step.just.line,
             said: &step.claim,
             under: None,
@@ -189,6 +183,7 @@ impl IdentitiesRead {
         super::super::library::sums_said_once(known, step);
         add_handed_back(&mut read, step, known);
         self.ask(&whole, step.just.line, read, known, library);
+        self.ask_ended(thm, step, known, library);
         let carried = row_reasons(step, &thm.path);
         let reasons = step
             .requires
@@ -217,7 +212,7 @@ impl IdentitiesRead {
                 read.push(Dropping::of(DroppedIn::Fact, member, known));
             }
             let met = MetAt {
-                instantiated: by.line,
+                reason: by.line,
                 restated: req.line,
                 said: &req.fact,
                 under: Some(&step.claim),
@@ -245,9 +240,10 @@ pub fn restate_refused(step: &Step, known: &Known, library: &Library) -> bool {
     let meetings = Meetings {
         instantiated: IndexMap::new(),
         restated: IndexMap::from([(line, restated)]),
+        substituted: IndexMap::new(),
     };
     let met = MetAt {
-        instantiated: line,
+        reason: line,
         restated: line,
         said: &as_restate.claim,
         under: None,
@@ -258,19 +254,23 @@ pub fn restate_refused(step: &Step, known: &Known, library: &Library) -> bool {
     !out.unshown.is_empty()
 }
 
-/// How each `instantiate` reason's instance meets its claim, and each
-/// `restate` reason's claim the line stating it, by the line each is
-/// recorded under (`citations::instantiations`, `citations::restatements`).
+/// How each `instantiate` reason's instance meets its claim, each
+/// `restate` reason's claim the line stating it, and what each `substitute`
+/// reason makes its claim, by the line each is recorded under
+/// (`citations::instantiations`, `citations::restatements`,
+/// `citations::substitutions`).
 struct Meetings {
     instantiated: IndexMap<usize, Instantiated>,
     restated: IndexMap<usize, Restated>,
+    substituted: IndexMap<usize, Substituted>,
 }
 
 /// Where a reason's meetings are recorded, and what it claims: a step's
-/// both by its justification's line; a requires line's instantiation by
-/// its reason's line and its restatement by its own line.
+/// all by its justification's line; a requires line's or a calculation
+/// link's instantiation and substitution by its reason's line, and its
+/// restatement by its own line.
 struct MetAt<'a> {
-    instantiated: usize,
+    reason: usize,
     restated: usize,
     said: &'a Written,
     /// Of a requires line, its step's claim, whose binders a line said of
@@ -279,14 +279,32 @@ struct MetAt<'a> {
 }
 
 impl Meetings {
+    /// Every meeting of `thm`'s reasons, by the line each is recorded under.
+    fn of(thm: &Theorem, known: &Known, library: &Library) -> Meetings {
+        Meetings {
+            instantiated: citations::instantiations(thm, library, known),
+            restated: citations::restatements(thm, library, known),
+            substituted: citations::substitutions(thm, library, known),
+        }
+    }
+
     /// What the reason at `at` drops where its instance meets its claim, or
     /// its claim the line stating it: of the instance, the line read at its
     /// values (`DroppedIn::Instance`); of a stated line, the part of it the
-    /// claim met (`DroppedIn::Cited`); and of the claim.
+    /// claim met (`DroppedIn::Cited`); of what a substitution makes, as it
+    /// met the claim (`DroppedIn::Put`); and of the claim.
     fn read(&self, at: &MetAt, known: &Known) -> Vec<Dropping> {
         let ctx = known.ctx;
         let mut out = Vec::new();
-        if let Some(inst) = self.instantiated.get(&at.instantiated) {
+        if let Some(sub) = self.substituted.get(&at.reason) {
+            out.extend(met_drops(
+                DroppedIn::Put,
+                &made_by(sub),
+                &sub.meeting.first,
+                ctx,
+            ));
+        }
+        if let Some(inst) = self.instantiated.get(&at.reason) {
             let instance = DroppedIn::Instance {
                 line: inst.at.line.clone(),
             };
@@ -342,6 +360,20 @@ impl Meetings {
         }
         out
     }
+}
+
+/// What a substitution makes: its equation's one side put into what it
+/// starts from at the places it records, as `citations::put_found` made it
+/// before meeting the claim.
+fn made_by(sub: &Substituted) -> Node {
+    let [left, right] = sub.equation.children() else {
+        return sub.start.clone();
+    };
+    let now = match sub.put.turned {
+        true => left,
+        false => right,
+    };
+    matching::put_at_places(&sub.start, &sub.put.places, now)
 }
 
 /// What a meeting drops from one of its trees (`met_by`): each fact read
@@ -462,6 +494,34 @@ fn reason_read(
             let asked = filled(&supplied.want, &binding, known.ctx);
             out.push(Dropping::of(DroppedIn::Hypothesis { index }, asked, known));
         }
+        // Where each sentence the citation takes met the claim, what that
+        // dropped from either: `C(0 − 0, 0)` met with `C(0, 0)`.
+        for (index, (meeting, trees)) in
+            cited.meetings.iter().zip(&cited.met_trees).enumerate()
+        {
+            let (Some(meeting), Some(trees)) = (meeting, trees) else {
+                continue;
+            };
+            let concluded = DroppedIn::Concluded { index };
+            out.extend(met_drops(concluded, &trees.item, &meeting.first, known.ctx));
+            out.extend(met_drops(
+                DroppedIn::Claim,
+                &trees.claim,
+                &meeting.second,
+                known.ctx,
+            ));
+        }
+        // What each reading asks first, where the line supplying it met it.
+        for (index, firsts) in cited.firsts.iter().enumerate() {
+            for (part, first) in firsts.iter().enumerate() {
+                let (Some(meeting), Some(trees)) = (&first.meeting, &first.met_trees)
+                else {
+                    continue;
+                };
+                let asked = DroppedIn::Asked { index, part };
+                out.extend(met_drops(asked, &trees.item, &meeting.first, known.ctx));
+            }
+        }
     }
     out
 }
@@ -565,6 +625,26 @@ fn rows_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
     out
 }
 
+/// What `step` drops where it ends a block, a part of one or the proof
+/// (`endings`): each part of its "and" and what that part owes, as the two
+/// met (`ended_meetings`), by the part's place.
+fn ended_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
+    let mut out = Vec::new();
+    for (part, ending) in endings(thm, step, known).iter().enumerate() {
+        let Some(met) = known.alike_how(&ending.said, &ending.owed) else {
+            continue;
+        };
+        for (tree, changes, owed) in [
+            (&ending.said, &met.first, false),
+            (&ending.owed, &met.second, true),
+        ] {
+            let read = DroppedIn::Ended { part, owed };
+            out.extend(met_drops(read, tree, changes, known.ctx));
+        }
+    }
+    out
+}
+
 /// `drops` with each of `more` not placed where one of them is already.
 fn add_unplaced(drops: &mut Vec<DroppedAt>, more: Vec<DroppedAt>) {
     for d in more {
@@ -621,12 +701,45 @@ impl IdentitiesRead {
                 said: at.said(said),
             }
         };
-        self.ask_of(line, read, &|| held.given(targets, known), &refusal, known);
+        self.ask_of(
+            line,
+            read,
+            &|| held.given(targets, known),
+            Some(&refusal),
+            known,
+        );
+    }
+
+    /// Ask what each element dropped where `step` ends a block, a part of
+    /// one or the proof leaves (`ended_read`), as its own reason's drops
+    /// are asked, and keep each shown under the line of its justification.
+    /// What is not shown is `formulas::ends_unnumbered`'s to refuse, in the
+    /// words it says of every ending.
+    fn ask_ended(
+        &mut self,
+        thm: &Theorem,
+        step: &Step,
+        known: &Known,
+        library: &Library,
+    ) {
+        let read = ended_read(thm, step, known);
+        if read.is_empty() {
+            return;
+        }
+        let targets = &library.targets;
+        let at = ClosureClaim::step(step);
+        let Some(claim) = at.read(known, targets, true) else {
+            return;
+        };
+        let held = MembershipIn::of(&at, &claim, known);
+        let given = || held.given(targets, known);
+        self.ask_of(step.just.line, read, &given, None, known);
     }
 
     /// Ask what each element `read` drops leaves to be a number by the
     /// facts `given` makes, and keep each shown under `line`; the first
-    /// that is not is refused as `refusal` says. A letter a formula binds
+    /// that is not is refused as `refusal` says, where another check does
+    /// not refuse it. A letter a formula binds
     /// is the binder's, at every point it ranges over, whatever the page
     /// lets under its name (`membership::bound_systems`).
     fn ask_of<'g>(
@@ -634,7 +747,7 @@ impl IdentitiesRead {
         line: usize,
         read: Vec<Dropping>,
         given: &dyn Fn() -> methods_membership::Facts<'g>,
-        refusal: &dyn Fn(&Node) -> Unshown,
+        refusal: Option<&dyn Fn(&Node) -> Unshown>,
         known: &Known,
     ) {
         let mut refused = false;
@@ -662,7 +775,7 @@ impl IdentitiesRead {
                         }
                     };
                 let Some(shown) = shown else {
-                    if !refused {
+                    if let (false, Some(refusal)) = (refused, refusal) {
                         refused = true;
                         self.unshown.push(refusal(&d.left));
                     }
@@ -737,6 +850,6 @@ impl IdentitiesRead {
             ),
         }
         };
-        self.ask_of(line, read, &given, &refusal, known);
+        self.ask_of(line, read, &given, Some(&refusal), known);
     }
 }

@@ -387,6 +387,15 @@ pub struct Shapes {
     /// uses what E is cites the define, read out as its map of two arguments
     /// (`Rule::matrix_map`).
     pub entrywise: BTreeSet<String>,
+    /// What each letter of `letters` a `let` line gives a shape is said to
+    /// be by it, `A ∈ the (n + 0) × n matrices over ℝ`: the fact a size
+    /// read with an identity element dropped is handed back as
+    /// (`matrix_membership::shapes_used`).
+    pub said: IndexMap<String, Node>,
+    /// The letters whose shape is read as its `let` line writes it, with no
+    /// identity element dropped: empty but where a membership asks whether
+    /// it holds without a letter's drop (`matrix_membership::shapes_used`).
+    pub as_written: BTreeSet<String>,
 }
 
 impl Shapes {
@@ -561,6 +570,7 @@ impl Shapes {
             if let (MEMBERSHIP, [_, set]) = (node.notation(), node.children()) {
                 if let Some(shape) = Shape::held_by(set) {
                     self.letters.insert(name.clone(), shape);
+                    self.said.insert(name.clone(), node.clone());
                 }
             }
         }

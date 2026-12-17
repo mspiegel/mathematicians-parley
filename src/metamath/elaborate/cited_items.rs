@@ -1215,6 +1215,7 @@ impl<'a> Elaborator<'a> {
                 format!("{} does not say {}", first.cite, first.formula),
             ));
         };
+        let mut above_line = first.line;
         for row in &rows[1..] {
             let Some(req) = &row.reason else {
                 return Err(
@@ -1242,9 +1243,24 @@ impl<'a> Elaborator<'a> {
                 (self.rpn(&said.children()[0]), self.rpn(&said.children()[1]));
             let equation = self.equation_facts(&was, &now, change, scope);
             let below = self.term(&self.read_one(&row.formula)?)?;
+            // Each row as the record says the step reads it, with its
+            // identity elements dropped, and the change made between the
+            // two as read.
+            let row_lines = [above_line, row.line];
+            if let Some(r) = self.row_read(step, &row_lines, &reached, scope, facts)? {
+                let read = self.rpn(&r.to);
+                proof = pf!(self.b; scope, reached, read, proof, r.proof, "mpbid");
+                reached = read;
+            }
+            let below_read = self.row_read(step, &row_lines, &below, scope, facts)?;
+            let target = match &below_read {
+                Some(r) => self.rpn(&r.to),
+                None => below.clone(),
+            };
+            above_line = row.line;
             let alike = match self.congruence(
                 &self.to_term(&reached),
-                &self.to_term(&below),
+                &self.to_term(&target),
                 scope,
                 &equation,
                 Some(step),
@@ -1261,7 +1277,10 @@ impl<'a> Elaborator<'a> {
                     ));
                 }
             };
-            proof = pf!(self.b; scope, reached, below, proof, alike, "mpbid");
+            proof = pf!(self.b; scope, reached, target, proof, alike, "mpbid");
+            if let Some(r) = below_read {
+                proof = pf!(self.b; scope, below, target, proof, r.proof, "mpbird");
+            }
             reached = below;
         }
         if reached == *term {

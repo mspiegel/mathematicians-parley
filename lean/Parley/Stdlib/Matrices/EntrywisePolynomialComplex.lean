@@ -39,7 +39,6 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.Tactic.Set
 public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Matrices
@@ -238,7 +237,9 @@ theorem entrywise_polynomial_complex (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 
                   have e_w : ((LeanBridges.Matrices.entry E (m + 1) (l + 1) : ℝ) : ℂ) = 1 := by have h := congrArg (fun x : ℝ => (x : ℂ)) s1_9_18; push_cast at h ⊢; linear_combination h
                   exact congrArg (fun t : ℂ => LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * t) e_w
               _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + (c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1)) * 1 := congrArg (fun t : ℂ => LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + t * 1) s1_9_19_3
-              _ = c k := by ring_nf
+              _ = c k := by
+                  refine (show LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + (c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1)) * 1 = c k ↔ LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + (c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1)) = c k by simp only [mul_one]).mpr ?_
+                  ring1
           -- 1.9.20. proof
           have s1_9_20 : ∀ x : ℤ, x ∈ Finset.Icc 1 n → (∀ y : ℤ, y ∈ Finset.Icc 1 n → (∀ t : ℂ, x ≤ m ∨ x = m + 1 ∧ y ≤ l + 1 → LeanBridges.Matrices.entry (M t) x y = (∑ k ∈ Finset.Icc (0 : ℤ) d, (t ^ k.toNat * LeanBridges.Matrices.entry (F k) x y : ℂ)))) := by
             intro x hK13

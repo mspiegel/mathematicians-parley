@@ -318,6 +318,28 @@ pub enum DroppedIn {
     /// conditions taken off on the way to the claim
     /// (`Instantiated::met_trees`), by the reference that names the line.
     Instance { line: String },
+    /// A sentence of the item the reason cites, at the citation's values,
+    /// as it met the claim (`Cited::met_trees`), by its place among
+    /// `Cited::concluded`: `C(0 − 0, 0)` of sum-single at a := 0, met with
+    /// `C(0, 0)`.
+    Concluded { index: usize },
+    /// A part a reading of the item the reason cites asks first, at the
+    /// citation's values, as the line supplying it met it
+    /// (`Cited::firsts`): by the reading's place among `Cited::concluded`
+    /// and the part's among what it asks. `|a(n) − 0| < ε` of tends-to at
+    /// L := 0, read backwards, met with `|a(n)| < ε`.
+    Asked { index: usize, part: usize },
+    /// What a `substitute` reason makes, its equation put into what it
+    /// starts from at the places `Substituted::put` gives, as it met the
+    /// claim (`Substituted::meeting`): `1 + 0` of `1 + C(1 − 1, 1)` with
+    /// `C(1 − 1, 1) = 0` put in, met with `1`.
+    Put,
+    /// A part of the step's "and", by its place, where the step ends a
+    /// block, a part of one or the proof, met with what it owes there
+    /// (`CheckedTheorem::ends_met`): the part as the step says it, or, where
+    /// `owed`, what it owes. `S(0 + 1) = G(0 + 1)`, the base's instance,
+    /// met with `S(1) = G(1)`.
+    Ended { part: usize, owed: bool },
     /// A fact the one membership rule took with an element dropped where
     /// the reason asked a membership (`membership::BaredFacts::used`):
     /// what a line it rests on says, a function's type in scope, or what

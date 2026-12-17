@@ -258,13 +258,15 @@ theorem liouville_number :
     have r627_1 : m + 1 ≥ 0 := by linarith only [s9_3a]
     have s9_37 : 1 * (m + 1) ≤ (LeanBridges.Counting.factorial r : ℤ) * (m + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le_nonneg (x := (1 : ℤ)) (y := (LeanBridges.Counting.factorial r : ℤ)) (c := m + 1) s9_36 r627_1)
     -- 9.38. inequalities
-    have s9_38 : m + 1 ≤ (LeanBridges.Counting.factorial r : ℤ) * (m + 1) := by linarith only [s9_37]
+    have s9_38 : m + 1 ≤ (LeanBridges.Counting.factorial r : ℤ) * (m + 1) := by linarith only [(show m + 1 ≤ (LeanBridges.Counting.factorial r : ℤ) * (m + 1) by simpa only [one_mul] using s9_37)]
     -- 9.39. mun:power-exponent-le a := 2, m := m + 1, n := r!·(m + 1), from 9.38
     have s9_39 : (2 ^ (m + 1).toNat : ℤ) ≤ 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * (m + 1)).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_exponent_le (a := (2 : ℤ)) (m := m + 1) (add_nonneg (le_of_lt s9_3a) (by norm_num)) (n := (LeanBridges.Counting.factorial r : ℤ) * (m + 1)) (mul_nonneg (Nat.cast_nonneg _) (add_nonneg (le_of_lt s9_3a) (by norm_num))) (by norm_num) s9_38)
     -- 9.40. substitute 2^(r!·(m + 1)) = R (D6) into line 9.39
     have s9_40 : 2 ^ (m + 1).toNat ≤ R := Eq.subst (motive := (fun t : ℤ => 2 ^ (m + 1).toNat ≤ t)) hD6.symm s9_39
     -- 9.41. inequalities
-    have s9_41 : m < 1 + 1 * (m + 1) := by linarith
+    have s9_41 : m < 1 + 1 * (m + 1) := by
+      refine (show m < 1 + 1 * (m + 1) ↔ m < 1 + (m + 1) by simp only [one_mul]).mpr ?_
+      linarith
     -- 9.42. calculation
     have s9_42 : m < R := by
       calc m < 1 + 1 * (m + 1) := s9_41

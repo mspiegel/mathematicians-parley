@@ -305,7 +305,7 @@ impl<'a> Elaborator<'a> {
                 self.same_polynomial(&mut w, &left, &right)
             }
             AlgebraMade::Sum(sum) => {
-                self.summed_from_cited(sum, out, scope, &facts, &mut w)
+                self.summed_from_cited(step, sum, out, scope, &facts, &mut w)
             }
             AlgebraMade::Rescaled(r) => {
                 self.apart_from_cited(step, r, &goal, out, scope, &facts, &mut w)
@@ -437,7 +437,7 @@ impl<'a> Elaborator<'a> {
                 "a rescaled disequality other than a cited line's",
             ));
         };
-        let written = self.term(&at.written)?;
+        let written = self.cited_as_read(step, &at.line, &at.written)?;
         let node = self.read_alike(&self.to_term(&written), &out.read);
         let by = self.term(&rescaled.by)?;
         let Value::Exact(numerators) = take!(field::closed_value(&self.to_term(&by)))

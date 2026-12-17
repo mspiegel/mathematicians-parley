@@ -181,6 +181,7 @@ impl<'a> Elaborator<'a> {
     /// the step's lines are (`read_alike`).
     pub(super) fn summed_from_cited(
         &mut self,
+        step: &Step,
         sum: &Combination,
         out: &WrittenOut,
         scope: &Rpn,
@@ -205,7 +206,7 @@ impl<'a> Elaborator<'a> {
                     "an equation of the sum other than a cited line's",
                 ));
             };
-            let written = self.term(&at.written)?;
+            let written = self.cited_as_read(step, &at.line, &at.written)?;
             let node = self.read_alike(&self.to_term(&written), &out.read);
             let Some(read) = field::equation(&node, &labels) else {
                 return Ok(Route::no("an equation of the sum read as none"));

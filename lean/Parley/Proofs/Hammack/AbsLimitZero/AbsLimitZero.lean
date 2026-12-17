@@ -43,7 +43,7 @@ theorem abs_limit_zero (a : ℤ → ℝ) (hH2 : Filter.Tendsto (fun n : ℤ => (
     intro hA1
     -- 1. def:tends-to L := 0, from H2
     have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (abs (a n) - 0) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := (fun n : ℤ => abs (a n))) (L := (0 : ℝ)))).mp hH2
-    -- 2. instantiate ε := ε in line 1, from A1
+    -- 2. instantiate ε := ε in line 1, from A1, H1
     have s2 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (abs (a n)) < ε) := by simpa only [sub_zero] using (s1 ε hA1)
     -- 3. obtain N from line 2
     obtain ⟨N, s3a, s3b⟩ := s2
@@ -65,7 +65,7 @@ theorem abs_limit_zero (a : ℤ → ℝ) (hH2 : Filter.Tendsto (fun n : ℤ => (
       exact Eq.subst (motive := (fun t : ℝ => t < ε)) s4_5 s4_1
     -- 5. exhibit, from 4
     exact ⟨N, s3a, s4⟩
-  -- the suffices line. def:tends-to L := 0, from G
+  -- the suffices line. def:tends-to L := 0, from G, H1
   exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := (0 : ℝ)))).mpr (by simpa only [sub_zero] using hG)
 
 end Parley.Proofs.Hammack.AbsLimitZero.AbsLimitZero

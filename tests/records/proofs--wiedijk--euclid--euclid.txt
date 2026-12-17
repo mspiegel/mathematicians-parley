@@ -928,6 +928,7 @@ a row of step 9 holds gcd(M, N) in cn0 by the cgcd row [M in cz walked Letter; N
 a row of step 9 holds gcd(M, N) in cq by the cgcd row [M in cz walked Letter; N in cz walked Letter]
 a row of step 9 holds gcd(M, N) in cr by the cgcd row [M in cz walked Letter; N in cz walked Letter]
 a row of step 9 holds gcd(M, N) in cz by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 5.2 reads what part 0 of it owes where it ends, b(0) + 0 ≤ N or b(0) = 0, without the 0 of + at [0, 0], leaving b(0) walked Stated [b(0) in cc stated]
 step 3.5 splits 3.4 sentence 0
 step 4.3 splits 4.2 sentence 0
 step 5.4 splits 5.3 sentence 0

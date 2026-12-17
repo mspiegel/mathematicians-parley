@@ -18,7 +18,9 @@ use super::calculators::Respelt;
 use super::matcher::ItemHypotheses;
 use super::recursion::{CallsRead, Recurrence};
 use super::{Facts, Lines, Written};
-use crate::checker::record::{AlgebraMade, CheckedTheorem, HeldByLines, NotZero};
+use crate::checker::record::{
+    AlgebraMade, CheckedTheorem, HeldByLines, IdentityDropped, NotZero,
+};
 use crate::checker::shapes::Shapes;
 use crate::checker::LibraryReading;
 use crate::citing;
@@ -176,6 +178,26 @@ pub struct DefineCloser {
     pub p_ex: Proof,
     pub line: usize,
     pub label: String,
+}
+
+/// The drops the record gives for a formula being carried to its reading
+/// (`Elaborator::drops_placed`).
+#[derive(Clone)]
+pub struct PlacedDrops {
+    /// The step whose reason reads the formula.
+    pub step: Step,
+    /// Each element the record says it drops.
+    pub drops: Vec<IdentityDropped>,
+}
+
+/// A binder's letter moved to a letter nothing holds for a walk under the
+/// binder (`Elaborator::letters_moved`).
+#[derive(Clone)]
+pub struct LetterMoved {
+    /// The setvar the binder bound.
+    pub from: Rpn,
+    /// The setvar it is moved to.
+    pub to: Rpn,
 }
 
 /// One `assume` line of a case or a direction.
@@ -507,6 +529,15 @@ pub struct Elaborator<'a> {
     /// While a reason is built, the line it is on, by which the checker
     /// keys what it recorded of the reason; None outside one.
     pub reason_line: Option<usize>,
+    /// While a formula is carried across the drops the record gives for
+    /// it (`Elaborator::read_across`), those drops and the step they are
+    /// of, which the identity laws take before the reason's; None
+    /// otherwise.
+    pub drops_placed: Option<PlacedDrops>,
+    /// Each binder letter a walk under a binder has moved to a letter
+    /// nothing holds (`over_spare_letter`), outermost first, while the walk
+    /// is under it.
+    pub letters_moved: Vec<LetterMoved>,
     /// `reason_divided` while a calculator or the normaliser asks a
     /// denominator's `≠ 0` (`not_zero_named`, `Oracle::nonzero`), which
     /// `divisor_apart` proves it by; None otherwise, where a membership
@@ -723,6 +754,8 @@ impl<'a> Elaborator<'a> {
             reason_made: None,
             reason_apart: None,
             reason_line: None,
+            drops_placed: None,
+            letters_moved: Vec::new(),
             divided: None,
             beyond_once: 0,
             sorts: BTreeSet::new(),

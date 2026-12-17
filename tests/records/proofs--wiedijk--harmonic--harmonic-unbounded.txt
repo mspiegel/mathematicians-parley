@@ -160,6 +160,7 @@ step 6 holds Σ(k = 1 to 2^N) 1 / k in cc summed [1 / k in cc walked Built([Nume
 step 6 holds Σ(k = 1 to 2^N) 1 / k in cr summed [1 / k in cr walked Built([Numeral, Letter])]
 step 6 holds Σ(k = 1 to n) 1 / k in cc summed [1 / k in cc walked Built([Numeral, Letter])]
 step 6 holds Σ(k = 1 to n) 1 / k in cr summed [1 / k in cr walked Built([Numeral, Letter])]
+a row of step 1.2 reads its item's sentence 0 at its values, Σ(b = 1 to 1) 1 / b = 1 / 1, without the 1 of / at [1], leaving 1 walked Numeral
 read 106: there is n ∈ ℕ with Σ(k = 1 to n) 1/k > M  as  there-is:thereis∈with(name:n, number-systems:ℕ, order:>(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, name:k)), name:M))  a statement
 read 110: M ∈ ℝ  as  membership:∈(name:M, number-systems:ℝ)  a statement
 read 111: there is n ∈ ℕ with Σ(k = 1 to n) 1/k > M  as  there-is:thereis∈with(name:n, number-systems:ℕ, order:>(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, name:k)), name:M))  a statement

@@ -1885,16 +1885,6 @@ impl<'a> Proof<'a> {
         self.held_entry(term, system).map(|h| h.shown)
     }
 
-    /// Where a line the reason names states `term` in `system`, as the
-    /// check found it (`HeldByLines::stated_at`); None where none does.
-    pub(super) fn held_place(
-        &self,
-        term: &Node,
-        system: rules::System,
-    ) -> Option<FirstAt> {
-        self.held_entry(term, system)?.stated_at
-    }
-
     /// The Lean name of the line that puts `term` in `within` or a system
     /// inside it, `p − 1 ∈ ℕ₀` asked of ℕ₀, as the check found the line held
     /// it (`held_entry`): the line the reason names at the place the check
@@ -1909,19 +1899,26 @@ impl<'a> Proof<'a> {
         let held = self.held_entry(term, within)?;
         match &held.shown {
             Shown::Stated { line } => {
-                let system = system_said(line)?;
-                let name = self.said_here(held.stated_at.as_ref()?).built()?.proof;
-                Some(NamedLine { name, system })
+                let said = system_said(line)?;
+                let here = self.said_here(held.stated_at.as_ref()?).built()?;
+                // The line as the check read it, where that is without
+                // identity elements.
+                let here = self.held_line_read(line, &here).unwrap_or(here);
+                Some(NamedLine {
+                    name: said.of_system(here.proof, Some(&here.says)),
+                    system: said.system,
+                })
             }
             // The line `shown_beside` makes is of the term as the check
             // reads it.
             Shown::Beside { .. } => facts.iter().find_map(|f| {
-                let system = system_said(&f.node)?;
-                (f.node.children()[0].spelt_alike(&held.term) && system.within(within))
-                    .then(|| NamedLine {
-                        name: f.proof.clone(),
-                        system,
-                    })
+                let said = system_said(&f.node)?;
+                (f.node.children()[0].spelt_alike(&held.term)
+                    && said.system.within(within))
+                .then(|| NamedLine {
+                    name: said.of_system(f.proof.clone(), f.says.as_ref()),
+                    system: said.system,
+                })
             }),
             _ => None,
         }
@@ -1929,7 +1926,11 @@ impl<'a> Proof<'a> {
 
     /// The check's entry for `term` in `system` (`held_now`), which holds
     /// each part as the check reads it and as the page spells it.
-    fn held_entry(&self, term: &Node, system: rules::System) -> Option<HeldByLines> {
+    pub(super) fn held_entry(
+        &self,
+        term: &Node,
+        system: rules::System,
+    ) -> Option<HeldByLines> {
         self.held_now
             .borrow()
             .iter()
@@ -2460,6 +2461,18 @@ impl<'a> Proof<'a> {
     ) -> Route<super::super::doc::Proof> {
         if let Some(witness) = self.member_by_integers(node) {
             return Route::Built(witness);
+        }
+        // A claim the reason reads without identity elements is proved as
+        // it reads it, the goal taken there first: what the record holds of
+        // its parts is of the claim as read (`HeldByLines`).
+        match self.claim_without(reason.just.line, node) {
+            Route::Built(Some(ClaimRead { laws, read })) => {
+                return self
+                    .proof_of(reason, k, &read)
+                    .map(|proof| haves_then(vec![laws], proof));
+            }
+            Route::Built(None) => {}
+            Route::Declined(d) => return Route::Declined(d),
         }
         self.said_used.borrow_mut().clear();
         let outer = self.claim_now.replace(Some(node.clone()));

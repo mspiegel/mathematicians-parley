@@ -55,7 +55,9 @@ theorem factorial_by_predecessor (N : ℤ) (hH1 : 0 < N) :
       calc (LeanBridges.Counting.factorial (N - 1) : ℤ) = (LeanBridges.Counting.factorial (0 : ℤ) : ℤ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.factorial t : ℤ)) hC2; push_cast at h ⊢; exact_mod_cast h)
         _ = 1 := by norm_num
     -- 3.5. restate 3.3
-    have s3_5 : 1 * N = 1 := by simpa only [one_mul] using s3_3
+    have s3_5 : 1 * N = 1 := by
+      refine (show 1 * N = 1 ↔ N = 1 by simp only [one_mul]).mpr ?_
+      simpa only [one_mul] using s3_3
     -- 3.6. calculation
     calc (LeanBridges.Counting.factorial N : ℤ) = (LeanBridges.Counting.factorial (1 : ℤ) : ℤ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.factorial t : ℤ)) s3_3; push_cast at h ⊢; exact_mod_cast h)
       _ = 1 := by exact Parley.Items.Stdlib.Counting.def_factorial_2

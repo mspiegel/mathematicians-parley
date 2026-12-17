@@ -42,7 +42,7 @@ use crate::rules::System as S;
 use crate::{citing, rules};
 pub use formulas::{pair_coordinates, pair_type};
 use indexmap::IndexSet;
-pub use matrices::{entries_of, letter_type_of, transposed, EntrywiseMap};
+pub use matrices::{entries_of, letter_type_of, transposed, EntrywiseMap, SizeRead};
 
 mod arguments;
 mod formulas;
@@ -498,6 +498,11 @@ pub struct Writer<'a> {
     /// reports (`Writer::roots_written_both_ways`). Shared by every writer
     /// made from this one.
     pub root_forms: Rc<RefCell<IndexMap<String, RootForms>>>,
+    /// Each size of a set of matrices a membership the record says a
+    /// reason reads without an identity element, with the size as read
+    /// (`CheckedTheorem::identities_dropped`): n + 0 of `A ∈ the (n + 0) × n
+    /// matrices over ℝ` read as n (`Writer::sizes_as_read`).
+    pub sizes_read: Rc<Vec<SizeRead>>,
     /// The systems of each function letter a line types between sets of
     /// numbers, as the checker records them (`CheckedTheorem::
     /// function_systems`, `GroupFacts::function_systems`).
@@ -782,6 +787,7 @@ impl<'a> Writer<'a> {
             whole_bounds: SaidBounds::default(),
             page_bounds: Default::default(),
             root_forms: Default::default(),
+            sizes_read: Default::default(),
             function_systems: Default::default(),
             things: Default::default(),
             recorded_systems: Default::default(),
@@ -811,6 +817,7 @@ impl<'a> Writer<'a> {
             whole_bounds: self.whole_bounds.clone(),
             page_bounds: self.page_bounds.clone(),
             root_forms: self.root_forms.clone(),
+            sizes_read: self.sizes_read.clone(),
             function_systems: self.function_systems.clone(),
             things: self.things.clone(),
             recorded_systems: self.recorded_systems.clone(),

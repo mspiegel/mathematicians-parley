@@ -79,7 +79,7 @@ lemma power_multiple_quotient (d : ℤ) (hH1 : 0 < d) (m : ℤ) (hH2 : 0 < m) :
       -- 1.11. algebra
       have s1_11 : q * 2 ^ d.toNat = 2 ^ d.toNat * q := by ring1
       -- 1.12. inequalities
-      have s1_12 : q ≤ q * 2 ^ d.toNat := by linarith only [s1_10]
+      have s1_12 : q ≤ q * 2 ^ d.toNat := by linarith only [(show q ≤ q * 2 ^ d.toNat by simpa only [mul_one] using s1_10)]
       -- 1.13. inequalities, from 1.3
       have s1_13 : j ≤ q := by linarith only [s1_3c]
       -- 1.14. transitivity, from 1.13, 1.12, 1.11

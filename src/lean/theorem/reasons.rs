@@ -1,6 +1,6 @@
 //! Proof methods: a step's reason: defines, methods, closing.
 
-use std::iter;
+use std::{iter, slice};
 
 use super::super::doc::forms::{differences, relation_type, FormDifference};
 use super::super::doc::{forms, CountForm, LeanType, Location, Op, TermKind};
@@ -1554,29 +1554,29 @@ impl<'a> Proof<'a> {
                         Route::Declined(d) => return Route::Declined(d),
                     }
                 }
-                // Each read with its identity elements dropped, as the
-                // checker decides it: F(0 + 1) and F(1) are one term, and
-                // (d·1).toNat and d.toNat. Lean has them one where the
-                // check normalises inside each term (`algebra`'s
-                // `inside_terms`): where dropping changes a line, or a
-                // function's argument is numerals worked on, F(1 + 1).
-                let ctx = self.sources.ctx;
-                let print = |n: &Node| self.writer.grammar.print(n);
+                // Each read without the identity elements the record says
+                // the step drops (`CheckedTheorem::identities_dropped`):
+                // F(0 + 1) and F(1) are one term, and (d·1).toNat and
+                // d.toNat. Lean has them one where the check normalises
+                // inside each term (`algebra`'s `inside_terms`): where
+                // dropping changes a line, or a function's argument is
+                // numerals worked on, F(1 + 1).
                 let mut inside_terms = numerals_in_an_argument(&claim)
                     || cited.iter().any(|c| numerals_in_an_argument(&c.node));
                 // Two values of a function the record says the step took
                 // as one, f(n + 1 − 1) and f(n)
                 // (`CheckedTheorem::equal_by_algebra`).
                 let values = self.rec.equal_by_algebra.values_at(just.line);
-                let bared = matching::bare(&claim, ctx);
-                inside_terms |= print(&bared) != print(&claim);
-                let claim = bared;
                 for c in &mut cited {
-                    let bared = matching::bare(&c.node, ctx);
-                    inside_terms |= print(&bared) != print(&c.node);
-                    c.node = bared;
+                    match self.recorded_without(just.line, &c.node) {
+                        Route::Built(Some(read)) => {
+                            inside_terms = true;
+                            c.node = read;
+                        }
+                        Route::Built(None) => {}
+                        Route::Declined(d) => return Route::Declined(d),
+                    }
                 }
-                let making = making.map_multipliers(|m| matching::bare(m, ctx));
                 let divisors = match self.divisors_at(just.line, &defines) {
                     Route::Built(d) => d,
                     Route::Declined(d) => return Route::Declined(d),
@@ -1686,10 +1686,12 @@ impl<'a> Proof<'a> {
             // The lines the checker found each part of the claim in
             // (`joined`), put together.
             Method::Join => return self.join_proof(just.line, k, node, writer),
-            Method::Inspection => match self.inspection_proof(just, node) {
-                Some(proof) => proof,
-                None => return Route::no("an inspection the record names no case of"),
-            },
+            Method::Inspection => {
+                let Some(proof) = self.inspection_proof(just, node) else {
+                    return Route::no("an inspection the record names no case of");
+                };
+                proof
+            }
             Method::Restate => {
                 return Route::no("a restatement the record places in no line")
             }
@@ -1735,8 +1737,24 @@ impl<'a> Proof<'a> {
         // The cited lines that are equations, which give a set or a value,
         // or an edge's ends, which its "joins" gives; and two terms said to
         // differ, each way round, so that a denial reads whichever side it
-        // meets first.
-        let cited = self.cited_parts(&just.refs);
+        // meets first. Each as the step reads it, without the identity
+        // elements the record says it drops: `m = 97` of `m + 0 = 97`.
+        let mut cited = Vec::new();
+        for r in &just.refs {
+            for mut c in self.cited_parts(slice::from_ref(r)) {
+                match self.cited_without(just.line, r, &c.node, &c.proof, &self.writer)
+                {
+                    Route::Built(Some(read)) => {
+                        c.node = read.node;
+                        c.proof = read.proof;
+                        c.says = Some(read.says);
+                    }
+                    Route::Built(None) => {}
+                    Route::Declined(_) => return None,
+                }
+                cited.push(c);
+            }
+        }
         let mut equations: Vec<super::super::doc::Rule> = Vec::new();
         for c in &cited {
             match (c.node.notation(), c.node.children()) {

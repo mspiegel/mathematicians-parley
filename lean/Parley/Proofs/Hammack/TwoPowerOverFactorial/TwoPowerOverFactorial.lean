@@ -109,7 +109,7 @@ theorem two_power_over_factorial (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n →
       simpa only [sub_zero] using ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := a n) (c := (0 : ℝ)) (δ := ε))).mpr ⟨s3_14.1, by simpa only [zero_add] using s3_14.2⟩
     -- 4. exhibit, from 3
     exact ⟨N, s2a, s3⟩
-  -- the suffices line. def:tends-to L := 0, from G
+  -- the suffices line. def:tends-to L := 0, from G, H1
   exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := (0 : ℝ)))).mpr (by simpa only [sub_zero] using hG)
 
 end Parley.Proofs.Hammack.TwoPowerOverFactorial.TwoPowerOverFactorial

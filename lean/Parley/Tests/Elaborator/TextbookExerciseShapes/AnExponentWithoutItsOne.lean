@@ -20,7 +20,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.RingNF
+public import Mathlib.Tactic.Ring.Basic
 
 /-! Written from tests/elaborator/textbook-exercise-shapes.proof by parley build lean. -/
 
@@ -31,6 +31,7 @@ namespace Parley.Tests.Elaborator.TextbookExerciseShapes.AnExponentWithoutItsOne
 theorem an_exponent_without_its_one (d : ℤ) (hH1 : 0 < d) :
     (2 ^ (d * 1).toNat : ℤ) = 2 ^ d.toNat := by
   -- 1. algebra
-  ring_nf
+  refine (show (2 ^ (d * 1).toNat : ℤ) = 2 ^ d.toNat ↔ (2 ^ d.toNat : ℤ) = 2 ^ d.toNat by simp only [mul_one]).mpr ?_
+  ring1
 
 end Parley.Tests.Elaborator.TextbookExerciseShapes.AnExponentWithoutItsOne

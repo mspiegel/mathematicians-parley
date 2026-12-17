@@ -130,7 +130,8 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       intro a hK3
       have hK3_bounds := Finset.mem_Icc.mp hK3
       -- 5.6.1. membership, from 5.5
-      exact ⟨Classical.choose (s5_5 a hK3), (Classical.choose_spec (s5_5 a hK3)).1⟩
+      have whole1 : ∃ m : ℤ, (m : ℝ) = f a := by obtain ⟨m, _, hm⟩ := le_trans (by norm_num) (Finset.mem_Icc.mp (s5_5 a hK3)).1; exact ⟨m, by exact_mod_cast hm⟩
+      exact ⟨(Classical.choose whole1 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1])⟩
     obtain ⟨f, s5_6_eq⟩ : ∃ f' : ℤ → ℤ, ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → (f' a : ℝ) = f a := ⟨fun a => if h : a ∈ Finset.Icc 2 (p - 2) then (s5_6 a h).choose else 0, fun a h => by simp only [h, ↓reduceDIte]; exact (s5_6 a h).choose_spec⟩
     have hD1_f : ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → (f a : ℝ) = LeanBridges.Divisibility.mod ((a : ℝ) ^ (p - 2)) (p : ℝ) := fun a h => (s5_6_eq a h).trans (by simp only [hD1])
     -- 5.7. proof

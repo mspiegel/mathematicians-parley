@@ -1,0 +1,15 @@
+theorem dropped
+  let n ∈ ℕ                                                           (H1)
+  let A be an (n + 0) × n matrix over ℝ                               (H2)
+  then 2·A ∈ the n × n matrices over ℝ
+
+1.  2·A ∈ the n × n matrices over ℝ
+    membership
+
+theorem control
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then 2·A ∈ the n × n matrices over ℝ
+
+1.  2·A ∈ the n × n matrices over ℝ
+    membership

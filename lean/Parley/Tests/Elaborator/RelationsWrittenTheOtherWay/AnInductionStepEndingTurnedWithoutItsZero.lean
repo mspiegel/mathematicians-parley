@@ -18,7 +18,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.RingNF
+public import Mathlib.Tactic.Ring.Basic
 
 /-! Written from tests/elaborator/relations-written-the-other-way.proof by parley build lean. -/
 
@@ -38,7 +38,9 @@ theorem an_induction_step_ending_turned_without_its_zero (hH1 : ∀ m : ℤ, 0 �
     simpa only [zero_add, Int.cast_zero] using s1_1
   | succ m hK hIH =>
     -- 1.2. algebra
-    have s1_2 : m + 1 = m + 1 + 0 := by ring_nf
+    have s1_2 : m + 1 = m + 1 + 0 := by
+      refine (show m + 1 = m + 1 + 0 ↔ m + 1 = m + 1 by simp only [add_zero]).mpr ?_
+      ring1
     simpa only [add_zero] using s1_2
 
 end Parley.Tests.Elaborator.RelationsWrittenTheOtherWay.AnInductionStepEndingTurnedWithoutItsZero

@@ -1,0 +1,21 @@
+theorem dropped
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → B                                                       (H3)
+  let j ∈ ℤ                                                           (H4)
+  assume f(j + 0) ∈ ℝ                                                 (H5)
+  then f(j + 0) + 1 ∈ ℝ
+
+1.  f(j + 0) + 1 ∈ ℝ
+    membership, from H5
+
+theorem control
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → B                                                       (H3)
+  let j ∈ ℤ                                                           (H4)
+  assume f(j) ∈ ℝ                                                     (H5)
+  then f(j) + 1 ∈ ℝ
+
+1.  f(j) + 1 ∈ ℝ
+    membership, from H5

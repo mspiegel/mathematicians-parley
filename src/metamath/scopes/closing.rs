@@ -789,6 +789,24 @@ impl<'a> Elaborator<'a> {
         if end.claim == *want {
             return Ok(Some(end.proof.clone()));
         }
+        // An identity law the carry asks is of a drop the record makes where
+        // the end meets what it owes (`ended_drops`).
+        let placed = end.ended_by.and_then(|line| self.ended_drops(line));
+        let kept = match placed {
+            Some(placed) => self.drops_placed.replace(placed),
+            None => self.drops_placed.clone(),
+        };
+        let met = self.end_met_as_recorded(end, want);
+        self.drops_placed = kept;
+        met
+    }
+
+    /// `end_met` of an end that is not what it owes as it stands.
+    fn end_met_as_recorded(
+        &mut self,
+        end: &PartEnd,
+        want: &Rpn,
+    ) -> Checked<Option<Proof>> {
         let meetings = end
             .ended_by
             .and_then(|line| self.checked.ends_met.get(&line));
@@ -1334,14 +1352,24 @@ impl<'a> Elaborator<'a> {
             .collect();
         // A case may end on the claim written another way, `x ≠ y` for
         // `y ≠ x`, as the checker reads it; it is carried to the claim.
+        // A case whose assumption the step reads with an identity element
+        // dropped, x = 0 + 1 read as x = 1, is carried to its assumptions as
+        // read, which are the sides the cases are joined over
+        // (`case_carried`).
         let mut said: Vec<Proof> = Vec::new();
-        for p in &order {
+        for (p, written) in order.iter().zip(&assumed) {
             let Some(shown) = self.end_met(&block.parts[p], &claim)? else {
                 return Err(self
                     .unreached(step.line, "a case does not end on the block's claim"));
             };
+            let shown =
+                self.case_carried(step, scope, &block.outside, written, shown, &claim)?;
             said.push(shown);
         }
+        let assumed: Vec<Vec<Node>> = assumed
+            .iter()
+            .map(|a| a.iter().map(|n| self.case_as_read(step, n)).collect())
+            .collect();
         // The lines the cases split, where the checker recorded the "or" in
         // each (`CheckedTheorem::cases_from`).
         let Some(splits) = self.checked.cases_from.get(&step.just.line).cloned() else {

@@ -1287,6 +1287,20 @@ pub(super) const HELD_IN: [System; 6] = [
     System::C,
 ];
 
+/// The facts `used` a claim's check took with identity elements dropped,
+/// handed to the one walk under its reason (`Known::used_bare`): the step,
+/// or the requires line the claim is.
+fn hand_back(at: &ClosureClaim, known: &Known, used: &[methods_membership::UsedBare]) {
+    match at.requires {
+        None => known.used_bare(at.step, used),
+        Some(req) => {
+            if let Ok(by) = &req.by {
+                known.used_bare(&proof::reason_as_step(at.step, req, by), used);
+            }
+        }
+    }
+}
+
 /// `held_by_lines` of one claim: every part of its terms, of its lines' and
 /// of the terms `more` writes (an inequalities step's rows) that those lines
 /// put in a system, once for each system, with how, and where a line states
@@ -1325,15 +1339,25 @@ fn held_at_with(
         member_of(bound, set, &mut held.letters, &mut held.ranged);
     }
     let given = held.given(targets, known);
+    // Each part as it stands is held by the facts as the check reads them,
+    // without identity elements (`BaredFacts`): x ∈ {0 + 1, …, n} puts x in
+    // ℕ. The
+    // facts it takes with an element dropped are handed to the walk, which
+    // asks what each leaves and records them for a backend.
+    let bared = given.bared();
+    let read_facts = bared.read();
     let mut out: Vec<HeldByLines> = Vec::new();
     let mut seen: FxIndexSet<(ByShape, System)> = FxIndexSet::default();
     // The claim and what the reason rests on as its check reads it, the
-    // step's own requires lines among them (`MembershipIn::stated`).
+    // step's own requires lines among them (`MembershipIn::stated`), each
+    // without its identity elements, `2^(0 + 1)` as `2`: a backend reads the
+    // claim so where the record says the reason does (`DroppedIn::Claim`).
     let stated = held.stated.clone();
     for part in iter::once(&read.claimed)
         .chain(&read.lines)
         .chain(&stated)
         .chain(more)
+        .map(|n| matching::bare(n, known.ctx))
         .flat_map(|n| n.walk())
     {
         if part.notation() == NUMERAL {
@@ -1343,14 +1367,20 @@ fn held_at_with(
             if !seen.insert((part.by_shape(), system)) {
                 continue;
             }
-            let Some(shown) = methods_membership::held_shown(&part, system, &given)
+            let Some(shown) =
+                methods_membership::held_shown(&part, system, &read_facts)
             else {
                 continue;
             };
+            hand_back(at, known, &bared.used(&shown));
+            // A stated line is placed where the page states it: the fact
+            // the check read it from.
             let stated_at = match &shown {
-                methods_membership::Shown::Stated { line } => {
-                    stated_place(at, &held, line, known, library)
-                }
+                methods_membership::Shown::Stated { line } => held
+                    .stated
+                    .iter()
+                    .find(|s| matching::bare(s, known.ctx).spelt_alike(line))
+                    .and_then(|page| stated_place(at, &held, page, known, library)),
                 _ => None,
             };
             out.push(HeldByLines {
@@ -1517,7 +1547,15 @@ pub(super) fn membership_holds(
                 at.step.called()
             );
             report.say(&thm.path, at.line, at.said(said));
+            return true;
         }
+        // A size a `let` line writes with an identity element, read without
+        // it, is handed back for the walk to ask what it leaves.
+        hand_back(
+            at,
+            known,
+            &matrix_membership::shapes_used(term, set, &given),
+        );
         return true;
     }
     let Some(system) = (set.notation() == NUMBER_SYSTEMS)

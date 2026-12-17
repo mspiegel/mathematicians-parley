@@ -1,0 +1,21 @@
+theorem dropped
+  let g : ℕ → ℕ                                                       (H1)
+  let E(i, j) = i + j,   for i ∈ {1, …, g(0 + 1)}, j ∈ {1, …, g(0 + 1)}     (D1)
+         reads the sums
+  let F(i, j) = i·j,   for i ∈ {1, …, g(1)}, j ∈ {1, …, g(1)}         (D2)
+         reads the products
+  then E + F = F + E
+
+1.  E + F = F + E
+    algebra
+
+theorem control
+  let g : ℕ → ℕ                                                       (H1)
+  let E(i, j) = i + j,   for i ∈ {1, …, g(1)}, j ∈ {1, …, g(1)}       (D1)
+         reads the sums
+  let F(i, j) = i·j,   for i ∈ {1, …, g(1)}, j ∈ {1, …, g(1)}         (D2)
+         reads the products
+  then E + F = F + E
+
+1.  E + F = F + E
+    algebra

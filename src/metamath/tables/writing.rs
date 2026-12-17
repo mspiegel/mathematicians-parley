@@ -1,6 +1,7 @@
 //! Writing, congruences and values within a domain.
 
 use super::*;
+use crate::metamath::state::LetterMoved;
 use crate::outcome::Decline;
 
 impl<'a> Elaborator<'a> {
@@ -95,7 +96,18 @@ impl<'a> Elaborator<'a> {
                     }
                 }))
             }
-            false => self.congruence(&moved, &moved_want, scope, facts, step, leaf),
+            false => {
+                // What the record says of a letter the binder bound is said
+                // of the new letter while the walk is under it.
+                self.letters_moved.push(LetterMoved {
+                    from: self.rpn(&given.children()[place]),
+                    to: self.rpn(&fresh),
+                });
+                let walked =
+                    self.congruence(&moved, &moved_want, scope, facts, step, leaf);
+                self.letters_moved.pop();
+                walked
+            }
         };
         if let (true, Some(v)) = (fresh_bound, added) {
             self.binding.remove(&v);

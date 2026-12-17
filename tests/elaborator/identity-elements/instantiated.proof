@@ -1,0 +1,23 @@
+theorem dropped
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : ℤ → B                                                       (H3)
+  assume for all k ∈ ℤ, f(k) = f(k)·1                                 (H4)
+  let j ∈ ℤ                                                           (H5)
+  assume f(j) ∈ ℝ                                                     (H6)
+  then f(j) = f(j)
+
+1.  f(j) = f(j)
+    instantiate k := j in H4
+    requires f(j) ∈ ℝ: from H6
+
+theorem control
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : ℤ → B                                                       (H3)
+  assume for all k ∈ ℤ, f(k) = f(k)                                   (H4)
+  let j ∈ ℤ                                                           (H5)
+  then f(j) = f(j)
+
+1.  f(j) = f(j)
+    instantiate k := j in H4

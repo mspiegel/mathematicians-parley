@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -30,6 +31,7 @@ namespace Parley.Tests.Elaborator.AnOrderClaimedWithAnIdentity.AnOrderClaimedWit
 theorem an_order_claimed_with_an_identity (x : ℝ) (y : ℝ) (hH3 : x = y) :
     x ≤ (y / 1) ^ 1 := by
   -- 1. inequalities
+  refine (show x ≤ (y / 1) ^ 1 ↔ x ≤ y by simp only [div_one, pow_one]).mpr ?_
   linarith only [hH3]
 
 end Parley.Tests.Elaborator.AnOrderClaimedWithAnIdentity.AnOrderClaimedWithAnIdentity
