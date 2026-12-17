@@ -891,11 +891,17 @@ out at that step.
   elements dropped (`SYNTAX.md`, "An identity element goes without
   saying"), by the line the reason is on (`formulas::identities_read`,
   `ReadWithout`): which formula (`DroppedIn`: the claim, a cited line, a
-  requires line, a row, a link's term, a case's assumption, or a cited
-  item's hypothesis at the citation's values), the formula as read, and
+  requires line, a row, a link's term, a case's assumption; a cited
+  item's hypothesis, a sentence of it as met, or a part a reading asks
+  first, at the citation's values; an instantiated line at its values;
+  what a substitution makes; a part of a step's claim where it ends a
+  block or the proof, and what that part owes; or a fact a membership
+  took), the formula as read, and
   each element dropped: its place, the operation and element
   (`Dropped`), what it leaves, and how that is in ℂ (`Shown`). The rest
   of the record keeps the page's text; this says what was read away.
+  A drop where a step ends is recorded with how what it leaves is a
+  number; `formulas::ends_unnumbered` refuses one where nothing shows it.
   Metamath proves each drop by the operation's identity law, its
   hypothesis by `shown` (x + 0 = x needs x ∈ ℂ); Lean reads the
   written record, whose drops are placed again in each formula written

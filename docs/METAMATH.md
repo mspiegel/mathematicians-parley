@@ -1503,6 +1503,19 @@ be use the row:
 - **A calculation's link** citing a line that says it with an element the
   link leaves out, or the other way about (`link_held`).
 
+#### What the record says was read away
+
+The checker records each formula a reason reads with identity elements
+dropped (`CheckedTheorem::identities_dropped`), and the elaborator proves
+each drop where the record places it (`elaborate/dropped.rs`), and only
+there. A fact in hand that the reason reads without an element is held as
+read too, by `mpbid` across the identity laws; a claim read without one is
+proved as read and carried back by `mpbird`. Rows, links, endings, a cited
+item's domain and a matrix's size are read the same way. Each law's
+hypothesis, that its operand is in ℂ, is proved from the record's `shown`.
+A leftover naming a letter its formula binds is proved under that binder,
+the letter a member of the set the binder's scope gives it.
+
 #### Terms the checker took as one
 
 An `algebra` step is decided with each term of the record's pairs

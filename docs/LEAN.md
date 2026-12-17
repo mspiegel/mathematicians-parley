@@ -144,6 +144,12 @@ range's bound is
 `(Finset.mem_Icc.mp h).1` or `.2`. `0 < n` of `n ∈ ℕ` is the hypothesis
 itself, and `n ≠ 0` is its `.ne'`. `X ⊆ A` of `X ∈ 𝒫A` is the hypothesis as it
 stands.
+A claim the record reads without identity elements is taken there first,
+`refine (show P ↔ P′ by simp only [laws]).mpr ?_`, and proved as read; a
+line the record holds a term by is read as the check read it. A range the
+record names as the reason a term is in ℕ is that bound, its start read as
+the check read it. An identity law holds of every term of Lean's type, so a
+drop's `shown` is not written in Lean.
 The writer puts no tree in a standard form and compares none. It asks
 the record of a term by the tree it writes, and the record keeps the
 page's spellings of each part beside the one the check reads it in
