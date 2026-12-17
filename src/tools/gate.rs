@@ -156,10 +156,10 @@ pub fn verifies(source: &dyn Source, libraries: Option<&Libraries>) -> Said {
     }
 }
 
-/// `parley evaluate metamath [name]`: the verifier over every Metamath file
-/// of the tree at `root`, or over the theorem `wanted`'s and those it
-/// includes. Nothing is written.
-pub fn evaluate_metamath(root: &Path, wanted: Option<&str>) -> Said {
+/// `parley evaluate metamath [name …]`: the verifier over every Metamath file
+/// of the tree at `root`, or, where `wanted` names theorems, over each one's
+/// file and those it includes, in one run. Nothing is written.
+pub fn evaluate_metamath(root: &Path, wanted: &[&str]) -> Said {
     let stopped = |why: String| Said {
         printed: String::new(),
         complained: format!("{why}\n"),
@@ -175,19 +175,22 @@ pub fn evaluate_metamath(root: &Path, wanted: Option<&str>) -> Said {
         Ok(found) => found,
         Err(problem) => return stopped(problem.to_string()),
     };
-    let built = match wanted {
-        None => verified(&found),
-        Some(name) => {
-            let every = artifacts(&found);
-            let Some(artifact) = every.iter().find(|a| a.name == name) else {
+    let built = if wanted.is_empty() {
+        verified(&found)
+    } else {
+        let every = artifacts(&found);
+        let mut named = Vec::new();
+        for name in wanted {
+            let Some(artifact) = every.iter().find(|a| a.name == *name) else {
                 return stopped(format!("the Metamath build makes no theorem {name}"));
             };
-            // What it is built after is what it includes.
-            reached_by(&every, &[artifact.path()])
-                .into_iter()
-                .map(Artifact::path)
-                .collect()
+            named.push(artifact.path());
         }
+        // What each is built after is what it includes.
+        reached_by(&every, &named)
+            .into_iter()
+            .map(Artifact::path)
+            .collect()
     };
     verify::run(&source, &built, libraries.as_ref())
 }

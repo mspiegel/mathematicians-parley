@@ -1007,11 +1007,11 @@ claim closes by its assumption.
 ## Evaluating without the gate
 
 ```
-parley evaluate lean [<name>]
+parley evaluate lean [<name> …]
 ```
 
 asks Lean whether it accepts every file the build writes, or the named
-theorem's and those it imports. It writes no proof file. It says each refusal
+theorems' and those they import, read in one run. It writes no proof file. It says each refusal
 against the theorem, the step and the line of the proof file, and each
 failure of the build (`Made::failures`): what the writer cannot write of a
 theorem the checker accepts, and what is not built because of another

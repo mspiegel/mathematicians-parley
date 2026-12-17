@@ -26,8 +26,8 @@ compile_error!(
 const USAGE: &str = "usage: parley check [name]
        parley build metamath [name]
        parley build lean [name]
-       parley evaluate metamath [name]
-       parley evaluate lean [name]
+       parley evaluate metamath [name …]
+       parley evaluate lean [name …]
        parley gate
        parley renumber <theorem> <steps> <shift> [--dry-run]
          <steps> is 4.2..4.9, 4.2.. (to the end of its block) or 4.2;
@@ -128,7 +128,9 @@ fn command() -> ExitCode {
     let most = match sub.as_str() {
         "gate" => 0,
         "check" => 1,
-        "build" | "evaluate" => 2,
+        // Every theorem named is read in one run, so any number may be.
+        "evaluate" => usize::MAX,
+        "build" => 2,
         other => return refuse(&format!("unknown command {other}")),
     };
     if let Some(option) = rest.iter().find(|a| a.starts_with("--")) {
@@ -156,10 +158,10 @@ fn command() -> ExitCode {
             }
         }
         "evaluate" => {
-            let name = rest.get(1).map(String::as_str);
+            let names: Vec<&str> = rest.iter().skip(1).map(String::as_str).collect();
             match rest.first().map(String::as_str) {
-                Some("metamath") => say(gate::evaluate_metamath(root, name)),
-                Some("lean") => say(lean_gate::evaluate(root, name)),
+                Some("metamath") => say(gate::evaluate_metamath(root, &names)),
+                Some("lean") => say(lean_gate::evaluate(root, &names)),
                 Some(other) => refuse(&format!(
                     "unknown backend {other}: evaluate takes metamath or lean"
                 )),
