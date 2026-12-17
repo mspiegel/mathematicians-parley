@@ -9,6 +9,39 @@ theorem values-at-arguments-equal-by-algebra
     algebra
     requires f(n) ∈ ℝ: from H2
 
+theorem values-of-two-arguments-at-arguments-equal-by-algebra
+  note        W(n + 1 − 1, m) and W(n, m) are one value: each argument is
+              equal by algebra to the other's.
+  let W(a, b) = a·b + 1,  for a ∈ ℝ, b ∈ ℝ                            (D1)
+         reads a times b, and 1 added
+  let n ∈ ℝ                                                           (H1)
+  let m ∈ ℝ                                                           (H2)
+  then W(n + 1 − 1, m) + W(n, m) = 2·W(n, m)
+
+1.  W(n, m) = n·m + 1
+    D1
+
+2.  W(n + 1 − 1, m) + W(n, m) = 2·W(n, m)
+    algebra
+    requires W(n, m) ∈ ℝ: membership, from 1
+
+theorem a-value-of-two-arguments-cited-at-arguments-equal-by-algebra
+  note        A line about V(x, y + 0·x) is a line about V(x, y): the
+              second arguments are equal by algebra.
+  let V(a, b) = a + b,  for a ∈ ℝ, b ∈ ℝ                              (D1)
+         reads a and b added
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume V(x, y + 2·x − x − x) = 3                                    (H3)
+  then 2·V(x, y) = 6
+
+1.  V(x, y) = x + y
+    D1
+
+2.  2·V(x, y) = 6
+    algebra, from H3
+    requires V(x, y) ∈ ℝ: membership, from 1
+
 theorem values-at-halves-added
   note        x/2 + x/2 is x, a numeral denominator being one algebra
               divides by with no fact.
