@@ -24,8 +24,8 @@ compile_error!(
 );
 
 const USAGE: &str = "usage: parley check [name]
-       parley build metamath [name]
-       parley build lean [name]
+       parley build metamath [name …]
+       parley build lean [name …]
        parley evaluate metamath [name …]
        parley evaluate lean [name …]
        parley gate
@@ -89,15 +89,15 @@ fn peak_held(run: &mut dyn FnMut()) -> u64 {
     measure(run).bytes_max
 }
 
-/// `parley build metamath [name]`, which says what each proof held at its
+/// `parley build metamath [name …]`, which says what each proof held at its
 /// peak, so needs the allocator that counts it.
 #[cfg(feature = "peak-counting")]
-fn build_metamath(root: &Path, name: Option<&str>) -> ExitCode {
-    say(metamath::run(root, name, peak_held))
+fn build_metamath(root: &Path, names: &[&str]) -> ExitCode {
+    say(metamath::run(root, names, peak_held))
 }
 
 #[cfg(not(feature = "peak-counting"))]
-fn build_metamath(_root: &Path, _name: Option<&str>) -> ExitCode {
+fn build_metamath(_root: &Path, _names: &[&str]) -> ExitCode {
     refuse("build metamath needs the peak-counting feature, which a profiling build leaves out")
 }
 
@@ -130,7 +130,7 @@ fn command() -> ExitCode {
         "check" => 1,
         // Every theorem named is read in one run, so any number may be.
         "evaluate" => usize::MAX,
-        "build" => 2,
+        "build" => usize::MAX,
         other => return refuse(&format!("unknown command {other}")),
     };
     if let Some(option) = rest.iter().find(|a| a.starts_with("--")) {
@@ -147,10 +147,10 @@ fn command() -> ExitCode {
             rest.first().map(String::as_str),
         )),
         "build" => {
-            let name = rest.get(1).map(String::as_str);
+            let names: Vec<&str> = rest.iter().skip(1).map(String::as_str).collect();
             match rest.first().map(String::as_str) {
-                Some("metamath") => build_metamath(root, name),
-                Some("lean") => say(lean::run(root, name)),
+                Some("metamath") => build_metamath(root, &names),
+                Some("lean") => say(lean::run(root, &names)),
                 Some(other) => refuse(&format!(
                     "unknown backend {other}: build takes metamath or lean"
                 )),

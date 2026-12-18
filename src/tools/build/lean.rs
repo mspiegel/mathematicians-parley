@@ -699,9 +699,9 @@ fn made_with_modules(
 
 /// Build the Lean files of the tree at `root`, writing each file that
 /// changed. Every file is made each time, since `lean/Parley.lean` imports
-/// them all; a theorem `wanted` that is not in the build is reported, with
-/// why, and nothing is written.
-pub fn run(root: &Path, wanted: Option<&str>) -> Said {
+/// them all; a theorem `wanted` names that is not in the build is
+/// reported, with why, and nothing is written.
+pub fn run(root: &Path, wanted: &[&str]) -> Said {
     let source = Disk::new(root.to_path_buf());
     let (mut said, checked) = match super::checked_first(&source) {
         Ok(first) => first,
@@ -715,16 +715,19 @@ pub fn run(root: &Path, wanted: Option<&str>) -> Said {
             return said;
         }
     };
-    if let Some(name) = wanted {
-        if !made.files.contains_key(&path_of_module(&module_of(name))) {
-            let failure = made.failures().into_iter().find(|f| f.name == name);
-            said.complained = match failure {
-                Some(f) => format!("{name} is not in the Lean build: {}\n", f.why),
-                None => format!("no theorem {name}\n"),
-            };
-            said.status = 2;
-            return said;
-        }
+    let failures = made.failures();
+    let missing: Vec<String> = wanted
+        .iter()
+        .filter(|name| !made.files.contains_key(&path_of_module(&module_of(name))))
+        .map(|&name| match failures.iter().find(|f| f.name == name) {
+            Some(f) => format!("{name} is not in the Lean build: {}\n", f.why),
+            None => format!("no theorem {name}\n"),
+        })
+        .collect();
+    if !missing.is_empty() {
+        said.complained = missing.concat();
+        said.status = 2;
+        return said;
     }
     let mut changed = 0;
     let mut failed = false;

@@ -522,11 +522,12 @@ fn gb(bytes: u64) -> f64 {
     bytes as f64 / f64::from(1u32 << 30)
 }
 
-/// Build the artifact `wanted`, or every artifact, in the tree at `root`,
-/// writing each file that changed. set.mm is where the environment or the
-/// root of the tree says (`where_set_mm`). What each artifact held is as
-/// `measure` says.
-pub fn run(root: &Path, wanted: Option<&str>, measure: Measure) -> Said {
+/// Build the artifacts `asked` names, or every artifact where it names
+/// none, in the tree at `root`, writing each file that changed. The page
+/// is read and checked once for all of them. set.mm is where the
+/// environment or the root of the tree says (`where_set_mm`). What each
+/// artifact held is as `measure` says.
+pub fn run(root: &Path, asked: &[&str], measure: Measure) -> Said {
     let source = Disk::new(root.to_path_buf());
     // The checker reads the page first, and the build builds only what it
     // accepts, from what it read.
@@ -535,29 +536,28 @@ pub fn run(root: &Path, wanted: Option<&str>, measure: Measure) -> Said {
         Err(out) => return out,
     };
     let every = artifacts(&checked.corpus);
-    let asked = wanted;
     // A name is one theorem's artifact, or a file's, which builds each
     // theorem the file holds.
-    let wanted: Vec<&Artifact> = match asked {
-        Some(name) => {
-            let file = format!("{name}/");
-            every
-                .iter()
-                .filter(|a| a.name == name || a.name.starts_with(&file))
-                .collect()
-        }
-        None => every.iter().collect(),
+    let named = |a: &Artifact, name: &str| {
+        a.name == name || a.name.starts_with(&format!("{name}/"))
     };
-    if wanted.is_empty() {
+    if let Some(name) = asked
+        .iter()
+        .find(|name| !every.iter().any(|a| named(a, name)))
+    {
         let names: Vec<&str> = every.iter().map(|a| a.name.as_str()).collect();
         said.printed += &format!(
             "no artifact {}; there are: {}\n",
-            text::repr(asked.unwrap_or_default()),
+            text::repr(name),
             names.join(", ")
         );
         said.status = 2;
         return said;
     }
+    let wanted: Vec<&Artifact> = every
+        .iter()
+        .filter(|a| asked.is_empty() || asked.iter().any(|name| named(a, name)))
+        .collect();
     let library = where_set_mm(None, root);
     let library = match library {
         Some(path) => path,
