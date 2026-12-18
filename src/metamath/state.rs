@@ -272,6 +272,10 @@ pub struct Block {
     /// here: its last line is carried to what it owes inside them, where a
     /// lemma it asks is proved at the frame its letters stand in.
     pub frames_inside: Vec<Frame>,
+    /// The names the block let, given back when it closes and kept here:
+    /// what an identity element dropped where its last line meets what it
+    /// owes leaves is spelt with them, x of x·1 under the x it lets.
+    pub names_inside: IndexMap<String, Rpn>,
 }
 
 /// The part of a block whose `by` line opened a block of its own.

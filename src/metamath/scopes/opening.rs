@@ -748,6 +748,7 @@ impl<'a> Elaborator<'a> {
             last_meetings: Vec::new(),
             last_line: None,
             frames_inside: Vec::new(),
+            names_inside: IndexMap::new(),
         };
         match step.just.head.method() {
             Some(Method::Contradiction) => {

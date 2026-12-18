@@ -38,7 +38,7 @@ impl<'a> Elaborator<'a> {
         // A block gives back its scope and its names together.
         block.inner = self.bound_as.clone();
         block.frames_inside = self.frames.split_off(block.frame + 1);
-        self.names = block.named.clone();
+        block.names_inside = mem::replace(&mut self.names, block.named.clone());
         self.bound_as = block.bound.clone();
         self.block_letters.truncate(block.letters_at);
         let mut closers = closers;
@@ -575,20 +575,38 @@ impl<'a> Elaborator<'a> {
         // The carry is made inside the block's own frames, which it has
         // given back: an identity law it asks of the block's letter, z·1 = z
         // of a z the block lets, is proved where that letter's membership
-        // stands, not one frame out.
+        // stands, not one frame out; and of a drop the record makes where
+        // the last line meets what the block owes (`ended_drops`).
+        let placed = block.last_line.and_then(|line| self.ended_drops(line));
         let carried =
             match (block.by_part.is_some(), meetings.is_empty() && said != want) {
                 (true, _) | (false, true) => None,
                 (false, false) => self.frames_kept(|me| {
                     me.frames.extend(block.frames_inside.iter().cloned());
-                    me.ended_as_met(
-                        &said,
-                        proof.clone(),
-                        &want,
-                        meetings,
-                        &scope,
-                        &facts,
-                    )
+                    let kept = match placed {
+                        Some(placed) => me.drops_placed.replace(placed),
+                        None => me.drops_placed.clone(),
+                    };
+                    // The block's own letters are named as where its last
+                    // line was proved, so that what a drop leaves is spelt
+                    // as there.
+                    let met = me.names_kept(|me| {
+                        for (name, kernel) in &block.names_inside {
+                            me.names
+                                .entry(name.clone())
+                                .or_insert_with(|| kernel.clone());
+                        }
+                        me.ended_as_met(
+                            &said,
+                            proof.clone(),
+                            &want,
+                            meetings,
+                            &scope,
+                            &facts,
+                        )
+                    });
+                    me.drops_placed = kept;
+                    met
                 })?,
             };
         let (mut proof, mut said, as_said) = match carried {

@@ -1143,6 +1143,28 @@ pub(super) fn recursion_arithmetic(
                     *out.entry(op).or_insert(0) += n;
                 }
             }
+            // A matrix the header writes entry by entry: its value, which its
+            // hypothesis states, and its rows and its columns, which its
+            // `Matrix` type writes each once, as the record sizes it
+            // (`header_entrywise`).
+            Route::Built(DefineParts::One(one))
+                if rec.shapes.entrywise.contains(&one.name) =>
+            {
+                let mut written: Vec<Node> = rec
+                    .page
+                    .entries()
+                    .filter(|(key, _)| key.line == d.line)
+                    .map(|(_, n)| n.clone())
+                    .filter(|n| n.notation() != INTEGER_RANGE && !n.is_name())
+                    .collect();
+                if let Some(shape) = rec.shapes.letters.get(&one.name) {
+                    written.extend([shape.rows.clone(), shape.columns.clone()]);
+                }
+                for (op, n) in super::super::readback::page_arithmetic(writer, &written)
+                {
+                    *out.entry(op).or_insert(0) += n;
+                }
+            }
             _ => {}
         }
     }

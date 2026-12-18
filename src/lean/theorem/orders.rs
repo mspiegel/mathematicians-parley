@@ -997,13 +997,23 @@ impl<'a> Proof<'a> {
         read: &DroppedIn,
         formula: &Node,
     ) -> Option<&ReadWithout> {
+        // A reason reads a line it cites as an order in its standard
+        // spelling, `f(j + 0) ≤ c` of the page's `c ≥ f(j + 0)`, and records
+        // it so; the two are one fact spelt two ways.
+        let ctx = self.sources.ctx;
+        let cited = matches!(read, DroppedIn::Cited { .. });
+        let spelt = matching::standard(formula, ctx);
         self.rec
             .identities_dropped
             .get(&line)
             .into_iter()
             .flatten()
             .find(|r| {
-                &r.read == read && !r.drops.is_empty() && r.formula.spelt_alike(formula)
+                &r.read == read
+                    && !r.drops.is_empty()
+                    && (r.formula.spelt_alike(formula)
+                        || cited
+                            && matching::standard(&r.formula, ctx).spelt_alike(&spelt))
             })
     }
 

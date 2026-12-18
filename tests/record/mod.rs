@@ -496,15 +496,17 @@ pub fn printed_but(
                 },
                 DroppedIn::Fact => "a fact a membership read".to_string(),
             };
+            // A requires line turned round holds each drop on the other side.
+            let turned = matches!(read.read, DroppedIn::Requires { line } if flipped(&reason_at(line)));
             for d in &read.drops {
                 writeln!(
                     out,
                     "{} reads {formula}, {}, without the {} of {} at {:?}, leaving {} {}",
                     reason_at(*line),
-                    g.print(&read.formula),
+                    g.print(&sides_turned(&read.formula, turned)),
                     d.dropped.element,
                     d.dropped.literal,
-                    d.at,
+                    side_turned(&read.formula, &d.at, turned),
                     g.print(&d.left),
                     shown_words(&d.shown, g)
                 )
@@ -1090,6 +1092,31 @@ fn transposed(transposed: bool) -> &'static str {
         true => " transposed",
         false => "",
     }
+}
+
+/// An equation or a disequality with its two sides swapped where `turned`,
+/// as the line turned round writes it; as it is otherwise. A disequality
+/// holds its equation, whose sides are one level down.
+fn sides_turned(formula: &Node, turned: bool) -> Node {
+    match (turned, formula.children()) {
+        (true, [left, right]) => {
+            formula.with_children(vec![right.clone(), left.clone()])
+        }
+        (true, [equation]) => formula.with_children(vec![sides_turned(equation, true)]),
+        _ => formula.clone(),
+    }
+}
+
+/// A place in `formula`, an equation or a disequality, on the other side
+/// where `turned`: [0, 1] of an equation is [1, 1], and [0, 0, 1] of a
+/// disequality [0, 1, 1].
+fn side_turned(formula: &Node, at: &[usize], turned: bool) -> Vec<usize> {
+    let mut out = at.to_vec();
+    let depth = usize::from(formula.children().len() == 1);
+    if let (true, Some(side @ 0..=1)) = (turned, out.get_mut(depth)) {
+        *side = 1 - *side;
+    }
+    out
 }
 
 /// A multiplier as the record writes it (`checker::formulas::relations`:

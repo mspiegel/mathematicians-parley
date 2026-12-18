@@ -2466,6 +2466,11 @@ pub(super) fn faced(
                     link.clone()
                 }
             }
+            // A side written as the last line ends is the one it meets, before
+            // a side that is one with it only read: c/1 meets the c/1 of c =
+            // c/1, not the c it reads as.
+            Some(before) if before.right.spelt_alike(&link.left) => link.clone(),
+            Some(before) if before.right.spelt_alike(&link.right) => link.turned(),
             Some(before) if known.alike(&before.right, &link.left) => link.clone(),
             Some(before) if known.alike(&before.right, &link.right) => link.turned(),
             Some(before) => {
