@@ -481,8 +481,8 @@ block's steps as that one may:
 ```proof
 theorem geometric-sum
   …
-  then G(a, n) = (1 − a^(n + 1))/(1 − a)
-  suffices    for all k ∈ ℕ₀, G(a, k) = (1 − a^(k + 1))/(1 − a)    (G)
+  then G(a, n) = (1 − aⁿ⁺¹)/(1 − a)
+  suffices    for all k ∈ ℕ₀, G(a, k) = (1 − aᵏ⁺¹)/(1 − a)         (G)
               instantiate k := n in G
               requires 1 − a ≠ 0: algebra, from H2
   by          induction on k starting at 0
@@ -536,9 +536,9 @@ its steps continue the part, numbered as the block's:
     let m ∈ ℕ₀                                                        (K)
     assume step 3 is true for m, the induction hypothesis             (IH)
     by          proof
-    assume P divides Q^(m + 1)                                        (C2)
+    assume P divides Qᵐ⁺¹                                             (C2)
 
-    3.5.  Q^(m + 1) = Q^m·Q
+    3.5.  Qᵐ⁺¹ = Qᵐ·Q
           mun:exponent-step a := Q
 ```
 
@@ -1029,7 +1029,7 @@ numbers its rule gives them, and a line below it says any other numbers they
 are among, wider or narrower, as a step with its own reason:
 
 ```proof
-    let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}               (D1)
+    let f(a) = (aᵖ⁻²) mod p, for a ∈ {2, …, p − 2}                    (D1)
           requires p − 2 ∈ ℕ: from 5.3
           reads the inverse of a modulo p
 ```
