@@ -1458,19 +1458,21 @@ numbers do, `H(1) = 1, H(k + 1) = H(k) + 1/(k + 1), for k ∈ ℕ`.
 A recursion may give functions, and may define a symbol:
 
 ```proof
-define nth-derivative: f⁽⁰⁾ = f,
-       f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′,  for f a function from reals to reals, k ∈ ℕ₀    (D1)
-       reads the k-th derivative of f
+define repeated-shift: f♯⁽⁰⁾ = f,
+       f♯⁽ᵏ⁺¹⁾ = the function g on ℝ with g(x) = f♯⁽ᵏ⁾(x + 1),
+       for f a function from reals to reals, k ∈ ℕ₀    (D1)
+       reads f moved k to the left
 ```
 
 Each rule's head is the symbol at its index: the raised run in brackets
 stands where a bracketed argument would, after the mark where the symbol
-has one, `f†⁽ᵏ⁺¹⁾`. Like `f′`, `nth-derivative` above is refused until the
-database's notation of its pattern is removed. f, written bare in every head, is a
-parameter. The values are functions, and the rules are read as any
-recursion's are: one value at each index, and each call below its head. A
-step that needs f⁽ᵏ⁺¹⁾ writes it and cites the define. It is in scope as any
-symbol define is.
+has one, `f♯⁽ᵏ⁺¹⁾`, or straight after the slot where it has none. The k-th
+derivative, `f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, is written this way, and is refused
+until the database's `nth-derivative`, which writes its pattern today, is
+removed. f, written bare in every head, is a parameter. The values are
+functions, and the rules are read as any recursion's are: one value at each
+index, and each call below its head. A step that needs f♯⁽ᵏ⁺¹⁾ writes it and
+cites the define. It is in scope as any symbol define is.
 
 A rule says its value from values of this name or another the define gives,
 from its own letters, and from what was named before the define. Each value
@@ -1624,10 +1626,9 @@ was introduced to avoid.
 and say what the value is:
 
 ```proof
-define taylor-polynomial: the Taylor polynomial of f of degree n at c is
-       the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ,
-       for f a function from reals to reals, n ∈ ℕ₀, c ∈ the domain of f⁽ⁿ⁾   (D1)
-       reads the polynomial of degree n agreeing with f's derivatives at c
+define shift: the shift of f by h is the function g on ℝ with g(x) = f(x + h),
+       for f a function from reals to reals, h ∈ ℝ    (D2)
+       reads f moved h to the left
 ```
 
 After the name and colon come the phrase, `is`, the value, which is a term,
@@ -1637,12 +1638,12 @@ side. Every slot is a letter the value uses, and every letter the value
 leaves free is a slot. The `for` part gives each slot, in order, what it must
 be: in or inside a set, `n ∈ ℕ₀`, as a function define's arguments are, or a
 function, `f a function from reals to reals`. A condition may speak of the
-slots before it, as c's speaks of f and n.
+slots before it: the Taylor polynomial of f of degree n at c asks `c ∈ the
+domain of f⁽ⁿ⁾`.
 
-The phrase stands wherever a term may: `let P be the Taylor polynomial of f
-of degree n at c`, then `P(x)`; or in place, `(the Taylor polynomial of f⁽ᵏ⁾
-of degree n − k at c)(t)`. A step that needs the value cites the define, `D1`
-in its own file or `def:taylor-polynomial` in another, with a `requires` line
+The phrase stands wherever a term may: `let s be the shift of f by h`, then
+`s(x)`; or in place, `(the shift of f by h)(x)`. A step that needs the value
+cites the define, `D2` in its own file or `def:shift` in another, with a `requires` line
 for each `for` condition the page does not say once, as for a function
 define's domain. In a step citing the define, the phrase and its value are
 one formula. It is in scope as a phrase that names a statement is: in its own
@@ -1651,21 +1652,20 @@ file below the define, and in each file that imports it.
 **A define may name a symbol.**
 
 ```proof
-define derivative: f′ is the function g on {c ∈ ℝ : f is differentiable at c}
-       with g(c) = the L ∈ ℝ such that f has derivative L at c,
-       for f a function from reals to reals                              (D1)
-       reads the derivative of f
+define difference: f† is the function g on ℝ with g(x) = f(x + 1) − f(x),
+       for f a function from reals to reals    (D1)
+       reads the forward difference of f
 ```
 
-This gives `f′` its meaning as a noun-phrase define gives its words theirs.
+This gives `f†` its meaning as a noun-phrase define gives its words theirs.
 The pattern is a slot with a mark after it, `f′`, `f*` or `f†`, perhaps
 followed by an index raised in brackets, `f†⁽ᵏ⁾`, or a slot with the index
 alone, `f⁽ᵏ⁾`. The `for` part says what each slot takes. A mark is one
 character that is no letter, digit, bracket, or raised or lowered
 character, and no token another notation writes, so a symbol reads one way
 only. A symbol whose pattern another notation already writes is refused, as
-a phrase's is: a define never overrides a meaning. The derivative above is
-refused until the library stage removes the database's `derivative`, which
+a phrase's is: a define never overrides a meaning. The derivative, `define
+derivative: f′ is …`, is refused until the library stage removes the database's `derivative`, which
 writes `_′` today. A file writes the symbol only where it defines it above
 or imports it, `import definition stdlib/calculus/derivative`. Elsewhere
 `f′` is a name, as P′ is a point beside P. Within its scope `f′′` is the

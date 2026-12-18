@@ -6,7 +6,8 @@
 //!   under `proofs/` or `tests/`, which the build checks, elaborates and
 //!   verifies as it does every proof: an example quoted from a theorem is
 //!   found in that theorem, and one no theorem says is given a proof of its
-//!   own under `tests/docs/`. A line that is `...`, or a step number and
+//!   own under `tests/docs/`. An example of the front end no backend builds
+//!   yet is found in a `.page` file the planted tests check. A line that is `...`, or a step number and
 //!   `...`, stands for lines the example leaves out, and the lines between
 //!   two such are found together and in order.
 //! - `records`: text of a records file, found the same way in a records file
@@ -26,6 +27,10 @@ const DOCUMENTS: &[&str] = &["docs/SYNTAX.md", "docs/GRAMMAR.md"];
 
 /// Where a `proof` example is looked for, and where a `records` one is.
 const PROOFS: &[&str] = &["proofs", "tests"];
+/// Proof files of the front end that the checker alone reads, as `.page`
+/// (`tests/planted_check/main.rs`, `FRONT_END`): an example quoting one is
+/// checked there, and built once its file moves into the corpus.
+const FRONT_END: &[&str] = &["tests/planted_check/front_end"];
 const RECORDS: &[&str] = &["corpus"];
 
 struct Example {
@@ -153,7 +158,8 @@ fn every_example_in_the_syntax_documents_is_one_the_tools_accept() {
             .flat_map(|d| files(&root.join(d), extension))
             .collect()
     };
-    let proofs = under(PROOFS, "proof");
+    let mut proofs = under(PROOFS, "proof");
+    proofs.extend(under(FRONT_END, "page"));
     let records = under(RECORDS, "records");
     let mut faults = Vec::new();
     let mut counted = 0;
