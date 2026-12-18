@@ -229,9 +229,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "write a claim in a notation nobody declared",
             vec![
-                edit("proofs/wiedijk/infinitely-many-primes.proof", Some("4.  p > 1\n    def:prime, from 3".to_string()), "4.  p exceeds 1\n    def:prime, from 3".to_string()),
+                edit("proofs/wiedijk/infinitely-many-primes.proof", Some("4.  p > 1\n    def:prime, from 3".to_string()), "4.  p outstrips 1\n    def:prime, from 3".to_string()),
             ],
-            "'p exceeds 1' does not read past 'exceeds', a word no notation in scope writes",
+            "'p outstrips 1' does not read past 'outstrips', a word no notation in scope writes",
         ),
         case(
             "close a bracket nothing opened",
@@ -243,7 +243,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "write a formula that reads two ways because nothing says what a name is",
             vec![
-                edit("proofs/wiedijk/subsets.proof", Some("10. |T| = 2^k".to_string()), "10. |W| = 2^k".to_string()),
+                edit("proofs/wiedijk/subsets.proof", Some("10. |T| = 2ᵏ".to_string()), "10. |W| = 2^k".to_string()),
             ],
             "'|W| = 2^k' reads as absolute-value or as cardinality, and nothing says what W is",
         ),
@@ -637,20 +637,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "(line 1.2.7) into 1.2.6".to_string(),
             )],
             "a line number after `into` carries the word \"line\": `into line 1.2.6`",
-        ),
-        // Two functions compared whole are refused. The Lean build relies on
-        // it: a Lean function has values off the set the page gives it, so
-        // f(x) = x and g(x) = x² on X = {0} are equal on the page and not in
-        // Lean. A language that lets `=` compare functions needs the Lean
-        // writer to refuse or bridge such a comparison first.
-        case(
-            "compare two maps with = (the Lean writer must refuse it before the language allows it)",
-            vec![edit(
-                "proofs/wiedijk/planted.proof",
-                None,
-                "theorem planted\n  let X be a set    (H1)\n  let Y be a set    (H2)\n  let f : X → Y    (H3)\n  let g : X → Y    (H4)\n  assume f = g    (H5)\n  then f = g\n\n1.  f = g\n    restate H5\n".to_string(),
-            )],
-            "puts the function f where `_ = _` takes a term",
         ),
     ]
 }

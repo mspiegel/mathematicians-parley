@@ -331,7 +331,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("      G(a, 0) = Σ".to_string()),
                 "      G(a, 1) = Σ".to_string(),
             )],
-            "a^j is not what D1 makes it",
+            "aʲ is not what D1 makes it",
         ),
         // `substitute` walks its equation both ways and each sentence of the
         // line it names, trying the next where one declines. A name the proof
@@ -427,7 +427,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a congruence and an order in one chain",
             vec![edit(
                 "proofs/wiedijk/divisibility-by-three.proof",
-                Some("            10^0 = 1              arithmetic".to_string()),
+                Some("            10⁰ = 1               arithmetic".to_string()),
                 "            10^0 ≤ 1              arithmetic".to_string(),
             )],
             "joins a congruence with an order",
@@ -476,7 +476,7 @@ pub(super) fn cases() -> Vec<Case> {
             "substitute with no line, claiming more than the equation puts in",
             vec![edit(
                 "proofs/wiedijk/liouville.proof",
-                Some("10. |q^N|·|F(p/q)| = q^N·|F(p/q)|\n".to_string()),
+                Some("10. |qᴺ|·|F(p/q)| = qᴺ·|F(p/q)|\n".to_string()),
                 "10. |q^N|·|F(p/q)| = q^(N + 1)·|F(p/q)|\n".to_string(),
             )],
             "step 10 claims |q^N| · |F(p / q)| = q^(N + 1) · |F(p / q)|, which putting one side of |q^N| = q^N for the other does not make",

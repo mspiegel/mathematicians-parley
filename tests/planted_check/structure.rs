@@ -495,7 +495,7 @@ pub(super) fn cases() -> Vec<Case> {
             "an induction whose base part has no steps",
             vec![edit(
                 "proofs/setmm/divisor-of-power.proof",
-                Some("base\n1.  K divides M^1\n    restate H4\n".to_string()),
+                Some("base\n1.  K divides M¹\n    restate H4\n".to_string()),
                 "base\n".to_string(),
             )],
             "has no steps, so nothing shows what it owes",
@@ -529,7 +529,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a label given twice outside the theorems",
             vec![
-                edit("proofs/wiedijk/geometric-series.proof", Some("       reads the geometric series: the powers of a, from a^0 up to a^n\n".to_string()), "       reads the geometric series: the powers of a, from a^0 up to a^n\n\ndefine H(n) := n + 1, for n ∈ ℕ                                    (D1)\n       reads one more than n\n".to_string()),
+                edit("proofs/wiedijk/geometric-series.proof", Some("       reads the geometric series: the powers of a, from a⁰ up to aⁿ\n".to_string()), "       reads the geometric series: the powers of a, from a^0 up to a^n\n\ndefine H(n) := n + 1, for n ∈ ℕ                                    (D1)\n       reads one more than n\n".to_string()),
             ],
             "label D1 is already used at line 5",
         ),
@@ -728,7 +728,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a step of the proof citing the goal of the suffices line",
             vec![edit(
                 "proofs/setmm/bernoulli-inequality.proof",
-                Some("      (A − 1)·k + 1 ≤ A^k              IH\n".to_string()),
+                Some("      (A − 1)·k + 1 ≤ Aᵏ               IH\n".to_string()),
                 "      (A − 1)·k + 1 ≤ A^k              G\n".to_string(),
             )],
             "step 4 cites G, which is not in scope here",
@@ -749,7 +749,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a part proved by cases",
             vec![edit(
                 "proofs/setmm/prime-divides-power.proof",
-                Some("    by          proof\n    assume P divides Q^(m + 1)".to_string()),
+                Some("    by          proof\n    assume P divides Qᵐ⁺¹".to_string()),
                 "    by          cases\n    assume P divides Q^(m + 1)".to_string(),
             )],
             "`by` inside a block names proof or contradiction, whose blocks open with lines; cases opens parts",
@@ -767,7 +767,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a part's by line after its first step",
             vec![edit(
                 "proofs/setmm/prime-divides-power.proof",
-                Some("    3.1.  Q^0 = 1\n          algebra\n".to_string()),
+                Some("    3.1.  Q⁰ = 1\n          algebra\n".to_string()),
                 "    3.1.  Q^0 = 1\n          algebra\n    by          proof\n".to_string(),
             )],
             "`by` in a block comes after its part's openers, before its first step",
@@ -794,7 +794,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a part proved by proof that lets and assumes nothing",
             vec![edit(
                 "proofs/setmm/prime-divides-power.proof",
-                Some("    by          proof\n    assume P divides Q^0                                              (C1)\n".to_string()),
+                Some("    by          proof\n    assume P divides Q⁰                                               (C1)\n".to_string()),
                 "    by          proof\n".to_string(),
             )],
             "the base part of step 3 is proved by `proof` and does not open with `let` or `assume` after its `by` line",
@@ -803,7 +803,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a part proved by proof assuming what it does not owe",
             vec![edit(
                 "proofs/setmm/prime-divides-power.proof",
-                Some("    assume P divides Q^(m + 1)                                        (C2)".to_string()),
+                Some("    assume P divides Qᵐ⁺¹                                             (C2)".to_string()),
                 "    assume P divides Q^m                                              (C2)".to_string(),
             )],
             "the step part of step 3 opens a proof block assuming",

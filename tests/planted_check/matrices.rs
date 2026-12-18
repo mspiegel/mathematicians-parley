@@ -190,8 +190,8 @@ pub(super) fn cases() -> Vec<Case> {
             "algebra over a function's matrix value, its type not cited",
             vec![edit(
                 "proofs/wiedijk/cayley-hamilton.proof",
-                Some("t^(k + 1)·F(k))       algebra, from 7, 11.5.1".to_string()),
-                "t^(k + 1)·F(k))       algebra, from 11.5.1".to_string(),
+                Some("tᵏ⁺¹·F(k))              algebra, from 7, 11.5.1".to_string()),
+                "tᵏ⁺¹·F(k))              algebra, from 11.5.1".to_string(),
             )],
             "nothing says F(k) ∈ the n × n matrices over ℂ, which this step needs",
         ),

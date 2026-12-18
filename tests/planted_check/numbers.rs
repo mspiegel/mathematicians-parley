@@ -271,10 +271,10 @@ pub(super) fn cases() -> Vec<Case> {
             "a closed exponent that is not a whole number",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("                = C(0, 0)·x^0·y^0                          substitute line 1\n                = Σ(k = 0 to 0) C(0, k)·x^(0 − k)·y^k      mun:sum-single a := 0\n".to_string()),
+                Some("                = C(0, 0)·x⁰·y⁰                            substitute line 1\n                = Σ(k = 0 to 0) C(0, k)·x⁰⁻ᵏ·yᵏ            mun:sum-single a := 0\n".to_string()),
                 "                = C(0, 0)·x^((0 − 1) − 0)·y^0              substitute line 1\n                = Σ(k = 0 to 0) C(0, k)·x^((0 − 1) − k)·y^k      mun:sum-single a := 0\n".to_string(),
             )],
-            "x^0 · y^0 = C(0, 0) · x^(0 − 1 − 0) · y^0 is not one side of an equation 1 says put for the other",
+            "x⁰ · y⁰ = C(0, 0) · x^(0 − 1 − 0) · y⁰ is not one side of an equation 1 says put for the other",
         ),
         // A function's type says its value is in the codomain only at a point
         // of its domain, so the line putting k in {1, …, n} is cited with it.
@@ -410,8 +410,8 @@ pub(super) fn cases() -> Vec<Case> {
             "substitute into a congruence a power nothing says is whole",
             vec![edit(
                 "proofs/wiedijk/wilson.proof",
-                Some("                    a^(p − 1) ≡ 1 (mod p)      thm:phi-prime, from H2\n                  requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p\n".to_string()),
-                "                    a^(p − 1) ≡ 1 (mod p)      thm:phi-prime, from H2\n".to_string(),
+                Some("                    aᵖ⁻¹ ≡ 1 (mod p)           thm:phi-prime, from H2\n                  requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p\n".to_string()),
+                "                    aᵖ⁻¹ ≡ 1 (mod p)           thm:phi-prime, from H2\n".to_string(),
             )],
             "nothing says a^(p − 1) ∈ ℤ, which step 5.7.2 puts where its notation asks one",
         ),
@@ -677,7 +677,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line on a method step citing a sum's item whose terms nothing says",
             vec![edit(
                 "proofs/wiedijk/leibniz.proof",
-                Some("          requires for all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ: from 1\n          requires 2(n + 1) + 1".to_string()),
+                Some("          requires for all j ∈ ℕ₀, (−1)ʲ/(2j + 1) ∈ ℝ: from 1\n          requires 2(n + 1) + 1".to_string()),
                 "          requires Σ(j = 0 to n) (−1)^j/(2j + 1) ∈ ℝ: mun:sum-real a := 0, b := n\n          requires 2(n + 1) + 1".to_string(),
             )],
             "of step 2.8 cites mun:sum-real, which asks that every term",

@@ -362,7 +362,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "say what kind of number a function's values are at its define",
             vec![
-                edit("proofs/wiedijk/wilson.proof", Some("    let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}               (D1)\n          requires".to_string()), "    let f(a) = (a^(p − 2)) mod p, an integer, for a ∈ {2, …, p − 2}   (D1)\n          membership\n          requires".to_string()),
+                edit("proofs/wiedijk/wilson.proof", Some("    let f(a) = (aᵖ⁻²) mod p, for a ∈ {2, …, p − 2}                    (D1)\n          requires".to_string()), "    let f(a) = (a^(p − 2)) mod p, an integer, for a ∈ {2, …, p − 2}   (D1)\n          membership\n          requires".to_string()),
             ],
             "let D1 says a kind of number of a function; a function's define says none",
         ),
@@ -922,21 +922,21 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a step citing a define for another function on a set",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("    9.1.  t(k) = C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()), "    9.1.  p is a function on {0, …, m}\n          D1, from J".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("    9.1.  t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ\n          D1, from J".to_string()), "    9.1.  p is a function on {0, …, m}\n          D1, from J".to_string()),
             ],
             "and claims that something other than t is a function on a set",
         ),
         case(
             "a step citing a define for no equation",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("    9.1.  t(k) = C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()), "    9.1.  t(k) ≠ C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("    9.1.  t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ\n          D1, from J".to_string()), "    9.1.  t(k) ≠ C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()),
             ],
             "step 9.1 cites D1 and claims no one equation",
         ),
         case(
             "a define with no reads line",
             vec![
-                edit("proofs/wiedijk/geometric-series.proof", Some("       reads the geometric series: the powers of a, from a^0 up to a^n\n".to_string()), String::new()),
+                edit("proofs/wiedijk/geometric-series.proof", Some("       reads the geometric series: the powers of a, from a⁰ up to aⁿ\n".to_string()), String::new()),
             ],
             "carries no `reads` line",
         ),

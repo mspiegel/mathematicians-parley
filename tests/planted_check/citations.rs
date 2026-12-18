@@ -13,8 +13,8 @@ pub(super) fn cases() -> Vec<Case> {
             "lean on a line the step does not name",
             vec![edit(
                 "proofs/wiedijk/liouville-number.proof",
-                Some("                                  = 2/2^A − 2/2^(A + (j + 1))               algebra, from 3.17\n          requires s(n) ∈ ℝ: from 2\n".to_string()),
-                "                                  = 2/2^A − 2/2^(A + (j + 1))               algebra, from 3.17\n".to_string(),
+                Some("                                  = 2/2ᴬ − 2/2^(A + (j + 1))                algebra, from 3.17\n          requires s(n) ∈ ℝ: from 2\n".to_string()),
+                "                                  = 2/2ᴬ − 2/2^(A + (j + 1))                algebra, from 3.17\n".to_string(),
             )],
             "proofs/wiedijk/liouville-number.proof:190  nothing says s(n) ∈ ℝ or ∈ ℂ, which this step needs",
         ),
@@ -99,7 +99,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line of an inequalities step about a term it never combines",
             vec![edit(
                 "proofs/wiedijk/harmonic.proof",
-                Some("    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 8\n\n17.".to_string()),
+                Some("    requires for all k ∈ {2ʲ + 1, …, 2ʲ⁺¹}, 1/k ∈ ℝ: from 8\n\n17.".to_string()),
                 "    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 8\n    requires 3^j ∈ ℝ: membership\n\n17.".to_string(),
             )],
             "says 3^j ∈ ℝ, and the step neither uses nor asks for it",
@@ -192,7 +192,7 @@ pub(super) fn cases() -> Vec<Case> {
             "drop a 0 from the side of a difference where it is no identity",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("= C(m, 0 − 1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string()),
+                Some("= C(m, 0 − 1)·xᵐ⁺¹·y⁰ + Σ(k = 1 to m + 1)".to_string()),
                 "= C(m, −1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string(),
             )],
             "step 25 claims something that mun:sum-first does not conclude",
@@ -250,7 +250,7 @@ pub(super) fn cases() -> Vec<Case> {
                 ),
                 edit(
                     "proofs/wiedijk/binomial.proof",
-                    Some("    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 24) into line 25\n".to_string()),
+                    Some("    substitute C(m, 0 − 1)·xᵐ⁺¹·y⁰ = 0 (line 24) into line 25\n".to_string()),
                     "    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 24) into line 25\n    requires x^m ∈ ℝ: mun:power-real a := x, m := m, from H1\n    requires Σ(k = 1 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k ∈ ℝ: mun:sum-real a := 1, b := m + 1\n".to_string(),
                 ),
             ],
@@ -306,7 +306,7 @@ pub(super) fn cases() -> Vec<Case> {
             "settle a side condition from a line the step does not cite",
             vec![edit(
                 "proofs/wiedijk/subsets.proof",
-                Some("n := 2^k, from 8, 10, 11".to_string()),
+                Some("n := 2ᵏ, from 8, 10, 11".to_string()),
                 "n := 2^k, from 8, 11".to_string(),
             )],
             "step 13 cites mun:card-disjoint-union, which asks for |T| = 2^k, and what it cites does not supply it",
@@ -614,7 +614,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "drop a 0 from the side of a difference where it is no identity",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("= C(m, 0 − 1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string()), "= C(m, −1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("= C(m, 0 − 1)·xᵐ⁺¹·y⁰ + Σ(k = 1 to m + 1)".to_string()), "= C(m, −1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string()),
             ],
             "step 25 claims something that mun:sum-first does not conclude",
         ),
@@ -835,14 +835,14 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "sum over a range the item does not conclude",
             vec![
-                edit("proofs/wiedijk/divisibility-by-three.proof", Some("2.  3 divides Σ(k = 0 to n) (d(k)·10^k − d(k))".to_string()), "2.  3 divides Σ(k = 1 to n) (d(k)·10^k − d(k))".to_string()),
+                edit("proofs/wiedijk/divisibility-by-three.proof", Some("2.  3 divides Σ(k = 0 to n) (d(k)·10ᵏ − d(k))".to_string()), "2.  3 divides Σ(k = 1 to n) (d(k)·10^k − d(k))".to_string()),
             ],
             "step 2 claims something that mun:sum-divisible does not conclude",
         ),
         case(
             "read an item's summand two ways",
             vec![
-                edit("proofs/wiedijk/divisibility-by-three.proof", Some("      3 divides Σ(k = 0 to n) d(k)·10^k − Σ(k = 0 to n) d(k)      mun:sum-difference-integer".to_string()), "      3 divides Σ(k = 0 to n) d(k) − Σ(k = 0 to n) d(k)      mun:sum-difference-integer".to_string()),
+                edit("proofs/wiedijk/divisibility-by-three.proof", Some("      3 divides Σ(k = 0 to n) d(k)·10ᵏ − Σ(k = 0 to n) d(k)       mun:sum-difference-integer".to_string()), "      3 divides Σ(k = 0 to n) d(k) − Σ(k = 0 to n) d(k)      mun:sum-difference-integer".to_string()),
             ],
             "step 3 claims something that mun:sum-difference-integer does not conclude",
         ),
@@ -851,7 +851,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "claim a congruence modulo another number",
             vec![
-                edit("proofs/wiedijk/divisibility-by-three.proof", Some("    1.1.  10^k ≡ 1 (mod 3)\n          lem:ten-power-congruent".to_string()), "    1.1.  10^k ≡ 1 (mod 9)\n          lem:ten-power-congruent".to_string()),
+                edit("proofs/wiedijk/divisibility-by-three.proof", Some("    1.1.  10ᵏ ≡ 1 (mod 3)\n          lem:ten-power-congruent".to_string()), "    1.1.  10^k ≡ 1 (mod 9)\n          lem:ten-power-congruent".to_string()),
             ],
             "step 1.1 claims something that lem:ten-power-congruent does not conclude",
         ),

@@ -568,7 +568,7 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     (
         "substitute",
         "proofs/setmm/halves-series.proof",
-        "          substitute Σ(k = 1 to m) 1/2^k = 1 − 1/2^m (IH) into line 1.2",
+        "          substitute Σ(k = 1 to m) 1/2ᵏ = 1 − 1/2ᵐ (IH) into line 1.2",
     ),
     (
         "instantiate",

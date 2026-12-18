@@ -61,7 +61,7 @@ fn a_congruence_asks_its_sides_whole_and_says_how() {
     // p − 1 ∈ ℕ₀.
     let places = places(&read, record);
     assert!(
-        places.contains(&("a^(p − 1)".to_string(), "ℤ".to_string(), true)),
+        places.contains(&("aᵖ⁻¹".to_string(), "ℤ".to_string(), true)),
         "{places:?}"
     );
 }

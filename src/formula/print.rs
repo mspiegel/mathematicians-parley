@@ -14,7 +14,7 @@ use super::node::Node;
 use super::notation::{binds_tighter, Notation, Part, Tighter, RAISED_HOLE};
 use super::notation_id::Spelling;
 use super::token::raised;
-use crate::notations::LOGICAL_NOT;
+use crate::notations::{LOGICAL_NOT, NUMERAL};
 
 impl Grammar {
     /// The node as page text.
@@ -122,10 +122,25 @@ impl Grammar {
 
     /// The pattern a node is written by: its own notation's, with its
     /// literal, as many holes as it has children or fewer where a run of
-    /// them repeats, and none of the rules a second spelling adds.
+    /// them repeats, and none of the rules a second spelling adds. A pattern
+    /// raising a hole, its own record's or one spelling the node's notation
+    /// (`superscript` spells `power`), writes the node where the child there
+    /// is a numeral, and is then the one taken: `x²` for x^2, as the page
+    /// writes it.
     fn plain(&self, node: &Node) -> Option<&Notation> {
-        self.notations.iter().find(|n| {
+        let raised_numerals = |n: &Notation| {
+            let fills = n.parts.iter().filter(|p| p.fills());
+            n.parts.contains(&Part::Raised)
+                && fills.zip(node.children()).all(|(part, child)| {
+                    *part != Part::Raised || child.notation() == NUMERAL
+                })
+        };
+        let spelt = |n: &Notation| {
             n.writes(node)
+                || n.parts.contains(&Part::Raised) && n.spelling() == node.spelling()
+        };
+        let plain_parts = |n: &&Notation| {
+            spelt(n)
                 && n.folds.is_none()
                 && n.places.is_none()
                 && n.nests.is_none()
@@ -137,7 +152,10 @@ impl Grammar {
                     || n.repeat
                         .as_ref()
                         .is_some_and(|r| r.run.extra(node.children().len()).is_some()))
-        })
+        };
+        let mut written = self.notations.iter().filter(plain_parts);
+        let raising = written.clone().find(|n| raised_numerals(n));
+        raising.or_else(|| written.find(|n| !n.parts.contains(&Part::Raised)))
     }
 
     /// The pattern with each child in its hole, as the record writes the

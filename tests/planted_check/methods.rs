@@ -250,10 +250,10 @@ pub(super) fn cases() -> Vec<Case> {
             "claim an algebra step the cited lines do not give",
             vec![edit(
                 "proofs/wiedijk/geometric-series.proof",
-                Some("= (1 − a^(k + 1)·a)/(1 − a)                  algebra".to_string()),
+                Some("= (1 − aᵏ⁺¹·a)/(1 − a)                       algebra".to_string()),
                 "= (1 − a^(k + 1)·a)/(1 − a) + 1              algebra".to_string(),
             )],
-            "(1 − a^(k + 1))/(1 − a) + a^(k + 1) = (1 − a^(k + 1)·a)/(1 − a) + 1 is not an identity, nor does it follow from what step 5 cites",
+            "(1 − aᵏ⁺¹)/(1 − a) + aᵏ⁺¹ = (1 − a^(k + 1)·a)/(1 − a) + 1 is not an identity, nor does it follow from what step 5 cites",
         ),
         // A bound the cited lines do not give: q ≥ j says j ≤ q, never
         // j < q (`check_inequalities_holds`).
@@ -270,10 +270,10 @@ pub(super) fn cases() -> Vec<Case> {
             "ask algebra to multiply out a power past its cost",
             vec![edit(
                 "proofs/wiedijk/geometric-series.proof",
-                Some("= (1 − a^(k + 1)·a)/(1 − a)                  algebra".to_string()),
+                Some("= (1 − aᵏ⁺¹·a)/(1 − a)                       algebra".to_string()),
                 "= (1 − a^(k + 1)·a)/(1 − a) + (a + 1)^30 − (a + 1)^30    algebra".to_string(),
             )],
-            "(a + 1)^30 is a power algebra does not multiply out",
+            "(a + 1)³⁰ is a power algebra does not multiply out",
         ),
         // False closed claims, and below them claims with no exact value, on
         // a requires line: the checker works out what `arithmetic` makes of
@@ -611,7 +611,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "take an equation with a letter in it from arithmetic",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("substitute C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0 (line 13)".to_string()), "substitute C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0 (arithmetic)".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("substitute C(m, m + 1)·x^((m + 1) − (m + 1))·yᵐ⁺¹ = 0 (line 13)".to_string()), "substitute C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0 (arithmetic)".to_string()),
             ],
             "from arithmetic, and it has a letter in it",
         ),
