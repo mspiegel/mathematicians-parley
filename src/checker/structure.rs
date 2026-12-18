@@ -10,11 +10,14 @@ use indexmap::{IndexMap, IndexSet};
 use super::library::Known;
 use super::record::CheckedTheorem;
 use super::{Report, RELATIONS};
+use crate::corpus::define::{covered_once, Phrase, PhraseNames, Piece};
 use crate::corpus::proof::visible;
 use crate::corpus::{
-    cited_items, define_parts, described, fmt, is_label, item_kind, phrases, proof,
-    DefineParts, FileScope, Head, Intro, Item, Justification, Method, Opener, Range,
-    Record, RecordKind, Requires, Step, StepNo, StepPlace, Theorem,
+    cited_items, define_parts, described, fmt, is_label, item_kind, module_of, phrases,
+    proof, ArgumentRole, DefineLine, DefineParts, FileScope, Head, HeadArgument, Intro,
+    Item, Justification, Method, Opener, Range, Record, RecordKind, Recursion,
+    RecursionArgument, RecursionRule, Requires, RuleText, Step, StepNo, StepPlace,
+    Theorem,
 };
 use crate::formula::library::Function;
 use crate::formula::notation_id::NotationId;
@@ -24,8 +27,9 @@ use crate::formula::token::{Token, TokenKind};
 use crate::formula::{holds, notation, Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::Defined;
 use crate::notations::{
-    EMPTY_SET, EXISTS, FINITE, FOR_ALL, FUNCTION_TYPE, IS_A_POINT, IS_A_POLYNOMIAL,
-    MEMBERSHIP, NUMBER_SYSTEMS, POWERSET, SUBGROUP, WITHOUT,
+    EMPTY_SET, EXISTS, FINITE, FOR_ALL, FUNCTION_TYPE, IN, IS_A_POINT, IS_A_POLYNOMIAL,
+    MEMBERSHIP, NATURALS, NATURALS0, NUMBER_SYSTEMS, NUMERAL, PLUS, POWERSET, SUBGROUP,
+    SUBSET_OF, WITHOUT,
 };
 use crate::outcome::{Built, Declined};
 use crate::sorts::introduction::{Form, Introduction};
@@ -2421,10 +2425,14 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
             }
             let name = phrases::notation_name(d, &p);
             let patterns = p.patterns();
+            // A symbol meets only another symbol of its own file: it is
+            // read nowhere else (`notation::hide_under_symbols`).
+            let module = module_of(&d.path);
+            let own_file = |n: &str| n.rsplit_once('/').map(|(m, _)| m) == Some(module);
             let taken = env.g.notations.iter().find(|n| {
                 n.name != name
                     && patterns.contains(&n.pattern)
-                    && (n.phrase || !p.is_symbol())
+                    && (!p.is_symbol() || (n.phrase && own_file(&n.name)))
             });
             if let Some(n) = taken {
                 say(
@@ -2445,14 +2453,23 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                 continue;
             };
             let sorts = sorts::sorts_of_record(made, env);
-            let mut read = None;
+            let mut trees: Vec<Node> = Vec::new();
             for written in made.stated() {
                 match written.formula().and_then(|s| s.read(env.g, &sorts)) {
-                    Ok(node) => read = Some(node),
+                    Ok(node) => trees.push(node),
                     Err(problem) => say(report, problem.message),
                 }
             }
-            let Some([_, meaning]) = read.as_ref().map(|r| r.children()) else {
+            let conditions = conditions_read(&p, d, env.g, &sorts);
+            for wrong in
+                conditions
+                    .wrong
+                    .iter()
+                    .chain(&recursion_wrong(&p, &trees, &conditions))
+            {
+                say(report, wrong.clone());
+            }
+            let Some([_, meaning]) = trees.last().map(|r| r.children()) else {
                 continue;
             };
             let free = matching::free_names(meaning, &binders);
@@ -2481,7 +2498,9 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                     );
                 }
             }
-            if !made.slot_kinds.is_empty() {
+            // A `where` part says only what the meaning leaves open; a `for`
+            // part gives every slot its condition, said or not.
+            if p.names == PhraseNames::Statement && !made.slot_kinds.is_empty() {
                 let mut alone = made.clone();
                 alone.slot_kinds.clear();
                 let unaided = sorts::sorts_of_record(&alone, env);
@@ -2499,6 +2518,187 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
             }
         }
     }
+}
+
+/// The `for` conditions of a phrase naming a value, each read as a tree.
+struct ConditionsRead {
+    /// The set each membership condition puts its slot in, by slot.
+    sets: IndexMap<String, Node>,
+    /// What is wrong with any, a message for each.
+    wrong: Vec<String>,
+}
+
+/// Read each `for` condition of `p` that is a formula, which puts the slot
+/// its place gives it in a set, `n ∈ ℕ₀`, or inside one, `X ⊆ A`.
+fn conditions_read(
+    p: &Phrase,
+    d: &DefineLine,
+    g: &Grammar,
+    sorts: &Sorts,
+) -> ConditionsRead {
+    let mut out = ConditionsRead {
+        sets: IndexMap::new(),
+        wrong: Vec::new(),
+    };
+    for c in &p.conditions {
+        let read = Written::new(&c.said, &d.path, d.line)
+            .formula()
+            .and_then(|s| s.read(g, sorts));
+        let node = match read {
+            Ok(node) => node,
+            Err(problem) => {
+                out.wrong.push(problem.message);
+                continue;
+            }
+        };
+        let puts = node.spelling() == IN || node.spelling() == SUBSET_OF;
+        match node.children() {
+            [member, set] if puts && member.is_name() && member.text().as_str() == c.slot => {
+                if node.spelling() == IN {
+                    out.sets.insert(c.slot.clone(), set.clone());
+                }
+            }
+            _ => out.wrong.push(format!(
+                "{} in its `for` part does not put {slot} in a set or inside one, as its place there asks: `{slot} ∈ <set>` or `{slot} ⊆ <set>`",
+                repr(&c.said),
+                slot = c.slot
+            )),
+        }
+    }
+    out
+}
+
+/// Where a symbol's index stands in a head or a call, read from its tree:
+/// at a numeral, or at the index plus a numeral, 0 where it is the index
+/// alone.
+#[derive(Clone, Copy)]
+enum IndexAt {
+    Numeral(u32),
+    Plus(u32),
+}
+
+/// The index tree `node` read as where it stands, `index` the letter of
+/// the recursion's index; None where it is neither form.
+fn index_at(node: &Node, index: &str) -> Option<IndexAt> {
+    let numeral = |n: &Node| {
+        (n.notation() == NUMERAL)
+            .then(|| n.text().as_str().parse::<u32>().ok())
+            .flatten()
+    };
+    if let Some(c) = numeral(node) {
+        return Some(IndexAt::Numeral(c));
+    }
+    if node.is_name() && node.text().as_str() == index {
+        return Some(IndexAt::Plus(0));
+    }
+    match node.children() {
+        [letter, by]
+            if node.spelling() == PLUS
+                && letter.is_name()
+                && letter.text().as_str() == index =>
+        {
+            numeral(by).map(IndexAt::Plus)
+        }
+        _ => None,
+    }
+}
+
+/// What is wrong with the rules of a symbol given by recursion, read from
+/// `trees`, one `head = value` to each rule: each head gives the value at a
+/// numeral or at the index plus a numeral; the index runs over ℕ₀ or ℕ; the
+/// rules give one value at each index (`define::covered_once`); and each
+/// call of the symbol in a value is below its head. Nothing for any other
+/// phrase.
+fn recursion_wrong(
+    p: &Phrase,
+    trees: &[Node],
+    conditions: &ConditionsRead,
+) -> Vec<String> {
+    let Some(Piece::Marked {
+        index: Some(index), ..
+    }) = p.pieces.first()
+    else {
+        return Vec::new();
+    };
+    if p.rules.is_empty() || trees.len() != p.rules.len() {
+        return Vec::new();
+    }
+    let domain = match conditions.sets.get(index).map(Node::spelling) {
+        Some(s) if s == NATURALS0 => "ℕ₀",
+        Some(s) if s == NATURALS => "ℕ",
+        _ => {
+            return vec![format!(
+                "its index {index} runs over ℕ₀ or ℕ, which its `for` part says"
+            )]
+        }
+    };
+    let least = u32::from(domain == "ℕ");
+    let mut wrong = Vec::new();
+    let mut heads = Vec::new();
+    for (rule, tree) in p.rules.iter().zip(trees) {
+        let [head, value] = tree.children() else {
+            continue;
+        };
+        let at = match head.children().get(1).and_then(|i| index_at(i, index)) {
+            Some(IndexAt::Numeral(c)) => HeadArgument::Numeral(c),
+            Some(IndexAt::Plus(by)) if by >= 1 => HeadArgument::Step {
+                letter: index.clone(),
+                by,
+            },
+            _ => {
+                wrong.push(format!(
+                    "{} gives no value at a numeral or at {index} plus a numeral",
+                    rule.head
+                ));
+                continue;
+            }
+        };
+        let calls = value
+            .walk()
+            .into_iter()
+            .filter(|n| n.spelling() == head.spelling());
+        for call in calls {
+            let below =
+                match (&at, call.children().get(1).and_then(|i| index_at(i, index))) {
+                    (HeadArgument::Numeral(h), Some(IndexAt::Numeral(c))) => c < *h,
+                    (HeadArgument::Step { by, .. }, Some(IndexAt::Numeral(c))) => {
+                        c < least + by
+                    }
+                    (HeadArgument::Step { by, .. }, Some(IndexAt::Plus(j))) => j < *by,
+                    _ => false,
+                };
+            if !below {
+                wrong.push(format!(
+                    "{} calls the symbol at an index not below its head's",
+                    rule.head
+                ));
+            }
+        }
+        heads.push(at);
+    }
+    if !wrong.is_empty() {
+        return wrong;
+    }
+    let symbol = p.written();
+    let recursion = Recursion {
+        names: vec![symbol.clone()],
+        arguments: vec![RecursionArgument {
+            letter: index.clone(),
+            domain: domain.to_string(),
+            role: ArgumentRole::Index,
+        }],
+        rules: p
+            .rules
+            .iter()
+            .zip(heads)
+            .map(|(r, at)| RecursionRule {
+                name: symbol.clone(),
+                head: vec![at],
+                rule: RuleText::Term(r.value.clone()),
+            })
+            .collect(),
+    };
+    covered_once(&recursion, &symbol).into_iter().collect()
 }
 
 pub fn check_definitions(

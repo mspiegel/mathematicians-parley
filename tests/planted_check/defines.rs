@@ -17,7 +17,48 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("is (a + b)/2, for a ∈ ℝ, b ∈ ℝ    (D1)".to_string()),
                 "is (a + b)/2, for b ∈ ℝ, a ∈ ℝ    (D1)".to_string(),
             )],
-            "define average: its `for` part gives b, a, and its phrase's slots are a, b, in that order",
+            "define D1: 'b ∈ ℝ' in its `for` part does not put a in a set or inside one, as its place there asks: `a ∈ <set>` or `a ⊆ <set>`",
+        ),
+        // A symbol given by recursion has one value at each index, read
+        // from the trees of its heads.
+        case(
+            "a symbol recursion with no rule at 0",
+            vec![edit(
+                "tests/elaborator/symbol-recursion.proof",
+                Some("define repeated-shift: f⁽⁰⁾ = f,".to_string()),
+                "define repeated-shift: f⁽¹⁾ = f,".to_string(),
+            )],
+            "define D1: f⁽ᵏ⁾ has no value at 0",
+        ),
+        // Each call of the symbol in a rule is below its head.
+        case(
+            "a symbol recursion calling its own head",
+            vec![edit(
+                "tests/elaborator/symbol-recursion.proof",
+                Some("g(x) = f⁽ᵏ⁾(x + 1),".to_string()),
+                "g(x) = f⁽ᵏ⁺¹⁾(x + 1),".to_string(),
+            )],
+            "define D1: f⁽ᵏ⁺¹⁾ calls the symbol at an index not below its head's",
+        ),
+        // The index runs over ℕ₀ or ℕ, which its condition's tree says.
+        case(
+            "a symbol recursion over the integers",
+            vec![edit(
+                "tests/elaborator/symbol-recursion.proof",
+                Some("reals to reals, k ∈ ℕ₀    (D1)".to_string()),
+                "reals to reals, k ∈ ℤ    (D1)".to_string(),
+            )],
+            "define D1: its index k runs over ℕ₀ or ℕ, which its `for` part says",
+        ),
+        // A `for` condition that is a formula puts its slot in a set.
+        case(
+            "a for condition that is no membership",
+            vec![edit(
+                "tests/elaborator/symbol-recursion.proof",
+                Some("reals to reals, k ∈ ℕ₀    (D1)".to_string()),
+                "reals to reals, k ≤ 3    (D1)".to_string(),
+            )],
+            "define D1: 'k ≤ 3' in its `for` part does not put k in a set or inside one, as its place there asks: `k ∈ <set>` or `k ⊆ <set>`",
         ),
         // A symbol a define gives is read as that define, so citing another
         // define for it is refused.

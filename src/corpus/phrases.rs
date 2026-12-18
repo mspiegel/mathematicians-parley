@@ -118,7 +118,11 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
     // two sides are one formula, as for the database's definitions whose
     // notation's target is the formula they define. A phrase naming a value
     // is one term with the value it names.
+    // A symbol given by recursion is built by neither backend yet.
     let (metamath, lean, relation) = match p.said.names {
+        _ if !p.said.rules.is_empty() => {
+            (super::records::NOT_YET, super::records::NOT_YET, "=")
+        }
         PhraseNames::Statement => ("biid", "Iff.rfl", "↔"),
         PhraseNames::Value => ("eqid", "rfl", "="),
     };
@@ -141,16 +145,26 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
         .enumerate()
         .map(|(i, condition)| Hypothesis {
             kind: Intro::Let,
-            text: condition.clone(),
+            text: condition.said.clone(),
             label: Some(format!("H{}", i + 1)),
             line: d.line,
             requires: Vec::new(),
         })
         .collect();
-    record.conclusions = vec![(
-        format!("{} {relation} ({})", p.said.written(), p.said.meaning),
-        d.line,
-    )];
+    // A symbol given by recursion concludes each of its rules; any other
+    // phrase, that it is its value or meaning.
+    record.conclusions = if p.said.rules.is_empty() {
+        vec![(
+            format!("{} {relation} ({})", p.said.written(), p.said.meaning),
+            d.line,
+        )]
+    } else {
+        p.said
+            .rules
+            .iter()
+            .map(|r| (format!("{} = ({})", r.head, r.value), d.line))
+            .collect()
+    };
     record
 }
 
@@ -168,10 +182,13 @@ pub fn add_phrase_records(records: &mut Vec<Record>, scopes: &[FileScope]) {
     let mut made: Vec<String> = Vec::new();
     for p in phrase_defines(scopes) {
         let patterns = p.said.patterns();
-        // A symbol, `f′`, is written in place of the database's notation of
-        // the same pattern where it is in scope (`Grammar::build`).
+        // A symbol, `f′`, is read only where its file defines or imports it,
+        // and there in place of the database's notation of the same pattern
+        // (`notation::hide_under_symbols`), so another file's symbol of
+        // that pattern takes nothing from it. Two in one file are refused
+        // (`structure::check_phrases`).
         let taken = |s: &String| {
-            made.contains(s) || (!p.said.is_symbol() && database.contains(s))
+            !p.said.is_symbol() && (made.contains(s) || database.contains(s))
         };
         if !patterns.iter().any(taken) {
             records.push(notation_record(&p, &open_sort(&p.said)));

@@ -280,10 +280,34 @@ pub struct Phrase {
     pub kinds: Vec<SlotKind>,
     /// Whether the phrase says something or names a value.
     pub names: PhraseNames,
-    /// The `for` part of a phrase naming a value, each condition putting a
-    /// slot in or inside a set as written, `n ∈ ℕ₀`. A condition saying a
-    /// slot is a function is in `kinds`.
-    pub conditions: Vec<String>,
+    /// The `for` part of a phrase naming a value, each condition that is a
+    /// formula, `n ∈ ℕ₀`, as written. A condition saying a slot is a
+    /// function is in `kinds`.
+    pub conditions: Vec<ForCondition>,
+    /// The rules of a symbol given by recursion, `f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ =
+    /// (f⁽ᵏ⁾)′`, in the order written; empty for any other phrase, whose
+    /// value or meaning is `meaning`.
+    pub rules: Vec<SymbolRule>,
+}
+
+/// One condition of a `for` part that is a formula: `n ∈ ℕ₀`, which the
+/// checker reads as a tree and holds to put `slot` in or inside a set.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ForCondition {
+    /// The slot its place in the `for` part gives it, n.
+    pub slot: String,
+    /// The condition as written.
+    pub said: String,
+}
+
+/// One rule of a symbol given by recursion: `f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`. Where its
+/// head gives the value is read from the tree of its head.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SymbolRule {
+    /// Its head as written, `f⁽ᵏ⁺¹⁾`.
+    pub head: String,
+    /// The value as written, `(f⁽ᵏ⁾)′`.
+    pub value: String,
 }
 
 /// What a phrase define gives: a way of saying something, `n is even`, read
@@ -1042,7 +1066,7 @@ fn recursion_parts(said: &str) -> Route<DefineParts> {
 /// and every value from there on together. A head covers a cut wholly or
 /// not at all, so counting the rules covering each combination of cuts
 /// counts them at every combination of values.
-fn covered_once(r: &Recursion, name: &str) -> Option<String> {
+pub fn covered_once(r: &Recursion, name: &str) -> Option<String> {
     let indices: Vec<(usize, &RecursionArgument)> = r
         .arguments
         .iter()
@@ -1314,6 +1338,11 @@ fn phrase_head(said: &str) -> Option<PhraseHead<'_>> {
 fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
     let name = head.name;
     let words: Vec<&str> = head.rest.split_whitespace().collect();
+    if words.first().and_then(|w| symbol_head(w)).is_some()
+        && words.get(1) == Some(&"=")
+    {
+        return symbol_recursion_parts(name, &words);
+    }
     let names_symbol =
         words.first().and_then(|w| marked(w)).is_some() && words.get(1) == Some(&"is");
     if words.first() == Some(&"the") || names_symbol {
@@ -1382,6 +1411,7 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         kinds: Vec::new(),
         names: PhraseNames::Statement,
         conditions: Vec::new(),
+        rules: Vec::new(),
     };
     let slots = made.slots();
     if let Some(said) = kinds_said {
@@ -1481,37 +1511,125 @@ fn value_parts(name: &str, pieces: Vec<Piece>, after: &[&str]) -> Route<DefinePa
         kinds: Vec::new(),
         names: PhraseNames::Value,
         conditions: Vec::new(),
+        rules: Vec::new(),
     };
-    let fors = after[cut + 1..].join(" ");
+    match for_part(name, &mut made, &after[cut + 1..].join(" ")) {
+        Built(()) => Built(DefineParts::Phrase(made)),
+        Declined(d) => Declined(d),
+    }
+}
+
+/// A `for` part cut into `made`, one condition to each slot in the order
+/// the phrase writes them: `f a function from reals to reals`, which is
+/// words and says a kind, into its kinds; any other, a formula, into its
+/// conditions as written, with the slot its place gives it, for the
+/// checker to read (`structure::check_conditions`). A decline says what is
+/// wrong with it.
+fn for_part(name: &str, made: &mut Phrase, fors: &str) -> Route<()> {
     let slots: Vec<String> = made.slots().into_iter().map(String::from).collect();
-    let pieces = for_pieces(&fors);
-    let given: Vec<&str> = pieces
-        .iter()
-        .map(|p| p.split_whitespace().next().unwrap_or(""))
-        .collect();
-    if given != slots {
+    let pieces = for_pieces(fors);
+    if pieces.len() != slots.len() {
         return Route::no(format!(
-            "define {name}: its `for` part gives {}, and its phrase's slots are {}, in that order",
-            given.join(", "),
+            "define {name}: its `for` part gives {} condition(s), and its phrase has {} slot(s), {}: one to each, in that order",
+            pieces.len(),
+            slots.len(),
             slots.join(", ")
         ));
     }
     for (piece, slot) in pieces.iter().zip(&slots) {
-        match slot_condition(piece, slot) {
-            Some(SlotCondition::Function(kind)) => made.kinds.push(SlotKind {
+        match function_said(piece) {
+            Some((said, kind)) if said == *slot => made.kinds.push(SlotKind {
                 slot: slot.clone(),
                 kind,
             }),
-            Some(SlotCondition::Member) => made.conditions.push(piece.clone()),
-            None => {
+            Some((said, _)) => {
                 return Route::no(format!(
-                    "define {name}: {} in its `for` part is neither `{slot} ∈ <set>`, `{slot} ⊆ <set>` nor `{slot} a function from <numbers or points> to <numbers or points>`",
-                    repr(piece)
+                    "define {name}: its `for` part says {said} is a function where its phrase's slot is {slot}: one condition to each slot, in the order the phrase writes them"
                 ))
             }
+            None => made.conditions.push(ForCondition {
+                slot: slot.clone(),
+                said: piece.clone(),
+            }),
         }
     }
-    Built(DefineParts::Phrase(made))
+    Built(())
+}
+
+/// A define giving a symbol by recursion read into its parts, `words` the
+/// define's words after its name: rules `f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, each
+/// head the symbol at a numeral or at its index plus a numeral, then a
+/// `for` part giving the function and then the index, whose letter is the
+/// index's (`SYNTAX.md`). This cuts the define into its parts and no more:
+/// where each head gives its value, the set the index runs over, whether
+/// the rules give one value at each index and whether each call is below
+/// its head are read from the trees (`structure::check_symbol_recursion`).
+/// Or a decline saying what is wrong with it.
+fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
+    let Some(cut) = for_part_at(words) else {
+        return Route::no(format!(
+            "define {name}: its rules are followed by a `for` part giving the function and the index, `, for f a function from reals to reals, k ∈ ℕ₀`"
+        ));
+    };
+    let said = words[..cut].join(" ");
+    let said = said.strip_suffix(',').unwrap_or(&said);
+    let mut rules: Vec<SymbolRule> = Vec::new();
+    let mut stem: Option<String> = None;
+    for rule in for_pieces(said) {
+        let read = rule.split_once(" = ").and_then(|(head, value)| {
+            let slot = symbol_head(str::trim(head))?;
+            Some((head, slot, value))
+        });
+        let Some((head, slot, value)) = read else {
+            return Route::no(format!(
+                "define {name}: {} is no rule `f⁽⁰⁾ = …` or `f⁽ᵏ⁺¹⁾ = …`",
+                repr(&rule)
+            ));
+        };
+        if stem.get_or_insert_with(|| slot.clone()) != &slot {
+            return Route::no(format!(
+                "define {name}: its rules give the symbol of more than one letter"
+            ));
+        }
+        rules.push(SymbolRule {
+            head: str::trim(head).to_string(),
+            value: str::trim(value).to_string(),
+        });
+    }
+    let fors = words[cut + 1..].join(" ");
+    let index = for_pieces(&fors)
+        .get(1)
+        .and_then(|p| p.split_whitespace().next().map(String::from));
+    let (Some(slot), Some(index)) = (stem, index) else {
+        return Route::no(format!(
+            "define {name}: its `for` part gives the function and then the index, `, for f a function from reals to reals, k ∈ ℕ₀`"
+        ));
+    };
+    let mut made = Phrase {
+        name: name.to_string(),
+        pieces: vec![Piece::Marked {
+            slot,
+            index: Some(index),
+        }],
+        meaning: rules.last().map(|r| r.value.clone()).unwrap_or_default(),
+        kinds: Vec::new(),
+        names: PhraseNames::Value,
+        conditions: Vec::new(),
+        rules,
+    };
+    match for_part(name, &mut made, &fors) {
+        Built(()) => Built(DefineParts::Phrase(made)),
+        Declined(d) => Declined(d),
+    }
+}
+
+/// The letter a rule's head marks, the f of `f⁽ᵏ⁺¹⁾`: a letter, then a
+/// raised run in brackets, which is the index the head writes and is read
+/// as a tree with the rule. None for any other word.
+fn symbol_head(w: &str) -> Option<String> {
+    let (stem, raised) = w.split_once('⁽')?;
+    lowered_run(raised.strip_suffix('⁾')?)?;
+    (is_one_name(stem) && !stem.contains('′')).then(|| stem.to_string())
 }
 
 /// A word read as a symbol a define may give: a letter primed once, `f′`,
@@ -1533,28 +1651,19 @@ fn marked(w: &str) -> Option<Piece> {
     })
 }
 
-/// What one condition of a `for` part says of its slot.
-enum SlotCondition {
-    /// `f a function from reals to reals`: a kind, and no fact.
-    Function(KindSaid),
-    /// `n ∈ ℕ₀` or `X ⊆ A`: a fact, kept as written.
-    Member,
-}
-
-/// One condition of a `for` part read, `slot` the letter it opens with;
-/// None where it says neither a membership nor a function.
-fn slot_condition(piece: &str, slot: &str) -> Option<SlotCondition> {
-    let rest = piece.strip_prefix(slot)?.trim_start();
-    if let Some(things) = rest.strip_prefix("a function from ") {
-        let (from, to) = things.split_once(" to ")?;
-        let kind = KindSaid::Function {
-            from: Thing::read(str::trim(from))?,
-            to: Thing::read(str::trim(to))?,
-        };
-        return Some(SlotCondition::Function(kind));
-    }
-    let member = rest.strip_prefix('∈').or_else(|| rest.strip_prefix('⊆'))?;
-    (!str::trim(member).is_empty()).then_some(SlotCondition::Member)
+/// A condition of a `for` part in words, `f a function from reals to
+/// reals`: the letter it speaks of and the kind it says. None for any
+/// other, which is a formula.
+fn function_said(piece: &str) -> Option<(String, KindSaid)> {
+    let words: Vec<&str> = piece.split_whitespace().collect();
+    let [slot, "a", "function", "from", from, "to", to] = words.as_slice() else {
+        return None;
+    };
+    let kind = KindSaid::Function {
+        from: Thing::read(from)?,
+        to: Thing::read(to)?,
+    };
+    Some((slot.to_string(), kind))
 }
 
 /// Where a value ends and its `for` part begins: the last word `for` after
