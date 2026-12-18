@@ -577,6 +577,37 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "f is a function from numbers to numbers, and `_^_` wants a matrix or a number",
         ),
+        // A raised exponent is the term it spells lowered, and one that
+        // spells no term is refused as its ^ spelling would be.
+        case(
+            "a raised exponent that spells no term",
+            vec![edit(
+                "tests/elaborator/raised-exponents.proof",
+                Some("  assume aᵏ⁺¹ = 1    (H3)".to_string()),
+                "  assume aᵏ⁺ = 1    (H3)".to_string(),
+            )],
+            "'aᵏ⁺ = 1': a is a number, and `_^(_)` wants a function",
+        ),
+        // A function named by its rule writes its one letter twice.
+        case(
+            "a function named by its rule with two letters",
+            vec![edit(
+                "tests/elaborator/a-function-by-its-rule.proof",
+                Some("(the function P on ℝ with P(x) = 2x)(y) = 4".to_string()),
+                "(the function P on ℝ with Q(x) = 2x)(y) = 4".to_string(),
+            )],
+            "`the function _ on _ with _(_) = _` writes P and Q where it names one letter twice",
+        ),
+        // A verb phrase's slots are the letters its meaning uses.
+        case(
+            "a verb phrase leaving out a letter its meaning uses",
+            vec![edit(
+                "tests/elaborator/is-and-verb-phrases.proof",
+                Some("define exceeds: x exceeds y means".to_string()),
+                "define exceeds: x exceeds means".to_string(),
+            )],
+            "define D2: its meaning writes y, which is no letter of its phrase and nothing in it binds",
+        ),
         case(
             "a line number after into without the word line, in an induction",
             vec![edit(

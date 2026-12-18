@@ -1124,6 +1124,21 @@ notation map
               anyway: an opening parenthesis is grouping and is taken before
               any pattern is tried.
 
+notation function-by-rule
+  pattern     the function _ on _ with _(_) = _
+  sort        function from α to β, set of α, function from α to β, α, β → function from α to β
+  level       binder
+  binds       hole 4 over hole 5
+  places      4 2 5
+  spells      map themapsending∈to
+  reads       the function on the second whose value at the fourth is the fifth
+  metamath-syntax cmpt
+  note        A function named by its rule, as a textbook names one: `the
+              function P on A with P(x) = e` is `the map sending x ∈ A to e`,
+              the same tree (`SYNTAX.md`). P is a letter of the phrase only:
+              it is written twice, the same letter both times, and names
+              nothing outside the phrase.
+
 notation map-arrow
   pattern     _ ∈ _ ↦ _
   sort        α, set of α, β → function from α to β

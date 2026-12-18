@@ -2703,6 +2703,31 @@ impl<'a> Parser<'a> {
             gone = Some(j.then - 1);
         }
         if let Some(places) = &n.places {
+            // The holes a spelling writes and leaves out of the node it
+            // builds name one letter of the phrase, the P of `the function P
+            // on A with P(x) = e`: each is a name, and the same name.
+            let left_out: Vec<&Node> = kids
+                .iter()
+                .enumerate()
+                .filter(|(at, _)| !places.contains(&(at + 1)) && Some(*at) != gone)
+                .map(|(_, k)| k)
+                .collect();
+            if let Some(first) = left_out.first() {
+                let one_name = left_out
+                    .iter()
+                    .all(|k| k.is_name() && k.text() == first.text());
+                if !one_name {
+                    let names: Vec<String> =
+                        left_out.iter().map(|k| k.text().to_string()).collect();
+                    return self.no(|| {
+                        format!(
+                            "`{}` writes {} where it names one letter twice",
+                            n.pattern,
+                            names.join(" and ")
+                        )
+                    });
+                }
+            }
             kids = places.iter().map(|p| kids[p - 1].clone()).collect();
         } else if let Some(gone) = gone {
             kids.remove(gone);

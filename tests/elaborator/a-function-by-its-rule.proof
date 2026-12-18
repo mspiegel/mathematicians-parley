@@ -1,0 +1,17 @@
+theorem a-function-by-its-rule-is-the-map
+  note        `the function P on A with P(x) = e` is the map sending x ∈ A to e, the same tree.
+  let y ∈ ℝ    (H1)
+  assume (the function P on ℝ with P(x) = x + 1)(y) = 3    (H2)
+  then (the map sending x ∈ ℝ to x + 1)(y) = 3
+
+1.  (the map sending x ∈ ℝ to x + 1)(y) = 3
+    restate H2
+
+theorem a-function-by-its-rule-applied
+  note        Applied at a point of its domain it is its rule there.
+  let y ∈ ℝ    (H1)
+  assume (the function P on ℝ with P(x) = 2x)(y) = 4    (H2)
+  then 2y = 4
+
+1.  2y = 4
+    restate H2
