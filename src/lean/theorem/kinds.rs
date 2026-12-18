@@ -19,8 +19,8 @@ use crate::methods::membership;
 use crate::notations::{
     ADDITIVE, APPLICATION, AT_LEAST, AT_MOST, CARDINALITY, EQUALS, FOR_ALL,
     FUNCTIONS_FROM, GREATER, INTEGER_RANGE, LESS, MEMBERSHIP, MULTIPLICATIVE, NUMERAL,
-    ORDER, PLUS, POLYNOMIALS, POWER, POWERSET, SET_BUILDER, SUPERSCRIPT, THERE_IS,
-    THERE_IS_SOME, TIMES,
+    ORDER, PLUS, POLYNOMIALS, POWER, POWERSET, SET_BUILDER, THERE_IS, THERE_IS_SOME,
+    TIMES,
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
@@ -2278,7 +2278,7 @@ impl<'a> Proof<'a> {
                 both("mul_pos", reasons)
             }
             // A power of a base in ℕ, `pow_pos` of the base's.
-            (OnceReason::Built(reasons), POWER | SUPERSCRIPT) => {
+            (OnceReason::Built(reasons), POWER) => {
                 let ([base, _], [rb]) = (e.children(), reasons.as_slice()) else {
                     return None;
                 };
@@ -2472,7 +2472,7 @@ impl<'a> Proof<'a> {
                 super::super::doc::LeanType::Prop,
             )),
             // A power of a base in ℕ₀, `pow_nonneg` of the base's.
-            (OnceReason::Built(reasons), POWER | SUPERSCRIPT) => {
+            (OnceReason::Built(reasons), POWER) => {
                 let ([base, _], [rb]) = (e.children(), reasons.as_slice()) else {
                     return None;
                 };

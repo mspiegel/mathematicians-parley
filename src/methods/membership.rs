@@ -23,7 +23,7 @@ use crate::notations::{
     ADDITIVE, APPLICATION, BY_CASES, DETERMINANT, DIVIDED, DOT_PRODUCT, EQUALITY,
     FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, JUXTAPOSITION, MATRIX_ENTRY, MEMBERSHIP,
     MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, ONE_BY_ONE_PRODUCT, POWER, PROPERTY_OF,
-    SUM, SUPERSCRIPT, TRACE, UNARY_MINUS, VECTOR_ENTRY, WITHOUT,
+    SUM, TRACE, UNARY_MINUS, VECTOR_ENTRY, WITHOUT,
 };
 use crate::rules::{self, System};
 use crate::sorts::introduction::Entries;
@@ -610,8 +610,7 @@ fn powered_shown(
     facts: &Facts,
     carry: &Carry,
 ) -> Option<Shown> {
-    let (POWER | SUPERSCRIPT, [base, exponent]) = (term.notation(), term.children())
-    else {
+    let (POWER, [base, exponent]) = (term.notation(), term.children()) else {
         return None;
     };
     rules::closed("cexp", system.label())?;
@@ -1052,7 +1051,7 @@ pub fn unsaid_part(divisor: &Node, facts: &Facts) -> Option<Node> {
                 vec![a, b]
             }
             (UNARY_MINUS, _, [a]) => vec![a],
-            (POWER | SUPERSCRIPT, _, [a, e]) if e.notation() == NUMERAL => vec![a],
+            (POWER, _, [a, e]) if e.notation() == NUMERAL => vec![a],
             _ => Vec::new(),
         };
     parts
@@ -1209,7 +1208,7 @@ impl Parts {
                 self.take(b);
             }
             (UNARY_MINUS, _, [a]) => self.take(a),
-            (POWER | SUPERSCRIPT, _, [a, e]) if numeral_exponent(e) => self.take(a),
+            (POWER, _, [a, e]) if numeral_exponent(e) => self.take(a),
             _ => self.atoms.push(term.clone()),
         }
     }

@@ -672,16 +672,13 @@ notation superscript
   pattern     _ⁿ
   sort        number, number → number
   level       power
+  spells      power ^
   reads       to the power
-  metamath-syntax cexp, the exponent being the numeral written raised
-  metamath-builds _1 _2 cexp co
-  lean-builds α, ℕ → α: _1 ^ _2
+  metamath-builds folded
   note        x², N³, 2¹⁰: a power whose exponent is a numeral, written raised
-              as a textbook writes it. `ⁿ` in the pattern stands for any run
-              of raised digits, which is one numeral (`GRAMMAR.md`). A numeral
-              exponent, so `algebra` expands it rather than treating the
-              power as an atom. An exponent with a letter in it is written
-              with `^`.
+              as a textbook writes it: the tree of x^2, so a term has one
+              form wherever two are compared. `ⁿ` in the pattern stands for
+              any run of raised digits, which is one numeral (`GRAMMAR.md`).
 
 notation square-root
   pattern     √_

@@ -20,7 +20,7 @@ use crate::notations::{
     FOR_ALL, FUNCTION_LIMIT, FUNCTION_TYPE, GROUP_OPERATION, IMPLICATION,
     MATRIX_DIFFERENCE, MATRIX_NEGATION, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SUM,
     MEMBERSHIP, MINUS, ONE_BY_ONE_PRODUCT, PLUS, POWER, REAL_MATRICES, REAL_POWER,
-    REAL_VECTORS, SUPERSCRIPT, THERE_IS, TIMES, UNARY_MINUS,
+    REAL_VECTORS, THERE_IS, TIMES, UNARY_MINUS,
 };
 use crate::outcome::Route;
 
@@ -135,10 +135,7 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
         Some("multiplication")
     } else if spelling == DIVIDED {
         Some("division")
-    } else if matches!(
-        node.notation(),
-        POWER | SUPERSCRIPT | REAL_POWER | MATRIX_POWER
-    ) {
+    } else if matches!(node.notation(), POWER | REAL_POWER | MATRIX_POWER) {
         Some("power")
     } else if matches!(node.notation(), UNARY_MINUS | MATRIX_NEGATION) {
         Some("negation")

@@ -833,9 +833,8 @@ fn in_order(holes: &[usize]) -> bool {
 /// `_1 _2 clt wbr` with the two holes exchanged, so x > 0 and 0 < x are one.
 /// The pattern whose holes stand in order is the standard one.
 ///
-/// Across records: `x²` (superscript) and `x^2` (power) both target
-/// `_1 _2 cexp co`, and `if A then B` and `A → B` both `_1 _2 wi`, so a
-/// record stating xⁿ is cited at x², and one stating A → B at a conditional.
+/// Across records: `if A then B` and `A → B` both target `_1 _2 wi`, so a
+/// record stating A → B is cited at a conditional.
 /// The record first in the database is the standard one.
 ///
 /// Which is standard is taken from what the database targets rather than

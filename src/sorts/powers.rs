@@ -27,7 +27,7 @@ use crate::notations::{
     ABSOLUTE_VALUE, ADDITIVE, APPLICATION, APPLICATION_TO_SEVERAL, CLOSED_INTERVAL,
     COMMA_CONJUNCTION, COMPLEXES, CONJUNCTION, DIVIDED, IMAGINARY_UNIT, IN,
     JUXTAPOSITION, MULTIPLICATIVE, OPEN_INTERVAL, POWER, POWERSET, RATIONALS, REALS,
-    REAL_POWER, ROOT, SET_BUILDER, SUBSET, SUPERSCRIPT, UNARY_MINUS, WITHOUT,
+    REAL_POWER, ROOT, SET_BUILDER, SUBSET, UNARY_MINUS, WITHOUT,
 };
 use crate::outcome::{Checked, Problem};
 
@@ -254,7 +254,6 @@ impl Settling<'_> {
             UNARY_MINUS,
             JUXTAPOSITION,
             POWER,
-            SUPERSCRIPT,
             ABSOLUTE_VALUE,
         ];
         arithmetic.contains(&id) && e.children().iter().any(|c| self.shows_not_whole(c))

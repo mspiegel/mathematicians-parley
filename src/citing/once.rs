@@ -30,7 +30,7 @@ use crate::notations::{
     ABSOLUTE_VALUE, APPLICATION, APPLICATION_TO_SEVERAL, DEGREES, DISTANCE, DIVIDED,
     EQUALITY, EULER, FACTORIAL, GREATER, IN, INTEGER_RANGE, JUXTAPOSITION, LESS,
     LOGICAL_NOT, MAP, MEMBERSHIP, MINUS, MOD, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL,
-    PI, PLUS, POWER, SQUARE_ROOT, SUM, SUPERSCRIPT, TIMES, UNARY_MINUS, WITHOUT,
+    PI, PLUS, POWER, SQUARE_ROOT, SUM, TIMES, UNARY_MINUS, WITHOUT,
 };
 use crate::rules::{self, lookup, System};
 use crate::sorts::types_a_function;
@@ -883,7 +883,7 @@ impl OnceAsk for PageOnce<'_> {
                 Shape::Operation("cmul", a, b)
             }
             (_, DIVIDED, [a, b]) => Shape::Operation("cdiv", a, b),
-            (POWER | SUPERSCRIPT, _, [a, e]) => Shape::Power(a, e),
+            (POWER, _, [a, e]) => Shape::Power(a, e),
             (SQUARE_ROOT, _, [a]) if value(a).is_some_and(|v| root_taken(&v)) => {
                 Shape::Real
             }
@@ -1058,7 +1058,7 @@ pub fn divisor_parts(divisor: &Node) -> Vec<&Node> {
             vec![a, b]
         }
         (UNARY_MINUS, _, [a]) => vec![a],
-        (POWER | SUPERSCRIPT, _, [base, e]) if e.notation() == NUMERAL => vec![base],
+        (POWER, _, [base, e]) if e.notation() == NUMERAL => vec![base],
         _ => Vec::new(),
     }
 }
@@ -1233,7 +1233,7 @@ fn value(term: &Node) -> Option<BigRational> {
         }
         // A whole exponent, below 0 too, as `arithmetic` works it out: 2^(−1)
         // is 1/2, and a power of 0 below 0 has no value.
-        (POWER | SUPERSCRIPT, _, [a, e]) => {
+        (POWER, _, [a, e]) => {
             let e = value(e)?;
             if !e.is_integer() {
                 return None;

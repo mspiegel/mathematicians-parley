@@ -24,7 +24,7 @@ use crate::formula::notation_id::Spelling;
 use crate::formula::page::{read_back, Sentence};
 use crate::formula::symbol::Symbol;
 use crate::formula::{wanted_reading, Grammar, Node, Notation, Sort, Whole};
-use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL, SUPERSCRIPT};
+use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL};
 use crate::outcome::{Built, Checked, Declined};
 use crate::rules::NUMERALS;
 use crate::sorts::powers::needs_not_be_whole;
@@ -358,14 +358,6 @@ impl Elaborator<'_> {
                     place: table.len(),
                     list,
                 });
-            }
-        }
-        // A power to a numeral is written raised, t², as the page writes it
-        // (the `superscript` record); `^` builds the same term, and reads
-        // back any other exponent, which a raised one does not.
-        for r in &mut table {
-            if r.reading.spelling.notation == SUPERSCRIPT {
-                r.place = 0;
             }
         }
         table.sort_by_key(|r| ReadingOrder::of(&r.reading, r.place, 0));

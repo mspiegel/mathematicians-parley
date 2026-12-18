@@ -32,7 +32,7 @@ use crate::methods::field::{self, Poly, Q};
 use crate::methods::terms::{term_of_node, Targets};
 use crate::notations::{
     DIVIDED, EQUALITY, JUXTAPOSITION, LOGICAL_NOT, MINUS, MULTIPLICATIVE, NUMERAL,
-    PLUS, POWER, SUM, SUPERSCRIPT, UNARY_MINUS,
+    PLUS, POWER, SUM, UNARY_MINUS,
 };
 use crate::outcome::Route;
 use crate::term::FloatLabels;
@@ -398,7 +398,7 @@ fn nonzero_parts(term: &Node, proof: Printed, out: &mut Vec<NonzeroPart>) {
             nonzero_parts(b, field(both, "2"), out);
         }
         (UNARY_MINUS, _, [a]) => nonzero_parts(a, apply("neg_ne_zero.mp", proof), out),
-        (POWER | SUPERSCRIPT, _, [a, e]) if e.notation() == NUMERAL => {
+        (POWER, _, [a, e]) if e.notation() == NUMERAL => {
             let iff = apply("pow_ne_zero_iff", by_tactic(t::call("norm_num", vec![])));
             let base = Printed::of(
                 TermKind::App {
@@ -1124,14 +1124,8 @@ fn sums_joined(node: &Node) -> bool {
 /// Whether a term is numerals joined by +, −, ·, / and powers alone.
 fn numeral_arithmetic(term: &Node) -> bool {
     let arithmetic = term.notation() == NUMERAL
-        || [
-            JUXTAPOSITION,
-            MULTIPLICATIVE,
-            POWER,
-            SUPERSCRIPT,
-            UNARY_MINUS,
-        ]
-        .contains(&term.notation())
+        || [JUXTAPOSITION, MULTIPLICATIVE, POWER, UNARY_MINUS]
+            .contains(&term.notation())
         || [PLUS, MINUS, DIVIDED].contains(&term.spelling());
     arithmetic && term.children().iter().all(numeral_arithmetic)
 }
