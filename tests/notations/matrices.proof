@@ -203,7 +203,7 @@ theorem a-column-replaced
   let A be an n × n matrix over ℝ                                     (H2)
   let b be a vector of n real numbers                                 (H3)
   let i ∈ {1, …, n}                                                   (H4)
-  let I = the n × n identity matrix                                   (D1)
+  let I be the n × n identity matrix                                  (D1)
          reads the identity matrix
   assume det(I with column i replaced by b) = det(A)                  (H5)
   then det(A) = det(I with column i replaced by b)
@@ -255,7 +255,7 @@ theorem the-zero-matrix
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
   let A be an n × m matrix over ℝ                                     (H3)
-  let O = the n × m zero matrix                                       (D1)
+  let O be the n × m zero matrix                                      (D1)
          reads the zero matrix
   assume A = O                                                        (H4)
   then O = A

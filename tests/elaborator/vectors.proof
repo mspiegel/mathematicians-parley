@@ -34,7 +34,7 @@ theorem a-vector-and-its-negation
   note        x and −x add to the zero vector, which the page names.
   let n ∈ ℕ                                                           (H1)
   let x be a vector of n real numbers                                 (H2)
-  let z = the zero vector of n numbers                                (D1)
+  let z be the zero vector of n numbers                               (D1)
          reads the zero vector
   then x + (−x) = z
 
@@ -125,7 +125,7 @@ theorem a-matrix-and-its-negation
   let n ∈ ℕ                                                           (H1)
   let m ∈ ℕ                                                           (H2)
   let A be an n × m matrix over ℝ                                     (H3)
-  let O = the n × m zero matrix                                       (D1)
+  let O be the n × m zero matrix                                      (D1)
          reads the zero matrix
   then A + (−A) = O
 
@@ -287,7 +287,7 @@ theorem the-identity-times-a-vector
   note        The identity leaves a vector as it is.
   let n ∈ ℕ                                                           (H1)
   let x be a vector of n real numbers                                 (H2)
-  let I = the n × n identity matrix                                   (D1)
+  let I be the n × n identity matrix                                  (D1)
          reads the identity matrix
   then I·x = x
 

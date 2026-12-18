@@ -19,9 +19,9 @@ theorem cayley-hamilton
               telescope to O, and the left sides add to p(A).
   let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
-  let I = the n × n identity matrix                                   (D1)
+  let I be the n × n identity matrix                                  (D1)
          reads the identity matrix
-  let O = the n × n zero matrix                                       (D2)
+  let O be the n × n zero matrix                                      (D2)
          reads the zero matrix
   let p(t) = det(t·I − A), for t ∈ ℂ                                  (D3)
          reads the characteristic polynomial of A
