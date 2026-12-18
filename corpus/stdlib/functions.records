@@ -122,6 +122,15 @@ mundane theorem image-monotone
   metamath-hypotheses H2
   lean-proof  Set.image_mono (Set.inter_subset_inter_right X h1)
 
+mundane theorem function-domain
+  let f : A → B                                                       (H1)
+  then        the domain of f = A
+  metamath-proof fdm
+  lean-proof  not yet implemented
+  note        A function's type names its domain. The Lean build gives a
+              function a value at every member of its type, so the domain
+              the page means is a fact the Lean writer is yet to carry.
+
 mundane theorem function-into
   let E be a function on X                                            (H1)
   assume for all x ∈ X, E(x) ∈ Y                                      (H2)

@@ -598,6 +598,16 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "`the function _ on _ with _(_) = _` writes P and Q where it names one letter twice",
         ),
+        // The domain is of a function, and of nothing else.
+        case(
+            "the domain of a number",
+            vec![edit(
+                "tests/elaborator/the-domain-of-a-function.proof",
+                Some("  let c ∈ the domain of f    (H3)".to_string()),
+                "  let c ∈ the domain of 3    (H3)".to_string(),
+            )],
+            "'c ∈ the domain of 3': '3' is a number, and `the domain of _` wants a function",
+        ),
         // A verb phrase's slots are the letters its meaning uses.
         case(
             "a verb phrase leaving out a letter its meaning uses",

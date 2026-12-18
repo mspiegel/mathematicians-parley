@@ -1422,6 +1422,18 @@ notation coset
               here, and only where the first is a group element and the
               second a group's set; "and" is neither.
 
+notation domain
+  pattern     the domain of _
+  sort        function from α to β → set of α
+  reads       the domain of
+  metamath-syntax cdm
+  metamath-builds _1 cdm
+  note        The set a function is defined on, in a textbook's words: a
+              define that speaks of f's points says `x ∈ the domain of f`,
+              and names no letter for the set (`SYNTAX.md`).
+              mun:stdlib/functions/function-domain says what it is where a
+              line gives f's type.
+
 notation image
   pattern     _[_]
   sort        function from α to β, set of α → set of β
