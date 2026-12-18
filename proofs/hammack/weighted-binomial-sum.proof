@@ -86,65 +86,65 @@ lemma weighted-term
 
 lemma binomial-row-sum
   note        The binomial theorem at x = y = 1: every power of 1 is 1, so the
-              terms are the coefficients, and (1 + 1)^m is 2^m.
+              terms are the coefficients, and (1 + 1)ᵐ is 2ᵐ.
   let m ∈ ℕ₀                                                          (H1)
-  then Σ(k = 0 to m) C(m, k) = 2^m
+  then Σ(k = 0 to m) C(m, k) = 2ᵐ
 
-1.  For all k ∈ {0, …, m}, C(m, k)·1^(m − k)·1^k = C(m, k).
+1.  For all k ∈ {0, …, m}, C(m, k)·1ᵐ⁻ᵏ·1ᵏ = C(m, k).
     proof
     let k ∈ {0, …, m}                                                 (J)
 
-    1.1.  1^(m − k) = 1
+    1.1.  1ᵐ⁻ᵏ = 1
           mun:one-power m := m − k
 
-    1.2.  1^k = 1
+    1.2.  1ᵏ = 1
           mun:one-power m := k
 
-    1.3.  C(m, k)·1^(m − k)·1^k = C(m, k)
+    1.3.  C(m, k)·1ᵐ⁻ᵏ·1ᵏ = C(m, k)
           calculation
-            C(m, k)·1^(m − k)·1^k = C(m, k)·1^k     substitute line 1.1
+            C(m, k)·1ᵐ⁻ᵏ·1ᵏ = C(m, k)·1ᵏ            substitute line 1.1
                                   = C(m, k)         substitute line 1.2
 
 2.  1 + 1 = 2
     arithmetic
 
-3.  Σ(k = 0 to m) C(m, k) = 2^m
+3.  Σ(k = 0 to m) C(m, k) = 2ᵐ
     calculation
-      Σ(k = 0 to m) C(m, k) = Σ(k = 0 to m) C(m, k)·1^(m − k)·1^k     mun:sum-termwise a := 0, b := m, from 1
-                            = (1 + 1)^m                               thm:binomial x := 1, y := 1, n := m
-                            = 2^m                                     substitute line 2
+      Σ(k = 0 to m) C(m, k) = Σ(k = 0 to m) C(m, k)·1ᵐ⁻ᵏ·1ᵏ           mun:sum-termwise a := 0, b := m, from 1
+                            = (1 + 1)ᵐ                                thm:binomial x := 1, y := 1, n := m
+                            = 2ᵐ                                      substitute line 2
 
 lemma weighted-row-sum
   note        Each term k·C(m + 1, k) is (m + 1)·C(m, k − 1), so the sum is
-              m + 1 times the sum of the row m, shifted by one, which is 2^m.
+              m + 1 times the sum of the row m, shifted by one, which is 2ᵐ.
   let m ∈ ℕ₀                                                          (H1)
-  then Σ(k = 1 to m + 1) k·C(m + 1, k) = (m + 1)·2^m
+  then Σ(k = 1 to m + 1) k·C(m + 1, k) = (m + 1)·2ᵐ
 
 1.  For all k ∈ {1, …, m + 1}, k·C(m + 1, k) = (m + 1)·C(m, k − 1).
     lem:weighted-term
 
-2.  Σ(k = 1 to m + 1) C(m, k − 1) = 2^m
+2.  Σ(k = 1 to m + 1) C(m, k − 1) = 2ᵐ
     calculation
       Σ(k = 1 to m + 1) C(m, k − 1) = Σ(k = 0 to m) C(m, k)                 mun:sum-shift a := 0, b := m, c := 1
-                                    = 2^m                                   lem:binomial-row-sum
+                                    = 2ᵐ                                    lem:binomial-row-sum
 
-3.  Σ(k = 1 to m + 1) k·C(m + 1, k) = (m + 1)·2^m
+3.  Σ(k = 1 to m + 1) k·C(m + 1, k) = (m + 1)·2ᵐ
     calculation
       Σ(k = 1 to m + 1) k·C(m + 1, k) = Σ(k = 1 to m + 1) (m + 1)·C(m, k − 1)      mun:sum-termwise a := 1, b := m + 1, from 1
                                       = (m + 1)·(Σ(k = 1 to m + 1) C(m, k − 1))    mun:sum-scaled a := 1, b := m + 1, c := m + 1
-                                      = (m + 1)·2^m                                substitute line 2
+                                      = (m + 1)·2ᵐ                                 substitute line 2
 
 theorem weighted-binomial-sum
   note        Write n as m + 1 with m = n − 1, and the weighted-row-sum
-              formula (m + 1)·2^m is n·2^(n − 1).
+              formula (m + 1)·2ᵐ is n·2ⁿ⁻¹.
   let n ∈ ℕ                                                           (H1)
-  then Σ(k = 1 to n) k·C(n, k) = n·2^(n − 1)
+  then Σ(k = 1 to n) k·C(n, k) = n·2ⁿ⁻¹
 
-1.  Σ(k = 1 to (n − 1) + 1) k·C((n − 1) + 1, k) = ((n − 1) + 1)·2^(n − 1)
+1.  Σ(k = 1 to (n − 1) + 1) k·C((n − 1) + 1, k) = ((n − 1) + 1)·2ⁿ⁻¹
     lem:weighted-row-sum m := n − 1
     requires n − 1 ∈ ℕ₀: mun:nat-minus-one
 
-2.  Σ(k = 1 to n) k·C(n, k) = n·2^(n − 1)
+2.  Σ(k = 1 to n) k·C(n, k) = n·2ⁿ⁻¹
     substitute
-      Σ(k = 1 to (n − 1) + 1) k·C((n − 1) + 1, k) = ((n − 1) + 1)·2^(n − 1)      1
-      Σ(k = 1 to n) k·C(n, k) = n·2^(n − 1)                                      algebra
+      Σ(k = 1 to (n − 1) + 1) k·C((n − 1) + 1, k) = ((n − 1) + 1)·2ⁿ⁻¹           1
+      Σ(k = 1 to n) k·C(n, k) = n·2ⁿ⁻¹                                           algebra

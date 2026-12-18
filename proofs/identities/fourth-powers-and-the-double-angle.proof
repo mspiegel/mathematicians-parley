@@ -5,7 +5,7 @@ import mundane theorem    stdlib/trigonometry/sin-cos-squares
 
 theorem fourth-powers-and-the-double-angle
   let x ∈ ℝ                                                           (H1)
-  then cos(x)^4 − sin(x)^4 = cos(2·x)
+  then cos(x)⁴ − sin(x)⁴ = cos(2·x)
 
 1.  sin(x)² + cos(x)² = 1
     mun:sin-cos-squares a := x
@@ -13,9 +13,9 @@ theorem fourth-powers-and-the-double-angle
 2.  2·x = x + x
     algebra
 
-3.  cos(x)^4 − sin(x)^4 = cos(2·x)
+3.  cos(x)⁴ − sin(x)⁴ = cos(2·x)
     calculation
-      cos(x)^4 − sin(x)^4 = (cos(x)² − sin(x)²)·(sin(x)² + cos(x)²)     algebra
+      cos(x)⁴ − sin(x)⁴ = (cos(x)² − sin(x)²)·(sin(x)² + cos(x)²)       algebra
                           = (cos(x)² − sin(x)²)·1                       substitute line 1
                           = cos(x)·cos(x) − sin(x)·sin(x)               algebra
                           = cos(x + x)                                  thm:cos-add a := x, b := x

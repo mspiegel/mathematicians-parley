@@ -9,12 +9,12 @@ theorem nicomachus-row
   note        The N terms of row N are N² − N each, plus the first N odd
               numbers, which add up to N².
   let N ∈ ℕ₀                                                          (H1)
-  then Σ(k = 1 to N) ((N² − N) + (2k − 1)) = N^3
+  then Σ(k = 1 to N) ((N² − N) + (2k − 1)) = N³
 
 1.  N ∈ ℕ or N = 0
     def:nat0 n := N
 
-2.  Σ(k = 1 to N) ((N² − N) + (2k − 1)) = N^3
+2.  Σ(k = 1 to N) ((N² − N) + (2k − 1)) = N³
     cases, from 1
 
     case
@@ -34,10 +34,10 @@ theorem nicomachus-row
             Σ(k = 1 to N) ((N² − N) + (2k − 1)) = (N − 1 + 1)·(N² − N) + Σ(k = 1 to N) (2k − 1)      2.2
             Σ(k = 1 to N) ((N² − N) + (2k − 1)) = (N − 1 + 1)·(N² − N) + N²                          thm:odd-numbers-sum
 
-    2.4.  Σ(k = 1 to N) ((N² − N) + (2k − 1)) = N^3
+    2.4.  Σ(k = 1 to N) ((N² − N) + (2k − 1)) = N³
           calculation
             Σ(k = 1 to N) ((N² − N) + (2k − 1)) = (N − 1 + 1)·(N² − N) + N²    2.3
-                                                = N^3                          algebra
+                                                = N³                           algebra
 
     case
     assume N = 0                                                      (C2)
@@ -51,10 +51,10 @@ theorem nicomachus-row
     2.7.  Σ(k = 1 to 0) ((0² − 0) + (2k − 1)) = 0
           algebra, from 2.5, 2.6
 
-    2.8.  Σ(k = 1 to 0) ((0² − 0) + (2k − 1)) = 0^3
+    2.8.  Σ(k = 1 to 0) ((0² − 0) + (2k − 1)) = 0³
           calculation
             Σ(k = 1 to 0) ((0² − 0) + (2k − 1)) = 0       2.7
-                                                = 0^3     arithmetic
+                                                = 0³      arithmetic
 
-    2.9.  Σ(k = 1 to N) ((N² − N) + (2k − 1)) = N^3
+    2.9.  Σ(k = 1 to N) ((N² − N) + (2k − 1)) = N³
           substitute N = 0 (C2) into line 2.8

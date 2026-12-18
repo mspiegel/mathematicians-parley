@@ -88,7 +88,7 @@ pub struct Context {
     pub universals: FxIndexSet<NotationId>,
     /// Each spelling that is another of its notation's with the holes in
     /// another order: `x > 0` is `0 < x` (`turned`).
-    pub turned: FxIndexMap<Spelling, Turned>,
+    pub turned: TurnedSpellings,
     /// Each spelling that, holding another in one hole, is a third: a
     /// product over the set {a, …, b} is the product from a to b (`filled`).
     pub filled: FxIndexMap<Spelling, Vec<Filled>>,
@@ -569,6 +569,23 @@ pub struct Turned {
     pub places: Vec<usize>,
 }
 
+/// Each spelling another is in the kernel, by the spelling (`turned`).
+pub type TurnedSpellings = FxIndexMap<Spelling, Turned>;
+
+/// Whether `a` and `b` are two spellings of one term in the kernel with
+/// their holes in the same order, `x⁰` and `x^0`: a comparison reads their
+/// children place by place. One spelling is not two, since its literal
+/// tells `a < b` from `a ≥ b`.
+pub fn one_spelling(a: Spelling, b: Spelling, turned: &TurnedSpellings) -> bool {
+    let standard = |s: Spelling| {
+        turned
+            .get(&s)
+            .filter(|t| in_order(&t.places))
+            .map_or(s, |t| t.spelling)
+    };
+    a != b && standard(a) == standard(b)
+}
+
 impl Context {
     pub fn new(g: &Grammar, records: &[Record]) -> Context {
         let notations = &g.notations;
@@ -585,7 +602,7 @@ impl Context {
             implications: ids_of(targeting(records, "wi")),
             biconditionals: ids_of(targeting(records, "wb")),
             universals: ids_of(universals(records)),
-            turned: turned(notations, records),
+            turned: g.turned.clone(),
             filled,
             unordered: ids_of(unordered(records)),
             unordered_pairs: unordered_pairs(records),
@@ -823,7 +840,7 @@ fn in_order(holes: &[usize]) -> bool {
 ///
 /// Which is standard is taken from what the database targets rather than
 /// named here.
-fn turned(notations: &[Notation], records: &[Record]) -> FxIndexMap<Spelling, Turned> {
+pub fn turned(notations: &[Notation], records: &[Record]) -> TurnedSpellings {
     let mut out = FxIndexMap::default();
     // The first in-order pattern of each target shape, across records.
     let mut first_of: FxIndexMap<String, Spelling> = FxIndexMap::default();

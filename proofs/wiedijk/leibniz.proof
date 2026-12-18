@@ -48,19 +48,19 @@ define J(n) := ∫(0 to 1) t^(2n)/(1 + t²) dt, for n ∈ ℕ₀               (
        reads the integral from 0 to 1 of t^(2n)/(1 + t²)
 
 lemma power-integral
-  note        x^(m + 1)/(m + 1) has derivative x^m, so by the fundamental
+  note        xᵐ⁺¹/(m + 1) has derivative xᵐ, so by the fundamental
               theorem of calculus the integral from 0 to 1 is its value at 1
               less its value at 0.
   let m ∈ ℕ₀                                                          (H1)
-  then ∫(0 to 1) t^m dt = 1/(m + 1)
+  then ∫(0 to 1) tᵐ dt = 1/(m + 1)
 
-let p(x) = x^m, for x ∈ [0, 1]                                        (D1)
+let p(x) = xᵐ, for x ∈ [0, 1]                                         (D1)
        reads the m-th power
-let q(x) = x^(m + 1), for x ∈ [0, 1]                                  (D2)
+let q(x) = xᵐ⁺¹, for x ∈ [0, 1]                                       (D2)
        reads the next power
 let F(x) = (1/(m + 1))·q(x), for x ∈ [0, 1]                           (D3)
        requires m + 1 ∈ ℕ: mun:nat0-successor k := m
-       reads x^(m + 1)/(m + 1), whose derivative is the m-th power
+       reads xᵐ⁺¹/(m + 1), whose derivative is the m-th power
 
 1.  m + 1 ∈ ℕ
     mun:nat0-successor k := m
@@ -68,10 +68,10 @@ let F(x) = (1/(m + 1))·q(x), for x ∈ [0, 1]                           (D3)
 2.  [0, 1] ⊆ ℝ
     mun:interval-real
 
-3.  For all x ∈ [0, 1], p(x) = x^m.
+3.  For all x ∈ [0, 1], p(x) = xᵐ.
     D1
 
-4.  For all x ∈ [0, 1], q(x) = x^(m + 1).
+4.  For all x ∈ [0, 1], q(x) = xᵐ⁺¹.
     D2
 
 5.  For all x ∈ [0, 1], F(x) = (1/(m + 1))·q(x).
@@ -115,7 +115,7 @@ let F(x) = (1/(m + 1))·q(x), for x ∈ [0, 1]                           (D3)
     requires (0, 1) ⊆ [0, 1]: mun:open-within-closed
     requires (0, 1) is open: mun:open-interval-open
 
-16. For all x ∈ (0, 1), q′(x) = (m + 1)·x^m.
+16. For all x ∈ (0, 1), q′(x) = (m + 1)·xᵐ.
     thm:derivative-power D := [0, 1], U := (0, 1), n := m, from 2, 4, 10
     requires (0, 1) ⊆ [0, 1]: mun:open-within-closed
     requires (0, 1) is open: mun:open-interval-open
@@ -138,14 +138,14 @@ let F(x) = (1/(m + 1))·q(x), for x ∈ [0, 1]                           (D3)
            mun:in-subset, from K1
            requires (0, 1) ⊆ [0, 1]: mun:open-within-closed
 
-    19.2.  p(x) = x^m
+    19.2.  p(x) = xᵐ
            D1, from 19.1
 
     19.3.  F′(x) = p(x)
            calculation
              F′(x) = (1/(m + 1))·q′(x)              18
-                   = (1/(m + 1))·((m + 1)·x^m)      substitute line 16
-                   = x^m                            algebra
+                   = (1/(m + 1))·((m + 1)·xᵐ)       substitute line 16
+                   = xᵐ                             algebra
                    = p(x)                           19.2
            requires m + 1 ≠ 0: inequalities, from 1
            requires x ∈ [0, 1]: from 19.1
@@ -156,16 +156,16 @@ let F(x) = (1/(m + 1))·q(x), for x ∈ [0, 1]                           (D3)
 21. 1 ∈ [0, 1]
     def:interval a := 0, b := 1, x := 1
 
-22. q(1) = 1^(m + 1)
+22. q(1) = 1ᵐ⁺¹
     D2, from 21
 
-23. 1^(m + 1) = 1
+23. 1ᵐ⁺¹ = 1
     mun:one-power m := m + 1
 
-24. q(0) = 0^(m + 1)
+24. q(0) = 0ᵐ⁺¹
     D2, from 20
 
-25. 0^(m + 1) = 0
+25. 0ᵐ⁺¹ = 0
     mun:zero-power n := m + 1, from 1
 
 26. F(1) = (1/(m + 1))·q(1)
@@ -179,20 +179,20 @@ let F(x) = (1/(m + 1))·q(x), for x ∈ [0, 1]                           (D3)
 28. F(1) = (1/(m + 1))·1
     calculation
       F(1) = (1/(m + 1))·q(1)          26
-           = (1/(m + 1))·1^(m + 1)     substitute line 22
+           = (1/(m + 1))·1ᵐ⁺¹          substitute line 22
            = (1/(m + 1))·1             substitute line 23
     requires m + 1 ∈ ℕ: from 1
 
 29. F(0) = (1/(m + 1))·0
     calculation
       F(0) = (1/(m + 1))·q(0)          27
-           = (1/(m + 1))·0^(m + 1)     substitute line 24
+           = (1/(m + 1))·0ᵐ⁺¹          substitute line 24
            = (1/(m + 1))·0             substitute line 25
     requires m + 1 ∈ ℕ: from 1
 
-30. ∫(0 to 1) t^m dt = 1/(m + 1)
+30. ∫(0 to 1) tᵐ dt = 1/(m + 1)
     calculation
-      ∫(0 to 1) t^m dt = ∫(0 to 1) p(t) dt                     D1
+      ∫(0 to 1) tᵐ dt = ∫(0 to 1) p(t) dt                      D1
                        = F(1) − F(0)                           thm:fundamental-calculus a := 0, b := 1, f := p, from 9, 11, 12, 14, 17, 19
                        = (1/(m + 1))·1 − F(0)                  substitute line 28
                        = (1/(m + 1))·1 − (1/(m + 1))·0         substitute line 29
@@ -396,7 +396,7 @@ let F(x) = arctan(x), for x ∈ [0, 1]                                  (D2)
 
     13.2.  x^(2·0) = 1
            calculation
-             x^(2·0) = x^0     arithmetic
+             x^(2·0) = x⁰      arithmetic
                      = 1       algebra
 
     13.3.  g(x) = x^(2·0)/(1 + x²)
@@ -478,10 +478,10 @@ let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
     2.1.  2(n + 1) = 2n + 2
           algebra
 
-    2.2.  x^(2(n + 1)) = x^(2n)·x^2
+    2.2.  x^(2(n + 1)) = x^(2n)·x²
           calculation
             x^(2(n + 1)) = x^(2n + 2)       substitute line 2.1
-                         = x^(2n)·x^2       mun:exponent-sum a := x, m := 2n, n := 2
+                         = x^(2n)·x²        mun:exponent-sum a := x, m := 2n, n := 2
 
     2.3.  x² ≥ 0
           mun:square-nonneg
@@ -741,20 +741,20 @@ lemma series-remainder
   note        By induction on n: J(0) is π/4, and each term the sum gains is
               what J loses, J(n + 1) being 1/(2n + 1) − J(n), so the sum
               differs from π/4 by J(n + 1), above and below in turn.
-  then For all n ∈ ℕ₀, π/4 − Σ(j = 0 to n) (−1)^j/(2j + 1) = (−1)^(n + 1)·J(n + 1).
+  then For all n ∈ ℕ₀, π/4 − Σ(j = 0 to n) (−1)ʲ/(2j + 1) = (−1)ⁿ⁺¹·J(n + 1).
 
-1.  For all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ.
+1.  For all j ∈ ℕ₀, (−1)ʲ/(2j + 1) ∈ ℝ.
     membership
     requires 2j + 1 ∈ ℕ: mun:nat0-successor k := 2j
 
-2.  For all n ∈ ℕ₀, π/4 − Σ(j = 0 to n) (−1)^j/(2j + 1) = (−1)^(n + 1)·J(n + 1).
+2.  For all n ∈ ℕ₀, π/4 − Σ(j = 0 to n) (−1)ʲ/(2j + 1) = (−1)ⁿ⁺¹·J(n + 1).
     induction on n starting at 0
-    requires for all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ: from 1
+    requires for all j ∈ ℕ₀, (−1)ʲ/(2j + 1) ∈ ℝ: from 1
 
     base
-    2.1.  Σ(j = 0 to 0) (−1)^j/(2j + 1) = 1
+    2.1.  Σ(j = 0 to 0) (−1)ʲ/(2j + 1) = 1
           calculation
-            Σ(j = 0 to 0) (−1)^j/(2j + 1) = (−1)^0/(2·0 + 1)     mun:sum-single a := 0, from 1
+            Σ(j = 0 to 0) (−1)ʲ/(2j + 1) = (−1)⁰/(2·0 + 1)       mun:sum-single a := 0, from 1
                                           = 1                    arithmetic
 
     2.2.  J(1) = 1/(2·0 + 1) − J(0)
@@ -765,17 +765,17 @@ lemma series-remainder
             J(1) = 1/(2·0 + 1) − J(0)      2.2
             J(1) = 1/(2·0 + 1) − π/4       lem:integral-of-arctan-derivative
 
-    2.4.  π/4 − Σ(j = 0 to 0) (−1)^j/(2j + 1) = (−1)·J(1)
+    2.4.  π/4 − Σ(j = 0 to 0) (−1)ʲ/(2j + 1) = (−1)·J(1)
           calculation
-            π/4 − Σ(j = 0 to 0) (−1)^j/(2j + 1) = π/4 − 1        substitute line 2.1
+            π/4 − Σ(j = 0 to 0) (−1)ʲ/(2j + 1) = π/4 − 1         substitute line 2.1
                                                 = (−1)·J(1)      algebra, from 2.3
-          requires for all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ: from 1
+          requires for all j ∈ ℕ₀, (−1)ʲ/(2j + 1) ∈ ℝ: from 1
 
     step
     let n ∈ ℕ₀                                                        (K)
     assume step 2 is true for n, the induction hypothesis             (IH)
 
-    2.5.  Σ(j = 0 to n + 1) (−1)^j/(2j + 1) = Σ(j = 0 to n) (−1)^j/(2j + 1) + (−1)^(n + 1)/(2(n + 1) + 1)
+    2.5.  Σ(j = 0 to n + 1) (−1)ʲ/(2j + 1) = Σ(j = 0 to n) (−1)ʲ/(2j + 1) + (−1)ⁿ⁺¹/(2(n + 1) + 1)
           mun:sum-last, from 1
           requires 2(n + 1) + 1 ∈ ℕ: mun:nat0-successor k := 2(n + 1)
 
@@ -783,16 +783,16 @@ lemma series-remainder
           lem:integral-recurrence n := n + 1
           requires 2(n + 1) + 1 ∈ ℕ: mun:nat0-successor k := 2(n + 1)
 
-    2.7.  (−1)^((n + 1) + 1) = (−1)^(n + 1)·(−1)
+    2.7.  (−1)^((n + 1) + 1) = (−1)ⁿ⁺¹·(−1)
           mun:exponent-step a := −1, m := n + 1
 
-    2.8.  π/4 − Σ(j = 0 to n + 1) (−1)^j/(2j + 1) = (−1)^((n + 1) + 1)·J((n + 1) + 1)
+    2.8.  π/4 − Σ(j = 0 to n + 1) (−1)ʲ/(2j + 1) = (−1)^((n + 1) + 1)·J((n + 1) + 1)
           calculation
-            π/4 − Σ(j = 0 to n + 1) (−1)^j/(2j + 1) = π/4 − (Σ(j = 0 to n) (−1)^j/(2j + 1) + (−1)^(n + 1)/(2(n + 1) + 1))    substitute line 2.5
-                                                    = (−1)^(n + 1)·J(n + 1) − (−1)^(n + 1)/(2(n + 1) + 1)                    algebra, from IH
-                                                    = (−1)^(n + 1)·(−1)·J((n + 1) + 1)                                       algebra, from 2.6
+            π/4 − Σ(j = 0 to n + 1) (−1)ʲ/(2j + 1) = π/4 − (Σ(j = 0 to n) (−1)ʲ/(2j + 1) + (−1)ⁿ⁺¹/(2(n + 1) + 1))           substitute line 2.5
+                                                    = (−1)ⁿ⁺¹·J(n + 1) − (−1)ⁿ⁺¹/(2(n + 1) + 1)                              algebra, from IH
+                                                    = (−1)ⁿ⁺¹·(−1)·J((n + 1) + 1)                                            algebra, from 2.6
                                                     = (−1)^((n + 1) + 1)·J((n + 1) + 1)                                      substitute line 2.7
-          requires for all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ: from 1
+          requires for all j ∈ ℕ₀, (−1)ʲ/(2j + 1) ∈ ℝ: from 1
           requires 2(n + 1) + 1 ∈ ℕ: mun:nat0-successor k := 2(n + 1)
           requires J(n + 1) ∈ ℝ: lem:integral-bounds n := n + 1
 
@@ -801,39 +801,39 @@ theorem leibniz
               1/(2n + 3), so they come within any ε > 0 of π/4 and stay there.
   ε ranges over ℝ
   n ranges over ℕ
-  then Σ(k = 0 to ∞) (−1)^k/(2k + 1) = π/4
+  then Σ(k = 0 to ∞) (−1)ᵏ/(2k + 1) = π/4
 
-1.  For all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ.
+1.  For all k ∈ ℕ₀, (−1)ᵏ/(2k + 1) ∈ ℝ.
     membership
     requires 2k + 1 ∈ ℕ: mun:nat0-successor k := 2k
 
-2.  For all n ∈ ℕ₀, π/4 − Σ(k = 0 to n) (−1)^k/(2k + 1) = (−1)^(n + 1)·J(n + 1).
+2.  For all n ∈ ℕ₀, π/4 − Σ(k = 0 to n) (−1)ᵏ/(2k + 1) = (−1)ⁿ⁺¹·J(n + 1).
     lem:series-remainder
-    requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
+    requires for all k ∈ ℕ₀, (−1)ᵏ/(2k + 1) ∈ ℝ: from 1
 
 3.  For all ε > 0, there exists N ∈ ℕ such that
-    |Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4| < ε for all n ≥ N.
+    |Σ(k = 0 to n) (−1)ᵏ/(2k + 1) − π/4| < ε for all n ≥ N.
     proof
-    requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
+    requires for all k ∈ ℕ₀, (−1)ᵏ/(2k + 1) ∈ ℝ: from 1
     let ε ∈ ℝ                                                         (K1)
     assume ε > 0                                                      (A1)
 
     3.1.  N ∈ ℕ. 1/N < ε.
           obtain N: thm:archimedean x := ε, from A1
 
-    3.2.  For all n ≥ N, |Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4| < ε.
+    3.2.  For all n ≥ N, |Σ(k = 0 to n) (−1)ᵏ/(2k + 1) − π/4| < ε.
           proof
-          requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
+          requires for all k ∈ ℕ₀, (−1)ᵏ/(2k + 1) ∈ ℝ: from 1
           let n ∈ ℕ                                                   (K2)
           assume n ≥ N                                                (A2)
 
-          3.2.1.  π/4 − Σ(k = 0 to n) (−1)^k/(2k + 1) = (−1)^(n + 1)·J(n + 1)
+          3.2.1.  π/4 − Σ(k = 0 to n) (−1)ᵏ/(2k + 1) = (−1)ⁿ⁺¹·J(n + 1)
                   instantiate n := n in line 2
-                  requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
+                  requires for all k ∈ ℕ₀, (−1)ᵏ/(2k + 1) ∈ ℝ: from 1
 
-          3.2.2.  Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4 = −((−1)^(n + 1)·J(n + 1))
+          3.2.2.  Σ(k = 0 to n) (−1)ᵏ/(2k + 1) − π/4 = −((−1)ⁿ⁺¹·J(n + 1))
                   algebra, from 3.2.1
-                  requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
+                  requires for all k ∈ ℕ₀, (−1)ᵏ/(2k + 1) ∈ ℝ: from 1
                   requires J(n + 1) ∈ ℝ: lem:integral-bounds n := n + 1
 
           3.2.3.  |−1| = 1
@@ -841,10 +841,10 @@ theorem leibniz
                     |−1| = |1|     mun:abs-negative x := 1
                          = 1       mun:abs-one
 
-          3.2.4.  |(−1)^(n + 1)| = 1
+          3.2.4.  |(−1)ⁿ⁺¹| = 1
                   calculation
-                    |(−1)^(n + 1)| = |−1|^(n + 1)     mun:abs-power x := −1, n := n + 1
-                                   = 1^(n + 1)        substitute line 3.2.3
+                    |(−1)ⁿ⁺¹| = |−1|ⁿ⁺¹               mun:abs-power x := −1, n := n + 1
+                                   = 1ⁿ⁺¹             substitute line 3.2.3
                                    = 1                mun:one-power m := n + 1
 
           3.2.5.  J(n + 1) ∈ ℝ. J(n + 1) ≥ 0. J(n + 1) ≤ 1/(2(n + 1) + 1).
@@ -856,15 +856,15 @@ theorem leibniz
           3.2.7.  1·J(n + 1) = J(n + 1)
                   algebra, from 3.2.5
 
-          3.2.8.  |Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4| = J(n + 1)
+          3.2.8.  |Σ(k = 0 to n) (−1)ᵏ/(2k + 1) − π/4| = J(n + 1)
                   calculation
-                    |Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4| = |−((−1)^(n + 1)·J(n + 1))|      substitute line 3.2.2
-                                                          = |(−1)^(n + 1)·J(n + 1)|         mun:abs-negative x := (−1)^(n + 1)·J(n + 1)
-                                                          = |(−1)^(n + 1)|·|J(n + 1)|       mun:abs-product x := (−1)^(n + 1), y := J(n + 1)
+                    |Σ(k = 0 to n) (−1)ᵏ/(2k + 1) − π/4| = |−((−1)ⁿ⁺¹·J(n + 1))|            substitute line 3.2.2
+                                                          = |(−1)ⁿ⁺¹·J(n + 1)|                   mun:abs-negative x := (−1)ⁿ⁺¹·J(n + 1)
+                                                          = |(−1)ⁿ⁺¹|·|J(n + 1)|                 mun:abs-product x := (−1)ⁿ⁺¹, y := J(n + 1)
                                                           = 1·|J(n + 1)|                    substitute line 3.2.4
                                                           = 1·J(n + 1)                      substitute line 3.2.6
                                                           = J(n + 1)                        3.2.7
-                  requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
+                  requires for all k ∈ ℕ₀, (−1)ᵏ/(2k + 1) ∈ ℝ: from 1
                   requires J(n + 1) ∈ ℝ: lem:integral-bounds n := n + 1
 
           3.2.9.  N ≤ 2(n + 1) + 1
@@ -875,18 +875,18 @@ theorem leibniz
                   requires N > 0: inequalities, from 3.1
                   requires 2(n + 1) + 1 > 0: inequalities, from K2
 
-          3.2.11. |Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4| < ε
+          3.2.11. |Σ(k = 0 to n) (−1)ᵏ/(2k + 1) − π/4| < ε
                   transitivity, from 3.2.8, 3.2.5, 3.2.10, 3.1
-                  requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
+                  requires for all k ∈ ℕ₀, (−1)ᵏ/(2k + 1) ∈ ℝ: from 1
 
-    3.3.  There exists N ∈ ℕ such that |Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4| < ε for all n ≥ N.
+    3.3.  There exists N ∈ ℕ such that |Σ(k = 0 to n) (−1)ᵏ/(2k + 1) − π/4| < ε for all n ≥ N.
           exhibit, from 3.2
-          requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
+          requires for all k ∈ ℕ₀, (−1)ᵏ/(2k + 1) ∈ ℝ: from 1
 
-4.  Σ(k = 0 to n) (−1)^k/(2k + 1) → π/4 as n → ∞
+4.  Σ(k = 0 to n) (−1)ᵏ/(2k + 1) → π/4 as n → ∞
     def:tends-to L := π/4, from 3
-    requires for all n ∈ ℕ, Σ(k = 0 to n) (−1)^k/(2k + 1) ∈ ℝ: mun:sum-real a := 0, b := n, from 1
+    requires for all n ∈ ℕ, Σ(k = 0 to n) (−1)ᵏ/(2k + 1) ∈ ℝ: mun:sum-real a := 0, b := n, from 1
 
-5.  Σ(k = 0 to ∞) (−1)^k/(2k + 1) = π/4
+5.  Σ(k = 0 to ∞) (−1)ᵏ/(2k + 1) = π/4
     def:series-sum-from-zero L := π/4, from 4
-    requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
+    requires for all k ∈ ℕ₀, (−1)ᵏ/(2k + 1) ∈ ℝ: from 1

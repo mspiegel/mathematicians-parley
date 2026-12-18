@@ -8,40 +8,40 @@ theorem power-above-one
   let A ∈ ℝ                                                           (H1)
   assume 1 < A                                                        (H2)
   let n ∈ ℕ                                                           (H3)
-  then        1 < A^n
-  suffices    for all k ∈ ℕ, 1 < A^k                                  (G)
+  then        1 < Aⁿ
+  suffices    for all k ∈ ℕ, 1 < Aᵏ                                   (G)
               instantiate k := n in G
   by          induction on k starting at 1
 
 base
-1.  1 < A^1
+1.  1 < A¹
     restate H2
 
 step
 let k ∈ ℕ                                                             (K)
 assume G is true for k, the induction hypothesis                      (IH)
 
-2.  1 ≤ A^k
+2.  1 ≤ Aᵏ
     inequalities
-      1 < A^k                IH
-      1 ≤ A^k                weakening
+      1 < Aᵏ                 IH
+      1 ≤ Aᵏ                 weakening
 
 3.  0 < A
     inequalities, from H2
 
-4.  A·1 ≤ A·A^k
-    mun:multiply-le x := 1, y := A^k, c := A, from 2, 3
+4.  A·1 ≤ A·Aᵏ
+    mun:multiply-le x := 1, y := Aᵏ, c := A, from 2, 3
 
-5.  A ≤ A·A^k
+5.  A ≤ A·Aᵏ
     inequalities
-      A·1 ≤ A·A^k            4
-      A ≤ A·A^k              algebra
+      A·1 ≤ A·Aᵏ             4
+      A ≤ A·Aᵏ               algebra
 
-6.  1 < A·A^k
+6.  1 < A·Aᵏ
     transitivity, from H2, 5
 
-7.  1 < A^(k + 1)
+7.  1 < Aᵏ⁺¹
     calculation
-      1 < A·A^k              6
-        = A^k·A              algebra
-        = A^(k + 1)          mun:exponent-step a := A, m := k
+      1 < A·Aᵏ               6
+        = Aᵏ·A               algebra
+        = Aᵏ⁺¹               mun:exponent-step a := A, m := k

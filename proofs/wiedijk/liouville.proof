@@ -178,8 +178,8 @@ let g = (t ∈ [a, b] ↦ f(t))                                           (D1)
     requires |f′(c)| ∈ ℝ: mun:abs-real x := f′(c), from 21
 
 lemma value-at-a-fraction
-  note        q^N·F(p/q) is an integer, and not 0 where F(p/q) is not, so it
-              is at least 1 in size, and |F(p/q)| is at least 1/q^N.
+  note        qᴺ·F(p/q) is an integer, and not 0 where F(p/q) is not, so it
+              is at least 1 in size, and |F(p/q)| is at least 1/qᴺ.
   let F : ℂ → ℂ                                                       (H1)
   assume F is a polynomial with integer coefficients                  (H2)
   let N ∈ ℕ                                                           (H3)
@@ -187,55 +187,55 @@ lemma value-at-a-fraction
   let p ∈ ℤ                                                           (H5)
   let q ∈ ℕ                                                           (H6)
   assume F(p/q) ≠ 0                                                   (H7)
-  then |F(p/q)| ≥ 1/q^N
+  then |F(p/q)| ≥ 1/qᴺ
 
 1.  q^deg(F)·F(p/q) ∈ ℤ
     thm:integer-polynomial-at-a-fraction, from H2
 
-2.  q^N·F(p/q) ∈ ℤ
+2.  qᴺ·F(p/q) ∈ ℤ
     substitute deg(F) = N (H4) into line 1
 
 3.  F(p/q) ∈ ℝ
     mun:integer-polynomial-real x := p/q, from H2
 
-4.  q^N > 0
+4.  qᴺ > 0
     mun:power-positive a := q, m := N
     requires q > 0: inequalities, from H6
 
-5.  q^N·F(p/q) ≠ 0
-    mun:product-nonzero x := q^N, y := F(p/q), from H7, 3
-    requires q^N ≠ 0: weakening, from 4
+5.  qᴺ·F(p/q) ≠ 0
+    mun:product-nonzero x := qᴺ, y := F(p/q), from H7, 3
+    requires qᴺ ≠ 0: weakening, from 4
 
-6.  |q^N·F(p/q)| ≥ 1
-    mun:nonzero-integer-abs z := q^N·F(p/q), from 2, 5
+6.  |qᴺ·F(p/q)| ≥ 1
+    mun:nonzero-integer-abs z := qᴺ·F(p/q), from 2, 5
 
-7.  |q^N·F(p/q)| = |q^N|·|F(p/q)|
-    mun:abs-product x := q^N, y := F(p/q), from 3
+7.  |qᴺ·F(p/q)| = |qᴺ|·|F(p/q)|
+    mun:abs-product x := qᴺ, y := F(p/q), from 3
 
-8.  q^N ≥ 0
+8.  qᴺ ≥ 0
     inequalities
-      q^N > 0      4
-      q^N ≥ 0      weakening
+      qᴺ > 0       4
+      qᴺ ≥ 0       weakening
 
-9.  |q^N| = q^N
-    def:abs x := q^N, from 8
+9.  |qᴺ| = qᴺ
+    def:abs x := qᴺ, from 8
 
-10. |q^N|·|F(p/q)| = q^N·|F(p/q)|
-    substitute |q^N| = q^N (line 9)
+10. |qᴺ|·|F(p/q)| = qᴺ·|F(p/q)|
+    substitute |qᴺ| = qᴺ (line 9)
 
-11. q^N·|F(p/q)| ≥ 1
+11. qᴺ·|F(p/q)| ≥ 1
     transitivity, from 10, 7, 6
     requires |F(p/q)| ∈ ℝ: mun:abs-real x := F(p/q), from 3
 
-12. 1/q^N ≤ (q^N·|F(p/q)|)/q^N
-    mun:divide-le x := 1, y := q^N·|F(p/q)|, c := q^N, from 4, 11
+12. 1/qᴺ ≤ (qᴺ·|F(p/q)|)/qᴺ
+    mun:divide-le x := 1, y := qᴺ·|F(p/q)|, c := qᴺ, from 4, 11
     requires |F(p/q)| ∈ ℝ: mun:abs-real x := F(p/q), from 3
 
-13. (q^N·|F(p/q)|)/q^N = |F(p/q)|
+13. (qᴺ·|F(p/q)|)/qᴺ = |F(p/q)|
     algebra
     requires |F(p/q)| ∈ ℝ: mun:abs-real x := F(p/q), from 3
 
-14. |F(p/q)| ≥ 1/q^N
+14. |F(p/q)| ≥ 1/qᴺ
     transitivity, from 12, 13
     requires |F(p/q)| ∈ ℝ: mun:abs-real x := F(p/q), from 3
 
@@ -418,10 +418,10 @@ lemma near-a-root
 theorem liouville
   note        Take c below 1, below the distance δ from α to any other root,
               and below 1/(2K), K bounding |F′| near α. A fraction p/q further
-              than that from α is further than c/q^N. One nearer is α itself
-              if it is a root; if not, q^N·F(p/q) is a nonzero integer, so
-              |F(p/q)| ≥ 1/q^N, and the mean value theorem makes |F(p/q)| at
-              most K·|α − p/q|, so |α − p/q| ≥ 1/(K·q^N) > c/q^N.
+              than that from α is further than c/qᴺ. One nearer is α itself
+              if it is a root; if not, qᴺ·F(p/q) is a nonzero integer, so
+              |F(p/q)| ≥ 1/qᴺ, and the mean value theorem makes |F(p/q)| at
+              most K·|α − p/q|, so |α − p/q| ≥ 1/(K·qᴺ) > c/qᴺ.
   let F : ℂ → ℂ                                                       (H1)
   assume F is a polynomial with integer coefficients                  (H2)
   let N ∈ ℕ                                                           (H3)
@@ -429,7 +429,7 @@ theorem liouville
   let α ∈ ℝ                                                           (H5)
   assume F(α) = 0                                                     (H6)
   c ranges over ℝ
-  then there exists c > 0 such that for all p ∈ ℤ, for all q ∈ ℕ, α = p/q or c/q^N < |α − p/q|
+  then there exists c > 0 such that for all p ∈ ℤ, for all q ∈ ℕ, α = p/q or c/qᴺ < |α − p/q|
 
 let f(x) = F(x), for x ∈ ℝ                                            (D1)
     reads F on the real line
@@ -536,7 +536,7 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
 25. min(1, δ) ≤ 1. min(1, δ) ≤ δ.
     mun:min-le x := 1, y := δ
 
-26. For all p ∈ ℤ, for all q ∈ ℕ, α = p/q or c/q^N < |α − p/q|.
+26. For all p ∈ ℤ, for all q ∈ ℕ, α = p/q or c/qᴺ < |α − p/q|.
     proof
     let p ∈ ℤ                                                         (K2)
     let q ∈ ℕ                                                         (K3)
@@ -544,11 +544,11 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
     26.1. |α − p/q| ≤ min(1, δ) or not |α − p/q| ≤ min(1, δ)
           axi:excluded-middle
 
-    26.2. q^N > 0
+    26.2. qᴺ > 0
           mun:power-positive a := q, m := N
           requires q > 0: inequalities, from K3
 
-    26.3. α = p/q or c/q^N < |α − p/q|
+    26.3. α = p/q or c/qᴺ < |α − p/q|
           cases, from 26.1
 
           case
@@ -565,7 +565,7 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
           26.3.3. F(p/q) = 0 or not F(p/q) = 0
                   axi:excluded-middle
 
-          26.3.4. α = p/q or c/q^N < |α − p/q|
+          26.3.4. α = p/q or c/qᴺ < |α − p/q|
                   cases, from 26.3.3
 
                   case
@@ -574,13 +574,13 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
                   26.3.4.1. p/q = α
                             instantiate r := p/q in line 7, from C2, 26.3.2
 
-                  26.3.4.2. α = p/q or c/q^N < |α − p/q|
+                  26.3.4.2. α = p/q or c/qᴺ < |α − p/q|
                             mun:or-left, from 26.3.4.1
 
                   case
                   assume not F(p/q) = 0                               (C3)
 
-                  26.3.4.3. |F(p/q)| ≥ 1/q^N
+                  26.3.4.3. |F(p/q)| ≥ 1/qᴺ
                             lem:value-at-a-fraction, from C3, H2, H4
 
                   26.3.4.4. f(p/q) = F(p/q)
@@ -592,44 +592,44 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
                   26.3.4.6. |F(p/q)| ≤ K·|α − p/q|
                             substitute f(p/q) = F(p/q) (line 26.3.4.4) into line 26.3.4.5
 
-                  26.3.4.7. 1/q^N ≤ K·|α − p/q|
+                  26.3.4.7. 1/qᴺ ≤ K·|α − p/q|
                             transitivity, from 26.3.4.3, 26.3.4.6
                             requires F(p/q) ∈ ℝ: mun:integer-polynomial-real x := p/q, from H2
 
-                  26.3.4.8. (1/q^N)/K ≤ (K·|α − p/q|)/K
-                            mun:divide-le x := 1/q^N, y := K·|α − p/q|, c := K, from 16, 26.3.4.7
+                  26.3.4.8. (1/qᴺ)/K ≤ (K·|α − p/q|)/K
+                            mun:divide-le x := 1/qᴺ, y := K·|α − p/q|, c := K, from 16, 26.3.4.7
 
                   26.3.4.9. (K·|α − p/q|)/K = |α − p/q|
                             algebra
                             requires K ≠ 0: weakening, from 16
 
-                  26.3.4.10. c/q^N ≤ (1/(2K))/q^N
-                             mun:divide-le x := c, y := 1/(2K), c := q^N, from 24, 26.2
+                  26.3.4.10. c/qᴺ ≤ (1/(2K))/qᴺ
+                             mun:divide-le x := c, y := 1/(2K), c := qᴺ, from 24, 26.2
                              requires K > 0: from 16
 
-                  26.3.4.11. (1/(2K))/q^N = ((1/q^N)/K)/2
+                  26.3.4.11. (1/(2K))/qᴺ = ((1/qᴺ)/K)/2
                              algebra
                              requires K ≠ 0: weakening, from 16
 
-                  26.3.4.12. 1/q^N > 0
-                             mun:reciprocal-positive x := q^N, from 26.2
+                  26.3.4.12. 1/qᴺ > 0
+                             mun:reciprocal-positive x := qᴺ, from 26.2
 
-                  26.3.4.13. (1/q^N)/K > 0
-                             mun:quotient-positive x := 1/q^N, y := K, from 16, 26.3.4.12
+                  26.3.4.13. (1/qᴺ)/K > 0
+                             mun:quotient-positive x := 1/qᴺ, y := K, from 16, 26.3.4.12
 
-                  26.3.4.14. ((1/q^N)/K)/2 < (1/q^N)/K
+                  26.3.4.14. ((1/qᴺ)/K)/2 < (1/qᴺ)/K
                              inequalities
-                               (1/q^N)/K > 0                       26.3.4.13
-                               ((1/q^N)/K)/2 > 0                   multiplying by 1/2
-                               (1/q^N)/K > ((1/q^N)/K)/2           adding ((1/q^N)/K)/2
-                               ((1/q^N)/K)/2 < (1/q^N)/K           restate
+                               (1/qᴺ)/K > 0                        26.3.4.13
+                               ((1/qᴺ)/K)/2 > 0                    multiplying by 1/2
+                               (1/qᴺ)/K > ((1/qᴺ)/K)/2              adding ((1/qᴺ)/K)/2
+                               ((1/qᴺ)/K)/2 < (1/qᴺ)/K             restate
                              requires K ≠ 0: weakening, from 16
 
-                  26.3.4.15. c/q^N < |α − p/q|
+                  26.3.4.15. c/qᴺ < |α − p/q|
                              transitivity, from 26.3.4.10, 26.3.4.11, 26.3.4.14, 26.3.4.8, 26.3.4.9
                              requires K ≠ 0: weakening, from 16
 
-                  26.3.4.16. α = p/q or c/q^N < |α − p/q|
+                  26.3.4.16. α = p/q or c/qᴺ < |α − p/q|
                              mun:or-right, from 26.3.4.15
 
           case
@@ -639,24 +639,24 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
                   inequalities, from C4
                   requires min(1, δ) ∈ ℝ: from 18
 
-          26.3.6. 1 ≤ q^N
+          26.3.6. 1 ≤ qᴺ
                   mun:power-at-least-one a := q, n := N
                   requires 1 ≤ q: inequalities, from K3
 
-          26.3.7. c/q^N ≤ c/1
-                  mun:quotients-compared x := c, y := q^N, z := c, w := 1, from 26.3.6
+          26.3.7. c/qᴺ ≤ c/1
+                  mun:quotients-compared x := c, y := qᴺ, z := c, w := 1, from 26.3.6
                   requires 0 ≤ c: weakening, from 23
                   requires c ≤ c: inequalities
 
           26.3.8. c/1 = c
                   algebra
 
-          26.3.9. c/q^N < |α − p/q|
+          26.3.9. c/qᴺ < |α − p/q|
                   transitivity, from 26.3.7, 26.3.8, 24, 26.3.5
                   requires min(1, δ) ∈ ℝ: from 18
 
-          26.3.10. α = p/q or c/q^N < |α − p/q|
+          26.3.10. α = p/q or c/qᴺ < |α − p/q|
                    mun:or-right, from 26.3.9
 
-27. There exists c > 0 such that for all p ∈ ℤ, for all q ∈ ℕ, α = p/q or c/q^N < |α − p/q|.
+27. There exists c > 0 such that for all p ∈ ℤ, for all q ∈ ℕ, α = p/q or c/qᴺ < |α − p/q|.
     exhibit, from 23, 26

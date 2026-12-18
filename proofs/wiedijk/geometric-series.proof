@@ -2,17 +2,17 @@ import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/sums/sum-last
 import mundane theorem    stdlib/sums/sum-single
 
-define G(a, n) := Σ(j = 0 to n) a^j, for a ∈ ℝ, n ∈ ℕ₀               (D1)
-       reads the geometric series: the powers of a, from a^0 up to a^n
+define G(a, n) := Σ(j = 0 to n) aʲ, for a ∈ ℝ, n ∈ ℕ₀                (D1)
+       reads the geometric series: the powers of a, from a⁰ up to aⁿ
 
 theorem geometric-sum
-  note        By induction on n: adding the next power a^(k + 1) to
-              (1 − a^(k + 1))/(1 − a) gives (1 − a^(k + 2))/(1 − a).
+  note        By induction on n: adding the next power aᵏ⁺¹ to
+              (1 − aᵏ⁺¹)/(1 − a) gives (1 − aᵏ⁺²)/(1 − a).
   let a ∈ ℝ                                                           (H1)
   assume a ≠ 1                                                        (H2)
   let n ∈ ℕ₀                                                          (H3)
-  then        G(a, n) = (1 − a^(n + 1))/(1 − a)
-  suffices    for all k ∈ ℕ₀, G(a, k) = (1 − a^(k + 1))/(1 − a)    (G)
+  then        G(a, n) = (1 − aⁿ⁺¹)/(1 − a)
+  suffices    for all k ∈ ℕ₀, G(a, k) = (1 − aᵏ⁺¹)/(1 − a)         (G)
               instantiate k := n in G
               requires 1 − a ≠ 0: algebra, from H2
   by          induction on k starting at 0
@@ -21,8 +21,8 @@ theorem geometric-sum
 base
 1.  G(a, 0) = 1
     calculation
-      G(a, 0) = Σ(j = 0 to 0) a^j     D1
-              = a^0                   mun:sum-single a := 0
+      G(a, 0) = Σ(j = 0 to 0) aʲ      D1
+              = a⁰                    mun:sum-single a := 0
               = 1                     algebra
 
 2.  G(a, 0) = (1 − a)/(1 − a)
@@ -35,19 +35,19 @@ step
 let k ∈ ℕ₀                                                            (K)
 assume G is true for k, the induction hypothesis                      (IH)
 
-3.  G(a, k + 1) = G(a, k) + a^(k + 1)
+3.  G(a, k + 1) = G(a, k) + aᵏ⁺¹
     calculation
-      G(a, k + 1) = Σ(j = 0 to k + 1) a^j              D1
-                  = Σ(j = 0 to k) a^j + a^(k + 1)      mun:sum-last n := k
-                  = G(a, k) + a^(k + 1)                D1
+      G(a, k + 1) = Σ(j = 0 to k + 1) aʲ               D1
+                  = Σ(j = 0 to k) aʲ + aᵏ⁺¹            mun:sum-last n := k
+                  = G(a, k) + aᵏ⁺¹                     D1
 
-4.  a^((k + 1) + 1) = a^(k + 1)·a
+4.  a^((k + 1) + 1) = aᵏ⁺¹·a
     mun:exponent-step m := k + 1
 
 5.  G(a, k + 1) = (1 − a^((k + 1) + 1))/(1 − a)
     calculation
-      G(a, k + 1) = G(a, k) + a^(k + 1)                         3
-                  = (1 − a^(k + 1))/(1 − a) + a^(k + 1)         substitute IH
-                  = (1 − a^(k + 1)·a)/(1 − a)                  algebra
+      G(a, k + 1) = G(a, k) + aᵏ⁺¹                              3
+                  = (1 − aᵏ⁺¹)/(1 − a) + aᵏ⁺¹                   substitute IH
+                  = (1 − aᵏ⁺¹·a)/(1 − a)                       algebra
                   = (1 − a^((k + 1) + 1))/(1 − a)              substitute line 4
     requires 1 − a ≠ 0: algebra, from H2

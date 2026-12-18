@@ -6,16 +6,16 @@ import mundane theorem    stdlib/logarithms/ln-nonzero
 import mundane theorem    stdlib/logarithms/ln-real
 
 theorem log-two-of-a-power-of-two
-  note        ln(2^n) is n·ln(2), so dividing by ln(2) leaves n.
+  note        ln(2ⁿ) is n·ln(2), so dividing by ln(2) leaves n.
   let n ∈ ℕ                                                           (H1)
-  then ln(2^n)/ln(2) = n
+  then ln(2ⁿ)/ln(2) = n
 
-1.  ln(2^n) = n·ln(2)
+1.  ln(2ⁿ) = n·ln(2)
     mun:ln-power x := 2
 
-2.  ln(2^n)/ln(2) = n
+2.  ln(2ⁿ)/ln(2) = n
     calculation
-      ln(2^n)/ln(2) = n·ln(2)/ln(2)    substitute line 1
+      ln(2ⁿ)/ln(2) = n·ln(2)/ln(2)     substitute line 1
                     = n                algebra
     requires ln(2) ≠ 0: real arithmetic
 

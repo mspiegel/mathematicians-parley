@@ -47,44 +47,44 @@ lemma nonnegative-product
           inequalities, from 2.4
 
 theorem bernoulli-inequality
-  note        Going from k to k + 1 multiplies A^k by A. Write A^k as the
+  note        Going from k to k + 1 multiplies Aᵏ by A. Write Aᵏ as the
               bound (A − 1)·k + 1 plus a gap X that is not below 0. Then
-              A^(k + 1) is the bound for k + 1 plus A·X plus (A − 1)²·k,
+              Aᵏ⁺¹ is the bound for k + 1 plus A·X plus (A − 1)²·k,
               and both of those are not below 0.
   let A ∈ ℝ                                                           (H1)
   assume 0 ≤ A                                                        (H2)
   let n ∈ ℕ₀                                                          (H3)
-  then        (A − 1)·n + 1 ≤ A^n
-  suffices    for all k ∈ ℕ₀, (A − 1)·k + 1 ≤ A^k                     (G)
+  then        (A − 1)·n + 1 ≤ Aⁿ
+  suffices    for all k ∈ ℕ₀, (A − 1)·k + 1 ≤ Aᵏ                      (G)
               instantiate k := n in G
   by          induction on k starting at 0
 
 base
-1.  A^0 = 1
+1.  A⁰ = 1
     algebra
 
-2.  (A − 1)·0 + 1 ≤ A^0
+2.  (A − 1)·0 + 1 ≤ A⁰
     inequalities
-      A^0 = 1                    1
-      1 = A^0                    restate
-      (A − 1)·0 + 1 = A^0        algebra
-      (A − 1)·0 + 1 ≤ A^0        weakening
+      A⁰ = 1                     1
+      1 = A⁰                     restate
+      (A − 1)·0 + 1 = A⁰         algebra
+      (A − 1)·0 + 1 ≤ A⁰         weakening
 
 step
 let k ∈ ℕ₀                                                            (K)
 assume G is true for k, the induction hypothesis                      (IH)
 
-3.  A^(k + 1) = A^k·A
+3.  Aᵏ⁺¹ = Aᵏ·A
     mun:exponent-step a := A, m := k
 
-4.  0 ≤ A^k − ((A − 1)·k + 1)
+4.  0 ≤ Aᵏ − ((A − 1)·k + 1)
     inequalities
-      (A − 1)·k + 1 ≤ A^k              IH
-      0 ≤ A^k − ((A − 1)·k + 1)        adding −((A − 1)·k + 1)
+      (A − 1)·k + 1 ≤ Aᵏ               IH
+      0 ≤ Aᵏ − ((A − 1)·k + 1)         adding −((A − 1)·k + 1)
 
-let X = A^k − ((A − 1)·k + 1), a real number                          (D1)
+let X = Aᵏ − ((A − 1)·k + 1), a real number                           (D1)
     membership
-    reads the gap between A^k and its bound
+    reads the gap between Aᵏ and its bound
 
 5.  0 ≤ A·X
     lem:nonnegative-product x := A, y := X, from D1, H2, 4
@@ -95,19 +95,19 @@ let X = A^k − ((A − 1)·k + 1), a real number                          (D1)
 7.  0 ≤ (A − 1)²·k
     lem:nonnegative-product x := (A − 1)², y := k, from K, 6
 
-8.  A^k·A − ((A − 1)·(k + 1) + 1) = A·X + (A − 1)²·k
+8.  Aᵏ·A − ((A − 1)·(k + 1) + 1) = A·X + (A − 1)²·k
     algebra, from D1
 
 9.  0 ≤ A·X + (A − 1)²·k
     inequalities, from 5, 7
 
-10. 0 ≤ A^k·A − ((A − 1)·(k + 1) + 1)
+10. 0 ≤ Aᵏ·A − ((A − 1)·(k + 1) + 1)
     transitivity, from 9, 8
 
-11. (A − 1)·(k + 1) + 1 ≤ A^k·A
+11. (A − 1)·(k + 1) + 1 ≤ Aᵏ·A
     inequalities
-      0 ≤ A^k·A − ((A − 1)·(k + 1) + 1)      10
-      (A − 1)·(k + 1) + 1 ≤ A^k·A            adding (A − 1)·(k + 1) + 1
+      0 ≤ Aᵏ·A − ((A − 1)·(k + 1) + 1)       10
+      (A − 1)·(k + 1) + 1 ≤ Aᵏ·A             adding (A − 1)·(k + 1) + 1
 
-12. (A − 1)·(k + 1) + 1 ≤ A^(k + 1)
+12. (A − 1)·(k + 1) + 1 ≤ Aᵏ⁺¹
     transitivity, from 11, 3

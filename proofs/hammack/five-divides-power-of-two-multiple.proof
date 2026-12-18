@@ -21,26 +21,26 @@ lemma five-divides-half
       5 divides b                     algebra
 
 theorem five-divides-power-of-two-multiple
-  note        By induction on n from 0: 2^(k + 1)·c is 2^k·(2c), so by the
+  note        By induction on n from 0: 2ᵏ⁺¹·c is 2ᵏ·(2c), so by the
               hypothesis for 2c, 5 divides 2c, and then 5 divides c.
   let a ∈ ℤ                                                           (H1)
   let n ∈ ℕ                                                           (H2)
-  assume 5 divides 2^n·a                                              (H3)
+  assume 5 divides 2ⁿ·a                                               (H3)
   then        5 divides a
-  suffices    for all k ∈ ℕ₀, for all c ∈ ℤ, if 5 divides 2^k·c then 5 divides c   (G)
+  suffices    for all k ∈ ℕ₀, for all c ∈ ℤ, if 5 divides 2ᵏ·c then 5 divides c    (G)
               instantiate k := n, c := a in G, from H3
   by          induction on k starting at 0
 
 base
 by          proof
 let c ∈ ℤ                                                             (C)
-assume 5 divides 2^0·c                                                (A)
+assume 5 divides 2⁰·c                                                 (A)
 
-1.  2^0 = 1
+1.  2⁰ = 1
     arithmetic
 
 2.  5 divides 1·c
-    substitute 2^0 = 1 (line 1) into A
+    substitute 2⁰ = 1 (line 1) into A
 
 3.  5 divides c
     restate 2
@@ -50,15 +50,15 @@ let k ∈ ℕ₀                                                            (K)
 assume G is true for k, the induction hypothesis                      (IH)
 by          proof
 let c ∈ ℤ                                                             (C)
-assume 5 divides 2^(k + 1)·c                                          (A)
+assume 5 divides 2ᵏ⁺¹·c                                               (A)
 
-4.  2^(k + 1) = 2^k·2
+4.  2ᵏ⁺¹ = 2ᵏ·2
     mun:exponent-step a := 2, m := k
 
-5.  2^(k + 1)·c = 2^k·(2·c)
+5.  2ᵏ⁺¹·c = 2ᵏ·(2·c)
     algebra, from 4
-6.  5 divides 2^k·(2·c)
-    substitute 2^(k + 1)·c = 2^k·(2·c) (line 5) into A
+6.  5 divides 2ᵏ·(2·c)
+    substitute 2ᵏ⁺¹·c = 2ᵏ·(2·c) (line 5) into A
 
 7.  5 divides 2·c
     instantiate c := 2·c in IH, from 6

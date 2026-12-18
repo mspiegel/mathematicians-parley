@@ -303,13 +303,15 @@ pub fn tokenise(
         // it, and `f⁽ⁿ⁾` is `f^(n)`, which the stem's sort reads as a power
         // or an n-th derivative. A notation's symbol that opens with a
         // raised character is that symbol, `a⁻¹` an inverse and `Aᵀ` a
-        // transpose, and never an exponent.
+        // transpose, and never an exponent. A pattern's symbols are its
+        // characters one by one, so the run is that symbol where each of its
+        // characters is declared: `a⁻ᵐ` is a to the −m.
         let declared = || {
-            let rest = &text[starts[i]..];
-            symbols.iter().any(|s| {
-                s.chars().next().is_some_and(|f| raised_other(f).is_some())
-                    && rest.starts_with(s.as_str())
-            })
+            raised_other(c).is_some()
+                && chars[i..]
+                    .iter()
+                    .take_while(|&&r| is_raised(r))
+                    .all(|r| symbols.contains(&r.to_string()))
         };
         if is_raised(c) && !declared() {
             let end = (i..chars.len())

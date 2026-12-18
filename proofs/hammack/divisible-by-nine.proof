@@ -26,10 +26,10 @@ assume G is true for m, the induction hypothesis                      (IH)
 3.  3(m + 1) = 3m + 3
     algebra
 
-4.  4^(3(m + 1)) = 4^(3m)·4^3
+4.  4^(3(m + 1)) = 4^(3m)·4³
     calculation
       4^(3(m + 1)) = 4^(3m + 3)      substitute line 3
-                   = 4^(3m)·4^3      mun:exponent-sum a := 4, m := 3m, n := 3
+                   = 4^(3m)·4³       mun:exponent-sum a := 4, m := 3m, n := 3
 
 5.  9 divides (4^(3m) + 8)·64
     mun:divides-multiple e := 9, a := 4^(3m) + 8, x := 64, from IH

@@ -33,8 +33,8 @@ lemma even-power-of-minus-one
     1.3.  (−1)^(2·(j + 1)) = 1
           calculation
             (−1)^(2·(j + 1)) = (−1)^(2·j + 2)    substitute line 1.2
-                             = (−1)^(2·j)·(−1)^2 mun:exponent-sum a := −1, m := 2·j, n := 2
-                             = 1·(−1)^2          substitute IH
+                             = (−1)^(2·j)·(−1)² mun:exponent-sum a := −1, m := 2·j, n := 2
+                             = 1·(−1)²           substitute IH
                              = 1                 arithmetic
 
 2.  (−1)^(2·k) = 1
@@ -58,7 +58,7 @@ lemma sign-of-even
   note        An even natural number is 2k with k a natural number.
   let n ∈ ℕ                                                           (H1)
   assume n is even                                                    (H2)
-  then (−1)^n = 1
+  then (−1)ⁿ = 1
 
 1.  k ∈ ℤ. n = 2·k.
     obtain k: def:even, from H2
@@ -83,14 +83,14 @@ lemma sign-of-even
 7.  (−1)^(2·k) = 1
     lem:even-power-of-minus-one, from 6
 
-8.  (−1)^n = 1
+8.  (−1)ⁿ = 1
     substitute 2·k = n (line 1) into line 7
 
 lemma sign-of-odd
   note        An odd natural number is 2k + 1 with k a natural number or 0.
   let n ∈ ℕ                                                           (H1)
   assume n is odd                                                     (H2)
-  then (−1)^n = −1
+  then (−1)ⁿ = −1
 
 1.  k ∈ ℤ. n = 2·k + 1.
     obtain k: def:odd, from H2
@@ -113,40 +113,40 @@ lemma sign-of-odd
 6.  (−1)^(2·k + 1) = −1
     lem:odd-power-of-minus-one, from 5
 
-7.  (−1)^n = −1
+7.  (−1)ⁿ = −1
     substitute 2·k + 1 = n (line 1) into line 6
 
 lemma alternating-value-even
-  note        When m is even, (−1)^m = 1 and (2m − 1 + 1)/4 = m/2.
+  note        When m is even, (−1)ᵐ = 1 and (2m − 1 + 1)/4 = m/2.
   let f : ℕ → ℤ                                                       (H1)
-  assume for all n ∈ ℕ, f(n) = ((−1)^n·(2n − 1) + 1)/4               (H2)
+  assume for all n ∈ ℕ, f(n) = ((−1)ⁿ·(2n − 1) + 1)/4                (H2)
   let m ∈ ℕ                                                           (H3)
   assume m is even                                                    (H4)
   then f(m) = m/2
 
-1.  (−1)^m = 1
+1.  (−1)ᵐ = 1
     lem:sign-of-even n := m, from H4
 
 2.  f(m) = m/2
     calculation
-      f(m) = ((−1)^m·(2·m − 1) + 1)/4    instantiate n := m in H2
+      f(m) = ((−1)ᵐ·(2·m − 1) + 1)/4     instantiate n := m in H2
            = (1·(2·m − 1) + 1)/4         substitute line 1
            = m/2                         algebra
 
 lemma alternating-value-odd
-  note        When m is odd, (−1)^m = −1 and (−(2m − 1) + 1)/4 = (1 − m)/2.
+  note        When m is odd, (−1)ᵐ = −1 and (−(2m − 1) + 1)/4 = (1 − m)/2.
   let f : ℕ → ℤ                                                       (H1)
-  assume for all n ∈ ℕ, f(n) = ((−1)^n·(2n − 1) + 1)/4               (H2)
+  assume for all n ∈ ℕ, f(n) = ((−1)ⁿ·(2n − 1) + 1)/4                (H2)
   let m ∈ ℕ                                                           (H3)
   assume m is odd                                                     (H4)
   then f(m) = (1 − m)/2
 
-1.  (−1)^m = −1
+1.  (−1)ᵐ = −1
     lem:sign-of-odd n := m, from H4
 
 2.  f(m) = (1 − m)/2
     calculation
-      f(m) = ((−1)^m·(2·m − 1) + 1)/4    instantiate n := m in H2
+      f(m) = ((−1)ᵐ·(2·m − 1) + 1)/4     instantiate n := m in H2
            = ((−1)·(2·m − 1) + 1)/4      substitute line 1
            = (1 − m)/2                   algebra
 
@@ -156,7 +156,7 @@ theorem alternating-bijection
               parity they would add to 1. Every y > 0 is f(2y), and every y ≤
               0 is f(1 − 2y).
   let f : ℕ → ℤ                                                       (H1)
-  assume for all n ∈ ℕ, f(n) = ((−1)^n·(2n − 1) + 1)/4               (H2)
+  assume for all n ∈ ℕ, f(n) = ((−1)ⁿ·(2n − 1) + 1)/4                (H2)
   then f : ℕ → ℤ is one-to-one and onto
 
 1.  For all s, t ∈ ℕ, if f(s) = f(t) then s = t.
@@ -330,7 +330,7 @@ theorem alternating-inverse
   note        f(2m) = m for m > 0 and f(1 − 2m) = m for m ≤ 0, so applying the
               inverse to f(2m) or f(1 − 2m) gives back 2m or 1 − 2m.
   let f : ℕ → ℤ be one-to-one and onto                                (H1)
-  assume for all n ∈ ℕ, f(n) = ((−1)^n·(2n − 1) + 1)/4               (H2)
+  assume for all n ∈ ℕ, f(n) = ((−1)ⁿ·(2n − 1) + 1)/4                (H2)
   then for all m ∈ ℤ with m > 0, f⁻¹(m) = 2·m. for all m ∈ ℤ with m ≤ 0, f⁻¹(m) = 1 − 2·m.
 
 1.  f : ℕ → ℤ is one-to-one

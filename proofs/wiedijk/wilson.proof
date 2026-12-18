@@ -282,7 +282,7 @@ lemma coprime-below-prime
 
 theorem wilson
   note        Each a from 2 to p − 2 has an inverse f(a) modulo p, by
-              Euler's theorem, as φ(p) = p − 1 for a prime: a^(p − 2)
+              Euler's theorem, as φ(p) = p − 1 for a prime: aᵖ⁻²
               taken modulo p. The inverse is again from 2 to p − 2, it is
               not a itself, and its inverse is a, so the numbers from 2 to
               p − 2 pair off, and their product is 1 modulo p. What is left
@@ -320,7 +320,7 @@ theorem wilson
           mun:pos-int-nat m := p − 2
           requires 0 < p − 2: inequalities, from 5.2
 
-    let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}               (D1)
+    let f(a) = (aᵖ⁻²) mod p, for a ∈ {2, …, p − 2}                    (D1)
           requires p − 2 ∈ ℕ: from 5.3
           reads the inverse of a modulo p
 
@@ -340,20 +340,20 @@ theorem wilson
           proof
           let a ∈ {2, …, p − 2}                                       (K2)
 
-          5.5.1.  (a^(p − 2)) mod p < p
+          5.5.1.  (aᵖ⁻²) mod p < p
                   mun:mod-less
                   requires p − 2 ∈ ℕ: from 5.3
 
-          5.5.2.  (a^(p − 2)) mod p ∈ {0, …, p − 1}
+          5.5.2.  (aᵖ⁻²) mod p ∈ {0, …, p − 1}
                   mun:range-from-bounds, from 5.5.1
                   requires p − 2 ∈ ℕ: from 5.3
 
-          5.5.3.  f(a) = (a^(p − 2)) mod p
+          5.5.3.  f(a) = (aᵖ⁻²) mod p
                   D1, from K2
                   requires p − 2 ∈ ℕ: from 5.3
 
           5.5.4.  f(a) ∈ {0, …, p − 1}
-                  substitute f(a) = (a^(p − 2)) mod p (line 5.5.3) into line 5.5.2
+                  substitute f(a) = (aᵖ⁻²) mod p (line 5.5.3) into line 5.5.2
 
     5.6.  For all a ∈ {2, …, p − 2}, f(a) ∈ ℤ.
           proof
@@ -364,47 +364,47 @@ theorem wilson
 
     5.7.  For all a ∈ {2, …, p − 2}, a·f(a) ≡ 1 (mod p).
           proof
-          note a^(p − 1) ≡ 1, and a^(p − 1) is a·a^(p − 2)
+          note aᵖ⁻¹ ≡ 1, and aᵖ⁻¹ is a·aᵖ⁻²
           let a ∈ {2, …, p − 2}                                       (K4)
 
           5.7.1.  a^φ(p) ≡ 1 (mod p)
                   thm:euler n := p, from 5.4
                   requires 0 < a: inequalities, from K4
 
-          5.7.2.  a^(p − 1) ≡ 1 (mod p)
+          5.7.2.  aᵖ⁻¹ ≡ 1 (mod p)
                   substitute
                     a^φ(p) ≡ 1 (mod p)         5.7.1
-                    a^(p − 1) ≡ 1 (mod p)      thm:phi-prime, from H2
+                    aᵖ⁻¹ ≡ 1 (mod p)           thm:phi-prime, from H2
                   requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
 
-          5.7.3.  a^(p − 2 + 1) = a^(p − 2)·a
+          5.7.3.  aᵖ⁻²⁺¹ = aᵖ⁻²·a
                   mun:exponent-step m := p − 2, from 5.3
 
-          5.7.4.  a^(p − 1) = a^(p − 2)·a
+          5.7.4.  aᵖ⁻¹ = aᵖ⁻²·a
                   substitute
-                    a^(p − 2 + 1) = a^(p − 2)·a      5.7.3
-                    a^(p − 1) = a^(p − 2)·a          algebra
+                    aᵖ⁻²⁺¹ = aᵖ⁻²·a                  5.7.3
+                    aᵖ⁻¹ = aᵖ⁻²·a                    algebra
                   requires p − 2 ∈ ℕ: from 5.3
                   requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
 
-          5.7.5.  a^(p − 2) ≡ (a^(p − 2)) mod p (mod p)
-                  mun:mod-congruent x := a^(p − 2), n := p
+          5.7.5.  aᵖ⁻² ≡ (aᵖ⁻²) mod p (mod p)
+                  mun:mod-congruent x := aᵖ⁻², n := p
                   requires p − 2 ∈ ℕ: from 5.3
 
-          5.7.6.  f(a) = (a^(p − 2)) mod p
+          5.7.6.  f(a) = (aᵖ⁻²) mod p
                   D1, from K4
                   requires p − 2 ∈ ℕ: from 5.3
 
-          5.7.7.  a^(p − 2) ≡ f(a) (mod p)
-                  substitute f(a) = (a^(p − 2)) mod p (line 5.7.6) into line 5.7.5
+          5.7.7.  aᵖ⁻² ≡ f(a) (mod p)
+                  substitute f(a) = (aᵖ⁻²) mod p (line 5.7.6) into line 5.7.5
                   requires p − 2 ∈ ℕ: from 5.3
 
-          5.7.8.  f(a)·a ≡ a^(p − 2)·a (mod p)
+          5.7.8.  f(a)·a ≡ aᵖ⁻²·a (mod p)
                   thm:congruent-times c := a, from 5.6, 5.7.7
                   requires p − 2 ∈ ℕ: from 5.3
 
-          5.7.9.  f(a)·a ≡ a^(p − 1) (mod p)
-                  substitute a^(p − 1) = a^(p − 2)·a (line 5.7.4) into line 5.7.8
+          5.7.9.  f(a)·a ≡ aᵖ⁻¹ (mod p)
+                  substitute aᵖ⁻¹ = aᵖ⁻²·a (line 5.7.4) into line 5.7.8
                   requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
                   requires f(a)·a ∈ ℤ: membership, from 5.6
 
@@ -414,7 +414,7 @@ theorem wilson
           5.7.11. a·f(a) ≡ 1 (mod p)
                   calculation
                     a·f(a) = f(a)·a            5.7.10
-                           ≡ a^(p − 1) (mod p)  5.7.9
+                           ≡ aᵖ⁻¹ (mod p)       5.7.9
                            ≡ 1 (mod p)          5.7.2
                   requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
                   requires f(a)·a ∈ ℤ: membership, from 5.6

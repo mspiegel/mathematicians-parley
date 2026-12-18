@@ -58,14 +58,14 @@ lemma first-terms
 theorem am-gm-power
   note        By induction on the number of terms. With A the mean of the
               first j terms and B the mean of the first j + 1, the product
-              of the first j + 1 is at most A^j·a(j + 1), and Bernoulli's
-              inequality at B/A − 1 gives A^j·a(j + 1) ≤ B^(j + 1).
+              of the first j + 1 is at most Aʲ·a(j + 1), and Bernoulli's
+              inequality at B/A − 1 gives Aʲ·a(j + 1) ≤ Bʲ⁺¹.
   let n ∈ ℕ                                                           (H1)
   let a : {1, …, n} → ℝ                                               (H2)
   assume for all k ∈ {1, …, n}, a(k) ≥ 0                              (H3)
-  then ∏(k = 1 to n) a(k) ≤ ((Σ(k = 1 to n) a(k))/n)^n
+  then ∏(k = 1 to n) a(k) ≤ ((Σ(k = 1 to n) a(k))/n)ⁿ
 
-1.  For all j ∈ ℕ with j ≤ n, ∏(k = 1 to j) a(k) ≤ ((Σ(k = 1 to j) a(k))/j)^j.
+1.  For all j ∈ ℕ with j ≤ n, ∏(k = 1 to j) a(k) ≤ ((Σ(k = 1 to j) a(k))/j)ʲ.
     induction on j starting at 1
 
     base
@@ -84,7 +84,7 @@ theorem am-gm-power
     1.4.  ∏(k = 1 to 1) a(k) = Σ(k = 1 to 1) a(k)
           transitivity, from 1.2, 1.3
 
-    1.5.  ∏(k = 1 to 1) a(k) ≤ ((Σ(k = 1 to 1) a(k))/1)^1
+    1.5.  ∏(k = 1 to 1) a(k) ≤ ((Σ(k = 1 to 1) a(k))/1)¹
           inequalities
             ∏(k = 1 to 1) a(k) = Σ(k = 1 to 1) a(k)              1.4
             ∏(k = 1 to 1) a(k) ≤ Σ(k = 1 to 1) a(k)              weakening
@@ -99,7 +99,7 @@ theorem am-gm-power
     1.6.  j ≤ n
           inequalities, from C2
 
-    1.7.  ∏(k = 1 to j) a(k) ≤ ((Σ(k = 1 to j) a(k))/j)^j
+    1.7.  ∏(k = 1 to j) a(k) ≤ ((Σ(k = 1 to j) a(k))/j)ʲ
           mun:modus-ponens, from IH, 1.6
 
     1.8.  For all k ∈ {1, …, j}, a(k) ∈ ℝ. For all k ∈ {1, …, j}, a(k) ≥ 0.
@@ -152,7 +152,7 @@ theorem am-gm-power
     1.18. 0 < A or 0 = A
           mun:le-cases, from 1.15
 
-    1.19. A^j·x ≤ B^(j + 1)
+    1.19. Aʲ·x ≤ Bʲ⁺¹
           cases, from 1.18
 
           case
@@ -169,18 +169,18 @@ theorem am-gm-power
           1.19.2.  r − 1 ≥ −1
                    inequalities, from 1.19.1
 
-          1.19.3.  1 + (r − 1)·(j + 1) ≤ (1 + (r − 1))^(j + 1)
+          1.19.3.  1 + (r − 1)·(j + 1) ≤ (1 + (r − 1))ʲ⁺¹
                    thm:bernoulli-inequality x := r − 1, n := j + 1, from 1.19.2
 
-          1.19.4.  1 + (r − 1)·(j + 1) ≤ r^(j + 1)
+          1.19.4.  1 + (r − 1)·(j + 1) ≤ rʲ⁺¹
                    substitute
-                     1 + (r − 1)·(j + 1) ≤ (1 + (r − 1))^(j + 1)      1.19.3
-                     1 + (r − 1)·(j + 1) ≤ r^(j + 1)                  algebra
+                     1 + (r − 1)·(j + 1) ≤ (1 + (r − 1))ʲ⁺¹           1.19.3
+                     1 + (r − 1)·(j + 1) ≤ rʲ⁺¹                       algebra
 
-          1.19.5.  A^j > 0
+          1.19.5.  Aʲ > 0
                    mun:power-positive, from C3
 
-          1.19.6.  A^j·A > 0
+          1.19.6.  Aʲ·A > 0
                    mun:product-positive, from C3, 1.19.5
 
           1.19.7.  A·r = B
@@ -190,53 +190,53 @@ theorem am-gm-power
           1.19.8.  (A·r − A)·(j + 1) = x − A
                    algebra, from 1.13, 1.19.7
 
-          1.19.9.  A^(j + 1) = A^j·A
+          1.19.9.  Aʲ⁺¹ = Aʲ·A
                    mun:exponent-step
 
-          1.19.10. A^j·x ≤ B^(j + 1)
+          1.19.10. Aʲ·x ≤ Bʲ⁺¹
                    calculation
-                     A^j·x = (A^j·A)·(1 + (r − 1)·(j + 1))     algebra, from 1.19.8
-                           ≤ (A^j·A)·r^(j + 1)                 mun:multiply-le, from 1.19.4, 1.19.6
-                           = A^(j + 1)·r^(j + 1)               substitute line 1.19.9
-                           = (A·r)^(j + 1)                     mun:power-of-product
-                           = B^(j + 1)                         substitute line 1.19.7
+                     Aʲ·x = (Aʲ·A)·(1 + (r − 1)·(j + 1))       algebra, from 1.19.8
+                           ≤ (Aʲ·A)·rʲ⁺¹                       mun:multiply-le, from 1.19.4, 1.19.6
+                           = Aʲ⁺¹·rʲ⁺¹                         substitute line 1.19.9
+                           = (A·r)ʲ⁺¹                          mun:power-of-product
+                           = Bʲ⁺¹                              substitute line 1.19.7
 
           case
-          note A^j is 0, and B^(j + 1) is not negative
+          note Aʲ is 0, and Bʲ⁺¹ is not negative
           assume 0 = A                                                (C4)
 
-          1.19.11. A^j·x = 0^j·x
+          1.19.11. Aʲ·x = 0ʲ·x
                    substitute 0 = A (C4)
 
-          1.19.12. 0^j = 0
+          1.19.12. 0ʲ = 0
                    mun:zero-power n := j
 
-          1.19.13. A^j·x = 0
+          1.19.13. Aʲ·x = 0
                    algebra, from 1.19.11, 1.19.12
 
-          1.19.14. B^(j + 1) ≥ 0
+          1.19.14. Bʲ⁺¹ ≥ 0
                    mun:power-nonneg, from 1.17
 
-          1.19.15. A^j·x ≤ B^(j + 1)
+          1.19.15. Aʲ·x ≤ Bʲ⁺¹
                    transitivity, from 1.19.13, 1.19.14
 
-    1.20. ∏(k = 1 to j + 1) a(k) ≤ ((Σ(k = 1 to j + 1) a(k))/(j + 1))^(j + 1)
+    1.20. ∏(k = 1 to j + 1) a(k) ≤ ((Σ(k = 1 to j + 1) a(k))/(j + 1))ʲ⁺¹
           calculation
             ∏(k = 1 to j + 1) a(k) = (∏(k = 1 to j) a(k))·a(j + 1)     mun:product-extended-set a := 1, n := j, from 1.9
                                    = (∏(k = 1 to j) a(k))·x            D1
-                                   ≤ A^j·x                               mun:multiply-le-nonneg, from D1, D2, 1.7, 1.11
-                                   ≤ B^(j + 1)                           1.19
-                                   = ((Σ(k = 1 to j + 1) a(k))/(j + 1))^(j + 1)    D3
+                                   ≤ Aʲ·x                                mun:multiply-le-nonneg, from D1, D2, 1.7, 1.11
+                                   ≤ Bʲ⁺¹                                1.19
+                                   = ((Σ(k = 1 to j + 1) a(k))/(j + 1))ʲ⁺¹         D3
           requires j ≥ 1: from K1
           requires ∏(k = 1 to j) a(k) ∈ ℝ: mun:product-real a := 1, b := j, from 1.8
 
-2.  If n ≤ n then ∏(k = 1 to n) a(k) ≤ ((Σ(k = 1 to n) a(k))/n)^n.
+2.  If n ≤ n then ∏(k = 1 to n) a(k) ≤ ((Σ(k = 1 to n) a(k))/n)ⁿ.
     instantiate j := n in line 1
 
 3.  n ≤ n
     inequalities
 
-4.  ∏(k = 1 to n) a(k) ≤ ((Σ(k = 1 to n) a(k))/n)^n
+4.  ∏(k = 1 to n) a(k) ≤ ((Σ(k = 1 to n) a(k))/n)ⁿ
     mun:modus-ponens, from 2, 3
 
 theorem am-gm
@@ -255,7 +255,7 @@ let M = (Σ(k = 1 to n) a(k))/n, a real number                         (D2)
     membership
     reads the mean of the a's
 
-1.  P ≤ M^n
+1.  P ≤ Mⁿ
     thm:am-gm-power, from D1, D2, H3
 
 2.  P ≥ 0
@@ -272,7 +272,7 @@ let r = P^(1/n), a real number                                        (D3)
     requires 1/n > 0: mun:reciprocal-positive x := n, from H1
     reads the n-th root of P
 
-5.  r^n = P
+5.  rⁿ = P
     mun:root-power x := P, from D3
 
 6.  r ≤ M
@@ -282,13 +282,13 @@ let r = P^(1/n), a real number                                        (D3)
     6.1.  M < r
           inequalities, from S
 
-    6.2.  M^n < r^n
+    6.2.  Mⁿ < rⁿ
           mun:power-less, from 4, 6.1
 
-    6.3.  M^n < P
-          substitute r^n = P (line 5) into line 6.2
+    6.3.  Mⁿ < P
+          substitute rⁿ = P (line 5) into line 6.2
 
-    6.4.  not P ≤ M^n
+    6.4.  not P ≤ Mⁿ
           inequalities, from 6.3, contradicting 1
 
 7.  (∏(k = 1 to n) a(k))^(1/n) ≤ (Σ(k = 1 to n) a(k))/n

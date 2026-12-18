@@ -10,79 +10,79 @@ import mundane theorem    stdlib/sums/sum-extended
 import mundane theorem    stdlib/sums/sum-single
 
 lemma power-of-two-above
-  note        Going from k to k + 1 doubles 2^k, and doubling adds at least
-              1 to an exponent that is at most 2^k.
+  note        Going from k to k + 1 doubles 2ᵏ, and doubling adds at least
+              1 to an exponent that is at most 2ᵏ.
   let n ∈ ℕ                                                           (H1)
-  then n ≤ 2^n
+  then n ≤ 2ⁿ
 
-1.  For all k ∈ ℕ, k ≤ 2^k.
+1.  For all k ∈ ℕ, k ≤ 2ᵏ.
     induction on k starting at 1
 
     base
-    1.1.  1 ≤ 2^1
+    1.1.  1 ≤ 2¹
           arithmetic
 
     step
     let k ∈ ℕ                                                         (K)
     assume step 1 is true for k, the induction hypothesis             (IH)
 
-    1.2.  2^k ∈ ℕ
+    1.2.  2ᵏ ∈ ℕ
           mun:power-nat a := 2, m := k
 
-    1.3.  k + 1 ≤ 2^k + 2^k
+    1.3.  k + 1 ≤ 2ᵏ + 2ᵏ
           inequalities, from IH, 1.2
 
-    1.4.  k + 1 ≤ 2^(k + 1)
+    1.4.  k + 1 ≤ 2ᵏ⁺¹
           calculation
-            k + 1 ≤ 2^k + 2^k     1.3
-                  = 2^k·2         algebra
-                  = 2^(k + 1)     mun:exponent-step a := 2, m := k
+            k + 1 ≤ 2ᵏ + 2ᵏ       1.3
+                  = 2ᵏ·2          algebra
+                  = 2ᵏ⁺¹          mun:exponent-step a := 2, m := k
 
-2.  n ≤ 2^n
+2.  n ≤ 2ⁿ
     instantiate k := n in line 1
 
 theorem halves-series
-  note        The first n terms add up to 1 − 1/2^n, by induction on n, and
-              1/2^n is as small as 1/n or smaller, so the partial sums tend
+  note        The first n terms add up to 1 − 1/2ⁿ, by induction on n, and
+              1/2ⁿ is as small as 1/n or smaller, so the partial sums tend
               to 1.
   ε ranges over ℝ
   n ranges over ℕ
-  then Σ(k = 1 to ∞) 1/2^k = 1
+  then Σ(k = 1 to ∞) 1/2ᵏ = 1
 
-1.  For all m ∈ ℕ, Σ(k = 1 to m) 1/2^k = 1 − 1/2^m.
+1.  For all m ∈ ℕ, Σ(k = 1 to m) 1/2ᵏ = 1 − 1/2ᵐ.
     induction on m starting at 1
 
     base
-    1.1.  Σ(k = 1 to 1) 1/2^k = 1 − 1/2^1
+    1.1.  Σ(k = 1 to 1) 1/2ᵏ = 1 − 1/2¹
           calculation
-            Σ(k = 1 to 1) 1/2^k = 1/2^1       mun:sum-single a := 1
-                                = 1 − 1/2^1   arithmetic
+            Σ(k = 1 to 1) 1/2ᵏ = 1/2¹         mun:sum-single a := 1
+                                = 1 − 1/2¹    arithmetic
 
     step
     let m ∈ ℕ                                                         (K1)
     assume step 1 is true for m, the induction hypothesis             (IH)
 
-    1.2.  Σ(k = 1 to m + 1) 1/2^k = Σ(k = 1 to m) 1/2^k + 1/2^(m + 1)
+    1.2.  Σ(k = 1 to m + 1) 1/2ᵏ = Σ(k = 1 to m) 1/2ᵏ + 1/2ᵐ⁺¹
           mun:sum-extended a := 1, n := m
           requires m ≥ 1: inequalities, from K1
 
-    1.3.  Σ(k = 1 to m + 1) 1/2^k = 1 − 1/2^m + 1/2^(m + 1)
-          substitute Σ(k = 1 to m) 1/2^k = 1 − 1/2^m (IH) into line 1.2
+    1.3.  Σ(k = 1 to m + 1) 1/2ᵏ = 1 − 1/2ᵐ + 1/2ᵐ⁺¹
+          substitute Σ(k = 1 to m) 1/2ᵏ = 1 − 1/2ᵐ (IH) into line 1.2
 
-    1.4.  2^(m + 1) = 2^m·2
+    1.4.  2ᵐ⁺¹ = 2ᵐ·2
           mun:exponent-step a := 2
 
-    1.5.  1/2^(m + 1) = 1/(2^m·2)
-          substitute 2^(m + 1) = 2^m·2 (line 1.4)
+    1.5.  1/2ᵐ⁺¹ = 1/(2ᵐ·2)
+          substitute 2ᵐ⁺¹ = 2ᵐ·2 (line 1.4)
 
-    1.6.  Σ(k = 1 to m + 1) 1/2^k = 1 − 1/2^(m + 1)
+    1.6.  Σ(k = 1 to m + 1) 1/2ᵏ = 1 − 1/2ᵐ⁺¹
           calculation
-            Σ(k = 1 to m + 1) 1/2^k = 1 − 1/2^m + 1/2^(m + 1)   1.3
-                                    = 1 − 1/2^m + 1/(2^m·2)     substitute line 1.5
-                                    = 1 − 1/(2^m·2)             algebra
-                                    = 1 − 1/2^(m + 1)           substitute line 1.5
+            Σ(k = 1 to m + 1) 1/2ᵏ = 1 − 1/2ᵐ + 1/2ᵐ⁺¹          1.3
+                                    = 1 − 1/2ᵐ + 1/(2ᵐ·2)       substitute line 1.5
+                                    = 1 − 1/(2ᵐ·2)              algebra
+                                    = 1 − 1/2ᵐ⁺¹                substitute line 1.5
 
-2.  For all ε > 0, there exists N ∈ ℕ such that |Σ(k = 1 to n) 1/2^k − 1| < ε for all n ≥ N.
+2.  For all ε > 0, there exists N ∈ ℕ such that |Σ(k = 1 to n) 1/2ᵏ − 1| < ε for all n ≥ N.
     proof
     let ε ∈ ℝ                                                         (K2)
     assume ε > 0                                                      (A1)
@@ -90,67 +90,67 @@ theorem halves-series
     2.1.  N ∈ ℕ. 1/N < ε.
           obtain N: thm:archimedean x := ε, from A1
 
-    2.2.  For all n ≥ N, |Σ(k = 1 to n) 1/2^k − 1| < ε.
+    2.2.  For all n ≥ N, |Σ(k = 1 to n) 1/2ᵏ − 1| < ε.
           proof
           let n ∈ ℕ                                                   (K3)
           assume n ≥ N                                                (A2)
 
-          2.2.1.  2^n ∈ ℕ
+          2.2.1.  2ⁿ ∈ ℕ
                   mun:power-nat a := 2, m := n
 
-          2.2.2.  n ≤ 2^n
+          2.2.2.  n ≤ 2ⁿ
                   lem:power-of-two-above
 
-          2.2.3.  N ≤ 2^n
+          2.2.3.  N ≤ 2ⁿ
                   transitivity, from A2, 2.2.2
 
-          2.2.4.  1/2^n ≤ 1/N
-                  mun:reciprocal-order x := N, y := 2^n, from 2.2.3
+          2.2.4.  1/2ⁿ ≤ 1/N
+                  mun:reciprocal-order x := N, y := 2ⁿ, from 2.2.3
                   requires N > 0: inequalities, from 2.1
-                  requires 2^n > 0: inequalities, from 2.2.1
+                  requires 2ⁿ > 0: inequalities, from 2.2.1
 
-          2.2.5.  1/2^n < ε
+          2.2.5.  1/2ⁿ < ε
                   transitivity, from 2.2.4, 2.1
 
-          2.2.6.  1/2^n > 0
-                  mun:reciprocal-positive x := 2^n
-                  requires 2^n > 0: inequalities, from 2.2.1
+          2.2.6.  1/2ⁿ > 0
+                  mun:reciprocal-positive x := 2ⁿ
+                  requires 2ⁿ > 0: inequalities, from 2.2.1
 
-          2.2.7.  1 − ε < 1 − 1/2^n
+          2.2.7.  1 − ε < 1 − 1/2ⁿ
                   inequalities
-                    1/2^n < ε            2.2.5
-                    −ε < −1/2^n          adding −1/2^n − ε
-                    1 − ε < 1 − 1/2^n    adding 1
+                    1/2ⁿ < ε             2.2.5
+                    −ε < −1/2ⁿ            adding −1/2ⁿ − ε
+                    1 − ε < 1 − 1/2ⁿ     adding 1
 
-          2.2.8.  −1/2^n < 0
+          2.2.8.  −1/2ⁿ < 0
                   inequalities
-                    1/2^n > 0            2.2.6
-                    −1/2^n < 0           multiplying by −1
+                    1/2ⁿ > 0             2.2.6
+                    −1/2ⁿ < 0            multiplying by −1
 
-          2.2.9.  −1/2^n < ε
+          2.2.9.  −1/2ⁿ < ε
                   transitivity, from 2.2.8, A1
 
-          2.2.10. 1 − 1/2^n < 1 + ε
+          2.2.10. 1 − 1/2ⁿ < 1 + ε
                   inequalities
-                    −1/2^n < ε           2.2.9
-                    1 − 1/2^n < 1 + ε    adding 1
+                    −1/2ⁿ < ε            2.2.9
+                    1 − 1/2ⁿ < 1 + ε     adding 1
 
-          2.2.11. 1 − ε < 1 − 1/2^n and 1 − 1/2^n < 1 + ε
+          2.2.11. 1 − ε < 1 − 1/2ⁿ and 1 − 1/2ⁿ < 1 + ε
                   join 2.2.7, 2.2.10
 
-          2.2.12. |1 − 1/2^n − 1| < ε
-                  mun:abs-difference-lt x := 1 − 1/2^n, c := 1, δ := ε, from 2.2.11
+          2.2.12. |1 − 1/2ⁿ − 1| < ε
+                  mun:abs-difference-lt x := 1 − 1/2ⁿ, c := 1, δ := ε, from 2.2.11
 
-          2.2.13. |Σ(k = 1 to n) 1/2^k − 1| < ε
+          2.2.13. |Σ(k = 1 to n) 1/2ᵏ − 1| < ε
                   substitute
-                    |1 − 1/2^n − 1| < ε                2.2.12
-                    |Σ(k = 1 to n) 1/2^k − 1| < ε      instantiate m := n in line 1
+                    |1 − 1/2ⁿ − 1| < ε                 2.2.12
+                    |Σ(k = 1 to n) 1/2ᵏ − 1| < ε       instantiate m := n in line 1
 
-    2.3.  There exists N ∈ ℕ such that |Σ(k = 1 to n) 1/2^k − 1| < ε for all n ≥ N.
+    2.3.  There exists N ∈ ℕ such that |Σ(k = 1 to n) 1/2ᵏ − 1| < ε for all n ≥ N.
           exhibit, from 2.2
 
-3.  Σ(k = 1 to n) 1/2^k → 1 as n → ∞
+3.  Σ(k = 1 to n) 1/2ᵏ → 1 as n → ∞
     def:tends-to L := 1, from 2
 
-4.  Σ(k = 1 to ∞) 1/2^k = 1
+4.  Σ(k = 1 to ∞) 1/2ᵏ = 1
     def:series-sum, from 3

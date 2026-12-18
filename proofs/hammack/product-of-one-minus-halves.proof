@@ -8,91 +8,91 @@ import mundane theorem    stdlib/sums/product-single
 import theorem            proofs/hammack/product-step-bound/product-step-bound
 
 lemma power-of-two-at-least-four
-  note        2^2 is 4, and each step up doubles the power.
+  note        2² is 4, and each step up doubles the power.
   let m ∈ ℕ                                                           (H1)
-  then 2^(m + 1) ≥ 4
+  then 2ᵐ⁺¹ ≥ 4
 
-1.  For all k ∈ ℕ, 2^(k + 1) ≥ 4.
+1.  For all k ∈ ℕ, 2ᵏ⁺¹ ≥ 4.
     induction on k starting at 1
 
     base
-    1.1.  2^(1 + 1) ≥ 4
+    1.1.  2¹⁺¹ ≥ 4
           arithmetic
 
     step
     let k ∈ ℕ                                                         (K)
     assume step 1 is true for k, the induction hypothesis             (IH)
 
-    1.2.  2^(k + 1) ∈ ℕ
+    1.2.  2ᵏ⁺¹ ∈ ℕ
           mun:power-nat a := 2, m := k + 1
 
-    1.3.  2^(k + 1) ≥ 0
+    1.3.  2ᵏ⁺¹ ≥ 0
           inequalities, from 1.2
 
-    1.4.  2^(k + 1) + 2^(k + 1) ≥ 4
+    1.4.  2ᵏ⁺¹ + 2ᵏ⁺¹ ≥ 4
           inequalities, from IH, 1.3
 
-    1.5.  2^(k + 1 + 1) ≥ 4
+    1.5.  2ᵏ⁺¹⁺¹ ≥ 4
           calculation
-            2^(k + 1 + 1) = 2^(k + 1)·2                 mun:exponent-step a := 2, m := k + 1
-                          = 2^(k + 1) + 2^(k + 1)       algebra
+            2ᵏ⁺¹⁺¹ = 2ᵏ⁺¹·2                             mun:exponent-step a := 2, m := k + 1
+                          = 2ᵏ⁺¹ + 2ᵏ⁺¹                 algebra
                           ≥ 4                           1.4
 
-2.  2^(m + 1) ≥ 4
+2.  2ᵐ⁺¹ ≥ 4
     instantiate k := m in line 1
 
 theorem product-of-one-minus-halves
-  note        Book of Proof 10.22: (1 − 1/2)(1 − 1/4)···(1 − 1/2^n) is at
-              least 1/4 + 1/2^(n + 1). By induction from 1: the next factor
-              1 − t, with t = 1/2^(m + 1) at most 1/4, takes a product at
+  note        Book of Proof 10.22: (1 − 1/2)(1 − 1/4)···(1 − 1/2ⁿ) is at
+              least 1/4 + 1/2ⁿ⁺¹. By induction from 1: the next factor
+              1 − t, with t = 1/2ᵐ⁺¹ at most 1/4, takes a product at
               least 1/4 + t to at least 1/4 + t/2 (product-step-bound).
   let n ∈ ℕ                                                           (H1)
-  then ∏(k ∈ {1, …, n}) (1 − 1/2^k) ≥ 1/4 + 1/2^(n + 1)
+  then ∏(k ∈ {1, …, n}) (1 − 1/2ᵏ) ≥ 1/4 + 1/2ⁿ⁺¹
 
-1.  For all m ∈ ℕ, ∏(k ∈ {1, …, m}) (1 − 1/2^k) ≥ 1/4 + 1/2^(m + 1).
+1.  For all m ∈ ℕ, ∏(k ∈ {1, …, m}) (1 − 1/2ᵏ) ≥ 1/4 + 1/2ᵐ⁺¹.
     induction on m starting at 1
 
     base
-    1.1.  ∏(k ∈ {1, …, 1}) (1 − 1/2^k) ≥ 1/4 + 1/2^(1 + 1)
+    1.1.  ∏(k ∈ {1, …, 1}) (1 − 1/2ᵏ) ≥ 1/4 + 1/2¹⁺¹
           calculation
-            ∏(k ∈ {1, …, 1}) (1 − 1/2^k) = 1 − 1/2^1              mun:product-single a := 1
-                                         ≥ 1/4 + 1/2^(1 + 1)      arithmetic
+            ∏(k ∈ {1, …, 1}) (1 − 1/2ᵏ) = 1 − 1/2¹                mun:product-single a := 1
+                                         ≥ 1/4 + 1/2¹⁺¹           arithmetic
 
     step
     let m ∈ ℕ                                                         (K1)
     assume step 1 is true for m, the induction hypothesis             (IH)
 
-    1.2.  2^(m + 1) ≥ 4
+    1.2.  2ᵐ⁺¹ ≥ 4
           lem:power-of-two-at-least-four
 
-    1.3.  2^(m + 1) ∈ ℕ
+    1.3.  2ᵐ⁺¹ ∈ ℕ
           mun:power-nat a := 2, m := m + 1
 
-    1.4.  2^(m + 1) > 0
+    1.4.  2ᵐ⁺¹ > 0
           inequalities, from 1.3
 
-    1.5.  1/2^(m + 1) > 0
-          mun:reciprocal-positive x := 2^(m + 1), from 1.4
+    1.5.  1/2ᵐ⁺¹ > 0
+          mun:reciprocal-positive x := 2ᵐ⁺¹, from 1.4
 
-    1.6.  1/2^(m + 1) ≤ 1/4
-          mun:reciprocal-order x := 4, y := 2^(m + 1), from 1.2, 1.4
+    1.6.  1/2ᵐ⁺¹ ≤ 1/4
+          mun:reciprocal-order x := 4, y := 2ᵐ⁺¹, from 1.2, 1.4
 
-    1.7.  ∏(k ∈ {1, …, m}) (1 − 1/2^k) ∈ ℝ
+    1.7.  ∏(k ∈ {1, …, m}) (1 − 1/2ᵏ) ∈ ℝ
           mun:product-real a := 1, b := m
 
-    1.8.  2^(m + 1 + 1) = 2^(m + 1)·2
+    1.8.  2ᵐ⁺¹⁺¹ = 2ᵐ⁺¹·2
           mun:exponent-step a := 2, m := m + 1
 
-    1.9.  1/4 + 1/2^(m + 1)/2 = 1/4 + 1/(2^(m + 1)·2)
+    1.9.  1/4 + 1/2ᵐ⁺¹/2 = 1/4 + 1/(2ᵐ⁺¹·2)
           algebra
 
-    1.10. ∏(k ∈ {1, …, m + 1}) (1 − 1/2^k) ≥ 1/4 + 1/2^(m + 1 + 1)
+    1.10. ∏(k ∈ {1, …, m + 1}) (1 − 1/2ᵏ) ≥ 1/4 + 1/2ᵐ⁺¹⁺¹
           calculation
-            ∏(k ∈ {1, …, m + 1}) (1 − 1/2^k) = (∏(k ∈ {1, …, m}) (1 − 1/2^k))·(1 − 1/2^(m + 1))    mun:product-extended-set a := 1, n := m
-                                             ≥ 1/4 + 1/2^(m + 1)/2                                 thm:product-step-bound t := 1/2^(m + 1), p := ∏(k ∈ {1, …, m}) (1 − 1/2^k), from IH, 1.5, 1.6, 1.7
-                                             = 1/4 + 1/(2^(m + 1)·2)                               1.9
-                                             = 1/4 + 1/2^(m + 1 + 1)                               substitute line 1.8
+            ∏(k ∈ {1, …, m + 1}) (1 − 1/2ᵏ) = (∏(k ∈ {1, …, m}) (1 − 1/2ᵏ))·(1 − 1/2ᵐ⁺¹)           mun:product-extended-set a := 1, n := m
+                                             ≥ 1/4 + 1/2ᵐ⁺¹/2                                            thm:product-step-bound t := 1/2ᵐ⁺¹, p := ∏(k ∈ {1, …, m}) (1 − 1/2ᵏ), from IH, 1.5, 1.6, 1.7
+                                             = 1/4 + 1/(2ᵐ⁺¹·2)                                    1.9
+                                             = 1/4 + 1/2ᵐ⁺¹⁺¹                                      substitute line 1.8
           requires m ≥ 1: inequalities, from K1
 
-2.  ∏(k ∈ {1, …, n}) (1 − 1/2^k) ≥ 1/4 + 1/2^(n + 1)
+2.  ∏(k ∈ {1, …, n}) (1 − 1/2ᵏ) ≥ 1/4 + 1/2ⁿ⁺¹
     instantiate m := n in line 1

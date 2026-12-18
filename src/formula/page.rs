@@ -26,7 +26,7 @@ use super::notation_id::{NotationId, Spelling};
 use super::symbol::Symbol;
 use super::token::{Lexing, Token};
 use crate::matching;
-use crate::matching::{Binding, DroppedAt, IdentityLaws};
+use crate::matching::{Binding, DroppedAt};
 use crate::notations::{AND, EQUALS, EQUAL_CHAIN, OR, SINGLETON};
 use crate::outcome::{Built, Checked, Declined, Problem, Route};
 
@@ -523,18 +523,22 @@ fn parts_of(made: &Made) -> Vec<&Written> {
 
 /// The pieces where two trees part, each the largest piece that differs:
 /// where the two are one notation written alike with as many children, the
-/// pieces their children part at, and otherwise the two whole. Two pieces
-/// that are one once their identity elements are dropped, by the laws
-/// `laws`, do not part (`SYNTAX.md`, "An identity element goes without
-/// saying": a `substitute` and the line it makes); each element dropped
-/// there is kept in `out.drops`, placed in its own row.
+/// pieces their children part at, and otherwise the two whole. Two
+/// notations one in the kernel with their holes in one order are one here,
+/// so `x⁰` to `x^|∅|` parts at the exponent. Two pieces that are one once
+/// their identity elements are dropped, by the grammar's laws, do not part
+/// (`SYNTAX.md`, "An identity element goes without saying": a `substitute`
+/// and the line it makes); each element dropped there is kept in
+/// `out.drops`, placed in its own row.
 fn parted(
     above: &Node,
     below: &Node,
-    laws: &IdentityLaws,
+    g: &Grammar,
     path: &mut Vec<usize>,
     out: &mut RowsParted,
 ) {
+    let laws = &g.identities;
+    let turned = &g.turned;
     if above.spelt_alike(below) {
         return;
     }
@@ -555,8 +559,10 @@ fn parted(
             .extend(bare_below.drops.into_iter().map(placed));
         return;
     }
-    let alike = above.spelling() == below.spelling()
-        && above.text() == below.text()
+    let written_alike =
+        above.spelling() == below.spelling() && above.text() == below.text();
+    let alike = (written_alike
+        || matching::one_spelling(above.spelling(), below.spelling(), turned))
         && !above.children().is_empty()
         && above.children().len() == below.children().len();
     if !alike {
@@ -569,7 +575,7 @@ fn parted(
     }
     for (i, (a, b)) in above.children().iter().zip(below.children()).enumerate() {
         path.push(i);
-        parted(a, b, laws, path, out);
+        parted(a, b, g, path, out);
         path.pop();
     }
 }
@@ -596,7 +602,7 @@ pub struct RowDrops {
 /// number, which the checker asks (`check_identities_numbered`).
 pub fn row_drops(above: &Node, below: &Node, g: &Grammar) -> RowDrops {
     let mut parts = RowsParted::default();
-    parted(above, below, &g.identities, &mut Vec::new(), &mut parts);
+    parted(above, below, g, &mut Vec::new(), &mut parts);
     parts.drops
 }
 
@@ -630,7 +636,7 @@ fn changed(
     at: (&str, usize),
 ) -> Checked<Node> {
     let mut parts = RowsParted::default();
-    parted(above, below, &g.identities, &mut Vec::new(), &mut parts);
+    parted(above, below, g, &mut Vec::new(), &mut parts);
     let pieces = parts.pieces;
     let Some(first) = pieces.first() else {
         return Err(Problem::new(

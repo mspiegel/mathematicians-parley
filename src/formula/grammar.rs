@@ -328,6 +328,10 @@ pub struct Grammar {
     /// field: what reading the change a row makes drops (`page::changed`),
     /// and what every comparison drops (`matching::Context::identities`).
     pub identities: matching::IdentityLaws,
+    /// Each pattern another one is in the kernel, `x²` being `x^2`: what
+    /// reading the change a row makes reads as one (`page::changed`), and
+    /// what every comparison does (`matching::Context::turned`).
+    pub turned: matching::TurnedSpellings,
     /// The tighter levels, the functions' sorts and the two caches are
     /// hashed with Fx rather than the default SipHash: every sentence read
     /// is looked up in the caches and every node in the tables, and with
@@ -424,9 +428,11 @@ impl Grammar {
             .map(|r| r.name.clone())
             .collect();
         let identities = matching::identities(&notations, records);
+        let turned = matching::turned(&notations, records);
         Ok(Grammar {
             digest,
             identities,
+            turned,
             notations,
             words,
             symbols,

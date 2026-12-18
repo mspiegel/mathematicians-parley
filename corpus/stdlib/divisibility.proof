@@ -370,8 +370,8 @@ theorem coprime-square
     join 1, 5
 
 mundane theorem prime-power-not-less
-  note        Where p^a·m = p^a′·m′ with m and m′ sharing no factor with the
-              prime p, a is not less than a′: else cancelling p^a leaves
+  note        Where pᵃ·m = p^a′·m′ with m and m′ sharing no factor with the
+              prime p, a is not less than a′: else cancelling pᵃ leaves
               m = p^(a′ − a)·m′, which p divides, and p would divide
               gcd(m, p) = 1.
   let p ∈ ℕ                                                           (H1)
@@ -381,7 +381,7 @@ mundane theorem prime-power-not-less
   let m ∈ ℤ                                                           (H5)
   let m′ ∈ ℤ                                                          (H6)
   assume gcd(m, p) = 1                                                (H7)
-  assume p^a·m = p^a′·m′                                              (H8)
+  assume pᵃ·m = p^a′·m′                                               (H8)
   then not (a < a′)
 
 1.  p > 1 and for all d ∈ ℕ, if d divides p then d = 1 or d = p.
@@ -405,29 +405,29 @@ mundane theorem prime-power-not-less
     3.3.  p^(a′ − a) ∈ ℕ
           mun:power-nat a := p, m := a′ − a, from 3.2
 
-    3.4.  p^(a + (a′ − a)) = p^a·p^(a′ − a)
+    3.4.  p^(a + (a′ − a)) = pᵃ·p^(a′ − a)
           mun:exponent-sum a := p, m := a, n := a′ − a, from 3.2
 
-    3.5.  p^a′ = p^a·p^(a′ − a)
+    3.5.  p^a′ = pᵃ·p^(a′ − a)
           substitute
-            p^(a + (a′ − a)) = p^a·p^(a′ − a)      3.4
-            p^a′ = p^a·p^(a′ − a)                  algebra
+            p^(a + (a′ − a)) = pᵃ·p^(a′ − a)       3.4
+            p^a′ = pᵃ·p^(a′ − a)                   algebra
 
-    3.6.  m·p^a = (p^(a′ − a)·m′)·p^a
+    3.6.  m·pᵃ = (p^(a′ − a)·m′)·pᵃ
           algebra, from H8, 3.5
           requires p^(a′ − a) ∈ ℝ: from 3.3
 
-    3.7.  p^a > 0
+    3.7.  pᵃ > 0
           mun:power-positive a := p, m := a
           requires 0 < p: from H1
 
-    3.8.  p^a ≠ 0
+    3.8.  pᵃ ≠ 0
           inequalities
-            p^a > 0             3.7
-            p^a ≠ 0             weakening
+            pᵃ > 0              3.7
+            pᵃ ≠ 0              weakening
 
     3.9.  m = p^(a′ − a)·m′
-          mun:multiply-cancel a := m, b := p^(a′ − a)·m′, c := p^a,
+          mun:multiply-cancel a := m, b := p^(a′ − a)·m′, c := pᵃ,
             from 3.6, 3.8
           requires p^(a′ − a)·m′ ∈ ℝ: from 3.3
 
@@ -456,7 +456,7 @@ mundane theorem prime-power-not-less
             1 > 1      mun:divides-one d := p, from 3.15
 
 mundane theorem prime-power-unique
-  note        Where p^a·m = p^a′·m′ with m and m′ sharing no factor with the
+  note        Where pᵃ·m = p^a′·m′ with m and m′ sharing no factor with the
               prime p, a = a′: neither is less than the other
               (prime-power-not-less, each way round).
   let p ∈ ℕ                                                           (H1)
@@ -467,13 +467,13 @@ mundane theorem prime-power-unique
   let m′ ∈ ℤ                                                          (H6)
   assume gcd(m, p) = 1                                                (H7)
   assume gcd(m′, p) = 1                                               (H8)
-  assume p^a·m = p^a′·m′                                              (H9)
+  assume pᵃ·m = p^a′·m′                                               (H9)
   then a = a′
 
 1.  not (a < a′)
     mun:prime-power-not-less, from H2, H7, H9
 
-2.  p^a′·m′ = p^a·m
+2.  p^a′·m′ = pᵃ·m
     restate H9
 
 3.  not (a′ < a)
@@ -500,7 +500,7 @@ theorem prime-powers-unique
   let a′ ∈ ℕ₀                                                         (H4)
   let b′ ∈ ℕ₀                                                         (H5)
   let c′ ∈ ℕ₀                                                         (H6)
-  assume 2^a·3^b·5^c = 2^a′·3^b′·5^c′                                 (H7)
+  assume 2ᵃ·3ᵇ·5ᶜ = 2^a′·3^b′·5^c′                                    (H7)
   then a = a′. b = b′. c = c′.
 
 1.  2 is prime
@@ -536,55 +536,55 @@ theorem prime-powers-unique
     mun:prime-coprime p := 3, a := 5, from 2
     requires not (3 divides 5): arithmetic
 
-10. gcd(3^b·5^c, 2) = 1
-    mun:coprime-product x := 3^b, y := 5^c, n := 2
-    requires gcd(3^b, 2) = 1: mun:coprime-power a := 3, b := 2, k := b, from 4
-    requires gcd(5^c, 2) = 1: mun:coprime-power a := 5, b := 2, k := c, from 5
+10. gcd(3ᵇ·5ᶜ, 2) = 1
+    mun:coprime-product x := 3ᵇ, y := 5ᶜ, n := 2
+    requires gcd(3ᵇ, 2) = 1: mun:coprime-power a := 3, b := 2, k := b, from 4
+    requires gcd(5ᶜ, 2) = 1: mun:coprime-power a := 5, b := 2, k := c, from 5
 
 11. gcd(3^b′·5^c′, 2) = 1
     mun:coprime-product x := 3^b′, y := 5^c′, n := 2
     requires gcd(3^b′, 2) = 1: mun:coprime-power a := 3, b := 2, k := b′, from 4
     requires gcd(5^c′, 2) = 1: mun:coprime-power a := 5, b := 2, k := c′, from 5
 
-12. 2^a·(3^b·5^c) = 2^a′·(3^b′·5^c′)
+12. 2ᵃ·(3ᵇ·5ᶜ) = 2^a′·(3^b′·5^c′)
     algebra, from H7
 
 13. a = a′
-    mun:prime-power-unique p := 2, m := 3^b·5^c, m′ := 3^b′·5^c′,
+    mun:prime-power-unique p := 2, m := 3ᵇ·5ᶜ, m′ := 3^b′·5^c′,
       from 1, 10, 11, 12
 
-14. gcd(2^a·5^c, 3) = 1
-    mun:coprime-product x := 2^a, y := 5^c, n := 3
-    requires gcd(2^a, 3) = 1: mun:coprime-power a := 2, b := 3, k := a, from 6
-    requires gcd(5^c, 3) = 1: mun:coprime-power a := 5, b := 3, k := c, from 7
+14. gcd(2ᵃ·5ᶜ, 3) = 1
+    mun:coprime-product x := 2ᵃ, y := 5ᶜ, n := 3
+    requires gcd(2ᵃ, 3) = 1: mun:coprime-power a := 2, b := 3, k := a, from 6
+    requires gcd(5ᶜ, 3) = 1: mun:coprime-power a := 5, b := 3, k := c, from 7
 
 15. gcd(2^a′·5^c′, 3) = 1
     mun:coprime-product x := 2^a′, y := 5^c′, n := 3
     requires gcd(2^a′, 3) = 1: mun:coprime-power a := 2, b := 3, k := a′, from 6
     requires gcd(5^c′, 3) = 1: mun:coprime-power a := 5, b := 3, k := c′, from 7
 
-16. 3^b·(2^a·5^c) = 3^b′·(2^a′·5^c′)
+16. 3ᵇ·(2ᵃ·5ᶜ) = 3^b′·(2^a′·5^c′)
     algebra, from H7
 
 17. b = b′
-    mun:prime-power-unique p := 3, a := b, a′ := b′, m := 2^a·5^c,
+    mun:prime-power-unique p := 3, a := b, a′ := b′, m := 2ᵃ·5ᶜ,
       m′ := 2^a′·5^c′, from 2, 14, 15, 16
 
-18. gcd(2^a·3^b, 5) = 1
-    mun:coprime-product x := 2^a, y := 3^b, n := 5
-    requires gcd(2^a, 5) = 1: mun:coprime-power a := 2, b := 5, k := a, from 8
-    requires gcd(3^b, 5) = 1: mun:coprime-power a := 3, b := 5, k := b, from 9
+18. gcd(2ᵃ·3ᵇ, 5) = 1
+    mun:coprime-product x := 2ᵃ, y := 3ᵇ, n := 5
+    requires gcd(2ᵃ, 5) = 1: mun:coprime-power a := 2, b := 5, k := a, from 8
+    requires gcd(3ᵇ, 5) = 1: mun:coprime-power a := 3, b := 5, k := b, from 9
 
 19. gcd(2^a′·3^b′, 5) = 1
     mun:coprime-product x := 2^a′, y := 3^b′, n := 5
     requires gcd(2^a′, 5) = 1: mun:coprime-power a := 2, b := 5, k := a′, from 8
     requires gcd(3^b′, 5) = 1: mun:coprime-power a := 3, b := 5, k := b′, from 9
 
-20. 5^c·(2^a·3^b) = 5^c′·(2^a′·3^b′)
+20. 5ᶜ·(2ᵃ·3ᵇ) = 5^c′·(2^a′·3^b′)
     algebra, from H7
 
 21. c = c′
-    mun:prime-power-unique p := 5, a := c, a′ := c′, m := 2^a·3^b,
+    mun:prime-power-unique p := 5, a := c, a′ := c′, m := 2ᵃ·3ᵇ,
       m′ := 2^a′·3^b′, from 3, 18, 19, 20
 
 22. a = a′. b = b′. c = c′.
