@@ -89,10 +89,12 @@ theorem even-square
   functions from X to Y. A proof of one is a block that opens with
   `let f : X → Y`, and a step citing one for a function g needs
   g : X → Y.
-  A function stands as a term only where a set of functions holds it, so
-  far: as a member of one, τ ∈ the permutations of X, or of a part of
-  one, {a}, Y ∪ {a} or S ∖ Y beside Y ⊆ S. `f = g` and `{f, g}` are not
-  read yet.
+  A function stands as a term where a set of functions holds it: as a
+  member of one, τ ∈ the permutations of X, or of a part of one, {a},
+  Y ∪ {a} or S ∖ Y beside Y ⊆ S. It also stands on either side of `=`:
+  `f = g` says the two have one domain and the same value at each point
+  of it, as `let P be the Taylor polynomial of f of degree n at c` says
+  of P. `{f, g}` is not read yet.
   `let G be a finite group with operation · and identity e` asserts that G
   is finite, and a step citing the line has that.
   A group's line names its set, its operation and its identity. G is the set

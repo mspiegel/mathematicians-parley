@@ -151,17 +151,6 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "t · X ≠ X says two matrices differ, and algebra decides only equations between matrices",
         ),
-        // A function is a term only as a member of a set of functions so
-        // far (`SYNTAX.md`): an equation of two is refused where it is read.
-        case(
-            "an equation of two permutations",
-            vec![edit(
-                PERMUTATIONS,
-                Some("  assume sgn(σ) = 1                                                   (H3)".to_string()),
-                "  assume σ = σ                                                        (H3)".to_string(),
-            )],
-            "'σ = σ' puts the function σ where `_ = _` takes a term; a function stands as a term only as a member of a set of functions, so far",
-        ),
         // {σ} holds functions, as a part of a set of them is written; a
         // set listing two is read nowhere yet.
         case(
@@ -171,7 +160,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("  assume sgn(σ) = 1                                                   (H3)".to_string()),
                 "  assume {σ, σ} ⊆ the permutations of {1, …, m}                       (H3)".to_string(),
             )],
-            "'{σ, σ}' puts the function σ where `{_, _}` takes a term; a function stands as a term only as a member of a set of functions, so far",
+            "'{σ, σ}' puts the function σ where `{_, _}` takes a term; a function stands as a term only as a member of a set of functions or a side of an equation, so far",
         ),
         // sgn(σ) asks that σ is a permutation of the set a line says it
         // permutes; a map no line says permutes a set is not one.

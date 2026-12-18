@@ -445,12 +445,17 @@ impl Sentence {
 /// beside that set in the same notation, as `σ ∈ the permutations of X`
 /// and `Σ(σ ∈ the permutations of X) …` place it, or as the member of a
 /// singleton, `{σ}`, a set of functions itself, which a sum over the parts
-/// of a set of functions adds one member by. A function is an object in
-/// mathematics, and the grammar reads it as a term wherever one fits; what
-/// else may be said of one, `f = g` or `{f, g}`, waits on what each backend
-/// makes of it, so a reading saying it is a defect until then.
+/// of a set of functions adds one member by; or a side of an equation,
+/// `f = g`, saying two functions have one domain and agree on it. A
+/// function is an object in mathematics, and the grammar reads it as a
+/// term wherever one fits; what else may be said of one, `{f, g}`, waits on
+/// what each backend makes of it, so a reading saying it is a defect until
+/// then.
 fn functions_placed(node: &Node, g: &Grammar, at: (&str, usize)) -> Checked<()> {
     for n in node.walk() {
+        if n.spelling() == EQUALS {
+            continue;
+        }
         let Some(notation) = g
             .notations
             .iter()
@@ -474,7 +479,7 @@ fn functions_placed(node: &Node, g: &Grammar, at: (&str, usize)) -> Checked<()> 
                 at.0,
                 at.1,
                 format!(
-                    "'{}' puts the function {} where `{}` takes a term; a function stands as a term only as a member of a set of functions, so far",
+                    "'{}' puts the function {} where `{}` takes a term; a function stands as a term only as a member of a set of functions or a side of an equation, so far",
                     g.print(&n),
                     g.print(kid),
                     notation.pattern
