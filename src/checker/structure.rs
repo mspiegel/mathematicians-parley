@@ -2421,11 +2421,11 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
             }
             let name = phrases::notation_name(d, &p);
             let patterns = p.patterns();
-            let taken = env
-                .g
-                .notations
-                .iter()
-                .find(|n| n.name != name && patterns.contains(&n.pattern));
+            let taken = env.g.notations.iter().find(|n| {
+                n.name != name
+                    && patterns.contains(&n.pattern)
+                    && (n.phrase || !p.is_symbol())
+            });
             if let Some(n) = taken {
                 say(
                     report,

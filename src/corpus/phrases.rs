@@ -160,16 +160,22 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
 /// notation, so that it changes how nothing else reads; the checker says why
 /// (`structure::check_phrases`).
 pub fn add_phrase_records(records: &mut Vec<Record>, scopes: &[FileScope]) {
-    let mut written: Vec<String> = records
+    let database: Vec<String> = records
         .iter()
         .filter(|r| r.kind == RecordKind::Notation)
         .flat_map(|r| patterns_written(r.field_or_empty("pattern")))
         .collect();
+    let mut made: Vec<String> = Vec::new();
     for p in phrase_defines(scopes) {
         let patterns = p.said.patterns();
-        if !patterns.iter().any(|s| written.contains(s)) {
+        // A symbol, `f′`, is written in place of the database's notation of
+        // the same pattern where it is in scope (`Grammar::build`).
+        let taken = |s: &String| {
+            made.contains(s) || (!p.said.is_symbol() && database.contains(s))
+        };
+        if !patterns.iter().any(taken) {
             records.push(notation_record(&p, &open_sort(&p.said)));
-            written.extend(patterns);
+            made.extend(patterns);
         }
         records.push(definition_record(&p));
     }

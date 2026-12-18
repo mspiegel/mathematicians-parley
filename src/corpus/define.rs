@@ -3,6 +3,8 @@
 use std::borrow::Cow;
 use std::iter;
 
+use crate::formula::token::{lowered_run, raised_run};
+
 use crate::rules::System;
 
 use crate::formula::page::{Case, Written};
@@ -342,18 +344,39 @@ pub enum Piece {
         word: String,
     },
     Word(String),
+    /// A slot with a mark on it, the whole of a symbol a define gives: `f′`,
+    /// the slot primed, or `f⁽ᵏ⁾`, the slot with a second slot raised in
+    /// brackets after it, the index.
+    Marked {
+        slot: String,
+        index: Option<String>,
+    },
+}
+
+impl Piece {
+    /// The slots the piece holds, in the order it writes them.
+    fn slots(&self) -> Vec<&str> {
+        match self {
+            Piece::Slot(s) | Piece::Attached { slot: s, .. } => vec![s.as_str()],
+            Piece::Marked { slot, index } => {
+                iter::once(slot.as_str()).chain(index.as_deref()).collect()
+            }
+            Piece::Word(_) => Vec::new(),
+        }
+    }
 }
 
 impl Phrase {
     /// The slots in the order the phrase writes them.
     pub fn slots(&self) -> Vec<&str> {
-        self.pieces
-            .iter()
-            .filter_map(|p| match p {
-                Piece::Slot(s) | Piece::Attached { slot: s, .. } => Some(s.as_str()),
-                Piece::Word(_) => None,
-            })
-            .collect()
+        self.pieces.iter().flat_map(Piece::slots).collect()
+    }
+
+    /// Whether the phrase is a symbol, `f′` or `f⁽ᵏ⁾`, whose pattern a
+    /// notation of the database may write too (`SYNTAX.md`, "A define may
+    /// name a symbol").
+    pub fn is_symbol(&self) -> bool {
+        matches!(self.pieces.as_slice(), [Piece::Marked { .. }])
     }
 
     /// The pattern a notation record writes for it, `_ is a triangular
@@ -365,6 +388,8 @@ impl Phrase {
                 Piece::Slot(_) => "_".to_string(),
                 Piece::Attached { word, .. } => format!("_-{word}"),
                 Piece::Word(w) => w.clone(),
+                Piece::Marked { index: None, .. } => "_′".to_string(),
+                Piece::Marked { index: Some(_), .. } => "_^(_)".to_string(),
             })
             .collect::<Vec<_>>()
             .join(" ")
@@ -405,6 +430,14 @@ impl Phrase {
                 Piece::Slot(s) => s.clone(),
                 Piece::Attached { slot, word } => format!("{slot}-{word}"),
                 Piece::Word(w) => w.clone(),
+                Piece::Marked { slot, index: None } => format!("{slot}′"),
+                Piece::Marked {
+                    slot,
+                    index: Some(index),
+                } => match raised_run(index) {
+                    Some(raised) => format!("{slot}⁽{raised}⁾"),
+                    None => format!("{slot}^({index})"),
+                },
             })
             .collect::<Vec<_>>()
             .join(" ")
@@ -417,7 +450,7 @@ impl Phrase {
             .iter()
             .filter_map(|p| match p {
                 Piece::Word(w) | Piece::Attached { word: w, .. } => Some(w.as_str()),
-                Piece::Slot(_) => None,
+                Piece::Slot(_) | Piece::Marked { .. } => None,
             })
             .collect()
     }
@@ -1281,7 +1314,9 @@ fn phrase_head(said: &str) -> Option<PhraseHead<'_>> {
 fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
     let name = head.name;
     let words: Vec<&str> = head.rest.split_whitespace().collect();
-    if words.first() == Some(&"the") {
+    let names_symbol =
+        words.first().and_then(|w| marked(w)).is_some() && words.get(1) == Some(&"is");
+    if words.first() == Some(&"the") || names_symbol {
         return noun_phrase_parts(name, &words);
     }
     let Some(at) = words.iter().position(|w| *w == "means") else {
@@ -1371,13 +1406,7 @@ fn slots_apart(name: &str, phrase: &str, pieces: &[Piece]) -> Route<()> {
             repr(phrase)
         ));
     }
-    let slots: Vec<&str> = pieces
-        .iter()
-        .filter_map(|p| match p {
-            Piece::Slot(s) | Piece::Attached { slot: s, .. } => Some(s.as_str()),
-            Piece::Word(_) => None,
-        })
-        .collect();
+    let slots: Vec<&str> = pieces.iter().flat_map(Piece::slots).collect();
     if let Some(twice) = slots
         .iter()
         .enumerate()
@@ -1404,15 +1433,10 @@ fn noun_phrase_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
     };
     let said = &words[..at];
     let phrase = said.join(" ");
-    let Some(cut) = for_part_at(&words[at + 1..]) else {
-        return Route::no(format!(
-            "define {name}: its value is followed by a `for` part giving each slot of its phrase what it must be, `, for n ∈ ℕ₀`"
-        ));
-    };
-    let value = words[at + 1..at + 1 + cut].join(" ");
-    let value = value.strip_suffix(',').unwrap_or(&value).to_string();
-    if value.is_empty() {
-        return Route::no(format!("define {name} says nothing after `is`"));
+    if let [symbol] = said {
+        if let Some(piece) = marked(symbol) {
+            return value_parts(name, vec![piece], &words[at + 1..]);
+        }
     }
     let mut pieces = vec![Piece::Word("the".to_string())];
     for &w in &said[1..] {
@@ -1432,6 +1456,24 @@ fn noun_phrase_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
     if let Declined(d) = slots_apart(name, &phrase, &pieces) {
         return Declined(d);
     }
+    value_parts(name, pieces, &words[at + 1..])
+}
+
+/// A define naming a value read on from its phrase, `pieces`, and `after`,
+/// the words after its `is`: the value, then a `for` part giving each slot,
+/// in the order the phrase writes them, what it must be. Or a decline
+/// saying what is wrong with it.
+fn value_parts(name: &str, pieces: Vec<Piece>, after: &[&str]) -> Route<DefineParts> {
+    let Some(cut) = for_part_at(after) else {
+        return Route::no(format!(
+            "define {name}: its value is followed by a `for` part giving each slot of its phrase what it must be, `, for n ∈ ℕ₀`"
+        ));
+    };
+    let value = after[..cut].join(" ");
+    let value = value.strip_suffix(',').unwrap_or(&value).to_string();
+    if value.is_empty() {
+        return Route::no(format!("define {name} says nothing after `is`"));
+    }
     let mut made = Phrase {
         name: name.to_string(),
         pieces,
@@ -1440,7 +1482,7 @@ fn noun_phrase_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
         names: PhraseNames::Value,
         conditions: Vec::new(),
     };
-    let fors = words[at + 2 + cut..].join(" ");
+    let fors = after[cut + 1..].join(" ");
     let slots: Vec<String> = made.slots().into_iter().map(String::from).collect();
     let pieces = for_pieces(&fors);
     let given: Vec<&str> = pieces
@@ -1470,6 +1512,25 @@ fn noun_phrase_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
         }
     }
     Built(DefineParts::Phrase(made))
+}
+
+/// A word read as a symbol a define may give: a letter primed once, `f′`,
+/// or a letter with a letter raised in brackets after it, `f⁽ᵏ⁾`. None for
+/// any other word.
+fn marked(w: &str) -> Option<Piece> {
+    let letter = |s: &str| is_one_name(s) && !s.contains('′');
+    if let Some(stem) = w.strip_suffix('′') {
+        return letter(stem).then(|| Piece::Marked {
+            slot: stem.to_string(),
+            index: None,
+        });
+    }
+    let (stem, raised) = w.split_once('⁽')?;
+    let index = lowered_run(raised.strip_suffix('⁾')?)?;
+    (letter(stem) && letter(&index)).then(|| Piece::Marked {
+        slot: stem.to_string(),
+        index: Some(index),
+    })
 }
 
 /// What one condition of a `for` part says of its slot.

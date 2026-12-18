@@ -19,6 +19,27 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "define average: its `for` part gives b, a, and its phrase's slots are a, b, in that order",
         ),
+        // A symbol a define gives is read as that define, so citing another
+        // define for it is refused.
+        case(
+            "a symbol cited by a define that does not give it",
+            vec![edit(
+                "tests/elaborator/symbol-defines.proof",
+                Some("1.  f′ = (the function g on ℝ with g(x) = f(x + 1) − f(x))\n    D1".to_string()),
+                "1.  f′ = (the function g on ℝ with g(x) = f(x + 1) − f(x))\n    D2".to_string(),
+            )],
+            "step 1 claims something that def:shift does not conclude",
+        ),
+        // Where f′ is a symbol of f, a letter of that name is refused.
+        case(
+            "a primed letter declared beside the symbol it is written as",
+            vec![edit(
+                "tests/elaborator/symbol-defines.proof",
+                Some("  let f : ℝ → ℝ    (H1)\n  then f′".to_string()),
+                "  let f : ℝ → ℝ    (H1)\n  let f′ ∈ ℝ    (H2)\n  then f′".to_string(),
+            )],
+            "f′ is how the derivative of the function f is written, so it cannot name anything else: call it f₁",
+        ),
         // A use of a phrase naming a value has its `for` conditions said.
         case(
             "a noun phrase used where a for condition is not said",

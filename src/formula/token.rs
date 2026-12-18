@@ -128,6 +128,29 @@ fn raised_other(c: char) -> Option<char> {
         .map(|(_, plain)| *plain)
 }
 
+/// A run of raised characters written plainly, `ᵏ⁺¹` as `k+1`; None where
+/// some character is not raised.
+pub fn lowered_run(run: &str) -> Option<String> {
+    run.chars()
+        .map(|c| raised_digit(c).or_else(|| raised_other(c)))
+        .collect()
+}
+
+/// A plain run written raised, `k` as `ᵏ`; None where some character has
+/// no raised form, as q has none.
+pub fn raised_run(plain: &str) -> Option<String> {
+    plain
+        .chars()
+        .map(|c| match c.to_digit(10) {
+            Some(d) => Some(RAISED[d as usize]),
+            None => RAISED_OTHERS
+                .iter()
+                .find(|(_, p)| *p == c)
+                .map(|(raised, _)| *raised),
+        })
+        .collect()
+}
+
 /// A raised character of either kind: a digit, or one of the others.
 fn is_raised(c: char) -> bool {
     raised_digit(c).is_some() || raised_other(c).is_some()
