@@ -19,6 +19,9 @@ import mundane theorem    stdlib/sets/subset-transitive
 import mundane theorem    stdlib/sets/in-subset
 import mundane theorem    stdlib/functions/function-value
 
+define even: n is even means there exists k ∈ ℤ such that n = 2k        (D0)
+       reads n is twice an integer
+
 theorem least-combination-divides
   note        Divide c by d: c = q·d + r with 0 ≤ r < d, r being c mod d.
               Then r is a·x + b·y as well, so if r were positive, d, the

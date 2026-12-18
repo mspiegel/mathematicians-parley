@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
@@ -27,7 +26,7 @@ public section
 
 namespace Parley.Proofs.Hammack.FibonacciEvenIffThreeDivides.OddPlusEven
 
-lemma odd_plus_even (A : ℤ) (B : ℤ) (hH3 : Odd A) (hH4 : Even B) :
+lemma odd_plus_even (A : ℤ) (B : ℤ) (hH3 : Odd A) (hH4 : ∃ k : ℤ, B = 2 * k) :
     Odd (A + B) := by
   -- 1. obtain k: def:odd n := A, from H3
   obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := A))).mp hH3

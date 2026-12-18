@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
@@ -32,7 +31,7 @@ namespace Parley.Proofs.Setmm.Parity.HalfOrNextHalf
 theorem half_or_next_half (N : ℤ) :
     ((∃ m : ℤ, (m : ℚ) = (N : ℚ) / 2) ∨ (∃ m : ℤ, (m : ℚ) = ((N : ℚ) + 1) / 2)) := by
   -- 1. mun:even-or-odd n := N
-  have s1 : Even N ∨ Odd N := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := N))
+  have s1 : (∃ k : ℤ, N = 2 * k) ∨ Odd N := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := N))
   -- 2. cases, from 1
   rcases s1 with hC1 | hC2
   · skip

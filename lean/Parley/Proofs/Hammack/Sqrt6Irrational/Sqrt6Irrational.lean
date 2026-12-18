@@ -2,7 +2,6 @@ module
 
 public import Batteries.Classes.RatCast
 public import Mathlib.Algebra.Group.DivInvMonoid
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -28,7 +27,6 @@ public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.NormNum.RealSqrt
 public import Mathlib.Tactic.Positivity
@@ -65,9 +63,9 @@ theorem sqrt6_irrational :
     -- 2.4. algebra, from 2.3
     have s2_4 : p ^ 2 = 2 * (3 * q ^ 2) := by linear_combination s2_3
     -- 2.5. def:even n := p², from 2.4
-    have s2_5 : Even (p ^ 2) := ((Parley.Items.Stdlib.Divisibility.def_even (n := p ^ 2))).mpr ⟨3 * q ^ 2, s2_4⟩
+    have s2_5 : ∃ k : ℤ, p ^ 2 = 2 * k := ⟨3 * q ^ 2, s2_4⟩
     -- 2.6. lem:even-square n := p, from 2.5
-    have s2_6 : Even p := by exact (Parley.Proofs.Wiedijk.Sqrt2Irrational.EvenSquare.even_square (n := p) s2_5)
+    have s2_6 : ∃ k : ℤ, p = 2 * k := by exact (Parley.Proofs.Wiedijk.Sqrt2Irrational.EvenSquare.even_square (n := p) s2_5)
     -- 2.7. obtain r: def:even n := p, from 2.6
     obtain ⟨r, s2_7⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := p))).mp s2_6
     -- 2.8. substitute p = 2r (line 2.7) into line 2.3
@@ -77,9 +75,9 @@ theorem sqrt6_irrational :
     -- 2.10. algebra, from 2.9
     have s2_10 : q ^ 2 = 2 * (r ^ 2 - q ^ 2) := by linear_combination (-1) * s2_9
     -- 2.11. def:even n := q², from 2.10
-    have s2_11 : Even (q ^ 2) := ((Parley.Items.Stdlib.Divisibility.def_even (n := q ^ 2))).mpr ⟨r ^ 2 - q ^ 2, s2_10⟩
+    have s2_11 : ∃ k : ℤ, q ^ 2 = 2 * k := ⟨r ^ 2 - q ^ 2, s2_10⟩
     -- 2.12. lem:even-square n := q, from 2.11
-    have s2_12 : Even q := by exact (Parley.Proofs.Wiedijk.Sqrt2Irrational.EvenSquare.even_square (n := q) s2_11)
+    have s2_12 : ∃ k : ℤ, q = 2 * k := by exact (Parley.Proofs.Wiedijk.Sqrt2Irrational.EvenSquare.even_square (n := q) s2_11)
     -- 2.13. obtain s: def:even n := q, from 2.12
     obtain ⟨s, s2_13⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := q))).mp s2_12
     -- 2.14. def:divides d := 2, n := p, from 2.7

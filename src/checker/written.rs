@@ -7,6 +7,7 @@
 //! written, a letter a define written out binds being one the page as read
 //! does not.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::{iter, slice};
 
@@ -177,10 +178,11 @@ pub fn written_out(
         return None;
     }
     let graph = graph_letters(&thm.hypotheses, &thm.path);
-    let out = |n: &Node| {
+    let out_apart = |n: &Node, apart: &BTreeSet<String>| {
         let n = matching::expand(n, &rules);
-        phrases_written(&n, &phrases, &checked.grammar, graph.as_ref(), 8)
+        phrases_written(&n, &phrases, &checked.grammar, graph.as_ref(), apart, 8)
     };
+    let out = |n: &Node| out_apart(n, &BTreeSet::new());
     let binding =
         |b: &Binding| -> Binding { b.iter().map(|(k, v)| (*k, out(v))).collect() };
     let mut written = rec.clone();
@@ -393,7 +395,10 @@ pub fn written_out(
     // defines out makes the start what the putting makes, s(t) < 10 of
     // `s(t) = (t + 1) mod 10` put into (t + 1) mod 10 < 10, the line is the
     // claim as written out, and there is no place to put at. One whose
-    // places are not found so is left out, as one never recorded.
+    // places are not found so is left out, as one never recorded. The two
+    // are written out with their bound letters apart from every name in
+    // either and in the equation, so a phrase's bound letter is the same in
+    // both.
     let substitution_written = |s: &mut super::record::Substituted| -> bool {
         let [left, right] = s.equation.children() else {
             return false;
@@ -403,7 +408,10 @@ pub fn written_out(
             true => left,
         };
         let made = matching::put_at_places(&s.start, &s.put.places, now);
-        let (start, made) = (out(&s.start), out(&made));
+        let mut apart = s.start.names();
+        apart.extend(made.names());
+        apart.extend(s.equation.names());
+        let (start, made) = (out_apart(&s.start, &apart), out_apart(&made, &apart));
         let (left, right) = (out(left), out(right));
         let put = match matching::substitution_places(&start, &made, &left, &right) {
             Some(put) => put,
@@ -671,7 +679,8 @@ pub fn group_written(
     grammar: &Grammar,
     graph: Option<&GraphLetters>,
 ) -> Group {
-    let out = |n: &Node| phrases_written(n, phrases, grammar, graph, 8);
+    let out =
+        |n: &Node| phrases_written(n, phrases, grammar, graph, &BTreeSet::new(), 8);
     Group {
         wants: group
             .wants
@@ -825,12 +834,15 @@ fn phrase_of(read: &Node, graph: Option<GraphLetters>) -> Option<(NotationId, Ph
 /// The tree with each phrase written out as its meaning at what fills its
 /// slots, the meaning's own letters kept apart from what is put in. A
 /// graph's notion is written out only where `graph`, the page's own, is
-/// there for the letters of the definition's graph to be.
+/// there for the letters of the definition's graph to be. The meaning's
+/// bound letters are also kept apart from the names in `apart`
+/// (`matching::substitute_apart_from`).
 fn phrases_written(
     node: &Node,
     phrases: &IndexMap<NotationId, Phrase>,
     grammar: &Grammar,
     graph: Option<&GraphLetters>,
+    apart: &BTreeSet<String>,
     depth: usize,
 ) -> Node {
     if depth == 0 {
@@ -848,9 +860,13 @@ fn phrases_written(
             {
                 put.insert(slot, value);
             }
-            let at =
-                matching::substitute_apart_by(&p.meaning, &put, &grammar.binders());
-            return phrases_written(&at, phrases, grammar, graph, depth - 1);
+            let at = matching::substitute_apart_from(
+                &p.meaning,
+                &put,
+                &grammar.binders(),
+                apart,
+            );
+            return phrases_written(&at, phrases, grammar, graph, apart, depth - 1);
         }
     }
     if node.children().is_empty() {
@@ -859,7 +875,7 @@ fn phrases_written(
     node.with_children(
         node.children()
             .iter()
-            .map(|c| phrases_written(c, phrases, grammar, graph, depth))
+            .map(|c| phrases_written(c, phrases, grammar, graph, apart, depth))
             .collect(),
     )
 }

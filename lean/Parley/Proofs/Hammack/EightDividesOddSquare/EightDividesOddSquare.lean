@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -42,7 +41,7 @@ theorem eight_divides_odd_square (n : ℤ) (hH2 : Odd n) :
     calc n ^ 2 - 1 = (2 * k + 1) ^ 2 - 1 := congrArg (fun t : ℤ => t ^ 2 - 1) s1
       _ = 4 * (k * (k + 1)) := by ring1
   -- 3. mun:even-or-odd n := k
-  have s3 : Even k ∨ Odd k := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := k))
+  have s3 : (∃ a : ℤ, k = 2 * a) ∨ Odd k := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := k))
   -- 4. cases, from 3
   rcases s3 with hC1 | hC2
   · skip

@@ -1675,6 +1675,7 @@ impl<'a> Proof<'a> {
                         self.note_said_used(SaidUsed {
                             line,
                             term: self.writer.grammar.print(&value),
+                            value: value.clone(),
                         });
                         Route::Built(printed)
                     }

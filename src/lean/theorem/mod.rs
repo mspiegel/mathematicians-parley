@@ -778,10 +778,14 @@ struct WitnessLetter {
 }
 
 /// A line whose number a citation was given: its Lean name, and the term
-/// it says is in ℤ or ℚ as the page prints it.
+/// it says is in ℤ or ℚ.
 struct SaidUsed {
     line: SaidLine,
+    /// The term as the page prints it.
     term: String,
+    /// The term, which the cited lines are put in terms of the number at
+    /// where the claim does not have it (`line_number_rules`).
+    value: Node,
 }
 
 /// A rewrite that puts a named number for its term, `← Classical.choose_spec

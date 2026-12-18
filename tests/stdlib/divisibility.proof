@@ -1,5 +1,6 @@
 import theorem            stdlib/divisibility/gcd-mod as divisibility-gcd-mod
 import definition         stdlib/divisibility/gcd
+import definition         stdlib/divisibility/even
 import mundane theorem    stdlib/divisibility/gcd-commutes as divisibility-gcd-commutes
 import mundane theorem    stdlib/divisibility/gcd-one as divisibility-gcd-one
 import mundane theorem    stdlib/divisibility/gcd-zero as divisibility-gcd-zero

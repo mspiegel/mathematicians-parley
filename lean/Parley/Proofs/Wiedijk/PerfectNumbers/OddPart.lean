@@ -1,7 +1,6 @@
 module
 
 public import Functions
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -74,7 +73,7 @@ lemma odd_part (n : ℤ) (hH1 : 0 < n) :
       -- 1.5. mun:range-bounds a := 1, b := N + 1, k := j, from K3
       have s1_5 : j ≤ N + 1 := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := N + 1) (k := j) hK3)
       -- 1.6. mun:even-or-odd n := j
-      have s1_6 : Even j ∨ Odd j := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := j))
+      have s1_6 : (∃ k : ℤ, j = 2 * k) ∨ Odd j := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := j))
       -- 1.7. cases, from 1.6
       have s1_7 : ∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ j = 2 ^ k.toNat * m)) := by
         rcases s1_6 with hC1 | hC2

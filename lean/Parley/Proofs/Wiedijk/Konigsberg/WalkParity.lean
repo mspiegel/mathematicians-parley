@@ -2,7 +2,6 @@ module
 
 public import Graphs
 public import Batteries.Util.ExtendedBinder
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Basic.SetLike.Basic
 public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Int.Interval
@@ -24,7 +23,6 @@ public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -44,7 +42,7 @@ public section
 namespace Parley.Proofs.Wiedijk.Konigsberg.WalkParity
 
 theorem walk_parity {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E : Set β) (G : β → Sym2 α) [LeanBridges.Graphs.Multigraph V E G] (n : ℤ) (hH2 : 0 ≤ n) (e : ℤ → β) (hH3 : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E) (v : ℤ → α) (hH4 : Set.MapsTo v (Set.Icc (0 : ℤ) n : Set ℤ) V) (hH5 : ((∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i)) ∧ Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ Set.InjOn e (Set.Icc (1 : ℤ) n : Set ℤ)) ∧ (∀ a ∈ E, ∃ i : ℤ, i ∈ Finset.Icc 1 n ∧ a = e i)) (x : α) (hH6 : x ∈ V) (hH7 : ¬ x = v (0 : ℤ)) (hH8 : ¬ x = v n) :
-    Even ({a ∈ E | x ∈ G a}.ncard : ℤ) := by
+    (∃ k : ℤ, ({a ∈ E | x ∈ G a}.ncard : ℤ) = 2 * k) := by
   -- 1. def:euler-path, from H5
   have s1a : ∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i) := (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) hH2 hH3 hH4)).mp hH5).1.1
   have s1b : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ Set.InjOn e (Set.Icc (1 : ℤ) n : Set ℤ) := by exact (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) hH2 hH3 hH4)).mp hH5).1.2
@@ -118,6 +116,6 @@ theorem walk_parity {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E 
       _ = m + m := s8
       _ = 2 * m := by ring1
   -- 10. def:even n := deg(x), from 9
-  exact ((Parley.Items.Stdlib.Divisibility.def_even (n := ({a ∈ E | x ∈ G a}.ncard : ℤ)))).mpr ⟨m, s9⟩
+  exact ⟨m, s9⟩
 
 end Parley.Proofs.Wiedijk.Konigsberg.WalkParity

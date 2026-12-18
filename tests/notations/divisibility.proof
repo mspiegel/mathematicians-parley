@@ -1,5 +1,7 @@
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/odd
+import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/odd-not-even
 import definition         stdlib/divisibility/congruent-mod
 import mundane theorem    stdlib/divisibility/zero-divides
 import mundane theorem    stdlib/reasoning/iff-not-from-right
@@ -34,8 +36,11 @@ theorem two-does-not-divide-seven
 theorem zero-is-even
   then 0 is even
 
-1.  0 is even
+1.  0 = 2·0
     arithmetic
+
+2.  0 is even
+    def:even n := 0, from 1
 
 theorem minus-three-is-odd
   then −3 is odd
@@ -49,8 +54,11 @@ theorem minus-three-is-odd
 theorem one-is-not-even
   then not (1 is even)
 
-1.  not (1 is even)
+1.  1 is odd
     arithmetic
+
+2.  not (1 is even)
+    mun:odd-not-even n := 1, from 1
 
 theorem seventeen-two-mod-five
   then 17 ≡ 2 (mod 5)

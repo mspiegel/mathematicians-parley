@@ -70,8 +70,8 @@ pub(super) fn cases() -> Vec<Case> {
             "an identity matrix that is not square",
             vec![edit(
                 FILE,
-                Some("  let I = the n × n identity matrix".to_string()),
-                "  let I = the n × 2 identity matrix".to_string(),
+                Some("  let I be the n × n identity matrix".to_string()),
+                "  let I be the n × 2 identity matrix".to_string(),
             )],
             "the n × 2 identity matrix is not square; an identity matrix is n × n",
         ),

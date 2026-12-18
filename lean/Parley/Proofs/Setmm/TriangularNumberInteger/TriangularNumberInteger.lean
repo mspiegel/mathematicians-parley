@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
@@ -31,7 +30,7 @@ namespace Parley.Proofs.Setmm.TriangularNumberInteger.TriangularNumberInteger
 theorem triangular_number_integer (n : ℤ) :
     (∃ m : ℤ, (m : ℚ) = (n : ℚ) * ((n : ℚ) + 1) / 2) := by
   -- 1. mun:even-or-odd
-  have s1 : Even n ∨ Odd n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
+  have s1 : (∃ k : ℤ, n = 2 * k) ∨ Odd n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
   -- 2. cases, from 1
   rcases s1 with hC1 | hC2
   · skip

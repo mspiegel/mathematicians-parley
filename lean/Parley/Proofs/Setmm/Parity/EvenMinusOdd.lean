@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
@@ -26,7 +25,7 @@ public section
 
 namespace Parley.Proofs.Setmm.Parity.EvenMinusOdd
 
-theorem even_minus_odd (A : ℤ) (B : ℤ) (hH3 : Even A) (hH4 : Odd B) :
+theorem even_minus_odd (A : ℤ) (B : ℤ) (hH3 : ∃ k : ℤ, A = 2 * k) (hH4 : Odd B) :
     Odd (A - B) := by
   -- 1. obtain k: def:even n := A, from H3
   obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := A))).mp hH3

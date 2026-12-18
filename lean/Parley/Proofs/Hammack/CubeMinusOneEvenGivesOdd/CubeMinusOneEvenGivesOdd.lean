@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -32,10 +31,10 @@ public section
 
 namespace Parley.Proofs.Hammack.CubeMinusOneEvenGivesOdd.CubeMinusOneEvenGivesOdd
 
-theorem cube_minus_one_even_gives_odd (x : ℤ) (hH2 : Even (x ^ 3 - 1)) :
+theorem cube_minus_one_even_gives_odd (x : ℤ) (hH2 : ∃ k : ℤ, x ^ 3 - 1 = 2 * k) :
     Odd x := by
   -- 1. mun:even-or-odd n := x
-  have s1 : Even x ∨ Odd x := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := x))
+  have s1 : (∃ k : ℤ, x = 2 * k) ∨ Odd x := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := x))
   -- 2. cases, from 1
   rcases s1 with hC1 | hC2
   · skip

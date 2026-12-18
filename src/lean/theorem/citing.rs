@@ -1377,6 +1377,7 @@ impl<'a> Proof<'a> {
                             self.note_said_used(SaidUsed {
                                 line,
                                 term: self.writer.grammar.print(value),
+                                value: value.clone(),
                             });
                             Route::Built(printed)
                         }
@@ -2234,10 +2235,10 @@ impl<'a> Proof<'a> {
         }
         if concluded.way == Way::Backward {
             let parts = cited.unfolded.get(k)?.as_ref()?;
+            // What a line said of a witness, put in scope by `known`, is put
+            // where each fact of it is proved (`unfolded_fact`).
             let mut known = Vec::new();
-            return self
-                .unfolded_proof(&wanted, parts.iter().collect(), &mut known)
-                .filter(|_| known.is_empty());
+            return self.unfolded_proof(&wanted, parts.iter().collect(), &mut known);
         }
         cited.firsts.get(k)?.iter().find_map(|first| {
             let ProofSays { proof, says } = self.line_proof(&first.by).built()?;

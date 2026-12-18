@@ -7,6 +7,7 @@ $[ stdlib/proved.mm $]
 $[ proofs/wiedijk/sqrt2-irrational/odd-square.mm $]
 
 ${
-  tests.docs.syntax.even-square $p |- ( ( A e. ZZ /\ 2 || ( A ^ 2 ) ) -> 2 || A ) $=
-    ( cz wcel c2 cexp co cdvds wbr wa wn wo simpl id syl gevenodd wi simpr jca proofs.wiedijk.sqrt2-irrational.odd-square gnotboth pm2.21dd ex pm2.01d orel2 mpd ) ABCZDADEFZGHZIZDAGHZUFUJJZIZKZUJUIUFUMUIUFUFUFUHLUFMNAONUIULJZUMUJPUIULUIULUNUIULIZUGBCZUHJZIZUNUOUFULIURUOUFULUOULUFUIULQZUFUKLNUSRASNUOUHURJUOUIUHUIULLUFUHQNUGTNUAUBUCULUJUDNUE $.
+  $d A k $.
+  tests.docs.syntax.even-square $p |- ( ( A e. ZZ /\ E. k e. ZZ ( A ^ 2 ) = ( 2 x. k ) ) -> E. k e. ZZ A = ( 2 x. k ) ) $=
+    ( cz wcel c2 cexp co cv cmul wceq wrex wa cdvds wbr wn wo simpl id syl gevenodd wi simpr jca proofs.wiedijk.sqrt2-irrational.odd-square gnotboth pm2.21dd ex pm2.01d orel2 mpd ) ACDZAEFGZEBHZIGZJZBCKZLZAUNJZBCKZUKEAMNZOZLZPZUSUQUKVCUQUKUKUKUPQUKRSBATSUQVBOZVCUSUAUQVBUQVBVDUQVBLZULCDZEULMNZOZLZVDVEUKVBLVIVEUKVBVEVBUKUQVBUBZUKVAQSVJUCAUDSVEUPVIOVEUQUPUQVBQUKUPUBSBULUESUFUGUHVBUSUISUJ $.
 $}

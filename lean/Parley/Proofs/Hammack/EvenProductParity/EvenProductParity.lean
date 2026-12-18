@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -33,18 +32,18 @@ public section
 
 namespace Parley.Proofs.Hammack.EvenProductParity.EvenProductParity
 
-theorem even_product_parity (x : ℤ) (y : ℤ) (hH3 : Even (x ^ 2 * (y + 3))) :
-    (Even x ∨ Odd y) := by
+theorem even_product_parity (x : ℤ) (y : ℤ) (hH3 : ∃ k : ℤ, x ^ 2 * (y + 3) = 2 * k) :
+    ((∃ k : ℤ, x = 2 * k) ∨ Odd y) := by
   -- 1. mun:even-or-odd n := x
-  have s1 : Even x ∨ Odd x := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := x))
+  have s1 : (∃ k : ℤ, x = 2 * k) ∨ Odd x := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := x))
   -- 2. cases, from 1
   rcases s1 with hC1 | hC2
   · skip
     -- 2.1. mun:or-left P := x is even, Q := y is odd, from C1
-    exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := Even x) (Q := Odd y) hC1)
+    exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := ∃ k : ℤ, x = 2 * k) (Q := Odd y) hC1)
   · skip
     -- 2.2. mun:even-or-odd n := y
-    have s2_2 : Even y ∨ Odd y := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := y))
+    have s2_2 : (∃ k : ℤ, y = 2 * k) ∨ Odd y := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := y))
     -- 2.3. cases, from 2.2
     rcases s2_2 with hC3 | hC4
     · skip
@@ -64,6 +63,6 @@ theorem even_product_parity (x : ℤ) (y : ℤ) (hH3 : Even (x ^ 2 * (y + 3))) :
       exact absurd s2_3_4 s2_3_5
     · skip
       -- 2.3.6. mun:or-right P := x is even, Q := y is odd, from C4
-      exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := Even x) (Q := Odd y) hC4)
+      exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := ∃ k : ℤ, x = 2 * k) (Q := Odd y) hC4)
 
 end Parley.Proofs.Hammack.EvenProductParity.EvenProductParity

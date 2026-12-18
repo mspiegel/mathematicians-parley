@@ -3,7 +3,6 @@ module
 public import PowerTactics
 public import Batteries.Classes.RatCast
 public import Mathlib.Algebra.Group.DivInvMonoid
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -119,14 +118,11 @@ theorem log_three_over_two_irrational :
     -- 2.9. lem:power-of-three-odd n := q
     have s2_9 : Odd (3 ^ q.toNat : ℤ) := by exact (Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfThreeOdd.power_of_three_odd (n := q) (le_of_lt s2_1a))
     -- 2.10. lem:power-of-two-even n := p, from 2.4
-    have s2_10 : ∃ m : ℤ, (m : ℚ) = (2 ^ p : ℚ) ∧ Even m := by
-      have whole1 : ((2 : ℚ) : ℚ) ^ (p).toNat = (2 ^ p : ℚ) := by rw [← zpow_natCast, Int.toNat_of_nonneg (le_of_lt s2_4)]
-      refine ⟨(((2 : ℤ) ^ (p).toNat) : ℤ), by (push_cast; simp only [whole1]), ?_⟩
-      (exact (Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfTwoEven.power_of_two_even (n := p) s2_4))
+    have s2_10 : ∃ k : ℤ, 2 ^ p = 2 * (k : ℚ) := by (have h := (Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfTwoEven.power_of_two_even (n := p) s2_4); simp only [parley_zpow_toNat (n := p) (h := le_of_lt s2_4)] at h ⊢; exact_mod_cast h)
     -- 2.11. substitute 2ᵖ = 3^q (line 2.8) into line 2.10
-    have s2_11 : Even (3 ^ q.toNat : ℤ) := by exact parley_witness_at (Eq.subst (motive := (fun t : ℚ => ∃ m : ℤ, (m : ℚ) = t ∧ Even m)) s2_8.symm s2_10) (3 ^ q.toNat : ℤ) (by norm_cast)
+    have s2_11 : ∃ k : ℤ, 3 ^ q.toNat = 2 * k := by (have h := Eq.subst (motive := (fun t : ℚ => ∃ k : ℤ, t = 2 * (k : ℚ))) s2_8.symm s2_10; push_cast at h ⊢; exact_mod_cast h)
     -- 2.12. mun:odd-not-even n := 3^q, from 2.9
-    have s2_12 : ¬ Even (3 ^ q.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_odd_not_even (n := (3 ^ q.toNat : ℤ)) s2_9)
+    have s2_12 : ¬ (∃ k : ℤ, 3 ^ q.toNat = 2 * k) := by exact (Parley.Items.Stdlib.Divisibility.mun_odd_not_even (n := (3 ^ q.toNat : ℤ)) s2_9)
     exact s2_12 s2_11
   -- 3. def:irrational x := ln(3)/ln(2), from 2
   have r149_1 : Real.log (2 : ℝ) ≠ 0 := by

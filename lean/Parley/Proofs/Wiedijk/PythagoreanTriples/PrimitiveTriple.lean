@@ -1,7 +1,6 @@
 module
 
 public import Batteries.Tactic.Init
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.GroupWithZero.Defs
@@ -48,7 +47,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.PythagoreanTriples.PrimitiveTriple
 
-lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) (hH5 : (Int.gcd a b : ℤ) = 1) (hH6 : Even a) :
+lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) (hH5 : (Int.gcd a b : ℤ) = 1) (hH6 : ∃ k : ℤ, a = 2 * k) :
     (∃ m : ℤ, 0 < m ∧ (∃ n : ℤ, 0 < n ∧ (((((n < m ∧ (Int.gcd m n : ℤ) = 1) ∧ Odd (m + n)) ∧ a = 2 * m * n) ∧ b = m ^ 2 - n ^ 2) ∧ c = m ^ 2 + n ^ 2))) := by
   -- 1. obtain w: def:even n := a, from H6
   obtain ⟨w, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := a))).mp hH6
@@ -65,9 +64,9 @@ lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ)
   have s6 : Odd b := by
     by_contra hS1
     -- 6.1. mun:even-or-odd n := b
-    have s6_1 : Even b ∨ Odd b := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := b))
+    have s6_1 : (∃ k : ℤ, b = 2 * k) ∨ Odd b := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := b))
     -- 6.2. mun:disjunctive-syllogism P := b is even, Q := b is odd, from S1, 6.1
-    have s6_2 : Even b := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := Even b) (Q := Odd b) s6_1 hS1)
+    have s6_2 : ∃ k : ℤ, b = 2 * k := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := ∃ k : ℤ, b = 2 * k) (Q := Odd b) s6_1 hS1)
     -- 6.3. obtain v: def:even n := b, from 6.2
     obtain ⟨v, s6_3⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := b))).mp s6_2
     -- 6.4. def:divides d := 2, n := b, from 6.3
@@ -90,9 +89,9 @@ lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ)
   have s9 : Odd c := by
     by_contra hS2
     -- 9.1. mun:even-or-odd n := c
-    have s9_1 : Even c ∨ Odd c := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := c))
+    have s9_1 : (∃ k : ℤ, c = 2 * k) ∨ Odd c := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := c))
     -- 9.2. mun:disjunctive-syllogism P := c is even, Q := c is odd, from S2, 9.1
-    have s9_2 : Even c := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := Even c) (Q := Odd c) s9_1 hS2)
+    have s9_2 : ∃ k : ℤ, c = 2 * k := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := ∃ k : ℤ, c = 2 * k) (Q := Odd c) s9_1 hS2)
     -- 9.3. obtain r: def:even n := c, from 9.2
     obtain ⟨r, s9_3⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := c))).mp s9_2
     -- 9.4. substitute c = 2r (line 9.3) into line 8
@@ -107,13 +106,13 @@ lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ)
   -- 11. algebra, from 7, 10
   have s11 : c + b = 2 * (r + q + 1) := by linear_combination s7 + s10
   -- 12. def:even n := c + b, from 11
-  have s12 : Even (c + b) := ((Parley.Items.Stdlib.Divisibility.def_even (n := c + b))).mpr ⟨r + q + 1, s11⟩
+  have s12 : ∃ k : ℤ, c + b = 2 * k := ⟨r + q + 1, s11⟩
   -- 13. obtain s: def:even n := c + b, from 12
   obtain ⟨s, s13⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := c + b))).mp s12
   -- 14. algebra, from 7, 10
   have s14 : c - b = 2 * (r - q) := by linear_combination (-1) * s7 + s10
   -- 15. def:even n := c − b, from 14
-  have s15 : Even (c - b) := ((Parley.Items.Stdlib.Divisibility.def_even (n := c - b))).mpr ⟨r - q, s14⟩
+  have s15 : ∃ k : ℤ, c - b = 2 * k := ⟨r - q, s14⟩
   -- 16. obtain t: def:even n := c − b, from 15
   obtain ⟨t, s16⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := c - b))).mp s15
   -- 17. algebra, from 13, 16
@@ -284,9 +283,9 @@ lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ)
   have s67 : Odd (m + n) := by
     by_contra hS3
     -- 67.1. mun:even-or-odd n := m + n
-    have s67_1 : Even (m + n) ∨ Odd (m + n) := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := m + n))
+    have s67_1 : (∃ k : ℤ, m + n = 2 * k) ∨ Odd (m + n) := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := m + n))
     -- 67.2. mun:disjunctive-syllogism P := m + n is even, Q := m + n is odd, from S3, 67.1
-    have s67_2 : Even (m + n) := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := Even (m + n)) (Q := Odd (m + n)) s67_1 hS3)
+    have s67_2 : ∃ k : ℤ, m + n = 2 * k := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := ∃ k : ℤ, m + n = 2 * k) (Q := Odd (m + n)) s67_1 hS3)
     -- 67.3. obtain u: def:even n := m + n, from 67.2
     obtain ⟨u, s67_3⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := m + n))).mp s67_2
     -- 67.4. algebra
@@ -299,7 +298,7 @@ lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ)
         _ = 2 * u * (m - n) := s67_5
         _ = 2 * (u * (m - n)) := by ring1
     -- 67.7. def:even n := b, from 67.6
-    have s67_7 : Even b := ((Parley.Items.Stdlib.Divisibility.def_even (n := b))).mpr ⟨u * (m - n), s67_6⟩
+    have s67_7 : ∃ k : ℤ, b = 2 * k := ⟨u * (m - n), s67_6⟩
     -- 67.8. mun:not-both n := b, from 67.7
     have s67_8 : ¬ Odd b := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := b) s67_7)
     exact s67_8 s6

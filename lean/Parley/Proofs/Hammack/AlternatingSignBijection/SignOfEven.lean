@@ -1,7 +1,6 @@
 module
 
 public import PowerTactics
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -21,7 +20,6 @@ public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -37,7 +35,7 @@ public section
 
 namespace Parley.Proofs.Hammack.AlternatingSignBijection.SignOfEven
 
-lemma sign_of_even (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) :
+lemma sign_of_even (n : ℤ) (hH1 : 0 < n) (hH2 : ∃ k : ℤ, n = 2 * k) :
     ((-1) ^ n.toNat : ℤ) = 1 := by
   -- 1. obtain k: def:even, from H2
   obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := n))).mp hH2

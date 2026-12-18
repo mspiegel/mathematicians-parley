@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -42,7 +41,7 @@ theorem square_minus_three (n : ℤ) :
   -- 1. obtain m: def:divides d := 4, n := n² − 3, from S
   obtain ⟨m, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (4 : ℤ)) (n := n ^ 2 - 3))).mp hS
   -- 2. mun:even-or-odd
-  have s2 : Even n ∨ Odd n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
+  have s2 : (∃ k : ℤ, n = 2 * k) ∨ Odd n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
   -- 3. cases, from 2
   have s3 : n ^ 2 - 3 ≠ 4 * m := by
     rcases s2 with hC1 | hC2

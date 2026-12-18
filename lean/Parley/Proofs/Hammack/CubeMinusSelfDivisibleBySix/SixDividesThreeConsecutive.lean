@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
@@ -32,7 +31,7 @@ namespace Parley.Proofs.Hammack.CubeMinusSelfDivisibleBySix.SixDividesThreeConse
 lemma six_divides_three_consecutive (k : ℤ) (hH1 : 0 ≤ k) :
     (6 : ℤ) ∣ 3 * k * (k + 1) := by
   -- 1. mun:even-or-odd n := k
-  have s1 : Even k ∨ Odd k := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := k))
+  have s1 : (∃ a : ℤ, k = 2 * a) ∨ Odd k := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := k))
   -- 2. cases, from 1
   rcases s1 with hC1 | hC2
   · skip

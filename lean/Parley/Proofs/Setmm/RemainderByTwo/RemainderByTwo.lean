@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
@@ -46,14 +45,14 @@ theorem remainder_by_two (N : ℤ) :
     -- 4.1. obtain k: def:divides d := 2, n := N, from S1
     obtain ⟨k, s4_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := N))).mp hS1
     -- 4.2. def:even n := N, from 4.1
-    have s4_2 : Even N := ((Parley.Items.Stdlib.Divisibility.def_even (n := N))).mpr ⟨k, s4_1⟩
+    have s4_2 : ∃ k : ℤ, N = 2 * k := ⟨k, s4_1⟩
     -- 4.3. mun:not-both n := N, from 4.2
     have s4_3 : ¬ Odd N := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := N) s4_2)
     exact s4_3 s3
   · skip
     intro hD2
     -- 5. contradiction
-    have s5 : ¬ Even N := by
+    have s5 : ¬ (∃ k : ℤ, N = 2 * k) := by
       intro hS2
       -- 5.1. obtain k: def:even n := N, from S2
       obtain ⟨k, s5_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := N))).mp hS2
@@ -61,9 +60,9 @@ theorem remainder_by_two (N : ℤ) :
       have s5_2 : (2 : ℤ) ∣ N := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := N))).mpr ⟨k, s5_1⟩
       exact hD2 s5_2
     -- 6. mun:even-or-odd
-    have s6 : Even N ∨ Odd N := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := N))
+    have s6 : (∃ k : ℤ, N = 2 * k) ∨ Odd N := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := N))
     -- 7. mun:disjunctive-syllogism-left P := N is even, Q := N is odd, from 5, 6
-    have s7 : Odd N := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism_left (P := Even N) (Q := Odd N) s6 s5)
+    have s7 : Odd N := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism_left (P := ∃ k : ℤ, N = 2 * k) (Q := Odd N) s6 s5)
     -- 8. obtain k: def:odd, from 7
     obtain ⟨k, s8⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := N))).mp s7
     -- 9. algebra, from 8

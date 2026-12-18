@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -34,13 +33,13 @@ public section
 namespace Parley.Proofs.Hammack.ShiftedProductEvenIff.ShiftedProductEvenIff
 
 theorem shifted_product_even_iff (a : ℤ) (b : ℤ) :
-    (Even ((a - 3) * b ^ 2) ↔ Odd a ∨ Even b) := by
+    ((∃ k : ℤ, (a - 3) * b ^ 2 = 2 * k) ↔ Odd a ∨ (∃ k : ℤ, b = 2 * k)) := by
   -- the theorem. both directions
   constructor
   · skip
     intro hD1
     -- 1. mun:even-product-factor n := a − 3, from D1
-    have s1 : Even (a - 3) ∨ Even (b ^ 2) := by exact ((Parley.Items.Stdlib.Divisibility.mun_even_product_factor (a := a - 3) (b := b ^ 2))).mp hD1
+    have s1 : (∃ k : ℤ, a - 3 = 2 * k) ∨ (∃ k : ℤ, b ^ 2 = 2 * k) := by exact ((Parley.Items.Stdlib.Divisibility.mun_even_product_factor (a := a - 3) (b := b ^ 2))).mp hD1
     -- 2. cases, from 1
     rcases s1 with hC1 | hC2
     · skip
@@ -51,12 +50,12 @@ theorem shifted_product_even_iff (a : ℤ) (b : ℤ) :
       -- 2.3. def:odd n := a, from 2.2
       have s2_3 : Odd a := ((Parley.Items.Stdlib.Divisibility.def_odd (n := a))).mpr ⟨k + 1, s2_2⟩
       -- 2.4. mun:or-left P := a is odd, Q := b is even, from 2.3
-      exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := Odd a) (Q := Even b) s2_3)
+      exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := Odd a) (Q := ∃ k : ℤ, b = 2 * k) s2_3)
     · skip
       -- 2.5. mun:even-or-odd n := b
-      have s2_5 : Even b ∨ Odd b := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := b))
+      have s2_5 : (∃ k : ℤ, b = 2 * k) ∨ Odd b := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := b))
       -- 2.6. cases, from 2.5
-      have s2_6 : Even b := by
+      have s2_6 : ∃ k : ℤ, b = 2 * k := by
         rcases s2_5 with hC3 | hC4
         · skip
           exact hC3
@@ -71,7 +70,7 @@ theorem shifted_product_even_iff (a : ℤ) (b : ℤ) :
           have s2_6_4 : ¬ Odd (b ^ 2) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := b ^ 2) hC2)
           exact absurd s2_6_3 s2_6_4
       -- 2.7. mun:or-right P := a is odd, Q := b is even, from 2.6
-      exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := Odd a) (Q := Even b) s2_6)
+      exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := Odd a) (Q := ∃ k : ℤ, b = 2 * k) s2_6)
   · skip
     intro hD2
     -- 3. cases, from D2
@@ -82,7 +81,7 @@ theorem shifted_product_even_iff (a : ℤ) (b : ℤ) :
       -- 3.2. algebra, from 3.1
       have s3_2 : a - 3 = 2 * (k - 1) := by linear_combination s3_1
       -- 3.3. def:even n := a − 3, from 3.2
-      have s3_3 : Even (a - 3) := ((Parley.Items.Stdlib.Divisibility.def_even (n := a - 3))).mpr ⟨k - 1, s3_2⟩
+      have s3_3 : ∃ k : ℤ, a - 3 = 2 * k := ⟨k - 1, s3_2⟩
       -- 3.4. mun:even-product a := a − 3, x := b², from 3.3
       exact (Parley.Items.Stdlib.Divisibility.mun_even_product (a := a - 3) s3_3 (x := b ^ 2))
     · skip
@@ -91,6 +90,6 @@ theorem shifted_product_even_iff (a : ℤ) (b : ℤ) :
       -- 3.6. algebra, from 3.5
       have s3_6 : (a - 3) * b ^ 2 = 2 * (2 * (a - 3) * k ^ 2) := by linear_combination (a * b + 2 * a * k - 3 * b - 6 * k) * s3_5
       -- 3.7. def:even n := (a − 3)·b², from 3.6
-      exact ((Parley.Items.Stdlib.Divisibility.def_even (n := (a - 3) * b ^ 2))).mpr ⟨2 * (a - 3) * k ^ 2, s3_6⟩
+      exact ⟨2 * (a - 3) * k ^ 2, s3_6⟩
 
 end Parley.Proofs.Hammack.ShiftedProductEvenIff.ShiftedProductEvenIff

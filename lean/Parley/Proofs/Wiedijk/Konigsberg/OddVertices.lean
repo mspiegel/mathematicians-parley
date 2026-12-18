@@ -5,7 +5,6 @@ public import Graphs
 public import Sets
 public import Batteries.Tactic.Init
 public import Batteries.Util.ExtendedBinder
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Basic.Finite.Defs
@@ -82,7 +81,7 @@ lemma odd_vertices {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E :
         have s3_3_2 : u = v n := by
           by_contra hS1
           -- 3.3.2.1. thm:walk-parity x := u, from C2, S1, 1, 3.1
-          have s3_3_2_1 : Even ({a ∈ E | u ∈ G a}.ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.Konigsberg.WalkParity.walk_parity (V := V) (E := E) (G := G) (n := n) s1a (e := e) s1b (v := v) s1c s1d (x := u) s3_1a hC2 hS1)
+          have s3_3_2_1 : ∃ k : ℤ, ({a ∈ E | u ∈ G a}.ncard : ℤ) = 2 * k := by exact (Parley.Proofs.Wiedijk.Konigsberg.WalkParity.walk_parity (V := V) (E := E) (G := G) (n := n) s1a (e := e) s1b (v := v) s1c s1d (x := u) s3_1a hC2 hS1)
           -- 3.3.2.2. mun:not-both, from 3.3.2.1
           have r304_1 : ({a ∈ E | u ∈ G a}.ncard : ℤ) = ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | u ∈ G (e i)}.ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.Konigsberg.DegreeByWalk.degree_by_walk (V := V) (E := E) (G := G) (n := n) s1a (e := e) s2b.1 s2b s2c (x := u) s3_1a)
           have r304_2 : 0 ≤ ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | u ∈ G (e i)}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => u ∈ G (e i))) (k := n))

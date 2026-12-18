@@ -140,7 +140,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "stop declaring which pattern is a negation of which",
             vec![
-                edit("corpus/db/notation.records", Some("  level       predicate\n  negates     pattern 3 is logical-not of pattern 2".to_string()), "  level       predicate".to_string()),
+                edit("corpus/db/notation.records", Some("  pattern     _ is odd        _ is not odd\n  sort        number → formula\n  level       predicate\n  negates     pattern 2 is logical-not of pattern 1".to_string()), "  pattern     _ is odd        _ is not odd\n  sort        number → formula\n  level       predicate".to_string()),
             ],
             "step 2.4 says it contradicts 2.3, and neither is the other negated",
         )

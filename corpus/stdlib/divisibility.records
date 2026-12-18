@@ -35,21 +35,6 @@ definition divides
               dull fact. This is the principle recorded by the primes pilot: a
               relation is defined once, on the widest set where it makes sense.
 
-definition even
-  let n ∈ ℤ                                                           (H1)
-  then        n is even ↔ there is k ∈ ℤ with n = 2k
-  decided     arithmetic, inspection
-  metamath-proof divides
-  metamath-reads turned factors swapped
-  lean-proof even_iff_exists_two_mul
-  note        set.mm writes 2 ∥ n and has no primitive for "even". This names the
-              word. See DATABASE.md on what def: means.
-
-              The field said `dvds`, which is not a label. df-dvds defines ∥ as
-              the pairs with an n ∈ ℤ making n·x = y, so the unfolding is the
-              same existential this statement writes. Found by checking every
-              label the database names against set.mm.
-
 definition odd
   let n ∈ ℤ                                                           (H1)
   then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1
@@ -65,7 +50,7 @@ mundane theorem even-or-odd
   let n ∈ ℤ                                                           (H1)
   then        n is even or n is odd
   metamath-proof metamath-bridges/parity/gevenodd
-  lean-proof Int.even_or_odd n
+  lean-proof (Int.even_or_odd n).imp_left even_iff_exists_two_mul.mp
   note        zeo3 says 2 ∥ n or not 2 ∥ n of an integer; gevenodd joins H1
               to its second case, which is what "n is odd" says.
 
@@ -75,17 +60,17 @@ mundane theorem not-both
   then        n is not odd
   metamath-proof metamath-bridges/parity/gnotboth
   metamath-hypotheses H2
-  lean-proof Int.not_odd_iff_even.mpr h2
+  lean-proof Int.not_odd_iff_even.mpr (even_iff_exists_two_mul.mpr h2)
   note        "n is odd" says not 2 ∥ n, which H2 denies.
 
 mundane theorem odd-not-even
   let n ∈ ℤ                                                           (H1)
   assume n is odd                                                     (H2)
   then        not (n is even)
-  metamath-proof simpr
-  note        not-both the other way: "n is not even" is the second part of
-              what "n is odd" says.
-  lean-proof  Int.not_even_iff_odd.mpr h2
+  metamath-proof metamath-bridges/parity/gnoteven
+  note        not-both the other way: "not 2 ∥ n" is the second part of what
+              "n is odd" says, and `geven` turns it into "n is not even".
+  lean-proof  fun h => Int.not_even_iff_odd.mpr h2 (even_iff_exists_two_mul.mpr h)
 
 mundane theorem odd-not-divisible
   let n ∈ ℤ                                                           (H1)
@@ -102,10 +87,10 @@ mundane theorem odd-plus-odd
   let b ∈ ℤ                                                           (H3)
   assume b is odd                                                     (H4)
   then        a + b is even
-  metamath-proof opoe
+  metamath-proof metamath-bridges/parity/gopoe
   note        `proofs/setmm/parity.proof` proves it as its own exercise
               (DATABASE.md).
-  lean-proof  Odd.add_odd h2 h4
+  lean-proof  even_iff_exists_two_mul.mp (Odd.add_odd h2 h4)
 
 mundane theorem odd-minus-odd
   let a ∈ ℤ                                                           (H1)
@@ -113,10 +98,10 @@ mundane theorem odd-minus-odd
   let b ∈ ℤ                                                           (H3)
   assume b is odd                                                     (H4)
   then        a − b is even
-  metamath-proof omoe
+  metamath-proof metamath-bridges/parity/gomoe
   note        `proofs/setmm/parity.proof` proves it as its own exercise
               (DATABASE.md).
-  lean-proof  Odd.sub_odd h2 h4
+  lean-proof  even_iff_exists_two_mul.mp (Odd.sub_odd h2 h4)
 
 mundane theorem odd-plus-even
   let a ∈ ℤ                                                           (H1)
@@ -127,7 +112,7 @@ mundane theorem odd-plus-even
   metamath-proof metamath-bridges/parity/gopeo
   note        opeo concludes not 2 ∥ (a + b); gopeo joins a + b ∈ ℤ, which
               "is odd" says too.
-  lean-proof  Odd.add_even h2 h4
+  lean-proof  Odd.add_even h2 (even_iff_exists_two_mul.mpr h4)
 
 mundane theorem odd-minus-even
   let a ∈ ℤ                                                           (H1)
@@ -138,16 +123,16 @@ mundane theorem odd-minus-even
   metamath-proof metamath-bridges/parity/gomeo
   note        omeo concludes not 2 ∥ (a − b); gomeo joins a − b ∈ ℤ, which
               "is odd" says too.
-  lean-proof  Odd.sub_even h2 h4
+  lean-proof  Odd.sub_even h2 (even_iff_exists_two_mul.mpr h4)
 
 mundane theorem even-product
   let a ∈ ℤ                                                           (H1)
   assume a is even                                                    (H2)
   let x ∈ ℤ                                                           (H3)
   then        a·x is even
-  metamath-proof dvdsmultr1 with K := 2
+  metamath-proof metamath-bridges/parity/gevenmul
   metamath-hypotheses none, H1, H3, H2
-  lean-proof h2.mul_right x
+  lean-proof even_iff_exists_two_mul.mp ((even_iff_exists_two_mul.mpr h2).mul_right x)
   note        An even number times any integer is even:
               mun:stdlib/divisibility/divides-multiple at 2, said in the
               words even and odd use.
@@ -156,9 +141,9 @@ mundane theorem even-product-factor
   let a ∈ ℤ                                                           (H1)
   let b ∈ ℤ                                                           (H2)
   then        a·b is even ↔ a is even or b is even
-  metamath-proof euclemma with P := 2
+  metamath-proof metamath-bridges/parity/gevenfactor
   metamath-hypotheses none, H1, H2
-  lean-proof Int.even_mul
+  lean-proof even_iff_exists_two_mul.symm.trans (Int.even_mul.trans (or_congr even_iff_exists_two_mul even_iff_exists_two_mul))
   note        thm:stdlib/divisibility/prime-divides-product at 2, said in
               the words even and odd use. An odd factor of an even product
               leaves the other even.

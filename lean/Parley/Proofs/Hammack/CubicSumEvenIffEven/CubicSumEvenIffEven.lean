@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -33,13 +32,13 @@ public section
 namespace Parley.Proofs.Hammack.CubicSumEvenIffEven.CubicSumEvenIffEven
 
 theorem cubic_sum_even_iff_even (a : ℤ) :
-    (Even (a ^ 3 + a ^ 2 + a) ↔ Even a) := by
+    ((∃ k : ℤ, a ^ 3 + a ^ 2 + a = 2 * k) ↔ (∃ k : ℤ, a = 2 * k)) := by
   -- the theorem. both directions
   constructor
   · skip
     intro hD1
     -- 1. mun:even-or-odd n := a
-    have s1 : Even a ∨ Odd a := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := a))
+    have s1 : (∃ k : ℤ, a = 2 * k) ∨ Odd a := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := a))
     -- 2. cases, from 1
     rcases s1 with hC1 | hC2
     · skip
@@ -61,6 +60,6 @@ theorem cubic_sum_even_iff_even (a : ℤ) :
     -- 4. algebra, from 3
     have s4 : a ^ 3 + a ^ 2 + a = 2 * (4 * k ^ 3 + 2 * k ^ 2 + k) := by linear_combination (2 * a * k + a ^ 2 + 4 * k ^ 2 + a + 2 * k + 1) * s3
     -- 5. def:even n := a³ + a² + a, from 4
-    exact ((Parley.Items.Stdlib.Divisibility.def_even (n := a ^ 3 + a ^ 2 + a))).mpr ⟨4 * k ^ 3 + 2 * k ^ 2 + k, s4⟩
+    exact ⟨4 * k ^ 3 + 2 * k ^ 2 + k, s4⟩
 
 end Parley.Proofs.Hammack.CubicSumEvenIffEven.CubicSumEvenIffEven

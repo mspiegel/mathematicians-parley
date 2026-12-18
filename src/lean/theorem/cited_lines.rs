@@ -20,7 +20,7 @@ use crate::formula::page;
 use crate::matching::{Binding, Meeting};
 use crate::methods::membership::Shown;
 use crate::notations::{
-    EQUALS, FOR_ALL, INTEGER_RANGE, MEMBERSHIP, THERE_IS, THERE_IS_SOME,
+    DISJUNCTION, EQUALS, FOR_ALL, INTEGER_RANGE, MEMBERSHIP, THERE_IS, THERE_IS_SOME,
 };
 use crate::rules;
 use crate::rules::RANGE_BOUNDS;
@@ -1617,11 +1617,11 @@ impl<'a> Proof<'a> {
                             return Route::Built(super::super::doc::Proof::Term(p));
                         }
                     }
-                    // A "there is", whose relations and casts the table says
-                    // `norm_cast` takes across.
+                    // A "there is", or an "or" of statements, whose relations
+                    // and casts the table says `norm_cast` takes across.
                     // The claim as the goal then has it, each such term the
                     // cast of its number.
-                    THERE_IS | THERE_IS_SOME
+                    THERE_IS | THERE_IS_SOME | DISJUNCTION
                         if super::super::casts::norm_cast_crosses(
                             says,
                             &self.numbers_put(node, claim),

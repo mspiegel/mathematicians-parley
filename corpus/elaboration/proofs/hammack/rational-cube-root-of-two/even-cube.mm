@@ -7,6 +7,7 @@ $[ stdlib/proved.mm $]
 $[ proofs/hammack/rational-cube-root-of-two/odd-cube.mm $]
 
 ${
-  proofs.hammack.rational-cube-root-of-two.even-cube $p |- ( ( A e. ZZ /\ 2 || ( A ^ 3 ) ) -> 2 || A ) $=
-    ( cz wcel c2 c3 cexp co cdvds wbr wa wn wo simpl id syl gevenodd wi simpr jca proofs.hammack.rational-cube-root-of-two.odd-cube gnotboth pm2.21dd ex pm2.01d orel2 mpd ) ABCZDAEFGZHIZJZDAHIZUGUKKZJZLZUKUJUGUNUJUGUGUGUIMUGNOAPOUJUMKZUNUKQUJUMUJUMUOUJUMJZUHBCZUIKZJZUOUPUGUMJUSUPUGUMUPUMUGUJUMRZUGULMOUTSATOUPUIUSKUPUJUIUJUMMUGUIROUHUAOUBUCUDUMUKUEOUF $.
+  $d A k $.
+  proofs.hammack.rational-cube-root-of-two.even-cube $p |- ( ( A e. ZZ /\ E. k e. ZZ ( A ^ 3 ) = ( 2 x. k ) ) -> E. k e. ZZ A = ( 2 x. k ) ) $=
+    ( cz wcel c3 cexp co c2 cv cmul wceq wrex wa cdvds wbr wn wo simpl id syl gevenodd wi simpr jca proofs.hammack.rational-cube-root-of-two.odd-cube gnotboth pm2.21dd ex pm2.01d orel2 mpd ) ACDZAEFGZHBIZJGZKZBCLZMZAUOKZBCLZULHANOZPZMZQZUTURULVDURULULULUQRULSTBAUATURVCPZVDUTUBURVCURVCVEURVCMZUMCDZHUMNOZPZMZVEVFULVCMVJVFULVCVFVCULURVCUCZULVBRTVKUDAUETVFUQVJPVFURUQURVCRULUQUCTBUMUFTUGUHUIVCUTUJTUK $.
 $}

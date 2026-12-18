@@ -2264,18 +2264,18 @@ notation tends-to
               means in ε and N.
 
 notation parity
-  pattern     _ is even        _ is odd        _ is not odd
+  pattern     _ is odd        _ is not odd
   sort        number → formula
   level       predicate
-  negates     pattern 3 is logical-not of pattern 2
-  reads       is even, is odd, is not odd
-  metamath-syntax 2 ∥ n; n ∈ ℤ and not 2 ∥ n, set.mm's odd integer; its negation
-  metamath-builds c2 _1 cdvds wbr, _1 cz wcel c2 _1 cdvds wbr wn wa, folded
-  lean-builds ℤ → Prop: Even _1 ; ℤ → Prop: Odd _1 ; -
+  negates     pattern 2 is logical-not of pattern 1
+  reads       is odd, is not odd
+  metamath-syntax n ∈ ℤ and not 2 ∥ n, set.mm's odd integer; its negation
+  metamath-builds _1 cz wcel c2 _1 cdvds wbr wn wa, folded
+  lean-builds ℤ → Prop: Odd _1 ; -
   note        An odd number is an integer, as set.mm's `df-odd` and its odd
               theorems (`opoe`, `m1expo`) say, so "n is odd" carries n ∈ ℤ
-              and π is not odd; "n is even" needs no such part, since 2 ∥ n
-              already holds only of integers. "is not odd" keeps the word
+              and π is not odd. "n is even" is the phrase
+              stdlib/divisibility/even defines. "is not odd" keeps the word
               inside the phrase, which is how the corpus reads best, and the
               `negates` line is what makes it the same formula as "not (n is
               odd)". Without it the √2 proof could not cite

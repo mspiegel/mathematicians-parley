@@ -523,6 +523,40 @@ impl<'a> Proof<'a> {
         out
     }
 
+    /// `number_rules`, and each number of `used` the claim does not have, at
+    /// the term's own type: the rewrites that put the lines a step cites in
+    /// terms of the numbers its citation was given, c/k of a line `(a/k)² +
+    /// (b/k)² = (c/k)²` cited for a claim of a/k and b/k alone.
+    pub(super) fn line_number_rules(
+        &self,
+        claim: &Node,
+        used: &[SaidUsed],
+    ) -> Vec<NumberRule> {
+        let mut out = self.number_rules(claim, used);
+        let mut lines: Vec<&Printed> = used
+            .iter()
+            .filter(|u| out.iter().any(|r| r.term == u.term))
+            .map(|u| &u.line.proof)
+            .collect();
+        for u in used {
+            if lines.contains(&&u.line.proof) {
+                continue;
+            }
+            lines.push(&u.line.proof);
+            let lean = self
+                .writer
+                .carrier(&u.value)
+                .built()
+                .and_then(|at| self.writer.number(&u.value, at).built());
+            out.push(NumberRule {
+                term: u.term.clone(),
+                lean,
+                rule: super::super::tactics::backwards(u.line.equation()),
+            });
+        }
+        out
+    }
+
     /// The equation a line naming a whole number gives, `Classical.choose_spec
     /// h`, restated at ℝ, where its term stands at ℝ: `(by exact_mod_cast
     /// Classical.choose_spec h : ((Classical.choose h : ℤ) : ℝ) = t)`. None

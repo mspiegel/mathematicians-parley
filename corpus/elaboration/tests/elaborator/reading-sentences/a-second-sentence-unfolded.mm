@@ -6,9 +6,9 @@ $( tests/elaborator/reading-sentences/a-second-sentence-unfolded, elaborated fro
 $[ stdlib/definitions.mm $]
 
 ${
-  $d k m n $.
-  $d A k m n $.
-  $d B k m n $.
-  tests.elaborator.reading-sentences.a-second-sentence-unfolded $p |- ( ( ( A e. RR /\ B e. ZZ ) /\ ( A = 1 /\ 2 || B ) ) -> E. k e. ZZ B = ( 2 x. k ) ) $=
-    ( cr wcel cz wa c1 wceq c2 cdvds wbr vn cv cmul co wrex simpr syl wb 2z a1i simpl jca divides mpbid eqcom rexbidva cc zcn 2cn mulcomd eqeq2d vm id oveq2d cbvrexvw bitri ) ADEZBFEZGZAHIZJBKLZGZGZBJMNZOPZIZMFQZBJCNZOPZIZCFQZVEBVFJOPZIZMFQZVIVEVNBIZMFQZVPVEVCVRVEVDVCVAVDRVBVCRSVEJFEZUTGVCVRTVEVSUTVSVEUAUBVEVAUTVAVDUCUSUTRSUDMJBUESUFVEVQVOMFVQVOTVEVFFEZGZVNBUGUBUHUFVEVOVHMFWAVNVGBWAVFJWAVTVFUIEVEVTRVFUJSJUIEWAUKUBULUMUHUFVIVMTVEVIBJUNNZOPZIZUNFQVMVHWDMUNFVFWBIZVGWCBWEVFWBJOWEUOUPUMUQWDVLUNCFWBVJIZWCVKBWFWBVJJOWFUOUPUMUQURUBUF $.
+  $d j k m $.
+  $d A j k m $.
+  $d B j k m $.
+  tests.elaborator.reading-sentences.a-second-sentence-unfolded $p |- ( ( ( A e. RR /\ B e. ZZ ) /\ ( A = 1 /\ E. k e. ZZ B = ( 2 x. k ) ) ) -> E. m e. ZZ B = ( 2 x. m ) ) $=
+    ( cr wcel cz wa c1 wceq c2 cv cmul co wrex simpr syl wb biid a1i mpbid vj id oveq2d eqeq2d cbvrexvw bitri ) AEFZBGFZHZAIJZBKCLZMNZJZCGOZHZHZUOBKDLZMNZJZDGOZUQUOUOUQUPUOUJUPPUKUOPQUOUORUQUOSTUAUOVARUQUOBKUBLZMNZJZUBGOVAUNVDCUBGULVBJZUMVCBVEULVBKMVEUCUDUEUFVDUTUBDGVBURJZVCUSBVFVBURKMVFUCUDUEUFUGTUA $.
 $}

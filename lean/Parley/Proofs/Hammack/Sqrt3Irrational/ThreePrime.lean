@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.Interval
@@ -62,7 +61,7 @@ lemma three_prime :
       -- 5.3. obtain k: def:divides d := 2, n := 3, from 5.2
       obtain ⟨k, s5_3⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := (3 : ℤ)))).mp s5_2
       -- 5.4. def:even n := 3, from 5.3
-      have s5_4 : Even (3 : ℤ) := ((Parley.Items.Stdlib.Divisibility.def_even (n := (3 : ℤ)))).mpr ⟨k, s5_3⟩
+      have s5_4 : ∃ k : ℤ, 3 = 2 * k := ⟨k, s5_3⟩
       -- 5.5. arithmetic
       have s5_5 : (3 : ℤ) = 2 * 1 + 1 := by norm_num
       -- 5.6. def:odd n := 3, from 5.5

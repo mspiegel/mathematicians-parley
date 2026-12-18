@@ -418,13 +418,13 @@ pub(super) fn cases() -> Vec<Case> {
         // "is even" lets its number in ℤ, and a sequence's value is no number
         // by what the page says once.
         case(
-            "substitute under \"is even\" a value nothing says is whole",
+            "substitute under \"is odd\" a value nothing says is whole",
             vec![edit(
                 "proofs/hammack/fibonacci-even-iff-three-divides.proof",
-                Some("                  substitute n = 3q + 1 (line 5.13.5) into P1\n                  requires F(3q + 1) ∈ ℤ: from 5.13.7\n".to_string()),
-                "                  substitute n = 3q + 1 (line 5.13.5) into P1\n".to_string(),
+                Some("into line 4.24\n          requires F(3(k + 1) + 1) ∈ ℤ: instantiate k := 3(k + 1) + 1 in line 2\n".to_string()),
+                "into line 4.24\n".to_string(),
             )],
-            "which step 5.13.8 puts where its notation asks one",
+            "which step 4.25 puts where its notation asks one",
         ),
         // A function's type is a declaration, and a codomain the item names
         // is asked for: ℂ is not inside ℝ.

@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -33,13 +32,13 @@ public section
 namespace Parley.Proofs.Hammack.QuadraticPlusFourTimesOddIffEven.QuadraticPlusFourTimesOddIffEven
 
 theorem quadratic_plus_four_times_odd_iff_even (a : ℤ) :
-    (Odd (a ^ 2 + 4 * a + 5) ↔ Even a) := by
+    (Odd (a ^ 2 + 4 * a + 5) ↔ (∃ k : ℤ, a = 2 * k)) := by
   -- the theorem. both directions
   constructor
   · skip
     intro hD1
     -- 1. mun:even-or-odd n := a
-    have s1 : Even a ∨ Odd a := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := a))
+    have s1 : (∃ k : ℤ, a = 2 * k) ∨ Odd a := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := a))
     -- 2. cases, from 1
     rcases s1 with hC1 | hC2
     · skip
@@ -50,7 +49,7 @@ theorem quadratic_plus_four_times_odd_iff_even (a : ℤ) :
       -- 2.2. algebra, from 2.1
       have s2_2 : a ^ 2 + 4 * a + 5 = 2 * (2 * k ^ 2 + 6 * k + 5) := by linear_combination (a + 2 * k + 5) * s2_1
       -- 2.3. def:even n := a² + 4a + 5, from 2.2
-      have s2_3 : Even (a ^ 2 + 4 * a + 5) := ((Parley.Items.Stdlib.Divisibility.def_even (n := a ^ 2 + 4 * a + 5))).mpr ⟨2 * k ^ 2 + 6 * k + 5, s2_2⟩
+      have s2_3 : ∃ k : ℤ, a ^ 2 + 4 * a + 5 = 2 * k := ⟨2 * k ^ 2 + 6 * k + 5, s2_2⟩
       -- 2.4. mun:not-both n := a² + 4a + 5, from 2.3
       have s2_4 : ¬ Odd (a ^ 2 + 4 * a + 5) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := a ^ 2 + 4 * a + 5) s2_3)
       exact absurd hD1 s2_4

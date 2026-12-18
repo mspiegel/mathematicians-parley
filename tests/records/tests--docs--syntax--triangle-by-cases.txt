@@ -7,17 +7,17 @@ step 2.1 cites tests/docs/syntax/sum-nonneg-bounded group 0; a := a, b := b; con
 step 2.2 cites tests/docs/syntax/sum-neg-bounded group 0; a := a, b := b; concludes 0 AsWritten; from no line; supplied by 1.1 once H1 sentence 0, 2.1 once H2 sentence 0, 3.1 C2 sentence 0; letters a cr from cr, b cr from cr; facing none; met as written
 step 1 has letters a at H1 sentence 0, b at H2 sentence 0
 step 2 splits 1 sentence 0
-read 76: |a + b| ≤ |a| + |b|  as  order:≤(absolute-value:||(additive:+(name:a, name:b)), additive:+(absolute-value:||(name:a), absolute-value:||(name:b)))  a statement
-read 78: a ∈ ℝ  as  membership:∈(name:a, number-systems:ℝ)  a statement
-read 79: b ∈ ℝ  as  membership:∈(name:b, number-systems:ℝ)  a statement
-read 80: |a + b| ≤ |a| + |b|  as  order:≤(absolute-value:||(additive:+(name:a, name:b)), additive:+(absolute-value:||(name:a), absolute-value:||(name:b)))  a statement
-read 82: a + b ≥ 0 or a + b < 0  as  disjunction:or(order:≥(additive:+(name:a, name:b), numeral:0), order:<(additive:+(name:a, name:b), numeral:0))  a statement
-read 83: a + b  as  additive:+(name:a, name:b)  a number
-read 85: |a + b| ≤ |a| + |b|  as  order:≤(absolute-value:||(additive:+(name:a, name:b)), additive:+(absolute-value:||(name:a), absolute-value:||(name:b)))  a statement
-read 89: a + b ≥ 0  as  order:≥(additive:+(name:a, name:b), numeral:0)  a statement
-read 90: |a + b| ≤ |a| + |b|  as  order:≤(absolute-value:||(additive:+(name:a, name:b)), additive:+(absolute-value:||(name:a), absolute-value:||(name:b)))  a statement
-read 93: a + b < 0  as  order:<(additive:+(name:a, name:b), numeral:0)  a statement
-read 94: |a + b| ≤ |a| + |b|  as  order:≤(absolute-value:||(additive:+(name:a, name:b)), additive:+(absolute-value:||(name:a), absolute-value:||(name:b)))  a statement
+read 77: |a + b| ≤ |a| + |b|  as  order:≤(absolute-value:||(additive:+(name:a, name:b)), additive:+(absolute-value:||(name:a), absolute-value:||(name:b)))  a statement
+read 79: a ∈ ℝ  as  membership:∈(name:a, number-systems:ℝ)  a statement
+read 80: b ∈ ℝ  as  membership:∈(name:b, number-systems:ℝ)  a statement
+read 81: |a + b| ≤ |a| + |b|  as  order:≤(absolute-value:||(additive:+(name:a, name:b)), additive:+(absolute-value:||(name:a), absolute-value:||(name:b)))  a statement
+read 83: a + b ≥ 0 or a + b < 0  as  disjunction:or(order:≥(additive:+(name:a, name:b), numeral:0), order:<(additive:+(name:a, name:b), numeral:0))  a statement
+read 84: a + b  as  additive:+(name:a, name:b)  a number
+read 86: |a + b| ≤ |a| + |b|  as  order:≤(absolute-value:||(additive:+(name:a, name:b)), additive:+(absolute-value:||(name:a), absolute-value:||(name:b)))  a statement
+read 90: a + b ≥ 0  as  order:≥(additive:+(name:a, name:b), numeral:0)  a statement
+read 91: |a + b| ≤ |a| + |b|  as  order:≤(absolute-value:||(additive:+(name:a, name:b)), additive:+(absolute-value:||(name:a), absolute-value:||(name:b)))  a statement
+read 94: a + b < 0  as  order:<(additive:+(name:a, name:b), numeral:0)  a statement
+read 95: |a + b| ≤ |a| + |b|  as  order:≤(absolute-value:||(additive:+(name:a, name:b)), additive:+(absolute-value:||(name:a), absolute-value:||(name:b)))  a statement
 step 2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
 step 2.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
 step 2.2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

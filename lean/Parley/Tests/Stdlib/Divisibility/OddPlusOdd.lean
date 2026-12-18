@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
@@ -11,6 +10,7 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -25,7 +25,7 @@ public section
 namespace Parley.Tests.Stdlib.Divisibility.OddPlusOdd
 
 theorem odd_plus_odd (a : ℤ) (hH2 : Odd a) (b : ℤ) (hH4 : Odd b) :
-    Even (a + b) := by
+    (∃ k : ℤ, a + b = 2 * k) := by
   -- 1. mun:divisibility-odd-plus-odd, from H2, H4
   exact (Parley.Items.Stdlib.Divisibility.mun_odd_plus_odd (a := a) hH2 (b := b) hH4)
 

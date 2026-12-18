@@ -2,7 +2,6 @@ module
 
 public import Batteries.Classes.RatCast
 public import Mathlib.Algebra.Group.DivInvMonoid
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -60,11 +59,11 @@ theorem cubic_root_is_irrational (x : ℝ) (hH2 : x ^ 3 + x + 3 = 0) :
     have r30_1 : q ≠ 0 := ne_of_gt (by linarith only [s1a])
     have s3 : p ^ 3 + p * q ^ 2 + 3 * q ^ 3 = 0 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r30_1); linear_combination (norm := (field)) ((q : ℚ) ^ 3) * s2
     -- 4. mun:even-or-odd n := p
-    have s4 : Even p ∨ Odd p := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := p))
+    have s4 : (∃ k : ℤ, p = 2 * k) ∨ Odd p := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := p))
     -- 5. mun:even-or-odd n := q
-    have s5 : Even q ∨ Odd q := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := q))
+    have s5 : (∃ k : ℤ, q = 2 * k) ∨ Odd q := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := q))
     -- 6. cases, from 4, 5
-    have s6 : Even (1 : ℤ) := by
+    have s6 : ∃ k : ℤ, 1 = 2 * k := by
       rcases s4, s5 with ⟨_ | _, _ | _⟩
       · skip
         rename_i hC1 hC2
@@ -95,7 +94,7 @@ theorem cubic_root_is_irrational (x : ℝ) (hH2 : x ^ 3 + x + 3 = 0) :
         -- 6.9. algebra, from 6.8
         have s6_9 : 1 = 2 * -(4 * r ^ 3 + 4 * r * s ^ 2 + 4 * r * s + r + 12 * s ^ 3 + 18 * s ^ 2 + 9 * s + 1) := by linear_combination s6_8
         -- 6.10. def:even n := 1, from 6.9
-        exact ((Parley.Items.Stdlib.Divisibility.def_even (n := (1 : ℤ)))).mpr ⟨-(4 * r ^ 3 + 4 * r * s ^ 2 + 4 * r * s + r + 12 * s ^ 3 + 18 * s ^ 2 + 9 * s + 1), s6_9⟩
+        exact ⟨-(4 * r ^ 3 + 4 * r * s ^ 2 + 4 * r * s + r + 12 * s ^ 3 + 18 * s ^ 2 + 9 * s + 1), s6_9⟩
       · skip
         rename_i hC5 hC6
         -- 6.11. obtain r: def:odd n := p, from C5
@@ -112,7 +111,7 @@ theorem cubic_root_is_irrational (x : ℝ) (hH2 : x ^ 3 + x + 3 = 0) :
         -- 6.14. algebra, from 6.13
         have s6_14 : 1 = 2 * -(4 * r ^ 3 + 6 * r ^ 2 + 3 * r + 4 * r * s ^ 2 + 2 * s ^ 2 + 12 * s ^ 3) := by linear_combination s6_13
         -- 6.15. def:even n := 1, from 6.14
-        exact ((Parley.Items.Stdlib.Divisibility.def_even (n := (1 : ℤ)))).mpr ⟨-(4 * r ^ 3 + 6 * r ^ 2 + 3 * r + 4 * r * s ^ 2 + 2 * s ^ 2 + 12 * s ^ 3), s6_14⟩
+        exact ⟨-(4 * r ^ 3 + 6 * r ^ 2 + 3 * r + 4 * r * s ^ 2 + 2 * s ^ 2 + 12 * s ^ 3), s6_14⟩
       · skip
         rename_i hC7 hC8
         -- 6.16. obtain r: def:odd n := p, from C7
@@ -129,7 +128,7 @@ theorem cubic_root_is_irrational (x : ℝ) (hH2 : x ^ 3 + x + 3 = 0) :
         -- 6.19. algebra, from 6.18
         have s6_19 : 1 = 2 * -(4 * r ^ 3 + 6 * r ^ 2 + 4 * r + 4 * r * s ^ 2 + 4 * r * s + 12 * s ^ 3 + 20 * s ^ 2 + 11 * s + 2) := by linear_combination s6_18
         -- 6.20. def:even n := 1, from 6.19
-        exact ((Parley.Items.Stdlib.Divisibility.def_even (n := (1 : ℤ)))).mpr ⟨-(4 * r ^ 3 + 6 * r ^ 2 + 4 * r + 4 * r * s ^ 2 + 4 * r * s + 12 * s ^ 3 + 20 * s ^ 2 + 11 * s + 2), s6_19⟩
+        exact ⟨-(4 * r ^ 3 + 6 * r ^ 2 + 4 * r + 4 * r * s ^ 2 + 4 * r * s + 12 * s ^ 3 + 20 * s ^ 2 + 11 * s + 2), s6_19⟩
     -- 7. mun:not-both n := 1, from 6
     have s7 : ¬ Odd (1 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := (1 : ℤ)) s6)
     -- 8. arithmetic

@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -40,14 +39,14 @@ public section
 namespace Parley.Proofs.Wiedijk.PythagoreanTriples.EvenLeg
 
 lemma even_leg (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) :
-    (Even a ∨ Even b) := by
+    ((∃ k : ℤ, a = 2 * k) ∨ (∃ k : ℤ, b = 2 * k)) := by
   -- 1. mun:even-or-odd n := a
-  have s1 : Even a ∨ Odd a := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := a))
+  have s1 : (∃ k : ℤ, a = 2 * k) ∨ Odd a := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := a))
   -- 2. cases, from 1
   rcases s1 with hC1 | hC2
   · skip
     -- 2.1. mun:or-left, from C1
-    exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := Even a) (Q := Even b) hC1)
+    exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := ∃ k : ℤ, a = 2 * k) (Q := ∃ k : ℤ, b = 2 * k) hC1)
   · skip
     -- 2.2. contradiction
     have s2_2 : ¬ Odd b := by
@@ -68,9 +67,9 @@ lemma even_leg (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 
         calc c ^ 2 = (2 * p + 1) ^ 2 + (2 * q + 1) ^ 2 := s2_2_3.symm
           _ = 2 * (2 * p ^ 2 + 2 * p + 2 * q ^ 2 + 2 * q + 1) := by ring1
       -- 2.2.5. def:even n := c², from 2.2.4
-      have s2_2_5 : Even (c ^ 2) := ((Parley.Items.Stdlib.Divisibility.def_even (n := c ^ 2))).mpr ⟨2 * p ^ 2 + 2 * p + 2 * q ^ 2 + 2 * q + 1, s2_2_4⟩
+      have s2_2_5 : ∃ k : ℤ, c ^ 2 = 2 * k := ⟨2 * p ^ 2 + 2 * p + 2 * q ^ 2 + 2 * q + 1, s2_2_4⟩
       -- 2.2.6. lem:even-square n := c, from 2.2.5
-      have s2_2_6 : Even c := by exact (Parley.Proofs.Wiedijk.Sqrt2Irrational.EvenSquare.even_square (n := c) s2_2_5)
+      have s2_2_6 : ∃ k : ℤ, c = 2 * k := by exact (Parley.Proofs.Wiedijk.Sqrt2Irrational.EvenSquare.even_square (n := c) s2_2_5)
       -- 2.2.7. obtain r: def:even n := c, from 2.2.6
       obtain ⟨r, s2_2_7⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := c))).mp s2_2_6
       -- 2.2.8. substitute c = 2r (line 2.2.7) into line 2.2.3
@@ -81,10 +80,10 @@ lemma even_leg (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 
       have s2_2_10 : (4 : ℤ) ∣ (2 : ℤ) := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (4 : ℤ)) (n := (2 : ℤ)))).mpr ⟨r ^ 2 - p ^ 2 - p - q ^ 2 - q, s2_2_9⟩
       exact absurd s2_2_10 (by norm_num)
     -- 2.3. mun:even-or-odd n := b
-    have s2_3 : Even b ∨ Odd b := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := b))
+    have s2_3 : (∃ k : ℤ, b = 2 * k) ∨ Odd b := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := b))
     -- 2.4. mun:disjunctive-syllogism P := b is even, Q := b is odd, from 2.2, 2.3
-    have s2_4 : Even b := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := Even b) (Q := Odd b) s2_3 s2_2)
+    have s2_4 : ∃ k : ℤ, b = 2 * k := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := ∃ k : ℤ, b = 2 * k) (Q := Odd b) s2_3 s2_2)
     -- 2.5. mun:or-right, from 2.4
-    exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := Even a) (Q := Even b) s2_4)
+    exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := ∃ k : ℤ, a = 2 * k) (Q := ∃ k : ℤ, b = 2 * k) s2_4)
 
 end Parley.Proofs.Wiedijk.PythagoreanTriples.EvenLeg

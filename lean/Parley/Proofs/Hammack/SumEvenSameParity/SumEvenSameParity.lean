@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
@@ -27,20 +26,20 @@ public section
 
 namespace Parley.Proofs.Hammack.SumEvenSameParity.SumEvenSameParity
 
-theorem sum_even_same_parity (x : ℤ) (y : ℤ) (hH3 : Even (x + y)) :
-    (Even x ∧ Even y ∨ Odd x ∧ Odd y) := by
+theorem sum_even_same_parity (x : ℤ) (y : ℤ) (hH3 : ∃ k : ℤ, x + y = 2 * k) :
+    ((∃ k : ℤ, x = 2 * k) ∧ (∃ k : ℤ, y = 2 * k) ∨ Odd x ∧ Odd y) := by
   -- 1. mun:even-or-odd n := x
-  have s1 : Even x ∨ Odd x := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := x))
+  have s1 : (∃ k : ℤ, x = 2 * k) ∨ Odd x := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := x))
   -- 2. mun:even-or-odd n := y
-  have s2 : Even y ∨ Odd y := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := y))
+  have s2 : (∃ k : ℤ, y = 2 * k) ∨ Odd y := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := y))
   -- 3. cases, from 1, 2
   rcases s1, s2 with ⟨_ | _, _ | _⟩
   · skip
     rename_i hC1 hC2
     -- 3.1. join C1, C2
-    have s3_1 : Even x ∧ Even y := ⟨hC1, hC2⟩
+    have s3_1 : (∃ k : ℤ, x = 2 * k) ∧ (∃ k : ℤ, y = 2 * k) := ⟨hC1, hC2⟩
     -- 3.2. mun:or-left P := x is even and y is even, Q := x is odd and y is odd, from 3.1
-    exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := Even x ∧ Even y) (Q := Odd x ∧ Odd y) s3_1)
+    exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := (∃ k : ℤ, x = 2 * k) ∧ (∃ k : ℤ, y = 2 * k)) (Q := Odd x ∧ Odd y) s3_1)
   · skip
     rename_i hC3 hC4
     -- 3.3. obtain a: def:even n := x, from C3
@@ -72,6 +71,6 @@ theorem sum_even_same_parity (x : ℤ) (y : ℤ) (hH3 : Even (x + y)) :
     -- 3.13. join C7, C8
     have s3_13 : Odd x ∧ Odd y := ⟨hC7, hC8⟩
     -- 3.14. mun:or-right P := x is even and y is even, Q := x is odd and y is odd, from 3.13
-    exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := Even x ∧ Even y) (Q := Odd x ∧ Odd y) s3_13)
+    exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := (∃ k : ℤ, x = 2 * k) ∧ (∃ k : ℤ, y = 2 * k)) (Q := Odd x ∧ Odd y) s3_13)
 
 end Parley.Proofs.Hammack.SumEvenSameParity.SumEvenSameParity

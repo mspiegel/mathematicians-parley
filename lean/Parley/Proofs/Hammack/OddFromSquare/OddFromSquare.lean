@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -36,7 +35,7 @@ namespace Parley.Proofs.Hammack.OddFromSquare.OddFromSquare
 theorem odd_from_square (a : ℤ) (hH2 : ¬ (4 : ℤ) ∣ a ^ 2) :
     Odd a := by
   -- 1. mun:even-or-odd
-  have s1 : Even a ∨ Odd a := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := a))
+  have s1 : (∃ k : ℤ, a = 2 * k) ∨ Odd a := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := a))
   -- 2. cases, from 1
   rcases s1 with hC1 | hC2
   · skip

@@ -3,7 +3,6 @@ module
 public import PowerTactics
 public import Batteries.Tactic.Init
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Group.Nat.Defs
@@ -68,7 +67,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.PerfectNumbers.EulerPerfect
 
-theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFunction.sigma 1 n.toNat = 2 * n.toNat) :
+theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : ∃ k : ℤ, n = 2 * k) (hH3 : ArithmeticFunction.sigma 1 n.toNat = 2 * n.toNat) :
     (∃ p : ℤ, 0 < p ∧ (Nat.Prime (2 ^ p.toNat - 1 : ℤ).toNat ∧ (n : ℚ) = 2 ^ (p - 1) * (2 ^ p.toNat - 1))) := by
   -- 1. obtain k, m: lem:odd-part
   obtain ⟨k, s1a, m, s1b, ⟨s1c, s1d⟩⟩ := (Parley.Proofs.Wiedijk.PerfectNumbers.OddPart.odd_part (n := n) hH1)

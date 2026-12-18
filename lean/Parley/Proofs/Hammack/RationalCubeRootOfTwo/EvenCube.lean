@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -17,6 +16,7 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
@@ -33,8 +33,8 @@ public section
 
 namespace Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube
 
-lemma even_cube (n : ℤ) (hH2 : Even (n ^ 3)) :
-    Even n := by
+lemma even_cube (n : ℤ) (hH2 : ∃ k : ℤ, n ^ 3 = 2 * k) :
+    (∃ k : ℤ, n = 2 * k) := by
   -- 1. contradiction
   have s1 : ¬ Odd n := by
     intro hS
@@ -44,8 +44,8 @@ lemma even_cube (n : ℤ) (hH2 : Even (n ^ 3)) :
     have s1_2 : ¬ Odd (n ^ 3) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := n ^ 3) hH2)
     exact s1_2 s1_1
   -- 2. mun:even-or-odd
-  have s2 : Even n ∨ Odd n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
+  have s2 : (∃ k : ℤ, n = 2 * k) ∨ Odd n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
   -- 3. mun:disjunctive-syllogism P := n is even, Q := n is odd, from 1, 2
-  exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := Even n) (Q := Odd n) s2 s1)
+  exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism (P := ∃ k : ℤ, n = 2 * k) (Q := Odd n) s2 s1)
 
 end Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube

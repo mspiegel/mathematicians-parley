@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
@@ -19,6 +18,7 @@ public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Prime
 public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Parley.Items.Stdlib.Divisibility
@@ -33,7 +33,7 @@ namespace Parley.Proofs.Setmm.PrimeTwoOrOdd.PrimeTwoOrOdd
 theorem prime_two_or_odd (P : ℤ) (hH1 : 0 < P) (hH2 : Nat.Prime P.toNat) :
     (P = 2 ∨ Odd P) := by
   -- 1. mun:even-or-odd n := P
-  have s1 : Even P ∨ Odd P := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := P))
+  have s1 : (∃ k : ℤ, P = 2 * k) ∨ Odd P := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := P))
   -- 2. cases, from 1
   rcases s1 with hC1 | hC4
   · skip

@@ -4100,6 +4100,20 @@ pub fn substitute_apart_by(
     binding: &Binding,
     binders: &FxIndexMap<NotationId, Binds>,
 ) -> Node {
+    substitute_apart_from(node, binding, binders, &BTreeSet::new())
+}
+
+/// `substitute_apart_by` with each bound letter also kept apart from the
+/// names in `apart`, which renames it alike in two trees written out side by
+/// side: "F(3k) is even" and "F(n) is even", each written out as its meaning
+/// bound by k, are compared once the substitution n = 3k puts one into the
+/// other, which a k renamed in the first alone would not let them be.
+pub fn substitute_apart_from(
+    node: &Node,
+    binding: &Binding,
+    binders: &FxIndexMap<NotationId, Binds>,
+    apart: &BTreeSet<String>,
+) -> Node {
     if node.notation() == NAME || node.notation() == NUMERAL {
         return binding
             .get(&node.text())
@@ -4119,7 +4133,7 @@ pub fn substitute_apart_by(
         return node.with_children(
             node.children()
                 .iter()
-                .map(|c| substitute_apart_by(c, binding, binders))
+                .map(|c| substitute_apart_from(c, binding, binders, apart))
                 .collect(),
         );
     }
@@ -4134,14 +4148,16 @@ pub fn substitute_apart_by(
     for v in binding.values() {
         used.extend(v.names());
     }
+    used.extend(apart.iter().cloned());
     let mut spelt: IndexMap<usize, Node> = IndexMap::new();
     let mut renamed = inner.clone();
     for &at in &held {
         let var = &node.children()[at];
-        if inner
-            .values()
-            .any(|v| v.names().contains(var.text().as_str()))
-        {
+        let clashes = apart.contains(var.text().as_str())
+            || inner
+                .values()
+                .any(|v| v.names().contains(var.text().as_str()));
+        if clashes {
             let letter = fresh_letters()
                 .into_iter()
                 .find(|c| !used.contains(c))
@@ -4160,9 +4176,9 @@ pub fn substitute_apart_by(
             if held.contains(&i) {
                 spelt.get(&i).cloned().unwrap_or_else(|| c.clone())
             } else if body.contains(&i) {
-                substitute_apart_by(c, &renamed, binders)
+                substitute_apart_from(c, &renamed, binders, apart)
             } else {
-                substitute_apart_by(c, binding, binders)
+                substitute_apart_from(c, binding, binders, apart)
             }
         })
         .collect();

@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -51,7 +50,7 @@ theorem prime_sum_odd (p : ℤ) (hH1 : 0 < p) (q : ℤ) (hH2 : 0 < q) (hH3 : Nat
   -- 4. def:prime p := q, from H4
   have s4 : ∀ d : ℤ, 0 < d → d ∣ q → d = 1 ∨ d = q := by exact (((Parley.Items.Stdlib.Divisibility.def_prime (p := q) hH2)).mp hH4).2
   -- 5. mun:even-or-odd n := q
-  have s5 : Even q ∨ Odd q := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := q))
+  have s5 : (∃ k : ℤ, q = 2 * k) ∨ Odd q := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := q))
   -- 6. cases, from 5
   have s6 : Odd q := by
     rcases s5 with hC1 | hC4

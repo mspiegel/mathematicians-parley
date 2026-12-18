@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -33,9 +32,9 @@ public section
 namespace Parley.Proofs.Hammack.QuadraticPlusFourEven.QuadraticPlusFourEven
 
 theorem quadratic_plus_four_even (n : ℤ) :
-    Even (n ^ 2 + 3 * n + 4) := by
+    (∃ k : ℤ, n ^ 2 + 3 * n + 4 = 2 * k) := by
   -- 1. mun:even-or-odd
-  have s1 : Even n ∨ Odd n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
+  have s1 : (∃ k : ℤ, n = 2 * k) ∨ Odd n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
   -- 2. cases, from 1
   rcases s1 with hC1 | hC2
   · skip
@@ -46,7 +45,7 @@ theorem quadratic_plus_four_even (n : ℤ) :
       calc n ^ 2 + 3 * n + 4 = (2 * k) ^ 2 + 3 * (2 * k) + 4 := congrArg (fun t : ℤ => t ^ 2 + 3 * t + 4) s2_1
         _ = 2 * (2 * k ^ 2 + 3 * k + 2) := by ring1
     -- 2.3. def:even n := n² + 3n + 4, from 2.2
-    exact ((Parley.Items.Stdlib.Divisibility.def_even (n := n ^ 2 + 3 * n + 4))).mpr ⟨2 * k ^ 2 + 3 * k + 2, s2_2⟩
+    exact ⟨2 * k ^ 2 + 3 * k + 2, s2_2⟩
   · skip
     -- 2.4. obtain k: def:odd, from C2
     obtain ⟨k, s2_4⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := n))).mp hC2
@@ -55,6 +54,6 @@ theorem quadratic_plus_four_even (n : ℤ) :
       calc n ^ 2 + 3 * n + 4 = (2 * k + 1) ^ 2 + 3 * (2 * k + 1) + 4 := congrArg (fun t : ℤ => t ^ 2 + 3 * t + 4) s2_4
         _ = 2 * (2 * k ^ 2 + 5 * k + 4) := by ring1
     -- 2.6. def:even n := n² + 3n + 4, from 2.5
-    exact ((Parley.Items.Stdlib.Divisibility.def_even (n := n ^ 2 + 3 * n + 4))).mpr ⟨2 * k ^ 2 + 5 * k + 4, s2_5⟩
+    exact ⟨2 * k ^ 2 + 5 * k + 4, s2_5⟩
 
 end Parley.Proofs.Hammack.QuadraticPlusFourEven.QuadraticPlusFourEven

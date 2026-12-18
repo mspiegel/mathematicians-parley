@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
@@ -11,8 +10,10 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Parley.Items.Stdlib.Divisibility
@@ -24,7 +25,7 @@ public section
 namespace Parley.Tests.Stdlib.Divisibility.OddNotEven
 
 theorem odd_not_even (n : ℤ) (hH2 : Odd n) :
-    ¬ Even n := by
+    ¬ (∃ k : ℤ, n = 2 * k) := by
   -- 1. mun:divisibility-odd-not-even, from H2
   exact (Parley.Items.Stdlib.Divisibility.mun_odd_not_even (n := n) hH2)
 

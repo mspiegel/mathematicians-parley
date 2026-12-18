@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
@@ -36,7 +35,7 @@ theorem there_do_not_exist_integers_with_eighteen_a_plus_six_b_one :
   -- 1.2. algebra, from 1.1
   have s1_2 : 1 = 2 * (9 * a + 3 * b) := by linear_combination (-1) * s1_1
   -- 1.3. def:even n := 1, from 1.2
-  have s1_3 : Even (1 : ℤ) := ((Parley.Items.Stdlib.Divisibility.def_even (n := (1 : ℤ)))).mpr ⟨9 * a + 3 * b, s1_2⟩
+  have s1_3 : ∃ k : ℤ, 1 = 2 * k := ⟨9 * a + 3 * b, s1_2⟩
   -- 1.4. mun:not-both n := 1, from 1.3
   have s1_4 : ¬ Odd (1 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := (1 : ℤ)) s1_3)
   -- 1.5. arithmetic

@@ -384,10 +384,10 @@ pub(super) fn cases() -> Vec<Case> {
             "say a method decides a word that decides none",
             vec![edit(
                 "corpus/stdlib/divisibility.records",
-                Some("  then        n is even ↔ there is k ∈ ℤ with n = 2k\n  decided     arithmetic, inspection".to_string()),
-                "  then        n is even ↔ there is k ∈ ℤ with n = 2k\n  decided     arithmetic, algebra".to_string(),
+                Some("  then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1\n  decided     arithmetic, inspection".to_string()),
+                "  then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1\n  decided     arithmetic, algebra".to_string(),
             )],
-            "even says algebra decides it, and algebra decides no word",
+            "odd says algebra decides it, and algebra decides no word",
         ),
         // The block's last step is the cases step, not the last step of its
         // last case, and it must name what it contradicts.

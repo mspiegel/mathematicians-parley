@@ -1,3 +1,4 @@
+import definition         stdlib/divisibility/even
 import mundane theorem    stdlib/divisibility/even-product-factor
 import mundane theorem    stdlib/divisibility/odd-not-even
 import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left

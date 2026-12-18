@@ -4,7 +4,7 @@
 //! define (`define_values`), as the Lean writer reads it.
 //!
 //! The places come from the definitions (`Library::place_systems`): a
-//! congruence and "is even" let their numbers in ℤ, so the terms a step puts
+//! congruence and "is odd" let their numbers in ℤ, so the terms a step puts
 //! there are recorded with ℤ. A term beside an equation is recorded with the
 //! equation, which the Lean writer turns into the term's witness.
 
@@ -61,7 +61,7 @@ fn a_congruence_asks_its_sides_whole_and_says_how() {
     // p − 1 ∈ ℕ₀.
     let places = places(&read, record);
     assert!(
-        places.contains(&("aᵖ⁻¹".to_string(), "ℤ".to_string(), true)),
+        places.contains(&("a^(p − 1)".to_string(), "ℤ".to_string(), true)),
         "{places:?}"
     );
 }
@@ -114,15 +114,16 @@ fn a_define_takes_its_numbers_from_the_lines_that_say_them() {
 }
 
 #[test]
-fn even_asks_its_number_whole_and_no_membership_asks_anything() {
+fn odd_asks_its_number_whole_and_no_membership_asks_anything() {
     let read = read(&[FIBONACCI]);
     let record = &read.theorems[FIBONACCI];
     let places = places(&read, record);
-    // 5.14.8 puts F(3q + 1) under "is even", which lets its number in ℤ.
+    // 4.25 puts F(3(k + 1) + 1) under "is odd", which lets its number in ℤ,
+    // said by its requires line.
     assert!(
         places
             .iter()
-            .any(|(t, s, _)| t == "F(3 · q + 1)" && s == "ℤ"),
+            .any(|(t, s, said)| t == "F(3 · (k + 1) + 1)" && s == "ℤ" && *said),
         "{places:?}"
     );
     // The range's definition says k ∈ {a, …, b} of k ∈ ℤ, which defines the

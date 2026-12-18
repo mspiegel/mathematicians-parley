@@ -390,7 +390,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "say what kind of number a let in a theorem's statement names",
             vec![
-                edit("proofs/wiedijk/birthday.proof", Some("  let S = the functions from {1, …, 23} to {1, …, 365}                (D1)\n".to_string()), "  let S = |{1, …, 23}|, a natural number                              (D1)\n    mun:range-size a := 1, b := 23\n".to_string()),
+                edit("proofs/wiedijk/birthday.proof", Some("  let S be the functions from {1, …, 23} to {1, …, 365}               (D1)\n".to_string()), "  let S = |{1, …, 23}|, a natural number                              (D1)\n    mun:range-size a := 1, b := 23\n".to_string()),
             ],
             "a let in a theorem's statement says no kind of number",
         ),

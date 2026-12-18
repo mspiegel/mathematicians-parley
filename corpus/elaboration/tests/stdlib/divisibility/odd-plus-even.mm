@@ -6,6 +6,8 @@ $( tests/stdlib/divisibility/odd-plus-even, elaborated from tests/stdlib/divisib
 $[ stdlib/proved.mm $]
 
 ${
-  tests.stdlib.divisibility.odd-plus-even $p |- ( ( ( ( A e. ZZ /\ ( A e. ZZ /\ -. 2 || A ) ) /\ B e. ZZ ) /\ 2 || B ) -> ( ( A + B ) e. ZZ /\ -. 2 || ( A + B ) ) ) $=
-    ( cz wcel c2 cdvds wbr wn wa caddc co simpl simpr syl simprd jca gopeo ) ACDZREAFGZHZIZIZBCDZIZEBFGZIZUAUCUEIZIABJKZCDEUHFGHIUFUAUGUFRTUFUARUFUDUAUDUELZUDUBUAUBUCLZRUAMZNZNZRTLNUFRTUMOPUFUCUEUFUDUCUIUBUCMNUDUEMPPABQN $.
+  $d A k $.
+  $d B k $.
+  tests.stdlib.divisibility.odd-plus-even $p |- ( ( ( ( A e. ZZ /\ ( A e. ZZ /\ -. 2 || A ) ) /\ B e. ZZ ) /\ E. k e. ZZ B = ( 2 x. k ) ) -> ( ( A + B ) e. ZZ /\ -. 2 || ( A + B ) ) ) $=
+    ( cz wcel c2 cdvds wbr wn wa cv cmul co wceq wrex caddc simpl simpr syl simprd jca gopeo ) ADEZUCFAGHZIZJZJZBDEZJZBFCKZLMZNZCDOZJZUFUHUMJZJABPMZDEFUPGHIJUNUFUOUNUCUEUNUFUCUNUIUFUIUMQZUIUGUFUGUHQZUCUFRZSZSZUCUEQSUNUCUEVATUAUNUHUMUNUIUHUQUGUHRSUIUMRUAUAABCUBS $.
 $}

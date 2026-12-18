@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -22,7 +21,6 @@ public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -53,9 +51,9 @@ theorem rational_cube_root_of_two :
   have r75_1 : q ≠ 0 := ne_of_gt (by linarith only [s2a])
   have s4 : p ^ 3 = 2 * q ^ 3 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r75_1); linear_combination (norm := (field)) ((q : ℚ) ^ 3) * s3
   -- 5. def:even n := p³, from 4
-  have s5 : Even (p ^ 3) := ((Parley.Items.Stdlib.Divisibility.def_even (n := p ^ 3))).mpr ⟨q ^ 3, s4⟩
+  have s5 : ∃ k : ℤ, p ^ 3 = 2 * k := ⟨q ^ 3, s4⟩
   -- 6. lem:even-cube n := p, from 5
-  have s6 : Even p := by exact (Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube.even_cube (n := p) s5)
+  have s6 : ∃ k : ℤ, p = 2 * k := by exact (Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube.even_cube (n := p) s5)
   -- 7. obtain r: def:even n := p, from 6
   obtain ⟨r, s7⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := p))).mp s6
   -- 8. substitute p = 2r (line 7) into line 4
@@ -63,9 +61,9 @@ theorem rational_cube_root_of_two :
   -- 9. algebra, from 8
   have s9 : q ^ 3 = 2 * (2 * r ^ 3) := by qify at *; linear_combination (-(1 / 2 : ℚ)) * s8
   -- 10. def:even n := q³, from 9
-  have s10 : Even (q ^ 3) := ((Parley.Items.Stdlib.Divisibility.def_even (n := q ^ 3))).mpr ⟨2 * r ^ 3, s9⟩
+  have s10 : ∃ k : ℤ, q ^ 3 = 2 * k := ⟨2 * r ^ 3, s9⟩
   -- 11. lem:even-cube n := q, from 10
-  have s11 : Even q := by exact (Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube.even_cube (n := q) s10)
+  have s11 : ∃ k : ℤ, q = 2 * k := by exact (Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube.even_cube (n := q) s10)
   -- 12. obtain s: def:even n := q, from 11
   obtain ⟨s, s12⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := q))).mp s11
   -- 13. def:divides d := 2, n := p, from 7

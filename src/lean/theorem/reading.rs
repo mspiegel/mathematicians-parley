@@ -2520,7 +2520,8 @@ impl<'a> Proof<'a> {
         let giving: Vec<String> = used.iter().map(|u| u.line.proof.text()).collect();
         let required = self.required_names(reason.just);
         let refs: Vec<&String> = reason.just.refs.iter().chain(&required).collect();
-        steps.extend(self.put_numbers_in_lines(&refs, &giving, &by_term));
+        let in_lines = self.line_number_rules(node, &used);
+        steps.extend(self.put_numbers_in_lines(&refs, &giving, &in_lines));
         steps.push(tactic_of(&proof));
         Route::Built(doc::Proof::By(Tactic::Seq(steps)))
     }

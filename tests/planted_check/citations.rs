@@ -758,9 +758,9 @@ pub(super) fn cases() -> Vec<Case> {
             vec![edit(
                 "proofs/wiedijk/product-turned.proof",
                 None,
-                "import mundane theorem stdlib/divisibility/even-product\n\ntheorem product-turned\n  let k ∈ ℤ                                                           (H1)\n  let n ∈ ℤ                                                           (H2)\n  assume n is even                                                    (H3)\n  then k·n is even\n\n1.  k·n is even\n    mun:even-product a := n, x := k, from H3\n".to_string(),
+                "import definition stdlib/divisibility/even\nimport mundane theorem stdlib/divisibility/even-product\n\ntheorem product-turned\n  let k ∈ ℤ                                                           (H1)\n  let n ∈ ℤ                                                           (H2)\n  assume n is even                                                    (H3)\n  then k·n is even\n\n1.  k·n is even\n    mun:even-product a := n, x := k, from H3\n".to_string(),
             )],
-            "proofs/wiedijk/product-turned.proof:10  step 1 claims something that mun:even-product does not conclude",
+            "proofs/wiedijk/product-turned.proof:11  step 1 claims something that mun:even-product does not conclude",
         ),
         // A product over a range is compared as the one over the set of its
         // whole numbers, and only that one: the item split at a := 1 gives

@@ -1,7 +1,6 @@
 module
 
 public import Batteries.Util.ExtendedBinder
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
@@ -50,9 +49,9 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
     intro t hK2
     intro hA1
     -- 1.1. mun:even-or-odd n := s
-    have s1_1 : Even s ∨ Odd s := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := s))
+    have s1_1 : (∃ k : ℤ, s = 2 * k) ∨ Odd s := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := s))
     -- 1.2. mun:even-or-odd n := t
-    have s1_2 : Even t ∨ Odd t := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := t))
+    have s1_2 : (∃ k : ℤ, t = 2 * k) ∨ Odd t := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := t))
     -- 1.3. cases, from 1.1, 1.2
     rcases s1_1, s1_2 with ⟨_ | _, _ | _⟩
     · skip
@@ -143,7 +142,7 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
       -- 3.2.10. mun:pos-int-nat m := 2·y, from 3.2.9
       have s3_2_10 : 0 < 2 * y := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := 2 * y) s3_2_9)
       -- 3.2.11. def:even n := 2·y
-      have s3_2_11 : Even (2 * y) := ((Parley.Items.Stdlib.Divisibility.def_even (n := 2 * y))).mpr ⟨y, rfl⟩
+      have s3_2_11 : ∃ k : ℤ, 2 * y = 2 * k := ⟨y, rfl⟩
       -- 3.2.12. lem:alternating-value-even m := 2·y, from H2, 3.2.10, 3.2.11
       have s3_2_12 : (f (2 * y) : ℚ) = 2 * (y : ℚ) / 2 := by
         have hI : (f (2 * y) : ℚ) = 2 * (y : ℚ) / 2 := by (have h := ((Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := 2 * y) s3_2_10 s3_2_11)); push_cast at h ⊢; exact h)

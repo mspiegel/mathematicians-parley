@@ -2,7 +2,6 @@ module
 
 public import PowerTactics
 public import Mathlib.Algebra.Group.DivInvMonoid
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
@@ -24,7 +23,6 @@ public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -41,7 +39,7 @@ public section
 namespace Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfTwoEven
 
 lemma power_of_two_even (n : ℤ) (hH1 : 0 < n) :
-    Even (2 ^ n.toNat : ℤ) := by
+    (∃ k : ℤ, 2 ^ n.toNat = 2 * k) := by
   -- 1. mun:nat-minus-one
   have s1 : 0 ≤ n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := n) hH1)
   -- 2. mun:exponent-step a := 2, m := n − 1, from 1
@@ -58,6 +56,6 @@ lemma power_of_two_even (n : ℤ) (hH1 : 0 < n) :
     have whole1 : ((2 : ℚ) : ℚ) ^ (n - 1).toNat = (2 ^ (n - 1) : ℚ) := by rw [← zpow_natCast, Int.toNat_of_nonneg s1]
     exact ⟨(((2 : ℤ) ^ (n - 1).toNat) : ℤ), by (push_cast; simp only [whole1])⟩
   -- 6. def:even n := 2ⁿ, from 4, 5
-  exact ((Parley.Items.Stdlib.Divisibility.def_even (n := (2 ^ n.toNat : ℤ)))).mpr ⟨Classical.choose s5, by have := Classical.choose_spec s5; exact by (have h := s4; rw [← Classical.choose_spec s5] at h; exact_mod_cast h)⟩
+  exact ⟨Classical.choose s5, by have := Classical.choose_spec s5; exact by (have h := s4; rw [← Classical.choose_spec s5] at h; exact_mod_cast h)⟩
 
 end Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfTwoEven
