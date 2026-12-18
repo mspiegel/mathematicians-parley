@@ -1737,6 +1737,39 @@ pub fn sort_lines_of_record(record: &Record, env: Env, names: &[&str]) -> Vec<St
         .collect()
 }
 
+/// The `sort` line of a phrase naming a value, `names` its slots: each
+/// slot's sort and the value's, as the reading of `record`, whose statement
+/// is the phrase `=` its value, leaves them. A part the reading leaves open
+/// is a sort variable, shared where the reading relates two parts.
+pub fn value_phrase_sort(record: &Record, env: Env, names: &[&str]) -> String {
+    let mut store = Store::default();
+    let mut reader = read_record(record, env, &mut store);
+    let mut named: IndexMap<VarId, String> = IndexMap::new();
+    let mut slots: Vec<String> = Vec::new();
+    for name in names {
+        let k = match reader.env.get(*name) {
+            Some(k) => k.clone(),
+            None => store.var(),
+        };
+        slots.push(written_with_variables(&store, &k, &mut named));
+    }
+    let mut value = store.var();
+    for (text, no) in &record.conclusions {
+        for sentence in Written::new(text, &reader.path, *no).sentences() {
+            let sorts = reader.sorts(&store);
+            let Ok(Built(node)) = sentence.read_so_far(env.g, &sorts) else {
+                continue;
+            };
+            if let [_, said] = node.children() {
+                value =
+                    reader.sort_of(said, (*no).into(), &IndexMap::new(), &mut store);
+            }
+        }
+    }
+    let gives = written_with_variables(&store, &value, &mut named);
+    format!("{} → {gives}", slots.join(", "))
+}
+
 /// A sort as a `sort` line writes it, each variable left open by the name
 /// `named` gives it, a new one the first time it is met.
 fn written_with_variables(

@@ -8,6 +8,27 @@ pub(super) fn cases() -> Vec<Case> {
         // theorem is stated over, those above it, and no other: D2 is
         // written below `above`, so `below` claims R(k) = k + 1 of a theorem
         // that says nothing of R, and does not cite D2.
+        // A define naming a value gives its slots' conditions in the order
+        // its phrase writes the slots.
+        case(
+            "a noun-phrase define whose for part is out of order",
+            vec![edit(
+                "tests/elaborator/noun-phrase-defines.proof",
+                Some("is (a + b)/2, for a ∈ ℝ, b ∈ ℝ    (D1)".to_string()),
+                "is (a + b)/2, for b ∈ ℝ, a ∈ ℝ    (D1)".to_string(),
+            )],
+            "define average: its `for` part gives b, a, and its phrase's slots are a, b, in that order",
+        ),
+        // A use of a phrase naming a value has its `for` conditions said.
+        case(
+            "a noun phrase used where a for condition is not said",
+            vec![edit(
+                "tests/elaborator/noun-phrase-defines.proof",
+                Some("  note        A value named in words is the value its define gives.\n  let x ∈ ℝ    (H1)".to_string()),
+                "  note        A value named in words is the value its define gives.\n  let x ∈ ℂ    (H1)".to_string(),
+            )],
+            "nothing says x ∈ ℝ, which step 2 puts where its notation asks one",
+        ),
         case(
             "read a define written below the theorem of the file a step cites",
             vec![edit(

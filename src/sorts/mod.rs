@@ -23,6 +23,7 @@ use crate::corpus::{
     RecordKind, ScopeId, Theorem,
 };
 
+use crate::corpus::define::PhraseNames;
 use crate::corpus::{phrases, skeleton};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{tokens, Written};
@@ -650,11 +651,19 @@ pub fn settle_phrases(records: &mut [Record], scopes: &[FileScope]) {
             let Some(made) = made else {
                 continue;
             };
-            let slots = infer::sort_lines_of_record(made, env, &p.said.slots());
+            let sort = match p.said.names {
+                PhraseNames::Statement => {
+                    let slots = infer::sort_lines_of_record(made, env, &p.said.slots());
+                    format!("{} → formula", slots.join(", "))
+                }
+                PhraseNames::Value => {
+                    infer::value_phrase_sort(made, env, &p.said.slots())
+                }
+            };
             let name = phrases::notation_name(p.line, &p.said);
             settled_now.push(SettledSlots {
                 notation: name,
-                sort: format!("{} → formula", slots.join(", ")),
+                sort,
             });
         }
         let mut changed = false;

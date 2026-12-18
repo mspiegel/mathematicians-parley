@@ -12,9 +12,9 @@
 
 use indexmap::IndexMap;
 
-use super::define::{define_parts, DefineParts, Phrase};
+use super::define::{define_parts, DefineParts, Phrase, PhraseNames};
 use super::module_of;
-use super::proof::{DefineLine, FileScope};
+use super::proof::{DefineLine, FileScope, Hypothesis, Intro};
 use super::records::{Record, RecordKind};
 use crate::outcome::Built;
 use crate::sorts::infer::sort_variable;
@@ -55,21 +55,30 @@ pub fn notation_name(d: &DefineLine, said: &Phrase) -> String {
 }
 
 /// The `sort` line of a phrase whose slots are left open, each a sort of
-/// its own: `α, β → formula`, past ω α25 and on (`sort_variable`).
+/// its own: `α, β → formula`, past ω α25 and on (`sort_variable`). A phrase
+/// naming a value gives a sort of its own too, `α, β → γ`.
 pub fn open_sort(said: &Phrase) -> String {
-    let vars: Vec<String> = (0..said.slots().len()).map(sort_variable).collect();
-    format!("{} → formula", vars.join(", "))
+    let count = said.slots().len();
+    let vars: Vec<String> = (0..count).map(sort_variable).collect();
+    let gives = match said.names {
+        PhraseNames::Statement => "formula".to_string(),
+        PhraseNames::Value => sort_variable(count),
+    };
+    format!("{} → {gives}", vars.join(", "))
 }
 
 /// The level a phrase's notation stands at: a word predicate's, or, where
 /// its own words write "and" or "or", the level the precedence order leaves
 /// unordered against the connectives, so that beside them it is bracketed
-/// (`GRAMMAR.md`, "Precedence and nesting").
-fn level(said: &Phrase) -> &'static str {
-    if said.words().iter().any(|w| *w == "and" || *w == "or") {
-        "betweenness"
+/// (`GRAMMAR.md`, "Precedence and nesting"). A phrase naming a value has
+/// no level, as `the domain of _` has none: it is a term.
+fn level(said: &Phrase) -> Option<&'static str> {
+    if said.names == PhraseNames::Value {
+        None
+    } else if said.words().iter().any(|w| *w == "and" || *w == "or") {
+        Some("betweenness")
     } else {
-        "predicate"
+        Some("predicate")
     }
 }
 
@@ -78,17 +87,19 @@ fn level(said: &Phrase) -> &'static str {
 pub fn notation_record(p: &PhraseDefine<'_>, sort: &str) -> Record {
     let d = p.line;
     let mut fields = IndexMap::new();
-    fields.insert(
-        "pattern".to_string(),
-        format!("{}  {}", p.said.pattern(), p.said.negated_pattern()),
-    );
-    fields.insert(
-        "negates".to_string(),
-        "pattern 2 is logical-not of pattern 1".to_string(),
-    );
+    let patterns = p.said.patterns();
+    fields.insert("pattern".to_string(), patterns.join("  "));
+    if patterns.len() == 2 {
+        fields.insert(
+            "negates".to_string(),
+            "pattern 2 is logical-not of pattern 1".to_string(),
+        );
+    }
     fields.insert("sort".to_string(), sort.to_string());
-    let level = level(&p.said);
-    fields.insert("level".to_string(), format!("{level}, {level}"));
+    if let Some(level) = level(&p.said) {
+        let levels: Vec<&str> = patterns.iter().map(|_| level).collect();
+        fields.insert("level".to_string(), levels.join(", "));
+    }
     if let Some(reads) = &p.reads {
         fields.insert("reads".to_string(), reads.clone());
     }
@@ -105,22 +116,39 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
     let mut fields = IndexMap::new();
     // The phrase is written out as its meaning wherever it stands, so the
     // two sides are one formula, as for the database's definitions whose
-    // notation's target is the formula they define.
+    // notation's target is the formula they define. A phrase naming a value
+    // is one term with the value it names.
+    let (metamath, lean, relation) = match p.said.names {
+        PhraseNames::Statement => ("biid", "Iff.rfl", "↔"),
+        PhraseNames::Value => ("eqid", "rfl", "="),
+    };
     fields.insert(
         super::records::METAMATH_PROOF.to_string(),
-        "biid".to_string(),
+        metamath.to_string(),
     );
-    fields.insert(
-        super::records::LEAN_PROOF.to_string(),
-        "Iff.rfl".to_string(),
-    );
+    fields.insert(super::records::LEAN_PROOF.to_string(), lean.to_string());
     if let Some(reads) = &p.reads {
         fields.insert("reads".to_string(), reads.clone());
     }
     let mut record = made(RecordKind::Definition, p.said.name.clone(), fields, d);
     record.slot_kinds = p.said.kinds.clone();
+    // Each `for` condition is a let of the item, which a step citing it
+    // shows as it shows a theorem's.
+    record.hypotheses = p
+        .said
+        .conditions
+        .iter()
+        .enumerate()
+        .map(|(i, condition)| Hypothesis {
+            kind: Intro::Let,
+            text: condition.clone(),
+            label: Some(format!("H{}", i + 1)),
+            line: d.line,
+            requires: Vec::new(),
+        })
+        .collect();
     record.conclusions = vec![(
-        format!("{} ↔ ({})", p.said.written(), p.said.meaning),
+        format!("{} {relation} ({})", p.said.written(), p.said.meaning),
         d.line,
     )];
     record
@@ -138,11 +166,10 @@ pub fn add_phrase_records(records: &mut Vec<Record>, scopes: &[FileScope]) {
         .flat_map(|r| patterns_written(r.field_or_empty("pattern")))
         .collect();
     for p in phrase_defines(scopes) {
-        let (said, denied) = (p.said.pattern(), p.said.negated_pattern());
-        if !written.contains(&said) && !written.contains(&denied) {
+        let patterns = p.said.patterns();
+        if !patterns.iter().any(|s| written.contains(s)) {
             records.push(notation_record(&p, &open_sort(&p.said)));
-            written.push(said);
-            written.push(denied);
+            written.extend(patterns);
         }
         records.push(definition_record(&p));
     }

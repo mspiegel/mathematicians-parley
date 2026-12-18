@@ -273,8 +273,24 @@ pub struct Phrase {
     /// What the `where` part after the meaning says each slot it names is:
     /// `where W is a set`. It says a kind and no fact, for a slot nothing in
     /// the meaning settles, as `|W|` alone does not say whether W is a set
-    /// or a number.
+    /// or a number. A `for` part's `f a function from reals to reals` is
+    /// one too.
     pub kinds: Vec<SlotKind>,
+    /// Whether the phrase says something or names a value.
+    pub names: PhraseNames,
+    /// The `for` part of a phrase naming a value, each condition putting a
+    /// slot in or inside a set as written, `n ∈ ℕ₀`. A condition saying a
+    /// slot is a function is in `kinds`.
+    pub conditions: Vec<String>,
+}
+
+/// What a phrase define gives: a way of saying something, `n is even`, read
+/// as its meaning; or a way of naming a value, `the average of a and b`,
+/// read as the term it is (`SYNTAX.md`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PhraseNames {
+    Statement,
+    Value,
 }
 
 /// What a `where` part says one slot of a phrase is.
@@ -305,7 +321,7 @@ pub enum Thing {
 impl Thing {
     fn read(word: &str) -> Option<Thing> {
         match word {
-            "numbers" => Some(Thing::Numbers),
+            "numbers" | "reals" => Some(Thing::Numbers),
             "points" => Some(Thing::Points),
             _ => None,
         }
@@ -356,17 +372,29 @@ impl Phrase {
 
     /// The pattern of its negation: "not" after a phrase's "is", `_ is not
     /// a triangular number`, or "does not" and the plain form in place of
-    /// its verb, `_ does not tend to _ at _`.
-    pub fn negated_pattern(&self) -> String {
+    /// its verb, `_ does not tend to _ at _`. None for a phrase naming a
+    /// value, which nothing negates.
+    pub fn negated_pattern(&self) -> Option<String> {
+        if self.names == PhraseNames::Value {
+            return None;
+        }
         let pattern = self.pattern();
-        match self.pieces.get(1) {
+        Some(match self.pieces.get(1) {
             Some(Piece::Word(verb)) if verb != "is" => pattern.replacen(
                 &format!("_ {verb}"),
                 &format!("_ does not {}", plain_form(verb)),
                 1,
             ),
             _ => pattern.replacen(" is ", " is not ", 1),
-        }
+        })
+    }
+
+    /// The patterns its notation writes: the phrase, and its negation where
+    /// it has one.
+    pub fn patterns(&self) -> Vec<String> {
+        iter::once(self.pattern())
+            .chain(self.negated_pattern())
+            .collect()
     }
 
     /// The phrase as written, with its own letters in its slots.
@@ -1253,6 +1281,9 @@ fn phrase_head(said: &str) -> Option<PhraseHead<'_>> {
 fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
     let name = head.name;
     let words: Vec<&str> = head.rest.split_whitespace().collect();
+    if words.first() == Some(&"the") {
+        return noun_phrase_parts(name, &words);
+    }
     let Some(at) = words.iter().position(|w| *w == "means") else {
         return Route::no(format!(
             "define {name} says no `means`: a phrase define is `define {name}: <phrase> means <meaning>`"
@@ -1306,22 +1337,47 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
             said[first - 1]
         ));
     }
-    let adjacent = pieces
-        .windows(2)
-        .any(|w| matches!(w[0], Piece::Slot(_)) && !matches!(w[1], Piece::Word(_)));
-    if adjacent {
-        return Route::no(format!(
-            "define {name}: two slots stand side by side in {}, and a word goes between them",
-            repr(&phrase)
-        ));
+    if let Declined(d) = slots_apart(name, &phrase, &pieces) {
+        return Declined(d);
     }
     let mut made = Phrase {
         name: name.to_string(),
         pieces,
         meaning,
         kinds: Vec::new(),
+        names: PhraseNames::Statement,
+        conditions: Vec::new(),
     };
     let slots = made.slots();
+    if let Some(said) = kinds_said {
+        let kinds = match slot_kinds(name, said, &slots) {
+            Built(kinds) => kinds,
+            Declined(d) => return Declined(d),
+        };
+        made.kinds = kinds;
+    }
+    Built(DefineParts::Phrase(made))
+}
+
+/// Whether a phrase's slots stand apart: a word between any two, and no
+/// letter in two slots. A decline says which is wrong.
+fn slots_apart(name: &str, phrase: &str, pieces: &[Piece]) -> Route<()> {
+    let adjacent = pieces
+        .windows(2)
+        .any(|w| matches!(w[0], Piece::Slot(_)) && !matches!(w[1], Piece::Word(_)));
+    if adjacent {
+        return Route::no(format!(
+            "define {name}: two slots stand side by side in {}, and a word goes between them",
+            repr(phrase)
+        ));
+    }
+    let slots: Vec<&str> = pieces
+        .iter()
+        .filter_map(|p| match p {
+            Piece::Slot(s) | Piece::Attached { slot: s, .. } => Some(s.as_str()),
+            Piece::Word(_) => None,
+        })
+        .collect();
     if let Some(twice) = slots
         .iter()
         .enumerate()
@@ -1332,14 +1388,134 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
             twice.1
         ));
     }
-    if let Some(said) = kinds_said {
-        let kinds = match slot_kinds(name, said, &slots) {
-            Built(kinds) => kinds,
-            Declined(d) => return Declined(d),
+    Built(())
+}
+
+/// A define of a phrase naming a value read into its parts, `words` the
+/// define's words after its name: `the`, the rest of the phrase, `is`, the
+/// value, and a `for` part giving each slot, in the order the phrase writes
+/// them, what it must be (`SYNTAX.md`, "A define may name a value in
+/// words"). Or a decline saying what is wrong with it.
+fn noun_phrase_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
+    let Some(at) = words.iter().position(|w| *w == "is") else {
+        return Route::no(format!(
+            "define {name} says no `is`: a define naming a value is `define {name}: the <phrase> is <term>, for <conditions>`"
+        ));
+    };
+    let said = &words[..at];
+    let phrase = said.join(" ");
+    let Some(cut) = for_part_at(&words[at + 1..]) else {
+        return Route::no(format!(
+            "define {name}: its value is followed by a `for` part giving each slot of its phrase what it must be, `, for n ∈ ℕ₀`"
+        ));
+    };
+    let value = words[at + 1..at + 1 + cut].join(" ");
+    let value = value.strip_suffix(',').unwrap_or(&value).to_string();
+    if value.is_empty() {
+        return Route::no(format!("define {name} says nothing after `is`"));
+    }
+    let mut pieces = vec![Piece::Word("the".to_string())];
+    for &w in &said[1..] {
+        let Some(piece) = phrase_piece(w) else {
+            return Route::no(format!(
+                "define {name}: {} in its phrase is neither a word, a letter, nor a letter joined to a word by a hyphen",
+                repr(w)
+            ));
         };
-        made.kinds = kinds;
+        pieces.push(piece);
+    }
+    if !matches!(pieces.get(1), Some(Piece::Word(_))) {
+        return Route::no(format!(
+            "define {name}: a word follows `the` before any slot, as in `the average of a and b`"
+        ));
+    }
+    if let Declined(d) = slots_apart(name, &phrase, &pieces) {
+        return Declined(d);
+    }
+    let mut made = Phrase {
+        name: name.to_string(),
+        pieces,
+        meaning: value,
+        kinds: Vec::new(),
+        names: PhraseNames::Value,
+        conditions: Vec::new(),
+    };
+    let fors = words[at + 2 + cut..].join(" ");
+    let slots: Vec<String> = made.slots().into_iter().map(String::from).collect();
+    let pieces = for_pieces(&fors);
+    let given: Vec<&str> = pieces
+        .iter()
+        .map(|p| p.split_whitespace().next().unwrap_or(""))
+        .collect();
+    if given != slots {
+        return Route::no(format!(
+            "define {name}: its `for` part gives {}, and its phrase's slots are {}, in that order",
+            given.join(", "),
+            slots.join(", ")
+        ));
+    }
+    for (piece, slot) in pieces.iter().zip(&slots) {
+        match slot_condition(piece, slot) {
+            Some(SlotCondition::Function(kind)) => made.kinds.push(SlotKind {
+                slot: slot.clone(),
+                kind,
+            }),
+            Some(SlotCondition::Member) => made.conditions.push(piece.clone()),
+            None => {
+                return Route::no(format!(
+                    "define {name}: {} in its `for` part is neither `{slot} ∈ <set>`, `{slot} ⊆ <set>` nor `{slot} a function from <numbers or points> to <numbers or points>`",
+                    repr(piece)
+                ))
+            }
+        }
     }
     Built(DefineParts::Phrase(made))
+}
+
+/// What one condition of a `for` part says of its slot.
+enum SlotCondition {
+    /// `f a function from reals to reals`: a kind, and no fact.
+    Function(KindSaid),
+    /// `n ∈ ℕ₀` or `X ⊆ A`: a fact, kept as written.
+    Member,
+}
+
+/// One condition of a `for` part read, `slot` the letter it opens with;
+/// None where it says neither a membership nor a function.
+fn slot_condition(piece: &str, slot: &str) -> Option<SlotCondition> {
+    let rest = piece.strip_prefix(slot)?.trim_start();
+    if let Some(things) = rest.strip_prefix("a function from ") {
+        let (from, to) = things.split_once(" to ")?;
+        let kind = KindSaid::Function {
+            from: Thing::read(str::trim(from))?,
+            to: Thing::read(str::trim(to))?,
+        };
+        return Some(SlotCondition::Function(kind));
+    }
+    let member = rest.strip_prefix('∈').or_else(|| rest.strip_prefix('⊆'))?;
+    (!str::trim(member).is_empty()).then_some(SlotCondition::Member)
+}
+
+/// Where a value ends and its `for` part begins: the last word `for` after
+/// a word closed by a comma, outside every bracket, counted from the first
+/// word after `is`, the comma's word included before it. None where there
+/// is no `for` part.
+fn for_part_at(words: &[&str]) -> Option<usize> {
+    let mut depth = 0i32;
+    let mut cut = None;
+    for (at, w) in words.iter().enumerate() {
+        if *w == "for" && depth == 0 && at > 0 && words[at - 1].ends_with(',') {
+            cut = Some(at);
+        }
+        for c in w.chars() {
+            match c {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => depth -= 1,
+                _ => {}
+            }
+        }
+    }
+    cut
 }
 
 /// How a phrase opens after its first slot (`GRAMMAR.md`, `<phrase>`).

@@ -2420,10 +2420,12 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                 say(report, "carries no `reads` line".to_string());
             }
             let name = phrases::notation_name(d, &p);
-            let taken = env.g.notations.iter().find(|n| {
-                n.name != name
-                    && (n.pattern == p.pattern() || n.pattern == p.negated_pattern())
-            });
+            let patterns = p.patterns();
+            let taken = env
+                .g
+                .notations
+                .iter()
+                .find(|n| n.name != name && patterns.contains(&n.pattern));
             if let Some(n) = taken {
                 say(
                     report,
