@@ -22,6 +22,22 @@ use crate::notations::{FOR_ALL, PROPERTY_OF};
 use crate::rules::System;
 use crate::sorts::introduction::Entries;
 
+/// A codomain inside the one a function's type is wanted into, and what
+/// puts it there (`Elaborator::type_widened`).
+struct Narrower {
+    codomain: Rpn,
+    inclusion: Inclusion,
+}
+
+/// What puts a narrower codomain inside a wider one.
+enum Inclusion {
+    /// A number system inside another, by the lemma `rules::INSIDE` names.
+    Systems(&'static str),
+    /// The real matrices over these indices inside the complex ones
+    /// (`gmrcmapss`).
+    RealMatrices(Rpn),
+}
+
 /// A square real matrix term held under a scope
 /// (`Elaborator::real_matrix_held`).
 pub(in crate::metamath) struct HeldMatrix {
@@ -2266,7 +2282,7 @@ impl<'a> Elaborator<'a> {
         let typed = self.to_term(wanted).label() == Some("wf");
         if let (true, SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at)) = (typed, by) {
             if at.implied == Some(Implication::WiderCodomain) {
-                return Ok(self.type_widened(wanted, facts, scope));
+                return self.type_widened(wanted, facts, scope);
             }
             return self.held(facts, wanted, scope);
         }
@@ -3395,7 +3411,7 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         match rule {
-            Implication::WiderCodomain => Ok(self.type_widened(term, held, scope)),
+            Implication::WiderCodomain => self.type_widened(term, held, scope),
             Implication::TriangleApart { .. } | Implication::FunctionType { .. } => {
                 let known = facts.with(held);
                 Ok(self.settle(&self.to_term(term), scope, &known, 3)?.built())
@@ -3463,52 +3479,68 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> F : A --> C ) from a type `held` gives F on the same
-    /// domain, F : A --> B, B a number system inside C (`rules::INSIDE`) or
-    /// real matrices where C is the complex ones (`gmrcmapss`), by `fssd`
-    /// and the inclusion. None where `held` gives no such type.
+    /// domain, F : A --> B, by `fssd` and the inclusion of B in C: B a
+    /// number system inside C (`rules::INSIDE`), h : X → ℝ from
+    /// h : X → ℕ, or real matrices where C is the complex ones of their
+    /// size (`gmrcmapss`). Each narrower type is asked of `held` as any
+    /// claim is (`held`). None where `held` gives no such type.
     pub(in crate::metamath) fn type_widened(
         &mut self,
         term: &Rpn,
         held: &Facts,
         scope: &Rpn,
-    ) -> Option<Proof> {
+    ) -> Checked<Option<Proof>> {
         let wanted = self.to_term(term);
-        let (Some("wf"), [domain, codomain, f]) = (wanted.label(), wanted.children())
+        let (Some("wf"), [domain, codomain_term, f]) =
+            (wanted.label(), wanted.children())
         else {
-            return None;
+            return Ok(None);
         };
-        let (domain, codomain, f) = (self.rpn(domain), self.rpn(codomain), self.rpn(f));
-        for (said, typed) in held.entries() {
-            let given = self.to_term(&said);
-            let (Some("wf"), [a, b, g]) = (given.label(), given.children()) else {
+        let (domain, codomain, f) =
+            (self.rpn(domain), self.rpn(codomain_term), self.rpn(f));
+        let mut narrower: Vec<Narrower> = rules::INSIDE
+            .iter()
+            .filter(|i| codomain.alone() == Some(i.big))
+            .map(|i| Narrower {
+                codomain: t!(i.small),
+                inclusion: Inclusion::Systems(i.lemma),
+            })
+            .collect();
+        if let [_, indices, _] = codomain_term.children() {
+            let indices = self.rpn(indices);
+            let real = t!("cr", &indices, "cmap", "co");
+            if tables::real_in_complex(&real, &codomain) {
+                narrower.push(Narrower {
+                    codomain: real,
+                    inclusion: Inclusion::RealMatrices(indices),
+                });
+            }
+        }
+        for Narrower {
+            codomain: narrow,
+            inclusion,
+        } in narrower
+        {
+            let Some(typed) =
+                self.held(held, &t!(&domain, &narrow, &f, "wf"), scope)?
+            else {
                 continue;
             };
-            if self.rpn(a) != domain || self.rpn(g) != f {
-                continue;
-            }
-            let narrow = self.rpn(b);
-            let inside = rules::INSIDE.iter().find(|i| {
-                narrow.alone() == Some(i.small) && codomain.alone() == Some(i.big)
-            });
-            // Real matrices are complex ones of their size (`gmrcmapss`).
-            let closed = match inside {
-                Some(inside) => self.b.ap(inside.lemma, &binds! {}, &[]),
-                None if tables::real_in_complex(&narrow, &codomain) => {
-                    let indices = b.children()[1].clone();
-                    self.b
-                        .ap("gmrcmapss", &binds! {"A" => self.rpn(&indices)}, &[])
+            let closed = match inclusion {
+                Inclusion::Systems(lemma) => self.b.ap(lemma, &binds! {}, &[]),
+                Inclusion::RealMatrices(indices) => {
+                    self.b.ap("gmrcmapss", &binds! {"A" => &indices}, &[])
                 }
-                None => continue,
             };
             let within =
                 pf!(self.b; t!(&narrow, &codomain, "wss"), scope, closed, "a1i");
-            return Some(self.b.ap(
+            return Ok(Some(self.b.ap(
                 rules::WIDER_TYPE,
                 &binds! {"ph" => scope, "A" => &domain, "B" => &narrow, "C" => &codomain, "F" => &f},
                 &[&typed, &within],
-            ));
+            )));
         }
-        None
+        Ok(None)
     }
 
     /// What a substitution hypothesis says its property half is, where the
