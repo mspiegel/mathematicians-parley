@@ -416,17 +416,21 @@ become a parse.
 <word>    ::= a maximal run of letters that is a declared literal, longest match
 <name>    ::= a letter, then any subscripts and primes
 <numeral> ::= a maximal run of digits
-<raised>  ::= a maximal run of the raised digits ⁰ ¹ ² ³ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹
+<raised>  ::= a maximal run of raised characters: the digits ⁰–⁹, the
+              letters Unicode raises, ⁺, ⁻, ⁽ and ⁾
 <symbol>  ::= a declared token that is neither letters nor digits
 ```
 
-A `<raised>` token is a numeral written raised, and stands where a notation's
-pattern writes `ⁿ`: the superscript record's `_ⁿ` reads x², N³ and 2¹⁰ as
-powers whose exponent is the numeral 2, 3 or 10. One record serves every such
-exponent, as one `<numeral>` serves every number. An exponent with a letter in
-it is written with `^`, as in 2^n: raised letters are not a complete alphabet,
-and a power would then have two spellings. A raised numeral before √ is a
-root's index (Powers and roots).
+A `<raised>` token is an exponent written raised. It stands where a notation's
+pattern writes `ⁿ`, and it is read as the term it spells when each character is
+lowered. `x²` is x to the 2, `aᵏ⁺¹` is a to the k + 1, `(x − c)ⁿ⁺¹` is (x − c)
+to the n + 1, and `x²ⁿ` is x to the 2n. Any exponent may also be written with
+`^`: `aᵏ⁺¹` and `a^(k + 1)` are one formula wherever two are compared, as `x²`
+and `x^2` are. An exponent with a character Unicode does not raise (q, and the
+capitals C, F, Q, S, X, Y, Z) is written with `^`. A raised run in brackets
+after a function, `f⁽ⁿ⁾`, is its n-th derivative where the file defines or
+imports `nth-derivative`, and is refused as a power of a function elsewhere. A
+raised numeral before √ is still a root's index (Powers and roots).
 
 A run of letters is a `<word>` if one is declared and a `<name>` otherwise, which
 is decidable because juxtaposition never joins two bare names. Round brackets
@@ -750,10 +754,26 @@ substitution in the corpus comes close.
                 | `define` <name> `:` <phrase> `means` <formula>
                   [ `,` `where` <slot kind> { `,` <slot kind> } ]
                   `(` <label> `)` `reads` <words>
+                | `define` <name> `:` `the` <first> { <piece> } `is` <term>
+                  `,` `for` <slot condition> { `,` <slot condition> }
+                  `(` <label> `)` `reads` <words>
+                | `define` <name> `:` <symbol pattern> `is` <term>
+                  `,` `for` <slot condition> { `,` <slot condition> }
+                  `(` <label> `)` `reads` <words>
+                | `define` <name> `:` <slot> `⁽⁰⁾` `=` <rule>
+                  { `,` <slot> `⁽` <index> `⁾` `=` <rule> }
+                  `,` `for` <slot condition> { `,` <slot condition> }
+                  `(` <label> `)` `reads` <words>
+<symbol pattern> ::= <slot> `′` | <slot> `⁽` <slot> `⁾`
 <slot kind>   ::= <slot> `is a set`
                 | <slot> `is a function from` <things> `to` <things>
-<things>      ::= `numbers` | `points`
+<slot condition> ::= <slot> ( `∈` | `⊆` ) <term>
+                   | <slot> `a function from` <things> `to` <things>
+<things>      ::= `numbers` | `points` | `reals`
 <phrase>      ::= <slot> `is` <article> <first> { <piece> }
+                | <slot> `is` <first> { <piece> }
+                | <slot> <verb> { <piece> }
+<verb>        ::= a <word> other than `is` that ends in `s`
 <first>       ::= <word> | <attached slot>
 <piece>       ::= <word> | <slot> | <attached slot>
 <attached slot> ::= <name> `-` <word>
@@ -792,8 +812,10 @@ A `define` is the file's and stands outside every theorem; a `<naming>` is a
 `let` followed by `=`, one theorem's, and stands inside it (`SYNTAX.md`). The
 two are one line in what follows, and this document calls either a define. A
 `define` inside a theorem, and a naming `let` outside one, are defects. What
-follows the name tells a naming `let` from a `<hypothesis>`'s: `=`, and not
-`∈`, `∉`, `⊆`, `:` or `be`.
+follows the name tells a naming `let` from a `<hypothesis>`'s: `=` or `be
+the`, and not `∈`, `∉`, `⊆`, `:`, `be a` or `be an`. `let` <name> `be`
+<term>, where the term opens with `the`, is the naming line `let` <name> `=`
+<term>.
 
 A naming `let` that ends with a `<kind>` says its name is that kind of
 number, and the `<reason>` on the next line shows the term is: it is read as
@@ -856,15 +878,19 @@ the one after `as`.
 
 A define of a phrase names no letter: its name is an item's, `<name>` as a
 theorem's is, and what it gives is a pattern. The phrase is read word by
-word: after `is` the article is a word whatever its length, a `<name>` is a
+word: the word after the first slot is `is` or a verb; after `is`, `a` or
+`an` is the article, a word whatever its length; a `<name>` is a
 slot, a `<name>` joined by a hyphen to the word after it an attached slot,
 and anything longer a word. Two slots never stand side by side, and a phrase
 has any number of them. Each phrase is a pattern of its own, as `f(x)` and
 `f(x, y)` are, and its slots take sort variables in turn, past ω as α25,
-α26 and on. The phrase and its negation, with `not` after `is`,
+α26 and on. The phrase and its negation, with `not` after `is`, or `does
+not` and the verb's plain form in place of a verb,
 are added to the grammar of the file that writes the define and of each file
 that imports it, and to no other; a phrase another notation already writes
-is a defect where it is declared, and is added to no grammar. Each slot takes
+is a defect where it is declared, and is added to no grammar. A verb's plain
+form drops its final `s`, or `es` after s, x, z, ch or sh, and `has` gives
+`have`. Each slot takes
 the sort its meaning gives the letter. A `where` part gives a slot its sort
 before the meaning is read, a set of things of a sort left open or a function
 between the sorts it names, and adds nothing to what the phrase says. The

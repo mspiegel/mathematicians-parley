@@ -1067,6 +1067,12 @@ member: `let x ∈ ℝ` lets x be anything in ℝ, and `let m = gcd(s, w)` names
 this one number. The name is new, so the line is never read as assuming
 something of a letter already in use.
 
+A value a define names in words may be named in words: `let P be the Taylor
+polynomial of f of degree n at c` is `let P = the Taylor polynomial of f of
+degree n at c`, one line written two ways. `be the` names one object, where
+`be a` or `be an`, as in `let A be an n × m matrix over ℝ`, lets the letter
+be any member of a kind.
+
 Above a file's first theorem a name belongs to the whole file, and another
 file may import it (`import definition`). There it is a `define`, with `:=`:
 `define T(k) := k(k + 1)/2, for k ∈ ℕ (D1)`. The word says where the name
@@ -1235,6 +1241,24 @@ says once. It may be given for an item's function letter, `thm:mean-value f
 then said of F(x). A map of several arguments, `the map sending i ∈ I, j ∈
 J, k ∈ K to e`, is read the same way at as many values. Written short, it
 lists them before the arrow, `i ∈ I, j ∈ J ↦ e`, the same map.
+
+**A function may be named by its rule**, as a textbook does: `the function P
+on A with P(x) = e` is the map sending x ∈ A to e, one formula with it. P is a
+letter of the phrase only, and names nothing outside it. A function of
+several arguments lists them, `the function P on A, B with P(x, y) = e`.
+
+**A value may be given by what it alone satisfies**: `the L ∈ ℝ such that f
+has derivative L at c` is the one member of ℝ that the statement after `such
+that` holds of. A step that says what it is cites
+`thm:stdlib/reasoning/the-one` with two lines: one saying the statement holds
+of a value v, and one saying it holds of no other member, `for all y ∈ ℝ, if
+f has derivative y at c then y = v`. The step's claim is then `(the L ∈ ℝ
+such that f has derivative L at c) = v`. Where nothing says there is exactly
+one, the term names nothing a step can use.
+
+**The domain of a function is written `the domain of f`**: the set f is
+defined on. Where a line gives f's type, `f : A → B`, the step `the domain of
+f = A` cites `mun:stdlib/functions/function-domain`.
 
 **A matrix is declared with its size.** `let A be an n × m matrix over ℝ`
 introduces A, with n rows and m columns, and `over ℂ` gives it complex
@@ -1429,6 +1453,21 @@ A rule may reach back further than one, `F(k + 2) = F(k + 1) + F(k)` beside
 `F(0) = 0` and `F(1) = 1`. An index over ℕ starts at 1, as the harmonic
 numbers do, `H(1) = 1, H(k + 1) = H(k) + 1/(k + 1), for k ∈ ℕ`.
 
+A recursion may give functions, and may define a symbol:
+
+```proof
+define nth-derivative: f⁽⁰⁾ = f,
+       f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′,  for f a function from reals to reals, k ∈ ℕ₀    (D1)
+       reads the k-th derivative of f
+```
+
+Each rule's head is the symbol at its index: the raised run in brackets
+stands where a bracketed argument would. f, written bare in every head, is a
+parameter. The values are functions, and the rules are read as any
+recursion's are: one value at each index, and each call below its head. A
+step that needs f⁽ᵏ⁺¹⁾ writes it and cites the define. It is in scope as any
+symbol define is.
+
 A rule says its value from values of this name or another the define gives,
 from its own letters, and from what was named before the define. Each value
 it calls is below its head. Comparing the indices in bracket order, the
@@ -1511,7 +1550,10 @@ define triangular-number: n is a triangular number means
 
 After `define` come the name the phrase is imported and cited by, a colon,
 the phrase, `means`, and the meaning, which is a statement. The phrase opens
-with a letter, `is`, and `a` or `an`. A letter in it is a slot, where a term
+with a letter and then one of three things: `is a` or `is an` and a noun, as
+`n is a triangular number`; `is` and another word, as `U is open` or `f is
+continuous on D`; or a verb, as `f tends to L at c` or `f has derivative L at
+c`. A letter in it is a slot, where a term
 goes; a word of two letters or more is a word; and a letter joined to the
 word after it by a hyphen is an attached slot, the p of `H is a Sylow
 p-subgroup of G`, which takes one letter or one numeral and nothing longer.
@@ -1550,6 +1592,9 @@ open: here W holds things of any sort, and E holds sets of those things.
 Every phrase also gives its negation: `4 is not a triangular number` is
 `not (4 is a triangular number)`, one formula written two ways, so the not
 is the whole meaning's, and π is not a triangular number because π ∉ ℕ. A
+phrase with a verb is negated with `does not` and the verb's plain form: `f
+does not tend to L at c` is `not (f tends to L at c)`, and `f does not have
+derivative L at c` is `not (f has derivative L at c)`. A
 phrase whose own words write "and" or "or", `d is a common divisor of a and
 b`, is bracketed beside "and" and "or" as betweenness is (Formulas).
 
@@ -1570,6 +1615,50 @@ would ask for if a define were one. It is not: unfolding `even` or `divides`
 tells a reader something, and unfolding a local name tells them nothing, while
 costing fifteen bridging steps that each put back the long expression the name
 was introduced to avoid.
+
+**A define may name a value in words**, a noun phrase that opens with `the`,
+and say what the value is:
+
+```proof
+define taylor-polynomial: the Taylor polynomial of f of degree n at c is
+       the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ,
+       for f a function from reals to reals, n ∈ ℕ₀, c ∈ the domain of f⁽ⁿ⁾   (D1)
+       reads the polynomial of degree n agreeing with f's derivatives at c
+```
+
+After the name and colon come the phrase, `is`, the value, which is a term,
+and a `for` part. Slots are read as in a phrase that names a statement: a
+letter is a slot, a longer run is a word, and two slots never stand side by
+side. Every slot is a letter the value uses, and every letter the value
+leaves free is a slot. The `for` part gives each slot, in order, what it must
+be: in or inside a set, `n ∈ ℕ₀`, as a function define's arguments are, or a
+function, `f a function from reals to reals`. A condition may speak of the
+slots before it, as c's speaks of f and n.
+
+The phrase stands wherever a term may: `let P be the Taylor polynomial of f
+of degree n at c`, then `P(x)`; or in place, `(the Taylor polynomial of f⁽ᵏ⁾
+of degree n − k at c)(t)`. A step that needs the value cites the define, `D1`
+in its own file or `def:taylor-polynomial` in another, with a `requires` line
+for each `for` condition the page does not say once, as for a function
+define's domain. In a step citing the define, the phrase and its value are
+one formula. It is in scope as a phrase that names a statement is: in its own
+file below the define, and in each file that imports it.
+
+**A define may name a symbol.**
+
+```proof
+define derivative: f′ is the function g on {c ∈ ℝ : f is differentiable at c}
+       with g(c) = the L ∈ ℝ such that f has derivative L at c,
+       for f a function from reals to reals                              (D1)
+       reads the derivative of f
+```
+
+This gives `f′` its meaning as a noun-phrase define gives its words theirs.
+The pattern is a slot with a mark on it, a prime `f′` or a raised run in
+brackets `f⁽ᵏ⁾`, and the `for` part says what each slot takes. A file writes
+the symbol only where it defines it above or imports it, `import definition
+stdlib/calculus/derivative`. Elsewhere `f′` is a name, as P′ is a point
+beside P. Within its scope `f′′` is the symbol applied twice.
 
 **A define is followed by a `reads` line** giving, in words, what the name
 means: one line, directly under the define, required on every one. Because a
@@ -1709,7 +1798,7 @@ in its place.
 
 **Spellings of one formula are one formula, wherever they stand.** The
 page may write one fact more than one way: `x > 0` and `0 < x`, `x²`
-and `x^2`, a product over `k ∈ {1, …, n}` and from `k = 1 to n`,
+and `x^2`, `aᵏ⁺¹` and `a^(k + 1)`, a product over `k ∈ {1, …, n}` and from `k = 1 to n`,
 `X ⊆ A` and `X ∈ 𝒫A`, `P is on line AB` and `P ∈ line AB`, and
 `P is not on line AB` and `P ∉ line AB`. Each pair is one formula
 wherever the tools compare two: a claim and the instance it must be, a
