@@ -35,21 +35,21 @@ public section
 
 namespace Parley.Tests.Stdlib.Matrices.AMatrixPlusItsConjugate
 
-theorem a_matrix_plus_its_conjugate (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
-    (∃ m : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ, LeanBridges.Matrices.complexOf m = LeanBridges.Matrices.ofEntries (fun i : ℤ => fun j : ℤ => LeanBridges.Matrices.entry A i j + (starRingEnd ℂ) (LeanBridges.Matrices.entry A i j))) := by
+theorem a_matrix_plus_its_conjugate (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (C : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (hD1 : C = LeanBridges.Matrices.ofEntries (fun i : ℤ => fun j : ℤ => LeanBridges.Matrices.entry A i j + (starRingEnd ℂ) (LeanBridges.Matrices.entry A i j))) :
+    (∃ m : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ, LeanBridges.Matrices.complexOf m = C) := by
   -- 1. proof
-  have s1 : ∀ i : ℤ, i ∈ Finset.Icc 1 n → (∀ j : ℤ, j ∈ Finset.Icc 1 n → (∃ m : ℝ, (m : ℂ) = LeanBridges.Matrices.entry A i j + (starRingEnd ℂ) (LeanBridges.Matrices.entry A i j))) := by
+  have s1 : ∀ i : ℤ, i ∈ Finset.Icc 1 n → (∀ j : ℤ, j ∈ Finset.Icc 1 n → (∃ m : ℝ, (m : ℂ) = LeanBridges.Matrices.entry C i j)) := by
     intro i hK1
     have hK1_bounds := Finset.mem_Icc.mp hK1
     intro j hK2
     have hK2_bounds := Finset.mem_Icc.mp hK2
     -- 1.1. D1, from K1, K2
-    have s1_1 : LeanBridges.Matrices.entry A i j + (starRingEnd ℂ) (LeanBridges.Matrices.entry A i j) = LeanBridges.Matrices.entry A i j + (starRingEnd ℂ) (LeanBridges.Matrices.entry A i j) := rfl
+    have s1_1 : LeanBridges.Matrices.entry C i j = LeanBridges.Matrices.entry A i j + (starRingEnd ℂ) (LeanBridges.Matrices.entry A i j) := by simp (disch := omega) only [hD1, LeanBridges.Matrices.entry_ofEntries _ hK1 hK2]
     -- 1.2. mun:sum-with-conjugate-real z := A(i, j)
     have s1_2 : ∃ m : ℝ, (m : ℂ) = LeanBridges.Matrices.entry A i j + (starRingEnd ℂ) (LeanBridges.Matrices.entry A i j) := by exact (Parley.Stdlib.Numbers.SumWithConjugateReal.sum_with_conjugate_real (z := LeanBridges.Matrices.entry A i j))
     -- 1.3. substitute C(i, j) = A(i, j) + conj(A(i, j)) (line 1.1) into line 1.2
-    exact s1_2
+    exact Eq.subst (motive := (fun t : ℂ => ∃ m : ℝ, (m : ℂ) = t)) s1_1.symm s1_2
   -- 2. mun:matrix-with-real-entries, from 1
-  exact (Parley.Items.Stdlib.Matrices.mun_matrix_with_real_entries (n := n) hH1 (m := n) hH1 (X := LeanBridges.Matrices.ofEntries (fun i : ℤ => fun j : ℤ => LeanBridges.Matrices.entry A i j + (starRingEnd ℂ) (LeanBridges.Matrices.entry A i j))) (by simpa +contextual only [LeanBridges.Matrices.entry_ofEntries] using s1))
+  exact (Parley.Items.Stdlib.Matrices.mun_matrix_with_real_entries (n := n) hH1 (m := n) hH1 (X := C) s1)
 
 end Parley.Tests.Stdlib.Matrices.AMatrixPlusItsConjugate

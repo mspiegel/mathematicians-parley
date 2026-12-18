@@ -25,7 +25,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.RingNF
+public import Mathlib.Tactic.Ring.Basic
 public import Parley.Proofs.Hammack.AlternatingSignBijection.SignOfEven
 
 /-! Written from proofs/hammack/alternating-sign-bijection.proof by parley build lean. -/
@@ -43,6 +43,8 @@ lemma alternating_value_even (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f 
     _ = (1 * (2 * (m : ℚ) - 1) + 1) / 4 := by
         have e_w : ((-1) ^ m.toNat : ℚ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at h ⊢; linear_combination h
         exact congrArg (fun t : ℚ => (t * (2 * (m : ℚ) - 1) + 1) / 4) e_w
-    _ = (m : ℚ) / 2 := by ring_nf
+    _ = (m : ℚ) / 2 := by
+        refine (show (1 * (2 * (m : ℚ) - 1) + 1) / 4 = (m : ℚ) / 2 ↔ (2 * (m : ℚ) - 1 + 1) / 4 = (m : ℚ) / 2 by simp only [one_mul]).mpr ?_
+        ring1
 
 end Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven

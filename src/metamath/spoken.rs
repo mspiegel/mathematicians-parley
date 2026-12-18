@@ -19,11 +19,12 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 
 use crate::checker::shapes::SQUARE;
+use crate::formula::notation::Repeat;
 use crate::formula::notation_id::Spelling;
 use crate::formula::page::{read_back, Sentence};
 use crate::formula::symbol::Symbol;
 use crate::formula::{wanted_reading, Grammar, Node, Notation, Sort, Whole};
-use crate::notations::{APPLICATION, APPLICATION_TO_TWO, SUPERSCRIPT};
+use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL, SUPERSCRIPT};
 use crate::outcome::{Built, Checked, Declined};
 use crate::rules::NUMERALS;
 use crate::sorts::powers::needs_not_be_whole;
@@ -72,7 +73,10 @@ fn said_real(sorts: &mut Sorts, letter: &str, said: &BoundAs) {
 /// the page reads the f "there is f : X → Y" binds where X and Y say
 /// nothing of their members: a function.
 fn bound_sort(n: &Notation) -> Sort {
-    let held = n.binds.as_ref().and_then(|b| b.held.first().copied());
+    let held = n
+        .binds
+        .as_ref()
+        .and_then(|b| b.held_in(n.holes.len()).first().copied());
     let said = n.sort.as_deref().and_then(|line| {
         let holes = line.split('→').next()?;
         holes.split(',').nth(held?).map(str::trim)
@@ -201,7 +205,7 @@ pub(super) struct Ranked {
 /// term holds once for each element it adds.
 struct ListReading {
     holes: usize,
-    building: String,
+    repeat: Repeat,
     last: String,
 }
 
@@ -299,7 +303,7 @@ impl Elaborator<'_> {
             let notation = if f.arity == 1 {
                 APPLICATION
             } else {
-                APPLICATION_TO_TWO
+                APPLICATION_TO_SEVERAL
             };
             let Some(&spelling) = self.literals.get(&notation).and_then(|l| l.first())
             else {
@@ -345,7 +349,7 @@ impl Elaborator<'_> {
                     let last = r.building.split_whitespace().last()?;
                     Some(ListReading {
                         holes: written.holes.len(),
-                        building: r.building.clone(),
+                        repeat: r.clone(),
                         last: last.to_string(),
                     })
                 });
@@ -492,17 +496,14 @@ impl Elaborator<'_> {
         for ranked in table {
             let Some(list) = &ranked.list else { continue };
             let most = rpn.tokens().iter().filter(|t| **t == list.last).count();
-            for count in list.holes + 1..=list.holes + most {
+            let size = list.repeat.run.size;
+            for times in 1..=most {
+                let count = list.holes + times * size;
                 lists.push(ListAt {
                     place: ranked.place,
                     count,
                     reading: Reading {
-                        target: repeated(
-                            &ranked.reading.target,
-                            &list.building,
-                            list.holes,
-                            count,
-                        ),
+                        target: repeated(&ranked.reading.target, &list.repeat, count),
                         ..ranked.reading.clone()
                     },
                 });
@@ -555,17 +556,15 @@ impl Elaborator<'_> {
             let binding_at: Vec<usize> = self
                 .binders
                 .get(&r.node_spelling().notation)
-                .into_iter()
-                .flatten()
-                .copied()
-                .collect();
+                .map(|b| b.held_in(holes.len()))
+                .unwrap_or_default();
             // A binder's domain is read every way it reads, and each reading
             // is tried in turn as what the letter is a member of. The domain
             // is every hole that is neither a letter it binds nor where the
             // letter is its own.
-            let body: &[usize] = written
+            let body: Vec<usize> = written
                 .and_then(|n| n.binds.as_ref())
-                .map_or(&[], |b| b.body.as_slice());
+                .map_or(Vec::new(), |b| b.body_in(holes.len()));
             let domain_at: Vec<usize> = if binding_at.is_empty() {
                 Vec::new()
             } else {

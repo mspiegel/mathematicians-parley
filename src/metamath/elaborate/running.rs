@@ -773,6 +773,7 @@ impl<'a> Elaborator<'a> {
             facts: ended,
             ended_by: Some(step.just.line),
             by_block: None,
+            names: self.names.clone(),
         };
         // A case ending on the claim written another way, |OP|² for
         // |PO|², is carried to the claim here, while the case's
@@ -991,6 +992,7 @@ impl<'a> Elaborator<'a> {
         self.note_said_sums()?;
         let resting = self.named(step, false);
         self.named_first(&step.just.refs, &resting, facts);
+        let cited_read = self.know_read_without(step, step.just.line, scope, facts)?;
         if step.just.head.is(Method::Obtain) {
             return self.obtain(step, number, scope, facts, closers);
         }
@@ -1010,11 +1012,26 @@ impl<'a> Elaborator<'a> {
                 self.unreached(step.line, format!("no expansion for {}", repr(&head)))
             );
         };
-        let lines = self.lines.clone();
+        let lines = self.lines_read(self.lines.clone(), cited_read);
         // The method is handed what the step may rest on, and nothing else.
         let named = self.in_hand(facts);
-        let made =
-            self.by_method_written(&how, step, &node, &term, scope, &named, &lines)?;
+        // The method proves the claim as its reason reads it, with the
+        // identity elements the record says it drops dropped, and the claim
+        // as written is carried from it. A join or a restate proves the
+        // claim as written from the line it meets, as the record says the
+        // two meet (`placed_proof`), and is handed no claim to prove.
+        let proves_written = matches!(how, How::Named(Method::Join | Method::Restate));
+        let read = match proves_written {
+            true => None,
+            false => self.claim_read_without(step.just.line, &term)?,
+        };
+        let (read_node, read_term) = match &read {
+            Some(r) => (&r.node, &r.term),
+            None => (&node, &term),
+        };
+        let made = self.by_method_written(
+            &how, step, read_node, read_term, scope, &named, &lines,
+        )?;
         // Every route the method had declined, so nothing here owns the
         // step: this elaborator's limit rather than a defect in the text.
         let proof = match made {
@@ -1026,6 +1043,10 @@ impl<'a> Elaborator<'a> {
             }
             Built(None) => return Ok((scope.clone(), facts.clone(), closers)), // a join, which emits nothing
             Built(Some(p)) => p,
+        };
+        let proof = match &read {
+            Some(r) => self.claim_carried(step, r, &term, proof, scope, &named)?,
+            None => proof,
         };
         let said = self.said(step)?;
         let proof = self.tied(proof, &term, scope, step);
@@ -1090,6 +1111,9 @@ impl<'a> Elaborator<'a> {
         // The line rests on what it names and nothing else the step names
         // (R2), as a requires line does.
         let allowed = self.reason_allows(req);
+        for c in self.know_read_without(step, req.line, scope, facts)? {
+            lines.set(c.reference, c.line);
+        }
         let made = self.resting_on(Some(allowed), |me| {
             let named = me.in_hand(facts);
             me.by_method_written(&how, &at, &node, &term, scope, &named, &lines)

@@ -850,7 +850,11 @@ supply in a `requires` line.
 
 A define of two arguments, `define G(a, n) := Σ(j = 0 to n) a^j, for a ∈ ℝ, n ∈
 ℕ₀`, is the map of two, set.mm's `( x ∈ A, y ∈ B ↦ C )` (`cmpo`, the notation
-`map-of-two`), and G(a, n) is set.mm's `( a G n )`. The standard form reads
+`map-of-several`), and G(a, n) is set.mm's `( a G n )`. A define of more is
+the map of two with a map of one inside it for each further argument
+(`cmpt`). Applied, it is `( ( a V b ) ` c )`, read by `ovmpoga` and then
+`fvmptg` for each further argument. A map of several is renamed inner
+letter first. The standard form reads
 it as the rule at a and n (`applied_body_of_two`), and `ovmpoga` proves that,
 for the same reason `fvmptd3` is used and not `fvmptd`: it asks nothing of
 the scope, which holds the define's own equation. Its tie, the rule at the
@@ -902,67 +906,36 @@ through that reading, its bound letters spelt as the instance spells them
 (`same_through_names`), by one route whether or not the claim names a
 define.
 
-**Sequences defined by recursion are one recursion over a state.** Euclid's
-`let a(0) = M, b(0) = N, a(k + 1) = …, b(k + 1) = …, for k ∈ ℕ₀`
-gives two sequences, and set.mm has one way to define by recursion: `seq`,
-stepping one value. So the n values at k are held as one state, the value
-itself for one sequence and a pair for two (for more, a pair whose second is
-the rest), and `recursion_terms` writes out three things once per define:
+**A define by recursion is set.mm's well-founded recursion**
+(`metamath::recursion`). Its names together are one function F = frecs(T,
+D, G) on the points its arguments make. The indices are one tuple nested to
+the left, ⟨⟨k₁, k₂⟩, k₃⟩, and the parameters, where there are any, are a
+second tuple beside it (`PointShape`).
 
-- the step E, the map from `_V` sending a state to the tuple of the rules
-  at k + 1, each rule read with a name at k as its part of the state:
-  `(m ∈ _V ↦ ⟨if(2nd(m) = 0, 1st(m), 2nd(m)), if(2nd(m) = 0, 0, 1st(m) mod
-  2nd(m))⟩)`;
-- the recursion R, `seq 0 ((E ∘ 1st), (ℕ₀ × {⟨M, N⟩}))`, which is set.mm's
-  own form for an algorithm (`eucalg` states Euclid's this way);
-- each name, the map from ℕ₀ sending k to its part of R(k).
+- **D** is the set of points: the indices' sets multiplied in that
+  nesting, and the parameters' beside them.
+- **T** is the order a call is below its head by: `<` on each index,
+  compared in bracket order by `frxp`'s lexical product, with the
+  parameters compared by membership.
+- **G** is the operation taking a point and F below it to the if-chain of
+  the rules, each rule taken where its head's arguments say.
 
-The names share the one R, written with spare letters once and never
-renamed apart, since two spellings of R would be two recursions. A
-recursion in the statement is written out there, as a definition from
-outside the theorem is; the proof names the maps as any define's.
+Each name is the map from its arguments to its part of F at their point. T
+is well-founded with nothing assumed: `<` well-orders ℕ₀ and ℕ (`ltweuz`,
+`ltwenn`), membership is well-founded on any set (`zfregfr`), and `frxp`
+joins two well-founded orders. D is a set, so T is set-like (`exse`).
 
-A step citing the define is read as a define by cases is (`define_value`),
-with one more link where the value is a part of R at 0 or at J + 1
-(`recursion_value`): at 0, `algr0` says R(0) is the start; at J + 1,
-`algrp1` says R(J + 1) is E(R(J)), which needs J ∈ ℕ₀ from the step's lines
-and E : _V ⟶ _V, which holds because each state E gives is a set with
-nothing assumed (`closed_set`): a pair always, a single value by what it is
-built from; `fvmptd3` takes E at R(J), over E respelt with a letter of its own
-(`cbvmptv`), because R(J) holds E and with it E's letter, which `fvmptd3`
-keeps apart from where the map is taken. `op1stg` and `op2ndg` take the part
-out, each component shown a set by `settle`. What is left is the rule at J
-written over 1st(R(J)) and 2nd(R(J)), and the case the step's lines say and
-`same` finish as for any define: a(J) reads as 1st(R(J)) in standard form,
-so the rule's parts and the page's names meet there.
-
-The state space is `_V` and not ℕ₀ × ℕ₀, so a define carries no claim about
-where its values lie: that every a(k) is a whole number is the proof's to
-show, and Euclid's shows it by induction.
-
-**A rule may name k itself**, as the uncountability proof's do: `a(k + 1) :=
-… if f(k + 1) < (a(k) + b(k))/2`. E sees only the state, so such a
-recursion hands each step its index as well, and nothing about the index
-has to be proved. `recursion_terms` reads the rules once with k standing for
-a mark no term holds, and where the mark comes back writes:
-
-- the input G, `(i ∈ ℕ₀ ↦ ⟨i, start⟩)`;
-- the step F, the map of two `(z ∈ _V, w ∈ _V ↦ ⟨1st(w), rules⟩)`, each
-  rule read with a name at k as its part of 2nd(z) and k as 1st(w) − 1;
-- the recursion R, `seq 0 (F, G)`, so that R(n) is ⟨n, the values at n⟩;
-- each name, the map from ℕ₀ sending k to its part of 2nd(R(k)).
-
-A rule that does not name k is written as above, so Euclid's recursion is
-set.mm's algorithm form still. `recursion_value` takes the indexed one
-apart in its own way (`indexed_value`): at 0, `seq1` says R(0) is G(0),
-which `fvmptd3` makes ⟨0, start⟩; at J + 1, `seqp1d` says R(J + 1) is
-F(R(J), G(J + 1)), G(J + 1) is ⟨J + 1, start⟩ by `fvmptd3`, and `ovmpog`
-takes F there over letters of its own (`cbvmpov`), since R(J) holds F and
-with it F's letters. What F gives names the index as 1st(⟨J + 1, start⟩) and
-k as that less one; `op1stg` makes the first J + 1 and `pncand` the second J,
-and `congruence` puts them in, so the step's rule is read at J as the page
-writes it. The part asked for is then taken out of 2nd(R(J + 1)) as for any
-recursion (`part_of_state`).
+A step citing the define takes F at its point X by the rule the checker
+recorded (`recursion_steps`, `recursion_value`). `frr2` says F(X) is G at X
+and F restricted below X, and `ovmpog` takes G there. The rules written
+before the recorded one fail at X, and its own condition holds. Each letter
+its head binds is read as a place of X (`op1stg`, `op2ndg`). Each call is
+F's value at its own point: that point is below X at the index the record
+names (`CallBelow::at`), where `fvres` applies, or outside D, where both
+values are empty (`ndmfv`). A value by cases is a set where its cases are
+(`ifexd`). The define carries no claim about where its values lie: that
+every a(k) is a whole number is the proof's to show, and Euclid's shows it
+by induction.
 
 ## The closure methods
 
@@ -1502,6 +1475,25 @@ be use the row:
   plain substitution misses.
 - **A calculation's link** citing a line that says it with an element the
   link leaves out, or the other way about (`link_held`).
+
+#### What the record says was read away
+
+The checker records each formula a reason reads with identity elements
+dropped (`CheckedTheorem::identities_dropped`), and the elaborator proves
+each drop where the record places it (`elaborate/dropped.rs`), and only
+there. A fact in hand that the reason reads without an element is held as
+read too, by `mpbid` across the identity laws; a claim read without one is
+proved as read and carried back by `mpbird`. Rows, links, endings, a cited
+item's domain and a matrix's size are read the same way. Each law's
+hypothesis, that its operand is in ℂ, is proved from the record's `shown`.
+A leftover naming a letter its formula binds is proved under that binder,
+the letter a member of the set the binder's scope gives it.
+A requires line that a drop's leftover is shown by is used as already
+proved, with its proof taken where the step stands (`requirement_proved`),
+and never rebuilt from its reason inside a link's narrower facts. Under
+R2, the proof must come from that requires line. An `inequalities` step
+whose last row the record reads without an element carries that row to its
+reading before closing the claim (`rows_proved`, `mpbid`).
 
 #### Terms the checker took as one
 

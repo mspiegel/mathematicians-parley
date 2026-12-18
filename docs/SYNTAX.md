@@ -1207,12 +1207,13 @@ its step 1, `m − 1 ∈ ℕ₀`, which rests on H1 alone. A statement applying 
 at k − 2 with k from 1 is refused: it speaks of F(−1), which no define
 gives.
 
-**A define may name a function of two arguments**, each with its domain, in
-order: `define G(a, n) := Σ(j = 0 to n) a^j, for a ∈ ℝ, n ∈ ℕ₀ (D1)` is "the
+**A define may name a function of several arguments**, each with its domain,
+in order: `define G(a, n) := Σ(j = 0 to n) a^j, for a ∈ ℝ, n ∈ ℕ₀ (D1)` is "the
 geometric series G(a, n) = 1 + a + … + aⁿ". G(a, k) is G applied to both, and
 a step that needs what that is cites the define with a `requires` line for
-each argument's domain the step does not otherwise have. A define names one
-or two arguments; a function of more is not yet needed. Written above a
+each argument's domain the step does not otherwise have. A define takes as
+many arguments as its brackets name, `define V(a, b, c) := a·b + c, for a ∈
+ℝ, b ∈ ℝ, c ∈ ℝ`, and `V(x, 2, 1)` applies it to all three. Written above a
 theorem, it lets the statement be about the object, as the geometric series
 is stated `then G(a, n) = (1 − a^(n + 1))/(1 − a)`: the theorem is a fact about
 G, and the reader meets G before the fact. A define over the theorem's own
@@ -1231,8 +1232,9 @@ map sending y ∈ ℝ to y + 1)(x)` is x + 1, and a step reading it so says x �
 where the page does not say it once. It is a function on A, which the page
 says once. It may be given for an item's function letter, `thm:mean-value f
 := (the map sending x ∈ [a, b] to F(x))`, and what the item says of f(x) is
-then said of F(x). A map of two arguments, `the map sending i ∈ I, j ∈ J to
-e`, is read the same way at two values.
+then said of F(x). A map of several arguments, `the map sending i ∈ I, j ∈
+J, k ∈ K to e`, is read the same way at as many values. Written short, it
+lists them before the arrow, `i ∈ I, j ∈ J ↦ e`, the same map.
 
 **A matrix is declared with its size.** `let A be an n × m matrix over ℝ`
 introduces A, with n rows and m columns, and `over ℂ` gives it complex
@@ -1402,9 +1404,9 @@ The line gives a case's condition or its negation, and the value claimed
 is the one that case gives. That t is in h's domain, A, comes from a line
 the step cites or from a `requires` line, as for any defined function.
 
-**Sequences may be defined by recursion**, from a value at 0 and a rule
-for the value at k + 1, and several together, as a textbook writes an
-algorithm that keeps several numbers:
+**Functions may be defined by recursion**, from their values at the start
+and rules for the values after, and several together, as a textbook writes
+an algorithm that keeps several numbers:
 
 ```proof
 let a(0) = M,  b(0) = N,
@@ -1414,26 +1416,43 @@ let a(0) = M,  b(0) = N,
                a(k) mod b(k)    otherwise,   for k ∈ ℕ₀                   (D1)
 ```
 
-Each name has one value at 0 and one rule at k + 1, and a rule may be by
-cases, written as above. The index is the letter after `for`, and runs over
-ℕ₀, since the values start at 0. A rule says the value at k + 1 from the
-values at k, of this name or another the define gives, from k itself, and
-from what was named before the define; it names no value at any other index.
-A value at 0 names no k, since there is none: the uncountability proof's
-rules take f(k + 1), the term the interval after k + 1 steps must miss. The define
-states the sequences and nothing about them, so a name is never unfolded
-into its rule: a step that needs a value writes it and cites the define.
-`a(0) = M` cites `D1`; `b(k + 1) = a(k) mod b(k)` cites `D1, from` a line
-saying b(k) ≠ 0, the case being taken as for a define by cases, with a
-`requires` line saying k ∈ ℕ₀. What holds of every value is proved by
-induction on k, as anything true for all k ∈ ℕ₀ is.
+Each argument is given its domain after `for`, in bracket order. An argument
+some rule's head writes as a numeral, or as its letter plus a numeral, `k +
+1` or `k + 2`, is an index, and runs over ℕ₀ or ℕ. One every rule writes as
+its bare letter is a parameter, and may run over any set. Pascal's rule
+recurs on both its arguments, `let B(n, 0) = 1, B(0, k + 1) = 0, B(n + 1, k +
+1) = B(n, k) + B(n, k + 1), for n ∈ ℕ₀, k ∈ ℕ₀`. The powers of x keep x as a
+parameter, `let P(x, 0) = 1, P(x, k + 1) = P(x, k)·x, for x ∈ ℝ, k ∈ ℕ₀`.
+The rules give each name exactly one value at each combination of index
+values: a combination no rule covers, or one two rules cover, is a defect.
+A rule may reach back further than one, `F(k + 2) = F(k + 1) + F(k)` beside
+`F(0) = 0` and `F(1) = 1`. An index over ℕ starts at 1, as the harmonic
+numbers do, `H(1) = 1, H(k + 1) = H(k) + 1/(k + 1), for k ∈ ℕ`.
+
+A rule says its value from values of this name or another the define gives,
+from its own letters, and from what was named before the define. Each value
+it calls is below its head. Comparing the indices in bracket order, the
+call's are the head's up to one where it is smaller, and after that one it
+may put any term. That is how Ackermann's `A(m + 1, n + 1) = A(m, A(m + 1,
+n))` calls A(m, …). At a parameter a call may put any term, `Q(x, k + 1) =
+Q(x², k)`. A call that is not below is a defect, and the page says nothing
+more of why the recursion ends.
+
+A rule may be by cases, written as above. The define states the functions
+and nothing about them, so a name is never unfolded into its rule: a step
+that needs a value writes it and cites the define. `a(0) = M` cites `D1`;
+`b(k + 1) = a(k) mod b(k)` cites `D1, from` a line saying b(k) ≠ 0, the case
+being taken as for a define by cases, with a `requires` line saying k ∈ ℕ₀.
+What holds of every value is proved by induction, as anything true for all
+k ∈ ℕ₀ is.
 
 A theorem stated over a sequence it defines by recursion speaks of that
 sequence, and a step citing it speaks of the citing proof's sequence of the
 same name, defined in its statement or its proof. The citation holds where
-the two are one recursion: the same names in the same order, each with the
-same value at 0 and the same rule at k + 1 as written, the index letter
-apart and the cited theorem's letters given what the citation gives them.
+the two are one recursion: the same names in the same order, the same
+arguments with the same domains, and the same rules as written, apart from
+the letters, with the cited theorem's letters given what the citation gives
+them.
 A rule written another way, `1 + F(k)` for `F(k) + 1`, or with an identity
 element more, defines another sequence, as set.mm writes it.
 
@@ -1496,7 +1515,7 @@ with a letter, `is`, and `a` or `an`. A letter in it is a slot, where a term
 goes; a word of two letters or more is a word; and a letter joined to the
 word after it by a hyphen is an attached slot, the p of `H is a Sylow
 p-subgroup of G`, which takes one letter or one numeral and nothing longer.
-A phrase has one, two or three slots, never two side by side. Its slots are
+A phrase has any number of slots, never two side by side. Its slots are
 the letters its meaning leaves free: a letter of the phrase the meaning does
 not use, or one the meaning uses and the phrase does not write, is a defect.
 What a slot takes is what the meaning says it is, and a meaning that leaves
@@ -1704,7 +1723,8 @@ once. Which spellings build one formula is the notation records' to say.
 formulas that are the same once their identity elements are dropped are one
 formula, wherever the tools compare two: a claim and the instance it must
 be, a `substitute` and the line it makes, a calculation's links, a cited
-line and what it answers. P(n) saying L(p) ≤ L(p + n) has the base case
+line and what it answers, and a citation's hypothesis at its values:
+sum-last at n := 0 asks t on {0, …, 0 + 1}, the range ending at 1. P(n) saying L(p) ≤ L(p + n) has the base case
 L(p) ≤ L(p), not L(p) ≤ L(p + 0); substituting p(a) = 0 into p(x) = (x −
 a)·q(x) + p(a) gives p(x) = (x − a)·q(x); and no step says p = p + 0.
 Nothing is cited for it. Which element is an identity, and on which side,
@@ -1731,6 +1751,10 @@ An identity law holds of a number, so dropping an element asks that what is
 left be one. That is said once where it is a letter's or a numeral's
 (`READERS.md`), and is a `requires` line like any other membership where it
 is not: x + 0 is x for a function's value only where the step says b(0) ∈ ℝ.
+An `instantiate` or `restate` that meets its claim only by dropping an
+element asks that what it leaves be a number, as any method does. A
+`restate` carries no requires line, so it meets so only where that is said
+once; where it is not, the step is an `algebra` step with its requires line.
 
 "The substitution made" is made on the parsed formula, not on the characters.
 Replacing the characters of n with those of k + 1 in n(n + 1)/2 would give

@@ -1,6 +1,7 @@
 module
 
 public import Counting
+public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
@@ -56,6 +57,8 @@ theorem choose_all (N : ℤ) (hH1 : 0 ≤ N) :
     _ = (LeanBridges.Counting.factorial N : ℚ) / (1 * (LeanBridges.Counting.factorial N : ℚ)) := by
         have e_w : (LeanBridges.Counting.factorial (N - N) : ℚ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s4; push_cast at h ⊢; linear_combination h
         exact congrArg (fun t : ℚ => (LeanBridges.Counting.factorial N : ℚ) / (t * (LeanBridges.Counting.factorial N : ℚ))) e_w
-    _ = 1 := by have hz1 : (LeanBridges.Counting.factorial N : ℚ) ≠ 0 := (by positivity); field
+    _ = 1 := by
+        refine (show (LeanBridges.Counting.factorial N : ℚ) / (1 * (LeanBridges.Counting.factorial N : ℚ)) = 1 ↔ (LeanBridges.Counting.factorial N : ℚ) / (LeanBridges.Counting.factorial N : ℚ) = 1 by simp only [one_mul]).mpr ?_
+        have hz1 : (LeanBridges.Counting.factorial N : ℚ) ≠ 0 := (by positivity); field
 
 end Parley.Proofs.Setmm.BinomialBasics.ChooseAll

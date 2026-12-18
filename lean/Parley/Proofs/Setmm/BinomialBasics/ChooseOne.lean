@@ -1,6 +1,7 @@
 module
 
 public import Counting
+public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
@@ -68,7 +69,9 @@ theorem choose_one (N : ℤ) (hH1 : 0 ≤ N) :
       _ = (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * 1) := by
           have e_w : (LeanBridges.Counting.factorial N : ℚ) = (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2_5; push_cast at h ⊢; linear_combination h
           exact congrArg (fun t : ℚ => t / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * 1)) e_w
-      _ = (N : ℚ) := by have hz1 : (LeanBridges.Counting.factorial (N - 1) : ℚ) ≠ 0 := (by exact_mod_cast r88_1.ne'); field
+      _ = (N : ℚ) := by
+          refine (show (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * 1) = (N : ℚ) ↔ (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) / (LeanBridges.Counting.factorial (N - 1) : ℚ) = (N : ℚ) by simp only [mul_one]).mpr ?_
+          have hz1 : (LeanBridges.Counting.factorial (N - 1) : ℚ) ≠ 0 := (by exact_mod_cast r88_1.ne'); field
   · skip
     -- 2.8. arithmetic
     have s2_8 : (0 : ℤ) < 1 := by norm_num

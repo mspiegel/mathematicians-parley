@@ -1,0 +1,15 @@
+theorem dropped
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then A^(2 + 0) = A · A
+
+1.  A^(2 + 0) = A · A
+    algebra
+
+theorem control
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then A^2 = A · A
+
+1.  A^2 = A · A
+    algebra

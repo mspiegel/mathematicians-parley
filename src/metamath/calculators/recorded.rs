@@ -232,7 +232,10 @@ impl<'a> Elaborator<'a> {
         lines: &Lines,
     ) -> Checked<Option<Stands>> {
         let (cited, written) = match fact {
-            OrderFact::Line(at) => (at.line.clone(), self.term(&at.written)?),
+            OrderFact::Line(at) => (
+                at.line.clone(),
+                self.cited_as_read(step, &at.line, &at.written)?,
+            ),
             OrderFact::Define(label) => {
                 let Some(said) = self.line_writes(label, lines).into_iter().next()
                 else {
@@ -681,7 +684,9 @@ impl<'a> Elaborator<'a> {
         };
         let here = lines.copy();
         let mut above: Option<(Rpn, Proof)> = None;
+        let mut last_line = step.just.line;
         for row in cut? {
+            last_line = row.line;
             let node = self.read_one(&row.formula)?;
             let said = self.term(&node)?;
             let made = match (&row.reason, above.take()) {
@@ -708,8 +713,19 @@ impl<'a> Elaborator<'a> {
             };
             above = Some((said, made));
         }
-        let Some(last) = above else {
+        let Some((said, proof)) = above else {
             return Ok(Route::no("the step writes no rows"));
+        };
+        // The last row as the record says the step reads it, with its
+        // identity elements dropped (`DroppedIn::Row`), which is how it
+        // meets the claim as the step reads it.
+        let last = match self.row_read(step, &[last_line], &said, scope, facts)? {
+            Some(r) => {
+                let read = self.rpn(&r.to);
+                let carried = pf!(self.b; scope, said, read, proof, r.proof, "mpbid");
+                (read, carried)
+            }
+            None => (said, proof),
         };
         self.carried_to_goal(last, &self.to_term(term), scope, facts)
     }
@@ -816,6 +832,39 @@ impl<'a> Elaborator<'a> {
         let (before, proof) = was;
         if before == *said {
             return Ok(Built(proof));
+        }
+        // Each row as the record says the step reads it, with its identity
+        // elements dropped (`DroppedIn::Row`): the row above carried to it,
+        // and this row carried back from it.
+        if let Some(r) = self.row_read(step, &[line], &before, scope, facts)? {
+            let read = self.rpn(&r.to);
+            let carried = pf!(self.b; scope, before, read, proof, r.proof, "mpbid");
+            return self.row_from(
+                step,
+                reason,
+                (read, carried),
+                said,
+                line,
+                scope,
+                facts,
+                lines,
+            );
+        }
+        if let Some(r) = self.row_read(step, &[line], said, scope, facts)? {
+            let read = self.rpn(&r.to);
+            let made = take!(self.row_from(
+                step,
+                reason,
+                (before, proof),
+                &read,
+                line,
+                scope,
+                facts,
+                lines
+            )?);
+            return Ok(Built(
+                pf!(self.b; scope, said, read, made, r.proof, "mpbird"),
+            ));
         }
         // A distance's two points stand in no order, and a row is read by
         // its terms as they are spelt: the row above and this row are taken

@@ -3,8 +3,8 @@
 use super::*;
 use crate::citing;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_PAIR, CONDITIONAL, DERIVATIVE, IMPLICATION, INTEGRAL,
-    MINUS,
+    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, CONDITIONAL, DERIVATIVE,
+    IMPLICATION, INTEGRAL, MINUS,
 };
 
 impl Writer<'_> {
@@ -443,8 +443,10 @@ impl Writer<'_> {
             }
             _ if f.is_name()
                 && matches!(
-                    self.letters.get(f.text().as_str()),
-                    Some(LetterType::Function {
+                    self.letters
+                        .get(f.text().as_str())
+                        .and_then(LetterType::of_one),
+                    Some(FunctionTypes {
                         from: Num::Real,
                         to: Num::Real
                     })
@@ -753,6 +755,9 @@ impl Writer<'_> {
                     self.num_type(to),
                 );
                 self.raise(value, to, at)
+            }
+            APPLICATION_TO_SEVERAL if self.library_function(node).is_none() => {
+                self.applied_to_several(node, at)
             }
             _ => {
                 // A library function takes the form for its arguments' own

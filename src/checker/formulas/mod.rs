@@ -41,7 +41,7 @@ use crate::methods::{
     algebra, inequalities, linear, membership as methods_membership, reals,
 };
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_TWO, AT_LEAST, AT_MOST, BICONDITIONAL, BY_CASES,
+    APPLICATION, APPLICATION_TO_SEVERAL, AT_LEAST, AT_MOST, BICONDITIONAL, BY_CASES,
     CONDITIONAL, EQUALITY, EQUALS, EQUAL_CHAIN, FOR_ALL, FOR_ALL_SETS, GREATER,
     IMPLICATION, INTEGER_RANGE, LESS, LOGICAL_NOT, MEMBERSHIP, NUMBER_SYSTEMS, NUMERAL,
     ORDER, PLUS, PRODUCT, PRODUCT_OVER, REAL_POWER, SINGLETON, SUM, TIMES, UNION,
@@ -70,7 +70,7 @@ pub use self::closures::{
     check_closed_by_real_arithmetic, check_define_citation, check_membership_claims,
     check_real_arithmetic_holds, check_recursions, define_cases, define_facings,
     define_link_meetings, define_sides, defines_read, link_places, pairs_apart,
-    row_reasons, value_meetings,
+    recursion_calls, row_reasons, value_meetings,
 };
 use self::ends::*;
 pub(super) use self::ends::{block_owes, last_of_part, Ends, Owed};
@@ -79,6 +79,11 @@ pub use self::ends::{
     check_block_ends, check_cases_cited, check_chain_congruences, check_chain_joins,
     check_ends_numbered, check_place_systems, ended_meetings, ended_written_out,
     ends_asking, ends_unnumbered, places_at, proof_end_read, Link,
+};
+pub(in crate::checker) use self::identities::met_by;
+pub use self::identities::{
+    check_identities_numbered, cleared_with_drops, identities_read, restate_refused,
+    walk_needs,
 };
 pub(super) use self::letters::wrappers;
 use self::letters::*;
@@ -111,6 +116,7 @@ pub use self::rows::{
 mod clashes;
 mod closures;
 mod ends;
+mod identities;
 mod letters;
 mod partial;
 mod relations;

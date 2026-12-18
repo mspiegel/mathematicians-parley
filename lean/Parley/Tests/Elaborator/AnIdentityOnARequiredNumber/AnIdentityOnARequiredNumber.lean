@@ -1,6 +1,7 @@
 module
 
 public import Batteries.Util.ExtendedBinder
+public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Set.Defs
@@ -17,7 +18,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.RingNF
+public import Mathlib.Tactic.Ring.Basic
 public import Parley.Items.Stdlib.Numbers
 
 /-! Written from tests/elaborator/an-identity-on-a-required-number.proof by parley build lean. -/
@@ -31,6 +32,7 @@ theorem an_identity_on_a_required_number (b : ℤ → ℤ) (hH1 : Set.MapsTo b (
   -- 1. membership, from H1
   have s1 : 0 < b A := hH1 (Set.mem_univ _)
   -- 2. algebra
-  ring_nf
+  refine (show b A * b A = 1 * (b A * b A) ↔ b A * b A = b A * b A by simp only [one_mul]).mpr ?_
+  ring1
 
 end Parley.Tests.Elaborator.AnIdentityOnARequiredNumber.AnIdentityOnARequiredNumber

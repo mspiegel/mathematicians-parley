@@ -24,7 +24,6 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.RingNF
 public import Parley.Items.Stdlib.Divisibility
 public import Parley.Items.Stdlib.Numbers
 
@@ -46,7 +45,9 @@ theorem square_divides_itself (a : ℤ) (hH2 : a ^ 2 ∣ a) :
     -- 3.1. inequalities
     have s3_1 : a ≠ 0 := ne_of_lt (by linarith only [hC1])
     -- 3.2. algebra, from 1
-    have s3_2 : a * k * a = 1 * a := by linear_combination (norm := ring_nf) (-1) * s1
+    have s3_2 : a * k * a = 1 * a := by
+      refine (show a * k * a = 1 * a ↔ a * k * a = a by simp only [one_mul]).mpr ?_
+      linear_combination (-1) * s1
     -- 3.3. mun:multiply-cancel a := a·k, b := 1, c := a, from 3.1, 3.2
     have s3_3 : a * k = 1 := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := a * k) (b := (1 : ℤ)) (c := a) s3_2 s3_1)
     -- 3.4. inequalities
@@ -74,7 +75,9 @@ theorem square_divides_itself (a : ℤ) (hH2 : a ^ 2 ∣ a) :
     -- 3.13. inequalities
     have s3_13 : a ≠ 0 := by linarith only [hC3]
     -- 3.14. algebra, from 1
-    have s3_14 : a * k * a = 1 * a := by linear_combination (norm := ring_nf) (-1) * s1
+    have s3_14 : a * k * a = 1 * a := by
+      refine (show a * k * a = 1 * a ↔ a * k * a = a by simp only [one_mul]).mpr ?_
+      linear_combination (-1) * s1
     -- 3.15. mun:multiply-cancel a := a·k, b := 1, c := a, from 3.13, 3.14
     have s3_15 : a * k = 1 := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := a * k) (b := (1 : ℤ)) (c := a) s3_14 s3_13)
     -- 3.16. mun:pos-int-nat m := a, from C3

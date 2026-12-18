@@ -11,13 +11,20 @@ use crate::formula::node::{walk, Node};
 use crate::formula::notation_id::NotationId;
 use crate::methods::algebra;
 use crate::methods::terms::{term_of_node, Targets};
-use crate::notations::{APPLICATION, MAP_OF_TWO, MATRIX_ENTRY, VECTOR_ENTRY};
+use crate::notations::{
+    APPLICATION, APPLICATION_TO_SEVERAL, MATRIX_ENTRY, VECTOR_ENTRY,
+};
 use crate::term::FloatLabels;
 use indexmap::IndexMap;
 
 /// The notations of a function's value at its arguments, whose values at
 /// arguments equal by algebra are one atom (`values_as_one`).
-const VALUES: [NotationId; 4] = [APPLICATION, MAP_OF_TWO, MATRIX_ENTRY, VECTOR_ENTRY];
+const VALUES: [NotationId; 4] = [
+    APPLICATION,
+    APPLICATION_TO_SEVERAL,
+    MATRIX_ENTRY,
+    VECTOR_ENTRY,
+];
 
 /// Whether two terms are one by algebra with no facts: spelt alike, or
 /// equal by `algebra`'s polynomial test, numeral denominators included.

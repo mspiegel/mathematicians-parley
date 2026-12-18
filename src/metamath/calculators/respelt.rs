@@ -8,7 +8,15 @@
 
 use super::*;
 use crate::checker::record::EqualByAlgebra;
+use crate::formula::Node;
 use crate::metamath::tables::{Leaf, Row};
+use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL};
+
+/// Whether `node` is a function's value at its arguments, g(1) or
+/// G(a, n).
+fn is_value(node: &Node) -> bool {
+    [APPLICATION, APPLICATION_TO_SEVERAL].contains(&node.notation())
+}
 
 /// One pair of the record as the build writes it: `other` is written as
 /// `one`.
@@ -53,23 +61,36 @@ impl<'a> Elaborator<'a> {
         let mut out = Vec::with_capacity(sizes.len() + values.len());
         for pair in &sizes {
             if self.names_in_scope(&pair.one) && self.names_in_scope(&pair.other) {
-                out.push(self.respelling(pair, Vec::new())?);
+                // A size that is a function's value, g(0 + 1) beside g(1),
+                // is one by its arguments, as two values are.
+                let arguments = match is_value(&pair.one) && is_value(&pair.other) {
+                    true => self.arguments_apart(pair)?,
+                    false => Vec::new(),
+                };
+                out.push(self.respelling(pair, arguments)?);
             }
         }
         for pair in &values {
-            let mut arguments = Vec::new();
-            for (one, other) in pair.one.children().iter().zip(pair.other.children()) {
-                if !one.spelt_alike(other) {
-                    let argument = EqualByAlgebra {
-                        one: one.clone(),
-                        other: other.clone(),
-                    };
-                    arguments.push(self.respelling(&argument, Vec::new())?);
-                }
-            }
+            let arguments = self.arguments_apart(pair)?;
             out.push(self.respelling(pair, arguments)?);
         }
         Ok(out)
+    }
+
+    /// Each pair of arguments two values of one function are written apart
+    /// at, as the build writes it.
+    fn arguments_apart(&mut self, pair: &EqualByAlgebra) -> Checked<Vec<Respelling>> {
+        let mut arguments = Vec::new();
+        for (one, other) in pair.one.children().iter().zip(pair.other.children()) {
+            if !one.spelt_alike(other) {
+                let argument = EqualByAlgebra {
+                    one: one.clone(),
+                    other: other.clone(),
+                };
+                arguments.push(self.respelling(&argument, Vec::new())?);
+            }
+        }
+        Ok(arguments)
     }
 
     /// `pair` as the build writes it, carried from `arguments`.
@@ -222,7 +243,17 @@ impl<'a> Elaborator<'a> {
                 });
             }
         }
-        if term_out == out.term && respelt_lines.is_empty() {
+        // Two sizes the record takes as one are one wherever the step meets
+        // a size, a define's domain among them, so a step with such a pair
+        // in scope is decided respelt by it even where neither its claim
+        // nor a line it cites writes the pair apart.
+        let sizes_here = self
+            .checked
+            .equal_by_algebra
+            .sizes
+            .iter()
+            .any(|p| self.names_in_scope(&p.one) && self.names_in_scope(&p.other));
+        if term_out == out.term && respelt_lines.is_empty() && !sizes_here {
             return Ok(None);
         }
         Ok(Some(self.equals_laid_down(

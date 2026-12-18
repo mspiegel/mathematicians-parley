@@ -1,0 +1,17 @@
+theorem dropped
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume x^1 ≤ y                                                      (H3)
+  then x ≤ y + 1
+
+1.  x ≤ y + 1
+    inequalities, from H3
+
+theorem control
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume x ≤ y                                                        (H3)
+  then x ≤ y + 1
+
+1.  x ≤ y + 1
+    inequalities, from H3

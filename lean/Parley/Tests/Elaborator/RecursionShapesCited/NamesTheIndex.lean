@@ -28,7 +28,7 @@ theorem names_the_index (T : ℤ → ℤ) (hD1 : T 0 = (0 : ℤ) ∧ (∀ k : �
   -- 1. D1
   have s1 : T 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
   -- 2. D1
-  have s2 : T (0 + 1) = T 0 + (0 + 1) := by have h := (hD1.2 (0 : ℤ) (by norm_num)); ring_nf at h ⊢; linarith
+  have s2 : T (0 + 1) = T 0 + (0 + 1) := by have h := hD1.2 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
   -- 3. substitute T(0) = 0 (line 1)
   have s3 : T 0 + (0 + 1) = 0 + (0 + 1) := congrArg (fun t : ℤ => t + (0 + 1)) s1
   -- 4. calculation

@@ -6,7 +6,7 @@ $( tests/elaborator/a-recursion-header-and-an-assumption/a-recursion-header-and-
 $[ stdlib/definitions.mm $]
 
 ${
-  $d j m p $.
-  tests.elaborator.a-recursion-header-and-an-assumption.a-recursion-header-and-an-assumption $p |- ( ( ( j e. NN0 |-> ( seq 0 ( ( ( m e. _V |-> ( m + 1 ) ) o. 1st ) , ( NN0 X. { 0 } ) ) ` j ) ) ` 1 ) = 2 -> ( ( ( j e. NN0 |-> ( seq 0 ( ( ( m e. _V |-> ( m + 1 ) ) o. 1st ) , ( NN0 X. { 0 } ) ) ` j ) ) ` 1 ) + 1 ) = 3 ) $=
-    ( c1 cn0 cv cvv caddc co cmpt c1st ccom cc0 csn cxp cseq cfv c2 wceq vp wex c3 wcel nn0ex a1i mptexg syl elisset wa simpl id simpr fveq1d eqeq1d bicomd mpbid oveq1d eqid oveq12i 2p1e3 eqtri eqtr4i eqtrd ex exlimdv mpd ) CADAEZBFBEZCGHZIZJKZDLMZNZLOZPZIZPZQRZSEZVORZSTZVPCGHZUARZVQVOFUBZVTVQDFUBZWCWDVQUCUDADVNFUEUFSVOFUGUFVQVSWBSVQVSWBVQVSUHZCVRPZCGHZUARWBWEWGQCGHZUAWEWFQCGWEVQWFQRZWEVQVQVQVSUIVQUJUFWEWIVQWEWFVPQWECVRVOVQVSUKZULZUMUNUOUPWHUARWEWHUAUAWHWHUAQQCCGQUQCUQURUSUTUAUQVAUDVBWEWGWAUAWEWFVPCGWKUPUMUOVCVDVE $.
+  $d j m r s $.
+  tests.elaborator.a-recursion-header-and-an-assumption.a-recursion-header-and-an-assumption $p |- ( ( ( r e. NN0 |-> ( frecs ( < , NN0 , ( m e. _V , j e. _V |-> if ( m = 0 , 0 , ( ( j ` ( m - 1 ) ) + 1 ) ) ) ) ` r ) ) ` 1 ) = 2 -> ( ( ( r e. NN0 |-> ( frecs ( < , NN0 , ( m e. _V , j e. _V |-> if ( m = 0 , 0 , ( ( j ` ( m - 1 ) ) + 1 ) ) ) ) ` r ) ) ` 1 ) + 1 ) = 3 ) $=
+    ( c1 cn0 cv clt cvv cc0 wceq cmin co cfv caddc cif cmpo cfrecs cmpt c2 vs wex c3 wcel nn0ex a1i mptexg syl elisset wa simpl id simpr fveq1d eqeq1d bicomd mpbid oveq1d eqid oveq12i 2p1e3 eqtri eqtr4i eqtrd ex exlimdv mpd ) DCECFZEGBAHHBFZIJZIVHDKLZAFZMZDNLZOZPZQZMZRZMZSJZTFZVRJZTUAZVSDNLZUBJZVTVRHUCZWCVTEHUCZWFWGVTUDUECEVQHUFUGTVRHUHUGVTWBWETVTWBWEVTWBUIZDWAMZDNLZUBJWEWHWJSDNLZUBWHWISDNWHVTWISJZWHVTVTVTWBUJVTUKUGWHWLVTWHWIVSSWHDWAVRVTWBULZUMZUNUOUPUQWKUBJWHWKUBUBWKWKUBSSDDNSURDURUSUTVAUBURVBUEVCWHWJWDUBWHWIVSDNWNUQUNUPVDVEVF $.
 $}

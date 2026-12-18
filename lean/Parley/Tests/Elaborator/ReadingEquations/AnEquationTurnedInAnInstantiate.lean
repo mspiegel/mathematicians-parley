@@ -24,6 +24,7 @@ namespace Parley.Tests.Elaborator.ReadingEquations.AnEquationTurnedInAnInstantia
 theorem an_equation_turned_in_an_instantiate (y : ℝ) (hH2 : ∀ x : ℝ, x = x * 1) :
     y * 1 = y := by
   -- 1. instantiate x := y in H2
+  refine (show y * 1 = y ↔ y = y by simp only [mul_one]).mpr ?_
   simpa only [mul_one] using (hH2 y)
 
 end Parley.Tests.Elaborator.ReadingEquations.AnEquationTurnedInAnInstantiate

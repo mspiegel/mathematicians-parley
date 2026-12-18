@@ -346,12 +346,13 @@ pub fn accepted_joined(
     })
 }
 
-/// `parley evaluate lean [name]`: Lean over every Lean file of the tree at
-/// `root`, or over the theorem `wanted`'s and those it imports, joined
-/// (`accepted_joined`), each refusal said against the page. Nothing is
-/// written. The tree's files are to be what a build makes, since a refusal
-/// is placed on the page by what the build knows of each line.
-pub fn evaluate(root: &Path, wanted: Option<&str>) -> Said {
+/// `parley evaluate lean [name …]`: Lean over every Lean file of the tree at
+/// `root`, or, where `wanted` names theorems, over each one's file and those
+/// it imports, all read in one run, joined (`accepted_joined`), each refusal
+/// said against the page. Nothing is written. The tree's files are to be what
+/// a build makes, since a refusal is placed on the page by what the build
+/// knows of each line.
+pub fn evaluate(root: &Path, wanted: &[&str]) -> Said {
     let stopped = |why: String| Said {
         printed: String::new(),
         complained: format!("{why}\n"),
@@ -374,24 +375,25 @@ pub fn evaluate(root: &Path, wanted: Option<&str>) -> Said {
     let failures: Vec<Failure> = made
         .failures()
         .into_iter()
-        .filter(|f| wanted.is_none_or(|w| w == f.name))
+        .filter(|f| wanted.is_empty() || wanted.iter().any(|w| *w == f.name))
         .collect();
-    let paths: BTreeSet<String> = match wanted {
+    let mut paths = BTreeSet::new();
+    if wanted.is_empty() {
         // `lean/Parley.lean` states nothing: it imports the rest.
-        None => made
-            .files
-            .keys()
-            .filter(|p| p.starts_with("lean/Parley/"))
-            .cloned()
-            .collect(),
-        Some(name) => match made.origins.iter().find(|(_, o)| o.theorem == name) {
-            Some((path, _)) => with_imports(&made, path),
-            None if failures.is_empty() => {
-                return stopped(format!("the Lean build makes no theorem {name}"))
-            }
-            None => BTreeSet::new(),
-        },
-    };
+        paths.extend(
+            made.files
+                .keys()
+                .filter(|p| p.starts_with("lean/Parley/"))
+                .cloned(),
+        );
+    }
+    for name in wanted {
+        match made.origins.iter().find(|(_, o)| o.theorem == *name) {
+            Some((path, _)) => paths.extend(with_imports(&made, path)),
+            None if failures.iter().any(|f| f.name == *name) => {}
+            None => return stopped(format!("the Lean build makes no theorem {name}")),
+        }
+    }
     if let Err(why) = lake_built(root, &["LeanBridges"], threads()) {
         return stopped(why);
     }

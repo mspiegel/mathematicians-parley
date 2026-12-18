@@ -987,9 +987,9 @@ pub(super) fn maps_applied(
         .binders
         .get(&node.notation())
         .map(|b| {
-            b.held
-                .iter()
-                .filter_map(|&at| node.children().get(at))
+            b.held_of(node)
+                .into_iter()
+                .filter_map(|at| node.children().get(at))
                 .filter(|v| v.is_name())
                 .map(|v| v.text().to_string())
                 .collect()

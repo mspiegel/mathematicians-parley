@@ -1,0 +1,41 @@
+define V(a, b, c) := a·b + c, for a ∈ ℝ, b ∈ ℝ, c ∈ ℝ                 (D1)
+       reads a times b, and c added
+
+theorem a-function-of-three-arguments
+  note        A define of three arguments applied to three, and cited at
+              its value there.
+  let x ∈ ℝ                                                           (H1)
+  then V(x, 2, 1) = 2x + 1
+
+1.  V(x, 2, 1) = 2x + 1
+    calculation
+      V(x, 2, 1) = x·2 + 1     D1
+                 = 2x + 1      algebra
+
+theorem a-map-of-three-applied
+  note        A map of three arguments applied to three is its rule there.
+  let x ∈ ℝ                                                           (H1)
+  assume (the map sending a ∈ ℝ, b ∈ ℝ, c ∈ ℝ to a·b + c)(x, 2, 1) = 3  (H2)
+  then x·2 + 1 = 3
+
+1.  x·2 + 1 = 3
+    restate H2
+
+theorem a-map-of-two-written-short
+  note        x ∈ A, y ∈ B ↦ e is the map sending x ∈ A, y ∈ B to e, one
+              notation in two spellings.
+  let x ∈ ℝ                                                           (H1)
+  assume (a ∈ ℝ, b ∈ ℝ ↦ a + b)(x, 1) = 3                             (H2)
+  then (the map sending a ∈ ℝ, b ∈ ℝ to a + b)(x, 1) = 3
+
+1.  (the map sending a ∈ ℝ, b ∈ ℝ to a + b)(x, 1) = 3
+    restate H2
+
+theorem a-map-of-three-written-short
+  note        The arrow takes as many arguments as the worded map.
+  let x ∈ ℝ                                                           (H1)
+  assume (a ∈ ℝ, b ∈ ℝ, c ∈ ℝ ↦ a·b + c)(x, 2, 1) = 3                  (H2)
+  then x·2 + 1 = 3
+
+1.  x·2 + 1 = 3
+    restate H2

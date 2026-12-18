@@ -27,7 +27,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{ByShape, Node, Sort, Sorts};
 use crate::matching::{alike, expand, standard, substitute_apart, Binding, FxIndexSet};
 use crate::notations::{
-    ABSOLUTE_VALUE, APPLICATION, APPLICATION_TO_TWO, DEGREES, DISTANCE, DIVIDED,
+    ABSOLUTE_VALUE, APPLICATION, APPLICATION_TO_SEVERAL, DEGREES, DISTANCE, DIVIDED,
     EQUALITY, EULER, FACTORIAL, GREATER, IN, INTEGER_RANGE, JUXTAPOSITION, LESS,
     LOGICAL_NOT, MAP, MEMBERSHIP, MINUS, MOD, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL,
     PI, PLUS, POWER, SQUARE_ROOT, SUM, SUPERSCRIPT, TIMES, UNARY_MINUS, WITHOUT,
@@ -41,6 +41,7 @@ use crate::checker::record::{StatedAt, SuppliedBy};
 use crate::checker::shapes::Shapes;
 use crate::formula::page;
 use crate::matching::Context;
+use crate::methods::membership::UsedBare;
 use crate::methods::reals::{trig_value, Trig};
 use crate::methods::terms::Targets;
 use crate::methods::{membership, reals, surds};
@@ -212,7 +213,10 @@ fn said_once_read(
         .cloned()
         .collect();
     let ctx = &library.ctx;
-    let given = membership::Facts {
+    // Read with their identity elements dropped, as every membership's
+    // facts are (`membership::BaredFacts`); each fact a walk takes so is
+    // handed back with it (`SaidOnceFact::used`).
+    let bared = membership::Facts {
         facts: &parts.facts,
         letters: introduced.clone(),
         ranged: IndexMap::new(),
@@ -221,7 +225,9 @@ fn said_once_read(
         shapes,
         targets: &library.targets,
         ctx,
-    };
+    }
+    .bared();
+    let given = bared.read();
     let mut local = sorts.without_names();
     local.insert("x".into(), Sort::of("number"));
     // The code's own forms, read once here and filled with each term at x
@@ -290,6 +296,7 @@ fn said_once_read(
                 stated,
                 shown: shown.clone(),
                 beside: None,
+                used: bared.used(&shown),
             });
         }
     }
@@ -413,7 +420,9 @@ fn points_in_plane(
 /// number system or one `bound` binds over one, as a "there is q ∈ ℤ" does
 /// its q; and a part the walk takes as it stands held by a line stating it,
 /// (x − a)·q(x) where a line says q(x) ∈ ℂ, by the closure, or beside an
-/// equation among `facts`.
+/// equation among `facts`. What it asks is what an identity element
+/// dropped leaves, so the facts are read as the page writes them: one read
+/// without an element would show its own leftover.
 pub fn a_number(
     term: &Node,
     facts: &[Node],
@@ -920,7 +929,7 @@ impl OnceAsk for PageOnce<'_> {
             (ABSOLUTE_VALUE, _, [x]) => Shape::Absolute(x),
             // The library's C, gcd and lcm: one the theorem introduces as a
             // letter of its own is not it.
-            (APPLICATION_TO_TWO, _, [head, a, b])
+            (APPLICATION_TO_SEVERAL, _, [head, a, b])
                 if head.is_name()
                     && !self.letters.contains_key(head.text().as_str()) =>
             {
@@ -964,7 +973,9 @@ impl OnceAsk for PageOnce<'_> {
 /// function types in scope, `typed`, as `a : {1, …, n} → ℝ` says a(k) is
 /// real where k runs from 1 to n. A term dividing by what may be zero at
 /// some index is not, nor is a value at a point outside its function's
-/// domain: a line says those.
+/// domain: a line says those. Where it is, each type the rule takes with an
+/// identity element dropped (`membership::BaredFacts::used`); None where it
+/// is not.
 pub fn sum_said_once(
     term: &Node,
     system: System,
@@ -973,9 +984,9 @@ pub fn sum_said_once(
     shapes: &Shapes,
     targets: &Targets,
     ctx: &Context,
-) -> bool {
+) -> Option<Vec<UsedBare>> {
     if term.notation() != SUM {
-        return false;
+        return None;
     }
     let given = membership::Facts {
         facts: &[],
@@ -987,7 +998,7 @@ pub fn sum_said_once(
         targets,
         ctx,
     };
-    membership::holds(term, system, &given)
+    given.bared().shown(term, system).map(|found| found.used)
 }
 
 /// The number system a range from `start` puts its members in: ℕ from 1,

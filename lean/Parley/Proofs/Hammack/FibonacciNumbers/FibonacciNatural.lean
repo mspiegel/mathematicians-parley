@@ -27,7 +27,7 @@ public section
 
 namespace Parley.Proofs.Hammack.FibonacciNumbers.FibonacciNatural
 
-theorem fibonacci_natural (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : ℤ) ∧ G 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → F (k + 1) = G k ∧ G (k + 1) = F k + G k)) :
+theorem fibonacci_natural (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : ℤ) ∧ G 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → F (k + 1) = G k) ∧ (∀ k : ℤ, 0 ≤ k → G (k + 1) = F k + G k)) :
     (∀ k : ℤ, 0 ≤ k → 0 ≤ F k ∧ 0 ≤ G k) := by
   -- the theorem. induction on k starting at 0
   intro k h_k
@@ -46,9 +46,9 @@ theorem fibonacci_natural (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : 
     exact ⟨s3, s4⟩
   | succ k hK hIH =>
     -- 6. D1
-    have s6 : F (k + 1) = G k := by have h := (hD1.2.2 k hK).1; ring_nf at h ⊢; linarith
+    have s6 : F (k + 1) = G k := by have h := hD1.2.2.1 k hK; ring_nf at h ⊢; linarith
     -- 7. D1
-    have s7 : G (k + 1) = F k + G k := by have h := (hD1.2.2 k hK).2; ring_nf at h ⊢; linarith
+    have s7 : G (k + 1) = F k + G k := by have h := hD1.2.2.2 k hK; ring_nf at h ⊢; linarith
     -- 8. membership, from IH, 6
     have s8 : 0 ≤ F (k + 1) := le_of_le_of_eq (hIH.2) (s6).symm
     -- 9. membership, from IH, 7

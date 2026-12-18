@@ -146,9 +146,11 @@ pub fn check_antisymmetry(
 
 /// Whether two terms are one number by the field's identities, as `algebra`
 /// decides an identity (`methods::algebra`): what writing a side another way
-/// keeps.
+/// keeps. The two are read with their identity elements dropped, as an
+/// `algebra` step reads its claim.
 pub(super) fn one_number(a: &Node, b: &Node, known: &Known, targets: &Targets) -> bool {
-    let equation = made(known.env.g, EQUALS, vec![a.clone(), b.clone()]);
+    let bare = |n: &Node| matching::bare(n, known.ctx);
+    let equation = made(known.env.g, EQUALS, vec![bare(a), bare(b)]);
     let labels = FloatLabels::new(IndexMap::new());
     matches!(
         algebra::decide(&term_of_node(&equation, targets), &[], &labels),
@@ -831,7 +833,10 @@ pub fn check_method_cites_used(
             lighter.just.refs = without.clone();
             let needed =
                 shown_whole && !step_shown(&lighter, &thm.path, known, targets, table);
-            if !needed && asked.holds_citing(thm, step, &without, known) {
+            if !needed
+                && asked.holds_citing(thm, step, &without, known)
+                && !walk_needs(thm, step, &lighter, known, library)
+            {
                 report.say(
                     &thm.path,
                     step.just.line,
@@ -882,6 +887,7 @@ pub(super) fn inequalities_hold(
         return false;
     };
     read.read_at_member(known);
+    let read = read.bare(known);
     let labels = FloatLabels::new(IndexMap::new());
     let implied: Vec<Term> = read
         .lines
@@ -958,16 +964,9 @@ pub(super) fn inspection_holds(
     let Some(claim) = known.whole_valued(at.step, at.claim) else {
         return false;
     };
-    let scope = known.scope(at.step);
-    let cited: Vec<Term> = at
-        .refs
-        .iter()
-        .filter_map(|r| scope.get(r))
-        .flat_map(|stated| known.supplied_valued(stated, &known.citing_step(at.step)))
-        .map(|n| term_of_node(&n, targets))
-        .collect();
+    let (cited, _) = inspection_cited(at, known, targets);
     let what = format!("{} claims {}", at.step.called(), known.print(&claim));
-    match Facts::of(&cited).decide(&term_of_node(&claim, targets)) {
+    match Facts::of(&cited).decide(&inspected_term(&claim, known, targets)) {
         Inspected::Holds => true,
         Inspected::Fails => {
             report.say(
@@ -1069,8 +1068,16 @@ pub fn inspected(
     out
 }
 
+/// A formula as `inspection` reads it: a kernel term, with its identity
+/// elements dropped (`SYNTAX.md`, "An identity element goes without
+/// saying"), so m + 0 = 97 says m is 97.
+fn inspected_term(node: &Node, known: &Known, targets: &Targets) -> Term {
+    term_of_node(&matching::bare(node, known.ctx), targets)
+}
+
 /// Each sentence the lines a claim cites supply, as `inspection` reads
-/// them, beside the reference it is read from.
+/// them (`inspected_term`), beside the reference it is read from, as the
+/// page writes it.
 fn inspection_cited<'a>(
     at: &'a ClosureClaim,
     known: &Known,
@@ -1085,7 +1092,7 @@ fn inspection_cited<'a>(
             continue;
         };
         for n in known.supplied_valued(stated, &defined) {
-            cited.push(term_of_node(&n, targets));
+            cited.push(inspected_term(&n, known, targets));
             from.push((r, n));
         }
     }
@@ -1102,7 +1109,7 @@ pub(super) fn inspection_pairs_apart(
 ) -> Option<Coordinate> {
     let claim = known.whole_valued(at.step, at.claim)?;
     let (cited, _) = inspection_cited(at, known, targets);
-    Facts::of(&cited).pairs_apart_at(&term_of_node(&claim, targets))
+    Facts::of(&cited).pairs_apart_at(&inspected_term(&claim, known, targets))
 }
 
 /// The case of `inspection` that decides one claim from the lines it
@@ -1117,7 +1124,7 @@ pub(super) fn inspection_case(
     let unfolds = known.unfolds_step(at.step);
     let (cited, from) = inspection_cited(at, known, targets);
     Some(
-        match Facts::of(&cited).case(&term_of_node(&claim, targets))? {
+        match Facts::of(&cited).case(&inspected_term(&claim, known, targets))? {
             inspection::Case::OneOf { fact, range } => {
                 // Where the membership stands in its line, as a citation's
                 // fact is placed (`citations::placed`).
@@ -1280,6 +1287,20 @@ pub(super) const HELD_IN: [System; 6] = [
     System::C,
 ];
 
+/// The facts `used` a claim's check took with identity elements dropped,
+/// handed to the one walk under its reason (`Known::used_bare`): the step,
+/// or the requires line the claim is.
+fn hand_back(at: &ClosureClaim, known: &Known, used: &[methods_membership::UsedBare]) {
+    match at.requires {
+        None => known.used_bare(at.step, used),
+        Some(req) => {
+            if let Ok(by) = &req.by {
+                known.used_bare(&proof::reason_as_step(at.step, req, by), used);
+            }
+        }
+    }
+}
+
 /// `held_by_lines` of one claim: every part of its terms, of its lines' and
 /// of the terms `more` writes (an inequalities step's rows) that those lines
 /// put in a system, once for each system, with how, and where a line states
@@ -1318,15 +1339,25 @@ fn held_at_with(
         member_of(bound, set, &mut held.letters, &mut held.ranged);
     }
     let given = held.given(targets, known);
+    // Each part as it stands is held by the facts as the check reads them,
+    // without identity elements (`BaredFacts`): x ∈ {0 + 1, …, n} puts x in
+    // ℕ. The
+    // facts it takes with an element dropped are handed to the walk, which
+    // asks what each leaves and records them for a backend.
+    let bared = given.bared();
+    let read_facts = bared.read();
     let mut out: Vec<HeldByLines> = Vec::new();
     let mut seen: FxIndexSet<(ByShape, System)> = FxIndexSet::default();
     // The claim and what the reason rests on as its check reads it, the
-    // step's own requires lines among them (`MembershipIn::stated`).
+    // step's own requires lines among them (`MembershipIn::stated`), each
+    // without its identity elements, `2^(0 + 1)` as `2`: a backend reads the
+    // claim so where the record says the reason does (`DroppedIn::Claim`).
     let stated = held.stated.clone();
     for part in iter::once(&read.claimed)
         .chain(&read.lines)
         .chain(&stated)
         .chain(more)
+        .map(|n| matching::bare(n, known.ctx))
         .flat_map(|n| n.walk())
     {
         if part.notation() == NUMERAL {
@@ -1336,14 +1367,20 @@ fn held_at_with(
             if !seen.insert((part.by_shape(), system)) {
                 continue;
             }
-            let Some(shown) = methods_membership::held_shown(&part, system, &given)
+            let Some(shown) =
+                methods_membership::held_shown(&part, system, &read_facts)
             else {
                 continue;
             };
+            hand_back(at, known, &bared.used(&shown));
+            // A stated line is placed where the page states it: the fact
+            // the check read it from.
             let stated_at = match &shown {
-                methods_membership::Shown::Stated { line } => {
-                    stated_place(at, &held, line, known, library)
-                }
+                methods_membership::Shown::Stated { line } => held
+                    .stated
+                    .iter()
+                    .find(|s| matching::bare(s, known.ctx).spelt_alike(line))
+                    .and_then(|page| stated_place(at, &held, page, known, library)),
                 _ => None,
             };
             out.push(HeldByLines {
@@ -1488,7 +1525,8 @@ pub(super) fn membership_holds(
     let Some(read) = at.read(known, targets, true) else {
         return false;
     };
-    let mut held = MembershipIn::of(at, &read, known);
+    let read = read.bare(known);
+    let mut held = MembershipIn::of(at, &read, known).bare(known);
     // A claim said of every member is decided at a member.
     let mut claimed = read.claimed.clone();
     if let (FOR_ALL, [bound, set, body]) = (claimed.notation(), claimed.children()) {
@@ -1509,7 +1547,15 @@ pub(super) fn membership_holds(
                 at.step.called()
             );
             report.say(&thm.path, at.line, at.said(said));
+            return true;
         }
+        // A size a `let` line writes with an identity element, read without
+        // it, is handed back for the walk to ask what it leaves.
+        hand_back(
+            at,
+            known,
+            &matrix_membership::shapes_used(term, set, &given),
+        );
         return true;
     }
     let Some(system) = (set.notation() == NUMBER_SYSTEMS)
@@ -1570,6 +1616,25 @@ pub(super) struct MembershipIn {
     pub(super) typed: Vec<Node>,
     /// The function types in scope, which a sum's terms may use.
     pub(super) in_sums: Vec<Node>,
+}
+
+/// What `line`, "for all v ∈ S, P(v)", says at the member of `claim`,
+/// "for all k ∈ X, …": P(k), where the line is P(k) under the claim's
+/// binders (`citing::under_claim_binders`), as a requires line is met from
+/// such a line. None for any other line.
+fn said_at_member(line: &Node, claim: &Node, known: &Known) -> Option<Node> {
+    let (FOR_ALL, [bound, _, body]) = (line.notation(), line.children()) else {
+        return None;
+    };
+    let (FOR_ALL, [letter, _, _]) = (claim.notation(), claim.children()) else {
+        return None;
+    };
+    let mut put = Binding::new();
+    put.insert(Symbol::of(&bound.text()), letter.clone());
+    let at = matching::substitute_apart(body, &put, known.ctx);
+    known
+        .alike(&citing::under_claim_binders(claim, &at), line)
+        .then_some(at)
 }
 
 impl MembershipIn {
@@ -1639,6 +1704,33 @@ impl MembershipIn {
                     member_of(bound, set, &mut letters, &mut ranged);
                 }
             }
+            // A requires line's lines, said of every member of the claim's
+            // set, say their bodies at the member, as a requires line is met
+            // from such a line under the claim's binders
+            // (`Restated::UnderClaim`); a requires line read as a step
+            // speaks of the same member.
+            let of_requires = at.requires.is_some() || at.step.under_claim.is_some();
+            let claim = at
+                .step
+                .member_claim()
+                .sentences()
+                .into_iter()
+                .next()
+                .filter(|_| of_requires)
+                .and_then(|s| known.read_as_written(&s));
+            if let Some(claim) = claim {
+                let at_member: Vec<(Node, Option<StatedIn>)> = lines
+                    .iter()
+                    .zip(&sources)
+                    .filter_map(|(line, source)| {
+                        Some((said_at_member(line, &claim, known)?, source.clone()))
+                    })
+                    .collect();
+                for (line, source) in at_member {
+                    lines.push(line);
+                    sources.push(source);
+                }
+            }
         }
         let mut stated: Vec<Node> = Vec::new();
         let mut stated_in: Vec<Option<StatedIn>> = Vec::new();
@@ -1672,6 +1764,44 @@ impl MembershipIn {
             ranged,
             typed,
             in_sums: super::super::library::typed_in_scope(known, at.step),
+        }
+    }
+
+    /// The facts with their identity elements dropped, as a method decides
+    /// a claim read so (`ClosureRead::bare`): f(j + 0) ∈ ℝ says f(j) ∈ ℝ,
+    /// and x ∈ {0 + 1, …, n} that x is in ℕ. A record keeps the facts as
+    /// the page writes them, and takes none of these.
+    pub(super) fn bare(self, known: &Known) -> MembershipIn {
+        let bare = |n: &Node| matching::bare(n, known.ctx);
+        let ranged = self
+            .ranged
+            .into_iter()
+            .map(|(letter, r)| {
+                let range = methods_membership::Range {
+                    start: bare(&r.start),
+                    end: bare(&r.end),
+                };
+                (letter, range)
+            })
+            .collect();
+        // What the facts imply is read off them as they are read, as
+        // `MembershipIn::of` reads it: x ≥ 1 of x ∈ {0 + 1, …, n}.
+        let stated: Vec<Node> = self.stated.iter().map(bare).collect();
+        let mut facts = stated.clone();
+        facts.extend(
+            stated
+                .iter()
+                .flat_map(|f| implied_facts(f, known.env, &known.sorts)),
+        );
+        let typed = self.typed.iter().map(bare).collect();
+        MembershipIn {
+            facts,
+            stated,
+            stated_in: self.stated_in,
+            letters: self.letters,
+            ranged,
+            typed,
+            in_sums: self.in_sums,
         }
     }
 

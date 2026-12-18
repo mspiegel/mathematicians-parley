@@ -42,7 +42,7 @@ public section
 
 namespace Parley.Proofs.Hammack.FibonacciSum.FibonacciSum
 
-theorem fibonacci_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : ℤ) ∧ G 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → F (k + 1) = G k ∧ G (k + 1) = F k + G k)) :
+theorem fibonacci_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : ℤ) ∧ G 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → F (k + 1) = G k) ∧ (∀ k : ℤ, 0 ≤ k → G (k + 1) = F k + G k)) :
     (∑ k ∈ Finset.Icc (1 : ℤ) n, (F k : ℤ)) = F (n + 2) - 1 := by
   -- 1. thm:fibonacci-natural
   have s1 : ∀ k : ℤ, 0 ≤ k → 0 ≤ F k ∧ 0 ≤ G k := by exact (Parley.Proofs.Hammack.FibonacciNumbers.FibonacciNatural.fibonacci_natural (F := F) (G := G) hD1)
@@ -61,7 +61,7 @@ theorem fibonacci_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
       -- 4.2. mun:sum-single a := 1
       have s4_2 : (∑ j ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (F j : ℤ)) = F 1 := by exact (Parley.Items.Stdlib.Sums.mun_sum_single (t := F) (a := (1 : ℤ)))
       -- 4.3. D1
-      have s4_3 : F 1 = G 0 := by have h := (hD1.2.2 (0 : ℤ) (by norm_num)).1; ring_nf at h ⊢; linarith
+      have s4_3 : F 1 = G 0 := by have h := hD1.2.2.1 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
       -- 4.4. D1
       have s4_4 : G 0 = 1 := by have h := hD1.2.1; ring_nf at h ⊢; linarith
       -- 4.5. D1

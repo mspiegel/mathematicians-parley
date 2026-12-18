@@ -122,17 +122,48 @@ theorem le_induction {m : ℤ} {P : ∀ n : ℤ, m ≤ n → Prop}
     have := succ (m + k) (by omega) (ih (by omega))
     simpa [add_assoc] using this
 
-/-- A recursion a proof lets, `let N(0) = 0, N(k + 1) = 10·N(k) + d(k + 1),
-for k ∈ ℕ₀`: some function on the integers starts at a and takes each step
-from 0 on, as the build's sequences take integers. Its values below 0 are
-none of the page's. -/
-theorem recursion_exists {R : Type*} (a : R) (g : ℤ → R → R) :
-    ∃ F : ℤ → R, F 0 = a ∧ ∀ k : ℤ, 0 ≤ k → F (k + 1) = g k (F k) := by
-  refine ⟨fun k => Nat.rec (motive := fun _ => R) a (fun m v => g m v) k.toNat, rfl, ?_⟩
-  intro k hk
-  show Nat.rec (motive := fun _ => R) a (fun m v => g m v) (k + 1).toNat = _
-  rw [show (k + 1).toNat = k.toNat + 1 by omega]
-  show g (k.toNat : ℤ) _ = _
-  rw [Int.toNat_of_nonneg hk]
+/-- `Below a b`: of two values of a recursion's index, which the build
+writes as integers, a is one the recursion reaches from b, at least 0 and
+less than b. -/
+def Below (a b : ℤ) : Prop := 0 ≤ a ∧ a < b
+
+/-- Below is well founded, as the order of the natural numbers is. -/
+theorem below_wf : WellFounded Below :=
+  Subrelation.wf (fun {a b} (h : Below a b) => show a.toNat < b.toNat by
+    unfold Below at h; omega) (InvImage.wf Int.toNat Nat.lt_wfRel.wf)
+
+/-- A call of a recursion of one index below its head, F(k) of the rule
+for F(k + 1): its index at least 0 and less than the head's. -/
+theorem below {a b : ℤ} (h0 : 0 ≤ a) (h1 : a < b) : Below a b := ⟨h0, h1⟩
+
+/-- Indices compared in bracket order, the first by `Below` and the rest
+by `s`: well founded where `s` is, as a recursion of several indices
+reaches each value from the values before it. -/
+theorem lex_wf {β : Type*} {s : β → β → Prop} (hs : WellFounded s) :
+    WellFounded (Prod.Lex Below s) :=
+  WellFounded.prod_lex below_wf hs
+
+/-- A call below its head at the first index, C(n, k + 1) of the rule for
+C(n + 1, k + 1), whatever its later indices are. -/
+theorem lex_left {β : Type*} {s : β → β → Prop} {a b : ℤ} {y x : β} (h0 : 0 ≤ a)
+    (h1 : a < b) : Prod.Lex Below s (a, y) (b, x) :=
+  Prod.Lex.left _ _ ⟨h0, h1⟩
+
+/-- A call whose first index is the head's, A(m + 1, n) of the rule for
+A(m + 1, n + 1), and below it at a later one. -/
+theorem lex_right {β : Type*} {s : β → β → Prop} {a b : ℤ} {y x : β} (e : a = b)
+    (h : s y x) : Prod.Lex Below s (a, y) (b, x) :=
+  e ▸ Prod.Lex.right _ h
+
+/-- A recursion a proof lets, `let B(n, 0) = 1, B(0, k + 1) = 0, B(n + 1,
+k + 1) = B(n, k) + B(n, k + 1), for n ∈ ℕ₀, k ∈ ℕ₀`: of its arguments α,
+the indices `index` takes out of them, compared by a well-founded `r`, and
+a step giving the value at x from x and the values at the arguments below
+it, some function takes at each x the value the step gives there. A
+parameter is no index, and a call may put any value at one. -/
+theorem recursion_exists {α ι R : Type*} {r : ι → ι → Prop} (hr : WellFounded r)
+    (index : α → ι) (step : ∀ x : α, (∀ y : α, r (index y) (index x) → R) → R) :
+    ∃ F : α → R, ∀ x, F x = step x (fun y _ => F y) :=
+  ⟨(InvImage.wf index hr).fix step, (InvImage.wf index hr).fix_eq step⟩
 
 end LeanBridges.Functions

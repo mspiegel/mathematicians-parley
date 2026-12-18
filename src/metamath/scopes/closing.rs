@@ -9,6 +9,7 @@ use crate::matching::{Meeting, Tree};
 use crate::metamath;
 use crate::metamath::elaborate::Carry;
 use crate::metamath::matcher::Reads;
+use crate::metamath::state::Assumed;
 use crate::metamath::tables::{Leaf, Row};
 
 impl<'a> Elaborator<'a> {
@@ -37,7 +38,7 @@ impl<'a> Elaborator<'a> {
         // A block gives back its scope and its names together.
         block.inner = self.bound_as.clone();
         block.frames_inside = self.frames.split_off(block.frame + 1);
-        self.names = block.named.clone();
+        block.names_inside = mem::replace(&mut self.names, block.named.clone());
         self.bound_as = block.bound.clone();
         self.block_letters.truncate(block.letters_at);
         let mut closers = closers;
@@ -54,14 +55,17 @@ impl<'a> Elaborator<'a> {
                     .expect("the block's last line");
                 // How the block's last step meets what the block owes, as
                 // the checker recorded it (`CheckedTheorem::ends_met`).
-                block.last_meetings = self
+                let last_line = self
                     .thm
                     .steps
                     .iter()
                     .find(|s| number_of(s) == last)
-                    .and_then(|s| self.checked.ends_met.get(&s.just.line))
+                    .map(|s| s.just.line);
+                block.last_meetings = last_line
+                    .and_then(|line| self.checked.ends_met.get(&line))
                     .cloned()
                     .unwrap_or_default();
+                block.last_line = last_line;
                 let owed = owed.expect("a proof block's goal");
                 let made = self.close_proof_block(block, &held, &inside, &owed)?;
                 closers.truncate(block.opened_at);
@@ -571,20 +575,38 @@ impl<'a> Elaborator<'a> {
         // The carry is made inside the block's own frames, which it has
         // given back: an identity law it asks of the block's letter, z·1 = z
         // of a z the block lets, is proved where that letter's membership
-        // stands, not one frame out.
+        // stands, not one frame out; and of a drop the record makes where
+        // the last line meets what the block owes (`ended_drops`).
+        let placed = block.last_line.and_then(|line| self.ended_drops(line));
         let carried =
             match (block.by_part.is_some(), meetings.is_empty() && said != want) {
                 (true, _) | (false, true) => None,
                 (false, false) => self.frames_kept(|me| {
                     me.frames.extend(block.frames_inside.iter().cloned());
-                    me.ended_as_met(
-                        &said,
-                        proof.clone(),
-                        &want,
-                        meetings,
-                        &scope,
-                        &facts,
-                    )
+                    let kept = match placed {
+                        Some(placed) => me.drops_placed.replace(placed),
+                        None => me.drops_placed.clone(),
+                    };
+                    // The block's own letters are named as where its last
+                    // line was proved, so that what a drop leaves is spelt
+                    // as there.
+                    let met = me.names_kept(|me| {
+                        for (name, kernel) in &block.names_inside {
+                            me.names
+                                .entry(name.clone())
+                                .or_insert_with(|| kernel.clone());
+                        }
+                        me.ended_as_met(
+                            &said,
+                            proof.clone(),
+                            &want,
+                            meetings,
+                            &scope,
+                            &facts,
+                        )
+                    });
+                    me.drops_placed = kept;
+                    met
                 })?,
             };
         let (mut proof, mut said, as_said) = match carried {
@@ -789,6 +811,33 @@ impl<'a> Elaborator<'a> {
         if end.claim == *want {
             return Ok(Some(end.proof.clone()));
         }
+        // An identity law the carry asks is of a drop the record makes where
+        // the end meets what it owes (`ended_drops`).
+        let placed = end.ended_by.and_then(|line| self.ended_drops(line));
+        let kept = match placed {
+            Some(placed) => self.drops_placed.replace(placed),
+            None => self.drops_placed.clone(),
+        };
+        // The part's own letters are named as where its claim was proved,
+        // so that what a drop leaves is spelt as there.
+        let met = self.names_kept(|me| {
+            for (name, kernel) in &end.names {
+                me.names
+                    .entry(name.clone())
+                    .or_insert_with(|| kernel.clone());
+            }
+            me.end_met_as_recorded(end, want)
+        });
+        self.drops_placed = kept;
+        met
+    }
+
+    /// `end_met` of an end that is not what it owes as it stands.
+    fn end_met_as_recorded(
+        &mut self,
+        end: &PartEnd,
+        want: &Rpn,
+    ) -> Checked<Option<Proof>> {
         let meetings = end
             .ended_by
             .and_then(|line| self.checked.ends_met.get(&line));
@@ -1185,11 +1234,7 @@ impl<'a> Elaborator<'a> {
                 }
             }
             let (given, wanted) = (self.to_term(said), self.to_term(want));
-            let reads = Reads::Met {
-                met,
-                said_in,
-                spelt: &[],
-            };
+            let reads = Reads::Met { met, said_in };
             let across = self.written_out_read(&given, &wanted, reads, scope, facts)?;
             return Ok(across
                 .built()
@@ -1291,11 +1336,7 @@ impl<'a> Elaborator<'a> {
             return self.written_out_carried(said, proof, want, scope, facts);
         }
         let (given, wanted) = (self.to_term(said), self.to_term(want));
-        let reads = Reads::Met {
-            met,
-            said_in,
-            spelt: &[],
-        };
+        let reads = Reads::Met { met, said_in };
         let across = self.written_out_read(&given, &wanted, reads, scope, facts)?;
         Ok(across
             .built()
@@ -1336,19 +1377,15 @@ impl<'a> Elaborator<'a> {
         let claim = self.claim_of(&step.claim)?;
         let order: Vec<usize> = assumed_parts.into_iter().collect();
         // Each case's assumptions, one for each line split.
-        let assumed: Vec<Vec<Node>> = order
-            .iter()
-            .map(|p| block.assumed[p].iter().map(|a| a.node.clone()).collect())
-            .collect();
-        // A case may end on the claim written another way, `x ≠ y` for
-        // `y ≠ x`, as the checker reads it; it is carried to the claim.
-        let mut said: Vec<Proof> = Vec::new();
-        for p in &order {
-            let Some(shown) = self.end_met(&block.parts[p], &claim)? else {
-                return Err(self
-                    .unreached(step.line, "a case does not end on the block's claim"));
-            };
-            said.push(shown);
+        let assumed: Vec<Vec<Assumed>> =
+            order.iter().map(|p| block.assumed[p].clone()).collect();
+        let mut read: Vec<Vec<Node>> = Vec::new();
+        for case in &assumed {
+            let mut nodes = Vec::new();
+            for a in case {
+                nodes.push(self.case_as_read(step, a)?);
+            }
+            read.push(nodes);
         }
         // The lines the cases split, where the checker recorded the "or" in
         // each (`CheckedTheorem::cases_from`).
@@ -1363,17 +1400,56 @@ impl<'a> Elaborator<'a> {
         let counts: Vec<usize> = splits.iter().map(|s| s.sides).collect();
         let total: usize = counts.iter().product();
         if splits.is_empty()
-            || total != assumed.len()
-            || assumed.iter().any(|a| a.len() != splits.len())
+            || total != read.len()
+            || read.iter().any(|a| a.len() != splits.len())
         {
             return Err(self.unreached(
                 step.line,
                 "the cases are not every combination of the sides the checker recorded",
             ));
         }
+        let strides: Vec<usize> = (0..counts.len())
+            .map(|j| counts[j + 1..].iter().product())
+            .collect();
+        // A case may end on the claim written another way, `x ≠ y` for
+        // `y ≠ x`, as the checker reads it; it is carried to the claim.
+        // A case is carried to the sides its lines' "or"s take, which the
+        // cases are joined over (`case_carried`): an assumption the step
+        // reads with an identity element dropped, x = 0 + 1 read as x = 1,
+        // and one the record meets with its side spelt otherwise, 1 = x
+        // where the side is x = 1 (`CasesSplit::met`).
+        let mut said: Vec<Proof> = Vec::new();
+        for (k, (p, written)) in order.iter().zip(&assumed).enumerate() {
+            let Some(shown) = self.end_met(&block.parts[p], &claim)? else {
+                return Err(self
+                    .unreached(step.line, "a case does not end on the block's claim"));
+            };
+            let mut sides = Vec::new();
+            for (j, stride) in strides.iter().enumerate() {
+                let first = ((k / stride) % counts[j]) * stride;
+                sides.push(self.term(&read[first][j])?);
+            }
+            let met: Vec<Option<Meeting>> = written
+                .iter()
+                .zip(&splits)
+                .map(|(a, split)| split.met.get(&a.line).cloned())
+                .collect();
+            let shown = self.case_carried(
+                step,
+                scope,
+                &block.outside,
+                written,
+                &sides,
+                &met,
+                shown,
+                &claim,
+            )?;
+            said.push(shown);
+        }
+        let assumed = read;
         let mut ors = Vec::new();
         for (j, split) in splits.iter().enumerate() {
-            let stride: usize = counts[j + 1..].iter().product();
+            let stride = strides[j];
             let sides: Vec<Node> = (0..counts[j])
                 .map(|i| assumed[i * stride][j].clone())
                 .collect();

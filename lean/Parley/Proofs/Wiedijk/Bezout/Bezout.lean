@@ -1,6 +1,7 @@
 module
 
 public import Batteries.Util.ExtendedBinder
+public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
@@ -20,7 +21,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.RingNF
+public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Set
 public import Mathlib.Tactic.SetNotationForOrder
 public import Parley.Items.Stdlib.Divisibility
@@ -38,7 +39,9 @@ theorem bezout (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) :
     (∃ x : ℤ, ∃ y : ℤ, a * x + b * y = (Int.gcd a b : ℤ)) := by
   set S : Set ℤ := {t : ℤ | 0 < t ∧ (∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)} with hD1
   -- 1. algebra
-  have s1 : a = a * 1 + b * 0 := by ring_nf
+  have s1 : a = a * 1 + b * 0 := by
+    refine (show a = a * 1 + b * 0 ↔ a = a + b * 0 by simp only [mul_one]).mpr ?_
+    ring1
   -- 2. def:set-builder u := a, from D1, 1
   have s2 : a ∈ S := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℤ => ∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)) (X := {n : ℤ | 0 < n}) (u := a))).mpr ⟨hH1, (1 : ℤ), (0 : ℤ), s1⟩
   -- 3. mun:set-builder-subset, from D1
@@ -65,11 +68,15 @@ theorem bezout (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) :
     -- 8.2. instantiate s := a·x + b·y in line 4, from 8.1
     exact (s4b (a * x + b * y) s8_1)
   -- 9. algebra
-  have s9 : a = a * 1 + b * 0 := by ring_nf
+  have s9 : a = a * 1 + b * 0 := by
+    refine (show a = a * 1 + b * 0 ↔ a = a + b * 0 by simp only [mul_one]).mpr ?_
+    ring1
   -- 10. lem:least-combination-divides c := a, u := 1, v := 0, from 6, 7, 8, 9
   have s10 : d ∣ a := by exact (Parley.Proofs.Wiedijk.Bezout.LeastCombinationDivides.least_combination_divides (a := a) hH1 (b := b) hH2 (c := a) hH1 (d := d) s6 (u := (1 : ℤ)) (v := (0 : ℤ)) (x₀ := x₀) (y₀ := y₀) s9 s7 s8)
   -- 11. algebra
-  have s11 : b = a * 0 + b * 1 := by ring_nf
+  have s11 : b = a * 0 + b * 1 := by
+    refine (show b = a * 0 + b * 1 ↔ b = a * 0 + b by simp only [mul_one]).mpr ?_
+    ring1
   -- 12. lem:least-combination-divides c := b, u := 0, v := 1, from 6, 7, 8, 11
   have s12 : d ∣ b := by exact (Parley.Proofs.Wiedijk.Bezout.LeastCombinationDivides.least_combination_divides (a := a) hH1 (b := b) hH2 (c := b) hH2 (d := d) s6 (u := (0 : ℤ)) (v := (1 : ℤ)) (x₀ := x₀) (y₀ := y₀) s11 s7 s8)
   -- 13. def:gcd

@@ -3,6 +3,7 @@ module
 public import Polynomials
 public import PowerTactics
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
@@ -52,7 +53,7 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Positivity.Core
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.RingNF
+public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Set
 public import Mathlib.Tactic.SetNotationForOrder
 public import Mathlib.Topology.Defs.Filter
@@ -232,7 +233,9 @@ theorem liouville (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integer
       have r646_2 : c ≤ c := by linarith
       have s26_3_7 : c / (q : ℝ) ^ N.toNat ≤ c / 1 := by exact (Parley.Items.Stdlib.Numbers.mun_quotients_compared (x := c) (y := (q : ℝ) ^ N.toNat) (z := c) (w := (1 : ℝ)) r646_1 r646_2 (by norm_num) (by exact_mod_cast s26_3_6))
       -- 26.3.8. algebra
-      have s26_3_8 : c / 1 = c := by ring_nf
+      have s26_3_8 : c / 1 = c := by
+        refine (show c / 1 = c ↔ c = c by simp only [div_one]).mpr ?_
+        ring1
       -- 26.3.9. transitivity, from 26.3.7, 26.3.8, 24, 26.3.5
       have s26_3_9 : c / (q : ℝ) ^ N.toNat < abs (α - (p : ℝ) / (q : ℝ)) := by exact lt_of_le_of_lt (le_trans (LE.le.trans_eq s26_3_7 s26_3_8) s24a) s26_3_5
       -- 26.3.10. mun:or-right, from 26.3.9

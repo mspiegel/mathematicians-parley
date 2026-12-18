@@ -10,9 +10,9 @@ use std::fmt::Write as _;
 use std::slice;
 
 use parley::checker::record::{
-    Added, AlgebraMade, Cited, DomainSaid, Facing, First, FirstAt, InDomain, NonzeroBy,
-    OrderFact, OrderPart, Restated, RowAndColumn, Shown, ShownPart, StatedIn,
-    SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
+    Added, AlgebraMade, Cited, DomainSaid, DroppedIn, Facing, First, FirstAt, InDomain,
+    NonzeroBy, OrderFact, OrderPart, Restated, RowAndColumn, Shown, ShownPart,
+    StatedIn, SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
@@ -439,6 +439,79 @@ pub fn printed_but(
         holds.sort();
         for h in holds {
             writeln!(out, "{h}").unwrap();
+        }
+    }
+    for (line, reads) in &record.identities_dropped {
+        for read in reads {
+            let formula = match &read.read {
+                DroppedIn::Claim => "its claim".to_string(),
+                DroppedIn::Cited { line } => format!("line {line}"),
+                DroppedIn::Requires { line } => reason_at(*line),
+                DroppedIn::Row { line } => format!("its row at page line {line}"),
+                DroppedIn::Link { line, from } => {
+                    let end = if *from { "from" } else { "to" };
+                    format!("the term its link at page line {line} goes {end}")
+                }
+                DroppedIn::Case { line } => format!("its case at page line {line}"),
+                DroppedIn::Hypothesis { index } => format!("hypothesis {index}"),
+                DroppedIn::Instance { line } => format!("line {line} at its values"),
+                DroppedIn::Concluded { index } => {
+                    format!("its item's sentence {index} at its values")
+                }
+                DroppedIn::Asked { index, part } => {
+                    format!("part {part} of what its item's reading {index} asks first")
+                }
+                DroppedIn::Put => "what its substitution makes".to_string(),
+                DroppedIn::Ended { part, owed } => match owed {
+                    true => format!("what part {part} of it owes where it ends"),
+                    false => format!("part {part} of it where it ends"),
+                },
+                DroppedIn::ChainEnd { last, claim } => {
+                    let end = if *last { "last" } else { "first" };
+                    match claim {
+                        true => format!("the claim's side at its chain's {end} end"),
+                        false => format!("its chain's {end} end"),
+                    }
+                }
+                DroppedIn::RuleValue { claim } => match claim {
+                    true => "the claim's side its recursion's rule meets".to_string(),
+                    false => "its recursion's rule at the claim's point".to_string(),
+                },
+                DroppedIn::Exhibited { index, line } => match line {
+                    true => format!("the line showing its exhibit's fact {index}"),
+                    false => format!("its exhibit's fact {index} at its values"),
+                },
+                DroppedIn::Obtained { index, owed } => match owed {
+                    true => {
+                        format!("the part of the \"there is\" its part {index} obtains")
+                    }
+                    false => format!("part {index} of what it obtains"),
+                },
+                DroppedIn::Unfolded { index, part } => {
+                    format!("fact {part} of its item's sentence {index} read backwards")
+                }
+                DroppedIn::LinkLine { line, cited } => match cited {
+                    true => format!("the line its link at page line {line} cites"),
+                    false => format!("its link at page line {line}"),
+                },
+                DroppedIn::Fact => "a fact a membership read".to_string(),
+            };
+            // A requires line turned round holds each drop on the other side.
+            let turned = matches!(read.read, DroppedIn::Requires { line } if flipped(&reason_at(line)));
+            for d in &read.drops {
+                writeln!(
+                    out,
+                    "{} reads {formula}, {}, without the {} of {} at {:?}, leaving {} {}",
+                    reason_at(*line),
+                    g.print(&sides_turned(&read.formula, turned)),
+                    d.dropped.element,
+                    d.dropped.literal,
+                    side_turned(&read.formula, &d.at, turned),
+                    g.print(&d.left),
+                    shown_words(&d.shown, g)
+                )
+                .unwrap();
+            }
         }
     }
     for (line, names) in &record.defines_read {
@@ -1019,6 +1092,31 @@ fn transposed(transposed: bool) -> &'static str {
         true => " transposed",
         false => "",
     }
+}
+
+/// An equation or a disequality with its two sides swapped where `turned`,
+/// as the line turned round writes it; as it is otherwise. A disequality
+/// holds its equation, whose sides are one level down.
+fn sides_turned(formula: &Node, turned: bool) -> Node {
+    match (turned, formula.children()) {
+        (true, [left, right]) => {
+            formula.with_children(vec![right.clone(), left.clone()])
+        }
+        (true, [equation]) => formula.with_children(vec![sides_turned(equation, true)]),
+        _ => formula.clone(),
+    }
+}
+
+/// A place in `formula`, an equation or a disequality, on the other side
+/// where `turned`: [0, 1] of an equation is [1, 1], and [0, 0, 1] of a
+/// disequality [0, 1, 1].
+fn side_turned(formula: &Node, at: &[usize], turned: bool) -> Vec<usize> {
+    let mut out = at.to_vec();
+    let depth = usize::from(formula.children().len() == 1);
+    if let (true, Some(side @ 0..=1)) = (turned, out.get_mut(depth)) {
+        *side = 1 - *side;
+    }
+    out
 }
 
 /// A multiplier as the record writes it (`checker::formulas::relations`:

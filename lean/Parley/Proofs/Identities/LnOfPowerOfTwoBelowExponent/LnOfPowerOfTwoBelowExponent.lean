@@ -19,13 +19,14 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
+public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.RingNF
+public import Mathlib.Tactic.Ring.Basic
 public import Parley.Items.Stdlib.Logarithms
 public import Parley.Items.Stdlib.Numbers
 
@@ -47,6 +48,8 @@ theorem ln_of_power_of_two_below_exponent (n : ℤ) (hH1 : 0 < n) :
   -- 3. calculation
   calc Real.log (2 ^ n.toNat : ℝ) = (n : ℝ) * Real.log (2 : ℝ) := by (have h := (Parley.Items.Stdlib.Logarithms.mun_ln_power (x := (2 : ℝ)) (n := n) (by norm_num)); simp only [parley_zpow_toNat (n := n) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s2))] at h ⊢; exact_mod_cast h)
     _ < (n : ℝ) * 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := Real.log (2 : ℝ)) (y := (1 : ℝ)) (c := (n : ℝ)) (by exact_mod_cast s2))).mp s1
-    _ = (n : ℝ) := by ring_nf
+    _ = (n : ℝ) := by
+        refine (show (n : ℝ) * 1 = (n : ℝ) ↔ (n : ℝ) = (n : ℝ) by simp only [mul_one]).mpr ?_
+        ring1
 
 end Parley.Proofs.Identities.LnOfPowerOfTwoBelowExponent.LnOfPowerOfTwoBelowExponent

@@ -625,7 +625,7 @@ fn unstated_defines(
             Route::Built(parts @ DefineParts::Recursion(_)) => {
                 !parts.names().iter().any(|n| written.contains(n))
             }
-            Route::Built(DefineParts::One(one)) if one.params.len() == 1 => {
+            Route::Built(DefineParts::One(one)) if !one.params.is_empty() => {
                 !written.contains(&one.name)
             }
             _ => false,
@@ -1029,6 +1029,18 @@ pub fn part_bounds_of(
             );
         for sub in substituted {
             substitution_trees(sub, &mut lines);
+        }
+        // Each formula its reasons read with identity elements dropped, as
+        // recorded and as read without them, which a backend writes where it
+        // reads the two as one (`CheckedTheorem::identities_dropped`).
+        let read_without = record
+            .identities_dropped
+            .iter()
+            .filter(|(line, _)| (step.just.line..rows_end).contains(*line))
+            .flat_map(|(_, reads)| reads);
+        for read in read_without {
+            lines.push(read.formula.clone());
+            lines.extend(read.without());
         }
         // A define of the proof written at this step, the first below it in
         // its block: its line's formulas.
@@ -1733,6 +1745,7 @@ fn theorem_record(
     record.function_types = citations::function_types(thm, &c.known[i]);
     record.recursion_steps =
         citations::recursion_steps(thm, c.library, &c.known[i], &recursions);
+    record.recursion_calls = formulas::recursion_calls(thm, &c.known[i]);
     record.at_member =
         citations::at_member(thm, c.library, &c.known[i], &record.instantiated);
     let ctx = &c.library.ctx;
@@ -1795,6 +1808,11 @@ fn theorem_record(
             })
             .collect();
     }
+    // After every reading above, as a membership one asks hands back the
+    // facts it took with an identity element dropped (`Known::used_bare`).
+    let identities = formulas::identities_read(thm, &c.known[i], c.library);
+    record.identities_dropped = identities.dropped;
+    formulas::cleared_with_drops(&mut record.cleared, identities.divided, &c.known[i]);
     record.page = c.known[i].page_reading();
     let header = record.introduced.first().cloned().unwrap_or_default();
     record.statement_bounds =
@@ -3347,6 +3365,9 @@ fn check_holds(
     check_passes(report, c, thm, k, clashes);
     formulas::check_ends_numbered(report, thm, k, c.library);
     citations::check_statement_domains(report, thm, c.library, k, c.scopes);
+    // Last, as every membership the checks above ask hands back the facts
+    // it took with an identity element dropped (`Known::used_bare`).
+    formulas::check_identities_numbered(report, thm, k, c.library);
 }
 
 /// A requires line does work (`SYNTAX.md`, requires; `DATABASE.md`, a named
@@ -3526,6 +3547,7 @@ fn found_alone(
     // What the step owes where it ends a part of a block or the proof is
     // read in the whole theorem, which the one step's theorem has not.
     formulas::ends_unnumbered(&mut seen, thm, step, k, c.library);
+    formulas::check_identities_numbered(&mut seen, &alone, k, c.library);
     let mut said = BTreeMap::new();
     for p in &seen.problems {
         *said.entry(p.to_string()).or_insert(0) += 1;
@@ -3722,7 +3744,7 @@ fn method_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
     formulas::check_arithmetic_holds(report, thm, k, targets);
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
-    formulas::check_algebra_holds(report, thm, k, targets);
+    formulas::check_algebra_holds(report, thm, k, library);
     formulas::check_inequalities_holds(report, thm, k, targets);
     formulas::check_transitivity(report, thm, k, targets);
     formulas::check_antisymmetry(report, thm, k, targets);
@@ -3754,7 +3776,7 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
         c.real_functions,
         targets,
     );
-    formulas::check_algebra_holds(report, thm, k, targets);
+    formulas::check_algebra_holds(report, thm, k, library);
     formulas::check_closed_by_arithmetic(report, thm, k, targets);
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
     citations::check_hypotheses(report, thm, library, k);
@@ -3830,7 +3852,7 @@ fn check_passes(
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
     formulas::check_arithmetic_holds(report, thm, k, targets);
     formulas::check_real_arithmetic_holds(report, thm, k, targets);
-    formulas::check_algebra_holds(report, thm, k, targets);
+    formulas::check_algebra_holds(report, thm, k, library);
     formulas::check_inequalities_holds(report, thm, k, targets);
     formulas::check_inequality_rows(report, thm, k, targets);
     formulas::check_requires_manipulations(report, thm, k, targets);

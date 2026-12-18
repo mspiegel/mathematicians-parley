@@ -746,7 +746,9 @@ impl<'a> Elaborator<'a> {
             parts: IndexMap::new(),
             by_part: None,
             last_meetings: Vec::new(),
+            last_line: None,
             frames_inside: Vec::new(),
+            names_inside: IndexMap::new(),
         };
         match step.just.head.method() {
             Some(Method::Contradiction) => {
@@ -889,6 +891,7 @@ impl<'a> Elaborator<'a> {
                         Assumed {
                             node,
                             label: o.label.clone(),
+                            line: o.line,
                         },
                     );
                 }
@@ -948,7 +951,7 @@ impl<'a> Elaborator<'a> {
         let mut scope = block.outer.clone();
         let mut facts = block.outside.clone();
         let mut laid = Vec::new();
-        for Assumed { node, label } in block.assumed[&part].clone() {
+        for Assumed { node, label, .. } in block.assumed[&part].clone() {
             let assumed = self.term(&node)?;
             let origin = assumption(block, &label);
             (scope, facts) = self.widen(&scope, &facts, &assumed, Some(&origin));
@@ -1144,6 +1147,7 @@ impl<'a> Elaborator<'a> {
                     facts,
                     ended_by: None,
                     by_block: None,
+                    names: self.names.clone(),
                 },
             );
         }
@@ -1177,6 +1181,7 @@ impl<'a> Elaborator<'a> {
                         facts: block.facts.clone(),
                         ended_by: end.ended_by,
                         by_block: end.by_block.clone(),
+                        names: end.names.clone(),
                     },
                 );
             }
@@ -1195,8 +1200,14 @@ impl<'a> Elaborator<'a> {
                     proof: done.proof.clone().expect("a closed block's proof"),
                     scope: done.outer.clone(),
                     facts: done.outside.clone(),
-                    ended_by: Some(done.owner.just.line),
+                    // A part its `by` line opened a block for ends on that
+                    // block's last step.
+                    ended_by: match done.by_part {
+                        Some(_) => done.last_line,
+                        None => Some(done.owner.just.line),
+                    },
                     by_block: done.by_part.map(|_| done.last_meetings.clone()),
+                    names: IndexMap::new(),
                 },
             );
         }

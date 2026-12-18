@@ -4,7 +4,6 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 use std::ops::{Deref, DerefMut};
-use std::slice;
 use std::sync::{Arc, Mutex};
 
 use indexmap::{IndexMap, IndexSet};
@@ -325,6 +324,10 @@ pub struct Grammar {
     /// The notations defines of phrases stand for, by name, each written
     /// only where it is in scope (`Sorts::phrases`).
     pub phrases: IndexSet<String>,
+    /// Each operation's identity element, from the records' `identity`
+    /// field: what reading the change a row makes drops (`page::changed`),
+    /// and what every comparison drops (`matching::Context::identities`).
+    pub identities: matching::IdentityLaws,
     /// The tighter levels, the functions' sorts and the two caches are
     /// hashed with Fx rather than the default SipHash: every sentence read
     /// is looked up in the caches and every node in the tables, and with
@@ -420,8 +423,10 @@ impl Grammar {
             .filter(|r| r.kind == RecordKind::Notation && r.phrase.is_some())
             .map(|r| r.name.clone())
             .collect();
+        let identities = matching::identities(&notations, records);
         Ok(Grammar {
             digest,
+            identities,
             notations,
             words,
             symbols,
@@ -982,7 +987,7 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
             if !part.is_hole() {
                 continue;
             }
-            if binds.held.contains(&seen) && k > 0 {
+            if binds.holds(seen, n.holes.len()) && k > 0 {
                 let left = n.parts[k - 1].literal();
                 let right = n.parts.get(k + 1).and_then(Part::literal);
                 if let (Some(left), Some(right)) = (left, right) {
@@ -1079,7 +1084,7 @@ fn named_after(g: &Grammar) -> IndexMap<String, Sort> {
             if !part.is_hole() {
                 continue;
             }
-            if binds.held.contains(&seen) && k > 0 {
+            if binds.holds(seen, n.holes.len()) && k > 0 {
                 if let Some(lit) = n.parts[k - 1].literal() {
                     named_after.insert(lit.to_string(), held.clone());
                 }
@@ -1115,7 +1120,7 @@ fn sides_of_sorts(
             if !part.is_hole() {
                 continue;
             }
-            if binds.held.contains(&seen) && k > 0 {
+            if binds.holds(seen, n.holes.len()) && k > 0 {
                 let category = sig
                     .hole_category(seen)
                     .filter(|c| matches!(*c, "set" | "group-set" | "set-of-sets"));
@@ -1126,7 +1131,7 @@ fn sides_of_sorts(
                     }
                 }
                 let next_is_set = n.parts.get(k + 2).is_some_and(Part::is_hole)
-                    && !binds.held.contains(&(seen + 1));
+                    && !binds.holds(seen + 1, n.holes.len());
                 if let (Some(after), true) =
                     (n.parts.get(k + 1).and_then(Part::literal), next_is_set)
                 {
@@ -1485,6 +1490,17 @@ fn type_end(tokens: &[Token], at: usize) -> usize {
     tokens.len()
 }
 
+/// The place among a pattern's parts of its hole `hole`, counted from 0:
+/// where a run of holes that repeats is read again from.
+fn run_start(n: &Notation, hole: usize) -> usize {
+    n.parts
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.fills())
+        .nth(hole)
+        .map_or(n.parts.len(), |(at, _)| at)
+}
+
 /// Whether a notation is tried where the text may write it (`apply`),
 /// rather than only where a hole wants it or a power stands for it.
 fn tried_alone(n: &Notation) -> bool {
@@ -1792,17 +1808,31 @@ impl<'a> Parser<'a> {
     /// stand inside the hole as well: the bracket of `(mod n)` is also the
     /// bracket of f(x) in `a ≡ f(x) (mod n)`.
     fn expression(&mut self, outer: Option<&Notation>, stop: &[Symbol]) -> Reading {
+        self.expression_until(outer, &[stop])
+    }
+
+    /// `expression`, closed by whichever of several runs of literals comes
+    /// first: the last hole of a run that repeats ends where the pattern
+    /// goes on and where the run's separator stands, `to` and `,` of `B` in
+    /// `x ∈ A, y ∈ B, z ∈ C to e`.
+    fn expression_until(
+        &mut self,
+        outer: Option<&Notation>,
+        stops: &[&[Symbol]],
+    ) -> Reading {
         let Some(mut left) = self.primary()? else {
             return Ok(None);
         };
         loop {
-            if !stop.is_empty()
-                && stop.len() <= self.t.len() - self.i
-                && stop
-                    .iter()
-                    .zip(&self.t[self.i..])
-                    .all(|(lit, tok)| tok.text == *lit)
-            {
+            let closed = stops.iter().any(|stop| {
+                !stop.is_empty()
+                    && stop.len() <= self.t.len() - self.i
+                    && stop
+                        .iter()
+                        .zip(&self.t[self.i..])
+                        .all(|(lit, tok)| tok.text == *lit)
+            });
+            if closed {
                 return Ok(Some(left));
             }
             match self.extend(&left, outer)? {
@@ -2119,8 +2149,8 @@ impl<'a> Parser<'a> {
             let want = n.holes.first().map_or("", String::as_str);
             // A binder whose bound letter stands first, `x ∈ A ↦ e`, binds
             // the name before it, whatever that name was read as so far.
-            let binds_first =
-                left.is_name() && n.binds.as_ref().is_some_and(|b| b.held.contains(&0));
+            let binds_first = left.is_name()
+                && n.binds.as_ref().is_some_and(|b| b.holds(0, n.holes.len()));
             // What stands before is read as the hole wants it where its
             // pattern has such a reading (`wanted_reading`), as `(0, 1) ⊆ ℝ`
             // reads the interval.
@@ -2365,15 +2395,27 @@ impl<'a> Parser<'a> {
         // Kept inline: a pattern is tried at every place its notation may
         // start, and most tries are turned away after a hole or two.
         let mut took: SmallVec<[Option<TokensTaken>; 4]> = SmallVec::new();
-        for (k, part) in n.parts.iter().enumerate() {
+        // The part read next, and the hole of the pattern it fills: a run
+        // of holes that repeats is read again from its first part after
+        // each separator (`repeats`).
+        let mut next = 0;
+        let mut filled = 0;
+        while let Some(part) = n.parts.get(next) {
+            let (k, hole) = (next, filled);
+            next += 1;
+            if part.fills() {
+                filled += 1;
+            }
             match part {
                 Part::Hole => {
-                    let want = n.holes.get(kids.len()).map_or("any", String::as_str);
+                    let want = n.holes.get(hole).map_or("any", String::as_str);
                     if let (0, Some(left)) = (k, left) {
                         // A letter the pattern binds here is the binder's,
                         // whatever it was read as before the binder was seen.
                         let bound = left.is_name()
-                            && n.binds.as_ref().is_some_and(|b| b.held.contains(&0));
+                            && n.binds
+                                .as_ref()
+                                .is_some_and(|b| b.holds(0, n.holes.len()));
                         if bound {
                             let name = Node::name(Sort::unknown(), &left.text());
                             kids.push(match left.span() {
@@ -2416,32 +2458,32 @@ impl<'a> Parser<'a> {
                     } else {
                         let at_edge = k == n.parts.len() - 1;
                         let barrier = if at_edge { Some(n) } else { None };
-                        // A hole that repeats ends at its separator, and is
-                        // read again after each one: {a, b, c, d, e}. What
-                        // follows the hole in the pattern closes the last
-                        // one, as a bracket ends any expression.
-                        let repeat =
-                            n.repeat.as_ref().filter(|r| r.hole == kids.len() + 1);
-                        let after = match repeat {
-                            Some(r) => slice::from_ref(&r.after),
-                            None => n.literals_after(k),
+                        // The last hole of a run that repeats ends at the
+                        // run's separator too, and after one the run is read
+                        // again from its first hole: {a, b, c, d, e}, and
+                        // `x ∈ A, y ∈ B, z ∈ C` of a map. What follows the
+                        // hole in the pattern closes the last run.
+                        let ends_run = n
+                            .repeat
+                            .as_ref()
+                            .filter(|r| hole + 1 == r.run.first + r.run.size);
+                        let separator = ends_run.map(|r| [r.after]);
+                        let mut stops: SmallVec<[&[Symbol]; 2]> = SmallVec::new();
+                        stops.push(n.literals_after(k));
+                        if let Some(separator) = &separator {
+                            stops.push(separator);
+                        }
+                        let from = self.i;
+                        let Some(kid) = self.hole(want, barrier, &stops)? else {
+                            return Ok(None);
                         };
-                        loop {
-                            let from = self.i;
-                            let Some(kid) = self.hole(want, barrier, after)? else {
-                                return Ok(None);
-                            };
-                            kids.push(kid);
-                            took.push(Some(TokensTaken { from, to: self.i }));
-                            match repeat {
-                                Some(r)
-                                    if self
-                                        .peek()
-                                        .is_some_and(|t| t.text == r.after) =>
-                                {
-                                    self.i += 1;
-                                }
-                                _ => break,
+                        kids.push(kid);
+                        took.push(Some(TokensTaken { from, to: self.i }));
+                        if let Some(r) = ends_run {
+                            if self.peek().is_some_and(|t| t.text == r.after) {
+                                self.i += 1;
+                                next = run_start(n, r.run.first);
+                                filled = r.run.first;
                             }
                         }
                     }
@@ -2484,10 +2526,9 @@ impl<'a> Parser<'a> {
         }
         // A pattern may name fewer hole sorts than it has holes, which the
         // record check reports; here the extra holes simply go unchecked. A
-        // hole read again takes the category of the hole that repeats.
-        let repeated = n.repeat.as_ref().and_then(|r| n.holes.get(r.hole - 1));
+        // hole read again takes the category of the hole it repeats.
         for (i, span) in took.iter().enumerate() {
-            let Some(want) = n.holes.get(i).or(repeated) else {
+            let Some(want) = n.holes.get(n.hole_of(i, took.len())) else {
                 continue;
             };
             if !fits(want, kids[i].sort()) {
@@ -2498,7 +2539,7 @@ impl<'a> Parser<'a> {
             }
             let kid = &kids[i];
             if !fits(want, kid.sort()) {
-                if self.alike_takes(n, i, kid.sort()) {
+                if self.alike_takes(n, n.hole_of(i, took.len()), kid.sort()) {
                     return Ok(None);
                 }
                 let what = match span {
@@ -2528,6 +2569,23 @@ impl<'a> Parser<'a> {
             let sorts = self.g.notation_sorts();
             if let Some(found) =
                 sorts.signature(n.key_id).and_then(|s| s.settled(&filled))
+            {
+                yields = found;
+            }
+        }
+        // A map is the function its domains and its rule make it, so that
+        // applied to two values it takes them one at a time and not as a
+        // pair: `the map sending x ∈ ℝ, y ∈ ℝ to x + y` is a function from
+        // numbers to functions from numbers to numbers.
+        if n.yields == "function" && n.binds.is_some() {
+            let full: Vec<Sort> =
+                kids.iter().map(|k| sort_in_full(self.g, k)).collect();
+            let filled: Filled<'_> = full.iter().collect();
+            let sorts = self.g.notation_sorts();
+            if let Some(found) = sorts
+                .signature(n.key_id)
+                .and_then(|s| s.settled(&filled))
+                .filter(|s| s.name() == yields.name())
             {
                 yields = found;
             }
@@ -2847,7 +2905,7 @@ impl<'a> Parser<'a> {
         &mut self,
         want: &str,
         barrier: Option<&Notation>,
-        stop: &[Symbol],
+        stops: &[&[Symbol]],
     ) -> Reading {
         if want == "variable" {
             let Some(tok) = self.peek().cloned() else {
@@ -2861,6 +2919,6 @@ impl<'a> Parser<'a> {
             let leaf = leaf.spanned(tok.at, tok.at + tok.text.chars().count());
             return Ok(Some(leaf));
         }
-        self.expression(barrier, stop)
+        self.expression_until(barrier, stops)
     }
 }

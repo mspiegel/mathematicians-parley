@@ -23,10 +23,10 @@ public section
 
 namespace Parley.Tests.Elaborator.RecursionShapesCited.TwoSequences
 
-theorem two_sequences (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : ℤ) ∧ G 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → F (k + 1) = G k ∧ G (k + 1) = F k + G k)) :
+theorem two_sequences (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : ℤ) ∧ G 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → F (k + 1) = G k) ∧ (∀ k : ℤ, 0 ≤ k → G (k + 1) = F k + G k)) :
     F 1 = 1 := by
   -- 1. D1
-  have s1 : F (0 + 1) = G 0 := by have h := (hD1.2.2 (0 : ℤ) (by norm_num)).1; ring_nf at h ⊢; linarith
+  have s1 : F (0 + 1) = G 0 := by have h := hD1.2.2.1 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
   -- 2. D1
   have s2 : G 0 = 1 := by have h := hD1.2.1; ring_nf at h ⊢; linarith
   -- 3. calculation

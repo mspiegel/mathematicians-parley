@@ -28,7 +28,7 @@ theorem counted_on_from (M : ℤ) (hH1 : 0 ≤ M) (F : ℤ → ℤ) (hD1 : F 0 =
   -- 1. D1
   have s1 : F 0 = M := by have h := hD1.1; ring_nf at h ⊢; linarith
   -- 2. D1
-  have s2 : F (0 + 1) = F 0 + 1 := by have h := (hD1.2 (0 : ℤ) (by norm_num)); ring_nf at h ⊢; linarith
+  have s2 : F (0 + 1) = F 0 + 1 := by have h := hD1.2 (0 : ℤ) (by norm_num); ring_nf at h ⊢; linarith
   -- 3. substitute F(0) = M (line 1)
   have s3 : F 0 + 1 = M + 1 := congrArg (fun t : ℤ => t + 1) s1
   -- 4. calculation

@@ -21,6 +21,7 @@ use super::tables::TypedAt;
 use super::{Facts, Lines};
 use crate::checker::record::{FirstAt, Restated, Resting, SuppliedBy};
 use crate::checker::CheckedTheorem;
+use crate::citing::Implication;
 use crate::corpus::proof::Requires;
 use crate::corpus::{Head, Item, Step};
 use crate::formula::Node;
@@ -815,11 +816,18 @@ impl<'a> Elaborator<'a> {
         match by {
             // A function's type a line writes is kept among the step's facts,
             // as each step types its functions, and not in the line's claim
-            // (`supplied_proof`).
+            // (`supplied_proof`); one the line gives a narrower codomain is
+            // that type widened (`type_widened`), g : ℝ → ℝ of g : ℝ → ℤ.
             SuppliedBy::Line(at) => {
                 let said = self.recorded_statement(at)?;
                 if self.to_term(&said).label() == Some("wf") {
-                    return Ok(self.held(facts, &said, scope)?.map(|p| (said, p)));
+                    let proof = match at.implied {
+                        Some(Implication::WiderCodomain) => {
+                            self.type_widened(&said, facts, scope)?
+                        }
+                        _ => self.held(facts, &said, scope)?,
+                    };
+                    return Ok(proof.map(|p| (said, p)));
                 }
                 self.line_fact(at, scope, facts, lines)
             }
@@ -955,40 +963,6 @@ impl<'a> Elaborator<'a> {
         })
     }
 
-    /// `F : A --> C` where the facts give F a number system inside C for its
-    /// codomain, F : A --> B: by `fssd` and the inclusion `rules::INSIDE`
-    /// says of B and C.
-    fn wider_type(
-        &mut self,
-        typed: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-    ) -> Checked<Route<Proof>> {
-        let kids = typed.children();
-        let (domain, codomain, f) =
-            (self.rpn(&kids[0]), self.rpn(&kids[1]), self.rpn(&kids[2]));
-        let Some(big) = codomain.alone() else {
-            return Ok(self.no("a codomain that is no number system", &[&codomain]));
-        };
-        for inside in rules::INSIDE.iter().filter(|i| i.big == big) {
-            let small = t!(inside.small);
-            let narrower = t!(&domain, &small, &f, "wf");
-            let Some(held) = self.held(facts, &narrower, scope)? else {
-                continue;
-            };
-            let closed = self.b.ap(inside.lemma, &crate::binds! {}, &[]);
-            let within =
-                pf!(self.b; t!(&small, &codomain, "wss"), scope, closed, "a1i");
-            let wider = self.b.ap(
-                rules::WIDER_TYPE,
-                &crate::binds! {"ph" => scope, "A" => &domain, "B" => &small, "C" => &codomain, "F" => &f},
-                &[&held, &within],
-            );
-            return Ok(Built(wider));
-        }
-        Ok(self.no("no line giving a narrower codomain", &[&self.rpn(typed)]))
-    }
-
     /// `side`, with what the line cites in hand, and the parts its lines
     /// hold and it divides by as the checker recorded them for the line's
     /// own reason (`reason_held`, `reason_divided`), not the step's, which
@@ -1069,7 +1043,7 @@ impl<'a> Elaborator<'a> {
             // A function's type is given with every wider codomain
             // (`SYNTAX.md`): h : X → ℝ from a line saying h : X → ℕ.
             if whole.variable().is_none() && whole.label() == Some("wf") {
-                if let Built(p) = self.wider_type(&whole, scope, facts)? {
+                if let Some(p) = self.type_widened(&term, facts, scope)? {
                     return Ok(Built(p));
                 }
             }
@@ -1176,10 +1150,9 @@ impl<'a> Elaborator<'a> {
             if self.term(&node)? == *goal {
                 // The line proved once already, by its own reason, where the
                 // step's requires lines were supplied: that proof is the line.
-                if let Some(p) = self.held(facts, goal, scope)? {
-                    if p.origin.contains(&requirement(r.line)) {
-                        return Ok(p);
-                    }
+                let origin = requirement(r.line);
+                if let Some(p) = self.requirement_proved(goal, &origin, scope, facts)? {
+                    return Ok(p);
                 }
                 // `side` is where a line is discharged by what it names, so
                 // it is given `how` as well as the claim.

@@ -820,11 +820,25 @@ impl<'a> Proof<'a> {
                     if as_grouped {
                         for (j, o) in opens[k].iter().enumerate() {
                             let nodes = self.opener_nodes(o);
-                            let turns = turned_in_case(
+                            let mut turns = turned_in_case(
                                 &splits[j].meeting.turns,
                                 sides[j],
                                 counts[j],
                             );
+                            // The case's own assumption turned from the side
+                            // it assumes, `1 = x` where the side is `x = 1`
+                            // (`CasesSplit::met`): an equation turned both
+                            // ways stands as the "or" writes it.
+                            if let Some(met) = splits[j].met.get(&o.line) {
+                                for turn in &met.turns {
+                                    match turns.iter().position(|t| t == turn) {
+                                        Some(at) => {
+                                            turns.remove(at);
+                                        }
+                                        None => turns.push(turn.clone()),
+                                    }
+                                }
+                            }
                             if let Route::Declined(d) =
                                 self.as_the_page_assumes(o, &nodes, &turns, depth + 2)
                             {
@@ -1380,11 +1394,9 @@ impl<'a> Proof<'a> {
         to: &Node,
     ) -> Route<Printed> {
         match writer.function_between(from, to) {
-            Some(LetterType::Function { from, to }) => {
+            Some(ty @ LetterType::Function { .. }) => {
                 match writer.function_type(value) {
-                    Route::Built(t)
-                        if t == (super::super::expr::FunctionTypes { from, to }) =>
-                    {
+                    Route::Built(t) if Some(t) == ty.of_one() => {
                         writer.function_printed(value)
                     }
                     Route::Built(_) => {

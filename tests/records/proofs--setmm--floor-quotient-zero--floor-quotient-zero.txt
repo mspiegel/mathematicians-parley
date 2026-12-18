@@ -64,6 +64,10 @@ step 3.6 holds B · (A / B) in cn0 beside A walked Letter
 step 3.6 holds B · (A / B) in cq beside A walked Letter
 step 3.6 holds B · (A / B) in cr beside A walked Letter
 step 3.6 holds B · (A / B) in cz beside A walked Letter
+step 3.2 reads part 0 of what its item's reading 0 asks first, B · (A / B) < B · 1, without the 1 of · at [1], leaving B walked Letter
+step 3.3 reads part 1 of what its item's reading 0 asks first, A / B < 0 + 1, without the 0 of + at [1], leaving 1 walked Numeral
+step 3.4 reads its item's sentence 1 at its values, A / B < 0 + 1, without the 0 of + at [1], leaving 1 walked Numeral
+step 3.5 reads its item's sentence 0 at its values, B · (A / B) < B · 1, without the 1 of · at [1], leaving B walked Letter
 read 5: A < B ↔ ⌊A/B⌋ = 0  as  biconditional:↔(order:<(name:A, name:B), equality:=(floor:⌊⌋(multiplicative:/(name:A, name:B)), numeral:0))  a statement
 read 10: A ∈ ℕ₀  as  membership:∈(name:A, number-systems:ℕ₀)  a statement
 read 11: B ∈ ℕ  as  membership:∈(name:B, number-systems:ℕ)  a statement

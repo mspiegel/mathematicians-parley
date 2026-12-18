@@ -1,6 +1,7 @@
 module
 
 public import Geometry
+public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Analysis.CStarAlgebra.Classes
@@ -140,7 +141,9 @@ theorem same_arc_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 :
     have hI : -1 < j - i := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (-1 : ℝ)) (y := (j : ℝ) - (i : ℝ)) (c := Real.pi) s22)).mpr s23)
     exact hI
   -- 25. inequalities
-  have s25 : Real.pi * ((j : ℝ) - (i : ℝ)) < Real.pi * 1 := by linarith only [s21]
+  have s25 : Real.pi * ((j : ℝ) - (i : ℝ)) < Real.pi * 1 := by
+    refine (show Real.pi * ((j : ℝ) - (i : ℝ)) < Real.pi * 1 ↔ Real.pi * ((j : ℝ) - (i : ℝ)) < Real.pi by simp only [mul_one]).mpr ?_
+    linarith only [s21]
   -- 26. mun:less-scaled x := j − i, y := 1, c := π, from 22, 25
   have s26 : j - i < 1 := by
     have hI : j - i < 1 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (j : ℝ) - (i : ℝ)) (y := (1 : ℝ)) (c := Real.pi) s22)).mpr s25)

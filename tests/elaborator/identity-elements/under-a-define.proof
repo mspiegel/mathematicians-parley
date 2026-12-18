@@ -1,0 +1,18 @@
+define T(k) := k·(k + 1), for k ∈ ℕ                                   (D1)
+       reads k times its successor
+
+theorem dropped
+  let j ∈ ℕ                                                           (H1)
+  assume T(j + 0) = 2                                                 (H2)
+  then T(j) + 1 = 3
+
+1.  T(j) + 1 = 3
+    algebra, from H2
+
+theorem control
+  let j ∈ ℕ                                                           (H1)
+  assume T(j) = 2                                                     (H2)
+  then T(j) + 1 = 3
+
+1.  T(j) + 1 = 3
+    algebra, from H2

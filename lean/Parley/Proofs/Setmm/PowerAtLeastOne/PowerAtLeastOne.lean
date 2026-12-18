@@ -54,7 +54,7 @@ theorem power_at_least_one (a : ℝ) (n : ℤ) (hH2 : 0 ≤ n) (hH3 : 1 ≤ a) :
       -- 2.4. mun:multiply-le x := 1, y := a^m, c := a, from IH, 1
       have s2_4 : a * 1 ≤ a * a ^ m.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (1 : ℝ)) (y := a ^ m.toNat) (c := a) hIH s1)
       -- 2.5. inequalities
-      have s2_5 : a ≤ a ^ m.toNat * a := by linarith only [s2_4]
+      have s2_5 : a ≤ a ^ m.toNat * a := by linarith only [(show a ≤ a * a ^ m.toNat by simpa only [mul_one] using s2_4)]
       -- 2.6. transitivity, from H3, 2.5, 2.3
       exact LE.le.trans_eq (le_trans hH3 s2_5) s2_3.symm
   -- 3. instantiate m := n in line 2

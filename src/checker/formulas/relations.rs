@@ -51,8 +51,10 @@ pub(super) struct AlgebraDecided {
     /// Of a claim that two pairs differ, the coordinate a cited difference
     /// shows them apart at (`algebra::apart_at`).
     pub(super) pair_apart: Option<Coordinate>,
-    /// The claim, then the facts, as decided (`as_one_read`), and the
-    /// arguments found one.
+    /// The claim, then the facts, as decided: with identity elements
+    /// dropped (`matching::bare`) and each function value written as the
+    /// first of its function at arguments equal by algebra
+    /// (`values_as_one`); and the arguments found one.
     pub(super) as_one: ValuesAsOne,
 }
 
@@ -86,10 +88,16 @@ pub(super) fn algebra_decided(
     // is decided with its identity elements dropped, as the claim is
     // (`SYNTAX.md`, "An identity element goes without saying"): F(0 + 1) and
     // F(1) are one atom. So are two values of a function at arguments equal
-    // by algebra, f(n + 1 − 1) and f(n) (`values_as_one`).
+    // by algebra, f(n + 1 − 1) and f(n) (`values_as_one`). The matrix reader
+    // is handed them with their identity elements dropped too, A^(2 + 0)
+    // the square of A.
     let ctx = &known.ctx;
     let facts: Vec<Node> = read.lines.iter().flat_map(|n| known.conjuncts(n)).collect();
-    let as_one = as_one_read(&read.claimed, &facts, known, targets);
+    let bare: Vec<Node> = iter::once(&read.claimed)
+        .chain(&facts)
+        .map(|n| matching::bare(n, ctx))
+        .collect();
+    let as_one = values_as_one(&bare, targets);
     let claimed = term_of_node(&as_one.nodes[0], targets);
     let cited: Vec<Term> = as_one.nodes[1..]
         .iter()
@@ -100,7 +108,7 @@ pub(super) fn algebra_decided(
     // product in it, is read by its notations, the matrices never reordered
     // (`METHODS.md`, Matrices).
     let reader = matrix_algebra::Reader::new(ctx, targets);
-    let verdict = match reader.decide(&read.claimed, &facts) {
+    let verdict = match reader.decide(&bare[0], &bare[1..]) {
         Route::Built(verdict) => verdict,
         Route::Declined(_) => {
             field::reading_sums(linear, || algebra::decide(&claimed, &cited, &labels))
@@ -117,23 +125,6 @@ pub(super) fn algebra_decided(
         pair_apart,
         as_one,
     })
-}
-
-/// The claim, then each fact, with identity elements dropped
-/// (`matching::bare`) and each function value written as the first of its
-/// function at arguments equal by algebra (`values_as_one`): the terms an
-/// `algebra` step is decided on.
-fn as_one_read(
-    claimed: &Node,
-    facts: &[Node],
-    known: &Known,
-    targets: &Targets,
-) -> ValuesAsOne {
-    let bare: Vec<Node> = iter::once(claimed)
-        .chain(facts)
-        .map(|n| matching::bare(n, known.ctx))
-        .collect();
-    values_as_one(&bare, targets)
 }
 
 /// How each `algebra` equation is the sum of the equations it cites, by
@@ -812,7 +803,11 @@ fn walked_divisors(
 }
 
 /// `parts` with each of `more` not already among them, by its term.
-fn merge_divisors(parts: &mut Vec<NotZero>, more: Vec<NotZero>, known: &Known) {
+pub(super) fn merge_divisors(
+    parts: &mut Vec<NotZero>,
+    more: Vec<NotZero>,
+    known: &Known,
+) {
     for m in more {
         if !parts.iter().any(|p| known.alike(&p.term, &m.term)) {
             parts.push(m);
@@ -856,6 +851,7 @@ pub(super) fn divided_at(
                 return Vec::new();
             };
             read.read_at_member(known);
+            let read = read.bare(known);
             let Some(relations) = inequalities_relations(&read, known, targets) else {
                 return Vec::new();
             };
@@ -922,13 +918,28 @@ fn nonzero_in(
     known: &Known,
     library: &Library,
 ) -> Vec<NotZero> {
+    nonzero_bound_in(at, sides, &citing::Introduced::new(), known, library)
+}
+
+/// `nonzero_in`, with the letters `bound` puts in number systems beside
+/// those in scope: the letters a formula the sides stand in binds.
+pub(super) fn nonzero_bound_in(
+    at: &ClosureClaim,
+    sides: &[Node],
+    bound: &citing::Introduced,
+    known: &Known,
+    library: &Library,
+) -> Vec<NotZero> {
     let targets = &library.targets;
     let Some(mut with_unequal) = at.read(known, targets, true) else {
         return Vec::new();
     };
     with_unequal.read_at_member(known);
     let held = MembershipIn::of(at, &with_unequal, known);
-    let given = held.given(targets, known);
+    let mut given = held.given(targets, known);
+    given
+        .letters
+        .extend(bound.iter().map(|(name, system)| (name.clone(), *system)));
     let mut out: Vec<NotZero> = Vec::new();
     {
         for side in sides {
@@ -1031,7 +1042,7 @@ pub(super) fn algebra_unsaid(
         linear,
         as_one,
     } = combines;
-    let held = MembershipIn::of(at, read, known);
+    let held = MembershipIn::of(at, read, known).bare(known);
     let given = held.given(targets, known);
     let mut relations = vec![as_one.read(&read.claimed)];
     relations.extend(
@@ -1204,6 +1215,8 @@ pub(super) fn inequalities_unsaid(
 /// The relations an `inequalities` claim's hypotheses are asked of: the
 /// claim's parts, and the facts of the cited lines the method combines
 /// (`inequalities::combined`); None where it combines none to the claim.
+/// `read` is the claim read as the method decides it, its identity
+/// elements dropped (`ClosureRead::bare`).
 pub(super) fn inequalities_relations(
     read: &ClosureRead,
     known: &Known,
@@ -1319,7 +1332,7 @@ pub(super) fn unsaid_of(
     known: &Known,
     targets: &Targets,
 ) -> Option<Unsaid> {
-    let held = MembershipIn::of(at, read, known);
+    let held = MembershipIn::of(at, read, known).bare(known);
     let given = held.given(targets, known);
     for relation in relations {
         for side in relation_sides(relation) {
@@ -1878,30 +1891,22 @@ pub fn transitivity_links(
                         .flatten(),
                 })
                 .collect();
-            // The claim runs from the chain's first left side, or from its
-            // last right side, written the other way round.
-            let ends = chain_of(thm, s, &links, known).ok()?;
-            let claim = Related::of(&known.whole_as_written(&s.claim)?)?;
-            let claim_turned = !known.alike(&claim.left, &ends.left);
+            let met = chain_ends_met(thm, s, &links, known)?;
             let same = |a: &Node, b: &Node| known.print(a) == known.print(b);
-            let (left, right) = match claim_turned {
-                false => (&claim.left, &claim.right),
-                true => (&claim.right, &claim.left),
-            };
             let as_written = chain.windows(2).all(|w| same(&w[0].right, &w[1].left))
-                && same(left, &ends.left)
-                && same(right, &ends.right);
+                && [&met.first, &met.last]
+                    .iter()
+                    .all(|e| same(&e.claim, &e.end));
             let falls = chain.iter().any(|l| matches!(l.rel, Rel::Gt | Rel::Ge));
-            let meets = |a: &Node, b: &Node| known.alike_how(a, b).unwrap_or_default();
             let ends = super::super::record::ChainEnds {
-                first: meets(left, &ends.left),
-                last: meets(right, &ends.right),
+                first: met.first.meeting,
+                last: met.last.meeting,
             };
             Some((
                 s.just.line,
                 Chain {
                     links: linked,
-                    claim_turned,
+                    claim_turned: met.claim_turned,
                     as_written,
                     falls,
                     ends,
@@ -1909,6 +1914,60 @@ pub fn transitivity_links(
             ))
         })
         .collect()
+}
+
+/// How a `transitivity` step's chain's ends meet its claim's sides
+/// (`chain_ends_met`).
+pub(super) struct ChainEndsMet {
+    /// Whether the claim runs from the chain's last right side, written the
+    /// other way round.
+    pub claim_turned: bool,
+    pub first: EndMet,
+    pub last: EndMet,
+}
+
+/// One end of a chain and the claim's side it meets.
+pub(super) struct EndMet {
+    /// The claim's side, as written.
+    pub claim: Node,
+    /// The chain's term at that end, as the cited line writes it.
+    pub end: Node,
+    /// How the two meet (`Known::alike_how`), the claim's side the first
+    /// tree: n·1 met with n drops 1 from the second.
+    pub meeting: Meeting,
+}
+
+/// How the chain `links` of the `transitivity` step `s` meets its claim at
+/// each end. The claim runs from the chain's first left side, or from its
+/// last right side, written the other way round. None where the step does
+/// not read as a chain.
+pub(super) fn chain_ends_met(
+    thm: &Theorem,
+    s: &Step,
+    links: &[Related],
+    known: &Known,
+) -> Option<ChainEndsMet> {
+    let ends = chain_of(thm, s, links, known).ok()?;
+    let claim = Related::of(&known.whole_as_written(&s.claim)?)?;
+    let claim_turned = !known.alike(&claim.left, &ends.left);
+    let (left, right) = match claim_turned {
+        false => (claim.left, claim.right),
+        true => (claim.right, claim.left),
+    };
+    Some(ChainEndsMet {
+        claim_turned,
+        first: end_met(left, ends.left, known),
+        last: end_met(right, ends.right, known),
+    })
+}
+
+/// The claim's side `claim` and the chain's end `end`, with how they meet.
+fn end_met(claim: Node, end: Node, known: &Known) -> EndMet {
+    EndMet {
+        meeting: known.alike_how(&claim, &end).unwrap_or_default(),
+        claim,
+        end,
+    }
 }
 
 /// What each order step rests on (`CheckedTheorem::orders`), by the line of
@@ -2013,12 +2072,13 @@ pub(super) fn combined_order(
             });
         }
     }
+    // Decided on the claim and the facts with their identity elements
+    // dropped, as `inequalities_hold` decides it; each fact is placed as the
+    // page writes it.
     let labels = FloatLabels::new(IndexMap::new());
-    let terms: Vec<Term> = facts.iter().map(|n| term_of_node(n, targets)).collect();
-    let implied_terms: Vec<Term> = implied
-        .iter()
-        .map(|i| term_of_node(&i.node, targets))
-        .collect();
+    let bare_term = |n: &Node| term_of_node(&matching::bare(n, known.ctx), targets);
+    let terms: Vec<Term> = facts.iter().map(bare_term).collect();
+    let implied_terms: Vec<Term> = implied.iter().map(|i| bare_term(&i.node)).collect();
     let fact_of = |source: inequalities::Source| -> Option<OrderFact> {
         match source {
             inequalities::Source::Cited(i) => {
@@ -2052,7 +2112,7 @@ pub(super) fn combined_order(
     };
     let mut sentences = Vec::new();
     for sentence in &read.sentences {
-        let claimed = term_of_node(sentence, targets);
+        let claimed = bare_term(sentence);
         let combined = inequalities::combined(
             &claimed,
             &terms,
@@ -2366,11 +2426,11 @@ pub(super) fn chain_of(
             "step {number} chains orders going up and going down, which say nothing of its ends"
         )));
     };
-    // The skeleton refuses a `transitivity` with no `from`.
-    let (first, last) = (
-        chain.first().expect("a chain's first line"),
-        chain.last().expect("a chain's last line"),
-    );
+    // The skeleton refuses a `transitivity` with no `from`, and a reader
+    // that asks for the chain after it gets the same defect.
+    let (Some(first), Some(last)) = (chain.first(), chain.last()) else {
+        return Err(defect(format!("step {number} chains no lines")));
+    };
     Ok(Related {
         left: first.left.clone(),
         right: last.right.clone(),
@@ -2406,6 +2466,11 @@ pub(super) fn faced(
                     link.clone()
                 }
             }
+            // A side written as the last line ends is the one it meets, before
+            // a side that is one with it only read: c/1 meets the c/1 of c =
+            // c/1, not the c it reads as.
+            Some(before) if before.right.spelt_alike(&link.left) => link.clone(),
+            Some(before) if before.right.spelt_alike(&link.right) => link.turned(),
             Some(before) if known.alike(&before.right, &link.left) => link.clone(),
             Some(before) if known.alike(&before.right, &link.right) => link.turned(),
             Some(before) => {

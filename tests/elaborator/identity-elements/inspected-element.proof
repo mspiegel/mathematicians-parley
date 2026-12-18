@@ -1,0 +1,17 @@
+theorem dropped
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let x ∈ {a, b}                                                      (H3)
+  then x = a + 0 or x = b
+
+1.  x = a + 0 or x = b
+    inspection, from H3
+
+theorem control
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let x ∈ {a, b}                                                      (H3)
+  then x = a or x = b
+
+1.  x = a or x = b
+    inspection, from H3

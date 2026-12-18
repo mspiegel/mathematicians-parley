@@ -29,10 +29,10 @@ theorem is named in full, by its proof file and its own name:
 `proofs/wiedijk/sqrt2-irrational/odd-square`. `parley gate` checks what was built, and
 its second stage builds everything afresh in memory and compares it with the
 files in the tree, so an elaborator broken while the built files are left
-alone fails the gate. `parley evaluate metamath [<name>]` runs the verifier
-alone, over every Metamath file in the tree, or the named theorem's and those
-it includes. It reads the files as they are and writes nothing.
-`parley evaluate lean [<name>]` asks Lean the same (`LEAN.md`).
+alone fails the gate. `parley evaluate metamath [<name> …]` runs the verifier
+alone, over every Metamath file in the tree, or the named theorems' and those
+they include, in one run. It reads the files as they are and writes nothing.
+`parley evaluate lean [<name> …]` asks Lean the same (`LEAN.md`).
 
 The elaborator and the Lean writer use one strategy wherever their targets
 allow it (`GOALS.md` decision 20). Where the Lean writer needs a fact the

@@ -5,8 +5,8 @@
 //! inside a formula; `formula` does that.
 
 pub use define::{
-    define_parts, for_pieces, step_index, Define, DefineParts, Param, Recursion,
-    RuleText, Within,
+    define_parts, for_pieces, ArgumentRole, Define, DefineParts, HeadArgument, Param,
+    Recursion, RecursionArgument, RecursionRule, RuleText, Within,
 };
 pub use lines::{read_lines, Line};
 pub use load::{

@@ -879,12 +879,16 @@ fn letters_bound(claim: &Node, known: &Known) -> Vec<String> {
         let Some(binds) = binds else {
             return out;
         };
-        for &h in &binds.held {
+        for h in binds.held_of(node) {
             if let Some(name) = node.children().get(h).filter(|c| c.is_name()) {
                 out.push(name.text().to_string());
             }
         }
-        let Some(body) = binds.body.last().and_then(|&b| node.children().get(b)) else {
+        let Some(body) = binds
+            .body_of(node)
+            .last()
+            .and_then(|&b| node.children().get(b))
+        else {
             return out;
         };
         node = body;
@@ -1713,7 +1717,7 @@ pub fn check_capture(report: &mut Report, thm: &Theorem, known: &Known) {
                 let Some(binds) = binders.get(&node.notation()) else {
                     continue;
                 };
-                for &at in &binds.held {
+                for at in binds.held_of(&node) {
                     if let Some(letter) =
                         node.children().get(at).filter(|l| l.is_name())
                     {

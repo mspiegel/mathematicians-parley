@@ -305,7 +305,7 @@ impl<'a> Elaborator<'a> {
                 self.same_polynomial(&mut w, &left, &right)
             }
             AlgebraMade::Sum(sum) => {
-                self.summed_from_cited(sum, out, scope, &facts, &mut w)
+                self.summed_from_cited(step, sum, out, scope, &facts, &mut w)
             }
             AlgebraMade::Rescaled(r) => {
                 self.apart_from_cited(step, r, &goal, out, scope, &facts, &mut w)
@@ -437,7 +437,7 @@ impl<'a> Elaborator<'a> {
                 "a rescaled disequality other than a cited line's",
             ));
         };
-        let written = self.term(&at.written)?;
+        let written = self.cited_as_read(step, &at.line, &at.written)?;
         let node = self.read_alike(&self.to_term(&written), &out.read);
         let by = self.term(&rescaled.by)?;
         let Value::Exact(numerators) = take!(field::closed_value(&self.to_term(&by)))
@@ -700,6 +700,11 @@ impl<'a> Elaborator<'a> {
         // same term in its own form (`asked_of`): the term is shown not zero
         // as the page writes it, and carried to the form asked.
         for entry in recorded {
+            // A divisor naming a letter its formula binds, `n` of 1/n under
+            // "for all n", is spelt only under that binder.
+            if !self.in_scope_here(&entry.term, &mut Vec::new()) {
+                continue;
+            }
             let named = self.term(&entry.term)?;
             let Some(how) = self.asked_of(divisor, &named, scope, facts)? else {
                 continue;
@@ -724,10 +729,25 @@ impl<'a> Elaborator<'a> {
                         Some(written) => facts.with(written),
                         None => facts.copy(),
                     };
+                    // A requires line of the step is proved as that line is
+                    // where it is not in hand, at a calculation's link.
+                    let said = match self.recorded_line(&from, &lines, scope)? {
+                        Some(said) => Some(said),
+                        None => {
+                            let thm = self.thm;
+                            let step = self.step_now.and_then(|i| thm.steps.get(i));
+                            self.named_line(step, &from, scope, facts)?.map(|proof| {
+                                ProvedClaim {
+                                    claim: from.clone(),
+                                    proof,
+                                }
+                            })
+                        }
+                    };
                     // That line alone says the divisor is not zero, with the
                     // memberships in hand for carrying it to the spelling
                     // asked.
-                    match self.recorded_line(&from, &lines, scope)? {
+                    match said {
                         Some(said) => {
                             let only = facts.filtered(|c, _| c.ends_with(&["wcel"]));
                             let line = said.clone();
@@ -778,8 +798,12 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
+        // A line the record names is one in hand or one of the step's
+        // requires lines, which a calculation's rows rest on too.
+        let thm = self.thm;
+        let step = self.step_now.and_then(|i| thm.steps.get(i));
         let Some(member) =
-            self.derived_membership_as(None, divisor, System::N, shown, scope, facts)?
+            self.derived_membership_as(step, divisor, System::N, shown, scope, facts)?
         else {
             return Ok(None);
         };

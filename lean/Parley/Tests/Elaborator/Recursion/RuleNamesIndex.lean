@@ -30,7 +30,7 @@ theorem rule_names_index (s : ℤ → ℤ) (hD1 : s 0 = (0 : ℤ) ∧ (∀ k : �
   -- 2. membership
   have s2 : (0 : ℤ) ≤ 1 := by norm_num
   -- 3. D1, from 2
-  have s3 : s (1 + 1) = s 1 + 1 := by have h := (hD1.2 (1 : ℤ) s2); ring_nf at h ⊢; linarith
+  have s3 : s (1 + 1) = s 1 + 1 := by have h := hD1.2 (1 : ℤ) s2; ring_nf at h ⊢; linarith
   -- 4. join 1, 3
   exact ⟨s1, s3⟩
 

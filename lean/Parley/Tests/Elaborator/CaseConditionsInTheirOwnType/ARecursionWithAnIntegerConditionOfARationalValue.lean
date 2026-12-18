@@ -27,6 +27,6 @@ namespace Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ARecursionWithAnI
 theorem a_recursion_with_an_integer_condition_of_a_rational_value (N : ℤ) (hH1 : 0 ≤ N) (b : ℤ → ℚ) (hD1 : b 0 = (1 / 2 : ℚ) ∧ (∀ k : ℤ, 0 ≤ k → b (k + 1) = @ite _ (k = 3) (Classical.propDecidable (k = 3)) (1 / 3) (b k + 1))) (hH2 : N = 3) :
     b (N + 1) = 1 / 3 := by
   -- 1. D1, from H2
-  have h := (hD1.2 N hH1); rw [ite_eq_left hH2] at h; ring_nf at h ⊢; linarith
+  have h := hD1.2 N hH1; rw [ite_eq_left hH2] at h; ring_nf at h ⊢; linarith
 
 end Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ARecursionWithAnIntegerConditionOfARationalValue

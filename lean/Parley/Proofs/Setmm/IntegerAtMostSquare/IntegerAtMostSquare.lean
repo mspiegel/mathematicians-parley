@@ -58,6 +58,6 @@ theorem integer_at_most_square (n : ℤ) :
     -- 4.7. mun:multiply-le x := 1, y := n, c := n, from C3, 4.6
     have s4_7 : n * 1 ≤ n * n := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (1 : ℤ)) (y := n) (c := n) s4_6 hC3)
     -- 4.8. inequalities
-    linarith only [s4_7]
+    linarith only [(show n ≤ n * n by simpa only [mul_one] using s4_7)]
 
 end Parley.Proofs.Setmm.IntegerAtMostSquare.IntegerAtMostSquare

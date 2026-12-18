@@ -1570,6 +1570,15 @@ pub const CLOSED_SETHOOD: &[(&str, &str)] = &[
     ("c1", "1ex"),
     ("c2", "2ex"),
     ("c3", "3ex"),
+    // The number systems a recursion's arguments run over, and their
+    // products, the set its points make (`Recurrence::domain`).
+    ("cxp", "xpex"),
+    ("cn0", "nn0ex"),
+    ("cn", "nnex"),
+    ("cz", "zex"),
+    ("cq", "qex"),
+    ("cr", "reex"),
+    ("cc", "cnex"),
 ];
 
 /// The lemma adding two orders a ≤ c and b ≤ d, or either strict, to

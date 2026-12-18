@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.a-range-a-function-is-typed-over.a-range-a-function-is-typed-over-required $p |- ( ( ( A e. NN /\ B : ( 1 ... A ) --> RR ) /\ C e. ( 1 ... A ) ) -> ( ( B ` C ) + 0 ) = ( B ` C ) ) $=
-    ( cn wcel c1 cfz co cr wf wa cfv cc0 caddc cexp cmul cc wceq simpl simpr syl jca ffvelcdm recn exp1 eqcomd cn0 1nn0 a1i expcld mullid eqtrd eqidd oveq12d ax-1cn mulcld addrid eqtr4d ) ADEZFAGHZIBJZKZCUTEZKZCBLZMNHZFVEFOHZPHZVEVDVFVHMNHZVHVDVEVHMMNVDVEVGVHVDVGVEVDVEQEZVGVERZVDVEIEZVJVDVAVCKZVLVDVAVCVDVBVAVBVCSZUSVATZUAZVBVCTZUBZUTICBUCZUAZVEUDZUAZVEUEZUAZUFZVDVHVGVDVGQEZVHVGRZVDVEFWBFUGEZVDUHUIZUJZVGUKZUAZUFZULZVDMUMUNVDVHQEVIVHRVDFVGFQEVDUOUIWJUPVHUQUAULWNUR $.
+    ( cn wcel c1 cfz co cr wf wa cfv cc0 caddc wceq cexp cmul cc simpl simpr syl jca ffvelcdm recn exp1 eqcomd cn0 1nn0 a1i expcld mullid eqtrd eqtr4d addrid eqeq1d mpbird ) ADEZFAGHZIBJZKZCUREZKZCBLZMNHZVCOZVCVCOVBVCFVCFPHZQHZVCVBVCVFVGVBVFVCVBVCREZVFVCOZVBVCIEZVHVBUSVAKZVJVBUSVAVBUTUSUTVASZUQUSTZUAZUTVATZUBZURICBUCZUAZVCUDZUAZVCUEZUAZUFZVBVGVFVBVFREZVGVFOZVBVCFVTFUGEZVBUHUIZUJZVFUKZUAZUFZULZWLUMVBVDVCVCVBVHVEVTVCUNUAUOUP $.
 $}

@@ -6,7 +6,7 @@ $( tests/elaborator/recursion-shapes-cited/names-the-index-again, elaborated fro
 $[ tests/elaborator/recursion-shapes-cited/names-the-index.mm $]
 
 ${
-  $d k m p q r $.
-  tests.elaborator.recursion-shapes-cited.names-the-index-again $p |- ( ( k e. NN0 |-> ( 2nd ` ( seq 0 ( ( m e. _V , p e. _V |-> <. ( 1st ` p ) , ( ( 2nd ` m ) + ( ( ( 1st ` p ) - 1 ) + 1 ) ) >. ) , ( q e. NN0 |-> <. q , 0 >. ) ) ` k ) ) ) ` 1 ) = 1 $=
-    ( c1 cn0 cv cvv c1st cfv c2nd cmin co caddc cop cmpo cc0 cmpt cseq wceq wtru vr wex wcel nn0ex a1i mptexg syl elisset wa tests.elaborator.recursion-shapes-cited.names-the-index simpr fveq1d eqeq1d bicomd mpbid ex exlimdv mpd mptru ) EAFAGZBDHHDGZIJZBGZKJZVCELMZENMZNMZOZPZCFCGZQOZRZQSZJZKJZRZJZETZUAUBGZVQTZUBUCZVSUAVQHUDZWBUAFHUDZWCWDUAUEUFAFVPHUGUHUBVQHUIUHUAWAVSUBUAWAVSUAWAUJZEVTJZETZVSWEVSWGVSWEABCDUKUFWEWGVSWEWFVREWEEVTVQUAWAULZUMZUNZUOUPWJUPUQURUSUT $.
+  $d k m r s $.
+  tests.elaborator.recursion-shapes-cited.names-the-index-again $p |- ( ( r e. NN0 |-> ( frecs ( < , NN0 , ( m e. _V , k e. _V |-> if ( m = 0 , 0 , ( ( k ` ( m - 1 ) ) + ( ( m - 1 ) + 1 ) ) ) ) ) ` r ) ) ` 1 ) = 1 $=
+    ( c1 cn0 cv clt cvv cc0 wceq cmin co cfv caddc cif cmpo cfrecs cmpt wtru vs wex wcel nn0ex a1i mptexg syl elisset wa tests.elaborator.recursion-shapes-cited.names-the-index simpr fveq1d eqeq1d bicomd mpbid ex exlimdv mpd mptru ) DCECFZEGBAHHBFZIJZIUTDKLZAFZMZVBDNLZNLZOZPZQZMZRZMZDJZSTFZVKJZTUAZVMSVKHUBZVPSEHUBZVQVRSUCUDCEVJHUEUFTVKHUGUFSVOVMTSVOVMSVOUHZDVNMZDJZVMVSVMWAVMVSABCUIUDVSWAVMVSVTVLDVSDVNVKSVOUJZUKZULZUMUNWDUNUOUPUQUR $.
 $}

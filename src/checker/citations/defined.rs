@@ -10,8 +10,8 @@ use crate::checker::record::{
     MetTrees, RecursionStep, StatedSupply,
 };
 use crate::corpus::{proof, DefineLine, Hypothesis};
-use crate::matching::{free_names, ReadOutAt};
-use crate::methods::membership::{self, Shown};
+use crate::matching::{free_names, DroppedAt, ReadOutAt};
+use crate::methods::membership::{self, Shown, UsedBare};
 use crate::notations::{
     INTEGRAL, NATURALS, NATURALS0, PRODUCT_OVER, SERIES, SUM, SUM_OVER, TENDS_TO,
     THERE_IS,
@@ -356,17 +356,24 @@ fn domain_said(
     cited
         .and_then(|(f, meeting)| {
             let line = super::super::formulas::fact_placed(step, f, known)?;
-            Some((line, meeting))
+            Some((f, line, meeting))
         })
-        .map(|(line, meeting)| {
+        .map(|(f, line, meeting)| {
             match introduced_placed(thm, step, fact, known)
                 .filter(|i| stands_first(fact, i, &line, step, known))
             {
                 Some(introduced) => DomainSaid::Introduced(introduced),
-                None => DomainSaid::Line {
-                    at: line,
-                    meeting: Some(meeting),
-                },
+                None => {
+                    // What the line drops to meet the membership is handed
+                    // back for the walk to ask (`Known::used_bare`).
+                    let used =
+                        super::super::formulas::met_by(f, &meeting.second, known.ctx);
+                    known.used_bare(step, &used);
+                    DomainSaid::Line {
+                        at: line,
+                        meeting: Some(meeting),
+                    }
+                }
             }
         })
         .or_else(|| {
@@ -819,7 +826,10 @@ fn hypothesis_domains(
                     })
                     .or_else(|| {
                         let members = binder_members(&stated, ask.arg, known);
-                        shown_in_domain(ask, &members, &given, known)
+                        let hand = |used: &[UsedBare]| {
+                            known.used_bare_in_statement(h.line, used)
+                        };
+                        shown_in_domain(ask, &members, &given, &hand, known)
                     });
                 if let Some(said) = said {
                     found.push(AppliedDomain {
@@ -1074,7 +1084,8 @@ impl<'a> DomainPlacing<'a> {
     fn shown_in_tree(&self, asked: ArgAsked<'_>, tree: &Node) -> Option<DomainSaid> {
         let mut facts = self.cited.clone();
         facts.extend(binder_members(tree, asked.arg, self.known));
-        shown_in_domain(asked, &facts, &self.given, self.known)
+        let hand = |used: &[UsedBare]| self.known.used_bare(self.reason, used);
+        shown_in_domain(asked, &facts, &self.given, &hand, self.known)
     }
 
     /// What says an argument is in a domain, a define's or a map's: a fact
@@ -1099,7 +1110,8 @@ impl<'a> DomainPlacing<'a> {
             // s on ℤ, under `for all n ∈ ℕ`, by d's type and n ∈ ℕ.
             let mut facts = self.cited.clone();
             facts.extend(binder_members(&self.claim, asked.arg, known));
-            shown_in_domain(asked, &facts, &self.given, known)
+            let hand = |used: &[UsedBare]| known.used_bare(self.reason, used);
+            shown_in_domain(asked, &facts, &self.given, &hand, known)
         })
         .or_else(|| supplied_in_domain(self.reason, asked, known, library))
         .or_else(|| {
@@ -1161,7 +1173,9 @@ fn shown_read_out(
         targets: &library.targets,
         ctx: known.ctx,
     };
-    let shown = membership::shown(read, system, &given)?;
+    let found = given.bared().shown(read, system)?;
+    known.used_bare(step, &found.used);
+    let shown = found.shown;
     let mut lines = Vec::new();
     lines_named(&shown, &mut lines);
     let suppliers = Suppliers::new(step, &step.just.refs, None, None, known, library);
@@ -1828,46 +1842,52 @@ pub fn recursion_steps(
         let Some(label) = step.just.defined.clone() else {
             continue;
         };
-        let index = match &taken.index {
-            None => None,
-            Some(at) => {
-                let Some(claim) = known.whole_as_written(&step.claim) else {
-                    continue;
-                };
-                let parts = known.parts(step, library);
-                let asked = Applied {
-                    label: label.clone(),
-                    arg: at.index.clone(),
-                    says: at.fact.clone(),
-                };
-                let given = DomainGiven {
-                    letters: super::super::library::introduced(known, step),
-                    typed: typed_in_scope(known, step),
-                };
-                let refs: Vec<&str> =
-                    step.just.refs.iter().map(String::as_str).collect();
-                let cited = known.lines_say(step, &refs);
-                let ask = asked.asked();
-                let said =
-                    domain_said(thm, step, &claim, &parts.facts, ask, known, library)
-                        .or_else(|| shown_in_domain(ask, &cited, &given, known));
-                let Some(said) = said else {
-                    continue;
-                };
-                Some(AppliedDomain {
-                    applies: Applies::Define(label),
-                    binders: binder_letters(&claim, &at.index, known),
-                    arg: at.index.clone(),
-                    said,
-                })
-            }
-        };
+        let mut indices = Vec::new();
+        for at in &taken.indices {
+            let Some(claim) = known.whole_as_written(&step.claim) else {
+                break;
+            };
+            let parts = known.parts(step, library);
+            let asked = Applied {
+                label: label.clone(),
+                arg: at.index.clone(),
+                says: at.fact.clone(),
+            };
+            let given = DomainGiven {
+                letters: super::super::library::introduced(known, step),
+                typed: typed_in_scope(known, step),
+            };
+            let refs: Vec<&str> = step.just.refs.iter().map(String::as_str).collect();
+            let cited = known.lines_say(step, &refs);
+            let ask = asked.asked();
+            let said =
+                domain_said(thm, step, &claim, &parts.facts, ask, known, library)
+                    .or_else(|| {
+                        let hand = |used: &[UsedBare]| known.used_bare(step, used);
+                        shown_in_domain(ask, &cited, &given, &hand, known)
+                    });
+            let Some(said) = said else {
+                break;
+            };
+            indices.push(AppliedDomain {
+                applies: Applies::Define(label.clone()),
+                binders: binder_letters(&claim, &at.index, known),
+                arg: at.index.clone(),
+                said,
+            });
+        }
+        // A step whose every index is not placed in its domain has no record.
+        if indices.len() != taken.indices.len() {
+            continue;
+        }
         out.insert(
             line,
             RecursionStep {
                 name: taken.name.clone(),
-                arg: taken.arg.clone(),
-                index,
+                args: taken.args.clone(),
+                rule: taken.rule,
+                indices,
+                calls: taken.calls.clone(),
             },
         );
     }
@@ -1883,11 +1903,15 @@ struct DomainGiven {
 
 /// Where the domain of the application `asked` is a number system, the one
 /// membership rule putting the argument in it from `facts` and what is in
-/// scope (`methods::membership::shown`); None otherwise.
+/// scope (`methods::membership::shown`); None otherwise. Each fact it
+/// takes with an identity element dropped is handed to `hand`, which
+/// hands it back for the reason or the statement's line asking
+/// (`Known::used_bare`).
 fn shown_in_domain(
     asked: ArgAsked<'_>,
     facts: &[Node],
     given: &DomainGiven,
+    hand: &dyn Fn(&[UsedBare]),
     known: &Known,
 ) -> Option<DomainSaid> {
     let domain = asked.fact.children().get(1)?;
@@ -1909,8 +1933,12 @@ fn shown_in_domain(
         targets: known.targets,
         ctx: known.ctx,
     };
-    let shown = membership::shown(asked.arg, system, &read)?;
-    Some(DomainSaid::Shown { system, shown })
+    let found = read.bared().shown(asked.arg, system)?;
+    hand(&found.used);
+    Some(DomainSaid::Shown {
+        system,
+        shown: found.shown,
+    })
 }
 
 /// Where the step supplies the domain's membership of the application
@@ -2269,7 +2297,11 @@ pub(in crate::checker) fn defined_functions(
                     functions.push(Defined {
                         name: name.clone(),
                         label: s.label.clone(),
-                        domains: vec![d.formula(&r.domain)],
+                        domains: r
+                            .arguments
+                            .iter()
+                            .map(|a| d.formula(&a.domain))
+                            .collect(),
                         recursive: true,
                     });
                 }
@@ -2461,7 +2493,7 @@ pub(in crate::checker) fn letters_bound(
     ctx: &Context,
     out: &mut BTreeSet<String>,
 ) {
-    let held = ctx.held_body(node.notation()).held;
+    let held = ctx.held_body(node.notation()).held_of(node);
     for at in held {
         if let Some(letter) = node.children().get(at).filter(|c| c.is_name()) {
             out.insert(letter.text().to_string());
@@ -2690,7 +2722,7 @@ fn sum_range(
 /// notation database declares each sum holds its index in.
 pub(super) fn sum_indices(node: &Node, ctx: &Context, out: &mut BTreeSet<String>) {
     if ctx.sums.contains(&node.notation()) {
-        let held = ctx.held_body(node.notation()).held;
+        let held = ctx.held_body(node.notation()).held_of(node);
         for at in held {
             if let Some(letter) = node.children().get(at).filter(|c| c.is_name()) {
                 out.insert(letter.text().to_string());
@@ -3242,7 +3274,11 @@ pub(super) fn built_from(
         targets: &library.targets,
         ctx: known.ctx,
     };
-    membership::holds(term, system, &given)
+    let Some(found) = given.bared().shown(term, system) else {
+        return false;
+    };
+    known.used_bare(step, &found.used);
+    true
 }
 
 /// Every argument a statement's conclusion or one of its hypotheses gives a
@@ -3295,6 +3331,7 @@ pub fn check_statement_domains(
         }
         let at = StatedAt {
             thm,
+            line: h.line,
             step: first,
             above: Some(&above),
             given: &given,
@@ -3332,6 +3369,7 @@ pub fn check_statement_domains(
     }
     let at = StatedAt {
         thm,
+        line: thm.conclusion_line,
         step: &outermost,
         above: None,
         given: &given,
@@ -3369,6 +3407,8 @@ pub fn check_statement_domains(
 /// that may say an argument's domain, each a sentence as it is read.
 struct StatedAt<'a> {
     thm: &'a Theorem,
+    /// The page line of the hypothesis, or of the conclusion, asked of.
+    line: usize,
     step: &'a Step,
     above: Option<&'a [String]>,
     given: &'a DomainGiven,
@@ -3426,12 +3466,13 @@ fn statement_placed(
         return true;
     }
     let members = statement_members(stated, ask.arg, known, library);
-    if shown_in_domain(ask, &members, at.given, known).is_some() {
+    let hand = |used: &[UsedBare]| known.used_bare_in_statement(at.line, used);
+    if shown_in_domain(ask, &members, at.given, &hand, known).is_some() {
         return true;
     }
     at.lines
         .iter()
-        .any(|line| line_says_domain(line, stated, ask, known, library))
+        .any(|line| line_says_domain(line, stated, ask, &hand, known, library))
 }
 
 /// `binder_members`, with each letter a binder runs over a range also in
@@ -3461,20 +3502,49 @@ fn statement_members(
 /// Whether `line` says the domain membership `ask` asks: `t ∈ T` of the
 /// argument with T inside the domain, or `for all x ∈ S, t ∈ T` with t at a
 /// letter a binder of `stated` runs over a set inside S being the argument,
-/// and T inside the domain (`set_inside`).
+/// and T inside the domain (`set_inside`). What the line's term drops to
+/// meet the argument is handed to `hand` (`Known::used_bare`).
 fn line_says_domain(
     line: &Node,
     stated: &Node,
     ask: ArgAsked<'_>,
+    hand: &dyn Fn(&[UsedBare]),
     known: &Known,
     library: &Library,
 ) -> bool {
     let Some(domain) = ask.fact.children().get(1) else {
         return false;
     };
+    // The term met with the argument, and each element it drops, placed in
+    // `whole` below `under`, its place there.
+    let meets = |term: &Node, whole: &Node, under: &[usize]| {
+        let Some(meeting) = known.alike_how(term, ask.arg) else {
+            return false;
+        };
+        let used: Vec<UsedBare> =
+            super::super::formulas::met_by(term, &meeting.first, known.ctx)
+                .into_iter()
+                .map(|u| match u.fact.spelt_alike(term) {
+                    true => UsedBare {
+                        fact: whole.clone(),
+                        drops: u
+                            .drops
+                            .into_iter()
+                            .map(|d| DroppedAt {
+                                at: [under, d.at.as_slice()].concat(),
+                                ..d
+                            })
+                            .collect(),
+                    },
+                    false => u,
+                })
+                .collect();
+        hand(&used);
+        true
+    };
     match (line.notation(), line.children()) {
         (MEMBERSHIP, [term, set]) => {
-            known.alike(term, ask.arg) && set_inside(set, domain, known)
+            set_inside(set, domain, known) && meets(term, line, &[0])
         }
         (FOR_ALL, [bound, over, body]) => {
             let (MEMBERSHIP, [term, set]) = (body.notation(), body.children()) else {
@@ -3490,7 +3560,7 @@ fn line_says_domain(
                     Node::name(bound.sort().clone(), &b.letter),
                 );
                 let at = substitute_apart(term, &put, &library.ctx);
-                known.alike(&at, ask.arg) && set_inside(&b.set, over, known)
+                set_inside(&b.set, over, known) && meets(&at, &at, &[])
             })
         }
         _ => false,

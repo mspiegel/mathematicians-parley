@@ -506,6 +506,81 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "a link of step 1 drops an identity element from b(k), which nothing the step names says is a number; a requires line of the step says it",
         ),
+        // f maps into a set nothing says holds numbers, so f(j)·1 is f(j)
+        // only once something says f(j) is a number.
+        case(
+            "drop an identity element from the claim, of a value in no number system",
+            vec![edit(
+                "proofs/wiedijk/a-claim-drops-one.proof",
+                None,
+                "theorem a-claim-drops-one\n  let A be a set                                                      (H1)\n  let B be a set                                                      (H2)\n  let f : A → B                                                       (H3)\n  let j ∈ ℤ                                                           (H4)\n  then f(j) = f(j)·1\n\n1.  f(j) = f(j)·1\n    algebra\n".to_string(),
+            )],
+            "step 1 drops an identity element, and nothing says f(j) is a number; a requires line says it",
+        ),
+        // The cited line meets the claim only with its 1· dropped, which
+        // asks that f(j) be a number.
+        case(
+            "drop an identity element from a cited line, of a value in no number system",
+            vec![edit(
+                "proofs/wiedijk/a-cited-line-drops-one.proof",
+                None,
+                "theorem a-cited-line-drops-one\n  let A be a set                                                      (H1)\n  let B be a set                                                      (H2)\n  let f : A → B                                                       (H3)\n  let j ∈ ℤ                                                           (H4)\n  let z ∈ ℝ                                                           (H5)\n  assume z = 1·f(j)                                                   (H6)\n  then z = f(j)\n\n1.  z = f(j)\n    algebra, from H6\n".to_string(),
+            )],
+            "step 1 drops an identity element, and nothing says f(j) is a number; a requires line says it",
+        ),
+        // A restatement meets its claim with the line only with 1· dropped.
+        case(
+            "restate a line with an identity element dropped, of a value in no number system",
+            vec![edit(
+                "proofs/wiedijk/a-restatement-drops-one.proof",
+                None,
+                "theorem a-restatement-drops-one\n  let A be a set                                                      (H1)\n  let B be a set                                                      (H2)\n  let f : A → B                                                       (H3)\n  let j ∈ ℤ                                                           (H4)\n  let z ∈ ℝ                                                           (H5)\n  assume z = 1·f(j)                                                   (H6)\n  then z = f(j)\n\n1.  z = f(j)\n    restate H6\n".to_string(),
+            )],
+            "step 1 restates a line by dropping an identity element, and nothing says once that f(j) is a number; it is an algebra step, with a requires line saying so",
+        ),
+        // The instance f(j) = f(j)·1 meets the claim only with ·1 dropped.
+        case(
+            "instantiate a line with an identity element dropped, of a value in no number system",
+            vec![edit(
+                "proofs/wiedijk/an-instance-drops-one.proof",
+                None,
+                "theorem an-instance-drops-one\n  let A be a set                                                      (H1)\n  let B be a set                                                      (H2)\n  let f : ℤ → B                                                       (H3)\n  assume for all k ∈ ℤ, f(k) = f(k)·1                                 (H4)\n  let j ∈ ℤ                                                           (H5)\n  then f(j) = f(j)\n\n1.  f(j) = f(j)\n    instantiate k := j in H4\n".to_string(),
+            )],
+            "step 1 drops an identity element, and nothing says f(j) is a number; a requires line says it",
+        ),
+        // g(j) + 0 ∈ ℕ puts g(j) in T's domain only with + 0 dropped, which
+        // asks that g(j) be a number.
+        case(
+            "place a define's argument by a line with an identity element dropped, of a value in no number system",
+            vec![edit(
+                "proofs/wiedijk/a-domain-line-drops-zero.proof",
+                None,
+                "define T(k) := k·(k + 1), for k ∈ ℕ                                   (D1)\n       reads k times its successor\n\ntheorem a-domain-line-drops-zero\n  let A be a set                                                      (H1)\n  let B be a set                                                      (H2)\n  let g : A → B                                                       (H3)\n  let j ∈ ℤ                                                           (H4)\n  assume g(j) + 0 ∈ ℕ                                                 (H5)\n  then T(g(j)) = g(j)·(g(j) + 1)\n\n1.  T(g(j)) = g(j)·(g(j) + 1)\n    D1, from H5\n".to_string(),
+            )],
+            "step 1 drops an identity element, and nothing says g(j) is a number; a requires line says it",
+        ),
+        // H6 applies T at g(j), placed in T's domain by H5 only with + 0
+        // dropped, which asks that g(j) be a number by the lines above H6.
+        case(
+            "place a hypothesis's define argument by a line with an identity element dropped, of a value in no number system",
+            vec![edit(
+                "proofs/wiedijk/a-hypothesis-drops-zero.proof",
+                None,
+                "define T(k) := k·(k + 1), for k ∈ ℕ                                   (D1)\n       reads k times its successor\n\ntheorem a-hypothesis-drops-zero\n  let A be a set                                                      (H1)\n  let B be a set                                                      (H2)\n  let g : A → B                                                       (H3)\n  let j ∈ ℤ                                                           (H4)\n  assume g(j) + 0 ∈ ℕ                                                 (H5)\n  assume T(g(j)) = 2                                                  (H6)\n  then T(g(j)) = 2\n\n1.  T(g(j)) = 2\n    restate H6\n".to_string(),
+            )],
+            "H6 drops an identity element, and nothing says g(j) is a number; a hypothesis above it says it",
+        ),
+        // The requires line meets H5 under the claim's "for all" only with
+        // 1· dropped, and H5 does not say a(k) is a number.
+        case(
+            "meet a requires line under the claim with an identity element dropped, of a value no line it rests on says is a number",
+            vec![edit(
+                "proofs/wiedijk/a-requires-line-under-the-claim-drops-one.proof",
+                None,
+                "theorem a-requires-line-under-the-claim-drops-one\n  let N ∈ ℕ                                                           (H1)\n  let B be a set                                                      (H2)\n  let a : {1, …, N} → B                                               (H3)\n  assume for all k ∈ {1, …, N}, a(k) ∈ ℝ ∖ {0}                        (H4)\n  assume for all k ∈ {1, …, N}, a(k) ≠ 0                              (H5)\n  let c(x) = 2·x, for x ∈ ℝ ∖ {0}                                     (D1)\n         reads twice x\n  then for all k ∈ {1, …, N}, c(a(k)) = 2·a(k)\n\n1.  For all k ∈ {1, …, N}, c(a(k)) = 2·a(k).\n    D1\n    requires a(k) ∈ ℝ ∖ {0}: from H4\n    requires 1·a(k) ≠ 0: from H5\n".to_string(),
+            )],
+            "the requires line 1·a(k) ≠ 0 of step 1, read as a step citing what it cites: step 1 drops an identity element, and nothing says a(k) is a number; a requires line says it",
+        ),
         // A hypothesis not supplied is said at what the claim fixes, so the
         // instance shows the disjuncts the wrong way round.
         case(

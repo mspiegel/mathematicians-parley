@@ -13,7 +13,7 @@ use crate::matching::{Meeting, Tree};
 use crate::metamath::matcher::Reads;
 use crate::metamath::spell::Binds;
 use crate::metamath::tables::RecordedLetter;
-use crate::notations::{APPLICATION, APPLICATION_TO_TWO, FOR_ALL, MEMBERSHIP};
+use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL, FOR_ALL, MEMBERSHIP};
 use crate::rules::System;
 
 /// A defined function's type proved from a line saying its values
@@ -33,15 +33,6 @@ struct LettersAdded {
     names: Vec<String>,
     /// Letters let into their binder's set.
     sets: Vec<String>,
-}
-
-/// A step citing a define, and the define's label: whose record a value it
-/// reads out is met by (`CheckedTheorem::value_meetings`,
-/// `PassedCondition::meeting`).
-#[derive(Clone, Copy)]
-pub(super) struct DefineCited<'c> {
-    pub step: &'c Step,
-    pub label: &'c str,
 }
 
 impl<'a> Elaborator<'a> {
@@ -154,20 +145,51 @@ impl<'a> Elaborator<'a> {
                 what,
                 step: Box::new(step.clone()),
             };
-            return match self.congruence(
-                &claim.children()[0],
-                &claim.children()[1],
-                scope,
-                facts,
-                Some(step),
-                &leaf,
-            )? {
-                Built(p) => Ok(p),
-                Declined(d) => Err(self.defect(
-                    step.line,
-                    format!("{written} changes more than numerals: {}", self.say(&d)),
-                )),
+            // Each term as the record says the link reads it, with its
+            // identity elements dropped, and arithmetic between the two.
+            let (start, end) = (&claim.children()[0], &claim.children()[1]);
+            let start_read =
+                self.link_term_read(step, line.line, true, start, scope, facts)?;
+            let end_read =
+                self.link_term_read(step, line.line, false, end, scope, facts)?;
+            let one = start_read.as_ref().map_or(start, |r| &r.to).clone();
+            let other = end_read.as_ref().map_or(end, |r| &r.to).clone();
+            // Terms that read alike once their identity elements are dropped,
+            // F(1) and F(0 + 1), are equal as they stand; arithmetic has
+            // nothing left to work out between them.
+            let alike = self.rpn(&one);
+            let made = if alike == self.rpn(&other) {
+                self.b
+                    .ap("eqidd", &binds! {"ph" => scope, "A" => &alike}, &[])
+            } else {
+                match self.congruence(&one, &other, scope, facts, Some(step), &leaf)? {
+                    Built(p) => p,
+                    Declined(d) => {
+                        return Err(self.defect(
+                            step.line,
+                            format!(
+                                "{written} changes more than numerals: {}",
+                                self.say(&d)
+                            ),
+                        ));
+                    }
+                }
             };
+            let mut links: Vec<ChainLink> = start_read.into_iter().collect();
+            links.push(ChainLink {
+                from: one,
+                to: other,
+                proof: made,
+            });
+            if let Some(r) = end_read {
+                let (written_end, read_end) = (self.rpn(&r.from), self.rpn(&r.to));
+                links.push(ChainLink {
+                    from: r.to,
+                    to: r.from,
+                    proof: pf!(self.b; scope, written_end, read_end, r.proof, "eqcomd"),
+                });
+            }
+            return Ok(self.chained(scope, &links));
         }
         let line = self
             .line_written(cite, lines)
@@ -401,11 +423,7 @@ impl<'a> Elaborator<'a> {
         self.written_out_read(
             &claim.children()[0],
             &claim.children()[1],
-            Reads::Met {
-                met,
-                said_in,
-                spelt: &[],
-            },
+            Reads::Met { met, said_in },
             scope,
             &offered,
         )
@@ -436,7 +454,8 @@ impl<'a> Elaborator<'a> {
         let stepped = self
             .reason_line
             .and_then(|l| self.checked.recursion_steps.get(&l))
-            .and_then(|r| r.index.clone());
+            .map(|r| r.indices.clone())
+            .unwrap_or_default();
         entries.extend(stepped);
         // At the last step, the conclusion's applications too, which the
         // step carried to the statement as set.mm writes it reads
@@ -482,21 +501,10 @@ impl<'a> Elaborator<'a> {
         Ok(None)
     }
 
-    /// The names of the sequences the define `label` gives, where it is a
-    /// define by recursion: a value read by it, as `recursion_value` writes
-    /// it, spells them as set.mm's sequence term where the checker keeps the
-    /// names (`Reads::Met`'s `spelt`). None for another define.
-    fn sequences_spelt(&self, label: &str) -> Vec<String> {
-        self.recursion_maps
-            .get(label)
-            .map(|maps| maps.keys().cloned().collect())
-            .unwrap_or_default()
-    }
-
     /// The label of the define whose function `term` applies at its head,
     /// f of f(x) or of f(x, y); None where it applies no define's function.
     fn define_at_head(&self, term: &Node) -> Option<String> {
-        if !matches!(term.notation(), APPLICATION | APPLICATION_TO_TWO) {
+        if !matches!(term.notation(), APPLICATION | APPLICATION_TO_SEVERAL) {
             return None;
         }
         let function = term.children().first().filter(|f| f.is_name())?;
@@ -1026,19 +1034,17 @@ impl<'a> Elaborator<'a> {
         let supplied = self.supplied(Some(step), scope, facts)?;
         let held = self.with_cited(Some(step), scope, &supplied, None)?;
         let turned = side == DefineSide::Right;
-        self.equation_by_define(step, &label, &a, &b, turned, scope, &held)
+        self.equation_by_define(step, &a, &b, turned, scope, &held)
     }
 
     /// ( scope -> a = b ) where one side is a defined name, applied or not,
     /// and the other its value, as the define says it: the left side is the
     /// name, or the right where `turned`, as the checker recorded
     /// (`CheckedTheorem::define_sides`); a decline where the side's value is
-    /// not the other. `label` is the define the step cites.
-    #[allow(clippy::too_many_arguments)]
+    /// not the other.
     pub(super) fn equation_by_define(
         &mut self,
         step: &Step,
-        label: &str,
         a: &Term,
         b: &Term,
         turned: bool,
@@ -1052,9 +1058,8 @@ impl<'a> Elaborator<'a> {
             .get(&step.just.line)
             .map(|taken| taken.passed.clone())
             .unwrap_or_default();
-        let cited = DefineCited { step, label };
         let (value, mut proof) =
-            take!(self.define_value(Some(cited), one, &passed, scope, held)?);
+            take!(self.define_value(Some(step), one, &passed, scope, held)?);
         if self.rpn(&value) != self.rpn(other) {
             // The value meets the other side with the step's defines read out
             // where the checker read them out (`CheckedTheorem::value_meetings`).
@@ -1065,11 +1070,9 @@ impl<'a> Elaborator<'a> {
                     "the checker recorded no meeting of the define's value",
                 ));
             };
-            let spelt = self.sequences_spelt(label);
             let reads = Reads::Met {
                 met: &met,
                 said_in: Tree::First,
-                spelt: &spelt,
             };
             let alike =
                 take!(self.written_out_read(&value, other, reads, scope, held)?);
@@ -1235,14 +1238,13 @@ impl<'a> Elaborator<'a> {
     /// where the line is not in hand or does not say it.
     fn condition_said(
         &mut self,
-        cited: DefineCited<'_>,
+        step: &Step,
         at: &FirstAt,
         met: Option<&Meeting>,
         asked: &Term,
         scope: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
-        let DefineCited { step, label } = cited;
         let wanted = self.rpn(asked);
         let by = SuppliedBy::Line(at.clone());
         if let Some(p) = self.supplied_proof(step, &by, None, &wanted, scope, held)? {
@@ -1271,11 +1273,9 @@ impl<'a> Elaborator<'a> {
         // The condition as the define the step cites writes it, the step's
         // defines read out where the checker read them out
         // (`PassedCondition::meeting`).
-        let spelt = self.sequences_spelt(label);
         let reads = Reads::Met {
             met,
             said_in: Tree::First,
-            spelt: &spelt,
         };
         let across = take!(self.written_out_read(
             &self.to_term(&said),
@@ -1297,7 +1297,7 @@ impl<'a> Elaborator<'a> {
     /// names no condition for.
     pub(super) fn define_value(
         &mut self,
-        cited: Option<DefineCited<'_>>,
+        cited: Option<&Step>,
         one: &Term,
         passed: &[PassedCondition],
         scope: &Rpn,
@@ -1375,425 +1375,6 @@ impl<'a> Elaborator<'a> {
         Ok(Built((value, proof)))
     }
 
-    /// (value, ( scope -> one = value )) taken one step further where `value`
-    /// is a sequence's part of a recursion's value at 0 or at J + 1: at 0 the
-    /// part of the start (`algr0`), at J + 1 the part of the step applied to
-    /// the value at J (`algrp1`). Any other value is as it was.
-    pub(super) fn recursion_value(
-        &mut self,
-        one: &Term,
-        value: &Term,
-        proof: Proof,
-        scope: &Rpn,
-        held: &Facts,
-    ) -> Checked<Route<(Term, Proof)>> {
-        let mut path = Vec::new();
-        let mut core = value.clone();
-        while core.label() == Some("cfv")
-            && matches!(core.children()[1].label(), Some("c1st") | Some("c2nd"))
-        {
-            path.push(core.children()[1].label().unwrap().to_string());
-            core = core.children()[0].clone();
-        }
-        if core.label() != Some("cfv")
-            || !self.recursions.contains_key(&self.rpn(&core.children()[1]))
-        {
-            return Ok(Built((value.clone(), proof)));
-        }
-        let (at, made) = (core.children()[0].clone(), core.children()[1].clone());
-        // At 1 the value is the step's at 0, 1 being 0 + 1 with its 0
-        // dropped (`SYNTAX.md`, "An identity element goes without saying"),
-        // as the checker reads F(1) by the rule at k + 1: the value is
-        // restated at 0 + 1, carried across by `tidied`, and read there.
-        if self.rpn(&at).alone() == Some("c1") {
-            let padded_at = self.to_term(&t!("cc0", "c1", "caddc", "co"));
-            let mut padded = t!(self.rpn(&padded_at), self.rpn(&made), "cfv");
-            for part in path.iter().rev() {
-                padded = t!(padded, part, "cfv");
-            }
-            let padded = self.to_term(&padded);
-            let (said, want) = (
-                t!(self.rpn(one), self.rpn(value), "wceq"),
-                t!(self.rpn(one), self.rpn(&padded), "wceq"),
-            );
-            let Some(moved) = self.tidied(&proof, &said, &want, scope, held)? else {
-                return Ok(Built((value.clone(), proof)));
-            };
-            return self.recursion_value(one, &padded, moved, scope, held);
-        }
-        let recursion = self.rpn(&made);
-        let super::super::state::Recurrence {
-            step,
-            start,
-            count,
-            input,
-        } = self.recursions[&recursion].clone();
-        let where_ = self.rpn(&at);
-        if let Some(input) = &input {
-            let Some((state, moved)) = take!(
-                self.indexed_value(&at, &recursion, &step, &start, input, scope, held)?
-            ) else {
-                return Ok(Built((value.clone(), proof)));
-            };
-            return self.part_of_state(
-                one,
-                value,
-                proof,
-                &path,
-                state,
-                moved,
-                &where_,
-                &recursion,
-                count + 1,
-                scope,
-                held,
-            );
-        }
-        let common = binds! {"ph" => scope, "A" => &start, "R" => &recursion, "S" => "cvv", "F" => &step, "M" => "cc0", "Z" => "cn0"};
-        let start_set = take!(self.settle(
-            &self.to_term(&t!(start, "cvv", "wcel")),
-            scope,
-            held,
-            3
-        )?);
-        let asked = [
-            self.step("nn0uz"),
-            pf!(self.b; recursion, "eqid"),
-            self.b.ap("0zd", &binds! {"ph" => scope}, &[]),
-            start_set,
-        ];
-        let (state, moved);
-        if where_.alone() == Some("cc0") {
-            state = start.clone();
-            moved = self
-                .b
-                .ap("algr0", &common, &asked.iter().collect::<Vec<_>>());
-        } else if at.label() == Some("co")
-            && at.children()[1].label() == Some("c1")
-            && at.children()[2].label() == Some("caddc")
-        {
-            let before = self.rpn(&at.children()[0]);
-            let index_in = take!(self.settle(
-                &self.to_term(&t!(before, "cn0", "wcel")),
-                scope,
-                held,
-                3
-            )?);
-            let map = self.to_term(&step);
-            let (var, rule) = (map.children()[0].clone(), map.children()[2].clone());
-            let x = self.rpn(&var);
-            let a_set = take!(self.a_set_under(&x, &rule));
-            let r = self.rpn(&rule);
-            let into = self.b.ap(
-                "fmpti",
-                &binds! {"x" => &x, "A" => "cvv", "B" => "cvv", "C" => &r, "F" => &step},
-                &[&pf!(self.b; step, "eqid"), &a_set],
-            );
-            let maps = pf!(self.b; t!("cvv", "cvv", step, "wf"), scope, into, "a1i");
-            let prior = t!(before, recursion, "cfv");
-            let mut with_k = common.clone();
-            with_k.insert("K".to_string(), before.clone());
-            let mut all: Vec<&Proof> = asked.iter().collect();
-            all.push(&maps);
-            let rp1 = self.b.ap("algrp1", &with_k, &all);
-            let stepped = self.b.ap(
-                "mpdan",
-                &binds! {"ph" => scope, "ps" => t!(before, "cn0", "wcel"),
-                "ch" => t!(t!(where_, recursion, "cfv"), t!(prior, step, "cfv"), "wceq")},
-                &[&index_in, &rp1],
-            );
-            state = self.rpn(&self.restated(&rule, &t!(x, "cv"), &prior));
-            // The step is taken at its value over a letter of its own.
-            let y = self.spare_var()?;
-            let fresh = self.rpn(&self.restated(&rule, &t!(x, "cv"), &t!(y, "cv")));
-            let tie = self.to_term(&t!(
-                t!(x, "cv", y, "cv", "wceq"),
-                t!(r, fresh, "wceq"),
-                "wi"
-            ));
-            let renaming =
-                take!(self.prove_essential(&tie, &Rpn::default(), &Facts::new())?);
-            let respelt = self.b.ap(
-                "cbvmptv",
-                &binds! {"x" => &x, "y" => &y, "A" => "cvv", "B" => &r, "C" => &fresh},
-                &[&renaming],
-            );
-            let tie = self.to_term(&t!(
-                t!(y, "cv", prior, "wceq"),
-                t!(fresh, state, "wceq"),
-                "wi"
-            ));
-            let instance =
-                take!(self.prove_essential(&tie, &Rpn::default(), &Facts::new())?);
-            let state_set = take!(self.settle(
-                &self.to_term(&t!(state, "cvv", "wcel")),
-                scope,
-                held,
-                3
-            )?);
-            let fvex =
-                self.b
-                    .ap("fvex", &binds! {"A" => &before, "F" => &recursion}, &[]);
-            let prior_set = pf!(self.b; t!(prior, "cvv", "wcel"), scope, fvex, "a1i");
-            let applied = self.b.ap(
-                "fvmptd3",
-                &binds! {"ph" => scope, "x" => &y, "A" => &prior, "B" => &fresh, "C" => &state, "D" => "cvv", "F" => &step, "V" => "cvv"},
-                &[&respelt, &instance, &prior_set, &state_set],
-            );
-            moved = self.b.ap(
-                "eqtrd",
-                &binds! {"ph" => scope, "A" => t!(where_, recursion, "cfv"), "B" => t!(prior, step, "cfv"), "C" => &state},
-                &[&stepped, &applied],
-            );
-        } else {
-            return Ok(Built((value.clone(), proof)));
-        }
-        self.part_of_state(
-            one, value, proof, &path, state, moved, &where_, &recursion, count, scope,
-            held,
-        )
-    }
-
-    /// (state, ( scope -> R(at) = state )) for a recursion whose rules name
-    /// the index (`recursion_terms`), the state being ⟨at, the values⟩;
-    /// None where `at` is neither 0 nor J + 1.
-    ///
-    /// At 0, `seq1` says R(0) is G(0), which is ⟨0, start⟩. At J + 1,
-    /// `seqp1d` says R(J + 1) is F(R(J), G(J + 1)), and `ovmpog` takes F at
-    /// the two over letters of its own (`cbvmpov`), since R(J) holds F and
-    /// with it F's letters. What F gives names the index as 1st(G(J + 1)),
-    /// and k as that less one, which `op1stg` and `pncand` make J + 1 and J.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn indexed_value(
-        &mut self,
-        at: &Term,
-        recursion: &Rpn,
-        step: &Rpn,
-        start: &Rpn,
-        input: &Rpn,
-        scope: &Rpn,
-        held: &Facts,
-    ) -> Checked<Route<Option<(Rpn, Proof)>>> {
-        let where_ = self.rpn(at);
-        let at_zero = where_.alone() == Some("cc0");
-        let at_next = at.label() == Some("co")
-            && at.children()[1].label() == Some("c1")
-            && at.children()[2].label() == Some("caddc");
-        if !at_zero && !at_next {
-            return Ok(Built(None));
-        }
-        let index_in = if at_zero {
-            pf!(self.b; t!("cc0", "cn0", "wcel"), scope, "0nn0", "a1i")
-        } else {
-            take!(self.settle(
-                &self.to_term(&t!(where_, "cn0", "wcel")),
-                scope,
-                held,
-                3
-            )?)
-        };
-        // G at the index: ⟨index, start⟩ (`fvmptd3`).
-        let g = self.to_term(input);
-        let letter = self.rpn(&g.children()[0]);
-        let body = self.rpn(&g.children()[2]);
-        let given = t!(where_, start, "cop");
-        let tie = self.to_term(&t!(
-            t!(letter, "cv", where_, "wceq"),
-            t!(body, given, "wceq"),
-            "wi"
-        ));
-        let instance =
-            take!(self.prove_essential(&tie, &Rpn::default(), &Facts::new())?);
-        let given_set = pf!(self.b; t!(given, "cvv", "wcel"), scope,
-            self.b.ap("opex", &binds! {"A" => &where_, "B" => start}, &[]), "a1i");
-        let given_is = self.b.ap(
-            "fvmptd3",
-            &binds! {"ph" => scope, "x" => &letter, "A" => &where_, "B" => &body, "C" => &given, "D" => "cn0", "F" => input, "V" => "cvv"},
-            &[&pf!(self.b; input, "eqid"), &instance, &index_in, &given_set],
-        );
-        let at_r = t!(where_, recursion, "cfv");
-        let at_g = t!(where_, input, "cfv");
-        if at_zero {
-            let law = self.b.ap(
-                "seq1",
-                &binds! {"M" => "cc0", ".+" => step, "F" => input},
-                &[],
-            );
-            let first = self.b.ap(
-                "ax-mp",
-                &binds! {"ph" => t!("cc0", "cz", "wcel"), "ps" => t!(at_r, at_g, "wceq")},
-                &[&self.step("0z"), &law],
-            );
-            let first = pf!(self.b; t!(at_r, at_g, "wceq"), scope, first, "a1i");
-            let moved = self.b.ap(
-                "eqtrd",
-                &binds! {"ph" => scope, "A" => &at_r, "B" => &at_g, "C" => &given},
-                &[&first, &given_is],
-            );
-            return Ok(Built(Some((given, moved))));
-        }
-        let before = self.rpn(&at.children()[0]);
-        let before_in = take!(self.settle(
-            &self.to_term(&t!(before, "cn0", "wcel")),
-            scope,
-            held,
-            3
-        )?);
-        let prior = t!(before, recursion, "cfv");
-        let applied = t!(prior, given, step, "co");
-        let stepped = self.b.ap(
-            "seqp1d",
-            &binds! {"ph" => scope, "Z" => "cn0", "M" => "cc0", "N" => &before, "K" => &where_,
-            ".+" => step, "F" => input, "A" => &prior, "B" => &given},
-            &[
-                &self.step("nn0uz"),
-                &before_in,
-                &pf!(self.b; where_, "eqid"),
-                &self.b.ap("eqidd", &binds! {"ph" => scope, "A" => &prior}, &[]),
-                &given_is,
-            ],
-        );
-        // F taken at R(J) and G(J + 1), over letters R(J) does not hold.
-        let map = self.to_term(step);
-        let (z, w) = (self.rpn(&map.children()[0]), self.rpn(&map.children()[1]));
-        let rule = map.children()[4].clone();
-        let (x, y) = (self.spare_var()?, self.spare_var()?);
-        let (zc, wc, xc, yc) = (t!(z, "cv"), t!(w, "cv"), t!(x, "cv"), t!(y, "cv"));
-        let r = self.rpn(&rule);
-        let half = self.rpn(&self.restated(&rule, &zc, &xc));
-        let fresh = self.rpn(&self.restated(&self.to_term(&half), &wc, &yc));
-        let mut ties = Vec::new();
-        for (from, to, was, now) in [(&zc, &xc, &r, &half), (&wc, &yc, &half, &fresh)] {
-            let tie =
-                self.to_term(&t!(t!(from, to, "wceq"), t!(was, now, "wceq"), "wi"));
-            ties.push(take!(self.prove_essential(
-                &tie,
-                &Rpn::default(),
-                &Facts::new()
-            )?));
-        }
-        let respelt = self.b.ap(
-            "cbvmpov",
-            &binds! {"x" => &z, "y" => &w, "z" => &x, "w" => &y, "A" => "cvv", "B" => "cvv",
-            "C" => &r, "E" => &half, "D" => &fresh},
-            &[&ties[0], &ties[1]],
-        );
-        let once = self.rpn(&self.restated(&self.to_term(&fresh), &xc, &prior));
-        let taken = self.rpn(&self.restated(&self.to_term(&once), &yc, &given));
-        let mut ties = Vec::new();
-        for (from, to, was, now) in
-            [(&xc, &prior, &fresh, &once), (&yc, &given, &once, &taken)]
-        {
-            let tie =
-                self.to_term(&t!(t!(from, to, "wceq"), t!(was, now, "wceq"), "wi"));
-            ties.push(take!(self.prove_essential(
-                &tie,
-                &Rpn::default(),
-                &Facts::new()
-            )?));
-        }
-        let law = self.b.ap(
-            "ovmpog",
-            &binds! {"x" => &x, "y" => &y, "A" => &prior, "B" => &given, "C" => "cvv", "D" => "cvv",
-            "R" => &fresh, "G" => &once, "S" => &taken, "F" => step, "H" => "cvv"},
-            &[&ties[0], &ties[1], &respelt],
-        );
-        let pair = self.to_term(&taken);
-        let mut sets = Vec::new();
-        for (term, made) in [
-            (&prior, self.b.ap("fvex", &binds! {"A" => &before, "F" => recursion}, &[])),
-            (&given, self.b.ap("opex", &binds! {"A" => &where_, "B" => start}, &[])),
-            (
-                &taken,
-                self.b.ap(
-                    "opex",
-                    &binds! {"A" => self.rpn(&pair.children()[0]), "B" => self.rpn(&pair.children()[1])},
-                    &[],
-                ),
-            ),
-        ] {
-            sets.push(pf!(self.b; t!(term, "cvv", "wcel"), scope, made, "a1i"));
-        }
-        let evaluated = self.b.ap(
-            "syl3anc",
-            &binds! {"ph" => scope, "ps" => t!(prior, "cvv", "wcel"), "ch" => t!(given, "cvv", "wcel"),
-            "th" => t!(taken, "cvv", "wcel"), "ta" => t!(applied, taken, "wceq")},
-            &[&sets[0], &sets[1], &sets[2], &law],
-        );
-        // 1st(G(J + 1)) is J + 1 (`op1stg`), and that less one is J (`pncand`).
-        let first_of = t!(given, "c1st", "cfv");
-        let mut parts_set = Vec::new();
-        for c in [&where_, start] {
-            parts_set.push(take!(self.settle(
-                &self.to_term(&t!(c, "cvv", "wcel")),
-                scope,
-                held,
-                3
-            )?));
-        }
-        let both = self.b.ap(
-            "jca",
-            &binds! {"ph" => scope, "ps" => t!(where_, "cvv", "wcel"), "ch" => t!(start, "cvv", "wcel")},
-            &[&parts_set[0], &parts_set[1]],
-        );
-        let law = self.b.ap(
-            "op1stg",
-            &binds! {"A" => &where_, "B" => start, "V" => "cvv", "W" => "cvv"},
-            &[],
-        );
-        let index_is = pf!(self.b; scope,
-            t!(t!(where_, "cvv", "wcel"), t!(start, "cvv", "wcel"), "wa"),
-            t!(first_of, where_, "wceq"), both, law, "syl");
-        let less_one = t!(first_of, "c1", "cmin", "co");
-        let shifted = self.b.ap(
-            "oveq1d",
-            &binds! {"ph" => scope, "A" => &first_of, "B" => &where_, "C" => "c1", "F" => "cmin"},
-            &[&index_is],
-        );
-        let before_cc = self.b.ap(
-            "nn0cnd",
-            &binds! {"ph" => scope, "A" => &before},
-            &[&before_in],
-        );
-        let one_cc = self.b.ap("1cnd", &binds! {"ph" => scope}, &[]);
-        let cancelled = self.b.ap(
-            "pncand",
-            &binds! {"ph" => scope, "A" => &before, "B" => "c1"},
-            &[&before_cc, &one_cc],
-        );
-        let k_is = self.b.ap(
-            "eqtrd",
-            &binds! {"ph" => scope, "A" => &less_one, "B" => t!(where_, "c1", "cmin", "co"), "C" => &before},
-            &[&shifted, &cancelled],
-        );
-        let known = Facts::new();
-        self.know(&known, t!(first_of, where_, "wceq"), index_is);
-        self.know(&known, t!(less_one, before, "wceq"), k_is);
-        let state = {
-            let read = self.restated(&pair, &less_one, &before);
-            self.rpn(&self.restated(&read, &first_of, &where_))
-        };
-        let tidied = take!(self.congruence(
-            &pair,
-            &self.to_term(&state),
-            scope,
-            &known,
-            None,
-            &Leaf::Rows(vec![super::super::tables::Row::Held])
-        )?);
-        let mut moved = self.b.ap(
-            "eqtrd",
-            &binds! {"ph" => scope, "A" => &at_r, "B" => &applied, "C" => &taken},
-            &[&stepped, &evaluated],
-        );
-        moved = self.b.ap(
-            "eqtrd",
-            &binds! {"ph" => scope, "A" => &at_r, "B" => &taken, "C" => &state},
-            &[&moved, &tidied],
-        );
-        Ok(Built(Some((state, moved))))
-    }
-
     /// (part, ( scope -> one = part )) from ( scope -> R(where) = state ):
     /// the part `path` names, taken out of the state from the inside with
     /// `op1stg` and `op2ndg`. `parts` is how many components the state
@@ -1821,18 +1402,9 @@ impl<'a> Elaborator<'a> {
             }
             let (first, rest) =
                 (self.rpn(&pair.children()[0]), self.rpn(&pair.children()[1]));
-            let mut sets = Vec::new();
-            for c in [&first, &rest] {
-                sets.push(self.settle(
-                    &self.to_term(&t!(c, "cvv", "wcel")),
-                    scope,
-                    held,
-                    3,
-                )?);
-            }
             let mut set_proofs = Vec::new();
-            for s in sets {
-                set_proofs.push(take!(s));
+            for c in [&first, &rest] {
+                set_proofs.push(take!(self.set_hood(c, scope, held)?));
             }
             let both = self.b.ap(
                 "jca",
@@ -1871,18 +1443,6 @@ impl<'a> Elaborator<'a> {
             &[&proof, &moved],
         );
         Ok(Built((self.to_term(&state), whole)))
-    }
-
-    /// ( x e. _V -> rule e. _V ): the state a step gives is a set with nothing
-    /// assumed (`closed_set`), so it is one wherever x is.
-    pub(super) fn a_set_under(&self, x: &Rpn, rule: &Term) -> Route<Proof> {
-        let made = match self.closed_set(rule) {
-            Built(p) => p,
-            Declined(d) => return Declined(d),
-        };
-        Built(
-            pf!(self.b; t!(self.rpn(rule), "cvv", "wcel"), t!(x, "cv", "cvv", "wcel"), made, "a1i"),
-        )
     }
 
     /// |- term e. _V from the lemmas `rules::CLOSED_SETHOOD` names, each asked

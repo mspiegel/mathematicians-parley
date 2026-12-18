@@ -16,15 +16,18 @@ use indexmap::{IndexMap, IndexSet};
 
 use super::calculators::Respelt;
 use super::matcher::ItemHypotheses;
+use super::recursion::{CallsRead, Recurrence};
 use super::{Facts, Lines, Written};
-use crate::checker::record::{AlgebraMade, CheckedTheorem, HeldByLines, NotZero};
+use crate::checker::record::{
+    AlgebraMade, CheckedTheorem, HeldByLines, IdentityDropped, NotZero,
+};
 use crate::checker::shapes::Shapes;
 use crate::checker::LibraryReading;
 use crate::citing;
 use crate::corpus::{proof, written_text, FileScope, Item, Record, Step, Theorem};
 use crate::formula::notation_id::{LiteralId, NotationId, Spelling};
 use crate::formula::symbol::Symbol;
-use crate::formula::{Grammar, Node, Sorts};
+use crate::formula::{self, Grammar, Node, Sorts};
 use crate::matching::Meeting;
 use crate::matching::{binding_context, Defined, FxIndexMap};
 use crate::metamath::library::{render, Layered, Signature};
@@ -177,12 +180,35 @@ pub struct DefineCloser {
     pub label: String,
 }
 
+/// The drops the record gives for a formula being carried to its reading
+/// (`Elaborator::drops_placed`).
+#[derive(Clone)]
+pub struct PlacedDrops {
+    /// The step whose reason reads the formula.
+    pub step: Step,
+    /// Each element the record says it drops.
+    pub drops: Vec<IdentityDropped>,
+}
+
+/// A binder's letter moved to a letter nothing holds for a walk under the
+/// binder (`Elaborator::letters_moved`).
+#[derive(Clone)]
+pub struct LetterMoved {
+    /// The setvar the binder bound.
+    pub from: Rpn,
+    /// The setvar it is moved to.
+    pub to: Rpn,
+}
+
 /// One `assume` line of a case or a direction.
 #[derive(Clone)]
 pub struct Assumed {
     /// What it assumes, read.
     pub node: Node,
     pub label: String,
+    /// The page line of its `assume`, which the record keys a case's
+    /// reading by (`DroppedIn::Case`).
+    pub line: usize,
 }
 
 /// A block being elaborated: what it opened over and what it opened.
@@ -238,10 +264,18 @@ pub struct Block {
     /// one meeting for each part of its "and", as the checker recorded it
     /// (`CheckedTheorem::ends_met`); empty until the block closes.
     pub last_meetings: Vec<Meeting>,
+    /// For a `proof` block, the line of its last step's justification,
+    /// under which the checker records what that step drops where it ends
+    /// the block (`DroppedIn::Ended`); None until the block closes.
+    pub last_line: Option<usize>,
     /// The frames the block opened, given back when it closes and kept
     /// here: its last line is carried to what it owes inside them, where a
     /// lemma it asks is proved at the frame its letters stand in.
     pub frames_inside: Vec<Frame>,
+    /// The names the block let, given back when it closes and kept here:
+    /// what an identity element dropped where its last line meets what it
+    /// owes leaves is spelt with them, x of x·1 under the x it lets.
+    pub names_inside: IndexMap<String, Rpn>,
 }
 
 /// The part of a block whose `by` line opened a block of its own.
@@ -288,6 +322,10 @@ pub struct PartEnd {
     /// build chose inside it, and the part's end carries it to the instance
     /// (`Elaborator::end_met`). None for any other part.
     pub by_block: Option<Vec<Meeting>>,
+    /// The page's names where the claim was proved, the part's own letters
+    /// among them: what a drop the record places at the end leaves is
+    /// spelt by them, m + 1 of (m + 1) + 0 under the step's `let m`.
+    pub names: IndexMap<String, Rpn>,
 }
 
 /// A claim and its denial, which a block or a case closes on (`pm2.21dd`):
@@ -326,23 +364,6 @@ pub struct RequiresMade {
     pub scope: Rpn,
     pub claim: Rpn,
     pub proof: Proof,
-}
-
-/// How a define by recursion is built in set.mm (`recursion_terms`).
-#[derive(Clone, Debug)]
-pub struct Recurrence {
-    /// The map from a state to the next, `(x ∈ _V ↦ …)`; for an indexed
-    /// recursion the map of two, `(z ∈ _V, w ∈ _V ↦ …)`, taking the state
-    /// and the input at the next index.
-    pub step: Rpn,
-    /// The values at 0, as one state.
-    pub start: Rpn,
-    /// How many names the define gives.
-    pub count: usize,
-    /// For a recursion whose rules name the index, the input `(i ∈ ℕ₀ ↦ ⟨i,
-    /// start⟩)` that hands each step its index; None for one whose rules
-    /// see only the values.
-    pub input: Option<Rpn>,
 }
 
 pub struct Elaborator<'a> {
@@ -523,6 +544,15 @@ pub struct Elaborator<'a> {
     /// While a reason is built, the line it is on, by which the checker
     /// keys what it recorded of the reason; None outside one.
     pub reason_line: Option<usize>,
+    /// While a formula is carried across the drops the record gives for
+    /// it (`Elaborator::read_across`), those drops and the step they are
+    /// of, which the identity laws take before the reason's; None
+    /// otherwise.
+    pub drops_placed: Option<PlacedDrops>,
+    /// Each binder letter a walk under a binder has moved to a letter
+    /// nothing holds (`over_spare_letter`), outermost first, while the walk
+    /// is under it.
+    pub letters_moved: Vec<LetterMoved>,
     /// `reason_divided` while a calculator or the normaliser asks a
     /// denominator's `≠ 0` (`not_zero_named`, `Oracle::nonzero`), which
     /// `divisor_apart` proves it by; None otherwise, where a membership
@@ -556,12 +586,12 @@ pub struct Elaborator<'a> {
     pub defined_by: IndexMap<String, String>,
     /// Name -> tree, while a statement is read.
     pub from_outside: IndexMap<String, Defined>,
-    /// A define by recursion: its label -> each name's map; its seq term ->
-    /// how it is built; and while a step rule is read, each name -> its part
-    /// of the state.
+    /// A define by recursion: its label -> each name's map; its function,
+    /// frecs(T, D, G) -> how it is built; and while its rules are read,
+    /// what a call of its names is (`recursion`).
     pub recursion_maps: IndexMap<String, IndexMap<String, Rpn>>,
     pub recursions: IndexMap<Rpn, Recurrence>,
-    pub recurring: IndexMap<String, Rpn>,
+    pub recurring: Option<CallsRead>,
     pub file_given: bool,
     pub last: Option<String>,
     /// The scope frames, innermost last.
@@ -571,8 +601,9 @@ pub struct Elaborator<'a> {
     /// `pattern` and `metamath-builds` fields both use, each as a spelling of the
     /// record's own notation.
     pub literals: FxIndexMap<NotationId, Vec<Spelling>>,
-    /// Notation -> the holes each binder introduces a name in.
-    pub binders: FxIndexMap<NotationId, Vec<usize>>,
+    /// Notation -> which holes each binder introduces a name in, at any
+    /// count of children (`Elaborator::bound_holes`).
+    pub binders: FxIndexMap<NotationId, formula::Binds>,
     /// The statement a cited theorem's file proves, where it is known.
     pub statements: &'a dyn Fn(&str) -> Option<String>,
     /// Whether the search is offered every fact in scope (`Options`).
@@ -678,11 +709,7 @@ impl<'a> Elaborator<'a> {
                 LiteralId::of(n.record_id, &n.literal),
             ));
         }
-        let binders = binding_context(&g.notations)
-            .0
-            .into_iter()
-            .map(|(notation, b)| (notation, b.held))
-            .collect();
+        let binders = binding_context(&g.notations).0;
         Elaborator {
             thm,
             checked,
@@ -742,6 +769,8 @@ impl<'a> Elaborator<'a> {
             reason_made: None,
             reason_apart: None,
             reason_line: None,
+            drops_placed: None,
+            letters_moved: Vec::new(),
             divided: None,
             beyond_once: 0,
             sorts: BTreeSet::new(),
@@ -758,7 +787,7 @@ impl<'a> Elaborator<'a> {
             from_outside: IndexMap::new(),
             recursion_maps: IndexMap::new(),
             recursions: IndexMap::new(),
-            recurring: IndexMap::new(),
+            recurring: None,
             file_given: false,
             last: None,
             frames: Vec::new(),
@@ -776,6 +805,16 @@ impl<'a> Elaborator<'a> {
             phrases: OnceCell::new(),
             phrase_bound: OnceCell::new(),
         }
+    }
+
+    /// The children of `node` holding the letters its notation binds, none
+    /// where it binds nothing: holes 1 and 3 of a map of two, and 1, 3 and
+    /// 5 of a map of three.
+    pub fn bound_holes(&self, node: &Node) -> Vec<usize> {
+        self.binders
+            .get(&node.notation())
+            .map(|b| b.held_of(node))
+            .unwrap_or_default()
     }
 
     /// What each record asks a citation and concludes, read once. Only

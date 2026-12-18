@@ -517,18 +517,71 @@ pub(super) fn cases() -> Vec<Case> {
             "b has no value at 0",
         ),
         case(
-            "give a sequence its first value at 1",
+            "give a sequence a second value at 1",
             vec![
-                edit("proofs/wiedijk/euclid.proof", Some("let a(0) = M,  b(0) = N,".to_string()), "let a(0) = M,  b(1) = N,".to_string()),
+                edit("proofs/wiedijk/euclid.proof", Some("let a(0) = M,  b(0) = N,".to_string()), "let a(0) = M,  b(0) = N,  b(1) = N,".to_string()),
             ],
-            "b(1) is neither b(0) nor b(k + 1)",
+            "b is given twice at 1, by b(1) and by b(k + 1)",
         ),
         case(
             "write a step rule that names the value it defines",
             vec![
                 edit("proofs/wiedijk/euclid.proof", Some("  a(k + 1) = a(k)             if b(k) = 0".to_string()), "  a(k + 1) = a(k + 1)         if b(k) = 0".to_string()),
             ],
-            "names a at a place other than k",
+            "the rule for a(k + 1) names a(k + 1), which is not below a(k + 1)",
+        ),
+        // The rules of a recursion of several arguments: each head writes
+        // a numeral, its letter plus a numeral, or its letter, in the
+        // `for` clause's order; a parameter is one letter throughout; an
+        // index runs over ℕ₀ or ℕ; and a call is below its head.
+        case(
+            "write a parameter as another letter in one rule",
+            vec![
+                edit("tests/elaborator/recursions-of-several-arguments.proof", Some("P(x, k + 1) = P(x, k)·x".to_string()), "P(z, k + 1) = P(z, k)·z".to_string()),
+            ],
+            "P(z, k + 1) writes z where the `for` clause names x",
+        ),
+        case(
+            "take a recursion's rules by an index over the integers",
+            vec![
+                edit("tests/elaborator/recursions-of-several-arguments.proof", Some("F(k + 2) = F(k + 1) + F(k),  for k ∈ ℕ₀".to_string()), "F(k + 2) = F(k + 1) + F(k),  for k ∈ ℤ ".to_string()),
+            ],
+            "takes its rules by k, which runs over ℕ₀ or ℕ, and not over ℤ",
+        ),
+        case(
+            "leave a combination of indices without a rule",
+            vec![
+                edit("tests/elaborator/recursions-of-several-arguments.proof", Some("B(n, 0) = 1,  B(0, k + 1) = 0,".to_string()), "B(n, 0) = 1,                ".to_string()),
+            ],
+            "B has no value at (0, k ≥ 1)",
+        ),
+        case(
+            "give a recursion over ℕ a value at 0",
+            vec![
+                edit("tests/elaborator/recursions-of-several-arguments.proof", Some("let H(1) = 1,".to_string()), "let H(0) = 1,".to_string()),
+            ],
+            "H(0) is given where k is 0, which is not in ℕ",
+        ),
+        case(
+            "write a rule's head at its letter less one",
+            vec![
+                edit("tests/elaborator/recursions-of-several-arguments.proof", Some("F(k + 2) = F(k + 1) + F(k),".to_string()), "F(k − 2) = F(k + 1) + F(k),".to_string()),
+            ],
+            "F(k − 2) writes k − 2, and a rule's head writes at each argument a numeral, its letter plus a numeral, or its letter alone",
+        ),
+        case(
+            "write a rule's head with fewer arguments than the `for` clause",
+            vec![
+                edit("tests/elaborator/recursions-of-several-arguments.proof", Some("Q(x, k + 1) = Q(x², k)".to_string()), "Q(k + 1) = Q(x², k)".to_string()),
+            ],
+            "Q(k + 1) and the `for` clause give different numbers of arguments, 1 and 2",
+        ),
+        case(
+            "call a recursion at an index not below the head's",
+            vec![
+                edit("tests/elaborator/recursions-of-several-arguments.proof", Some("A(m + 1, 0) = A(m, 1),".to_string()), "A(m + 1, 0) = A(m + 1, 1),".to_string()),
+            ],
+            "the rule for A(m + 1, 0) names A(m + 1, 1), which is not below A(m + 1, 0)",
         ),
         case(
             "take cases from a disjunction in the other order",
@@ -589,7 +642,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/euclid.proof", Some("let a(0) = M,  b(0) = N,".to_string()), "let a(0) = b(0),  b(0) = N,".to_string()),
             ],
-            "names b, which has no value before 0",
+            "the rule for a(0) names b(0), which is not below a(0)",
         ),
         // n − 1 for n ∈ ℕ is an integer by what the page says once, and in ℕ₀
         // only by a line saying so.
@@ -672,13 +725,6 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("tests/elaborator/a-phrase-with-and.proof", Some("       reads d divides both a and b\n".to_string()), String::new()),
             ],
             "carries no `reads` line",
-        ),
-        case(
-            "give a phrase four slots",
-            vec![
-                edit("tests/elaborator/a-phrase-with-and.proof", Some("d is a common divisor of a and b means".to_string()), "d is a common divisor of a and b in c means".to_string()),
-            ],
-            "has 4 slots, and a phrase has one, two or three",
         ),
         case(
             "write a phrase another notation already writes",

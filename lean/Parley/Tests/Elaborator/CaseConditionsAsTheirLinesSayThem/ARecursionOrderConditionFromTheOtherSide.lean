@@ -25,6 +25,6 @@ namespace Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.ARecursionOr
 theorem a_recursion_order_condition_from_the_other_side (N : ℤ) (hH1 : 0 ≤ N) (b : ℤ → ℤ) (hD1 : b 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → b (k + 1) = @ite _ (k < 5) (Classical.propDecidable (k < 5)) 0 (b k + 1))) (hH2 : 5 > N) :
     b (N + 1) = 0 := by
   -- 1. D1, from H2
-  have h := (hD1.2 N hH1); rw [ite_eq_left hH2] at h; ring_nf at h ⊢; linarith
+  have h := hD1.2 N hH1; rw [ite_eq_left hH2] at h; ring_nf at h ⊢; linarith
 
 end Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.ARecursionOrderConditionFromTheOtherSide

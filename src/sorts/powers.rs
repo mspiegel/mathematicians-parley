@@ -24,7 +24,7 @@ use crate::formula::notation_id::{NotationId, Spelling};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sorts, Span};
 use crate::notations::{
-    ABSOLUTE_VALUE, ADDITIVE, APPLICATION, APPLICATION_TO_TWO, CLOSED_INTERVAL,
+    ABSOLUTE_VALUE, ADDITIVE, APPLICATION, APPLICATION_TO_SEVERAL, CLOSED_INTERVAL,
     COMMA_CONJUNCTION, COMPLEXES, CONJUNCTION, DIVIDED, IMAGINARY_UNIT, IN,
     JUXTAPOSITION, MULTIPLICATIVE, OPEN_INTERVAL, POWER, POWERSET, RATIONALS, REALS,
     REAL_POWER, ROOT, SET_BUILDER, SUBSET, SUPERSCRIPT, UNARY_MINUS, WITHOUT,
@@ -167,7 +167,8 @@ impl Settling<'_> {
         let binds = self.g.binders().get(&node.notation()).cloned();
         let pushed = self.bound.len();
         if let Some(binds) = &binds {
-            for &held in &binds.held {
+            let body = binds.body_of(node);
+            for held in binds.held_of(node) {
                 let Some(letter) = node.children().get(held).filter(|c| c.is_name())
                 else {
                     continue;
@@ -175,7 +176,7 @@ impl Settling<'_> {
                 let over = node
                     .children()
                     .get(held + 1)
-                    .filter(|_| !binds.body.contains(&(held + 1)));
+                    .filter(|_| !body.contains(&(held + 1)));
                 let real = over.is_some_and(|set| {
                     needs_not_be_whole(set, &|name| self.letter_real(name))
                 });
@@ -244,7 +245,7 @@ impl Settling<'_> {
         if by_real_arithmetic {
             return true;
         }
-        if id == APPLICATION || id == APPLICATION_TO_TWO {
+        if id == APPLICATION || id == APPLICATION_TO_SEVERAL {
             return e.children().first().is_some_and(|f| self.real_valued(f));
         }
         let arithmetic = [

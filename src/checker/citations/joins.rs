@@ -3,7 +3,7 @@
 use super::*;
 use crate::checker::shapes::Shape;
 use crate::citing;
-use crate::corpus::{proof, DefineLine, Recursion};
+use crate::corpus::{proof, ArgumentRole, DefineLine, HeadArgument, Recursion};
 use crate::formula::page::chain_links;
 use crate::formula::Sorts;
 use crate::matching;
@@ -152,52 +152,78 @@ pub(super) fn recursion_differs(
             theirs.names.join(", ")
         ));
     }
+    let shape = |r: &Recursion| -> Vec<(ArgumentRole, String)> {
+        r.arguments
+            .iter()
+            .map(|a| (a.role, a.domain.clone()))
+            .collect()
+    };
+    if shape(&ours) != shape(theirs) || ours.rules.len() != theirs.rules.len() {
+        return Some(format!(
+            "{label} here takes other arguments or gives other rules than the theorem's define"
+        ));
+    }
     let g = known.env.g;
     let mut theirs_local = sorts.clone();
-    theirs_local.insert(Symbol::of(&theirs.index), Sort::of("number"));
     let mut ours_local = known.sorts.clone();
-    ours_local.insert(Symbol::of(&ours.index), Sort::of("number"));
     let mut put = binding.clone();
-    put.insert(
-        Symbol::of(&theirs.index),
-        Node::name(Sort::of("number"), &ours.index),
-    );
-    for (rules_theirs, rules_ours, at) in [
-        (&theirs.start, &ours.start, None),
-        (&theirs.step, &ours.step, Some(&ours.index)),
-    ] {
-        for name in &ours.names {
-            let (Some(a), Some(b)) = (rules_theirs.get(name), rules_ours.get(name))
-            else {
-                continue;
-            };
-            // A rule that does not read is `check_recursions`'s to report, in
-            // the theorem that writes it.
-            let read = |rule: Written, local: &Sorts| {
-                rule.formula().and_then(|s| s.read(g, local))
-            };
-            let (Ok(a_tree), Ok(b_tree)) = (
-                read(a.written(&other.path, theirs_line), &theirs_local),
-                read(b.written(&thm.path, define.line), &ours_local),
-            ) else {
-                continue;
-            };
-            let a_tree = substitute_apart(&a_tree, &put, known.ctx);
-            // The rules as written, not as alike: a sequence by recursion is
-            // the term its rules build, and F(k) + 1 + 0 builds another term
-            // than F(k) + 1, which the kernel will not fit to it.
-            let as_written = |t: &Node| standard(t, known.ctx);
-            if !as_written(&a_tree).spelt_alike(&as_written(&b_tree)) {
-                let place = match at {
-                    None => format!("{name}(0)"),
-                    Some(k) => format!("{name}({k} + 1)"),
-                };
-                return Some(format!(
-                    "there {place} is {}, and {label} here says it is {}",
-                    known.print(&a_tree),
-                    str::trim(b.text())
-                ));
-            }
+    for (a, b) in theirs.arguments.iter().zip(&ours.arguments) {
+        if a.role == ArgumentRole::Index {
+            theirs_local.insert(Symbol::of(&a.letter), Sort::of("number"));
+            ours_local.insert(Symbol::of(&b.letter), Sort::of("number"));
+        }
+        let sort = theirs_local
+            .get(&Symbol::of(&a.letter))
+            .cloned()
+            .unwrap_or_default();
+        put.insert(Symbol::of(&a.letter), Node::name(sort, &b.letter));
+    }
+    for (a, b) in theirs.rules.iter().zip(&ours.rules) {
+        // Their head with each letter ours at its place.
+        let renamed: Vec<HeadArgument> = a
+            .head
+            .iter()
+            .zip(&ours.arguments)
+            .map(|(h, o)| match h {
+                HeadArgument::Numeral(c) => HeadArgument::Numeral(*c),
+                HeadArgument::Step { by, .. } => HeadArgument::Step {
+                    letter: o.letter.clone(),
+                    by: *by,
+                },
+                HeadArgument::Letter(_) => HeadArgument::Letter(o.letter.clone()),
+            })
+            .collect();
+        let heads_meet = a.name == b.name && renamed == b.head;
+        if !heads_meet {
+            return Some(format!(
+                "there a rule gives {}, and {label} here gives {} in its place",
+                a.head_written(),
+                b.head_written()
+            ));
+        }
+        // A rule that does not read is `check_recursions`'s to report, in
+        // the theorem that writes it.
+        let read = |rule: Written, local: &Sorts| {
+            rule.formula().and_then(|s| s.read(g, local))
+        };
+        let (Ok(a_tree), Ok(b_tree)) = (
+            read(a.rule.written(&other.path, theirs_line), &theirs_local),
+            read(b.rule.written(&thm.path, define.line), &ours_local),
+        ) else {
+            continue;
+        };
+        let a_tree = substitute_apart(&a_tree, &put, known.ctx);
+        // The rules as written, not as alike: a function by recursion is
+        // the term its rules build, and F(k) + 1 + 0 builds another term
+        // than F(k) + 1, which the kernel will not fit to it.
+        let as_written = |t: &Node| standard(t, known.ctx);
+        if !as_written(&a_tree).spelt_alike(&as_written(&b_tree)) {
+            return Some(format!(
+                "there {} is {}, and {label} here says it is {}",
+                b.head_written(),
+                known.print(&a_tree),
+                str::trim(b.rule.text())
+            ));
         }
     }
     None
@@ -986,6 +1012,7 @@ pub(super) fn unsaid_terms(
             },
             &asks.letters,
             &typed_in_scope(known, step),
+            step,
             known,
         );
         // Where the one rule judges the term, into a number system, it is
@@ -1112,11 +1139,13 @@ pub(super) struct PointOfASet<'a> {
 /// term is said once only where it holds the letter in values of functions
 /// a type in scope gives on that very set, `f(x)` where `f : X → ℝ` and the
 /// product runs over X. `∏(x ∈ X) x` over `X ⊆ ℤ` asks a line saying every
-/// x is a number.
+/// x is a number. A fact the rule takes with an identity element dropped
+/// is handed back for `reason` (`Known::used_bare`).
 pub(super) fn said_over_any_set(
     at: &PointOfASet,
     letters: &Introduced,
     typed: &[Node],
+    reason: &Step,
     known: &Known,
 ) -> bool {
     if matches!(at.domain.notation(), INTEGER_RANGE | NUMBER_SYSTEMS) {
@@ -1148,7 +1177,11 @@ pub(super) fn said_over_any_set(
         targets: known.targets,
         ctx: known.ctx,
     };
-    membership::holds(at.term, system, &given)
+    let Some(found) = given.bared().shown(at.term, system) else {
+        return false;
+    };
+    known.used_bare(reason, &found.used);
+    true
 }
 
 /// Whether the term a function hypothesis `t : D → E` asks at every point
@@ -1217,10 +1250,11 @@ pub(super) fn rule_term_shown(
         .then(|| System::of_sign(&codomain.text()))
         .flatten()?;
     let given = RuleGiven::of(at, step, facts, known);
-    let shown = membership::shown(at.term, system, &given.facts(known, library))?;
+    let found = given.facts(known, library).shown(at.term, system)?;
+    known.used_bare(step, &found.used);
     Some(RuleShown {
         system,
-        shown,
+        shown: found.shown,
         within: given.within,
     })
 }
@@ -1242,7 +1276,16 @@ pub(super) fn rule_matrix_held(
         return false;
     }
     let given = RuleGiven::of(at, step, facts, known);
-    matrix_membership::holds_in(at.term, at.codomain, &given.facts(known, library))
+    // The facts the rule needs with an element dropped are handed back for
+    // the walk to ask (`Known::used_bare`).
+    let held = given
+        .facts(known, library)
+        .held(|read| matrix_membership::holds_in(at.term, at.codomain, read));
+    let Some(used) = held else {
+        return false;
+    };
+    known.used_bare(step, &used);
+    true
 }
 
 /// What a membership rule is given to judge a rule's term at its letter: the
@@ -1322,12 +1365,15 @@ impl RuleGiven {
         }
     }
 
-    /// The facts as the membership rules read them.
+    /// The facts as the membership rules read them, with their identity
+    /// elements dropped (`membership::BaredFacts`): the range's ends among
+    /// them, so the rule's letter of {0, …, 0 + 1} runs over a range ending
+    /// at 1.
     fn facts<'g>(
         &'g self,
         known: &'g Known,
         library: &'g Library,
-    ) -> membership::Facts<'g> {
+    ) -> membership::BaredFacts<'g> {
         membership::Facts {
             facts: &self.facts,
             letters: self.letters.clone(),
@@ -1338,6 +1384,7 @@ impl RuleGiven {
             targets: &library.targets,
             ctx: known.ctx,
         }
+        .bared()
     }
 }
 

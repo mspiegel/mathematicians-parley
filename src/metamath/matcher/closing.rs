@@ -33,9 +33,30 @@ impl<'a> Elaborator<'a> {
         }
     }
 
+    /// Whether two terms have one head over parts that are one, part by
+    /// part, once their identity elements are dropped: one syntax label over
+    /// as many parts, each pair alike bared, so that 2^(0 + 1) and 2^1 do
+    /// and (m + 1) + 0 and m + 1, whose first parts differ, do not.
+    fn one_head(&self, one: &Term, other: &Term) -> bool {
+        if one.variable().is_some() || other.variable().is_some() {
+            return false;
+        }
+        let (a, b) = (one.children(), other.children());
+        if a.is_empty() || one.label() != other.label() || a.len() != b.len() {
+            return false;
+        }
+        a.iter().zip(b).all(|(x, y)| {
+            self.rpn(&self.without_identities(x))
+                == self.rpn(&self.without_identities(y))
+        })
+    }
+
     /// Two terms that are one once their identity elements are dropped, x + 0
     /// and x, or a^(0 + 1) and a: each is carried to that one (`bared`).
-    /// The walk goes a level in at a formula, and where the two are not one.
+    /// The walk goes a level in at a formula, where the two are not one, and
+    /// where both have one head over as many parts: an element dropped is
+    /// dropped where it stands, `0 + 1` of 2^(0 + 1) beside 2^1, as the
+    /// checker places it, and not by baring the whole of both.
     pub(super) fn closed_identity(
         &mut self,
         one: &Term,
@@ -44,6 +65,9 @@ impl<'a> Elaborator<'a> {
         held: &Facts,
     ) -> Checked<Option<Route<Proof>>> {
         if self.rpn(one) == self.rpn(other) || self.is_wff(one) {
+            return Ok(None);
+        }
+        if self.one_head(one, other) {
             return Ok(None);
         }
         let bare = self.without_identities(one);
@@ -157,17 +181,17 @@ impl<'a> Elaborator<'a> {
         where_: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
-        // What a law asks, that the operand is a number, may be what a
-        // requires line of the step says (`SYNTAX.md`), so the step's own
-        // lines are offered over the scope's, as a membership is searched
-        // for elsewhere.
-        let written = held.filtered(|_, v| from_requires(v));
-        for (k, w) in self.written.entries() {
-            if let Some(lifted) = self.lifted_to(&k, &w.proof, &w.at, where_) {
-                self.know(&written, k, lifted);
-            }
-        }
-        let offered = held.with(&written);
+        // What the law asks, that the operand is a number, is what the
+        // record shows of the drop it places (`IdentityDropped::shown`), and
+        // the law is offered that alone.
+        let Some(placed) = self.recorded_drop(kept)? else {
+            return Ok(Route::no(
+                "an identity element dropped where the record places no drop",
+            ));
+        };
+        let shown = self.drop_shown(&placed.step, &placed.drop, where_, held)?;
+        let offered = Facts::new();
+        self.know(&offered, shown.claim, shown.proof);
         let goal_rpn = t!(self.rpn(term), self.rpn(kept), "wceq");
         let goal = self.to_term(&goal_rpn);
         let p =
@@ -855,7 +879,7 @@ impl<'a> Elaborator<'a> {
     /// other spelling (`rule_apart`).
     pub(crate) fn applied_body(&mut self, term: &Term) -> Option<Term> {
         if term.label() == Some("co") {
-            return self.applied_body_of_two(term);
+            return self.body_at_first_two(term);
         }
         let f = self.applied_map(term)?;
         let at = term.children()[0].clone();
@@ -904,9 +928,11 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// The map of two arguments an application `( A F B )` applies, written
-    /// as a map or as the name a define gave it; else None.
-    pub(super) fn applied_map_of_two(&self, term: &Term) -> Option<Term> {
+    /// The map of two arguments or more an application `( A F B )` applies
+    /// to its first two, written as a map or as the name a define gave it;
+    /// else None. A map of three is applied to its third by a `cfv` around
+    /// this (`function_read`).
+    pub(super) fn map_at_first_two(&self, term: &Term) -> Option<Term> {
         if term.variable().is_some()
             || term.label() != Some("co")
             || term.children().len() != 3
@@ -926,12 +952,13 @@ impl<'a> Elaborator<'a> {
         Some(f)
     }
 
-    /// What a map of two arguments applied to two values comes to: its rule
-    /// with the first value for its first letter and the second for its
-    /// second; else None, and None where a value spells a letter the rule
-    /// binds, which would be captured.
-    pub(super) fn applied_body_of_two(&mut self, term: &Term) -> Option<Term> {
-        let f = self.applied_map_of_two(term)?;
+    /// What a map of two arguments or more applied to its first two values
+    /// comes to: its rule with the first value for its first letter and the
+    /// second for its second, a map of the rest where it takes more; else
+    /// None, and None where a value spells a letter the rule binds, which
+    /// would be captured.
+    pub(super) fn body_at_first_two(&self, term: &Term) -> Option<Term> {
+        let f = self.map_at_first_two(term)?;
         let (first, second) = (term.children()[0].clone(), term.children()[1].clone());
         let kids = f.children();
         let (x, y, rule) = (kids[0].clone(), kids[1].clone(), kids[4].clone());
@@ -958,12 +985,82 @@ impl<'a> Elaborator<'a> {
         Some(self.restated(&at_first, &t!(self.rpn(&y), "cv"), &self.rpn(&second)))
     }
 
+    /// The function a function written as an application applies to its
+    /// first arguments: V of ( a V b ), and of ( c ` ( a V b ) ). None where
+    /// `f` is not written so.
+    pub(in crate::metamath) fn head_of_several(&self, f: &Term) -> Option<Term> {
+        if f.variable().is_some() {
+            return None;
+        }
+        match (f.label(), f.children()) {
+            (Some("co"), [_, _, head]) => Some(head.clone()),
+            (Some("cfv"), [_, inner]) => self.head_of_several(inner),
+            _ => None,
+        }
+    }
+
+    /// The map of several arguments an application of it to three or more
+    /// applies, ( c ` ( a V b ) ) applying V's: the map a define names, which
+    /// the map of the rest `function_read` gives is not. None where `term` is
+    /// no such application.
+    pub(super) fn map_of_several_applied(&self, term: &Term) -> Option<Term> {
+        if term.variable().is_some() || term.label() != Some("cfv") {
+            return None;
+        }
+        let mut f = term.children().get(1)?.clone();
+        while f.variable().is_none() && f.label() == Some("cfv") {
+            f = f.children()[1].clone();
+        }
+        self.map_at_first_two(&f)
+    }
+
+    /// The map a function written as an application of a map of several
+    /// arguments stands for: ( a V b ) of a map of three is the map of the
+    /// third its rule gives at a and b, and ( c ` ( a V b ) ) of a map of
+    /// four the map of the fourth its rule gives at a, b and c. None where
+    /// `f` is no such application, or where what it gives is no map.
+    pub(super) fn function_read(&self, f: &Term) -> Option<Term> {
+        if f.variable().is_some() {
+            return None;
+        }
+        let read = match f.label() {
+            Some("co") => self.body_at_first_two(f)?,
+            Some("cfv") => {
+                let inner = self.function_read(&f.children()[1])?;
+                if inner.label() != Some("cmpt") || inner.children().len() != 3 {
+                    return None;
+                }
+                let at = f.children()[0].clone();
+                let (x, rule) =
+                    (inner.children()[0].clone(), inner.children()[2].clone());
+                let spelt: BTreeSet<String> = self
+                    .rpn(&at)
+                    .tokens()
+                    .iter()
+                    .map(|t| t.to_string())
+                    .collect();
+                let captured = self
+                    .letters_bound(&rule)
+                    .iter()
+                    .map(|v| self.float_of(v))
+                    .chain([self.rpn(&x).to_string()])
+                    .any(|v| spelt.contains(&v));
+                if captured {
+                    return None;
+                }
+                self.restated(&rule, &t!(self.rpn(&x), "cv"), &self.rpn(&at))
+            }
+            _ => return None,
+        };
+        (read.label() == Some("cmpt") && read.children().len() == 3).then_some(read)
+    }
+
     /// ( where -> ( A F B ) = S ), S the rule of F's map of two at A and B:
     /// `ovmpoga` at the map as written, and the define's equation carries it
     /// to the name (`oveqd`), A and B each in its domain as the record places
     /// it (`domain_membership`). A decline where A or B is not shown to be in
     /// its domain.
-    pub(super) fn applied_proof_of_two(
+    pub(super) fn proof_at_first_two(
         &mut self,
         cur: &Term,
         nxt: &Term,
@@ -973,7 +1070,7 @@ impl<'a> Elaborator<'a> {
         let kids = cur.children();
         let (a, b, written) =
             (self.rpn(&kids[0]), self.rpn(&kids[1]), self.rpn(&kids[2]));
-        let map = self.applied_map_of_two(cur).expect("an applied map of two");
+        let map = self.map_at_first_two(cur).expect("an applied map of two");
         let m = map.children();
         let (x, y, c, d, r) = (
             self.rpn(&m[0]),

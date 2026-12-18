@@ -50,7 +50,7 @@ use crate::sorts::{types_a_function, TYPING};
 
 use self::cited_facts::*;
 pub use self::cited_facts::{
-    at_member, cited, cited_requires, obtained_there, requires_cited,
+    at_member, cited, cited_requires, obtained_there, requires_cited, restated_by,
     restated_sentences, restatements,
 };
 pub(super) use self::cited_facts::{

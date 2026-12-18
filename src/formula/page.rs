@@ -26,7 +26,7 @@ use super::notation_id::{NotationId, Spelling};
 use super::symbol::Symbol;
 use super::token::{Lexing, Token};
 use crate::matching;
-use crate::matching::Binding;
+use crate::matching::{Binding, DroppedAt, IdentityLaws};
 use crate::notations::{AND, EQUALS, EQUAL_CHAIN, OR, SINGLETON};
 use crate::outcome::{Built, Checked, Declined, Problem, Route};
 
@@ -518,9 +518,36 @@ fn parts_of(made: &Made) -> Vec<&Written> {
 
 /// The pieces where two trees part, each the largest piece that differs:
 /// where the two are one notation written alike with as many children, the
-/// pieces their children part at, and otherwise the two whole.
-fn parted(above: &Node, below: &Node, path: &mut Vec<usize>, out: &mut Vec<Parting>) {
+/// pieces their children part at, and otherwise the two whole. Two pieces
+/// that are one once their identity elements are dropped, by the laws
+/// `laws`, do not part (`SYNTAX.md`, "An identity element goes without
+/// saying": a `substitute` and the line it makes); each element dropped
+/// there is kept in `out.drops`, placed in its own row.
+fn parted(
+    above: &Node,
+    below: &Node,
+    laws: &IdentityLaws,
+    path: &mut Vec<usize>,
+    out: &mut RowsParted,
+) {
     if above.spelt_alike(below) {
+        return;
+    }
+    let (bare_above, bare_below) = (
+        matching::bared_by(above, laws),
+        matching::bared_by(below, laws),
+    );
+    if bare_above.node.spelt_alike(&bare_below.node) {
+        let placed = |d: DroppedAt| DroppedAt {
+            at: path.iter().chain(&d.at).copied().collect(),
+            ..d
+        };
+        out.drops
+            .above
+            .extend(bare_above.drops.into_iter().map(placed));
+        out.drops
+            .below
+            .extend(bare_below.drops.into_iter().map(placed));
         return;
     }
     let alike = above.spelling() == below.spelling()
@@ -528,7 +555,7 @@ fn parted(above: &Node, below: &Node, path: &mut Vec<usize>, out: &mut Vec<Parti
         && !above.children().is_empty()
         && above.children().len() == below.children().len();
     if !alike {
-        out.push(Parting {
+        out.pieces.push(Parting {
             was: above.clone(),
             now: below.clone(),
             path: path.clone(),
@@ -537,9 +564,35 @@ fn parted(above: &Node, below: &Node, path: &mut Vec<usize>, out: &mut Vec<Parti
     }
     for (i, (a, b)) in above.children().iter().zip(below.children()).enumerate() {
         path.push(i);
-        parted(a, b, path, out);
+        parted(a, b, laws, path, out);
         path.pop();
     }
+}
+
+/// Where two rows part (`parted`).
+#[derive(Default)]
+struct RowsParted {
+    pieces: Vec<Parting>,
+    /// Each identity element dropped where two pieces are one without it.
+    drops: RowDrops,
+}
+
+/// The identity elements dropped where a row of a `substitute` step and
+/// the row above part (`row_drops`), each placed in the row it stands in.
+#[derive(Default)]
+pub struct RowDrops {
+    pub above: Vec<DroppedAt>,
+    pub below: Vec<DroppedAt>,
+}
+
+/// The identity elements a row of a `substitute` step drops where it and
+/// the row above part (`parted`): the 0 of x + 0 < y to x < 3, which leaves
+/// x. A row is read across such a drop only where what is left is a
+/// number, which the checker asks (`check_identities_numbered`).
+pub fn row_drops(above: &Node, below: &Node, g: &Grammar) -> RowDrops {
+    let mut parts = RowsParted::default();
+    parted(above, below, &g.identities, &mut Vec::new(), &mut parts);
+    parts.drops
 }
 
 /// One place two rows part: what the row above has there, what the row
@@ -560,7 +613,10 @@ fn at_path<'n>(node: &'n Node, path: &[usize]) -> &'n Node {
 /// or several, that is the change; otherwise it is the smallest term that
 /// holds every piece, as a row putting the sum (a − b)² + (c − d)² for
 /// another changes both its terms. Two rows alike change nothing, and two
-/// whose smallest such piece is a statement make no one change.
+/// whose smallest such piece is a statement make no one change. A piece
+/// one with its identity elements dropped is no change (`parted`), so
+/// x + 0 < y to x < 3 puts 3 for y and changes nothing else, and
+/// 1!·(1 + 1) to 1·(1 + 1) puts 1 for 1!.
 fn changed(
     above: &Node,
     below: &Node,
@@ -568,8 +624,9 @@ fn changed(
     sorts: &Sorts,
     at: (&str, usize),
 ) -> Checked<Node> {
-    let mut pieces = Vec::new();
-    parted(above, below, &mut Vec::new(), &mut pieces);
+    let mut parts = RowsParted::default();
+    parted(above, below, &g.identities, &mut Vec::new(), &mut parts);
+    let pieces = parts.pieces;
     let Some(first) = pieces.first() else {
         return Err(Problem::new(
             at.0,
@@ -868,15 +925,16 @@ pub fn made_as(g: &Grammar, pattern: &str, children: Vec<Node>) -> Option<Node> 
     let shared: SmallVec<[&Notation; 2]> = g
         .notations
         .iter()
-        .filter(|n| n.pattern == pattern && n.holes.len() == children.len())
+        .filter(|n| n.pattern == pattern && takes_count(n, children.len()))
         .collect();
     let n = match shared.as_slice() {
         [one] => *one,
         _ => *shared.iter().find(|n| {
-            n.holes
-                .iter()
-                .zip(&children)
-                .all(|(hole, c)| made_fits(hole, c))
+            children.iter().enumerate().all(|(at, c)| {
+                n.holes
+                    .get(n.hole_of(at, children.len()))
+                    .is_some_and(|hole| made_fits(hole, c))
+            })
         })?,
     };
     let node = Node::of(n.spelling(), Sort::of(&n.yields), children);
@@ -886,6 +944,15 @@ pub fn made_as(g: &Grammar, pattern: &str, children: Vec<Node>) -> Option<Node> 
         Some(fold) => Node::of(fold, Sort::of("formula"), vec![node]),
         None => node,
     })
+}
+
+/// Whether a node of `n` may have `count` children: as many as its pattern
+/// writes holes, or more by repeats of a run of them (`Repeat`).
+fn takes_count(n: &Notation, count: usize) -> bool {
+    n.holes.len() == count
+        || n.repeat
+            .as_ref()
+            .is_some_and(|r| r.run.extra(count).is_some())
 }
 
 /// Whether `child` fills `hole` of a notation `made_as` builds: a letter

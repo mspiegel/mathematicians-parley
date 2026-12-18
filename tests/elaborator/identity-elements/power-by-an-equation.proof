@@ -1,0 +1,17 @@
+theorem dropped
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume 2^(x·y + 0) = 3                                              (H3)
+  then 2^(x·y)·2 = 6
+
+1.  2^(x·y)·2 = 6
+    algebra, from H3
+
+theorem control
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume 2^(x·y) = 3                                                  (H3)
+  then 2^(x·y)·2 = 6
+
+1.  2^(x·y)·2 = 6
+    algebra, from H3

@@ -44,12 +44,6 @@ step 1 holds k in cn0 stated
 step 1 holds k in cq stated
 step 1 holds k in cr stated
 step 1 holds k in cz stated
-step 1.1 holds 2^1 in cc a power [2 in cc walked Numeral; 1 in cn0 walked Numeral]
-step 1.1 holds 2^1 in cn a power [2 in cn walked Numeral; 1 in cn0 walked Numeral]
-step 1.1 holds 2^1 in cn0 a power [2 in cn0 walked Numeral; 1 in cn0 walked Numeral]
-step 1.1 holds 2^1 in cq a power [2 in cq walked Numeral; 1 in cn0 walked Numeral]
-step 1.1 holds 2^1 in cr a power [2 in cr walked Numeral; 1 in cn0 walked Numeral]
-step 1.1 holds 2^1 in cz a power [2 in cz walked Numeral; 1 in cn0 walked Numeral]
 step 1.1 holds Σ(j = 0 to 0) 2^j in cc summed [2^j in cc walked Built([Numeral])]
 step 1.1 holds Σ(j = 0 to 0) 2^j in cr summed [2^j in cr walked Built([Numeral])]
 a row of step 1.1 holds 2^0 in cc a power [2 in cc walked Numeral; 0 in cn0 walked Numeral]
@@ -163,6 +157,8 @@ a row of step 2 holds 2^(n + 1) in cn0 a power [2 in cn0 walked Numeral; n + 1 i
 a row of step 2 holds 2^(n + 1) in cq a power [2 in cq walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
 a row of step 2 holds 2^(n + 1) in cr a power [2 in cr walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
 a row of step 2 holds 2^(n + 1) in cz a power [2 in cz walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.1 reads the term its link at page line 22 goes to, 2^1 − 1, without the 1 of ^ at [0], leaving 2 walked Numeral
+step 1.1 reads what part 0 of it owes where it ends, S(0) = 2^(0 + 1) − 1, without the 0 of + at [1, 0, 1], leaving 1 walked Numeral
 step 1.1 writes out S
 step 1.2 writes out S
 step 2 writes out S

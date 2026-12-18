@@ -121,8 +121,8 @@ impl Grammar {
     }
 
     /// The pattern a node is written by: its own notation's, with its
-    /// literal, as many holes as it has children or fewer where its last
-    /// one repeats, and none of the rules a second spelling adds.
+    /// literal, as many holes as it has children or fewer where a run of
+    /// them repeats, and none of the rules a second spelling adds.
     fn plain(&self, node: &Node) -> Option<&Notation> {
         self.notations.iter().find(|n| {
             n.writes(node)
@@ -134,57 +134,52 @@ impl Grammar {
                 && n.wrap.is_none()
                 && n.fill.is_none()
                 && (holes(n) == node.children().len()
-                    || (n.repeat.is_some() && holes(n) < node.children().len()))
+                    || n.repeat
+                        .as_ref()
+                        .is_some_and(|r| r.run.extra(node.children().len()).is_some()))
         })
     }
 
     /// The pattern with each child in its hole, as the record writes the
     /// pattern's spacing.
+    ///
+    /// A child of a hole that repeats is written after what the pattern
+    /// writes before that hole, so each repeat of a run is written after the
+    /// separator spaced as the pattern writes it: `, ` in {_, _, _, _}, ` = `
+    /// in _ = _ = _, and `, ` then ` ∈ ` in a map's `x ∈ A, y ∈ B, z ∈ C`.
     fn fill(&self, n: &Notation, children: &[Node]) -> String {
         let last = n.parts.len() - 1;
-        let mut written: Vec<String> = Vec::new();
-        let mut at = 0;
-        for (i, part) in n.parts.iter().enumerate() {
-            match part {
-                Part::Lit(_) => {}
-                Part::Raised => {
-                    written.push(raised(&children[at].text()));
-                    at += 1;
-                }
-                // The hole that repeats takes every child from here on, each
-                // after the separator spaced as the pattern writes it before
-                // that hole: `, ` in {_, _, _, _}, ` = ` in _ = _ = _.
-                Part::Hole if n.repeat.as_ref().is_some_and(|r| r.hole == at + 1) => {
-                    let each: Vec<String> =
-                        children[at..].iter().map(|c| self.print(c)).collect();
-                    written.push(each.join(before_last_hole(&n.pattern)));
-                    at = children.len();
-                }
-                Part::Hole => {
-                    let child = &children[at];
-                    let text = self.print(child);
-                    let edge = if i == 0 {
-                        Some(Edge::Left)
-                    } else if i == last {
-                        Some(Edge::Right)
-                    } else {
-                        None
-                    };
-                    let bracket = edge.is_some_and(|e| self.brackets(n, child, e));
-                    written.push(if bracket { format!("({text})") } else { text });
-                    at += 1;
-                }
-            }
-        }
+        // Each hole's part, by the hole's place among the holes.
+        let places: Vec<usize> =
+            (0..n.parts.len()).filter(|&i| n.parts[i].fills()).collect();
+        let segments = segments(&n.pattern);
+        let count = children.len();
         let mut out = String::new();
-        let mut holes = written.into_iter();
-        for c in n.pattern.chars() {
-            if c == '_' || c == RAISED_HOLE {
-                out.push_str(&holes.next().unwrap_or_default());
-            } else {
-                out.push(c);
+        for (at, child) in children.iter().enumerate() {
+            let hole = n.hole_of(at, count);
+            out.push_str(segments.get(hole).copied().unwrap_or_default());
+            let Some(&i) = places.get(hole) else { continue };
+            if n.parts[i] == Part::Raised {
+                out.push_str(&raised(&child.text()));
+                continue;
             }
+            let text = self.print(child);
+            let repeats = n.repeat.as_ref().is_some_and(|r| {
+                (r.run.first..r.run.first + r.run.size).contains(&hole)
+            });
+            let edge = if repeats {
+                None
+            } else if i == 0 {
+                Some(Edge::Left)
+            } else if i == last {
+                Some(Edge::Right)
+            } else {
+                None
+            };
+            let bracket = edge.is_some_and(|e| self.brackets(n, child, e));
+            out.push_str(&if bracket { format!("({text})") } else { text });
         }
+        out.push_str(segments.last().copied().unwrap_or_default());
         out
     }
 
@@ -274,10 +269,9 @@ fn holes(n: &Notation) -> usize {
     n.parts.iter().filter(|p| p.fills()).count()
 }
 
-/// What a pattern writes between its last two holes, spacing included:
-/// what stands between the children its last hole repeats over.
-fn before_last_hole(pattern: &str) -> &str {
-    let last = pattern.rfind('_').unwrap_or(pattern.len());
-    let start = pattern[..last].rfind('_').map_or(0, |at| at + 1);
-    &pattern[start..last]
+/// What a pattern writes before each of its holes and after the last,
+/// spacing included: `the map sending `, ` ∈ `, `, `, ` ∈ `, ` to ` and
+/// `` of `the map sending _ ∈ _, _ ∈ _ to _`.
+fn segments(pattern: &str) -> Vec<&str> {
+    pattern.split(['_', RAISED_HOLE]).collect()
 }

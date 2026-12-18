@@ -3,12 +3,40 @@
 use std::slice;
 
 use super::super::conditions::Conditions;
-use super::super::formulas::step_shown;
+use super::super::formulas::{step_shown, walk_needs};
 use super::*;
 use crate::citing;
 use crate::corpus::proof;
 use crate::matching::same_statement;
 use crate::methods::membership;
+
+/// Whether the walk that asks what each dropped identity element leaves
+/// (`formulas::drops_unshown`) refuses `step` without its requires line
+/// `i` and not with it.
+fn drops_need(
+    thm: &Theorem,
+    step: &Step,
+    i: usize,
+    known: &Known,
+    library: &Library,
+) -> bool {
+    let mut without = step.clone();
+    without.requires.remove(i);
+    walk_needs(thm, step, &without, known, library)
+}
+
+/// `step` with the line `r` taken from what its requires line at page line
+/// `line` cites.
+fn without_requires_ref(step: &Step, line: usize, r: &str) -> Step {
+    let mut lighter = step.clone();
+    for req in lighter.requires.iter_mut().filter(|q| q.line == line) {
+        if let Ok(by) = &mut req.by {
+            by.from.retain(|x| x != r);
+            by.refs.retain(|x| x != r);
+        }
+    }
+    lighter
+}
 
 /// A requires line says something the step's other lines do not.
 ///
@@ -75,6 +103,13 @@ pub fn check_repeated(
                     && says(&known.parts(&lighter, library))
                     && !bounded
                     && !needed_below(step, i, &said, known, library));
+            // The other lines may say the fact only by a drop whose leftover
+            // is the fact's term: z = 1·f(j) and z ∈ ℝ say f(j) ∈ ℝ only with
+            // 1· dropped, which asks f(j) to be a number. The one walk that
+            // asks drops judges whether the line is needed for that.
+            if repeated && drops_need(thm, step, i, known, library) {
+                continue;
+            }
             if repeated {
                 // A membership the page says once is said where its letters
                 // are introduced, and the step's lines may say nothing.
@@ -290,6 +325,10 @@ pub fn check_from_lines(
                 .map(String::as_str)
                 .filter(|r| gives(&[r]))
                 .filter(|r| !shows_condition(thm, step, req, r, known, library, table))
+                .filter(|r| {
+                    let lighter = without_requires_ref(step, req.line, r);
+                    !walk_needs(thm, step, &lighter, known, library)
+                })
                 .collect();
             // Lines each spare alone that the fact needs one of say it twice,
             // which `check_repeated` and the elaborator judge.
@@ -379,7 +418,13 @@ pub(super) fn from_lines_give(
                 targets: &library.targets,
                 ctx: known.ctx,
             };
-            if member(term, system, &given) {
+            let bared = given.bared();
+            if member(term, system, &bared.read()) {
+                // What the one rule takes with an element dropped is handed
+                // back for the walk to ask (`Known::used_bare`).
+                if let Some(found) = bared.shown(term, system) {
+                    known.used_bare(step, &found.used);
+                }
                 return true;
             }
         }
@@ -730,6 +775,13 @@ pub fn check_surplus(
                     .collect();
                 if !fails_without(&as_step, &lighter, &ways, &facts, known, library)
                     && holds_given(&lighter, true)
+                    && !walk_needs(
+                        thm,
+                        step,
+                        &without_requires_ref(step, req.line, r),
+                        known,
+                        library,
+                    )
                 {
                     // A let's reason is the last requires line it is read
                     // as, which the page writes as no line.
@@ -784,7 +836,10 @@ pub fn check_surplus(
             }
             let mut lighter = step.clone();
             lighter.just.refs = just.refs.iter().filter(|x| *x != r).cloned().collect();
-            if !lost_without(&lighter) && holds_given(&lighter, true) {
+            if !lost_without(&lighter)
+                && holds_given(&lighter, true)
+                && !walk_needs(thm, step, &lighter, known, library)
+            {
                 spare_refs.push(r);
             }
         }

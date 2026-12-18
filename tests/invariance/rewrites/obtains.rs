@@ -492,8 +492,10 @@ pub(super) fn writes(lines: &[String], name: &str) -> bool {
 /// naming `let` written as a `define`, `:=` for `=`. The statement and the
 /// steps then speak of a define from outside the theorem, which the
 /// statement means written out, as it meant the header's. A define whose
-/// name another theorem of the file writes stays, and one whose label the
-/// file gives elsewhere takes a label the file does not give.
+/// name another theorem of the file writes stays. The labels of D count 1,
+/// 2, 3 in the order written (`check_label_order`), so the raised defines
+/// take the labels after the file's own, and each theorem's own labels of D
+/// count on after the last raised, its citations of them renamed with them.
 pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten {
     let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
     let mut count = 0;
@@ -509,21 +511,9 @@ pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten
             declined,
         };
     };
-    // Every label the file gives, so a raised define takes a new one where
-    // its own is given elsewhere.
     let label_re = re(r"\(([A-Z])(\d+)\)\s*$");
-    let mut given: BTreeMap<String, usize> = BTreeMap::new();
-    for l in &lines {
-        if let Some(c) = label_re.captures(l) {
-            *given.entry(format!("{}{}", &c[1], &c[2])).or_default() += 1;
-        }
-    }
-    let mut next_label = given
-        .keys()
-        .filter_map(|l| l.strip_prefix('D').and_then(|n| n.parse::<usize>().ok()))
-        .max()
-        .unwrap_or(0)
-        + 1;
+    // What each theorem raises, decided before any line moves.
+    let mut plans: Vec<(&Theorem, usize, Vec<Movable>)> = Vec::new();
     for (thm, end) in &thms {
         let sorts = sorts_in_scope(
             thm,
@@ -537,7 +527,9 @@ pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten
             .iter()
             .filter(|d| d.line < thm.conclusion_line)
             .collect();
+        // A theorem raising nothing still has its own labels counted on.
         if header.is_empty() {
+            plans.push((thm, *end, Vec::new()));
             continue;
         }
         let own = match header_names(ctx, &sorts, thm) {
@@ -547,6 +539,7 @@ pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten
                     theorem: thm.qualified(),
                     why,
                 });
+                plans.push((thm, *end, Vec::new()));
                 continue;
             }
         };
@@ -556,7 +549,7 @@ pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten
             .chain(lines[*end..].iter())
             .cloned()
             .collect();
-        let mut moved: Vec<(Movable, String)> = Vec::new();
+        let mut moved: Vec<Movable> = Vec::new();
         let mut why = Vec::new();
         for d in header {
             let m = match movable(ctx, &sorts, d, &lines) {
@@ -587,14 +580,7 @@ pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten
                 why.push(format!("another theorem of the file writes {}", m.name));
                 continue;
             }
-            let label = if given.get(&m.label).copied().unwrap_or(0) > 1 {
-                let fresh = format!("D{next_label}");
-                next_label += 1;
-                fresh
-            } else {
-                m.label.clone()
-            };
-            moved.push((m, label));
+            moved.push(m);
         }
         if !why.is_empty() {
             declined.push(Declined {
@@ -602,30 +588,78 @@ pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten
                 why: why.join("; "),
             });
         }
-        if moved.is_empty() {
-            continue;
+        plans.push((thm, *end, moved));
+    }
+    // The raised defines count on from the file's own labels of D, in the
+    // order they are written above the theorems; each theorem's own labels
+    // of D count on from the last raised, since every raised define is in
+    // scope of every theorem.
+    let file_d = lines[..first - 1]
+        .iter()
+        .filter_map(|l| label_re.captures(l))
+        .filter(|c| &c[1] == "D")
+        .filter_map(|c| c[2].parse::<usize>().ok())
+        .max()
+        .unwrap_or(0);
+    let total: usize = plans.iter().map(|(_, _, m)| m.len()).sum();
+    if total == 0 {
+        return Rewritten {
+            text: text.to_string(),
+            lines: 0,
+            theorems,
+            declined,
+        };
+    }
+    let mut next_raised = file_d + 1;
+    let d_label = re(r"\bD(\d+)\b");
+    for (thm, end, moved) in plans {
+        let labelled: Vec<(Movable, String)> = moved
+            .into_iter()
+            .map(|m| {
+                let label = format!("D{next_raised}");
+                next_raised += 1;
+                (m, label)
+            })
+            .collect();
+        // Each label of D the theorem declares, the raised to their new
+        // labels and the rest renumbered from one past the last raised, in
+        // the order of their numbers.
+        let mut renamed: BTreeMap<String, String> = labelled
+            .iter()
+            .map(|(m, label)| (m.label.clone(), label.clone()))
+            .collect();
+        let mut kept: Vec<usize> = labels_owned(thm)
+            .iter()
+            .filter(|l| !renamed.contains_key(*l))
+            .filter_map(|l| l.strip_prefix('D').and_then(|n| n.parse::<usize>().ok()))
+            .collect();
+        kept.sort_unstable();
+        kept.dedup();
+        for (k, n) in kept.into_iter().enumerate() {
+            renamed.insert(format!("D{n}"), format!("D{}", file_d + total + k + 1));
         }
-        // The theorem's lines without the raised defines, each cited by the
-        // label it now has.
         let mut region: Vec<String> = Vec::new();
-        for (i, was) in lines.iter().enumerate().take(*end).skip(thm.line - 1) {
-            if moved.iter().any(|(m, _)| i == m.at || i == m.at + 1) {
+        for (i, was) in lines.iter().enumerate().take(end).skip(thm.line - 1) {
+            if labelled.iter().any(|(m, _)| i == m.at || i == m.at + 1) {
                 continue;
             }
-            let mut line = was.clone();
-            for (m, label) in &moved {
-                if *label != m.label && i >= thm.conclusion_line {
-                    line = re(&format!(r"\b{}\b", escape(&m.label)))
-                        .replace_all(&line, label.as_str())
-                        .into_owned();
-                }
-            }
+            let line = d_label
+                .replace_all(was, |c: &regex::Captures| {
+                    renamed
+                        .get(&c[0])
+                        .cloned()
+                        .unwrap_or_else(|| c[0].to_string())
+                })
+                .into_owned();
             if line != *was {
                 count += 1;
             }
             region.push(line);
         }
-        for (m, label) in &moved {
+        if labelled.is_empty() && region.iter().eq(&lines[thm.line - 1..end]) {
+            continue;
+        }
+        for (m, label) in &labelled {
             let written = lines[m.at].trim_start();
             let rest = written.strip_prefix("let ").unwrap_or(written);
             let defined = rest.replacen(" = ", " := ", 1);
@@ -637,7 +671,7 @@ pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten
             raised.push(String::new());
             count += 2;
         }
-        lines.splice(thm.line - 1..*end, region);
+        lines.splice(thm.line - 1..end, region);
         theorems.push(thm.qualified());
     }
     // Above the file's first theorem, which no theorem's lines moved.

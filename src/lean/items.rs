@@ -424,7 +424,7 @@ fn map_into_things(w: &Writer, node: &Node) -> Option<(String, LetterType)> {
         (
             from @ super::expr::Members::Numbers(_),
             to @ super::expr::Members::Things(_),
-        ) => Some((f.text().to_string(), LetterType::Map { from, to })),
+        ) => Some((f.text().to_string(), LetterType::map(from, to))),
         _ => None,
     }
 }
@@ -703,12 +703,11 @@ fn function_into_numbers(
         return None;
     }
     match (w.set_members(from)?, w.set_members(to)?) {
-        (super::expr::Members::Numbers(a), super::expr::Members::Numbers(b)) => Some((
-            f.text().to_string(),
-            LetterType::Function { from: a, to: b },
-        )),
+        (super::expr::Members::Numbers(a), super::expr::Members::Numbers(b)) => {
+            Some((f.text().to_string(), LetterType::function(a, b)))
+        }
         (from, to @ super::expr::Members::Numbers(_)) => {
-            Some((f.text().to_string(), LetterType::Map { from, to }))
+            Some((f.text().to_string(), LetterType::map(from, to)))
         }
         _ => None,
     }
@@ -1071,7 +1070,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     true => Num::Real,
                     false => Num::Complex,
                 };
-                let ty = LetterType::Function { from: num, to: num };
+                let ty = LetterType::function(num, num);
                 w.letters.insert(f.name.clone(), ty.clone());
                 sets.push((f.name.clone(), ty));
             }

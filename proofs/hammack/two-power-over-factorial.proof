@@ -101,7 +101,7 @@ theorem two-power-over-factorial
   assume for all n ∈ ℕ, a(n) = 2^n/n!                                (H2)
   then        a(n) → 0 as n → ∞
   suffices    for all ε > 0, there exists N ∈ ℕ such that |a(n)| < ε for all n ≥ N   (G)
-              def:tends-to L := 0, from G
+              def:tends-to L := 0, from G, H1
   by          proof
 
 let ε ∈ ℝ                                                             (K1)

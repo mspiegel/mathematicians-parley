@@ -53,7 +53,8 @@ out at that step.
   whose names the statement does not write, in a hypothesis, the
   conclusion, or a header define the statement writes. Lean, which states
   a header's function, opens these in the proof, as it opens a define
-  below the conclusion (`opened_in_proof`).
+  below the conclusion (`opened_in_proof`). It counts functions of every
+  arity.
 - `sorts`: the sort of each name, as the theorem's one reading settles it.
 - `problems`: what the checker reports. A backend builds a theorem only where
   this is empty.
@@ -269,6 +270,8 @@ out at that step.
   (`ObtainedPart`). Lean restates a part the checker met otherwise than as
   written. Each pairing carries the body's part as the checker read it
   (`owed_written`), since the checker counts parts as the page writes them.
+  It also carries the claim's part as the checker met it (`claimed`), which
+  the identity-drop reading places its drops in.
   Each pairing also keeps where the two stand: the claim's part in its
   sentence (`part_at`) and the body's part in the "there is" (`owed_at`),
   down each "there is" and the sides of each "and". A place the meeting
@@ -420,14 +423,18 @@ out at that step.
   side. The check that the step's claim is the define's value reads the
   step the same way (`value_given`). Lean puts each condition by
   `if_pos h` or `if_neg h`, h that line.
+- `cases_from`: for each `cases` step, by its line, each line it splits
+  and how the cases' assumptions joined by "or" meet it. Under several
+  lines, `met` holds, by the assumption's line, how a case's assumption
+  that is not spelt as the side it takes meets that side: `1 = x` where
+  the first case taking the side wrote `x = 1`. Each backend carries the
+  case from the side as they met.
 - `value_meetings`: for each step whose equation is a define's value, a
   step citing the define or a `substitute` from it, how the value at the
   side the define names meets the other side, the step's defines read out
   where the two differ (`value_met`, `recursion_taken`). Metamath reads a
-  define out at the meeting's places. A recursion's value, as Metamath
-  writes it, spells its sequences as set.mm's term where the checker keeps
-  their names, so Metamath reads those names out in both terms as well
-  (`Reads::Met`'s `spelt`).
+  define out at the meeting's places. A recursion's value is met with its
+  names kept, as the checker met it.
 - `define_sides`: of each step citing a define of a name, a function or a
   recursion whose claim is one equation, which side has the define at its
   head (`DefineSide`): left, right, or inside a side, as `p` in
@@ -438,6 +445,21 @@ out at that step.
   link's line or the step's line. A transitivity chain's link carries the
   same fact as `ChainLink::define_facing`. A define of a function or a
   recursion says no one equation and has none.
+- `recursion_steps`: of each step citing a define by recursion, by the
+  step's line, the value it takes (`RecursionStep`). That is the function,
+  its arguments as the claim writes them, and the rule that gives the
+  value, by its place among the define's rules. It also holds each index,
+  and each parameter over ℕ or ℕ₀, that the rule's head binds a letter at,
+  with the value the claim gives it and what puts that in the domain. And
+  it holds each call the rule makes, with where the call is below the head
+  (`CallBelow`). Metamath takes the value by `frr2` at that rule. Lean
+  takes the rule's equation at those values.
+- `recursion_calls`: of each define by recursion, by its label, each rule's
+  calls of the functions the define gives, in the order written, and the
+  index at which each is below its rule's head (`formulas::recursion_calls`):
+  C(n, k + 1) in the rule for C(n + 1, k + 1) is below at n, and A(m + 1, n)
+  in the rule for A(m + 1, n + 1) is below at n. Lean proves each call below
+  where it builds a recursion a proof lets.
 - `substitute_ends`: of each `substitute` step with rows, where the first
   row stands in the line it cites and how it met that line (`first_met`),
   and how the last row meets the claim, with whether it meets it as the
@@ -806,7 +828,10 @@ out at that step.
   (`Cited::met_trees`, `Cited::given`, `Cited::unfolded`, the values
   themselves). It also holds what it instantiates, substitutes into or
   obtains from, the defines written at it, and what the block it stands in
-  owes. `statement_part_bounds` holds the statement's formulas, as the page
+  owes. It holds each formula its reasons read without identity elements,
+  both as recorded and as read (`identities_dropped`,
+  `ReadWithout::without`), since Lean writes both where it takes one to
+  the other. `statement_part_bounds` holds the statement's formulas, as the page
   writes them and with its defines written out (`statement_written`), read
   with the header's letters and `statement_bounds`. An item's group holds
   its own (`GroupFacts::part_bounds`). Lean writes each formula knowing
@@ -887,6 +912,34 @@ out at that step.
 
   Each backend proves the pairs equal where it needs them one, and finds no
   pair for itself.
+- `identities_dropped`: each formula a reason reads with its identity
+  elements dropped (`SYNTAX.md`, "An identity element goes without
+  saying"), by the line the reason is on (`formulas::identities_read`,
+  `ReadWithout`): which formula (`DroppedIn`: the claim, a cited line, a
+  requires line, a row, a link's term, a case's assumption; a cited
+  item's hypothesis, a sentence of it as met, or a part a reading asks
+  first, at the citation's values; a fact of a cited definition read
+  backwards that no line shows, `P = 1·P` of "1 divides P"; an
+  instantiated line at its values; what a substitution makes; a part of a
+  step's claim where it ends a block or the proof, and what that part
+  owes; an end of a `transitivity` chain and the claim's side there; a
+  recursion rule's value and the claim's side it meets; a fact an
+  `exhibit` asks of its values and the line that shows it; a part of what
+  an `obtain` claims and the part of the "there is" it meets; a
+  calculation link and the line it cites; or a fact a membership took),
+  the formula as read, and
+  each element dropped: its place, the operation and element
+  (`Dropped`), what it leaves, and how that is in ℂ (`Shown`). The rest
+  of the record keeps the page's text; this says what was read away.
+  A drop where a step ends is recorded with how what it leaves is a
+  number; `formulas::ends_unnumbered` refuses one where nothing shows it.
+  Metamath proves each drop by the operation's identity law, its
+  hypothesis by `shown` (x + 0 = x needs x ∈ ℂ); Lean reads the
+  written record, whose drops are placed again in each formula written
+  out. A leftover that divides, the n of 1/n read from 1/(n·1), joins the
+  divisors its step clears (`cleared`, `formulas::cleared_with_drops`).
+  The formula as read, each drop made, is `ReadWithout::without`, which
+  both the checker and Lean use.
 - `interval_ends`: each closed interval a line lets a letter range over,
   with how its ends are numbers (`IntervalEnds`). Metamath proves a member
   real from it (`out_of_interval`).

@@ -312,6 +312,7 @@ requires line 1 of step 7 holds k in cn0 stated
 requires line 1 of step 7 holds k in cq stated
 requires line 1 of step 7 holds k in cr stated
 requires line 1 of step 7 holds k in cz stated
+a row of step 4.1 reads its item's sentence 0 at its values, Σ(c = 1 to n) (2 / c − 2 / (c + 1)) = 2 / 1 − 2 / (n + 1), without the 1 of / at [1, 0], leaving 2 walked Numeral
 step 1.4 writes out T
 step 2.1 writes out T
 step 3.1 writes out T

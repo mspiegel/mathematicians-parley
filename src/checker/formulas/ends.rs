@@ -7,7 +7,7 @@ use std::iter;
 use crate::checker::record::MetTrees;
 use crate::citing::{Cite, PlaceSystems};
 use crate::corpus;
-use crate::matching::{Context, Unfolds};
+use crate::matching::{self, Context, Unfolds};
 use crate::notations::MEMBERSHIP;
 use crate::sorts::statement_definitions;
 use crate::Route;
@@ -796,7 +796,8 @@ fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
         lines.extend(owner.just.refs.first());
     }
     // Each case's assumptions as formulas, in the order the page writes
-    // them.
+    // them, with their identity elements dropped (`SYNTAX.md`, "An identity
+    // element goes without saying"): x = 0 + 1 assumes the side x = 1.
     let mut parts: Vec<Vec<&Opener>> = Vec::new();
     for o in owner
         .openers
@@ -816,7 +817,10 @@ fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
         .iter()
         .map(|own| {
             own.iter()
-                .map(|o| known.whole_as_written(&o.body(&thm.path)))
+                .map(|o| {
+                    let node = known.whole_as_written(&o.body(&thm.path))?;
+                    Some(matching::bare(&node, known.ctx))
+                })
                 .collect()
         })
         .collect();
@@ -831,18 +835,25 @@ fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
                 cited: (*only).clone(),
             }
         }
-        (_, true) => combined(&assumed),
+        (_, true) => combined(&assumed, known),
         (_, false) => None,
     };
-    let Some(sides) = sides else {
+    let Some(Combined { sides, met }) = sides else {
         return CasesRead::Uncombined {
             lines: lines.iter().map(|l| (*l).clone()).collect(),
         };
     };
     let mut splits = Vec::new();
-    for (cited, sides) in lines.into_iter().zip(sides) {
+    for (j, (cited, sides)) in lines.into_iter().zip(sides).enumerate() {
         match line_split(owner, cited, sides, known) {
-            Route::Built(Some(split)) => splits.push(split),
+            Route::Built(Some(mut split)) => {
+                split.met = met
+                    .iter()
+                    .filter(|(at, _)| at.line == j)
+                    .map(|(at, how)| (parts[at.case][j].line, how.clone()))
+                    .collect();
+                splits.push(split);
+            }
             Route::Built(None) => {
                 return CasesRead::Refused {
                     cited: cited.clone(),
@@ -859,34 +870,78 @@ fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
 /// case: every combination of a side of each line, the first line's sides
 /// varying slowest. None where the cases are not that. Under one line
 /// every case is a side.
-fn combined(assumed: &[Vec<Node>]) -> Option<Vec<Vec<Node>>> {
+///
+/// A side is as the first case assuming it writes it, and another case
+/// assumes it where its assumption is one formula with it (`Known::alike`),
+/// `1 = x` beside `x = 1`; how each that is not spelt as the side meets it
+/// is kept, by the case and the line (`Combined::met`).
+fn combined(assumed: &[Vec<Node>], known: &Known) -> Option<Combined> {
+    let counts = side_counts(assumed, known)?;
+    let strides: Vec<usize> = (0..counts.len())
+        .map(|j| counts[j + 1..].iter().product())
+        .collect();
+    // Case k assumes side (k / stride) mod count of line j, which the case
+    // k' = side × stride writes first.
+    let first_of = |k: usize, j: usize| ((k / strides[j]) % counts[j]) * strides[j];
+    let mut met = IndexMap::new();
+    for (k, own) in assumed.iter().enumerate() {
+        for (j, said) in own.iter().enumerate() {
+            let side = &assumed[first_of(k, j)][j];
+            if said.spelt_alike(side) {
+                continue;
+            }
+            met.insert(CasePlace { case: k, line: j }, known.alike_how(said, side)?);
+        }
+    }
+    let sides = counts
+        .iter()
+        .zip(&strides)
+        .enumerate()
+        .map(|(j, (&count, &stride))| {
+            (0..count).map(|i| assumed[i * stride][j].clone()).collect()
+        })
+        .collect();
+    Some(Combined { sides, met })
+}
+
+/// How many sides each line a `cases` step splits has, read off its cases'
+/// assumptions as `combined` reads them: each side of the first line heads
+/// a run of as many cases as the later lines have combinations, the first
+/// run being those whose first assumption is one formula with the first
+/// case's. None where the cases are not runs so.
+fn side_counts(assumed: &[Vec<Node>], known: &Known) -> Option<Vec<usize>> {
     let first = assumed.first()?;
     if first.len() == 1 {
-        return Some(vec![assumed.iter().map(|a| a[0].clone()).collect()]);
+        return Some(vec![assumed.len()]);
     }
-    // Each side of the first line heads a run of as many cases as the
-    // later lines have combinations, the first run being those sharing
-    // the first case's side.
     let m = assumed
         .iter()
-        .take_while(|a| a[0].spelt_alike(&first[0]))
+        .take_while(|a| known.alike(&a[0], &first[0]))
         .count();
     if m < 2 || !assumed.len().is_multiple_of(m) || assumed.len() / m < 2 {
         return None;
     }
-    let runs: Vec<&[Vec<Node>]> = assumed.chunks(m).collect();
-    let rest: Vec<Vec<Node>> = runs[0].iter().map(|a| a[1..].to_vec()).collect();
-    let alike = |a: &[Node], b: &[Node]| a.iter().zip(b).all(|(x, y)| x.spelt_alike(y));
-    let all = runs.iter().all(|run| {
-        run.iter().all(|a| a[0].spelt_alike(&run[0][0]))
-            && run.iter().zip(&rest).all(|(a, r)| alike(&a[1..], r))
-    });
-    if !all {
-        return None;
-    }
-    let mut sides = vec![runs.iter().map(|run| run[0][0].clone()).collect()];
-    sides.extend(combined(&rest)?);
-    Some(sides)
+    let rest: Vec<Vec<Node>> = assumed[..m].iter().map(|a| a[1..].to_vec()).collect();
+    let mut counts = vec![assumed.len() / m];
+    counts.extend(side_counts(&rest, known)?);
+    Some(counts)
+}
+
+/// What `combined` reads off a `cases` step's assumptions.
+struct Combined {
+    /// The sides of each line, in the order the step cites the lines.
+    sides: Vec<Vec<Node>>,
+    /// How each case's assumption of a line that is not spelt as the side it
+    /// assumes meets that side, the assumption the first tree.
+    met: IndexMap<CasePlace, Meeting>,
+}
+
+/// One assumption of a `cases` step: the case, from 0, and the line split,
+/// from 0 in the order the step cites them.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct CasePlace {
+    case: usize,
+    line: usize,
 }
 
 /// How the cases' assumptions of one line, `sides`, joined by "or", meet
@@ -935,6 +990,7 @@ fn line_split(
                 at,
                 meeting,
                 sides: count,
+                met: IndexMap::new(),
             }));
         }
     }
@@ -1350,9 +1406,15 @@ pub fn chain_links(just: &Justification, path: &str) -> Vec<Link> {
 ///
 /// `2/1 − 2/(n + 1)` and `2 − 2/(n + 1)` differ in `2/1` against `2`, and a
 /// chain link between them uses that fact and no other. The terms are walked
-/// in step; where they part, both pieces must be numerals alone.
+/// in step; where they part, both pieces must be numerals alone. Each is
+/// read with its identity elements dropped (`SYNTAX.md`, "An identity
+/// element goes without saying": a calculation's links), so j + 0 + (1 + 1)
+/// and j + 2 part only at 1 + 1 against 2.
 pub(super) fn changed_closed(link: &Link, known: &Known) -> bool {
-    let read = |term: &Written| known.read_as_written(&term.formula().ok()?);
+    let read = |term: &Written| {
+        let node = known.read_as_written(&term.formula().ok()?)?;
+        Some(matching::bare(&node, known.ctx))
+    };
     let (Some(one), Some(other)) = (read(&link.from), read(&link.line.term)) else {
         return false;
     };
@@ -1526,27 +1588,70 @@ pub(super) fn link_pieces_unworked(
     known: &Known,
     targets: &Targets,
 ) -> Option<String> {
-    let unworked = |fact: &Node| -> Option<String> {
-        match decide_closed(&term_of_node(&written_out(fact, known), targets)) {
-            Built(Verdict::Holds(false)) => {
-                Some(format!("is false: {}", known.print(fact)))
-            }
-            Built(Verdict::Unworked(why)) => Some(why.to_string()),
-            _ => None,
-        }
-    };
     let claim = link.claim(known)?;
     if claim.names().is_empty() {
-        return unworked(&claim);
+        return fact_unworked(&claim, known, targets);
     }
+    // The pieces are where the two sides part with their identity elements
+    // dropped, as `changed_closed` reads them.
+    let claim = matching::bare(&claim, known.ctx);
     let (EQUALITY, [one, other]) = (claim.notation(), claim.children()) else {
         return None;
     };
     let mut pieces = Vec::new();
     closed_pieces(one, other, known, &mut pieces);
     pieces.into_iter().find_map(|Piece { was, now }| {
-        unworked(&made(known.env.g, EQUALS, vec![was, now]))
+        fact_unworked(&made(known.env.g, EQUALS, vec![was, now]), known, targets)
     })
+}
+
+/// Why a closed fact a link names arithmetic for is not worked out: it is
+/// false, or holds an operation arithmetic refuses. A fact arithmetic does
+/// not decide, √(89/4) = √(89/5) of a square root, is asked again at each
+/// place its sides part inside what both build alike, 89/4 = 89/5 here, as
+/// `link_undecided` names the operations of what a link changes; a place
+/// arithmetic does not decide either is left to that check.
+fn fact_unworked(fact: &Node, known: &Known, targets: &Targets) -> Option<String> {
+    match decide_closed(&term_of_node(&written_out(fact, known), targets)) {
+        Built(Verdict::Holds(false)) => {
+            Some(format!("is false: {}", known.print(fact)))
+        }
+        Built(Verdict::Unworked(why)) => Some(why.to_string()),
+        Built(Verdict::Holds(true)) => None,
+        Declined(_) => {
+            let (EQUALITY, [one, other]) = (fact.notation(), fact.children()) else {
+                return None;
+            };
+            let mut parted = Vec::new();
+            parted_inside(one, other, known, &mut parted);
+            parted.into_iter().find_map(|Piece { was, now }| {
+                fact_unworked(
+                    &made(known.env.g, EQUALS, vec![was, now]),
+                    known,
+                    targets,
+                )
+            })
+        }
+    }
+}
+
+/// The arguments in which `one` and `other` differ, where both are built by
+/// one operation alike: none where they are built otherwise.
+fn parted_inside(one: &Node, other: &Node, known: &Known, out: &mut Vec<Piece>) {
+    let alike_top = one.notation() == other.notation()
+        && one.text() == other.text()
+        && one.children().len() == other.children().len();
+    if !alike_top {
+        return;
+    }
+    for (a, b) in one.children().iter().zip(other.children()) {
+        if !known.alike(a, b) {
+            out.push(Piece {
+                was: a.clone(),
+                now: b.clone(),
+            });
+        }
+    }
 }
 
 /// The operations `arithmetic` does not work out (`operations`, false) that
@@ -1625,16 +1730,23 @@ pub(super) fn closed_pieces(
 /// (`methods::algebra::decide`). Each is read with the defines the step
 /// cites written out, as kernel terms (`term_of_node`), and a finite sum
 /// read as linear where some term of the step is linear in something, as
-/// the build reads it, and as one atom where none is.
+/// the build reads it, and as one atom where none is. A step saying an
+/// equation one line says is `restate` of it, unless restate would be
+/// refused for an identity element whose leftover nothing says once is a
+/// number (`restate_refused`): that step is algebra, with its requires line.
 pub fn check_algebra_holds(
     report: &mut Report,
     thm: &Theorem,
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) {
+    let targets = &library.targets;
     for step in &thm.steps {
         if step.just.head.is(Method::Algebra) {
-            if let Some(order) = cited_chain(thm, step, known) {
+            let chain = cited_chain(thm, step, known).filter(|order| {
+                order.len() != 1 || !super::restate_refused(step, known, library)
+            });
+            if let Some(order) = chain {
                 let said = match order.as_slice() {
                     [one] => format!(
                         "{} says an equation {one} says, which is `restate {one}`, not algebra",

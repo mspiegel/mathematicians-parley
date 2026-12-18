@@ -253,7 +253,7 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
           simp only [hD2] at s5 ⊢
           push_cast at s5 ⊢
           linear_combination (norm := matrix_expand)
-  -- 16. mun:matrix-sum-termwise a := 0, b := n, from H3, 10, 13
+  -- 16. mun:matrix-sum-termwise a := 0, b := n, from 10, 13
   have s16 : (∑ k ∈ Finset.Icc (0 : ℤ) n, c k • A ^ k.toNat) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (H k - H (k + 1))) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise (n := n) hH1 (a := (0 : ℤ)) (b := n) (X := (fun k : ℤ => c k • A ^ k.toNat)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => H k - H (k + 1))) (Set.mapsTo_univ _ _) s13)
   -- 17. mun:matrix-sum-telescopes n := n, a := 0, b := n
   have r291_1 : n + 1 ≥ 0 := by linarith only [hH1]

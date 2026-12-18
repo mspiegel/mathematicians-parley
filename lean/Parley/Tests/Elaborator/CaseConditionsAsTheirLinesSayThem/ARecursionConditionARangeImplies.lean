@@ -31,6 +31,6 @@ namespace Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.ARecursionCo
 theorem a_recursion_condition_a_range_implies (N : ℤ) (hH1 : 0 ≤ N) (m : ℤ) (b : ℤ → ℤ) (hD1 : b 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → b (k + 1) = @ite _ (m ≥ 1) (Classical.propDecidable (m ≥ 1)) 0 (b k + 1))) (hH3 : m ∈ Finset.Icc (1 : ℤ) (9 : ℤ)) :
     b (N + 1) = 0 := by
   -- 1. D1, from H3
-  have h := (hD1.2 N hH1); rw [ite_eq_left (Finset.mem_Icc.mp hH3).1] at h; ring_nf at h ⊢; linarith
+  have h := hD1.2 N hH1; rw [ite_eq_left (Finset.mem_Icc.mp hH3).1] at h; ring_nf at h ⊢; linarith
 
 end Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.ARecursionConditionARangeImplies

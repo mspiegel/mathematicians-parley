@@ -1188,15 +1188,13 @@ impl<'a> Elaborator<'a> {
         let mut bound: Vec<Symbol> = Vec::new();
         let mut rest: Vec<Node> = trees.to_vec();
         while let Some(node) = rest.pop() {
-            if let Some(at) = self.binders.get(&node.notation()).cloned() {
-                for at in at {
-                    let letter = &node.children()[at];
-                    if letter.is_name()
-                        && !bound.contains(&letter.text())
-                        && held.contains(&self.binder_var(&letter.text())?)
-                    {
-                        bound.push(letter.text());
-                    }
+            for at in self.bound_holes(&node) {
+                let letter = &node.children()[at];
+                if letter.is_name()
+                    && !bound.contains(&letter.text())
+                    && held.contains(&self.binder_var(&letter.text())?)
+                {
+                    bound.push(letter.text());
                 }
             }
             rest.extend(node.children().iter().cloned());

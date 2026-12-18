@@ -1,9 +1,9 @@
 //! Proof methods: a step's reason: defines, methods, closing.
 
-use std::iter;
+use std::{iter, slice};
 
 use super::super::doc::forms::{differences, relation_type, FormDifference};
-use super::super::doc::{forms, CountForm, LeanType, Location, Op, Quant, TermKind};
+use super::super::doc::{forms, CountForm, LeanType, Location, Op, TermKind};
 use super::super::expr::letter_type_of;
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
@@ -14,10 +14,10 @@ use crate::checker::record::{
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
-use crate::corpus::{skeleton, DefineParts, Recursion};
+use crate::corpus::{skeleton, DefineParts};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
-use crate::formula::{page, Sort};
+use crate::formula::page;
 use crate::matching::{Binding, Meeting};
 use crate::methods::matrix_algebra;
 use crate::methods::pairs::Coordinate;
@@ -414,93 +414,34 @@ impl<'a> Proof<'a> {
     ) -> Option<CitedRecursion> {
         let label = just.defined.as_deref()?;
         let d = self.thm.defines.iter().find(|d| d.label == label)?;
-        let by_cases = self.define_by_cases(label);
         match corpus::define_parts(&d.text) {
             Route::Built(DefineParts::Recursion(rule)) => Some(CitedRecursion {
+                by_cases: rule
+                    .rules
+                    .iter()
+                    .map(|r| {
+                        rule_tree(&r.rule, d, self.rec).is_some_and(|tree| {
+                            tree.walk().iter().any(|m| m.notation() == BY_CASES)
+                        })
+                    })
+                    .collect(),
                 rule,
                 hypothesis: line_name(&d.label),
-                by_cases,
             }),
             _ => None,
         }
-    }
-
-    /// A step citing a recursion's rule, F(k + 1) = G(k), at the value and
-    /// index the checker took (`CheckedTheorem::recursion_steps`): F's start
-    /// at 0, and otherwise F's step at the index, `hD1.2 n h`, `h` what the
-    /// record says puts the index in the domain (`member`, the claim's
-    /// member's fact, where that is the claim's member), with the arguments
-    /// put in one form. A step rule by cases is taken at the case the
-    /// checker took (`recursion_case`).
-    pub(super) fn recursion_clause(
-        &self,
-        cited: &CitedRecursion,
-        line: usize,
-        member: Option<Printed>,
-        writer: &Writer,
-    ) -> Route<super::super::doc::Proof> {
-        let (r, hyp) = (&cited.rule, &cited.hypothesis);
-        let Some(taken) = self.rec.recursion_steps.get(&line) else {
-            return Route::no("a recursion step the checker did not record");
-        };
-        let Some(at) = r.names.iter().position(|name| *name == taken.name) else {
-            return Route::no(
-                "a recursion step of a sequence the define does not give",
-            );
-        };
-        let n = r.names.len();
-        // The hypothesis is the starts and then the steps, joined by ∧.
-        let start = projection_path(at, n + 1);
-        let steps = projection_path(n, n + 1);
-        let step = projection_path(at, n);
-        let closed = t::call("linarith", vec![]);
-        let worked = t::call("ring_nf", vec![t::at_h(true)]);
-        let Some(index) = &taken.index else {
-            return Route::Built(doc::Proof::By(Tactic::Seq(vec![
-                t::name_h(&fields(t::hyp(hyp), &start)),
-                worked,
-                closed,
-            ])));
-        };
-        let i = match writer.number_fixed(&index.arg, super::super::templates::Num::Int)
-        {
-            Route::Built(i) => i,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let domain = match self.domain_proof(index, member) {
-            Route::Built(p) => p,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let rule = fields(t::hyp(hyp), &steps);
-        let at = Printed {
-            kind: super::super::doc::TermKind::App {
-                head: Box::new(rule),
-                args: vec![
-                    super::super::doc::Arg::Explicit(i),
-                    super::super::doc::Arg::Explicit(domain),
-                ],
-                explicit: false,
-            },
-            ty: None,
-        };
-        let at_step = fields(t::bracket(at), &step);
-        let mut tactics = vec![t::name_h(&at_step)];
-        if cited.by_cases {
-            match self.recursion_case(line, hyp, &taken.name) {
-                Route::Built(rewrites) => tactics.extend(rewrites),
-                Route::Declined(d) => return Route::Declined(d),
-            }
-        }
-        tactics.push(worked);
-        tactics.push(closed);
-        Route::Built(doc::Proof::By(Tactic::Seq(tactics)))
     }
 
     /// The rewrites that take a recursion's step rule by cases to the case
     /// the checker took at the step on `line` (`CheckedTheorem::define_cases`),
     /// each condition as `case_conditions` proves it. The rule is that of the
     /// sequence `name`, of the recursion whose hypothesis is `hyp`.
-    fn recursion_case(&self, line: usize, hyp: &str, name: &str) -> Route<Vec<Tactic>> {
+    pub(super) fn recursion_case(
+        &self,
+        line: usize,
+        hyp: &str,
+        name: &str,
+    ) -> Route<Vec<Tactic>> {
         let Some(taken) = self.rec.define_cases.get(&line) else {
             return Route::no("a recursion's case the checker did not record");
         };
@@ -1613,29 +1554,29 @@ impl<'a> Proof<'a> {
                         Route::Declined(d) => return Route::Declined(d),
                     }
                 }
-                // Each read with its identity elements dropped, as the
-                // checker decides it: F(0 + 1) and F(1) are one term, and
-                // (d·1).toNat and d.toNat. Lean has them one where the
-                // check normalises inside each term (`algebra`'s
-                // `inside_terms`): where dropping changes a line, or a
-                // function's argument is numerals worked on, F(1 + 1).
-                let ctx = self.sources.ctx;
-                let print = |n: &Node| self.writer.grammar.print(n);
+                // Each read without the identity elements the record says
+                // the step drops (`CheckedTheorem::identities_dropped`):
+                // F(0 + 1) and F(1) are one term, and (d·1).toNat and
+                // d.toNat. Lean has them one where the check normalises
+                // inside each term (`algebra`'s `inside_terms`): where
+                // dropping changes a line, or a function's argument is
+                // numerals worked on, F(1 + 1).
                 let mut inside_terms = numerals_in_an_argument(&claim)
                     || cited.iter().any(|c| numerals_in_an_argument(&c.node));
                 // Two values of a function the record says the step took
                 // as one, f(n + 1 − 1) and f(n)
                 // (`CheckedTheorem::equal_by_algebra`).
                 let values = self.rec.equal_by_algebra.values_at(just.line);
-                let bared = matching::bare(&claim, ctx);
-                inside_terms |= print(&bared) != print(&claim);
-                let claim = bared;
                 for c in &mut cited {
-                    let bared = matching::bare(&c.node, ctx);
-                    inside_terms |= print(&bared) != print(&c.node);
-                    c.node = bared;
+                    match self.recorded_without(just.line, &c.node) {
+                        Route::Built(Some(read)) => {
+                            inside_terms = true;
+                            c.node = read;
+                        }
+                        Route::Built(None) => {}
+                        Route::Declined(d) => return Route::Declined(d),
+                    }
                 }
-                let making = making.map_multipliers(|m| matching::bare(m, ctx));
                 let divisors = match self.divisors_at(just.line, &defines) {
                     Route::Built(d) => d,
                     Route::Declined(d) => return Route::Declined(d),
@@ -1745,10 +1686,12 @@ impl<'a> Proof<'a> {
             // The lines the checker found each part of the claim in
             // (`joined`), put together.
             Method::Join => return self.join_proof(just.line, k, node, writer),
-            Method::Inspection => match self.inspection_proof(just, node) {
-                Some(proof) => proof,
-                None => return Route::no("an inspection the record names no case of"),
-            },
+            Method::Inspection => {
+                let Some(proof) = self.inspection_proof(just, node) else {
+                    return Route::no("an inspection the record names no case of");
+                };
+                proof
+            }
             Method::Restate => {
                 return Route::no("a restatement the record places in no line")
             }
@@ -1794,8 +1737,24 @@ impl<'a> Proof<'a> {
         // The cited lines that are equations, which give a set or a value,
         // or an edge's ends, which its "joins" gives; and two terms said to
         // differ, each way round, so that a denial reads whichever side it
-        // meets first.
-        let cited = self.cited_parts(&just.refs);
+        // meets first. Each as the step reads it, without the identity
+        // elements the record says it drops: `m = 97` of `m + 0 = 97`.
+        let mut cited = Vec::new();
+        for r in &just.refs {
+            for mut c in self.cited_parts(slice::from_ref(r)) {
+                match self.cited_without(just.line, r, &c.node, &c.proof, &self.writer)
+                {
+                    Route::Built(Some(read)) => {
+                        c.node = read.node;
+                        c.proof = read.proof;
+                        c.says = Some(read.says);
+                    }
+                    Route::Built(None) => {}
+                    Route::Declined(_) => return None,
+                }
+                cited.push(c);
+            }
+        }
         let mut equations: Vec<super::super::doc::Rule> = Vec::new();
         for c in &cited {
             match (c.node.notation(), c.node.children()) {
@@ -2172,197 +2131,6 @@ impl<'a> Proof<'a> {
         Some(out)
     }
 
-    /// A recursion a proof lets, `let N(0) = 0, N(k + 1) = 10·N(k) + d(k +
-    /// 1), for k ∈ ℕ₀`: its function, of ℤ into the type its rules compute
-    /// in, obtained from `recursion_exists`, and its rules one hypothesis
-    /// named by its label, as a recursion the header lets is written
-    /// (`header_recursions`), which a step cites alike. A recursion of
-    /// several functions, over other than ℕ₀, or whose step applies its
-    /// function at other than k, is declined.
-    pub(super) fn define_recursion(
-        &mut self,
-        d: usize,
-        r: &Recursion,
-        depth: usize,
-    ) -> Route<()> {
-        let line = self.thm.defines[d].clone();
-        if r.domain.trim() != "ℕ₀" {
-            return Route::no("a recursion over other than ℕ₀");
-        }
-        let rules = match recursion_rules(r, &line, self.rec) {
-            Route::Built(rules) => rules,
-            Route::Declined(why) => return Route::Declined(why),
-        };
-        let [rule] = rules.as_slice() else {
-            return Route::no("a recursion of several functions a proof lets");
-        };
-        let saved = self.writer.letters.clone();
-        self.writer
-            .letters
-            .insert(r.index.clone(), LetterType::Number(Num::Int));
-        let mut to = Num::Int;
-        for n in [&rule.start, &rule.step] {
-            self.writer.letters.insert(
-                rule.name.clone(),
-                LetterType::Function { from: Num::Int, to },
-            );
-            match self.writer.carrier(n) {
-                Route::Built(c) => to = to.max(c),
-                Route::Declined(why) => {
-                    self.writer.letters = saved;
-                    return Route::Declined(why);
-                }
-            }
-        }
-        let ty = LetterType::Function { from: Num::Int, to };
-        self.writer.letters.insert(rule.name.clone(), ty.clone());
-        // The step as `recursion_exists` takes it: of k and the value at k,
-        // N(k) in it a letter for that value.
-        let previous = fresh_letter(&self.writer, &r.index);
-        let at_index = rule
-            .step
-            .walk()
-            .into_iter()
-            .find(|n| applied_at(n, rule.name, &r.index));
-        let stepped = match &at_index {
-            Some(at) => super::super::expr::put_for(
-                &rule.step,
-                at,
-                &Node::name(Sort::none(), &previous),
-            ),
-            None => rule.step.clone(),
-        };
-        let still_applied = stepped
-            .walk()
-            .iter()
-            .any(|n| n.is_name() && &*n.text() == rule.name.as_str());
-        self.writer
-            .letters
-            .insert(previous.clone(), LetterType::Number(to));
-        let written = (
-            self.writer.number_fixed(&rule.start, to),
-            self.writer.number_fixed(&rule.step, to),
-            self.writer.number_fixed(&stepped, to),
-        );
-        self.writer.letters = saved;
-        self.writer.letters.insert(rule.name.clone(), ty);
-        if still_applied {
-            return Route::no(
-                "a recursion whose step applies its function at other than k",
-            );
-        }
-        let (start, step, by_previous) = match written {
-            (Route::Built(s), Route::Built(t), Route::Built(g)) => (s, t, g),
-            (Route::Declined(why), _, _)
-            | (_, Route::Declined(why), _)
-            | (_, _, Route::Declined(why)) => return Route::Declined(why),
-        };
-        let f = super::super::names::letter(rule.name);
-        let k = super::super::names::letter(&r.index);
-        let v = super::super::names::letter(&previous);
-        let label = line_name(&line.label);
-        // ∃ f : ℤ → T, f 0 = start ∧ ∀ k : ℤ, 0 ≤ k → f (k + 1) = step.
-        let int = LeanType::Num(super::super::templates::Num::Int);
-        let value = LeanType::Num(to);
-        let function = LeanType::Fun {
-            from: Box::new(int.clone()),
-            to: Box::new(value.clone()),
-        };
-        let k_letter = || Printed::letter(k.clone(), int.clone());
-        let f_at = |at: Printed| {
-            Printed::of(
-                TermKind::App {
-                    head: Box::new(Printed::letter(f.clone(), function.clone())),
-                    args: vec![super::super::doc::Arg::Explicit(at)],
-                    explicit: false,
-                },
-                value.clone(),
-            )
-        };
-        let equal =
-            |a: Printed, b: Printed| Printed::infix(Op::EQUALS, a, b, LeanType::Prop);
-        let Some(and) = Op::of("∧") else {
-            return Route::no("no ∧ among the writer's operators");
-        };
-        let Some(le) = Op::of("≤") else {
-            return Route::no("no ≤ among the writer's operators");
-        };
-        let Some(plus) = Op::of("+") else {
-            return Route::no("no + among the writer's operators");
-        };
-        let next = Printed::infix(
-            plus,
-            k_letter(),
-            Printed::numeral("1", int.clone()),
-            int.clone(),
-        );
-        let every = Printed::of(
-            TermKind::Quantified {
-                quant: Quant::ForAll,
-                letter: k.clone(),
-                letter_ty: int.clone(),
-                guard: Some(Box::new(Printed::infix(
-                    le,
-                    Printed::numeral("0", int.clone()),
-                    k_letter(),
-                    LeanType::Prop,
-                ))),
-                body: Box::new(equal(f_at(next), step)),
-                bounded: false,
-            },
-            LeanType::Prop,
-        );
-        let both = Printed::infix(
-            and,
-            equal(f_at(Printed::numeral("0", int.clone())), start),
-            every,
-            LeanType::Prop,
-        );
-        let rules = Printed::of(
-            TermKind::Quantified {
-                quant: Quant::Exists,
-                letter: f.clone(),
-                letter_ty: function,
-                guard: None,
-                body: Box::new(both),
-                bounded: false,
-            },
-            LeanType::Prop,
-        );
-        let exists = Printed::of(
-            TermKind::App {
-                head: Box::new(super::super::tactics::bridge_lemma(
-                    "LeanBridges.Functions.recursion_exists",
-                    BridgeModule::Functions,
-                )),
-                args: vec![
-                    super::super::doc::Arg::Explicit(Printed::of(
-                        TermKind::Elided,
-                        LeanType::Prop,
-                    )),
-                    super::super::doc::Arg::Explicit(untyped_lambda(
-                        &[k.as_str(), v.as_str()],
-                        by_previous,
-                    )),
-                ],
-                explicit: false,
-            },
-            LeanType::Prop,
-        );
-        self.push_at(
-            depth,
-            Tactic::Obtain {
-                names: vec![f, label.clone()],
-                says: Some(rules),
-                from: exists,
-            },
-            line.line,
-            Spot::Statement,
-        );
-        self.named.insert(line.label.clone(), vec![label]);
-        Route::Built(())
-    }
-
     /// A define in a proof, `let t = 1/j, a real number`: Lean's `set`, of
     /// the type the line names, or else of the least that holds its value,
     /// whose hypothesis is the define's equation, named by its label.
@@ -2375,7 +2143,7 @@ impl<'a> Proof<'a> {
         let def = match corpus::define_parts(&line.text) {
             Route::Built(DefineParts::One(def)) => def,
             Route::Built(DefineParts::Recursion(r)) => {
-                return self.define_recursion(d, &r, depth)
+                return self.define_recursion(d, &r, depth);
             }
             _ => return Route::no("a define of a phrase"),
         };
@@ -2455,7 +2223,7 @@ impl<'a> Proof<'a> {
                     Route::Declined(why) => return Route::Declined(why),
                 }
             }
-            let ty = LetterType::Function { from, to };
+            let ty = LetterType::function(from, to);
             self.name_value(d, &def.name, ty, value, body, depth);
             return Route::Built(());
         }
@@ -3329,22 +3097,15 @@ impl<'a> Proof<'a> {
                     return None;
                 };
                 // A define of a name, its equation under the define's label;
-                // a function the header lets, of one argument, its equation at
-                // the argument the record puts in its domain
-                // (`domains_read`), `hD1 _ h`.
+                // a function the header lets, its equation at the arguments
+                // the record puts in their domains (`domains_read`), `hD1 _
+                // h`.
                 let equation = match one.params.len() {
                     0 => t::hyp(self.named.get(label)?.first()?),
-                    1 => {
+                    _ => {
                         let hyp = self.header_function_named(label)?;
-                        let domain = self
-                            .domain_proof(
-                                self.rec.domains_read.get(&just.line)?.first()?,
-                                None,
-                            )
-                            .built()?;
-                        hyp_applied(&hyp, vec![elided_term(), domain])
+                        self.header_equation(&hyp, just.line).built()?
                     }
-                    _ => return None,
                 };
                 // Turned where the step writes it the other way round from
                 // the define, as the checker found (`define_facing`).
@@ -3369,29 +3130,115 @@ impl<'a> Proof<'a> {
     /// argument in the domain (`domains_read`), or `hD1 _` where Lean states
     /// the equation of the whole type and asks nothing of the argument.
     fn header_equation(&self, hyp: &str, line: usize) -> Route<Printed> {
-        let guarded = matches!(
-            self.header_equations.get(hyp).map(|s| &bare_term(s).kind),
-            Some(TermKind::Quantified { guard: Some(_), .. })
-        );
-        if !guarded {
-            return Route::Built(hyp_applied(hyp, vec![elided_term()]));
+        let applications = self.header_applications(hyp, line);
+        match applications.first() {
+            Some(first) => self.header_applied(hyp, first, None),
+            None => self.header_applied(hyp, &[], None),
         }
-        let Some(applied) = self.rec.domains_read.get(&line).and_then(|a| a.first())
+    }
+
+    /// The record's domain of each argument of each application, on
+    /// `line`, of the header function of equation `hyp`, one list to an
+    /// application, in the order the arguments are written
+    /// (`domains_read`), as the record lists them for each application in
+    /// turn.
+    pub(super) fn header_applications(
+        &self,
+        hyp: &str,
+        line: usize,
+    ) -> Vec<Vec<&AppliedDomain>> {
+        let Some(equation) =
+            self.header_equations.get(hyp).and_then(HeaderEquation::of)
         else {
-            return Route::no("a header's function at an argument with no domain");
+            return Vec::new();
         };
-        self.domain_proof(applied, None)
-            .map(|domain| hyp_applied(hyp, vec![elided_term(), domain]))
+        let Some(d) = self.thm.defines.iter().find(|d| line_name(&d.label) == hyp)
+        else {
+            return Vec::new();
+        };
+        let entries: Vec<&AppliedDomain> = self
+            .rec
+            .domains_read
+            .get(&line)
+            .map(|all| {
+                all.iter()
+                    .filter(|a| a.define() == Some(d.label.as_str()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        entries
+            .chunks(equation.arguments.len())
+            .map(<[&AppliedDomain]>::to_vec)
+            .collect()
+    }
+
+    /// The equation of a header function, `hyp`, at one application,
+    /// `entries` the record's domain of each argument in order: `hD1 _ h`,
+    /// `hD1 _ h1 _ h2`, an argument its equation asks nothing of given `_`
+    /// alone, `hD1 _`. h is what puts the argument in its domain, `member`
+    /// where that is the claim's member's fact. An argument whose proof is a
+    /// tactic block is written, `hD1 (0 : ℤ) (by norm_num)`: the block fixes
+    /// nothing before it runs, which `simp` asks of its rules.
+    pub(super) fn header_applied(
+        &self,
+        hyp: &str,
+        entries: &[&AppliedDomain],
+        member: Option<Printed>,
+    ) -> Route<Printed> {
+        let Some(equation) =
+            self.header_equations.get(hyp).and_then(HeaderEquation::of)
+        else {
+            return Route::no("a header's function with no equation in Lean");
+        };
+        let mut args = Vec::new();
+        for (i, a) in equation.arguments.iter().enumerate() {
+            if a.guard.is_none() {
+                args.push(elided_term());
+                continue;
+            }
+            let Some(applied) = entries.get(i) else {
+                return Route::no("a header's function at an argument with no domain");
+            };
+            let proof = match self.domain_proof(applied, member.clone()) {
+                Route::Built(p) => p,
+                Route::Declined(why) => return Route::Declined(why),
+            };
+            let value = match (&proof.kind, &a.letter_ty) {
+                (TermKind::By(_), LeanType::Num(n)) => {
+                    match self.writer.number_fixed(&applied.arg, *n) {
+                        Route::Built(v) => v,
+                        Route::Declined(why) => return Route::Declined(why),
+                    }
+                }
+                (TermKind::By(_), _) => match self.writer.set_term(&applied.arg) {
+                    Route::Built(v) => v,
+                    Route::Declined(why) => return Route::Declined(why),
+                },
+                _ => elided_term(),
+            };
+            args.push(value);
+            args.push(proof);
+        }
+        Route::Built(hyp_applied(hyp, args))
     }
 
     /// The equation of a define, `hyp`, as `simp` puts it in for the reason on
     /// `line`: the hypothesis, whose condition `omega` shows; or, of a header
-    /// function on a set, `i ∈ Finset.Icc 1 n`, at the reason's argument
-    /// (`header_equation`).
+    /// function with an argument on a set, `i ∈ Finset.Icc 1 n`, at the
+    /// reason's arguments (`header_equation`).
     pub(super) fn define_rule(&self, hyp: &str, line: usize) -> Route<Printed> {
-        match self.header_guard(hyp) {
-            Some(g) if g.is_member() => self.header_equation(hyp, line),
-            _ => Route::Built(t::hyp(hyp)),
+        let on_a_set = self
+            .header_equations
+            .get(hyp)
+            .and_then(HeaderEquation::of)
+            .is_some_and(|e| {
+                e.arguments
+                    .iter()
+                    .any(|a| a.guard.as_ref().is_some_and(asks_membership))
+            });
+        match on_a_set {
+            true => self.header_equation(hyp, line),
+            false => Route::Built(t::hyp(hyp)),
         }
     }
 
@@ -3406,9 +3253,15 @@ impl<'a> Proof<'a> {
         let Some(member) = self.claim_member_fact(hyp, line) else {
             return self.header_equation(hyp, line).built();
         };
-        let applied = self.rec.domains_read.get(&line)?.first()?;
-        let domain = self.domain_proof(applied, Some(member.fact)).built()?;
-        Some(hyp_applied(hyp, vec![t::hyp(&member.letter), domain]))
+        let applications = self.header_applications(hyp, line);
+        let first = applications.first()?;
+        match first.as_slice() {
+            [applied] => {
+                let domain = self.domain_proof(applied, Some(member.fact)).built()?;
+                Some(hyp_applied(hyp, vec![t::hyp(&member.letter), domain]))
+            }
+            _ => self.header_applied(hyp, first, Some(member.fact)).built(),
+        }
     }
 
     /// The member the step at `line` says its claim of, with its fact as what
@@ -3439,6 +3292,15 @@ impl<'a> Proof<'a> {
             letter: letter.clone(),
             fact,
         })
+    }
+
+    /// Whether a header function's equation `hyp` asks a condition of any of
+    /// its arguments, so that it is applied to a proof of each.
+    pub(super) fn header_asks(&self, hyp: &str) -> bool {
+        self.header_equations
+            .get(hyp)
+            .and_then(HeaderEquation::of)
+            .is_some_and(|e| e.arguments.iter().any(|a| a.guard.is_some()))
     }
 
     /// The condition a header function's equation `hyp` asks of its argument.

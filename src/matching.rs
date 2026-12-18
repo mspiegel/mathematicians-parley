@@ -29,8 +29,8 @@ use crate::formula::notation_id::{NotationId, Spelling, NO_LITERAL};
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, ByShape, Node, NodeId, Notation, Sort, Sorts};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_TWO, INTEGER_RANGE, MAP, MAP_OF_TWO, MATRIX_ENTRY,
-    NAME, NUMERAL, PROPERTY_OF,
+    APPLICATION, APPLICATION_TO_SEVERAL, INTEGER_RANGE, MAP, MAP_OF_SEVERAL,
+    MATRIX_ENTRY, NAME, NUMERAL, PROPERTY_OF,
 };
 use crate::targets::Commutes;
 use crate::{regex, rules, targets};
@@ -103,7 +103,7 @@ pub struct Context {
     /// Each operation's identity element, by its spelling, from the
     /// records' `identity` field. It goes without saying wherever it
     /// stands, so every match and comparison reads x + 0 as x (`SYNTAX.md`).
-    pub identities: FxIndexMap<Spelling, IdentityElement>,
+    pub identities: IdentityLaws,
     /// Each fact the page may write in two forms, by the form that is not
     /// standard, with the standard one (`rules::OTHER_FORMS`): `x ⊆ S` read
     /// as `x ∈ 𝒫S`.
@@ -495,11 +495,11 @@ impl IdentityElement {
     }
 }
 
+/// Each operation's identity element, by the spelling of the operation.
+pub type IdentityLaws = FxIndexMap<Spelling, IdentityElement>;
+
 /// Each operation's identity element, from the `identity` field.
-fn identities(
-    notations: &[Notation],
-    records: &[Record],
-) -> FxIndexMap<Spelling, IdentityElement> {
+pub(crate) fn identities(notations: &[Notation], records: &[Record]) -> IdentityLaws {
     let mut out = FxIndexMap::default();
     for law in targets::identity_laws(records) {
         let Some(pattern) = notations
@@ -589,7 +589,7 @@ impl Context {
             filled,
             unordered: ids_of(unordered(records)),
             unordered_pairs: unordered_pairs(records),
-            identities: identities(notations, records),
+            identities: g.identities.clone(),
             other_forms: other_forms(g),
             id: records_digest(records),
         }
@@ -612,14 +612,8 @@ impl Context {
     /// the body they are bound in; neither for a notation that binds none.
     pub fn held_body(&self, notation: NotationId) -> Binds {
         match self.binders.get(&notation) {
-            Some(b) => Binds {
-                held: b.held.clone(),
-                body: b.body.clone(),
-            },
-            None => Binds {
-                held: Vec::new(),
-                body: Vec::new(),
-            },
+            Some(b) => b.clone(),
+            None => Binds::none(),
         }
     }
 }
@@ -694,14 +688,15 @@ fn free_names_under(
             free_names_under(child, binders, bound, out);
             continue;
         };
-        if binds.held.contains(&at) {
+        let count = node.children().len();
+        if binds.holds(at, count) {
             continue;
         }
-        if binds.body.contains(&at) {
+        if binds.is_body(at, count) {
             let held: Vec<Symbol> = binds
-                .held
-                .iter()
-                .filter_map(|&h| node.children().get(h))
+                .held_in(count)
+                .into_iter()
+                .filter_map(|h| node.children().get(h))
                 .filter(|h| h.is_name())
                 .map(|h| h.text())
                 .collect();
@@ -758,7 +753,8 @@ pub fn binding_sites(
     {
         out.insert(pattern.id());
     }
-    let Binds { held, body } = ctx.held_body(pattern.notation());
+    let binds = ctx.held_body(pattern.notation());
+    let (held, body) = (binds.held_of(pattern), binds.body_of(pattern));
     let own: Vec<Symbol> = held
         .iter()
         .filter(|&&at| pattern.children()[at].is_name())
@@ -1509,29 +1505,49 @@ fn standardized_here(
 }
 
 /// A map applied to a value, read as the map's rule with the value for the
-/// letter it binds, and a map of two applied to two values the same way with
-/// each for its letter; None for anything else.
+/// letter it binds, and a map of several applied to as many values the same
+/// way with each for its letter; None for anything else.
 pub fn map_applied(node: &Node, ctx: &Context) -> Option<Node> {
-    let (letters, rule, values) = match (node.notation(), node.children()) {
-        (APPLICATION, [map, at]) => match (map.notation(), map.children()) {
-            (MAP, [letter, _, rule]) => (vec![letter], rule, vec![at]),
-            _ => return None,
-        },
-        (APPLICATION_TO_TWO, [map, a, b]) => match (map.notation(), map.children()) {
-            (MAP_OF_TWO, [x, _, y, _, rule]) => (vec![x, y], rule, vec![a, b]),
-            _ => return None,
-        },
-        _ => return None,
-    };
-    if !letters.iter().all(|l| l.is_name()) {
+    let applied = map_applied_parts(node)?;
+    if !applied.letters.iter().all(|l| l.is_name()) {
         return None;
     }
-    let binding: Binding = letters
+    let binding: Binding = applied
+        .letters
         .iter()
-        .zip(values)
+        .zip(applied.values)
         .map(|(l, v)| (l.text(), v.clone()))
         .collect();
-    Some(substitute_apart(rule, &binding, ctx))
+    Some(substitute_apart(applied.rule, &binding, ctx))
+}
+
+/// A map applied to as many values as it names letters: its letters, each
+/// with its domain, its rule, and the values, in order.
+struct MapApplied<'n> {
+    letters: Vec<&'n Node>,
+    domains: Vec<&'n Node>,
+    rule: &'n Node,
+    values: &'n [Node],
+}
+
+/// The parts of a map, of one argument or of several, applied to as many
+/// values; None for anything else.
+fn map_applied_parts(node: &Node) -> Option<MapApplied<'_>> {
+    let (map, values) = node.children().split_first()?;
+    let applied = matches!(
+        (node.notation(), map.notation()),
+        (APPLICATION, MAP) | (APPLICATION_TO_SEVERAL, MAP_OF_SEVERAL)
+    );
+    let (rule, named) = map.children().split_last()?;
+    if !applied || named.len() != 2 * values.len() {
+        return None;
+    }
+    Some(MapApplied {
+        letters: named.iter().step_by(2).collect(),
+        domains: named.iter().skip(1).step_by(2).collect(),
+        rule,
+        values,
+    })
 }
 
 /// A value a map is applied at, and the domain the map gives that value.
@@ -1541,34 +1557,21 @@ pub struct MapArgument {
 }
 
 /// Each value a map applied in `node` is read at, with the domain the map
-/// gives that value: one for a map, two for a map of two. Empty for
-/// anything else.
+/// gives that value: one for a map, one for each argument of a map of
+/// several. Empty for anything else.
 pub fn map_arguments(node: &Node) -> Vec<MapArgument> {
-    match (node.notation(), node.children()) {
-        (APPLICATION, [map, at]) => match (map.notation(), map.children()) {
-            (MAP, [_, domain, _]) => vec![MapArgument {
-                value: at.clone(),
-                domain: domain.clone(),
-            }],
-            _ => Vec::new(),
-        },
-        (APPLICATION_TO_TWO, [map, a, b]) => match (map.notation(), map.children()) {
-            (MAP_OF_TWO, [_, first, _, second, _]) => {
-                vec![
-                    MapArgument {
-                        value: a.clone(),
-                        domain: first.clone(),
-                    },
-                    MapArgument {
-                        value: b.clone(),
-                        domain: second.clone(),
-                    },
-                ]
-            }
-            _ => Vec::new(),
-        },
-        _ => Vec::new(),
-    }
+    let Some(applied) = map_applied_parts(node) else {
+        return Vec::new();
+    };
+    applied
+        .values
+        .iter()
+        .zip(applied.domains)
+        .map(|(value, domain)| MapArgument {
+            value: value.clone(),
+            domain: domain.clone(),
+        })
+        .collect()
 }
 
 /// The notations whose `metamath-syntax` is set.mm's `Fn`: what a define with a
@@ -1756,10 +1759,15 @@ fn holds_identity(
 /// The identity element of the operation a node applies, where it has one
 /// and two holes.
 fn identity_of<'c>(node: &Node, ctx: &'c Context) -> Option<&'c IdentityElement> {
+    law_of(node, &ctx.identities)
+}
+
+/// `identity_of`, from the laws `laws`.
+fn law_of<'l>(node: &Node, laws: &'l IdentityLaws) -> Option<&'l IdentityElement> {
     if node.children().len() != 2 {
         return None;
     }
-    ctx.identities.get(&node.spelling())
+    laws.get(&node.spelling())
 }
 
 /// Every binding under which the pattern fits the ground, each once: what
@@ -1880,6 +1888,11 @@ fn fit_each(
         if let Some(filled) = map_at_argument(pattern, binding, ctx).filter(|_| !own) {
             return fit_each(&filled, ground, binding, variables, sites, ctx, then);
         }
+        if let Some(fits) =
+            own_map_at(pattern, ground, binding, variables, ctx).filter(|_| own)
+        {
+            return then_kept(fits, before, binding, then);
+        }
         if let Some(fits) = family(pattern, ground, binding, variables, sites, ctx) {
             return then_kept(fits, before, binding, then);
         }
@@ -1944,6 +1957,36 @@ fn map_at_argument(
         &Node::of(pattern.spelling(), pattern.sort().clone(), children),
         &ctx,
     )
+}
+
+/// t(u) where t is bound to a map naming the page's letter of t's name
+/// (`names_its_letter`), u holding no letter still to be bound: the map's
+/// rule at u, read through the binding, is the page's own term, compared
+/// with the ground as written. `continuous-bounded`'s f(x), with f the map
+/// sending y ∈ [c, d] to f(y), is the page's f(x). None where t is bound
+/// to no map, or u has a letter still to be bound.
+fn own_map_at(
+    pattern: &Node,
+    ground: &Node,
+    binding: &Binding,
+    variables: &BTreeSet<String>,
+    ctx: Reading<'_>,
+) -> Option<bool> {
+    let stands = value_read(binding.get(&pattern.children()[0].text())?, ctx);
+    let args = &pattern.children()[1..];
+    let open = args.iter().any(|arg| {
+        free_names(arg, &ctx.binders)
+            .into_iter()
+            .any(|n| variables.contains(&n) && !binding.contains_key(&Symbol::of(&n)))
+    });
+    if open {
+        return None;
+    }
+    let mut children = vec![stands];
+    children.extend(args.iter().map(|arg| read_at(arg, binding, &ctx)));
+    let applied = Node::of(pattern.spelling(), pattern.sort().clone(), children);
+    let filled = map_applied(&applied, &ctx)?;
+    Some(alike_top(&filled, &spelt_head(ground, &ctx), ctx))
 }
 
 /// The rule `x ↦ g(x)` a function letter t of the pattern may stand for at
@@ -2046,7 +2089,7 @@ fn fit_structure(
         // over, wherever the notation writes them: ∫(a to x) f(t) dt names
         // its letter last, and f(t) read before t is paired would make f
         // a function of a letter it does not mention.
-        let held = ctx.held_body(pattern.notation()).held;
+        let held = ctx.held_body(pattern.notation()).held_of(&pattern);
         let mut first: Vec<usize> = held.clone();
         // A part holding an occurrence that decides what a function letter
         // stands for is paired before the parts that only check it:
@@ -2436,7 +2479,8 @@ fn bound_as(
     variables: &BTreeSet<String>,
     ctx: &Context,
 ) -> Node {
-    let Binds { held, body } = ctx.held_body(pattern.notation());
+    let binds = ctx.held_body(pattern.notation());
+    let (held, body) = (binds.held_of(pattern), binds.body_of(pattern));
     let mut pattern = pattern.clone();
     for at in held {
         let ours = pattern.children()[at].clone();
@@ -3152,14 +3196,12 @@ fn alike_unfolded(
 /// otherwise. The identity may itself be written with one left out, so
 /// a^(0 + 1) leaves a.
 fn identity_kept<'c>(node: &Node, ctx: impl Into<Reading<'c>>) -> Option<Node> {
-    let ctx = ctx.into().ctx;
-    let law = identity_of(node, ctx)?;
-    law.holes.iter().find_map(|&hole| {
-        let at = &node.children()[hole];
-        let is_element =
-            law.is(at) || identity_kept(at, ctx).is_some_and(|i| law.is(&i));
-        is_element.then(|| node.children()[1 - hole].clone())
-    })
+    kept_by(node, &ctx.into().ctx.identities)
+}
+
+/// `identity_kept`, by the laws `laws`.
+fn kept_by(node: &Node, laws: &IdentityLaws) -> Option<Node> {
+    dropped_by(node, laws).map(|(kept, _)| kept)
 }
 
 /// What each identity element dropped between `instance` and `ground`
@@ -3195,15 +3237,110 @@ pub fn identities_dropped(instance: &Node, ground: &Node, ctx: &Context) -> Vec<
 
 /// A term with every identity element dropped, its parts first.
 pub fn bare(node: &Node, ctx: &Context) -> Node {
+    bare_by(node, &ctx.identities)
+}
+
+/// `bare`, by the laws `laws`: what reading a formula drops by, where the
+/// grammar holds the laws and there is no `Context` (`page::changed`).
+pub fn bare_by(node: &Node, laws: &IdentityLaws) -> Node {
+    bared_by(node, laws).node
+}
+
+/// `bared`, by the laws `laws`.
+pub fn bared_by(node: &Node, laws: &IdentityLaws) -> Bared {
+    let mut drops = Vec::new();
+    let node = bared_into(node, laws, &mut Vec::new(), &mut drops);
+    Bared { node, drops }
+}
+
+/// A formula with every identity element dropped (`bare`), and each
+/// element dropped: x + 0 read as x, and f(j + 0) as f(j). An identity law
+/// holds of a number, so what each leaves is a term the formula is read as
+/// a number of (`SYNTAX.md`, "An identity element goes without saying").
+pub struct Bared {
+    pub node: Node,
+    /// Each element dropped, parts before the terms that hold them.
+    pub drops: Vec<DroppedAt>,
+}
+
+impl Bared {
+    /// What each element dropped leaves (`DroppedAt::left`).
+    pub fn left(&self) -> impl Iterator<Item = &Node> {
+        self.drops.iter().map(|d| &d.left)
+    }
+}
+
+/// An identity element a formula is read without (`Bared`).
+#[derive(Clone, Debug)]
+pub struct DroppedAt {
+    /// The place of the operation that holds the element, in the formula
+    /// as written: the way down to it, a child's index at each level.
+    pub at: Vec<usize>,
+    /// The operation and the element (`Rewrite::Dropped`).
+    pub dropped: Dropped,
+    /// What dropping it leaves, the operation's other part, itself with
+    /// its identity elements dropped: x of x + 0, and j of f(j + 0) + 0.
+    pub left: Node,
+}
+
+/// `node` with its identity elements dropped, and each element dropped.
+pub fn bared(node: &Node, ctx: &Context) -> Bared {
+    bared_by(node, &ctx.identities)
+}
+
+/// `bare_by` of the node at `here` in the formula, putting each element
+/// dropped in `drops`.
+fn bared_into(
+    node: &Node,
+    laws: &IdentityLaws,
+    here: &mut Vec<usize>,
+    drops: &mut Vec<DroppedAt>,
+) -> Node {
     if node.children().is_empty() {
         return node.clone();
     }
-    let kids: Vec<Node> = node.children().iter().map(|c| bare(c, ctx)).collect();
+    let mut kids: Vec<Node> = Vec::with_capacity(node.children().len());
+    for (i, c) in node.children().iter().enumerate() {
+        here.push(i);
+        kids.push(bared_into(c, laws, here, drops));
+        here.pop();
+    }
     let mut out = node.with_children(kids);
-    while let Some(kept) = identity_kept(&out, ctx) {
+    let mut at = here.clone();
+    while let Some((kept, dropped)) = dropped_by(&out, laws) {
+        let hole = 1 - dropped.hole;
+        drops.push(DroppedAt {
+            at: at.clone(),
+            dropped,
+            left: kept.clone(),
+        });
+        at.push(hole);
         out = kept;
     }
     out
+}
+
+/// The operand an identity element leaves where `node` is an operation
+/// with its identity in a hole the law allows it, as `kept_by` finds it,
+/// with the element dropped.
+fn dropped_by(node: &Node, laws: &IdentityLaws) -> Option<(Node, Dropped)> {
+    let law = law_of(node, laws)?;
+    law.holes.iter().find_map(|&hole| {
+        // The element may itself be written with one left out, so
+        // a^(0 + 1) leaves a.
+        let at = &node.children()[hole];
+        let is_element = law.is(at) || kept_by(at, laws).is_some_and(|i| law.is(&i));
+        is_element.then(|| {
+            let dropped = Dropped {
+                operation: node.notation_name().to_string(),
+                literal: node.spelling().text().to_string(),
+                hole,
+                element: law.element.clone(),
+                pattern: law.pattern,
+            };
+            (node.children()[1 - hole].clone(), dropped)
+        })
+    })
 }
 
 /// What two binders of one notation hold at one of the places that hold
@@ -3243,8 +3380,8 @@ fn alike_as_written(
             alike_how(x, y, ctx, ours, theirs)
         });
     };
-    let pairs: Vec<HeldLetters> = shape
-        .held
+    let (held, body) = (shape.held_of(a), shape.body_of(a));
+    let pairs: Vec<HeldLetters> = held
         .iter()
         .map(|&at| HeldLetters {
             ours: &a.children()[at],
@@ -3270,10 +3407,10 @@ fn alike_as_written(
         ..Meeting::default()
     };
     for (i, (p, q)) in a.children().iter().zip(b.children().iter()).enumerate() {
-        if shape.held.contains(&i) {
+        if held.contains(&i) {
             continue;
         }
-        let met = match shape.body.contains(&i) {
+        let met = match body.contains(&i) {
             true => alike_how(p, q, ctx, &inner_ours, &inner_theirs),
             false => alike_how(p, q, ctx, ours, theirs),
         };
@@ -3730,7 +3867,7 @@ impl Rule {
             return None;
         };
         Some(Node::of(
-            Spelling::new(MAP_OF_TWO, NO_LITERAL),
+            Spelling::new(MAP_OF_SEVERAL, NO_LITERAL),
             Sort::of("matrix"),
             vec![
                 row.name.clone(),
@@ -3762,7 +3899,7 @@ pub fn matrix_domains(domains: &[&Node]) -> Option<MatrixSize> {
 pub fn applies(node: &Node) -> bool {
     matches!(
         node.notation(),
-        APPLICATION | APPLICATION_TO_TWO | MATRIX_ENTRY
+        APPLICATION | APPLICATION_TO_SEVERAL | MATRIX_ENTRY
     )
 }
 
@@ -3894,7 +4031,7 @@ pub fn bound_apart(
 ) -> Node {
     let held = binders
         .get(&node.notation())
-        .map(|b| (b.held.clone(), b.body.clone()));
+        .map(|b| (b.held_of(node), b.body_of(node)));
     let mut renamed = Binding::new();
     let mut spelt: IndexMap<usize, Node> = IndexMap::new();
     if let Some((held, _)) = &held {
@@ -3959,7 +4096,7 @@ pub fn substitute_apart_by(
         return node.clone();
     }
     let (held, body) = match binders.get(&node.notation()) {
-        Some(b) => (b.held.clone(), b.body.clone()),
+        Some(b) => (b.held_of(node), b.body_of(node)),
         None => (Vec::new(), Vec::new()),
     };
     if held.is_empty() || held.iter().any(|&at| !node.children()[at].is_name()) {

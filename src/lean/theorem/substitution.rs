@@ -2082,9 +2082,9 @@ impl<'a> Proof<'a> {
                     )));
                 }
                 let bound = self.said_bound(value, system, &just.refs)?;
-                let equation = match self.header_guard(define) {
-                    Some(_) => self.header_equation_of_claim(define, just.line)?,
-                    None => t::hyp(define),
+                let equation = match self.header_asks(define) {
+                    true => self.header_equation_of_claim(define, just.line)?,
+                    false => t::hyp(define),
                 };
                 Some(t::by_term(super::super::doc::Proof::By(Tactic::Seq(vec![
                     t::call("rw", vec![TacticArg::Rules(vec![t::forwards(equation)])]),

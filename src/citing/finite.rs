@@ -18,7 +18,7 @@ use indexmap::{IndexMap, IndexSet};
 use crate::formula::node::ByShape;
 use crate::formula::{Node, Sort};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_TWO, COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION,
+    APPLICATION, APPLICATION_TO_SEVERAL, COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION,
     EQUALITY, FOR_ALL, IMPLICATION, INTEGER_RANGE, MEMBERSHIP, NAME, NUMERAL, THERE_IS,
 };
 
@@ -494,7 +494,7 @@ pub fn finite_by(finite: &FiniteSets, set: &Node) -> Option<FiniteBy> {
         // A function a define names finite sets with, G(m, n) of a G whose
         // body is finite whatever its arguments (`finite_names`).
         (_, _, [f, ..])
-            if matches!(set.notation(), APPLICATION | APPLICATION_TO_TWO)
+            if matches!(set.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
                 && f.is_name()
                 && finite.contains_key(&key(f)) =>
         {

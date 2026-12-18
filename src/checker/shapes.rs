@@ -29,7 +29,7 @@ use crate::formula::page::Written;
 use crate::formula::symbol::Symbol;
 use crate::formula::Side;
 use crate::formula::{Grammar, Node, Sort, Sorts};
-use crate::matching::{free_names, substitute_apart_by, Binding, Defined};
+use crate::matching::{self, free_names, substitute_apart_by, Binding, Defined};
 use crate::methods::terms::Targets;
 use crate::notations::{
     ADDITIVE, ADJUGATE, AND, APPLICATION, AT_LEAST, BY_CASES, COLUMN_REPLACED,
@@ -341,9 +341,13 @@ pub struct ShapeReading<'a> {
 
 impl ShapeReading<'_> {
     /// Whether two sizes are one size: equal by algebra with no facts
-    /// (`algebra::equal_by_algebra`), (n + 1) − 1 and n, 2·n and n + n.
+    /// (`algebra::equal_by_algebra`), (n + 1) − 1 and n, 2·n and n + n,
+    /// each read with its identity elements dropped as an `algebra` step
+    /// reads its terms, so g(0 + 1) and g(1). The record notes the two as
+    /// written.
     pub fn same_number(&self, a: &Node, b: &Node) -> bool {
-        let same = equal_by_algebra::equal(a, b, self.targets);
+        let bare = |n: &Node| matching::bare_by(n, &self.g.identities);
+        let same = equal_by_algebra::equal(&bare(a), &bare(b), self.targets);
         if let Some(met) = self.met.filter(|_| same) {
             equal_by_algebra::note(&mut met.borrow_mut(), a, b);
         }
@@ -383,6 +387,15 @@ pub struct Shapes {
     /// uses what E is cites the define, read out as its map of two arguments
     /// (`Rule::matrix_map`).
     pub entrywise: BTreeSet<String>,
+    /// What each letter of `letters` a `let` line gives a shape is said to
+    /// be by it, `A ∈ the (n + 0) × n matrices over ℝ`: the fact a size
+    /// read with an identity element dropped is handed back as
+    /// (`matrix_membership::shapes_used`).
+    pub said: IndexMap<String, Node>,
+    /// The letters whose shape is read as its `let` line writes it, with no
+    /// identity element dropped: empty but where a membership asks whether
+    /// it holds without a letter's drop (`matrix_membership::shapes_used`).
+    pub as_written: BTreeSet<String>,
 }
 
 impl Shapes {
@@ -557,6 +570,7 @@ impl Shapes {
             if let (MEMBERSHIP, [_, set]) = (node.notation(), node.children()) {
                 if let Some(shape) = Shape::held_by(set) {
                     self.letters.insert(name.clone(), shape);
+                    self.said.insert(name.clone(), node.clone());
                 }
             }
         }

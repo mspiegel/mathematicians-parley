@@ -14,14 +14,14 @@
 //! any term the size of a set a cited line puts it in, or the size of the
 //! other side of a cited equation.
 
-use super::membership::{holds, in_domain, same, Facts, Range};
+use super::membership::{holds, in_domain, same, Facts, Range, UsedBare};
 use crate::checker::shapes::{less_one, Shape};
 use crate::citing::index_system;
 use crate::formula::Node;
 use crate::matching;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COMPLEX_MATRICES, EQUALITY, FOR_ALL,
-    FUNCTION_TYPE, IDENTITY_MATRIX, MAP_OF_TWO, MATRIX_DIFFERENCE, MATRIX_INVERSE,
+    FUNCTION_TYPE, IDENTITY_MATRIX, MAP_OF_SEVERAL, MATRIX_DIFFERENCE, MATRIX_INVERSE,
     MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MEMBERSHIP, MINOR,
     REAL_MATRICES, SCALAR_TIMES_MATRIX, TRANSPOSE, ZERO_MATRIX,
 };
@@ -71,6 +71,17 @@ struct Size {
 }
 
 impl Size {
+    /// The size a shape the page gives says, read with its identity
+    /// elements dropped as the facts, the term and the set are
+    /// (`SYNTAX.md`, "An identity element goes without saying"): an (n + 0)
+    /// × n matrix is n × n.
+    fn of_shape(rows: &Node, columns: &Node, facts: &Facts) -> Size {
+        Size {
+            rows: matching::bare(rows, facts.ctx),
+            columns: matching::bare(columns, facts.ctx),
+        }
+    }
+
     fn alike(&self, other: &Size, facts: &Facts) -> bool {
         same(&self.rows, &other.rows, facts.ctx)
             && same(&self.columns, &other.columns, facts.ctx)
@@ -110,8 +121,12 @@ pub fn decides(set: &Node) -> bool {
     MatrixSet::of(set).is_some()
 }
 
-/// Whether the facts show `term` is in `set`, a set of matrices.
+/// Whether the facts show `term` is in `set`, a set of matrices. The two
+/// are read with their identity elements dropped, as `membership::shown`
+/// reads a term.
 pub fn holds_in(term: &Node, set: &Node, facts: &Facts) -> bool {
+    let term = &matching::bare(term, facts.ctx);
+    let set = &matching::bare(set, facts.ctx);
     let Some(set) = MatrixSet::of(set) else {
         return false;
     };
@@ -179,10 +194,7 @@ pub fn value_held(value: &Node, facts: &Facts) -> bool {
     else {
         return true;
     };
-    let wanted = Size {
-        rows: rows.clone(),
-        columns: columns.clone(),
-    };
+    let wanted = Size::of_shape(rows, columns, facts);
     let within = Within { entries: *entries };
     size_of(value, within, facts, CARRIED).is_some_and(|s| s.alike(&wanted, facts))
 }
@@ -277,7 +289,7 @@ fn built(term: &Node, within: Within, facts: &Facts, carry: usize) -> Option<Siz
             let otherwise = size(otherwise)?;
             value.alike(&otherwise, facts).then_some(value)
         }
-        (MAP_OF_TWO, [row, rows, column, columns, value]) => {
+        (MAP_OF_SEVERAL, [row, rows, column, columns, value]) => {
             mapped(row, rows, column, columns, value, within, facts)
         }
         (APPLICATION, [f, x]) => valued(f, x, within, facts),
@@ -340,10 +352,48 @@ fn said_once(letter: &Node, within: Within, facts: &Facts) -> Option<Size> {
     if !within.holds(shape.entries()) {
         return None;
     }
-    Some(Size {
-        rows: shape.rows().clone(),
-        columns: shape.columns().clone(),
-    })
+    if facts.shapes.as_written.contains(letter.text().as_str()) {
+        return Some(Size {
+            rows: shape.rows().clone(),
+            columns: shape.columns().clone(),
+        });
+    }
+    Some(Size::of_shape(shape.rows(), shape.columns(), facts))
+}
+
+/// Of a membership `term ∈ set` the facts show (`holds_in`), what each
+/// letter's `let` line says that it was shown from with an identity element
+/// dropped from the letter's size, an (n + 0) × n matrix read as n × n:
+/// each such fact it no longer holds without, as the page writes it, with
+/// the elements dropped, for the walk to ask what each leaves
+/// (`Known::used_bare`), as `BaredFacts::held` hands back the facts.
+pub fn shapes_used(term: &Node, set: &Node, facts: &Facts) -> Vec<UsedBare> {
+    let mut used = Vec::new();
+    for (letter, said) in &facts.shapes.said {
+        let drops = matching::bared(said, facts.ctx).drops;
+        if drops.is_empty() {
+            continue;
+        }
+        let mut shapes = facts.shapes.clone();
+        shapes.as_written.insert(letter.clone());
+        let written = Facts {
+            facts: facts.facts,
+            letters: facts.letters.clone(),
+            ranged: facts.ranged.clone(),
+            typed: facts.typed,
+            in_sums: facts.in_sums,
+            shapes: &shapes,
+            targets: facts.targets,
+            ctx: facts.ctx,
+        };
+        if !holds_in(term, set, &written) {
+            used.push(UsedBare {
+                fact: said.clone(),
+                drops,
+            });
+        }
+    }
+    used
 }
 
 /// The size of f(x) where a cited line types f into a set of matrices over

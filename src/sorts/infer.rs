@@ -29,15 +29,16 @@ use smallvec::SmallVec;
 
 use crate::corpus::define::{KindSaid, SlotKind, Thing};
 use crate::corpus::{
-    define_parts, phrases, DefineParts, Intro, ItemImport, Method, Range, Record,
-    Recursion, Requires, Step, Theorem,
+    define_parts, phrases, ArgumentRole, DefineParts, HeadArgument, Intro, ItemImport,
+    Method, Range, Record, Recursion, Requires, Step, Theorem,
 };
 use crate::formula::interner::{Interner, Near};
+use crate::formula::notation::HoleRun;
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
 use crate::formula::symbol::Symbol;
-use crate::formula::{Grammar, Node, Side, Sort, Sorts, Whole};
-use crate::matching::{self, Defined, FxIndexMap, FxIndexSet};
+use crate::formula::{Binds, Grammar, Node, Side, Sort, Sorts, Whole};
+use crate::matching::{self, Defined, FxIndexMap};
 use crate::notations::{
     COMPLEX_MATRICES, FOR_ALL, IDENTITY_MATRIX, NUMERAL, REAL_MATRICES, ZERO_MATRIX,
 };
@@ -475,8 +476,51 @@ enum Template {
     Var(usize),
 }
 
-/// How many letters a variable of a `sort` field may be: α to ω.
-const VARIABLES: usize = 'ω' as usize - 'α' as usize + 1;
+/// How many sort variables are single letters: α to ω.
+const LETTERS: usize = 'ω' as usize - 'α' as usize + 1;
+
+/// The sort variable at `place`, α at 0: a Greek letter to ω, and past it
+/// α with the place written after it, α25 after ω.
+pub fn sort_variable(place: usize) -> String {
+    match u32::try_from(place)
+        .ok()
+        .filter(|_| place < LETTERS)
+        .and_then(|p| char::from_u32('α' as u32 + p))
+    {
+        Some(letter) => letter.to_string(),
+        None => format!("α{place}"),
+    }
+}
+
+/// The place of the sort variable `text` writes (`sort_variable`); None
+/// where it writes none.
+pub fn sort_variable_place(text: &str) -> Option<usize> {
+    let mut letters = text.chars();
+    let first = letters.next().filter(|c| ('α'..='ω').contains(c))?;
+    let rest = letters.as_str();
+    if rest.is_empty() {
+        return Some(first as usize - 'α' as usize);
+    }
+    let place: usize = rest.parse().ok().filter(|_| first == 'α')?;
+    (place >= LETTERS && rest.chars().all(|c| c.is_ascii_digit())).then_some(place)
+}
+
+/// Whether `text` is one sort variable.
+pub fn is_sort_variable(text: &str) -> bool {
+    sort_variable_place(text).is_some()
+}
+
+/// The variable at `place` of `names`, made the first time it is asked.
+fn named_at(
+    names: &mut Vec<Option<SortTerm>>,
+    place: usize,
+    store: &mut Store,
+) -> SortTerm {
+    if names.len() <= place {
+        names.resize(place + 1, None);
+    }
+    names[place].get_or_insert_with(|| store.var()).clone()
+}
 
 impl Template {
     /// The coarse class of a sort, as `Whole::category` gives it for a sort
@@ -513,6 +557,8 @@ pub struct Signature {
     /// variable: made once and shared by every instance, which would
     /// otherwise build it again node by node.
     fixed: Vec<Option<SortTerm>>,
+    /// The holes that repeat, where the notation's do (`Repeat`).
+    run: Option<HoleRun>,
 }
 
 /// Fresh sorts for a node's holes (`Signature::instances`), kept inline
@@ -585,26 +631,36 @@ impl Signature {
     }
 
     /// Fresh hole sorts for a node of `count` children and its result sort,
-    /// with fresh variables: the signature's own holes, and where its last
-    /// hole repeats (`repeats`), as many more of that one as the node has,
-    /// sharing its variables, so every element of {a, b, c, d, e} is of one
-    /// sort. None for a count the signature does not take.
+    /// with fresh variables: the signature's own holes, and where a run of
+    /// its holes repeats (`repeats`), each child of a repeat with the sort
+    /// of the hole it repeats. A variable of the run that a function takes
+    /// an argument of is fresh at each repeat, and the function takes one
+    /// more argument for each: `f(a, b, c)` applies a function from α to a
+    /// function from β to a function from δ to γ. Any other variable is
+    /// shared, so every element of {a, b, c, d, e} is of one sort. None for
+    /// a count the signature does not take.
     pub fn fresh_for(
         &self,
         store: &mut Store,
         count: usize,
-        repeats: bool,
     ) -> Option<(HoleSorts, SortTerm)> {
-        let extra = count.checked_sub(self.parts.len())?;
-        if extra > 0 && (!repeats || self.parts.is_empty()) {
-            return None;
+        if count == self.parts.len() {
+            return Some(self.fresh(store));
         }
-        Some(self.instances(store, extra))
+        let run = self.run?;
+        let times = run.extra(count)? / run.size;
+        Some(self.repeated(store, run, times))
     }
 
     /// Fresh hole sorts and result sort, with fresh variables.
     pub fn fresh(&self, store: &mut Store) -> (HoleSorts, SortTerm) {
-        self.instances(store, 0)
+        let mut names: Vec<Option<SortTerm>> = Vec::new();
+        let mut holes = HoleSorts::new();
+        for k in 0..self.parts.len() {
+            holes.push(self.instance_of(k, &mut names, store));
+        }
+        let result = self.instance_of(self.parts.len(), &mut names, store);
+        (holes, result)
     }
 
     fn new(parts: Vec<Template>, result: Template) -> Signature {
@@ -613,19 +669,64 @@ impl Signature {
             parts,
             result,
             fixed,
+            run: None,
         }
     }
 
-    /// The holes and the result instantiated together, with `extra` more of
-    /// the last hole after the signature's own.
-    fn instances(&self, store: &mut Store, extra: usize) -> (HoleSorts, SortTerm) {
-        let mut names: [Option<SortTerm>; VARIABLES] = [const { None }; VARIABLES];
-        let mut holes = HoleSorts::new();
-        let last = self.parts.len().checked_sub(1);
-        for k in (0..self.parts.len()).chain(last.into_iter().cycle().take(extra)) {
-            holes.push(self.instance_of(k, &mut names, store));
+    /// Fresh sorts for a node of `count` children (`fresh_for`), or for the
+    /// holes the signature writes where it takes no node of that count, of
+    /// which the holes it has are compared and the rest are not.
+    fn fresh_at(&self, store: &mut Store, count: usize) -> (HoleSorts, SortTerm) {
+        match self.fresh_for(store, count) {
+            Some(made) => made,
+            None => self.fresh(store),
         }
-        let result = self.instance_of(self.parts.len(), &mut names, store);
+    }
+
+    /// The signature of a notation a run of whose holes repeats.
+    pub fn repeating(self, run: Option<HoleRun>) -> Signature {
+        Signature { run, ..self }
+    }
+
+    /// The holes and the result of a node whose run is written `times`
+    /// more times than the pattern writes it, instantiated together
+    /// (`fresh_for`).
+    fn repeated(
+        &self,
+        store: &mut Store,
+        run: HoleRun,
+        times: usize,
+    ) -> (HoleSorts, SortTerm) {
+        let in_run: Vec<usize> = (run.first..run.first + run.size)
+            .filter_map(|h| self.parts.get(h))
+            .flat_map(Template::variables)
+            .collect();
+        let taken: Vec<usize> = self
+            .parts
+            .iter()
+            .chain([&self.result])
+            .flat_map(Template::arguments)
+            .collect();
+        let mut made = RunInstances {
+            names: Vec::new(),
+            copies: vec![Vec::new(); times],
+            curried: in_run.into_iter().filter(|v| taken.contains(v)).collect(),
+        };
+        let count = run.written + times * run.size;
+        let repeats = run.first + run.size..run.first + run.size + times * run.size;
+        let mut holes = HoleSorts::new();
+        for child in 0..count {
+            let hole = run.hole_of(child, count);
+            let copy = repeats
+                .contains(&child)
+                .then(|| (child - repeats.start) / run.size);
+            let sort = match self.parts.get(hole) {
+                Some(part) => made.instance(part, copy, store),
+                None => store.var(),
+            };
+            holes.push(sort);
+        }
+        let result = made.instance(&self.result, None, store);
         (holes, result)
     }
 
@@ -634,7 +735,7 @@ impl Signature {
     fn instance_of(
         &self,
         k: usize,
-        names: &mut [Option<SortTerm>; VARIABLES],
+        names: &mut Vec<Option<SortTerm>>,
         store: &mut Store,
     ) -> SortTerm {
         if let Some(sort) = &self.fixed[k] {
@@ -649,7 +750,7 @@ impl Signature {
     /// fits.
     pub fn admits(&self, filled: &[&Sort]) -> bool {
         let mut store = Store::default();
-        let (holes, _) = self.fresh(&mut store);
+        let (holes, _) = self.fresh_at(&mut store, filled.len());
         holes.iter().zip(filled).all(|(hole, sort)| {
             let Some(said) = term_of_sort(sort, &mut store) else {
                 return true;
@@ -665,7 +766,7 @@ impl Signature {
     /// where they disagree with the signature, which the hole check reports.
     pub fn settled(&self, filled: &[&Sort]) -> Option<Sort> {
         let mut store = Store::default();
-        let (holes, result) = self.fresh(&mut store);
+        let (holes, result) = self.fresh_at(&mut store, filled.len());
         for (hole, sort) in holes.iter().zip(filled) {
             let Some(whole) = sort.full() else { continue };
             let said = term_of(whole, &mut store);
@@ -731,14 +832,12 @@ fn term_of(whole: &Whole, store: &mut Store) -> SortTerm {
 /// met, and the same one after, which `names` holds by place.
 fn instance(
     t: &Template,
-    names: &mut [Option<SortTerm>; VARIABLES],
+    names: &mut Vec<Option<SortTerm>>,
     store: &mut Store,
 ) -> SortTerm {
     match t {
         Template::Atom(a) => SortTerm::Atom(*a),
-        Template::Var(place) => {
-            names[*place].get_or_insert_with(|| store.var()).clone()
-        }
+        Template::Var(place) => named_at(names, *place, store),
         Template::Fresh => store.var(),
         Template::Matrix(a, b) => {
             let a = instance(a, names, store);
@@ -760,9 +859,124 @@ fn instance(
     }
 }
 
+impl Template {
+    /// The variables it names, by place, each once in the order met.
+    fn variables(&self) -> Vec<usize> {
+        let mut out = Vec::new();
+        self.each_variable(&mut out);
+        out
+    }
+
+    fn each_variable(&self, out: &mut Vec<usize>) {
+        match self {
+            Template::Var(v) if !out.contains(v) => out.push(*v),
+            Template::Var(_) | Template::Atom(_) | Template::Fresh => {}
+            Template::Set(c) | Template::Property(c) => c.each_variable(out),
+            Template::Function(a, b)
+            | Template::Pair(a, b)
+            | Template::Matrix(a, b) => {
+                a.each_variable(out);
+                b.each_variable(out);
+            }
+        }
+    }
+
+    /// The variables a function in it takes as its whole argument: β of
+    /// `function from α to function from β to γ`.
+    fn arguments(&self) -> Vec<usize> {
+        match self {
+            Template::Var(_) | Template::Atom(_) | Template::Fresh => Vec::new(),
+            Template::Set(c) | Template::Property(c) => c.arguments(),
+            Template::Function(a, b) => {
+                let mut out = a.arguments();
+                if let Template::Var(v) = **a {
+                    out.push(v);
+                }
+                out.extend(b.arguments());
+                out
+            }
+            Template::Pair(a, b) | Template::Matrix(a, b) => {
+                let mut out = a.arguments();
+                out.extend(b.arguments());
+                out
+            }
+        }
+    }
+}
+
+/// The variables of a signature whose run of holes repeats, made for one
+/// node (`Signature::repeated`).
+struct RunInstances {
+    /// Each variable by place, as `instance` makes them.
+    names: Vec<Option<SortTerm>>,
+    /// For each repeat of the run, its own copy of each curried variable.
+    copies: Vec<Vec<Option<SortTerm>>>,
+    /// The variables of the run a function takes as its argument: each
+    /// repeat has its own, and the function takes one more argument for
+    /// each repeat.
+    curried: Vec<usize>,
+}
+
+impl RunInstances {
+    /// `t` made with these variables: in the repeat `copy` of the run,
+    /// where it is one, a curried variable is that repeat's own.
+    fn instance(
+        &mut self,
+        t: &Template,
+        copy: Option<usize>,
+        store: &mut Store,
+    ) -> SortTerm {
+        match t {
+            Template::Atom(a) => SortTerm::Atom(*a),
+            Template::Var(v) => self.variable(*v, copy, store),
+            Template::Fresh => store.var(),
+            Template::Matrix(a, b) => {
+                let a = self.instance(a, copy, store);
+                let b = self.instance(b, copy, store);
+                SortTerm::matrix(a, b)
+            }
+            Template::Set(c) => SortTerm::set(self.instance(c, copy, store)),
+            Template::Property(c) => SortTerm::property(self.instance(c, copy, store)),
+            Template::Function(a, b) => {
+                let from = self.instance(a, copy, store);
+                let mut to = self.instance(b, copy, store);
+                // The function from the run's variable takes the repeats'
+                // arguments after its own, the last innermost.
+                if let (None, Template::Var(v)) = (copy, &**a) {
+                    if self.curried.contains(v) {
+                        for k in (0..self.copies.len()).rev() {
+                            let argument = self.variable(*v, Some(k), store);
+                            to = SortTerm::function(argument, to);
+                        }
+                    }
+                }
+                SortTerm::function(from, to)
+            }
+            Template::Pair(a, b) => {
+                let a = self.instance(a, copy, store);
+                let b = self.instance(b, copy, store);
+                SortTerm::pair(a, b)
+            }
+        }
+    }
+
+    fn variable(
+        &mut self,
+        v: usize,
+        copy: Option<usize>,
+        store: &mut Store,
+    ) -> SortTerm {
+        let names = match copy {
+            Some(k) if self.curried.contains(&v) => &mut self.copies[k],
+            _ => &mut self.names,
+        };
+        named_at(names, v, store)
+    }
+}
+
 regex!(
     TOKEN,
-    r"group-element|set of|property of|function from|pair of|to|and|number|point|formula|matrix|vector|[α-ω]|[(),]|1"
+    r"group-element|set of|property of|function from|pair of|to|and|number|point|formula|matrix|vector|α[0-9]+|[α-ω]|[(),]|1"
 );
 
 /// The holes of a `sort` field, between the commas outside every bracket:
@@ -918,11 +1132,9 @@ fn term<'t>(tokens: &'t [&'t str]) -> Route<(Template, &'t [&'t str])> {
     if head == "and" {
         return Route::no("`and` stands without `pair of`");
     }
-    match head.chars().next() {
-        Some(letter @ 'α'..='ω') => {
-            Built((Template::Var(letter as usize - 'α' as usize), rest))
-        }
-        _ => Route::no(format!("{} is not a sort", repr(head))),
+    match sort_variable_place(head) {
+        Some(place) => Built((Template::Var(place), rest)),
+        None => Route::no(format!("{} is not a sort", repr(head))),
     }
 }
 
@@ -938,11 +1150,9 @@ fn matrix_sides<'t>(tokens: &'t [&'t str]) -> Route<(Template, &'t [&'t str])> {
     };
     let side = |said: &str| match said {
         "1" => Built(Template::Atom(Atom::One)),
-        _ => match said.chars().next() {
-            Some(letter @ 'α'..='ω') => {
-                Built(Template::Var(letter as usize - 'α' as usize))
-            }
-            _ => Route::no(format!(
+        _ => match sort_variable_place(said) {
+            Some(place) => Built(Template::Var(place)),
+            None => Route::no(format!(
                 "{} is no side of a matrix: a side is 1 or a sort variable",
                 repr(said)
             )),
@@ -1060,9 +1270,9 @@ pub fn ranges_of(ranges: &[Range]) -> IndexMap<String, String> {
 /// signature takes fresh variables of its own (`Signature::fresh`).
 pub struct NotationSorts {
     signatures: FxIndexMap<NotationId, Arc<Signature>>,
-    bound: FxIndexMap<NotationId, IndexSet<usize>>,
-    /// The notations whose last hole repeats (`repeats`).
-    repeats: FxIndexSet<NotationId>,
+    /// The holes of each notation's node that bind a variable, as the
+    /// patterns building it say.
+    bound: FxIndexMap<NotationId, Vec<Binds>>,
     /// The sort of each function the library declares, by its name.
     functions: IndexMap<String, Arc<Signature>>,
 }
@@ -1071,13 +1281,9 @@ impl NotationSorts {
     pub fn read(g: &Grammar) -> NotationSorts {
         let mut signatures: FxIndexMap<NotationId, Arc<Signature>> =
             FxIndexMap::default();
-        let mut bound: FxIndexMap<NotationId, IndexSet<usize>> = FxIndexMap::default();
-        let mut repeats: FxIndexSet<NotationId> = FxIndexSet::default();
+        let mut bound: FxIndexMap<NotationId, Vec<Binds>> = FxIndexMap::default();
         for n in &g.notations {
             let key = n.key_id;
-            if n.repeat.is_some() {
-                repeats.insert(key);
-            }
             let Some(said) = &n.sort else { continue };
             if said.is_empty() {
                 continue;
@@ -1085,7 +1291,7 @@ impl NotationSorts {
             let Built(made) = signature(said) else {
                 continue;
             };
-            let made = Arc::new(made);
+            let made = Arc::new(made.repeating(n.repeat.as_ref().map(|r| r.run)));
             // A node is read by its notation's own field: a spelling that
             // lays the holes out otherwise, x·c of c·x, does not say it.
             if n.record_id == key {
@@ -1101,7 +1307,7 @@ impl NotationSorts {
             if !n.holes.is_empty() {
                 let entry = bound.entry(key).or_default();
                 if let Some(binds) = n.node_binds() {
-                    entry.extend(binds.held.iter().copied());
+                    entry.push(binds);
                 }
             }
         }
@@ -1114,7 +1320,6 @@ impl NotationSorts {
         NotationSorts {
             signatures,
             bound,
-            repeats,
             functions,
         }
     }
@@ -1240,11 +1445,11 @@ impl Reader {
             return NUMBER;
         }
         let notations = Arc::clone(&self.notations);
-        let repeats = notations.repeats.contains(&node.notation());
+        let count = node.children().len();
         let made = notations
             .signatures
             .get(&node.notation())
-            .and_then(|make| make.fresh_for(store, node.children().len(), repeats));
+            .and_then(|make| make.fresh_for(store, count));
         let (holes, out) = match made {
             Some(made) => made,
             // A notation whose `sort` is missing or does not read, which
@@ -1255,9 +1460,11 @@ impl Reader {
             }
         };
         let mut inner = local.clone();
-        if let Some(indices) = notations.bound.get(&node.notation()) {
-            for &i in indices {
-                if i < node.children().len() && node.children()[i].is_name() {
+        if let Some(binds) = notations.bound.get(&node.notation()) {
+            let held: IndexSet<usize> =
+                binds.iter().flat_map(|b| b.held_in(count)).collect();
+            for i in held {
+                if i < count && node.children()[i].is_name() {
                     let v = store.var();
                     inner.insert(node.children()[i].text().to_string(), v);
                 }
@@ -1539,14 +1746,10 @@ fn written_with_variables(
 ) -> String {
     match store.find(k) {
         SortTerm::Var(v) => {
-            const LETTERS: [&str; 6] = ["α", "β", "γ", "δ", "ζ", "η"];
             let next = named.len();
             named
                 .entry(v)
-                .or_insert_with(|| match LETTERS.get(next) {
-                    Some(letter) => letter.to_string(),
-                    None => format!("α{next}"),
-                })
+                .or_insert_with(|| sort_variable(next))
                 .clone()
         }
         SortTerm::Atom(Atom::Number) => "number".to_string(),
@@ -1655,7 +1858,7 @@ pub fn read_lets(record: &Record, env: Env, store: &mut Store) -> Reader {
 
 /// The sort of a function taking `taken` one at a time and giving `gives`:
 /// a function of two is a function from the first to a function from the
-/// second, as `application-to-two` reads one.
+/// second, as `application-to-several` reads one.
 fn curried(taken: Vec<SortTerm>, gives: SortTerm) -> SortTerm {
     taken
         .into_iter()
@@ -1663,10 +1866,11 @@ fn curried(taken: Vec<SortTerm>, gives: SortTerm) -> SortTerm {
         .fold(gives, |inner, one| SortTerm::function(one, inner))
 }
 
-/// The sorts of the sequences a define by recursion gives: each takes a
-/// number, the index, and gives what its value at 0 is, which each rule at
-/// k + 1 must give too. Every name is in scope in every rule, since a rule
-/// may name any of the sequences at k.
+/// The sorts of the functions a define by recursion gives: each takes its
+/// arguments one at a time, an index a number and a parameter a member of
+/// its domain, and gives what its first rule gives, which every other rule
+/// must give too. Every name is in scope in every rule, since a rule may
+/// name any of the functions below its head.
 fn recursion_sorts(
     reader: &mut Reader,
     said: &Recursion,
@@ -1674,31 +1878,67 @@ fn recursion_sorts(
     env: Env,
     store: &mut Store,
 ) {
+    let mut local_sorts = reader.sorts(store);
+    let mut taken: IndexMap<String, SortTerm> = IndexMap::new();
+    for a in &said.arguments {
+        let one = match a.role {
+            ArgumentRole::Index => NUMBER,
+            ArgumentRole::Parameter => {
+                let domain = Written::set(Written::new(
+                    a.domain.as_str(),
+                    &reader.path,
+                    line.line,
+                ));
+                let one = store.var();
+                // A domain that does not read is `check_formulas`'s to report.
+                if let Ok(tree) =
+                    domain.formula().and_then(|s| s.read(env.g, &local_sorts))
+                {
+                    let over = reader.sort_of(&tree, line, &IndexMap::new(), store);
+                    let wanted = SortTerm::set(one.clone());
+                    if store.unify(&over, &wanted).is_declined() {
+                        reader.clash(
+                            line,
+                            a.domain.clone(),
+                            store.apart(&over, &wanted),
+                        );
+                    }
+                }
+                one
+            }
+        };
+        taken.insert(a.letter.clone(), one);
+    }
     let mut gives: IndexMap<String, SortTerm> = IndexMap::new();
     for name in &said.names {
         gives.insert(name.clone(), store.var());
     }
     for name in &said.names {
-        reader.env.insert(
-            Symbol::of(name),
-            SortTerm::function(NUMBER, gives[name].clone()),
-        );
+        let curried_sort =
+            curried(taken.values().cloned().collect(), gives[name].clone());
+        reader.env.insert(Symbol::of(name), curried_sort);
     }
-    let mut local_sorts = reader.sorts(store);
-    local_sorts.insert(Symbol::of(&said.index), Sort::of("number"));
-    let mut at_step = IndexMap::new();
-    at_step.insert(said.index.clone(), NUMBER);
-    for (rules, local) in [(&said.start, IndexMap::new()), (&said.step, at_step)] {
-        for (name, rule) in rules {
-            let rule = rule.written(&reader.path, line.line);
-            let Ok(tree) = rule.formula().and_then(|s| s.read(env.g, &local_sorts))
-            else {
-                continue; // `check_recursions` says it does not read
-            };
-            let got = reader.sort_of(&tree, line, &local, store);
-            if store.unify(&got, &gives[name]).is_declined() {
-                reader.clash(line, name, store.apart(&got, &gives[name]));
-            }
+    for a in &said.arguments {
+        if let Some(sort) = sort(store, &taken[&a.letter]) {
+            local_sorts.insert(Symbol::of(&a.letter), sort);
+        }
+    }
+    for rule in &said.rules {
+        // The letters its head binds, at their sorts.
+        let local: IndexMap<String, SortTerm> = rule
+            .head
+            .iter()
+            .filter_map(HeadArgument::letter)
+            .map(|letter| (letter.to_string(), taken[letter].clone()))
+            .collect();
+        let written = rule.rule.written(&reader.path, line.line);
+        let Ok(tree) = written.formula().and_then(|s| s.read(env.g, &local_sorts))
+        else {
+            continue; // `check_recursions` says it does not read
+        };
+        let got = reader.sort_of(&tree, line, &local, store);
+        if store.unify(&got, &gives[&rule.name]).is_declined() {
+            reader.clash(line, &rule.name, store.apart(&got, &gives[&rule.name]));
         }
     }
 }
@@ -1910,4 +2150,34 @@ pub fn read_theorem(
         }
     }
     reader
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sort_variables_go_on_past_omega() {
+        assert_eq!(sort_variable(0), "α");
+        assert_eq!(sort_variable(24), "ω");
+        assert_eq!(sort_variable(25), "α25");
+        for place in 0..60 {
+            assert_eq!(sort_variable_place(&sort_variable(place)), Some(place));
+        }
+        // α with a place a letter already writes is not a second spelling.
+        assert_eq!(sort_variable_place("α3"), None);
+        assert_eq!(sort_variable_place("β25"), None);
+    }
+
+    #[test]
+    fn a_sort_line_of_twenty_six_slots_reads() {
+        let vars: Vec<String> = (0..26).map(sort_variable).collect();
+        let line = format!("{} → formula", vars.join(", "));
+        let Built(said) = signature(&line) else {
+            panic!("{line} does not read");
+        };
+        let mut store = Store::default();
+        let (holes, _) = said.fresh(&mut store);
+        assert_eq!(holes.len(), 26);
+    }
 }

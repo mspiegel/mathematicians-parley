@@ -1,0 +1,21 @@
+theorem dropped
+  let j ∈ ℤ                                                           (H1)
+  let y ∈ ℤ                                                           (H2)
+  assume y = j + 0 + (1 + 1)                                          (H3)
+  then y = j + 2
+
+1.  y = j + 2
+    calculation
+      y = j + 0 + (1 + 1)      H3
+        = j + 2                arithmetic
+
+theorem control
+  let j ∈ ℤ                                                           (H1)
+  let y ∈ ℤ                                                           (H2)
+  assume y = j + (1 + 1)                                              (H3)
+  then y = j + 2
+
+1.  y = j + 2
+    calculation
+      y = j + (1 + 1)          H3
+        = j + 2                arithmetic

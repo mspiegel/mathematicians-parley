@@ -30,6 +30,6 @@ namespace Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentOnly
 theorem an_argument_only_a_range_puts_in_its_domain (N : ℤ) (hH2 : N ∈ Finset.Icc (0 : ℤ) (9 : ℤ)) (b : ℤ → ℤ) (hD1 : b 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → b (k + 1) = b k + 1)) :
     b (N + 1) = b N + 1 := by
   -- 1. D1, from H2
-  have h := (hD1.2 N (le_trans (by norm_num) (Finset.mem_Icc.mp hH2).1)); ring_nf at h ⊢; linarith
+  have h := hD1.2 N (le_trans (by norm_num) (Finset.mem_Icc.mp hH2).1); ring_nf at h ⊢; linarith
 
 end Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentOnlyARangePutsInItsDomain

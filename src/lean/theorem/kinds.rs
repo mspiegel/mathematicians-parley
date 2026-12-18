@@ -8,7 +8,6 @@ use super::super::doc::{forms, CountForm, LeanType, Quant, TermKind};
 use super::super::templates::Num;
 use super::super::{expr, tactics as t};
 use super::*;
-use crate::checker::shapes::Shape;
 use crate::citing::bounds::Bound;
 use crate::citing::finite::{FiniteBy, Making};
 use crate::citing::{claimed_member, finite, reason_within, OnceReason, SaidOnceFact};
@@ -24,7 +23,6 @@ use crate::notations::{
     THERE_IS_SOME, TIMES,
 };
 use crate::rules::WHOLE;
-use crate::sorts::introduction::Entries;
 use crate::{corpus, matching, rules};
 
 /// What follows a define's label in the key its kind is kept under among
@@ -278,7 +276,7 @@ impl<'a> Proof<'a> {
         if !matches!(&head.kind, TermKind::Letter(l) if *l == own) {
             return None;
         }
-        let function_ty = LetterType::Function { from, to }.lean_type();
+        let function_ty = LetterType::function(from, to).lean_type();
         let a = || t::hyp(letter);
         let h = || t::hyp("h");
         // ∃ g : ℤ → ℤ, ∀ a ∈ X, ↑(g a) = v.
@@ -420,7 +418,7 @@ impl<'a> Proof<'a> {
         );
         self.writer
             .letters
-            .insert(function.clone(), LetterType::Function { from, to });
+            .insert(function.clone(), LetterType::function(from, to));
         // The step's own sentence, read from here of the narrowed function:
         // `∀ x, 0 < g x` of ℕ, the bound beside its equation, and of ℤ what
         // Lean's type gives.
@@ -591,8 +589,8 @@ impl<'a> Proof<'a> {
             })
             .collect();
         for (name, narrow) in narrowing {
-            let Some(LetterType::Function { from, to }) =
-                self.writer.letters.get(&name).cloned()
+            let Some(expr::FunctionTypes { from, to }) =
+                self.writer.letters.get(&name).and_then(LetterType::of_one)
             else {
                 continue;
             };
@@ -688,7 +686,7 @@ impl<'a> Proof<'a> {
             return self.define_entrywise(d, def, depth);
         }
         let [param] = def.params.as_slice() else {
-            return Route::no("a define of a function of more than one argument");
+            return self.define_several(d, def, depth);
         };
         let FunctionRead { domain, body } =
             match self.function_read(line.line, &param.name) {
@@ -805,7 +803,7 @@ impl<'a> Proof<'a> {
         };
         let name = super::super::names::letter(&def.name);
         let label = line_name(&line.label);
-        let function = LetterType::Function { from, to }.lean_type();
+        let function = LetterType::function(from, to).lean_type();
         // A lambda term, which the writer's comparisons apply where the
         // letter stands applied, as `simp only [hD]` does
         // (`forms::alike_once_set`).
@@ -833,7 +831,7 @@ impl<'a> Proof<'a> {
         );
         self.writer
             .letters
-            .insert(def.name.clone(), LetterType::Function { from, to });
+            .insert(def.name.clone(), LetterType::function(from, to));
         // Of real or complex numbers on a set, [0, 1]: its domain, within
         // which its limits and derivatives are taken (`domain_of`), as a
         // header function's is.
@@ -846,6 +844,61 @@ impl<'a> Proof<'a> {
                 Route::Declined(why) => return Route::Declined(why),
             }
         }
+        self.named.insert(line.label.clone(), vec![label]);
+        Route::Built(())
+    }
+
+    /// A define of a function of several arguments in a proof, `let V(a, b)
+    /// = a·b + 1, for a ∈ ℝ, b ∈ ℝ`: Lean's `set` of a function taking each
+    /// argument's numbers or things in turn into what the value is among,
+    /// `set V : ℝ → ℝ → ℝ := fun a b => a * b + 1 with hD1`, each argument's
+    /// set and the value as the checker read them (`header_reading`). A
+    /// step citing it unfolds it by its hypothesis, as one of one argument.
+    fn define_several(&mut self, d: usize, def: &Define, depth: usize) -> Route<()> {
+        let line = self.thm.defines[d].clone();
+        let reading = match header_reading(&self.writer, &line, def, self.rec) {
+            Route::Built(r) => r,
+            Route::Declined(why) => return Route::Declined(why),
+        };
+        let inside = reading.inside(&self.writer);
+        let value = function_value(&inside, &reading, set_valued(self.rec, &def.name));
+        let (ty, value) = match value {
+            Route::Built(v) => v,
+            Route::Declined(why) => return Route::Declined(why),
+        };
+        let function = ty.lean_type();
+        let lambda = reading
+            .arguments
+            .iter()
+            .rev()
+            .fold(value, |body, a| Printed {
+                kind: TermKind::Quantified {
+                    quant: Quant::Fun,
+                    letter: super::super::names::letter(&a.name),
+                    letter_ty: a.takes.letter().lean_type(),
+                    guard: None,
+                    body: Box::new(body),
+                    bounded: false,
+                },
+                ty: None,
+            });
+        let lambda = Printed {
+            ty: Some(function.clone()),
+            ..lambda
+        };
+        let label = line_name(&line.label);
+        self.push_at(
+            depth,
+            Tactic::Set {
+                name: super::super::names::letter(&def.name),
+                ty: function,
+                value: lambda,
+                with: label.clone(),
+            },
+            line.line,
+            Spot::Statement,
+        );
+        self.writer.letters.insert(def.name.clone(), ty);
         self.named.insert(line.label.clone(), vec![label]);
         Route::Built(())
     }
@@ -930,10 +983,7 @@ impl<'a> Proof<'a> {
         };
         let name = super::super::names::letter(&def.name);
         let label = line_name(&line.label);
-        let ty = LetterType::Map {
-            from: from.clone(),
-            to,
-        };
+        let ty = LetterType::map(from.clone(), to);
         let function = ty.lean_type();
         let lambda = Printed {
             kind: super::super::doc::TermKind::Quantified {
@@ -972,55 +1022,11 @@ impl<'a> Proof<'a> {
     /// (`entry_ofEntries`).
     fn define_entrywise(&mut self, d: usize, def: &Define, depth: usize) -> Route<()> {
         let line = &self.thm.defines[d];
-        let [row, column] = def.params.as_slice() else {
-            return Route::no(
-                "a matrix written entry by entry of other than two indices",
-            );
-        };
-        let Some(Shape {
-            rows,
-            columns,
-            entries,
-        }) = self.rec.shapes.letters.get(&def.name).cloned()
-        else {
-            return Route::no("a matrix written entry by entry of no size");
-        };
-        let indices = [row.name.as_str(), column.name.as_str()];
-        let values: Vec<&Node> = self
-            .rec
-            .page
-            .entries()
-            .filter(|(key, _)| key.line == line.line)
-            .map(|(_, node)| node)
-            .filter(|n| {
-                n.notation() != INTEGER_RANGE
-                    && !(n.is_name() && indices.contains(&n.text().as_str()))
-            })
-            .collect();
-        let [value] = values.as_slice() else {
-            return Route::no("a matrix written entry by entry of no one value");
-        };
-        let map = expr::EntrywiseMap {
-            row: &row.name,
-            rows: &rows,
-            column: &column.name,
-            columns: &columns,
-            value,
-        };
-        let entries = match entries {
-            Entries::Real => Num::Real,
-            Entries::Complex => Num::Complex,
-        };
-        let matrix = match self.writer.entrywise_matrix(&map, entries) {
-            Route::Built(m) => m,
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        let Some(ty) = matrix.ty.clone() else {
-            return Route::no("a matrix written entry by entry of no type");
-        };
-        let Some(letter) = expr::letter_type_of(&ty) else {
-            return Route::no("a matrix written entry by entry of no matrix type");
-        };
+        let Entrywise { matrix, ty, letter } =
+            match entrywise_written(&self.writer, line, def, self.rec) {
+                Route::Built(e) => e,
+                Route::Declined(why) => return Route::Declined(why),
+            };
         let label = line_name(&line.label);
         self.push_at(
             depth,
@@ -1349,6 +1355,12 @@ impl<'a> Proof<'a> {
         if let Some(stated) = self.stated_form(line, node) {
             return Some(stated);
         }
+        self.claim_typed(node)
+    }
+
+    /// A relation of numbers in a calculation's type, told that type
+    /// (`Writer::closed_formula`); else `node` as the writer writes it.
+    pub(super) fn claim_typed(&self, node: &Node) -> Option<Printed> {
         let relation = node.notation() == EQUALITY || node.notation() == ORDER;
         let of_numbers = node.children().iter().all(|c| self.writer.is_number(c));
         match self.worked_in.get() {

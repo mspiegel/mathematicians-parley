@@ -3,8 +3,8 @@
 use super::*;
 use crate::citing;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_TWO, COMPOSITION, DERIVATIVE,
-    INTEGRAL, INVERSE, MAP, NTH_DERIVATIVE, POLYNOMIAL_DEGREE, POWER,
+    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMPOSITION, DERIVATIVE,
+    INTEGRAL, INVERSE, MAP, MAP_OF_SEVERAL, NTH_DERIVATIVE, POLYNOMIAL_DEGREE, POWER,
     SUM_OVER_CONDITION, SUPREMUM, UNARY_MINUS,
 };
 
@@ -101,7 +101,7 @@ impl Writer<'_> {
     /// The Lean form of the library function a node applies, `gcd(a, b)`;
     /// None for any other node, a letter of the page applied included.
     pub fn library_function(&self, node: &Node) -> Option<&Template> {
-        if !matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO) {
+        if !matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL) {
             return None;
         }
         let f = node.children().first()?;
@@ -277,6 +277,20 @@ impl Writer<'_> {
                     Route::Declined(d) => Route::Declined(d),
                 }
             }
+            APPLICATION_TO_SEVERAL if self.library_function(node).is_none() => {
+                match node.children().split_first() {
+                    Some((f, args)) => match self.of_several(f, args.len()) {
+                        Route::Built(of) => match of.numbers() {
+                            Some(gives) => Route::Built(gives.max(Num::Int)),
+                            None => {
+                                Route::no("a map of several arguments into no numbers")
+                            }
+                        },
+                        Route::Declined(d) => Route::Declined(d),
+                    },
+                    None => Route::no("an application of nothing"),
+                }
+            }
             _ => {
                 let template = match self.template(node) {
                     Route::Built(t) => t,
@@ -336,15 +350,15 @@ impl Writer<'_> {
         let Some(f) = node.children().first() else {
             return Route::no("an application of nothing");
         };
-        if let Some(LetterType::Map {
+        if let Some(MapTypes {
             from,
             to: Members::Numbers(gives),
-        }) = self.letters.get(f.text().as_str())
+        }) = self
+            .letters
+            .get(f.text().as_str())
+            .and_then(LetterType::map_of_one)
         {
-            return Route::Built(Applied {
-                takes: from.clone(),
-                gives: *gives,
-            });
+            return Route::Built(Applied { takes: from, gives });
         }
         match self.function_type(f) {
             Route::Built(FunctionTypes { from, to }) => Route::Built(Applied {
@@ -373,25 +387,28 @@ impl Writer<'_> {
                 });
         }
         if f.is_name() {
-            return match self.letters.get(f.text().as_str()) {
-                Some(LetterType::Function { from, to }) => {
-                    Route::Built(FunctionTypes {
-                        from: *from,
-                        to: *to,
-                    })
-                }
-                _ => Route::no(format!("{} has no Lean function type", f.text())),
+            return match self
+                .letters
+                .get(f.text().as_str())
+                .and_then(LetterType::of_one)
+            {
+                Some(types) => Route::Built(types),
+                None => Route::no(format!(
+                    "{} has no Lean function type of one argument",
+                    f.text()
+                )),
             };
         }
         // g⁻¹ takes what g gives and gives what g takes; the bridge's
         // inverse is of a function of one type.
         if let Some((g, _)) = self.inverse_of_function(f) {
-            return match self.letters.get(g.text().as_str()) {
-                Some(LetterType::Function { from, to }) if from == to => {
-                    Route::Built(FunctionTypes {
-                        from: *to,
-                        to: *from,
-                    })
+            return match self
+                .letters
+                .get(g.text().as_str())
+                .and_then(LetterType::of_one)
+            {
+                Some(FunctionTypes { from, to }) if from == to => {
+                    Route::Built(FunctionTypes { from: to, to: from })
                 }
                 _ => {
                     Route::no(format!("{}⁻¹ of a function between two types", g.text()))
@@ -840,5 +857,206 @@ impl<'n> MapRule<'n> {
             return None;
         };
         Some(MapRule { letter, set, rule })
+    }
+}
+
+/// A map of several arguments, the map sending a ∈ A, b ∈ B to E: Lean's
+/// `fun a => fun b => E`, of the whole types of A's and B's members.
+pub(super) struct MapOfSeveral<'n> {
+    /// Each letter it binds, with the set it runs over, in order.
+    pub arguments: Vec<MapArgument<'n>>,
+    /// What it sends them to, E.
+    pub rule: &'n Node,
+}
+
+/// One argument of a map of several, a ∈ A.
+pub(super) struct MapArgument<'n> {
+    pub letter: &'n Node,
+    pub set: &'n Node,
+}
+
+impl<'n> MapOfSeveral<'n> {
+    /// The map of several arguments `f` is; None where it is none.
+    pub fn of(f: &'n Node) -> Option<MapOfSeveral<'n>> {
+        if f.notation() != MAP_OF_SEVERAL {
+            return None;
+        }
+        let (rule, named) = f.children().split_last()?;
+        let arguments = named
+            .chunks(2)
+            .map(|pair| match pair {
+                [letter, set] => Some(MapArgument { letter, set }),
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some(MapOfSeveral { arguments, rule })
+    }
+}
+
+/// A function of several arguments as Lean writes it, what it takes, in
+/// order, and what it gives (`Writer::of_several`).
+pub(super) struct OfSeveral {
+    pub function: Printed,
+    pub from: Vec<Members>,
+    pub to: Members,
+}
+
+impl OfSeveral {
+    /// The numbers it gives; None of a map into other members.
+    fn numbers(&self) -> Option<Num> {
+        match self.to {
+            Members::Numbers(n) => Some(n),
+            _ => None,
+        }
+    }
+}
+
+impl Writer<'_> {
+    /// A function applied to `count` arguments, as Lean writes it with what
+    /// it takes and gives: a letter of a function or a map of that many, V
+    /// of V(a, b, c) or c of c(j, y), or a map of that many, `(fun a : ℝ =>
+    /// fun b : ℝ => a + b)`, its rule in what it gives and each letter of
+    /// the type its set's members are.
+    pub(super) fn of_several(&self, f: &Node, count: usize) -> Route<OfSeveral> {
+        if f.is_name() {
+            return match self.letters.get(f.text().as_str()) {
+                Some(LetterType::Function { from, to }) if from.len() == count => {
+                    Route::Built(OfSeveral {
+                        function: self.function_letter(&f.text()),
+                        from: from.iter().map(|n| Members::Numbers(*n)).collect(),
+                        to: Members::Numbers(*to),
+                    })
+                }
+                Some(ty @ LetterType::Map { from, to }) if from.len() == count => {
+                    Route::Built(OfSeveral {
+                        function: Printed::letter(
+                            super::super::names::letter(&f.text()),
+                            ty.lean_type(),
+                        ),
+                        from: from.clone(),
+                        to: to.clone(),
+                    })
+                }
+                _ => Route::no(format!(
+                    "{} has no Lean function type of {count} arguments",
+                    f.text()
+                )),
+            };
+        }
+        let Some(map) = MapOfSeveral::of(f).filter(|m| m.arguments.len() == count)
+        else {
+            return Route::no(format!(
+                "a function of {count} arguments that is no letter or map"
+            ));
+        };
+        let mut inner = self.with_letters(self.letters.clone());
+        let mut from = Vec::new();
+        for argument in &map.arguments {
+            let over = system_of(argument.set).or_else(|| {
+                match self.set_members(argument.set)? {
+                    Members::Numbers(n) => Some(System::Type(n)),
+                    _ => None,
+                }
+            });
+            let Some(over) = over else {
+                return Route::no("a map of several over a set of no numbers");
+            };
+            inner.introduce(&argument.letter.text(), over);
+            from.push(super::letter_type(over));
+        }
+        let to = match inner.carrier(map.rule) {
+            Route::Built(n) => n,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let body = match inner.number(map.rule, to) {
+            Route::Built(b) => b,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let function =
+            map.arguments
+                .iter()
+                .zip(&from)
+                .rev()
+                .fold(body, |body, (argument, n)| {
+                    let ty = LeanType::Fun {
+                        from: Box::new(LeanType::Num(*n)),
+                        to: Box::new(body.ty.clone().unwrap_or(LeanType::Num(to))),
+                    };
+                    Printed::of(
+                        super::super::doc::TermKind::Quantified {
+                            quant: super::super::doc::Quant::Fun,
+                            letter: super::super::names::letter(
+                                &argument.letter.text(),
+                            ),
+                            letter_ty: LeanType::Num(*n),
+                            guard: None,
+                            body: Box::new(body),
+                            bounded: false,
+                        },
+                        ty,
+                    )
+                });
+        Route::Built(OfSeveral {
+            function: paren(function),
+            from: from.into_iter().map(Members::Numbers).collect(),
+            to: Members::Numbers(to),
+        })
+    }
+
+    /// A function of several arguments applied to as many, V(x, 2, 1):
+    /// `V x 2 1`, each argument of the type the function takes there, and
+    /// the value raised to `at`.
+    pub(super) fn applied_to_several(&self, node: &Node, at: Num) -> Route<Printed> {
+        let (value, of) = match self.several_applied(node) {
+            Route::Built(v) => v,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        match of.numbers() {
+            Some(gives) => self.raise(value, gives, at),
+            None => {
+                Route::no("a map of several arguments into no numbers, as a number")
+            }
+        }
+    }
+
+    /// A function or map of several arguments applied to as many, c(j, y):
+    /// `c j y`, each argument a number of the type it takes there or a
+    /// thing as a set's member is written, of the type of what it gives.
+    pub fn member_applied_to_several(&self, node: &Node) -> Route<Printed> {
+        self.several_applied(node).map(|(value, _)| value)
+    }
+
+    /// The application `node` as Lean writes it, with the function's types.
+    fn several_applied(&self, node: &Node) -> Route<(Printed, OfSeveral)> {
+        let Some((f, args)) = node.children().split_first() else {
+            return Route::no("an application of nothing");
+        };
+        let of = match self.of_several(f, args.len()) {
+            Route::Built(o) => o,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let mut printed = Vec::new();
+        for (arg, takes) in args.iter().zip(&of.from) {
+            let written = match takes {
+                Members::Numbers(n) => self.number(arg, *n),
+                _ => self.set_term(arg),
+            };
+            match written {
+                Route::Built(p) => printed.push(super::super::doc::Arg::Explicit(p)),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
+        let value = Printed::of(
+            super::super::doc::TermKind::App {
+                head: Box::new(of.function.clone()),
+                args: printed,
+                explicit: false,
+            },
+            match &of.to {
+                Members::Numbers(n) => self.num_type(*n),
+                other => other.member_type(),
+            },
+        );
+        Route::Built((value, of))
     }
 }

@@ -417,7 +417,7 @@ theorem combinations
   assume |A| = n                                                      (H4)
   then        |{S ⊆ A : |S| = k}| = C(n, k)
   suffices    for all m ∈ ℕ₀, for all sets X, for all j ∈ ℤ, if |X| = m then |{S ⊆ X : |S| = j}| = C(m, j)   (G)
-              instantiate m := n, X := A, j := k in G, from H3, H4
+              instantiate m := n, X := A, j := k in G, from H4
   by          induction on m starting at 0
 
 base

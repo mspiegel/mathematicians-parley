@@ -1,0 +1,15 @@
+theorem dropped
+  let m ∈ ℕ                                                           (H1)
+  assume m + 0 = 97                                                   (H2)
+  then m is prime
+
+1.  m is prime
+    inspection, from H2
+
+theorem control
+  let m ∈ ℕ                                                           (H1)
+  assume m = 97                                                       (H2)
+  then m is prime
+
+1.  m is prime
+    inspection, from H2

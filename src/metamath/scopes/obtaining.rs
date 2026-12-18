@@ -968,16 +968,7 @@ impl<'a> Elaborator<'a> {
                     let pattern = match one.params.len() {
                         0 => None,
                         1 => Some("the map sending _ ∈ _ to _"),
-                        2 => Some("the map sending _ ∈ _, _ ∈ _ to _"),
-                        _ => {
-                            return Err(self.unreached(
-                                d.line,
-                                format!(
-                                    "define {} takes more arguments than two",
-                                    d.label
-                                ),
-                            ))
-                        }
+                        _ => Some("the map sending _ ∈ _, _ ∈ _ to _"),
                     };
                     let node = match pattern {
                         None => rule,

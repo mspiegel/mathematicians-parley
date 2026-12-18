@@ -659,5 +659,16 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "A + y joins a n × m matrix and a m × 1 one; a sum or difference of matrices needs one size",
         ),
+        // g(j) + 0 ∈ ℤ puts g(j) in F's domain for the matrix membership
+        // rule only with + 0 dropped, which asks that g(j) be a number.
+        case(
+            "a matrix membership met by a line with an identity element dropped, of a value in no number system",
+            vec![edit(
+                "proofs/wiedijk/a-matrix-rule-drops-zero.proof",
+                None,
+                "import mundane theorem    stdlib/matrices/matrix-sum-last\n\ntheorem a-matrix-rule-drops-zero\n  let n ∈ ℕ                                                           (H1)\n  let A be an n × n matrix over ℂ                                     (H2)\n  let B be a set                                                      (H3)\n  let g : ℤ → B                                                       (H4)\n  let j ∈ ℤ                                                           (H5)\n  assume g(j) + 0 ∈ ℤ                                                 (H6)\n  let F(k) = k·A, for k ∈ ℤ                                           (D1)\n         reads k times A\n  then Σ(k = 0 to n) k·F(g(j)) = Σ(k = 0 to n − 1) k·F(g(j)) + n·F(g(j))\n\n1.  For all m ∈ ℤ, F(m) ∈ the n × n matrices over ℂ.\n    proof\n    let m ∈ ℤ                                                         (K1)\n\n    1.1.  F(m) ∈ the n × n matrices over ℂ\n          membership, from D1\n\n2.  Σ(k = 0 to n) k·F(g(j)) = Σ(k = 0 to n − 1) k·F(g(j)) + n·F(g(j))\n    mun:matrix-sum-last d := n, from H6, 1\n".to_string(),
+            )],
+            "step 2 drops an identity element, and nothing says g(j) is a number; a requires line says it",
+        ),
     ]
 }

@@ -142,7 +142,7 @@ theorem reciprocal_square_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.u
   -- 30. mun:multiply-le x := 1, y := N, c := N, from 8
   have s30 : N * 1 ≤ N * N := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (1 : ℤ)) (y := N) (c := N) s8a s8a)
   -- 31. inequalities
-  have s31 : N ≤ N ^ 2 := by linarith only [s30]
+  have s31 : N ≤ N ^ 2 := by linarith only [(show N ≤ N * N by simpa only [mul_one] using s30)]
   -- 32. transitivity, from 12, 31
   have s32 : L + 1 < (N : ℝ) ^ 2 := by exact lt_of_lt_of_le s12 (show (N : ℝ) ≤ (N : ℝ) ^ 2 by exact_mod_cast s31)
   -- 33. inequalities

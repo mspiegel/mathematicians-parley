@@ -86,7 +86,7 @@ theorem irrational_between_rationals (r : ℚ) (s : ℚ) (hH3 : r < s) :
   -- 13. mun:less-scaled x := (1/2)·√2, y := 1, c := s − r, from 8, 9
   have s13 : ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) < ((s : ℝ) - (r : ℝ)) * 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := 1 / 2 * Real.sqrt (2 : ℝ)) (y := (1 : ℝ)) (c := (s : ℝ) - (r : ℝ)) (show (s : ℝ) - (r : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr (gt_iff_lt.mpr s9); simp only [Rat.cast_sub, Rat.cast_zero] at h; exact h))).mp s8
   -- 14. inequalities
-  have s14 : (r : ℝ) + ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) < (r : ℝ) + ((s : ℝ) - (r : ℝ)) := by linarith only [s13]
+  have s14 : (r : ℝ) + ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) < (r : ℝ) + ((s : ℝ) - (r : ℝ)) := by linarith only [(show ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) < (s : ℝ) - (r : ℝ) by simpa only [mul_one] using s13)]
   -- 15. algebra
   have s15 : r + (s - r) = s := by ring1
   -- 16. transitivity, from D1, 14, 15

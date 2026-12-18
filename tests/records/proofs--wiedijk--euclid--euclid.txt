@@ -928,10 +928,11 @@ a row of step 9 holds gcd(M, N) in cn0 by the cgcd row [M in cz walked Letter; N
 a row of step 9 holds gcd(M, N) in cq by the cgcd row [M in cz walked Letter; N in cz walked Letter]
 a row of step 9 holds gcd(M, N) in cr by the cgcd row [M in cz walked Letter; N in cz walked Letter]
 a row of step 9 holds gcd(M, N) in cz by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 5.2 reads what part 0 of it owes where it ends, b(0) + 0 ≤ N or b(0) = 0, without the 0 of + at [0, 0], leaving b(0) walked Stated [b(0) in cc stated]
 step 3.5 splits 3.4 sentence 0
 step 4.3 splits 4.2 sentence 0
 step 5.4 splits 5.3 sentence 0
-read 16: a(N) = gcd(M, N)  as  equality:=(application:()(name:a, name:N), application-to-two:(,)(name:gcd, name:M, name:N))  a statement
+read 16: a(N) = gcd(M, N)  as  equality:=(application:()(name:a, name:N), application-to-several:(,)(name:gcd, name:M, name:N))  a statement
 read 21: M ∈ ℕ₀  as  membership:∈(name:M, number-systems:ℕ₀)  a statement
 read 22: N ∈ ℕ₀  as  membership:∈(name:N, number-systems:ℕ₀)  a statement
 read 23: 0 if b(k) = 0, a(k) mod b(k) otherwise  as  by-cases:if,otherwise(numeral:0, equality:=(application:()(name:b, name:k), numeral:0), mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)))  a term
@@ -939,7 +940,7 @@ read 23: M  as  name:M  a number
 read 23: N  as  name:N  a number
 read 23: a(k) if b(k) = 0, b(k) otherwise  as  by-cases:if,otherwise(application:()(name:a, name:k), equality:=(application:()(name:b, name:k), numeral:0), application:()(name:b, name:k))  a number
 read 23: ℕ₀  as  number-systems:ℕ₀  a set
-read 29: a(N) = gcd(M, N)  as  equality:=(application:()(name:a, name:N), application-to-two:(,)(name:gcd, name:M, name:N))  a statement
+read 29: a(N) = gcd(M, N)  as  equality:=(application:()(name:a, name:N), application-to-several:(,)(name:gcd, name:M, name:N))  a statement
 read 31: a(0) = M  as  equality:=(application:()(name:a, numeral:0), name:M)  a statement
 read 34: b(0) = N  as  equality:=(application:()(name:b, numeral:0), name:N)  a statement
 read 37: For all k ∈ ℕ₀, a(k) ∈ ℕ₀ and b(k) ∈ ℕ₀  as  for-all:forall∈,(name:k, number-systems:ℕ₀, conjunction:and(membership:∈(application:()(name:a, name:k), number-systems:ℕ₀), membership:∈(application:()(name:b, name:k), number-systems:ℕ₀)))  a statement
@@ -971,48 +972,48 @@ read 96: a(k + 1) = b(k)  as  equality:=(application:()(name:a, additive:+(name:
 read 98: b(k + 1) ∈ ℕ₀  as  membership:∈(application:()(name:b, additive:+(name:k, numeral:1)), number-systems:ℕ₀)  a statement
 read 99: b(k + 1) = a(k) mod b(k)  as  equality:=(application:()(name:b, additive:+(name:k, numeral:1)), mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)))  a statement
 read 101: a(k + 1) ∈ ℕ₀ and b(k + 1) ∈ ℕ₀  as  conjunction:and(membership:∈(application:()(name:a, additive:+(name:k, numeral:1)), number-systems:ℕ₀), membership:∈(application:()(name:b, additive:+(name:k, numeral:1)), number-systems:ℕ₀))  a statement
-read 104: For all k ∈ ℕ₀, gcd(a(k), b(k)) = gcd(M, N)  as  for-all:forall∈,(name:k, number-systems:ℕ₀, equality:=(application-to-two:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, name:k)), application-to-two:(,)(name:gcd, name:M, name:N)))  a statement
+read 104: For all k ∈ ℕ₀, gcd(a(k), b(k)) = gcd(M, N)  as  for-all:forall∈,(name:k, number-systems:ℕ₀, equality:=(application-to-several:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, name:k)), application-to-several:(,)(name:gcd, name:M, name:N)))  a statement
 read 105: 0  as  numeral:0  a number
-read 109: gcd(a(0), b(0)) = gcd(M, N)  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, numeral:0), application:()(name:b, numeral:0)), application-to-two:(,)(name:gcd, name:M, name:N))  a statement
-read 111: gcd(M, b(0))  as  application-to-two:(,)(name:gcd, name:M, application:()(name:b, numeral:0))  a number
-read 111: gcd(a(0), b(0))  as  application-to-two:(,)(name:gcd, application:()(name:a, numeral:0), application:()(name:b, numeral:0))  a number
-read 111: gcd(a(0), b(0)) = gcd(M, b(0))  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, numeral:0), application:()(name:b, numeral:0)), application-to-two:(,)(name:gcd, name:M, application:()(name:b, numeral:0)))  a statement
-read 112: gcd(M, N)  as  application-to-two:(,)(name:gcd, name:M, name:N)  a number
-read 112: gcd(M, b(0)) = gcd(M, N)  as  equality:=(application-to-two:(,)(name:gcd, name:M, application:()(name:b, numeral:0)), application-to-two:(,)(name:gcd, name:M, name:N))  a statement
+read 109: gcd(a(0), b(0)) = gcd(M, N)  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:a, numeral:0), application:()(name:b, numeral:0)), application-to-several:(,)(name:gcd, name:M, name:N))  a statement
+read 111: gcd(M, b(0))  as  application-to-several:(,)(name:gcd, name:M, application:()(name:b, numeral:0))  a number
+read 111: gcd(a(0), b(0))  as  application-to-several:(,)(name:gcd, application:()(name:a, numeral:0), application:()(name:b, numeral:0))  a number
+read 111: gcd(a(0), b(0)) = gcd(M, b(0))  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:a, numeral:0), application:()(name:b, numeral:0)), application-to-several:(,)(name:gcd, name:M, application:()(name:b, numeral:0)))  a statement
+read 112: gcd(M, N)  as  application-to-several:(,)(name:gcd, name:M, name:N)  a number
+read 112: gcd(M, b(0)) = gcd(M, N)  as  equality:=(application-to-several:(,)(name:gcd, name:M, application:()(name:b, numeral:0)), application-to-several:(,)(name:gcd, name:M, name:N))  a statement
 read 115: k ∈ ℕ₀  as  membership:∈(name:k, number-systems:ℕ₀)  a statement
 read 118: b(k) = 0 or b(k) ≠ 0  as  disjunction:or(equality:=(application:()(name:b, name:k), numeral:0), logical-not:not(equality:=(application:()(name:b, name:k), numeral:0)))  a statement
 read 119: b(k) = 0  as  equality:=(application:()(name:b, name:k), numeral:0)  a statement
-read 121: gcd(a(k + 1), b(k + 1)) = gcd(M, N)  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1))), application-to-two:(,)(name:gcd, name:M, name:N))  a statement
+read 121: gcd(a(k + 1), b(k + 1)) = gcd(M, N)  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1))), application-to-several:(,)(name:gcd, name:M, name:N))  a statement
 read 125: b(k) = 0  as  equality:=(application:()(name:b, name:k), numeral:0)  a statement
 read 127: a(k + 1) = a(k)  as  equality:=(application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:a, name:k))  a statement
 read 130: b(k + 1) = 0  as  equality:=(application:()(name:b, additive:+(name:k, numeral:1)), numeral:0)  a statement
-read 133: gcd(a(k + 1), b(k + 1)) = gcd(M, N)  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1))), application-to-two:(,)(name:gcd, name:M, name:N))  a statement
-read 135: gcd(a(k + 1), b(k + 1))  as  application-to-two:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1)))  a number
-read 135: gcd(a(k + 1), b(k + 1)) = gcd(a(k), b(k + 1))  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1))), application-to-two:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, additive:+(name:k, numeral:1))))  a statement
-read 135: gcd(a(k), b(k + 1))  as  application-to-two:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, additive:+(name:k, numeral:1)))  a number
-read 136: gcd(a(k), 0)  as  application-to-two:(,)(name:gcd, application:()(name:a, name:k), numeral:0)  a number
-read 136: gcd(a(k), b(k + 1)) = gcd(a(k), 0)  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, additive:+(name:k, numeral:1))), application-to-two:(,)(name:gcd, application:()(name:a, name:k), numeral:0))  a statement
-read 137: gcd(a(k), 0) = gcd(a(k), b(k))  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, name:k), numeral:0), application-to-two:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, name:k)))  a statement
-read 137: gcd(a(k), b(k))  as  application-to-two:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, name:k))  a number
-read 138: gcd(M, N)  as  application-to-two:(,)(name:gcd, name:M, name:N)  a number
+read 133: gcd(a(k + 1), b(k + 1)) = gcd(M, N)  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1))), application-to-several:(,)(name:gcd, name:M, name:N))  a statement
+read 135: gcd(a(k + 1), b(k + 1))  as  application-to-several:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1)))  a number
+read 135: gcd(a(k + 1), b(k + 1)) = gcd(a(k), b(k + 1))  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1))), application-to-several:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, additive:+(name:k, numeral:1))))  a statement
+read 135: gcd(a(k), b(k + 1))  as  application-to-several:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, additive:+(name:k, numeral:1)))  a number
+read 136: gcd(a(k), 0)  as  application-to-several:(,)(name:gcd, application:()(name:a, name:k), numeral:0)  a number
+read 136: gcd(a(k), b(k + 1)) = gcd(a(k), 0)  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, additive:+(name:k, numeral:1))), application-to-several:(,)(name:gcd, application:()(name:a, name:k), numeral:0))  a statement
+read 137: gcd(a(k), 0) = gcd(a(k), b(k))  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:a, name:k), numeral:0), application-to-several:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, name:k)))  a statement
+read 137: gcd(a(k), b(k))  as  application-to-several:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, name:k))  a number
+read 138: gcd(M, N)  as  application-to-several:(,)(name:gcd, name:M, name:N)  a number
 read 141: b(k) ≠ 0  as  logical-not:not(equality:=(application:()(name:b, name:k), numeral:0))  a statement
 read 143: a(k + 1) = b(k)  as  equality:=(application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, name:k))  a statement
 read 146: b(k + 1) = a(k) mod b(k)  as  equality:=(application:()(name:b, additive:+(name:k, numeral:1)), mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)))  a statement
 read 149: b(k) ∈ ℕ  as  membership:∈(application:()(name:b, name:k), number-systems:ℕ)  a statement
 read 152: a(k) ∈ ℤ  as  membership:∈(application:()(name:a, name:k), number-systems:ℤ)  a statement
-read 155: gcd(b(k), a(k) mod b(k)) = gcd(a(k) mod b(k), b(k))  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:b, name:k), mod:mod(application:()(name:a, name:k), application:()(name:b, name:k))), application-to-two:(,)(name:gcd, mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)), application:()(name:b, name:k)))  a statement
+read 155: gcd(b(k), a(k) mod b(k)) = gcd(a(k) mod b(k), b(k))  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:b, name:k), mod:mod(application:()(name:a, name:k), application:()(name:b, name:k))), application-to-several:(,)(name:gcd, mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)), application:()(name:b, name:k)))  a statement
 read 157: b(k) ∈ ℤ  as  membership:∈(application:()(name:b, name:k), number-systems:ℤ)  a statement
 read 158: a(k) mod b(k) ∈ ℕ₀  as  membership:∈(mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)), number-systems:ℕ₀)  a statement
-read 160: gcd(a(k + 1), b(k + 1)) = gcd(M, N)  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1))), application-to-two:(,)(name:gcd, name:M, name:N))  a statement
-read 162: gcd(a(k + 1), b(k + 1))  as  application-to-two:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1)))  a number
-read 162: gcd(a(k + 1), b(k + 1)) = gcd(b(k), b(k + 1))  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1))), application-to-two:(,)(name:gcd, application:()(name:b, name:k), application:()(name:b, additive:+(name:k, numeral:1))))  a statement
-read 162: gcd(b(k), b(k + 1))  as  application-to-two:(,)(name:gcd, application:()(name:b, name:k), application:()(name:b, additive:+(name:k, numeral:1)))  a number
-read 163: gcd(b(k), a(k) mod b(k))  as  application-to-two:(,)(name:gcd, application:()(name:b, name:k), mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)))  a number
-read 163: gcd(b(k), b(k + 1)) = gcd(b(k), a(k) mod b(k))  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:b, name:k), application:()(name:b, additive:+(name:k, numeral:1))), application-to-two:(,)(name:gcd, application:()(name:b, name:k), mod:mod(application:()(name:a, name:k), application:()(name:b, name:k))))  a statement
-read 164: gcd(a(k) mod b(k), b(k))  as  application-to-two:(,)(name:gcd, mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)), application:()(name:b, name:k))  a number
-read 165: gcd(a(k) mod b(k), b(k)) = gcd(a(k), b(k))  as  equality:=(application-to-two:(,)(name:gcd, mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)), application:()(name:b, name:k)), application-to-two:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, name:k)))  a statement
-read 165: gcd(a(k), b(k))  as  application-to-two:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, name:k))  a number
-read 166: gcd(M, N)  as  application-to-two:(,)(name:gcd, name:M, name:N)  a number
+read 160: gcd(a(k + 1), b(k + 1)) = gcd(M, N)  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1))), application-to-several:(,)(name:gcd, name:M, name:N))  a statement
+read 162: gcd(a(k + 1), b(k + 1))  as  application-to-several:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1)))  a number
+read 162: gcd(a(k + 1), b(k + 1)) = gcd(b(k), b(k + 1))  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:a, additive:+(name:k, numeral:1)), application:()(name:b, additive:+(name:k, numeral:1))), application-to-several:(,)(name:gcd, application:()(name:b, name:k), application:()(name:b, additive:+(name:k, numeral:1))))  a statement
+read 162: gcd(b(k), b(k + 1))  as  application-to-several:(,)(name:gcd, application:()(name:b, name:k), application:()(name:b, additive:+(name:k, numeral:1)))  a number
+read 163: gcd(b(k), a(k) mod b(k))  as  application-to-several:(,)(name:gcd, application:()(name:b, name:k), mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)))  a number
+read 163: gcd(b(k), b(k + 1)) = gcd(b(k), a(k) mod b(k))  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:b, name:k), application:()(name:b, additive:+(name:k, numeral:1))), application-to-several:(,)(name:gcd, application:()(name:b, name:k), mod:mod(application:()(name:a, name:k), application:()(name:b, name:k))))  a statement
+read 164: gcd(a(k) mod b(k), b(k))  as  application-to-several:(,)(name:gcd, mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)), application:()(name:b, name:k))  a number
+read 165: gcd(a(k) mod b(k), b(k)) = gcd(a(k), b(k))  as  equality:=(application-to-several:(,)(name:gcd, mod:mod(application:()(name:a, name:k), application:()(name:b, name:k)), application:()(name:b, name:k)), application-to-several:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, name:k)))  a statement
+read 165: gcd(a(k), b(k))  as  application-to-several:(,)(name:gcd, application:()(name:a, name:k), application:()(name:b, name:k))  a number
+read 166: gcd(M, N)  as  application-to-several:(,)(name:gcd, name:M, name:N)  a number
 read 168: For all k ∈ ℕ₀, b(k) + k ≤ N or b(k) = 0  as  for-all:forall∈,(name:k, number-systems:ℕ₀, disjunction:or(order:≤(additive:+(application:()(name:b, name:k), name:k), name:N), equality:=(application:()(name:b, name:k), numeral:0)))  a statement
 read 169: 0  as  numeral:0  a number
 read 173: b(0) ≤ N  as  order:≤(application:()(name:b, numeral:0), name:N)  a statement
@@ -1060,15 +1061,15 @@ read 256: b(N) ≠ 0  as  logical-not:not(equality:=(application:()(name:b, name
 read 258: b(N) + N ≤ N  as  order:≤(additive:+(application:()(name:b, name:N), name:N), name:N)  a statement
 read 261: b(N) ∈ ℕ  as  membership:∈(application:()(name:b, name:N), number-systems:ℕ)  a statement
 read 264: not b(N) + N ≤ N  as  logical-not:not(order:≤(additive:+(application:()(name:b, name:N), name:N), name:N))  a statement
-read 267: a(N) = gcd(M, N)  as  equality:=(application:()(name:a, name:N), application-to-two:(,)(name:gcd, name:M, name:N))  a statement
+read 267: a(N) = gcd(M, N)  as  equality:=(application:()(name:a, name:N), application-to-several:(,)(name:gcd, name:M, name:N))  a statement
 read 269: a(N)  as  application:()(name:a, name:N)  a number
-read 269: a(N) = gcd(a(N), 0)  as  equality:=(application:()(name:a, name:N), application-to-two:(,)(name:gcd, application:()(name:a, name:N), numeral:0))  a statement
-read 269: gcd(a(N), 0)  as  application-to-two:(,)(name:gcd, application:()(name:a, name:N), numeral:0)  a number
-read 270: gcd(a(N), 0) = gcd(a(N), b(N))  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, name:N), numeral:0), application-to-two:(,)(name:gcd, application:()(name:a, name:N), application:()(name:b, name:N)))  a statement
-read 270: gcd(a(N), b(N))  as  application-to-two:(,)(name:gcd, application:()(name:a, name:N), application:()(name:b, name:N))  a number
+read 269: a(N) = gcd(a(N), 0)  as  equality:=(application:()(name:a, name:N), application-to-several:(,)(name:gcd, application:()(name:a, name:N), numeral:0))  a statement
+read 269: gcd(a(N), 0)  as  application-to-several:(,)(name:gcd, application:()(name:a, name:N), numeral:0)  a number
+read 270: gcd(a(N), 0) = gcd(a(N), b(N))  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:a, name:N), numeral:0), application-to-several:(,)(name:gcd, application:()(name:a, name:N), application:()(name:b, name:N)))  a statement
+read 270: gcd(a(N), b(N))  as  application-to-several:(,)(name:gcd, application:()(name:a, name:N), application:()(name:b, name:N))  a number
 read 271: N  as  name:N  a number
-read 271: gcd(M, N)  as  application-to-two:(,)(name:gcd, name:M, name:N)  a number
-read 271: gcd(a(N), b(N)) = gcd(M, N)  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, name:N), application:()(name:b, name:N)), application-to-two:(,)(name:gcd, name:M, name:N))  a statement
+read 271: gcd(M, N)  as  application-to-several:(,)(name:gcd, name:M, name:N)  a number
+read 271: gcd(a(N), b(N)) = gcd(M, N)  as  equality:=(application-to-several:(,)(name:gcd, application:()(name:a, name:N), application:()(name:b, name:N)), application-to-several:(,)(name:gcd, name:M, name:N))  a statement
 step 3.3 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }, Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
 step 3.5 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }, Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
 step 3.5.5 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }, Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

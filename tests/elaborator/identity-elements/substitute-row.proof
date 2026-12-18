@@ -1,0 +1,23 @@
+theorem dropped
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume y = 3                                                        (H3)
+  assume x + 0 < y                                                    (H4)
+  then x < 3
+
+1.  x < 3
+    substitute
+      x + 0 < y      H4
+      x < 3          substitute H3
+
+theorem control
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume y = 3                                                        (H3)
+  assume x < y                                                        (H4)
+  then x < 3
+
+1.  x < 3
+    substitute
+      x < y      H4
+      x < 3      substitute H3

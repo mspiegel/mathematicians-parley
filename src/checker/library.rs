@@ -7,6 +7,7 @@ use std::{iter, slice};
 
 use indexmap::IndexMap;
 
+use crate::methods::membership::UsedBare;
 use crate::methods::terms::Targets;
 use rustc_hash::FxHashMap;
 
@@ -308,6 +309,41 @@ pub struct Known<'a> {
     /// Each sentence of the page read, by where it is written and its text,
     /// for the build (`CheckedTheorem::page`).
     page: RefCell<FxHashMap<PartKey, Node>>,
+    /// Each fact a membership was shown from with an identity element
+    /// dropped, by the reason that asked it (`Known::used_bare`), which the
+    /// one walk asks what each element leaves of
+    /// (`formulas::identities_read`).
+    bare_uses: RefCell<IndexMap<ReasonKey, Vec<UsedBare>>>,
+}
+
+/// A reason a membership is asked for: the line its justification is on,
+/// and the requires lines of the step it is read as, so that a step with a
+/// requires line taken away (`check_requires_work`) is asked afresh; or a
+/// line of the statement, by its page line, with none.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct ReasonKey {
+    line: usize,
+    requires: Vec<String>,
+}
+
+impl ReasonKey {
+    fn statement(line: usize) -> ReasonKey {
+        ReasonKey {
+            line,
+            requires: Vec::new(),
+        }
+    }
+
+    fn of(reason: &Step) -> ReasonKey {
+        ReasonKey {
+            line: reason.just.line,
+            requires: reason
+                .requires
+                .iter()
+                .map(|r| r.fact.text().to_string())
+                .collect(),
+        }
+    }
 }
 
 impl<'a> Known<'a> {
@@ -337,7 +373,53 @@ impl<'a> Known<'a> {
             systems: OnceCell::new(),
             shapes: OnceCell::new(),
             page: RefCell::new(FxHashMap::default()),
+            bare_uses: RefCell::new(IndexMap::new()),
         }
+    }
+
+    /// Hand back the facts a membership asked by `reason` was shown from
+    /// with an identity element dropped (`membership::BaredFacts::used`).
+    pub fn used_bare(&self, reason: &Step, used: &[UsedBare]) {
+        self.hand_back(ReasonKey::of(reason), used);
+    }
+
+    fn hand_back(&self, key: ReasonKey, used: &[UsedBare]) {
+        if used.is_empty() {
+            return;
+        }
+        let mut uses = self.bare_uses.borrow_mut();
+        let held = uses.entry(key).or_default();
+        for u in used {
+            if !held.iter().any(|h| h.fact.spelt_alike(&u.fact)) {
+                held.push(u.clone());
+            }
+        }
+    }
+
+    /// Hand back the facts a membership asked of the statement's line at
+    /// page line `line`, a hypothesis or the conclusion, was shown from with
+    /// an identity element dropped.
+    pub fn used_bare_in_statement(&self, line: usize, used: &[UsedBare]) {
+        self.hand_back(ReasonKey::statement(line), used);
+    }
+
+    /// The facts handed back for `reason` (`used_bare`).
+    pub fn bare_used(&self, reason: &Step) -> Vec<UsedBare> {
+        self.handed_back(&ReasonKey::of(reason))
+    }
+
+    /// The facts handed back for the statement's line at page line `line`
+    /// (`used_bare_in_statement`).
+    pub fn bare_used_in_statement(&self, line: usize) -> Vec<UsedBare> {
+        self.handed_back(&ReasonKey::statement(line))
+    }
+
+    fn handed_back(&self, key: &ReasonKey) -> Vec<UsedBare> {
+        self.bare_uses
+            .borrow()
+            .get(key)
+            .cloned()
+            .unwrap_or_default()
     }
 
     /// The shape of each matrix and vector the theorem's `let` lines and
@@ -387,6 +469,7 @@ impl<'a> Known<'a> {
         self.said.clear();
         self.parsed.borrow_mut().clear();
         self.page.borrow_mut().clear();
+        self.bare_uses.borrow_mut().clear();
     }
 
     /// Every sentence of the page read so far, for the record the build is
@@ -526,7 +609,7 @@ impl<'a> Known<'a> {
             let Some(binds) = binders.get(&n.notation()) else {
                 continue;
             };
-            for &at in &binds.held {
+            for at in binds.held_of(&n) {
                 if let Some(letter) = n.children().get(at).filter(|l| l.is_name()) {
                     out.insert(letter.text().to_string());
                 }
@@ -1497,6 +1580,9 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
         library,
         &known.sorts,
     );
+    for walked in &parts.said_once {
+        known.used_bare(step, &walked.used);
+    }
     if let Some(item) = step.just.cited_item() {
         typed_seed(&mut parts, &step.just.item(&item), step, known, library);
     }
@@ -1748,7 +1834,8 @@ pub fn sums_said_once(known: &Known, step: &Step) -> Vec<Node> {
             known.targets,
             known.ctx,
         );
-        if said {
+        if let Some(used) = said {
+            known.used_bare(step, &used);
             out.push(node);
         }
     }

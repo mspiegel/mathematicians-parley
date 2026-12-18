@@ -21,20 +21,19 @@ use super::state::{Elaborator, PhraseMeaning, SPARE_VARS};
 use crate::checker::record::Cited;
 use crate::checker::shapes::{ShapeReading, Shapes, WrittenAt};
 use crate::corpus::proof::{visible, Visible};
-use crate::corpus::{
-    DefineLine, Intro, Item, RecordKind, Recursion, ScopeId, Step, Theorem,
-};
+use crate::corpus::{DefineLine, Intro, Item, RecordKind, ScopeId, Step, Theorem};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{
     conjoined, filled, made, made_as, template, Sentence, Written,
 };
 use crate::formula::symbol::Symbol;
-use crate::formula::{fits, Node};
+use crate::formula::{fits, Binds, Node};
 use crate::matching::{substitute_apart_by, Binding, Defined, Definitions, FxIndexMap};
 use crate::metamath::state;
 use crate::metamath::Kind;
 use crate::notations::{
-    AND, APPLICATION, APPLICATION_TO_TWO, BICONDITIONAL, MEMBERSHIP, NUMERAL, SUBGROUP,
+    AND, APPLICATION, APPLICATION_TO_SEVERAL, BICONDITIONAL, MEMBERSHIP, NUMERAL,
+    SUBGROUP,
 };
 use crate::outcome::Checked;
 use crate::rules::NUMERALS;
@@ -66,7 +65,7 @@ pub fn literal(rpn: &Rpn) -> Node {
 fn with_own_letters(
     node: &Node,
     own: &BTreeMap<Symbol, String>,
-    binders: &FxIndexMap<NotationId, Vec<usize>>,
+    binders: &FxIndexMap<NotationId, Binds>,
 ) -> Node {
     let mine = |c: &Node| c.is_name().then(|| own.get(&c.text())).flatten();
     if let Some(label) = mine(node) {
@@ -75,19 +74,37 @@ fn with_own_letters(
     if node.children().is_empty() {
         return node.clone();
     }
-    let holes = binders.get(&node.notation());
+    let holes = binders
+        .get(&node.notation())
+        .map(|b| b.held_of(node))
+        .unwrap_or_default();
     let kids = node
         .children()
         .iter()
         .enumerate()
         .map(|(i, c)| match mine(c) {
-            Some(label) if holes.is_some_and(|h| h.contains(&i)) => {
-                literal(&t!(label.as_str()))
-            }
+            Some(label) if holes.contains(&i) => literal(&t!(label.as_str())),
             _ => with_own_letters(c, own, binders),
         })
         .collect();
     node.with_children(kids)
+}
+
+/// The map sending each letter of `vars` in the set `overs` holds at its
+/// place to `body`: one argument is a map, `cmpt`; two are a map of two,
+/// `cmpo`; and each further argument a map of one inside it, ( x ∈ A, y ∈ B
+/// ↦ ( z ∈ C ↦ body ) ), which `application-to-several` applies to two and
+/// then to each further argument in turn.
+pub fn map_over(vars: &[String], overs: &[Rpn], body: Rpn) -> Rpn {
+    let mut inner = body;
+    for (x, a) in vars.iter().zip(overs).skip(2).rev() {
+        inner = t!(x, a, inner, "cmpt");
+    }
+    match (vars, overs) {
+        ([x], [a]) => t!(x, a, inner, "cmpt"),
+        ([x, y, ..], [a, b, ..]) => t!(x, y, a, b, inner, "cmpo"),
+        _ => unreachable!("a define gives each argument its domain"),
+    }
 }
 
 impl<'a> Elaborator<'a> {
@@ -469,9 +486,7 @@ impl<'a> Elaborator<'a> {
             .walk()
             .iter()
             .flat_map(|n| {
-                let holes =
-                    self.binders.get(&n.notation()).cloned().unwrap_or_default();
-                holes
+                self.bound_holes(n)
                     .into_iter()
                     .filter_map(|i| n.children().get(i))
                     .filter(|c| c.is_name() && !slots.contains(&c.text()))
@@ -510,7 +525,7 @@ impl<'a> Elaborator<'a> {
         &self,
         node: &'n Node,
     ) -> Option<(String, &'n [Node])> {
-        let applied = matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
+        let applied = matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
             && node.children().first().is_some_and(Node::is_name);
         if !applied {
             return None;
@@ -542,15 +557,23 @@ impl<'a> Elaborator<'a> {
         if let Some(meaning) = self.phrase_written_out(node) {
             return self.term(&meaning);
         }
-        let applies_name = matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
-            && node.children().len() >= 2
-            && node.children()[0].is_name();
-        // A step rule of a define by recursion speaks of the values at k,
-        // which in set.mm are the parts of the state the step is applied to
-        // (`recursion_terms`).
-        if !self.recurring.is_empty() && applies_name {
-            if let Some(part) = self.recurring.get(node.children()[0].text().as_str()) {
-                return Ok(part.clone());
+        let applies_name =
+            matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
+                && node.children().len() >= 2
+                && node.children()[0].is_name();
+        // A rule of a define by recursion calls the define's names, each
+        // call its part of the recursion's function at the point its
+        // arguments make (`recursion_terms`).
+        if let (Some(calls), true) = (self.recurring.clone(), applies_name) {
+            let name = node.children()[0].text();
+            if calls.names.iter().any(|n| n == name.as_str()) {
+                let mut args = Vec::new();
+                for a in &node.children()[1..] {
+                    args.push(self.term(a)?);
+                }
+                if let Some(call) = calls.call(name.as_str(), &args) {
+                    return Ok(call);
+                }
             }
         }
         // A statement is read with the definitions from outside its theorem
@@ -585,16 +608,7 @@ impl<'a> Elaborator<'a> {
                 let rule = rule.clone();
                 let pattern = match rule.params.len() {
                     1 => "the map sending _ ∈ _ to _",
-                    2 => "the map sending _ ∈ _, _ ∈ _ to _",
-                    _ => {
-                        return Err(self.unreached(
-                            self.at,
-                            format!(
-                                "{} takes more arguments than two",
-                                repr(&node.text())
-                            ),
-                        ))
-                    }
+                    _ => "the map sending _ ∈ _, _ ∈ _ to _",
                 };
                 let mut held = Vec::new();
                 for p in &rule.read {
@@ -642,11 +656,7 @@ impl<'a> Elaborator<'a> {
         // for itself rather than for whatever a name is bound to. A hole
         // that holds its variable already, as a phrase's meaning's does
         // (`with_own_letters`), is that variable.
-        let bound = self
-            .binders
-            .get(&node.notation())
-            .cloned()
-            .unwrap_or_default();
+        let bound = self.bound_holes(node);
         let holes = self.names_kept(|me| -> Checked<Vec<Rpn>> {
             for &i in &bound {
                 let c = &node.children()[i];
@@ -673,9 +683,9 @@ impl<'a> Elaborator<'a> {
             .notations
             .iter()
             .find(|n| n.writes(node))
-            .and_then(|n| n.repeat.as_ref().map(|r| (r, n.holes.len())));
-        if let Some((r, written)) = repeat {
-            pattern = targets::repeated(&pattern, &r.building, written, holes.len());
+            .and_then(|n| n.repeat.as_ref());
+        if let Some(r) = repeat {
+            pattern = targets::repeated(&pattern, r, holes.len());
         }
         Ok(targets::fill(&pattern, &holes))
     }
@@ -1118,17 +1128,7 @@ impl<'a> Elaborator<'a> {
             }
             Ok((body, overs))
         })?;
-        // One argument is a map, `cmpt`; two are a map of two, `cmpo`.
-        let made = match (vars.as_slice(), overs.as_slice()) {
-            ([x], [a]) => t!(x, a, body, "cmpt"),
-            ([x, y], [a, b]) => t!(x, y, a, b, body, "cmpo"),
-            _ => {
-                return Err(self.unreached(
-                    self.thm.line,
-                    "a define from outside takes more arguments than two",
-                ))
-            }
-        };
+        let made = map_over(&vars, &overs, body);
         self.apart(&made)
     }
 
@@ -1156,149 +1156,6 @@ impl<'a> Elaborator<'a> {
         self.recursion_maps
             .iter()
             .find_map(|(label, maps)| Some((label.clone(), maps.get(name)?.clone())))
-    }
-
-    /// Each name a define by recursion gives, as its set.mm term: the map
-    /// from ℕ₀ sending k to that name's part of the recursion's value at k.
-    /// Written once per define and kept, so the statement and the proof
-    /// speak of one recursion.
-    ///
-    /// The n values are one state: the value itself for one sequence, a pair
-    /// for two, and for more a pair whose second is the rest. The recursion
-    /// is set.mm's `seq 0 ((E ∘ 1st), (ℕ₀ × {start}))`.
-    ///
-    /// Where a rule names the index, the step is also handed the index, so
-    /// that nothing about it need be proved: the recursion is `seq 0 (F,
-    /// G)` with G(i) = ⟨i, start⟩, and F(z, w) = ⟨1st(w), the rules⟩ with
-    /// the values at k read out of 2nd(z) and k itself as 1st(w) − 1. Then
-    /// R(J + 1) is F(R(J), G(J + 1)), whose index is J + 1 by G alone, and
-    /// each R(n) is ⟨n, the values at n⟩.
-    pub fn recursion_terms(
-        &mut self,
-        label: &str,
-        line: usize,
-        said: &Recursion,
-    ) -> Checked<IndexMap<String, Rpn>> {
-        if let Some(maps) = self.recursion_maps.get(label) {
-            return Ok(maps.clone());
-        }
-        let state = self.spare_var()?;
-        let index = self.spare_var()?;
-        let count = said.names.len();
-        let parts = |of: Rpn| -> Vec<Rpn> {
-            let mut out = Vec::new();
-            let mut of = of;
-            for _ in 1..count {
-                out.push(t!(of, "c1st", "cfv"));
-                of = t!(of, "c2nd", "cfv");
-            }
-            out.push(of);
-            out
-        };
-        fn tuple_of(values: &[Rpn]) -> Rpn {
-            if values.len() == 1 {
-                return values[0].clone();
-            }
-            t!(values[0], tuple_of(&values[1..]), "cop")
-        }
-        let mut starts = Vec::new();
-        for name in &said.names {
-            let rule = said.start[name].written(&self.thm.path, line);
-            let node = self.read_one(&rule)?;
-            starts.push(self.term(&node)?);
-        }
-        // Read once with k standing for a mark no term holds: where the mark
-        // comes back, a rule names k, and the rules are read again over the
-        // indexed state.
-        const MARK: &str = "§k";
-        let whole = t!(state, "cv");
-        let steps = self.rules_read(said, line, parts(whole.clone()), &t!(MARK))?;
-        let names_k = steps.iter().any(|s| s.has(MARK));
-        let start = tuple_of(&starts);
-        let (recursion, at_k, made) = if names_k {
-            // The state is ⟨index, values⟩, and k is the next index less one.
-            let input = self.spare_var()?;
-            let counter = self.spare_var()?;
-            let given = t!(input, "cv");
-            let index_less_one = t!(t!(given, "c1st", "cfv"), "c1", "cmin", "co");
-            let values = parts(t!(whole, "c2nd", "cfv"));
-            let steps = self.rules_read(said, line, values, &index_less_one)?;
-            let step = t!(
-                state,
-                input,
-                "cvv",
-                "cvv",
-                t!(t!(given, "c1st", "cfv"), tuple_of(&steps), "cop"),
-                "cmpo"
-            );
-            let g = t!(counter, "cn0", t!(counter, "cv", start, "cop"), "cmpt");
-            let recursion = t!(step, g, "cc0", "cseq");
-            let at_k = t!(t!(index, "cv", recursion, "cfv"), "c2nd", "cfv");
-            let made = super::state::Recurrence {
-                step,
-                start,
-                count,
-                input: Some(g),
-            };
-            (recursion, at_k, made)
-        } else {
-            let step = t!(state, "cvv", tuple_of(&steps), "cmpt");
-            let recursion = t!(
-                t!(step, "c1st", "ccom"),
-                t!("cn0", t!(start, "csn"), "cxp"),
-                "cc0",
-                "cseq"
-            );
-            let at_k = t!(index, "cv", recursion, "cfv");
-            let made = super::state::Recurrence {
-                step,
-                start,
-                count,
-                input: None,
-            };
-            (recursion, at_k, made)
-        };
-        self.recursions.insert(recursion.clone(), made);
-        let maps: IndexMap<String, Rpn> = said
-            .names
-            .iter()
-            .cloned()
-            .zip(parts(at_k))
-            .map(|(name, part)| (name, t!(index, "cn0", part, "cmpt")))
-            .collect();
-        self.recursion_maps.insert(label.to_string(), maps.clone());
-        Ok(maps)
-    }
-
-    /// Each name's rule at k + 1 as a term, with each name at k read as its
-    /// part of the state, `parts` in the names' order, and k itself as `k`.
-    /// The rules are written on the define's `line`.
-    fn rules_read(
-        &mut self,
-        said: &Recursion,
-        line: usize,
-        parts: Vec<Rpn>,
-        k: &Rpn,
-    ) -> Checked<Vec<Rpn>> {
-        let kept = self.recurring.clone();
-        let kept_k = self.names.get(&said.index).cloned();
-        self.recurring = said.names.iter().cloned().zip(parts).collect();
-        self.names.insert(said.index.clone(), k.clone());
-        let steps = (|| -> Checked<Vec<Rpn>> {
-            let mut steps = Vec::new();
-            for name in &said.names {
-                let rule = said.step[name].written(&self.thm.path, line);
-                let node = self.read_one(&rule)?;
-                steps.push(self.term(&node)?);
-            }
-            Ok(steps)
-        })();
-        self.recurring = kept;
-        match kept_k {
-            Some(t) => self.names.insert(said.index.clone(), t),
-            None => self.names.shift_remove(&said.index),
-        };
-        steps
     }
 
     /// A term whose bound names are ones nothing else is using.
@@ -1468,11 +1325,7 @@ impl<'a> Elaborator<'a> {
             }
             return Ok(node.with_children(kids));
         }
-        let bound = self
-            .binders
-            .get(&node.notation())
-            .cloned()
-            .unwrap_or_default();
+        let bound = self.bound_holes(node);
         self.names_kept(|me| -> Checked<Node> {
             for &i in &bound {
                 let said = node.children()[i].text().to_string();

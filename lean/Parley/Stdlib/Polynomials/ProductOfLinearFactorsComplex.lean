@@ -41,7 +41,6 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.Tactic.Set
 public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Numbers
@@ -79,7 +78,9 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
         -- what this block shows, Lean's types give
         -- 5.3. calculation
         calc (∏ x ∈ Finset.Icc (1 : ℤ) (0 : ℤ), (t * p x - q x : ℂ)) = 1 := by exact (Parley.Items.Stdlib.Sums.mun_product_empty_range_complex (t := (fun x : ℤ => t * p x - q x)) (a := (1 : ℤ)) (b := (0 : ℤ)) (by norm_num))
-          _ = 1 * t ^ 0 := by ring_nf
+          _ = 1 * t ^ 0 := by
+              refine (show 1 = 1 * t ^ 0 ↔ 1 = t ^ 0 by simp only [one_mul]).mpr ?_
+              ring1
           _ = e 0 * t ^ 0 := congrArg (fun u : ℂ => u * t ^ 0) s4.symm
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (e k * t ^ k.toNat : ℂ)) := by
               have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (e b * t ^ b.toNat : ℂ)) = e 0 * t ^ 0 := by exact ((Parley.Items.Stdlib.Sums.mun_sum_single_complex (t := (fun k : ℤ => e k * t ^ k.toNat)) (a := (0 : ℤ))))

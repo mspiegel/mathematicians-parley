@@ -310,7 +310,7 @@ pub(super) fn bound(ctx: &Context, thm: &Theorem) -> Vec<String> {
                 let Some(binds) = binders.get(&node.notation()) else {
                     continue;
                 };
-                for &at in &binds.held {
+                for at in binds.held_of(&node) {
                     let Some(letter) = node.children().get(at) else {
                         continue;
                     };

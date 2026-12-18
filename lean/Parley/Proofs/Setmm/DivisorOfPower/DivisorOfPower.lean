@@ -44,7 +44,9 @@ theorem divisor_of_power (K : ℤ) (M : ℤ) (n : ℤ) (hH3 : 0 < n) (hH4 : K �
     induction m, h_m using LeanBridges.Functions.le_induction with
     | base =>
       -- 1. restate H4
-      have s1 : K ∣ M ^ 1 := by simpa only [pow_one] using hH4
+      have s1 : K ∣ M ^ 1 := by
+        refine (show K ∣ M ^ 1 ↔ K ∣ M by simp only [pow_one]).mpr ?_
+        simpa only [pow_one] using hH4
       simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s1
     | succ m hK hIH =>
       -- 2. mun:divides-multiple e := K, a := M^m, x := M, from IH

@@ -545,9 +545,9 @@ pub(super) fn parts_of(ctx: &Context, thm: &Theorem) -> Result<Vec<Part>, String
                 .iter()
                 .filter_map(|n| binders.get(&n.notation()).map(|b| (n, b)))
                 .flat_map(|(n, b)| {
-                    b.held
-                        .iter()
-                        .filter_map(|&h| n.children().get(h))
+                    b.held_of(n)
+                        .into_iter()
+                        .filter_map(|h| n.children().get(h))
                         .filter(|h| h.is_name())
                         .map(|h| h.text().to_string())
                         .collect::<Vec<_>>()

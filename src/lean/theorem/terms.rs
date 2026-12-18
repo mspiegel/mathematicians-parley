@@ -1,6 +1,7 @@
 //! Terms, orders and rational casts of Lean statements.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::slice;
 
 use super::super::doc::{
     Arg, BoundForm, LeanType, Op, Quant, Source, Tactic, TacticArg, TermKind,
@@ -8,7 +9,7 @@ use super::super::doc::{
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
-use crate::checker::record::Narrowed;
+use crate::checker::record::{Narrowed, ReadWithout};
 use crate::citing::{conjuncts_in, part_at};
 use crate::formula::Whole;
 use crate::matching::{Context, Dropped, Flip, Meeting};
@@ -501,6 +502,58 @@ pub(super) fn facing_of_turned(turned: bool) -> Facing {
 /// of x + 0, `zero_add` of 0 + x; None for a law with no row.
 pub(super) fn identity_lemma(d: &Dropped) -> Option<&'static str> {
     rules::identity_law(&d.operation, d.pattern, d.hole).map(|law| law.lean)
+}
+
+/// A formula as a reason read it without its identity elements, and the
+/// rewrites that take the formula as written to it (`dropped_read`).
+pub(super) struct DroppedRead {
+    /// The formula with each drop the record places in it made: what each
+    /// leaves put at its place.
+    pub(super) formula: Node,
+    /// Each drop's identity law, `add_zero` of x + 0, once.
+    pub(super) lemmas: Vec<&'static str>,
+}
+
+/// A reason's claim as it reads it, without the identity elements the
+/// record says it drops (`Proof::claim_without`).
+pub(super) struct ClaimRead {
+    /// The tactic that takes the goal to `read`, `simp only [add_zero]`.
+    pub(super) laws: Tactic,
+    /// The claim as read.
+    pub(super) read: Node,
+}
+
+/// A cited part as a reason reads it, without the identity elements the
+/// record says it drops (`Proof::cited_without`).
+pub(super) struct ReadAs {
+    /// The part as read, as the page would write it.
+    pub(super) node: Node,
+    /// What Lean states it as.
+    pub(super) says: Printed,
+    /// The term that proves it from the line.
+    pub(super) proof: Printed,
+}
+
+/// The formula `read` as the reason read it, each element dropped where
+/// the record places it (`IdentityDropped::at`), with what it leaves
+/// (`IdentityDropped::left`), which has its own elements dropped already:
+/// so a drop inside another's place is made by the outer one. Declined
+/// where a drop's law has no Lean rewrite, or its place is not in the
+/// formula.
+pub(super) fn dropped_read(read: &ReadWithout) -> Route<DroppedRead> {
+    let mut lemmas = Vec::new();
+    for d in &read.drops {
+        let Some(lemma) = identity_lemma(&d.dropped) else {
+            return Route::no("an identity element dropped that no lemma names");
+        };
+        if !lemmas.contains(&lemma) {
+            lemmas.push(lemma);
+        }
+    }
+    let Some(formula) = read.without() else {
+        return Route::no("an identity element dropped at no place of its formula");
+    };
+    Route::Built(DroppedRead { formula, lemmas })
 }
 
 /// Whether the writer turns the parts of this notation, one that stands in
@@ -1099,12 +1152,32 @@ pub fn as_item(sources: &Sources, thm: &Theorem, rec: &CheckedTheorem) -> Route<
     let module = super::super::names::module_of(&thm.qualified());
     let decl = format!("{module}.{}", snake(&thm.name));
     let n = stated.conclusion.len();
-    let mut written: Vec<Node> = hypothesis_sentences(thm, rec)
+    let conclusion: Vec<Node> =
+        stated.conclusion.iter().map(|c| c.says.clone()).collect();
+    let mut arithmetic = super::super::readback::page_arithmetic(&writer, &conclusion);
+    // Each hypothesis counted as the statement writes it: before the
+    // integers it says a term is, `g(j) + 0 ∈ ℤ` as the `∃ m : ℤ` it states
+    // and not as the fact it gives what follows, each integer proved from it
+    // set aside, `g(j)` of it read without the 0 among them
+    // (`statement::binders`).
+    for sentence in hypothesis_sentences(thm, rec)
         .into_iter()
-        .flat_map(|(_, s)| s.into_iter().map(|s| s.node))
-        .collect();
-    written.extend(stated.conclusion.iter().map(|c| c.says.clone()));
-    let mut arithmetic = super::super::readback::page_arithmetic(&writer, &written);
+        .flat_map(|(_, s)| s)
+    {
+        let mut before = writer.with_letters(writer.letters.clone());
+        if let Some(name) = sentence.name.as_deref() {
+            before.integers.retain(|i| {
+                !i.proof
+                    .text()
+                    .split(|c: char| !c.is_alphanumeric() && c != '_')
+                    .any(|word| word == name)
+            });
+        }
+        let node = slice::from_ref(&sentence.node);
+        for (op, n) in super::super::readback::page_arithmetic(&before, node) {
+            *arithmetic.entry(op).or_insert(0) += n;
+        }
+    }
     for (op, n) in recursion_arithmetic(&writer, thm, rec) {
         *arithmetic.entry(op).or_insert(0) += n;
     }
@@ -1190,38 +1263,6 @@ pub(super) fn recorded_part_path(
         path.extend(nest.along(&path)?.path_to(link)?);
     }
     Some(path)
-}
-
-/// A recursion's rules as one hypothesis: its starts, then for every k
-/// from 0 its steps, `F 0 = a ∧ ∀ k : ℤ, 0 ≤ k → F (k + 1) = b`.
-pub(super) fn rules_said(
-    k: &str,
-    starts: Vec<Printed>,
-    steps: Vec<Printed>,
-) -> Printed {
-    let int = LeanType::Num(super::super::templates::Num::Int);
-    let from_0 = Printed::infix(
-        Op::AT_MOST,
-        Printed::numeral("0", int.clone()),
-        super::super::tactics::hyp(k),
-        LeanType::Prop,
-    );
-    let every = Printed::of(
-        super::super::doc::TermKind::Quantified {
-            quant: super::super::doc::Quant::ForAll,
-            letter: k.to_string(),
-            letter_ty: int,
-            guard: Some(Box::new(from_0)),
-            body: Box::new(conjunction(steps).unwrap_or_else(Printed::truth)),
-            bounded: false,
-        },
-        LeanType::Prop,
-    );
-    // One chain to the right, the starts and then the steps' "for all",
-    // `F 0 = a ∧ G 0 = b ∧ ∀ k : ℤ, …`, whose projections take each.
-    let mut parts = starts;
-    parts.push(every);
-    conjunction(parts).unwrap_or_else(Printed::truth)
 }
 
 /// The parts joined by `∧`, which chains to the right; None of no parts.

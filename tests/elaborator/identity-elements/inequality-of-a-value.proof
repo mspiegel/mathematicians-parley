@@ -1,0 +1,21 @@
+theorem dropped
+  let f : ℤ → ℝ                                                       (H1)
+  let j ∈ ℤ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume f(j + 0) ≤ c                                                 (H4)
+  then f(j) ≤ c + 1
+
+1.  f(j) ≤ c + 1
+    inequalities, from H4
+    requires f(j) ∈ ℝ: from H1
+
+theorem control
+  let f : ℤ → ℝ                                                       (H1)
+  let j ∈ ℤ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume f(j) ≤ c                                                     (H4)
+  then f(j) ≤ c + 1
+
+1.  f(j) ≤ c + 1
+    inequalities, from H4
+    requires f(j) ∈ ℝ: from H1

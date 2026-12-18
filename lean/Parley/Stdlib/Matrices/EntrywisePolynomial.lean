@@ -36,7 +36,6 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.Tactic.Set
 public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Matrices
@@ -227,7 +226,9 @@ theorem entrywise_polynomial (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 ≤ d) (
               _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * LeanBridges.Matrices.entry E (m + 1) (l + 1) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := E) (i := m + 1) r766_2 (j := l + 1) r766_3)
               _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * 1 := congrArg (fun t : ℝ => LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * t) s1_9_18
               _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + (c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1)) * 1 := congrArg (fun t : ℝ => LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + t * 1) s1_9_19_3
-              _ = c k := by ring_nf
+              _ = c k := by
+                  refine (show LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + (c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1)) * 1 = c k ↔ LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + (c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1)) = c k by simp only [mul_one]).mpr ?_
+                  ring1
           -- 1.9.20. proof
           have s1_9_20 : ∀ x : ℤ, x ∈ Finset.Icc 1 n → (∀ y : ℤ, y ∈ Finset.Icc 1 n → (∀ t : ℝ, x ≤ m ∨ x = m + 1 ∧ y ≤ l + 1 → LeanBridges.Matrices.entry (M t) x y = (∑ k ∈ Finset.Icc (0 : ℤ) d, (t ^ k.toNat * LeanBridges.Matrices.entry (F k) x y : ℝ)))) := by
             intro x hK13

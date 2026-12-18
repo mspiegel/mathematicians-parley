@@ -21,13 +21,15 @@ use crate::citing::things::ThingTypes;
 use crate::citing::{
     Concluded, Group, HypothesisAt, Implication, Introduced, SaidOnceFact, Want,
 };
-use crate::corpus::{DefineLine, Step, StepPlace, Theorem};
+use crate::corpus::{DefineLine, HeadArgument, Step, StepPlace, Theorem};
 use crate::formula::grammar::Grammar;
 use crate::formula::node::ByShape;
 use crate::formula::page::{self, Sentence};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
-use crate::matching::{Binding, Definitions, Flip, Meeting, SubstitutionPlaces};
+use crate::matching::{
+    Binding, Definitions, Dropped, Flip, Meeting, SubstitutionPlaces,
+};
 pub use crate::methods::inequalities::{Added, Multiple, Weighed};
 pub use crate::methods::matrix_algebra::Side;
 pub use crate::methods::membership::{InDomain, Shown, ShownPart};
@@ -273,6 +275,166 @@ impl TakenAsOne {
     }
 }
 
+impl ReadWithout {
+    /// `formula` with each drop made, what each leaves put at its place: the
+    /// formula as the reason reads it. A drop inside another's leftover is
+    /// already made in that leftover. None where a drop's place is no part
+    /// of `formula`.
+    pub fn without(&self) -> Option<Node> {
+        let mut formula = self.formula.clone();
+        for d in self.drops.iter().filter(|d| self.outermost(d)) {
+            formula = put_at(&formula, &d.at, &d.left)?;
+        }
+        Some(formula)
+    }
+
+    /// Whether no other drop holds `d` inside the term it drops from.
+    fn outermost(&self, d: &IdentityDropped) -> bool {
+        !self
+            .drops
+            .iter()
+            .any(|o| o.at.len() < d.at.len() && d.at.starts_with(&o.at))
+    }
+}
+
+/// `node` with the part at `at`, a child's index at each level, put as
+/// `by`; None where `node` has no part there.
+fn put_at(node: &Node, at: &[usize], by: &Node) -> Option<Node> {
+    let Some((first, rest)) = at.split_first() else {
+        return Some(by.clone());
+    };
+    let mut children = node.children().to_vec();
+    let child = children.get_mut(*first)?;
+    *child = put_at(child, rest, by)?;
+    Some(node.with_children(children))
+}
+
+/// A formula a reason reads with its identity elements dropped, and each
+/// element it drops there (`CheckedTheorem::identities_dropped`).
+#[derive(Clone, Debug)]
+pub struct ReadWithout {
+    /// Which of the reason's formulas it is.
+    pub read: DroppedIn,
+    /// The formula as the reason read it, its defines written out as the
+    /// reason reads them and nothing dropped: the tree each drop's place is
+    /// counted in.
+    pub formula: Node,
+    /// Each element dropped, parts before the terms that hold them.
+    pub drops: Vec<IdentityDropped>,
+}
+
+/// Which formula of a reason a `ReadWithout` is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DroppedIn {
+    /// The reason's claim: a step's, a requires line's or a row's, its
+    /// sentences joined by "and".
+    Claim,
+    /// A line the reason cites, by the reference that names it.
+    Cited { line: String },
+    /// A requires line, the step's own or one above the requires line the
+    /// reason is of, by the page line it is on.
+    Requires { line: usize },
+    /// A row of the step, an `inequalities` row or a `substitute` row, by
+    /// the page line it is on.
+    Row { line: usize },
+    /// A term of a calculation link naming `arithmetic`, by the link's page
+    /// line: the term it starts from, written on the line above, where
+    /// `from`, and otherwise the term it reaches.
+    Link { line: usize, from: bool },
+    /// The assumption of a case of a `cases` step, by the page line of its
+    /// `assume`.
+    Case { line: usize },
+    /// A hypothesis of the group of the item the reason cites, at the
+    /// citation's values (`Cited::binding_with_written`), by its place
+    /// among `Cited::supplied`.
+    Hypothesis { index: usize },
+    /// What an `instantiate` reason's line says at its values, less the
+    /// conditions taken off on the way to the claim
+    /// (`Instantiated::met_trees`), by the reference that names the line.
+    Instance { line: String },
+    /// A sentence of the item the reason cites, at the citation's values,
+    /// as it met the claim (`Cited::met_trees`), by its place among
+    /// `Cited::concluded`: `C(0 − 0, 0)` of sum-single at a := 0, met with
+    /// `C(0, 0)`.
+    Concluded { index: usize },
+    /// A part a reading of the item the reason cites asks first, at the
+    /// citation's values, as the line supplying it met it
+    /// (`Cited::firsts`): by the reading's place among `Cited::concluded`
+    /// and the part's among what it asks. `|a(n) − 0| < ε` of tends-to at
+    /// L := 0, read backwards, met with `|a(n)| < ε`.
+    Asked { index: usize, part: usize },
+    /// What a `substitute` reason makes, its equation put into what it
+    /// starts from at the places `Substituted::put` gives, as it met the
+    /// claim (`Substituted::meeting`): `1 + 0` of `1 + C(1 − 1, 1)` with
+    /// `C(1 − 1, 1) = 0` put in, met with `1`.
+    Put,
+    /// A part of the step's "and", by its place, where the step ends a
+    /// block, a part of one or the proof, met with what it owes there
+    /// (`CheckedTheorem::ends_met`): the part as the step says it, or, where
+    /// `owed`, what it owes. `S(0 + 1) = G(0 + 1)`, the base's instance,
+    /// met with `S(1) = G(1)`.
+    Ended { part: usize, owed: bool },
+    /// An end of a `transitivity` step's chain, its first where not `last`,
+    /// met with the claim's side there (`CheckedTheorem::links`,
+    /// `Chain::ends`): the chain's term as the cited line writes it, or,
+    /// where `claim`, the claim's side. `n·1` of `n·1 ≤ n·n` met with the
+    /// claim's `n`.
+    ChainEnd { last: bool, claim: bool },
+    /// The value a define by recursion's rule gives at the point a step's
+    /// claim names, met with the claim's other side
+    /// (`CheckedTheorem::recursion_steps`): the rule's value, or, where
+    /// `claim`, the claim's side. `B(0, 0 + 1)` of B(n + 1, k + 1) at
+    /// B(1, 1) met with the claim's `B(0, 1)`.
+    RuleValue { claim: bool },
+    /// A fact an `exhibit` asks of its values, by its place among them
+    /// (`Exhibit::shown`), met with the line that shows it: the fact at
+    /// the values, or, where `line`, the line's fact as compared.
+    /// `k·N + 0 = A` at q := k met with the line's `k·N = A`.
+    Exhibited { index: usize, line: bool },
+    /// A part of what an `obtain` claims, by its place among them
+    /// (`CheckedTheorem::obtained_parts`), met with the part of the "there
+    /// is" it obtains: the claim's part, or, where `owed`, the "there is"'s.
+    /// `q·N + 0 = A` of the "there is" met with the claim's `q·N = A`.
+    Obtained { index: usize, owed: bool },
+    /// A fact of a cited definition's right side read backwards, at the
+    /// citation's values and its witnesses (`Cited::unfolded`), that no
+    /// line shows: an equation whose sides are one once its elements are
+    /// dropped (`SuppliedBy::Identity`), by its concluded sentence and its
+    /// place among the facts in order. `P = 1·P` of "1 divides P".
+    Unfolded { index: usize, part: usize },
+    /// A calculation link citing a line, met with what that line says
+    /// (`CheckedTheorem::link_meetings`): the link's equation, or, where
+    /// `cited`, the line's fact. `1·(b·u + c·v) = 1` met with the cited
+    /// `b·u + c·v = 1`.
+    LinkLine { line: usize, cited: bool },
+    /// A fact the one membership rule took with an element dropped where
+    /// the reason asked a membership (`membership::BaredFacts::used`):
+    /// what a line it rests on says, a function's type in scope, or what
+    /// the page says once, as the rule read it.
+    Fact,
+}
+
+/// An identity element dropped from a formula a reason reads
+/// (`ReadWithout`), and how what it leaves is a number: an identity law
+/// holds of a number (`SYNTAX.md`, "An identity element goes without
+/// saying"), so a backend proving x + 0 = x proves x ∈ ℂ as `shown` says.
+#[derive(Clone, Debug)]
+pub struct IdentityDropped {
+    /// The place of the operation that holds the element, in
+    /// `ReadWithout::formula`: the way down to it, a child's index at each
+    /// level.
+    pub at: Vec<usize>,
+    /// The operation and the element, and the hole it stands in.
+    pub dropped: Dropped,
+    /// What dropping it leaves, the operation's other part, with its own
+    /// identity elements dropped: 1 of 0 + 1, and j of f(j + 0) + 0.
+    pub left: Node,
+    /// How the page says `left` is in ℂ, by what the reason rests on
+    /// (`methods::membership::shown`): a numeral or a letter said once, a
+    /// line it cites, or a requires line.
+    pub shown: Shown,
+}
+
 /// What one group of an item says of its terms, read as a theorem's lines
 /// are (`LibraryReading::item_facts`).
 #[derive(Clone, Debug)]
@@ -379,6 +541,16 @@ pub struct CheckedTheorem {
     /// each pair equal by algebra with no facts (`checker::equal_by_algebra`).
     /// A backend proves each pair equal where it needs the two one.
     pub equal_by_algebra: TakenAsOne,
+    /// Each formula a reason reads with its identity elements dropped, with
+    /// each element dropped, where it stands, what it leaves and how that is
+    /// a number, by the line the reason is on: a step's, a requires line's,
+    /// a calculation's or a substitution's row
+    /// (`formulas::identities_read`). The page's lines stay as written
+    /// everywhere else in the record: B(0, 0 + 1) = 0 cited for B(0, 1) is
+    /// recorded as written, and here as read without the 0 of 0 + 1, which
+    /// leaves 1. A backend proves each drop by the operation's identity law
+    /// where it needs the two forms one.
+    pub identities_dropped: IndexMap<usize, Vec<ReadWithout>>,
     /// The number system each set letter of numbers holds, D of `D ⊆ ℝ` or
     /// c of `{1, …, i} ∖ c` (`citing::number_sets::set_letter_systems`):
     /// what a backend whose sets are typed gives the letter.
@@ -536,7 +708,10 @@ pub struct CheckedTheorem {
     /// its claim, by the line of its justification; none where the
     /// equation is put at places only a standard order of the trees finds,
     /// or an identity element is dropped on the way
-    /// (`citations::substitutions`).
+    /// (`citations::substitutions`). Of a `substitute` step writing rows,
+    /// each identity element a row drops where it parts from the row above
+    /// is in `identities_dropped` (`DroppedIn::Row`), with how what it
+    /// leaves is a number.
     pub substituted: IndexMap<usize, Substituted>,
     /// How each row of a `substitute` step after the first makes the row:
     /// the change its reason proves put into the row above, by the line of
@@ -709,6 +884,11 @@ pub struct CheckedTheorem {
     /// the index the step rule is taken at, with what says the index is in
     /// the domain (`citations::recursion_steps`). By the step's line.
     pub recursion_steps: IndexMap<usize, RecursionStep>,
+    /// Of each define by recursion, by its label, each rule's calls of the
+    /// functions the define gives, rule by rule in the order written, and
+    /// where each is below its rule's head (`formulas::recursion_calls`): a
+    /// backend that proves such functions exist proves each call below.
+    pub recursion_calls: IndexMap<String, Vec<Vec<CallBelow>>>,
     /// Each step and requires line the checker reads at a member of its
     /// claim's "for all" (`SYNTAX.md`, a step said of every member;
     /// `citing::at_a_member`), by the line of its justification, with the
@@ -1529,6 +1709,13 @@ pub struct CasesSplit {
     /// and the cases run through every combination with the first line's
     /// sides varying slowest.
     pub sides: usize,
+    /// Under several lines, how a case's assumption of this line, as the
+    /// step reads it (an identity element dropped, `DroppedIn::Case`), meets
+    /// the side the line's "or" takes, which the first case assuming that
+    /// side writes, by the assumption's line: `1 = x` of one case where the
+    /// others assume `x = 1` is met turned (the assumption the first tree).
+    /// Only those not spelt as the side are here.
+    pub met: IndexMap<usize, Meeting>,
 }
 
 /// Of a step and the line it contradicts, the one that says the other
@@ -1702,17 +1889,50 @@ pub struct BinderLetter {
 }
 
 /// The value a step citing a define by recursion takes
-/// (`CheckedTheorem::recursion_steps`): F(n + 1) by the step rule at n.
+/// (`CheckedTheorem::recursion_steps`): F(n + 1) by the rule for F(k + 1)
+/// at n.
 #[derive(Clone, Debug)]
 pub struct RecursionStep {
-    /// The sequence, F.
+    /// The function, F.
     pub name: String,
-    /// Its argument as the claim writes it, n + 1.
-    pub arg: Node,
-    /// The index the step rule is taken at, n, as an application of the
-    /// rule at it whose argument is in the domain; None at 0, where the
-    /// start gives the value.
-    pub index: Option<AppliedDomain>,
+    /// Its arguments as the claim writes them, n + 1 of F(n + 1).
+    pub args: Vec<Node>,
+    /// The rule that gives the value, by its place among the define's
+    /// rules in the order written (`corpus::Recursion::rules`).
+    pub rule: usize,
+    /// Each index the rule's head binds a letter at, and each parameter
+    /// over ℕ or ℕ₀ it binds, in bracket order, at the value the claim
+    /// gives it, as an application of the rule at it whose argument is in
+    /// the domain: n of F(n + 1), and none at F(0), where the head binds no
+    /// letter. A parameter over a whole number system asks nothing, and has
+    /// none.
+    pub indices: Vec<AppliedDomain>,
+    /// Each call the rule makes of the functions the define gives, in the
+    /// order written, and where it is below the rule's head.
+    pub calls: Vec<CallBelow>,
+}
+
+/// A call a recursion's rule makes of the functions the define gives, and
+/// the index at which it is below the rule's head (`RecursionStep::calls`).
+///
+/// Comparing the indices in bracket order, the call's are the head's up to
+/// the one at `at`, where the call's is smaller at every value the head's
+/// letters take; after it the call may put any term. C(n, k + 1) in the
+/// rule for C(n + 1, k + 1) is below at n; A(m + 1, n) in the rule for
+/// A(m + 1, n + 1) is below at n.
+#[derive(Clone, Debug)]
+pub struct CallBelow {
+    /// The call as the rule writes it, F(k) of F(k + 2) := F(k + 1) + F(k).
+    pub call: Node,
+    /// The place among the arguments, from 0 in bracket order, of the index
+    /// at which the call is below.
+    pub at: usize,
+    /// The head's argument there, k + 2.
+    pub head: HeadArgument,
+    /// The call's argument there as the rule writes it: k, `k + i` with i
+    /// less than the head adds, or a numeral below the least value the
+    /// head's argument takes.
+    pub argument: Node,
 }
 
 /// What says a define's argument is in the define's domain
@@ -1817,6 +2037,9 @@ pub struct ObtainedPart {
     /// for the one the "there is" binds: what a backend finds among the
     /// body's parts.
     pub owed_written: Node,
+    /// The claim's part as the checker read it, the first tree of
+    /// `meeting`.
+    pub claimed: Node,
     /// How the two meet (`Known::alike_how`), the claim's part the first
     /// tree: its places count from that part.
     pub meeting: Meeting,

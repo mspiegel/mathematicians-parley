@@ -130,15 +130,25 @@
 #               polynomials) with …". The holes written stand one place
 #               further along from it, and a name the spelling binds right
 #               after its words has the sort the filled set holds.
-#   repeats     that the pattern's last hole may be followed by any number
-#               more of its kind, each after a token, and what each adds to
-#               the term: `repeats hole 4 after , building _ csn cun` makes
-#               {_, _, _, _} take {a, b, c, d, e} and beyond, every element
-#               of the hole's sort, the fifth adding `_5 csn cun` to the
-#               term and so on. `_′` in what it builds is the term before:
+#   repeats     that a hole, or a run of neighbouring holes, may be followed
+#               by any number more of its kind, each after a token, and what
+#               each adds to the term: `repeats hole 4 after , building _
+#               csn cun` makes {_, _, _, _} take {a, b, c, d, e} and beyond,
+#               every element of the hole's sort, the fifth adding `_5 csn
+#               cun` to the term and so on. Each `_` in what it builds is
+#               the next hole of the run, and `_′` the term before it:
 #               `building _′ _ wceq wa` joins each further term of a chain
-#               of equations to the one before it. Only the last hole
-#               repeats.
+#               of equations to the one before it. `_…` is the term built so
+#               far: `building _ _… cfv` applies f(a, b) to c in f(a, b,
+#               c). `around hole N` builds inside hole N's term instead,
+#               `_…` being that term: `repeats holes 3 and 4 after ,
+#               building _ _ _… cmpt around hole 5` puts each further `z ∈
+#               C` of a map as a map of one around its body. A hole of a
+#               repeat takes the sort of the hole it repeats; a sort
+#               variable of the run that a function takes as its argument
+#               is a fresh one at each repeat, and that function takes one
+#               more argument for each, so f(a, b, c) applies a function
+#               from α to a function from β to a function from δ to γ.
 #   instead     that the node stands in place of another notation's where what
 #               fills it says so, and the parser never reads it of its own:
 #               `of power, where the exponent is not whole` makes x^(1/3) the
@@ -186,7 +196,7 @@
 #               with `sort` and `metamath-builds` lines in `corpus/stdlib`, and not a notation
 #               here either: a proof file imports it by name, and gcd(a, b) is
 #               read as the name gcd applied to a and b, through
-#               `application-to-two`.
+#               `application-to-several`.
 #
 #               One entry per pattern, in pattern order. A record with no
 #               `metamath-builds` is one whose term is not a constructor applied to its
@@ -1077,18 +1087,23 @@ notation indexed-intersection
               is not a set, so a fact about it assumes the index is not empty
               (`GRAMMAR.md`).
 
-notation map-of-two
+notation map-of-several
   pattern     the map sending _ ∈ _, _ ∈ _ to _
   sort        α, set of α, β, set of β, γ → function from α to function from β to γ
   level       binder
   binds       holes 1 and 3 over hole 5
+  repeats     holes 3 and 4 after , building _ _ _… cmpt around hole 5
   reads       the map sending each of the first in the second, and each of the third in the fourth, to the fifth
-  metamath-syntax cmpo
+  metamath-syntax cmpo, with one cmpt inside it for each argument after the second
   metamath-builds _1 _3 _2 _4 _5 cmpo
-  note        A function of two arguments, which a define of two builds: `define
-              G(a, n) := …, for a ∈ ℝ, n ∈ ℕ₀` is this map, and G(a, n) is it
-              applied to both (`application-to-two`). Its sort takes the
-              arguments one at a time, as that notation's does.
+  note        A function of two arguments or more, which a define of as many
+              builds: `define G(a, n) := …, for a ∈ ℝ, n ∈ ℕ₀` is this map,
+              and G(a, n) is it applied to both (`application-to-several`).
+              `the map sending x ∈ A, y ∈ B, z ∈ C to e` takes three, and so
+              on. Its sort takes the arguments one at a time, as that
+              notation's does, one more for each argument named. set.mm's
+              map of two is the target, and each further argument a map of
+              one inside it: ( x ∈ A, y ∈ B ↦ ( z ∈ C ↦ e ) ).
 
 notation map
   pattern     the map sending _ ∈ _ to _
@@ -1124,6 +1139,21 @@ notation map-arrow
               same tree (`GRAMMAR.md`). It binds more loosely than anything,
               so inside other notation it stands in brackets, which are
               grouping: `(x ∈ [a, b] ↦ F(x)) is continuous on [a, b]`.
+
+notation map-arrow-of-several
+  pattern     _ ∈ _, _ ∈ _ ↦ _
+  sort        α, set of α, β, set of β, γ → function from α to function from β to γ
+  level       binder
+  assoc       right
+  binds       holes 1 and 3 over hole 5
+  repeats     holes 3 and 4 after , building _ _ _… cmpt around hole 5
+  spells      map-of-several themapsending∈,∈to
+  reads       maps each of the first in the second, and each of the third in the fourth, to the fifth
+  metamath-syntax cmpo, with one cmpt inside it for each argument after the second
+  metamath-builds _1 _3 _2 _4 _5 cmpo
+  note        A map of two arguments or more written short, `x ∈ A, y ∈ B ↦
+              e`: `the map sending x ∈ A, y ∈ B to e` in another spelling,
+              the same tree, as `map-arrow` is of `map`.
 
 notation function-type
   pattern     _ : _ → _
@@ -1231,7 +1261,7 @@ notation matrix-entry
   metamath-builds _2 _3 _1 co
   condition   _2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1}
   note        A(i, j), the entry in row i and column j. Shares its pattern
-              with `application-to-two` and `application-to-pair`, and is
+              with `application-to-several` and `application-to-pair`, and is
               told apart by the sort of its first hole: a matrix is not a
               function, so A·B is a product of matrices and f(x)·g(x) of
               numbers.
@@ -1303,20 +1333,24 @@ notation composition
               set.mm's `( G o. F )` is. It binds as a product does, so
               (g ∘ f)(x) brackets the composite before applying it.
 
-notation application-to-two
+notation application-to-several
   pattern     _(_, _)
   sort        function from α to function from β to γ, α, β → γ
+  repeats     hole 3 after , building _ _… cfv
   reads       applied to, and
-  metamath-syntax co
+  metamath-syntax co, then cfv for each argument after the second
   metamath-builds _2 _3 _1 co
-  note        A function of two arguments applied to both, as gcd(a, b) is
-              the library's gcd applied to a and b. Its sort takes the
+  note        A function of two arguments or more applied to all of them, as
+              gcd(a, b) is the library's gcd applied to a and b, and V(a, b,
+              c) a define of three applied to three. Its sort takes the
               arguments one at a time, a function from the first to a
-              function from the second to the value, so a function of two
-              needs no sort of its own. set.mm writes an operation's value
-              ( a F b ), which is the target; a library function's `builds`
-              line says what an application of it stands for instead
-              (`corpus/stdlib`, `definition gcd`).
+              function from the second to the value, and one more for each
+              further argument, so a function of several needs no sort of
+              its own. set.mm writes an operation's value ( a F b ), which
+              is the target, and each further argument applies the value to
+              it: ( ( a F b ) ` c ). A library function's `builds` line says
+              what an application of it stands for instead (`corpus/stdlib`,
+              `definition gcd`).
 
 notation application-to-pair
   pattern     _(_, _)
@@ -1328,7 +1362,7 @@ notation application-to-pair
               writes it: f(x, y) for f : X × Y → Z. set.mm's ( x F y ) is F
               applied to the pair <. x , y >., which is the target; the sort
               of the function in the first hole tells it from a function of
-              two arguments taken one at a time (`application-to-two`).
+              two arguments taken one at a time (`application-to-several`).
 
 notation inverse
   pattern     _⁻¹

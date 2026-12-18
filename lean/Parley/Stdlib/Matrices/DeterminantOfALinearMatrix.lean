@@ -6,6 +6,7 @@ public import Sets
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.Module.Field
@@ -44,7 +45,6 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.Tactic.Set
 public import Mathlib.Tactic.SetNotationForOrder
 public import Parley.Items.Stdlib.Counting
@@ -99,7 +99,9 @@ theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 < m) (P : Matrix (Fins
         -- 3.3.4. calculation
         have r108_1 : 0 ≤ m := by linarith only [hH1]
         calc (∑ᶠ τ ∈ (∅ : Set (↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ)), ((LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)) : ℝ)) = 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_empty_set (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) (t := (fun τ : ↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ => (LeanBridges.Functions.sgn τ : ℝ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℝ)))))
-          _ = ((m : ℝ) - 0 + 1) * 0 := by ring_nf
+          _ = ((m : ℝ) - 0 + 1) * 0 := by
+              refine (show 0 = ((m : ℝ) - 0 + 1) * 0 ↔ 0 = ((m : ℝ) + 1) * 0 by simp only [sub_zero]).mpr ?_
+              ring1
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℝ)) := by
               have hI : (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℝ)) = ((m : ℝ) - 0 + 1) * 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := m) r108_1 (c := (0 : ℝ)))); push_cast at h ⊢; exact h)
               exact hI.symm

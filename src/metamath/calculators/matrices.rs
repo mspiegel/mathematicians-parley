@@ -9,6 +9,7 @@ use super::*;
 use crate::checker::record::{MatricesCombined, MatrixCombined, RowAndColumn, Side};
 use crate::checker::shapes::Shape;
 use crate::formula::Node;
+use crate::metamath::tables::{Leaf, Row};
 use crate::notations::{MATRIX_PRODUCT, ONE_BY_ONE_PRODUCT};
 use crate::sorts::introduction::Entries;
 
@@ -605,7 +606,7 @@ impl<'a> Elaborator<'a> {
         let OrderFact::Line(at) = &m.fact else {
             return Ok(Route::no("an equation other than a cited line's"));
         };
-        let written = self.term(&at.written)?;
+        let written = self.cited_read_here(&at.line, &at.written)?;
         let node = match &out.read.respelt {
             Some(respelt) => self.as_paired(&self.to_term(&written), &respelt.pairs),
             None => self.to_term(&written),
@@ -1319,6 +1320,17 @@ impl<'a> Elaborator<'a> {
         let Some(space) = self.sets.get(&letter).map(|s| s.set.clone()) else {
             return self.defined_held(term, field, scope, facts);
         };
+        let Some(proof) = self.introduced_held(term, &letter, &space, scope, facts)?
+        else {
+            return Ok(Route::no("a matrix letter whose let line is not in hand"));
+        };
+        // A letter whose let line the reason reads with an identity element
+        // dropped is held at the size it reads (`member_as_read`).
+        let (space, proof) =
+            match self.member_as_read(term, &space, &proof, scope, facts)? {
+                Some(read) => (read.set, read.proof),
+                None => (space, proof),
+            };
         let st = self.to_term(&space);
         let Some([numbers, entries, _]) =
             applied(&st, "co").map(|c| [&c[0], &c[1], &c[2]])
@@ -1337,10 +1349,6 @@ impl<'a> Elaborator<'a> {
         let domain = Domain {
             rows: self.rpn(rows),
             cols: self.rpn(cols),
-        };
-        let Some(proof) = self.introduced_held(term, &letter, &space, scope, facts)?
-        else {
-            return Ok(Route::no("a matrix letter whose let line is not in hand"));
         };
         let proof = match own {
             Field::Real => self.raised(proof, term, &domain, field, scope),
@@ -1841,10 +1849,30 @@ impl<'a> Elaborator<'a> {
             _ => return Ok(Route::no("a set of matrices over neither ℝ nor ℂ")),
         };
         let held = take!(self.matrix_held(term, field, scope, facts)?);
-        if held.membership() != t!(term, system, "wcel") {
+        if held.membership() == t!(term, system, "wcel") {
+            return Ok(Built(held.proof));
+        }
+        let space = held.domain.space(field);
+        if space != *system {
             return Ok(Route::no("a matrix held at a size other than its set's"));
         }
-        Ok(Built(held.proof))
+        // A matrix built of a letter the reason holds at its size as read
+        // (`member_as_read`) is spelt with that size, 2·A over the n × n
+        // entries where the page's A is (n + 0) × n; the term as written is
+        // the same by the identity laws at the drops the record places.
+        let alike = take!(self.congruence(
+            &self.to_term(term),
+            &self.to_term(&held.term),
+            scope,
+            facts,
+            None,
+            &Leaf::Rows(vec![Row::Identity]),
+        )?);
+        Ok(Built(self.b.ap(
+            "eqeltrd",
+            &binds! {"ph" => scope, "A" => term, "B" => &held.term, "C" => &space},
+            &[&alike, &held.proof],
+        )))
     }
 
     /// A matrix term held in the set of matrices of its own size and its

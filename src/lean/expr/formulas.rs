@@ -190,10 +190,12 @@ impl Writer<'_> {
             let takes =
                 match (self.letters.get(f.text().as_str()), self.set_members(set)) {
                     (
-                        Some(LetterType::Function { from, .. }),
+                        Some(ty @ LetterType::Function { .. }),
                         Some(Members::Numbers(n)),
-                    ) => n <= *from,
-                    (Some(LetterType::Map { from, .. }), Some(m)) => *from == m,
+                    ) => ty.of_one().is_some_and(|t| n <= t.from),
+                    (Some(ty @ LetterType::Map { .. }), Some(m)) => {
+                        ty.map_of_one().is_some_and(|t| t.from == m)
+                    }
                     _ => false,
                 };
             return match takes {
@@ -1088,9 +1090,9 @@ impl Writer<'_> {
     pub fn function_between(&self, from: &Node, to: &Node) -> Option<LetterType> {
         match (self.set_members(from)?, self.set_members(to)?) {
             (Members::Numbers(m), Members::Numbers(n)) => {
-                Some(LetterType::Function { from: m, to: n })
+                Some(LetterType::function(m, n))
             }
-            (a, b) => Some(LetterType::Map { from: a, to: b }),
+            (a, b) => Some(LetterType::map(a, b)),
         }
     }
 
@@ -1106,11 +1108,11 @@ impl Writer<'_> {
         let Some(ty) = self.function_between(from, to) else {
             return Route::no("the functions between sets with no Lean type");
         };
-        let sides = match &ty {
-            LetterType::Function { from: m, to: n } => {
-                (self.numbers_at(from, *m), self.numbers_at(to, *n))
+        let sides = match ty.of_one() {
+            Some(FunctionTypes { from: m, to: n }) => {
+                (self.numbers_at(from, m), self.numbers_at(to, n))
             }
-            _ => (self.set_term(from), self.set_term(to)),
+            None => (self.set_term(from), self.set_term(to)),
         };
         match sides {
             (Route::Built(from), Route::Built(to)) => {

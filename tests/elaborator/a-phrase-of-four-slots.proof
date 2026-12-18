@@ -1,0 +1,18 @@
+define shared-divisor-of-three: d is a shared divisor of a and b and c means
+       d ∈ ℤ and d divides a and d divides b and d divides c           (D1)
+       reads d divides each of a, b and c
+
+theorem a-shared-divisor-of-three-divides-the-last
+  note        A phrase of four slots, each filled where the define is cited.
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let c ∈ ℤ                                                           (H3)
+  let d ∈ ℤ                                                           (H4)
+  assume d is a shared divisor of a and b and c                       (H5)
+  then d divides c
+
+1.  d ∈ ℤ and d divides a and d divides b and d divides c
+    D1, from H5
+
+2.  d divides c
+    restate 1
