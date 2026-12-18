@@ -2440,6 +2440,29 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                 );
                 continue;
             }
+            // A symbol's mark is a token of its own, so `f†` reads one way.
+            let mark = p.pieces.iter().find_map(|piece| match piece {
+                Piece::Marked { mark, .. } => *mark,
+                _ => None,
+            });
+            let sharing = mark.and_then(|m| {
+                env.g
+                    .notations
+                    .iter()
+                    .find(|n| n.name != name && n.pattern.contains(m))
+            });
+            if let (Some(m), Some(n)) = (mark, sharing) {
+                say(
+                    report,
+                    format!(
+                        "its mark {m} is a token of notation {}, `{}`, so `{}` would read two ways",
+                        n.name,
+                        n.pattern,
+                        p.written()
+                    ),
+                );
+                continue;
+            }
             let made = records.iter().find(|r| {
                 r.kind == RecordKind::Definition
                     && r.path == d.path

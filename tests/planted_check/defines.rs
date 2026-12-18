@@ -30,6 +30,59 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "define D1: 'b ≤ 3' in its `for` part does not put b in a set or inside one, as its place there asks: `b ∈ <set>` or `b ⊆ <set>`",
         ),
+        // A symbol given by recursion has one value at each index, read
+        // from the trees of its heads.
+        case(
+            "a symbol recursion with no rule at 0",
+            vec![edit(
+                "tests/elaborator/symbol-recursion.proof",
+                Some("define repeated-shift: f♯⁽⁰⁾ = f,".to_string()),
+                "define repeated-shift: f♯⁽¹⁾ = f,".to_string(),
+            )],
+            "define D1: f♯⁽ᵏ⁾ has no value at 0",
+        ),
+        // Each call of the symbol in a rule is below its head.
+        case(
+            "a symbol recursion calling its own head",
+            vec![edit(
+                "tests/elaborator/symbol-recursion.proof",
+                Some("g(x) = f♯⁽ᵏ⁾(x + 1),".to_string()),
+                "g(x) = f♯⁽ᵏ⁺¹⁾(x + 1),".to_string(),
+            )],
+            "define D1: f♯⁽ᵏ⁺¹⁾ calls the symbol at an index not below its head's",
+        ),
+        // The index runs over ℕ₀ or ℕ, which its condition's tree says.
+        case(
+            "a symbol recursion over the integers",
+            vec![edit(
+                "tests/elaborator/symbol-recursion.proof",
+                Some("reals to reals, k ∈ ℕ₀    (D1)".to_string()),
+                "reals to reals, k ∈ ℤ    (D1)".to_string(),
+            )],
+            "define D1: its index k runs over ℕ₀ or ℕ, which its `for` part says",
+        ),
+        // A symbol a define gives is read as that define, so citing another
+        // define for it is refused.
+        case(
+            "a symbol cited by a define that does not give it",
+            vec![edit(
+                "tests/elaborator/symbol-defines.proof",
+                Some("1.  f† = (the function g on ℝ with g(x) = f(x + 1) − f(x))\n    D1".to_string()),
+                "1.  f† = (the function g on ℝ with g(x) = f(x + 1) − f(x))\n    D2".to_string(),
+            )],
+            "step 1 claims something that def:shift does not conclude",
+        ),
+        // A symbol's mark is a token of its own: two defines writing one
+        // mark are refused, since the symbols would read two ways.
+        case(
+            "two symbols with one mark",
+            vec![edit(
+                "tests/elaborator/symbol-defines.proof",
+                Some("define shift: f‡⁽ʰ⁾ is".to_string()),
+                "define shift: f†⁽ʰ⁾ is".to_string(),
+            )],
+            "define D2: its mark † is a token of notation tests/elaborator/symbol-defines/difference, `_†`, so `f†⁽ʰ⁾` would read two ways",
+        ),
         // A symbol a define gives may not take a pattern the database
         // already gives a meaning: a define never overrides another.
         case(

@@ -41,6 +41,7 @@ use std::thread;
 use indexmap::{IndexMap, IndexSet};
 
 use crate::citing::{Introduced, Library, Proved};
+use crate::corpus::define::defined_marks;
 use crate::corpus::proof::{chain_reasons, reason_as_step, ReadAs};
 use crate::corpus::{
     index, link_definitions, link_functions, module_of, parse_database, parse_proof,
@@ -2804,6 +2805,14 @@ fn read_corpus(source: &dyn Source, kept: &FileReads) -> Result<Read, Outcome> {
         }
     }
     allowed.extend(IDENTIFIER_CHARACTERS.chars());
+    // The mark of a symbol a define gives, `f†`, is written by the notation
+    // record made from the define (`corpus::phrases`), as the database's
+    // are by theirs.
+    for rel in &proofs {
+        if let Some(Ok(text)) = files.get(rel).map(|read| &read.text) {
+            allowed.extend(defined_marks(text));
+        }
+    }
 
     let mut theorems: Vec<Arc<Theorem>> = Vec::new();
     let mut scopes: Vec<FileScope> = Vec::new();

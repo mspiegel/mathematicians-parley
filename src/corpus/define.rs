@@ -368,11 +368,12 @@ pub enum Piece {
         word: String,
     },
     Word(String),
-    /// A slot with a mark on it, the whole of a symbol a define gives: `f′`,
-    /// the slot primed, or `f⁽ᵏ⁾`, the slot with a second slot raised in
-    /// brackets after it, the index.
+    /// A slot with a mark after it, an index raised in brackets, or both,
+    /// the whole of a symbol a define gives: `f′`, `f†`, `f⁽ᵏ⁾`, `f†⁽ᵏ⁾`.
+    /// The index is a second slot.
     Marked {
         slot: String,
+        mark: Option<char>,
         index: Option<String>,
     },
 }
@@ -382,7 +383,7 @@ impl Piece {
     fn slots(&self) -> Vec<&str> {
         match self {
             Piece::Slot(s) | Piece::Attached { slot: s, .. } => vec![s.as_str()],
-            Piece::Marked { slot, index } => {
+            Piece::Marked { slot, index, .. } => {
                 iter::once(slot.as_str()).chain(index.as_deref()).collect()
             }
             Piece::Word(_) => Vec::new(),
@@ -405,8 +406,11 @@ impl Phrase {
                 Piece::Slot(_) => "_".to_string(),
                 Piece::Attached { word, .. } => format!("_-{word}"),
                 Piece::Word(w) => w.clone(),
-                Piece::Marked { index: None, .. } => "_′".to_string(),
-                Piece::Marked { index: Some(_), .. } => "_^(_)".to_string(),
+                Piece::Marked { mark, index, .. } => format!(
+                    "_{}{}",
+                    mark.map(String::from).unwrap_or_default(),
+                    if index.is_some() { "^(_)" } else { "" }
+                ),
             })
             .collect::<Vec<_>>()
             .join(" ")
@@ -447,14 +451,15 @@ impl Phrase {
                 Piece::Slot(s) => s.clone(),
                 Piece::Attached { slot, word } => format!("{slot}-{word}"),
                 Piece::Word(w) => w.clone(),
-                Piece::Marked { slot, index: None } => format!("{slot}′"),
-                Piece::Marked {
-                    slot,
-                    index: Some(index),
-                } => match raised_run(index) {
-                    Some(raised) => format!("{slot}⁽{raised}⁾"),
-                    None => format!("{slot}^({index})"),
-                },
+                Piece::Marked { slot, mark, index } => {
+                    let mark = mark.map(String::from).unwrap_or_default();
+                    let index = match index.as_deref().map(|i| (i, raised_run(i))) {
+                        None => String::new(),
+                        Some((_, Some(raised))) => format!("⁽{raised}⁾"),
+                        Some((plain, None)) => format!("^({plain})"),
+                    };
+                    format!("{slot}{mark}{index}")
+                }
             })
             .collect::<Vec<_>>()
             .join(" ")
@@ -1567,21 +1572,21 @@ fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
     let said = words[..cut].join(" ");
     let said = said.strip_suffix(',').unwrap_or(&said);
     let mut rules: Vec<SymbolRule> = Vec::new();
-    let mut stem: Option<String> = None;
+    let mut stem: Option<(String, Option<char>)> = None;
     for rule in for_pieces(said) {
         let read = rule.split_once(" = ").and_then(|(head, value)| {
-            let slot = symbol_head(str::trim(head))?;
-            Some((head, slot, value))
+            let symbol = symbol_head(str::trim(head))?;
+            Some((head, symbol, value))
         });
-        let Some((head, slot, value)) = read else {
+        let Some((head, symbol, value)) = read else {
             return Route::no(format!(
                 "define {name}: {} is no rule `f⁽⁰⁾ = …` or `f⁽ᵏ⁺¹⁾ = …`",
                 repr(&rule)
             ));
         };
-        if stem.get_or_insert_with(|| slot.clone()) != &slot {
+        if stem.get_or_insert_with(|| symbol.clone()) != &symbol {
             return Route::no(format!(
-                "define {name}: its rules give the symbol of more than one letter"
+                "define {name}: its rules' heads write more than one symbol"
             ));
         }
         rules.push(SymbolRule {
@@ -1593,7 +1598,7 @@ fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
     let index = for_pieces(&fors)
         .get(1)
         .and_then(|p| p.split_whitespace().next().map(String::from));
-    let (Some(slot), Some(index)) = (stem, index) else {
+    let (Some((slot, mark)), Some(index)) = (stem, index) else {
         return Route::no(format!(
             "define {name}: its `for` part gives the function and then the index, `, for f a function from reals to reals, k ∈ ℕ₀`"
         ));
@@ -1602,6 +1607,7 @@ fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
         name: name.to_string(),
         pieces: vec![Piece::Marked {
             slot,
+            mark,
             index: Some(index),
         }],
         meaning: rules.last().map(|r| r.value.clone()).unwrap_or_default(),
@@ -1616,31 +1622,97 @@ fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
     }
 }
 
-/// The letter a rule's head marks, the f of `f⁽ᵏ⁺¹⁾`: a letter, then a
-/// raised run in brackets, which is the index the head writes and is read
-/// as a tree with the rule. None for any other word.
-fn symbol_head(w: &str) -> Option<String> {
-    let (stem, raised) = w.split_once('⁽')?;
-    lowered_run(raised.strip_suffix('⁾')?)?;
-    (is_one_name(stem) && !stem.contains('′')).then(|| stem.to_string())
+/// A word cut as a symbol is written (`GRAMMAR.md`, `<symbol pattern>`): a
+/// letter, then a mark, then an index raised in brackets, at least one of
+/// the two after the letter.
+struct SymbolWord {
+    /// The letter, f.
+    slot: String,
+    /// The mark after it, ′ of `f′` or † of `f†⁽ᵏ⁾`.
+    mark: Option<char>,
+    /// The raised run in brackets written plainly, `k+1` of `f⁽ᵏ⁺¹⁾`, which
+    /// is read as a tree where it is a formula.
+    index: Option<String>,
 }
 
-/// A word read as a symbol a define may give: a letter primed once, `f′`,
-/// or a letter with a letter raised in brackets after it, `f⁽ᵏ⁾`. None for
-/// any other word.
-fn marked(w: &str) -> Option<Piece> {
-    let letter = |s: &str| is_one_name(s) && !s.contains('′');
-    if let Some(stem) = w.strip_suffix('′') {
-        return letter(stem).then(|| Piece::Marked {
-            slot: stem.to_string(),
-            index: None,
-        });
+/// `w` cut as a symbol; None for any other word.
+fn symbol_word(w: &str) -> Option<SymbolWord> {
+    let (before, index) = match w.split_once('⁽') {
+        Some((before, raised)) => {
+            (before, Some(lowered_run(raised.strip_suffix('⁾')?)?))
+        }
+        None => (w, None),
+    };
+    let last = before.chars().last()?;
+    let (stem, mark) = if is_mark(last) {
+        (&before[..before.len() - last.len_utf8()], Some(last))
+    } else {
+        (before, None)
+    };
+    if !is_one_name(stem) || stem.contains('′') || (mark.is_none() && index.is_none())
+    {
+        return None;
     }
-    let (stem, raised) = w.split_once('⁽')?;
-    let index = lowered_run(raised.strip_suffix('⁾')?)?;
-    (letter(stem) && letter(&index)).then(|| Piece::Marked {
+    Some(SymbolWord {
         slot: stem.to_string(),
-        index: Some(index),
+        mark,
+        index,
+    })
+}
+
+/// The marks of the symbols the defines of a proof file's `text` give, †
+/// of `define difference: f† is …`.
+pub fn defined_marks(text: &str) -> Vec<char> {
+    super::lines::read_lines(text)
+        .iter()
+        .filter(|line| line.text.starts_with("define "))
+        .filter_map(|line| match define_parts(&line.text) {
+            Built(DefineParts::Phrase(p)) => Some(p.pieces),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|piece| match piece {
+            Piece::Marked { mark, .. } => mark,
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether `c` may mark a symbol: one character that is no letter, digit,
+/// bracket, raised or lowered character, space or punctuation of the
+/// line. Whether another notation writes it as a token is the checker's to
+/// ask (`structure::check_phrases`).
+fn is_mark(c: char) -> bool {
+    !c.is_alphanumeric()
+        && !c.is_whitespace()
+        && !"()[]{}⟨⟩⁽⁾₍₎,.:;_-".contains(c)
+        && lowered_run(&c.to_string()).is_none()
+}
+
+/// The letter a rule's head marks and the mark it writes, f and † of
+/// `f†⁽ᵏ⁺¹⁾`: a symbol with an index, which is read as a tree with the
+/// rule. None for any other word.
+fn symbol_head(w: &str) -> Option<(String, Option<char>)> {
+    let said = symbol_word(w)?;
+    said.index.is_some().then_some((said.slot, said.mark))
+}
+
+/// A word read as a symbol a define may give, `f′`, `f†`, `f⁽ᵏ⁾` or
+/// `f†⁽ᵏ⁾`, whose index, where it has one, is a letter. None for any other
+/// word.
+fn marked(w: &str) -> Option<Piece> {
+    let said = symbol_word(w)?;
+    if said
+        .index
+        .as_deref()
+        .is_some_and(|i| !is_one_name(i) || i.contains('′'))
+    {
+        return None;
+    }
+    Some(Piece::Marked {
+        slot: said.slot,
+        mark: said.mark,
+        index: said.index,
     })
 }
 

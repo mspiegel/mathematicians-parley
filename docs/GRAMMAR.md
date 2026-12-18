@@ -760,11 +760,14 @@ substitution in the corpus comes close.
                 | `define` <name> `:` <symbol pattern> `is` <term>
                   `,` `for` <slot condition> { `,` <slot condition> }
                   `(` <label> `)` `reads` <words>
-                | `define` <name> `:` <slot> `⁽⁰⁾` `=` <rule>
-                  { `,` <slot> `⁽` <index> `⁾` `=` <rule> }
+                | `define` <name> `:` <slot> [ <mark> ] `⁽⁰⁾` `=` <rule>
+                  { `,` <slot> [ <mark> ] `⁽` <index> `⁾` `=` <rule> }
                   `,` `for` <slot condition> { `,` <slot condition> }
                   `(` <label> `)` `reads` <words>
-<symbol pattern> ::= <slot> `′` | <slot> `⁽` <slot> `⁾`
+<symbol pattern> ::= <slot> <mark>
+                   | <slot> [ <mark> ] `⁽` <slot> `⁾`
+<mark>        ::= one character that is no letter, digit, bracket, raised
+                  or lowered character, and no token another notation writes
 <slot kind>   ::= <slot> `is a set`
                 | <slot> `is a function from` <things> `to` <things>
 <slot condition> ::= <slot> ( `∈` | `⊆` ) <term>

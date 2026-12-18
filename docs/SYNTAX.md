@@ -1464,7 +1464,9 @@ define nth-derivative: f⁽⁰⁾ = f,
 ```
 
 Each rule's head is the symbol at its index: the raised run in brackets
-stands where a bracketed argument would. f, written bare in every head, is a
+stands where a bracketed argument would, after the mark where the symbol
+has one, `f†⁽ᵏ⁺¹⁾`. Like `f′`, `nth-derivative` above is refused until the
+database's notation of its pattern is removed. f, written bare in every head, is a
 parameter. The values are functions, and the rules are read as any
 recursion's are: one value at each index, and each call below its head. A
 step that needs f⁽ᵏ⁺¹⁾ writes it and cites the define. It is in scope as any
@@ -1656,11 +1658,18 @@ define derivative: f′ is the function g on {c ∈ ℝ : f is differentiable at
 ```
 
 This gives `f′` its meaning as a noun-phrase define gives its words theirs.
-The pattern is a slot with a mark on it, a prime `f′` or a raised run in
-brackets `f⁽ᵏ⁾`, and the `for` part says what each slot takes. A file writes
-the symbol only where it defines it above or imports it, `import definition
-stdlib/calculus/derivative`. Elsewhere `f′` is a name, as P′ is a point
-beside P. Within its scope `f′′` is the symbol applied twice.
+The pattern is a slot with a mark after it, `f′`, `f*` or `f†`, perhaps
+followed by an index raised in brackets, `f†⁽ᵏ⁾`, or a slot with the index
+alone, `f⁽ᵏ⁾`. The `for` part says what each slot takes. A mark is one
+character that is no letter, digit, bracket, or raised or lowered
+character, and no token another notation writes, so a symbol reads one way
+only. A symbol whose pattern another notation already writes is refused, as
+a phrase's is: a define never overrides a meaning. The derivative above is
+refused until the library stage removes the database's `derivative`, which
+writes `_′` today. A file writes the symbol only where it defines it above
+or imports it, `import definition stdlib/calculus/derivative`. Elsewhere
+`f′` is a name, as P′ is a point beside P. Within its scope `f′′` is the
+symbol applied twice.
 
 **A define is followed by a `reads` line** giving, in words, what the name
 means: one line, directly under the define, required on every one. Because a
