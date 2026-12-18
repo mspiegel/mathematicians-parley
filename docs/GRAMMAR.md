@@ -1523,5 +1523,6 @@ that letter is no function and may be written anywhere.
   `wiedijk/pythagoras` and the least upper bound in
   `wiedijk/intermediate-value` and `wiedijk/reals-uncountable`, and could
   reword about seventeen lines that name ⌊A/B⌋, a gcd or a min.
-  `wiedijk/konigsberg`'s `let G be the undirected multigraph with …` is a
-  special case of it already.
+  A graph listed in full is declared with "an", `let G be an undirected
+  multigraph with distinct vertices V = {…} …`, since the line introduces
+  G and its letters rather than naming one value.

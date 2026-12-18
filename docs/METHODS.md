@@ -1566,7 +1566,7 @@ numerals differ by their values, which no line need say. Otherwise, the
 lines the step cites, read for six kinds of sentence and nothing else:
 
 - **a set listed in full:** an equation `S = {s₁, …, sₙ}`, or a `let` line
-  that names a set by listing it, as "the multigraph with distinct vertices
+  that names a set by listing it, as "an undirected multigraph with distinct vertices
   V = {A, B, C, D} and distinct edges E = {a, …, g}" names its vertices
   and its edges;
 - **where a thing lies:** a membership `t ∈ S`, which a line of "or"s
