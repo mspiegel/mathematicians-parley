@@ -150,3 +150,14 @@ mundane theorem iff-not-from-right
   metamath-hypotheses H2, H1
   note        The same where the right side fails: then so does the left.
   lean-proof  by exact fun hp => h2 (h1.mp hp)
+
+theorem the-one
+  let P be a property of the elements of ℝ                            (H1)
+  let v ∈ ℝ                                                           (H2)
+  assume P(v)                                                         (H3)
+  assume for all y ∈ ℝ, if P(y) then y = v                            (H4)
+  then        (the x ∈ ℝ such that P(x)) = v
+  metamath-proof not yet implemented
+  lean-proof  not yet implemented
+  note        A value given by what it alone satisfies is the value that
+              satisfies it: v does, and nothing else in ℝ does.

@@ -1039,6 +1039,19 @@ notation set-builder
   note        Told apart from set-image by what precedes the colon: a variable
               and its domain here, an expression there. See def:stdlib/sets/set-builder.
 
+notation the-one-such-that
+  pattern     the _ ∈ _ such that _
+  sort        α, set of α, formula → α
+  level       binder
+  binds       hole 1 over hole 3
+  reads       the one of the second with the third
+  metamath-syntax crio, the restricted description
+  metamath-builds _3 _1 _2 crio
+  note        A value given by what it alone satisfies, `the L ∈ ℝ such that
+              f has derivative L at c` (`SYNTAX.md`). A step says what it is
+              by thm:stdlib/reasoning/the-one, from a line saying the
+              statement holds of a value and one saying it holds of no other.
+
 notation set-builder-part
   pattern     {_ ⊆ _ : _}
   sort        set of α, set of α, formula → set of set of α

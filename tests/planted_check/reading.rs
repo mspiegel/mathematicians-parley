@@ -608,6 +608,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "'c ∈ the domain of 3': '3' is a number, and `the domain of _` wants a function",
         ),
+        // A description's value is claimed from a line saying no other
+        // member has the property.
+        case(
+            "a description's value without the uniqueness line",
+            vec![edit(
+                "tests/elaborator/the-one-such-that.proof",
+                Some("    thm:the-one, from H2, H3".to_string()),
+                "    thm:the-one, from H2".to_string(),
+            )],
+            "step 1 cites thm:the-one, which asks for for all y ∈ ℝ, if 2 · y = 6 then y = v, and what it cites does not supply it",
+        ),
         // A verb phrase's slots are the letters its meaning uses.
         case(
             "a verb phrase leaving out a letter its meaning uses",
