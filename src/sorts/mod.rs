@@ -487,7 +487,10 @@ fn written_definition(
         return Ok(None);
     };
     let inner = written_definitions(src, d.line, env, seen);
-    let outer = definition_sorts(&inner);
+    let mut outer = definition_sorts(&inner);
+    // A phrase or symbol reads here as in a theorem below: where its file
+    // defines it above, or imports it.
+    outer.phrases = Some(Arc::new(infer::phrases_at(src, d.line, env)));
     let local = define_sorts(said, &outer, env.g, &d.path, d.line)?;
     let body = d.rule(&said.body).formula()?.read(env.g, &local)?;
     let params = params_read(d, said, &local, &outer, env)?;

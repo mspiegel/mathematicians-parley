@@ -2614,7 +2614,7 @@ impl<'a> Parser<'a> {
             let name = held.text().to_string();
             let Some(set) = self.sorts.ranges.get(&name).cloned() else {
                 let why = format!(
-                    "nothing says what set {name} belongs to: write `{name} ∈` a set before the bound, or say what {name} ranges over in the theorem's statement"
+                    "nothing says what set {name} belongs to: write `{name} ∈` a set before the bound, or say what {name} ranges over in the theorem's statement or the define's `where` part"
                 );
                 self.refuse(self.i, Refusal::Said(why.clone()));
                 return self.no(|| why);

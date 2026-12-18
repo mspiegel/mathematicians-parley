@@ -14,7 +14,7 @@ use indexmap::IndexMap;
 
 use super::define::{define_parts, DefineParts, Phrase, PhraseNames};
 use super::module_of;
-use super::proof::{DefineLine, FileScope, Hypothesis, Intro};
+use super::proof::{DefineLine, FileScope, Hypothesis, Intro, Range};
 use super::records::{Record, RecordKind};
 use crate::outcome::Built;
 use crate::sorts::infer::sort_variable;
@@ -136,6 +136,14 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
     }
     let mut record = made(RecordKind::Definition, p.said.name.clone(), fields, d);
     record.slot_kinds = p.said.kinds.clone();
+    // A range the `where` part says is the item's range line, read with its
+    // statement as a theorem's is.
+    record.ranges = p
+        .said
+        .ranges
+        .iter()
+        .filter_map(|said| Range::read(said, d.line))
+        .collect();
     // Each `for` condition is a let of the item, which a step citing it
     // shows as it shows a theorem's.
     record.hypotheses = p

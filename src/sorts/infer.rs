@@ -30,7 +30,7 @@ use smallvec::SmallVec;
 use crate::corpus::define::{KindSaid, SlotKind, Thing};
 use crate::corpus::{
     define_parts, phrases, ArgumentRole, DefineParts, HeadArgument, Intro, ItemImport,
-    Method, Range, Record, Recursion, Requires, Step, Theorem,
+    Method, Range, Record, Recursion, Requires, ScopeId, Step, Theorem,
 };
 use crate::formula::interner::{Interner, Near};
 use crate::formula::notation::HoleRun;
@@ -1217,16 +1217,22 @@ fn imported_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
         .unwrap_or_default()
 }
 
-/// The phrases in scope in a theorem, by their notations' names: those its
-/// file defines above it, and those whose defines its file imports.
+/// The phrases in scope in a theorem (`phrases_at`).
 fn phrases_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
-    let Some(scope) = env.scopes.get(thm.scope) else {
+    phrases_at(thm.scope, thm.line, env)
+}
+
+/// The phrases in scope at `line` of a file, by their notations' names:
+/// those the file defines above it, and those whose defines the file
+/// imports.
+pub fn phrases_at(src: ScopeId, line: usize, env: Env) -> IndexSet<Symbol> {
+    let Some(scope) = env.scopes.get(src) else {
         return IndexSet::new();
     };
     let own = scope
         .phrases
         .iter()
-        .filter(|d| d.line < thm.line)
+        .filter(|d| d.line < line)
         .filter_map(|d| match corpus::define_parts(&d.text) {
             Built(DefineParts::Phrase(p)) => {
                 Some(Symbol::of(&phrases::notation_name(d, &p)))

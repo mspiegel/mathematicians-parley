@@ -613,7 +613,10 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
   lines: `ε, δ range over ℝ`. "for all ε > 0, …" is then "for all ε ∈ ℝ
   with ε > 0, …", and "there is δ > 0 with …" is "there is δ ∈ ℝ with δ > 0
   and …", the same formulas, so either may be written where the other is
-  cited. The bound is `>`, `≥`, `<`, `≤` or `≠` with the letter on its left.
+  cited. A define says it in its `where` part, `where ε, δ range over ℝ`,
+  and the line covers that define's meaning: `define limit-at: f tends to L
+  at c means for all ε > 0, there exists δ > 0 such that …, where ε, δ range
+  over ℝ`. The bound is `>`, `≥`, `<`, `≤` or `≠` with the letter on its left.
   The line introduces nothing and cannot be cited: it covers the statement
   and every line of the proof, and no other theorem, since a statement is
   read wherever it is cited and carries everything it depends on. It is
@@ -1593,7 +1596,9 @@ comma before `where`, and a fact the phrase should bring, such as `W is
 finite`, is written in the meaning. A `where` part names only slots, each
 once, and only a slot the meaning does not settle by itself; naming one it
 settles already is a defect. Slots the meaning relates share what it leaves
-open: here W holds things of any sort, and E holds sets of those things.
+open: here W holds things of any sort, and E holds sets of those things. A
+piece may also say what a letter its quantifiers bound ranges over, `ε, δ
+range over ℝ`, so the meaning may write `for all ε > 0`.
 
 Every phrase also gives its negation: `4 is not a triangular number` is
 `not (4 is a triangular number)`, one formula written two ways, so the not

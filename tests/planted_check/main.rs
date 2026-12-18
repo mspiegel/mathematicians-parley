@@ -245,7 +245,92 @@ const FRONT_END: &[(&str, &str)] = &[
         "tests/elaborator/let-be-the.proof",
         include_str!("front_end/let-be-the.page"),
     ),
+    (
+        "tests/elaborator/define-ranges.proof",
+        include_str!("front_end/define-ranges.page"),
+    ),
 ];
+
+/// The calculus defines and Taylor's statement as the library will write
+/// them. They write patterns database notations write today, which a define
+/// never overrides, so they are checked with those notations taken out
+/// (`CALCULUS_NOTATIONS`), and are no `FRONT_END` file.
+const CALCULUS_TARGET: (&str, &str) = (
+    "tests/elaborator/calculus-target.proof",
+    include_str!("front_end/calculus-target.page"),
+);
+
+/// The database notations the calculus defines replace.
+const CALCULUS_NOTATIONS: &[&str] = &[
+    "open",
+    "function-limit",
+    "continuous",
+    "differentiable",
+    "derivative",
+    "nth-derivative",
+    "defined-at",
+];
+
+/// The edits taking each notation `names` lists out of the database: its
+/// record, from its `notation` line to the next record's.
+fn without_notations(clean: &Memory, names: &[&str]) -> Vec<Edit> {
+    const FILE: &str = "corpus/db/notation.records";
+    let text = clean.read_text(FILE).unwrap();
+    names
+        .iter()
+        .map(|name| {
+            let head = format!("\nnotation {name}\n");
+            let from = text
+                .find(&head)
+                .unwrap_or_else(|| panic!("no notation {name} in {FILE}"))
+                + 1;
+            let to = text[from..]
+                .find("\nnotation ")
+                .map_or(text.len(), |end| from + end + 1);
+            edit(FILE, Some(text[from..to].to_string()), String::new())
+        })
+        .collect()
+}
+
+/// What the checker reports of the calculus target, the notations it
+/// replaces taken out, after `planted` edits it: the lines naming the file,
+/// and those of any other file naming one of its notations, which no file
+/// that does not import it may read.
+fn calculus_target_reports(clean: &Memory, planted: Option<Edit>) -> Vec<String> {
+    let (file, text) = CALCULUS_TARGET;
+    let module = file.trim_end_matches(".proof");
+    let mut edits = without_notations(clean, CALCULUS_NOTATIONS);
+    edits.push(edit(file, None, text.to_string()));
+    edits.extend(planted);
+    let case = case("the calculus target, planted", edits, "");
+    let tree = plant(&case, clean).unwrap();
+    let out = checked_planted(&case, &tree);
+    out.lines()
+        .filter(|l| l.starts_with(file) || l.contains(&format!("{module}/")))
+        .map(str::to_string)
+        .collect()
+}
+
+/// The calculus target checks clean once the notations it replaces are
+/// gone: every define it writes, and Taylor's statement, reads. It is
+/// checked, since a step planted wrong in it is reported.
+#[test]
+fn the_calculus_target_checks_clean_without_the_notations_it_replaces() {
+    let clean = clean();
+    let own = calculus_target_reports(&clean, None);
+    assert!(own.is_empty(), "{own:#?}");
+    let (file, _) = CALCULUS_TARGET;
+    let wrong = edit(
+        file,
+        Some("restate H10".to_string()),
+        "restate H8".to_string(),
+    );
+    let own = calculus_target_reports(&clean, Some(wrong));
+    assert!(
+        !own.is_empty(),
+        "a step restating the wrong line is not reported"
+    );
+}
 
 /// The front-end file planted at `file` (`FRONT_END`), then the edit to it.
 fn front_end(file: &'static str, old: Option<String>, new: String) -> Vec<Edit> {

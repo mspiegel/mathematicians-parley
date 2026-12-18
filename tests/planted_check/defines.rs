@@ -19,6 +19,28 @@ pub(super) fn cases() -> Vec<Case> {
             ),
             "define D1: 'b ∈ ℝ' in its `for` part does not put a in a set or inside one, as its place there asks: `a ∈ <set>` or `a ⊆ <set>`",
         ),
+        // A bound standing where a quantifier's set would reads only where a
+        // range line says the set: in a define, its `where` part.
+        case(
+            "a define writing a bound with no range in its where part",
+            front_end(
+                "tests/elaborator/define-ranges.proof",
+                Some(", where ε ranges over ℝ    (D1)".to_string()),
+                "    (D1)".to_string(),
+            ),
+            "nothing says what set ε belongs to: write `ε ∈` a set before the bound, or say what ε ranges over in the theorem's statement or the define's `where` part",
+        ),
+        // A range is of letters the meaning binds; a slot is bound by no
+        // quantifier of it.
+        case(
+            "a define's where part giving a slot a range",
+            front_end(
+                "tests/elaborator/define-ranges.proof",
+                Some(", where ε ranges over ℝ    (D1)".to_string()),
+                ", where ε, x range over ℝ    (D1)".to_string(),
+            ),
+            "define arbitrarily-near: its `where` part says x ranges over a set, and x is a slot of its phrase, which a `for all` does not bind",
+        ),
         // A `for` condition that is a formula puts its slot in a set, which
         // its tree says.
         case(

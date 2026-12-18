@@ -1,0 +1,14 @@
+define arbitrarily-near: x is arbitrarily near y means
+       for all ε > 0, |x − y| < ε, where ε ranges over ℝ    (D1)
+       reads x and y are nearer than every positive number
+
+theorem a-define-with-a-range
+  note        A define's `where` part says what its bound letters range over, as a theorem's range line does.
+  ε ranges over ℝ
+  let x ∈ ℝ    (H1)
+  let y ∈ ℝ    (H2)
+  assume x is arbitrarily near y    (H3)
+  then for all ε > 0, |x − y| < ε
+
+1.  for all ε > 0, |x − y| < ε
+    D1, from H3

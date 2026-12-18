@@ -11,6 +11,8 @@ use crate::formula::page::{Case, Written};
 use crate::outcome::{Built, Declined, Route};
 use crate::text::{repr, squash};
 
+use super::skeleton::range_line;
+
 /// What a `define` line says: a name, and the term it stands for.
 ///
 /// A name with a parameter is a function, as a reader writes
@@ -278,6 +280,10 @@ pub struct Phrase {
     /// or a number. A `for` part's `f a function from reals to reals` is
     /// one too.
     pub kinds: Vec<SlotKind>,
+    /// Each piece of the `where` part saying what letters the meaning's
+    /// quantifiers bind range over, `ε, δ range over ℝ`, as written: it is
+    /// a theorem's range line, so the meaning may write `for all ε > 0`.
+    pub ranges: Vec<String>,
     /// Whether the phrase says something or names a value.
     pub names: PhraseNames,
     /// The `for` part of a phrase naming a value, each condition that is a
@@ -1407,17 +1413,19 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         pieces,
         meaning,
         kinds: Vec::new(),
+        ranges: Vec::new(),
         names: PhraseNames::Statement,
         conditions: Vec::new(),
         rules: Vec::new(),
     };
     let slots = made.slots();
     if let Some(said) = kinds_said {
-        let kinds = match slot_kinds(name, said, &slots) {
-            Built(kinds) => kinds,
+        let where_part = match slot_kinds(name, said, &slots) {
+            Built(where_part) => where_part,
             Declined(d) => return Declined(d),
         };
-        made.kinds = kinds;
+        made.kinds = where_part.kinds;
+        made.ranges = where_part.ranges;
     }
     Built(DefineParts::Phrase(made))
 }
@@ -1507,6 +1515,7 @@ fn value_parts(name: &str, pieces: Vec<Piece>, after: &[&str]) -> Route<DefinePa
         pieces,
         meaning: value,
         kinds: Vec::new(),
+        ranges: Vec::new(),
         names: PhraseNames::Value,
         conditions: Vec::new(),
         rules: Vec::new(),
@@ -1612,6 +1621,7 @@ fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
         }],
         meaning: rules.last().map(|r| r.value.clone()).unwrap_or_default(),
         kinds: Vec::new(),
+        ranges: Vec::new(),
         names: PhraseNames::Value,
         conditions: Vec::new(),
         rules,
@@ -1838,18 +1848,37 @@ fn where_at(words: &[&str]) -> Option<usize> {
     None
 }
 
+/// What a phrase define's `where` part says: the kind of each slot it
+/// names, and each range of letters its meaning's quantifiers bind.
+struct WherePart {
+    kinds: Vec<SlotKind>,
+    ranges: Vec<String>,
+}
+
 /// The `where` part of a phrase's define, the words after `where`, read
-/// into what it says each slot is; or a decline saying what is wrong. Each
-/// piece, between commas, is `<slot> is a set` or `<slot> is a function
-/// from <things> to <things>`, things being numbers or points, and names a
-/// slot of the phrase that no other piece names.
-fn slot_kinds(name: &str, said: &[&str], slots: &[&str]) -> Route<Vec<SlotKind>> {
+/// into what it says; or a decline saying what is wrong. Each piece,
+/// between commas, is `<slot> is a set` or `<slot> is a function from
+/// <things> to <things>`, things being numbers or points, and names a slot
+/// of the phrase that no other piece names; or a range, `ε, δ range over
+/// ℝ`, whose letters the commas before `range` list and which are no slots.
+fn slot_kinds(name: &str, said: &[&str], slots: &[&str]) -> Route<WherePart> {
     let text = said.join(" ");
     if text.is_empty() {
         return Route::no(format!("define {name} says nothing after `where`"));
     }
     let mut out: Vec<SlotKind> = Vec::new();
-    for piece in text.split(',').map(str::trim) {
+    let mut ranges: Vec<String> = Vec::new();
+    for piece in range_pieces(&text) {
+        if let Some(range) = range_line(&piece) {
+            if let Some(slot) = range.letters.iter().find(|l| slots.contains(l)) {
+                return Route::no(format!(
+                    "define {name}: its `where` part says {slot} ranges over a set, and {slot} is a slot of its phrase, which a `for all` does not bind"
+                ));
+            }
+            ranges.push(piece);
+            continue;
+        }
+        let piece = piece.as_str();
         let words: Vec<&str> = piece.split_whitespace().collect();
         let kind = match words.as_slice() {
             [_, "is", "a", "set"] => Some(KindSaid::Set),
@@ -1863,7 +1892,7 @@ fn slot_kinds(name: &str, said: &[&str], slots: &[&str]) -> Route<Vec<SlotKind>>
         };
         let (Some(kind), Some(slot)) = (kind, words.first()) else {
             return Route::no(format!(
-                "define {name}: {} after `where` is neither `<slot> is a set` nor `<slot> is a function from <numbers or points> to <numbers or points>`",
+                "define {name}: {} after `where` is neither `<slot> is a set`, `<slot> is a function from <numbers or points> to <numbers or points>` nor `<letters> range over <set>`",
                 repr(piece)
             ));
         };
@@ -1882,7 +1911,32 @@ fn slot_kinds(name: &str, said: &[&str], slots: &[&str]) -> Route<Vec<SlotKind>>
             kind,
         });
     }
-    Built(out)
+    Built(WherePart { kinds: out, ranges })
+}
+
+/// A `where` part cut into its pieces at commas, the letters listed before
+/// a range joined to it: `W is a set, ε, δ range over ℝ` is `W is a set`
+/// and `ε, δ range over ℝ`. A lone word that no range follows is a piece of
+/// its own.
+fn range_pieces(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut listed: Vec<&str> = Vec::new();
+    for piece in text.split(',').map(str::trim) {
+        if piece.split_whitespace().count() == 1 {
+            listed.push(piece);
+            continue;
+        }
+        if range_line(piece).is_some() {
+            listed.push(piece);
+            out.push(listed.join(", "));
+        } else {
+            out.extend(listed.iter().map(|l| l.to_string()));
+            out.push(piece.to_string());
+        }
+        listed.clear();
+    }
+    out.extend(listed.iter().map(|l| l.to_string()));
+    out
 }
 
 /// One word of a phrase after its article as the piece it is: a letter is a
