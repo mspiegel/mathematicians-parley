@@ -601,22 +601,22 @@ pub(super) fn cases() -> Vec<Case> {
         // The domain is of a function, and of nothing else.
         case(
             "the domain of a number",
-            vec![edit(
+            front_end(
                 "tests/elaborator/the-domain-of-a-function.proof",
                 Some("  let c ∈ the domain of f    (H3)".to_string()),
                 "  let c ∈ the domain of 3    (H3)".to_string(),
-            )],
+            ),
             "'c ∈ the domain of 3': '3' is a number, and `the domain of _` wants a function",
         ),
         // A description's value is claimed from a line saying no other
         // member has the property.
         case(
             "a description's value without the uniqueness line",
-            vec![edit(
+            front_end(
                 "tests/elaborator/the-one-such-that.proof",
                 Some("    thm:the-one, from H2, H3".to_string()),
                 "    thm:the-one, from H2".to_string(),
-            )],
+            ),
             "step 1 cites thm:the-one, which asks for for all y ∈ ℝ, if 2 · y = 6 then y = v, and what it cites does not supply it",
         ),
         // A verb phrase's slots are the letters its meaning uses.

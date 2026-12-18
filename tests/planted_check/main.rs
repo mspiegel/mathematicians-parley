@@ -216,6 +216,63 @@ fn in_sines(old: &str, new: &str) -> Vec<Edit> {
     ]
 }
 
+/// Proof files of the front end that no backend builds yet: each is read by
+/// the checker only, planted at the place it names, and moves into the
+/// corpus once both backends build it. The text is kept as `.page` so the
+/// build, which reads every `.proof` file, never finds it.
+const FRONT_END: &[(&str, &str)] = &[
+    (
+        "tests/elaborator/noun-phrase-defines.proof",
+        include_str!("front_end/noun-phrase-defines.page"),
+    ),
+    (
+        "tests/elaborator/symbol-defines.proof",
+        include_str!("front_end/symbol-defines.page"),
+    ),
+    (
+        "tests/elaborator/symbol-recursion.proof",
+        include_str!("front_end/symbol-recursion.page"),
+    ),
+    (
+        "tests/elaborator/the-domain-of-a-function.proof",
+        include_str!("front_end/the-domain-of-a-function.page"),
+    ),
+    (
+        "tests/elaborator/the-one-such-that.proof",
+        include_str!("front_end/the-one-such-that.page"),
+    ),
+    (
+        "tests/elaborator/let-be-the.proof",
+        include_str!("front_end/let-be-the.page"),
+    ),
+];
+
+/// The front-end file planted at `file` (`FRONT_END`), then the edit to it.
+fn front_end(file: &'static str, old: Option<String>, new: String) -> Vec<Edit> {
+    let (_, text) = FRONT_END
+        .iter()
+        .find(|(at, _)| *at == file)
+        .unwrap_or_else(|| panic!("no front-end file {file}"));
+    vec![edit(file, None, text.to_string()), edit(file, old, new)]
+}
+
+/// Every front-end file checks clean where the checker alone reads it.
+#[test]
+fn the_front_end_files_check_clean() {
+    let clean = clean();
+    let case = case(
+        "the front-end files, planted",
+        FRONT_END
+            .iter()
+            .map(|(file, text)| edit(file, None, text.to_string()))
+            .collect(),
+        "",
+    );
+    let tree = plant(&case, &clean).unwrap();
+    let out = checked_planted(&case, &tree);
+    assert!(out.contains("\n0 problem(s)\n"), "{out}");
+}
+
 /// The corpus as it stands: the database, the library, and every proof.
 fn clean() -> Memory {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
