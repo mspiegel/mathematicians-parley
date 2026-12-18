@@ -353,10 +353,19 @@ impl Phrase {
             .join(" ")
     }
 
-    /// The pattern of its negation, `_ is not a triangular number`: "not"
-    /// after the "is" every phrase opens with.
+    /// The pattern of its negation: "not" after a phrase's "is", `_ is not
+    /// a triangular number`, or "does not" and the plain form in place of
+    /// its verb, `_ does not tend to _ at _`.
     pub fn negated_pattern(&self) -> String {
-        self.pattern().replacen(" is ", " is not ", 1)
+        let pattern = self.pattern();
+        match self.pieces.get(1) {
+            Some(Piece::Word(verb)) if verb != "is" => pattern.replacen(
+                &format!("_ {verb}"),
+                &format!("_ does not {}", plain_form(verb)),
+                1,
+            ),
+            _ => pattern.replacen(" is ", " is not ", 1),
+        }
     }
 
     /// The phrase as written, with its own letters in its slots.
@@ -1236,22 +1245,22 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
     }
     let said = &words[..at];
     let phrase = said.join(" ");
-    let opens = said.len() >= 4
-        && is_one_name(said[0])
-        && said[1] == "is"
-        && (said[2] == "a" || said[2] == "an");
-    if !opens {
+    let opening = opening_of(said);
+    let Some(opening) = opening else {
         return Route::no(format!(
-            "define {name}: {} is not a phrase of the form `<letter> is a …` or `<letter> is an …`",
+            "define {name}: {} is not a phrase of the form `<letter> is a …`, `<letter> is …` or `<letter> <verb> …`",
             repr(&phrase)
         ));
-    }
+    };
     let mut pieces = vec![
         Piece::Slot(said[0].to_string()),
-        Piece::Word("is".to_string()),
-        Piece::Word(said[2].to_string()),
+        Piece::Word(said[1].to_string()),
     ];
-    for &w in &said[3..] {
+    if opening == Opening::Article {
+        pieces.push(Piece::Word(said[2].to_string()));
+    }
+    let first = pieces.len();
+    for &w in &said[first..] {
         let Some(piece) = phrase_piece(w) else {
             return Route::no(format!(
                 "define {name}: {} in its phrase is neither a word, a letter, nor a letter joined to a word by a hyphen",
@@ -1260,10 +1269,13 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         };
         pieces.push(piece);
     }
-    if matches!(pieces[3], Piece::Slot(_)) {
+    // After `is`, with or without its article, a word or an attached slot
+    // comes before any slot: `n is a triangular number`, `U is open`. A verb
+    // may take a slot at once, `d divides n`.
+    if opening != Opening::Verb && matches!(pieces[first], Piece::Slot(_)) {
         return Route::no(format!(
-            "define {name}: a word follows `{}` before any slot, as in `n is a triangular number`, or a slot joined to one, as in `z is an n-th root of w`",
-            said[2]
+            "define {name}: a word follows `{}` before any slot, as in `n is a triangular number` or `U is open`, or a slot joined to one, as in `z is an n-th root of w`",
+            said[first - 1]
         ));
     }
     let adjacent = pieces
@@ -1300,6 +1312,69 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         made.kinds = kinds;
     }
     Built(DefineParts::Phrase(made))
+}
+
+/// How a phrase opens after its first slot (`GRAMMAR.md`, `<phrase>`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Opening {
+    /// `is a` or `is an` and a noun: `n is a triangular number`.
+    Article,
+    /// `is` and another word: `U is open`, `f is continuous on D`.
+    Is,
+    /// A verb: `f tends to L at c`, `f has derivative L at c`.
+    Verb,
+}
+
+/// How the words before `means` open, or None where they open no phrase:
+/// a letter, then `is a`/`is an` and a word, `is` and a word, or a verb.
+fn opening_of(said: &[&str]) -> Option<Opening> {
+    let [slot, linking, rest @ ..] = said else {
+        return None;
+    };
+    if !is_one_name(slot) {
+        return None;
+    }
+    if *linking == "is" {
+        return match rest {
+            [article, _, ..] if *article == "a" || *article == "an" => {
+                Some(Opening::Article)
+            }
+            [_, ..] => Some(Opening::Is),
+            [] => None,
+        };
+    }
+    is_verb(linking).then_some(Opening::Verb)
+}
+
+/// Whether `w` is a verb a phrase may open with: a word of letters other
+/// than `is` that ends in `s`, as `tends`, `has` and `divides` do.
+fn is_verb(w: &str) -> bool {
+    w != "is"
+        && w.chars().count() >= 2
+        && w.chars().all(char::is_alphabetic)
+        && w.ends_with('s')
+}
+
+/// A verb's plain form, which its negation writes after `does not`: the
+/// final `s` dropped, or `es` after s, x, z, ch or sh, and `has` gives
+/// `have` (`GRAMMAR.md`).
+pub fn plain_form(verb: &str) -> String {
+    if verb == "has" {
+        return "have".to_string();
+    }
+    let Some(stem) = verb.strip_suffix('s') else {
+        return verb.to_string();
+    };
+    match stem.strip_suffix('e') {
+        Some(before)
+            if ["s", "x", "z", "ch", "sh"]
+                .iter()
+                .any(|end| before.ends_with(end)) =>
+        {
+            before.to_string()
+        }
+        _ => stem.to_string(),
+    }
 }
 
 /// Where a phrase's meaning ends and its `where` part begins: the word
