@@ -591,6 +591,17 @@ notation matrix-power
   metamath-builds _2 _1 @rows1 @ring1 cmat co cmgp cfv cmg cfv co
   note        A^k, of a square A (`checker::shapes`), with A^0 the identity.
 
+notation matrix-superscript
+  pattern     _ⁿ
+  sort        matrix(α, β), number → matrix(α, β)
+  level       power
+  spells      matrix-power ^
+  reads       to the power
+  metamath-builds folded
+  note        A², A⁰: a matrix power whose exponent is a numeral, written
+              raised: the tree of A^2, so a term has one form wherever two
+              are compared.
+
 notation zero-matrix
   pattern     the _ × _ zero matrix
   sort        number, number → matrix

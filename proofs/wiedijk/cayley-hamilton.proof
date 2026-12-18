@@ -274,8 +274,8 @@ let H(k) = Aᵏ·F(k − 1), for k ∈ ℕ₀                                   
 
 14. H(0) = O
     calculation
-      H(0) = A^0·F(0 − 1)                                   D7
-          = A^0·O                                           algebra, from 4
+      H(0) = A⁰·F(0 − 1)                                    D7
+          = A⁰·O                                            algebra, from 4
           = O                                               algebra
 
 15. H(n + 1) = O
