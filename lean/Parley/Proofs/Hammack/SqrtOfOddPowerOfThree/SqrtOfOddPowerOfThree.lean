@@ -84,11 +84,11 @@ theorem sqrt_of_odd_power_of_three (k : ℤ) (hH1 : 0 < k) (hH2 : Odd k) :
   -- 11. def:sqrt x := 3
   have s11a : Real.sqrt (3 : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (3 : ℝ)) (by norm_num))
   have s11b : Real.sqrt (3 : ℝ) ^ 2 = 3 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (3 : ℝ)) (by norm_num))
-  -- 12. def:sqrt x := 3^k
+  -- 12. def:sqrt x := 3ᵏ
   have r60_1 : (0 : ℤ) ≤ 3 ^ k.toNat := by linarith only [s7]
   have s12a : Real.sqrt (3 ^ k.toNat : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (3 ^ k.toNat : ℝ)) (by exact_mod_cast ge_iff_le.mpr r60_1))
   have s12b : Real.sqrt (3 ^ k.toNat : ℝ) ^ 2 = 3 ^ k.toNat := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (3 ^ k.toNat : ℝ)) (by exact_mod_cast ge_iff_le.mpr r60_1))
-  -- 13. mun:product-nonneg x := √3, y := 3^m, from 6, 11
+  -- 13. mun:product-nonneg x := √3, y := 3ᵐ, from 6, 11
   have r64_1 : (0 : ℚ) ≤ 3 ^ m := by linarith only [(show (3 ^ m : ℚ) ≥ 1 by obtain ⟨w, hw, ew⟩ := s6; rw [← ew]; exact_mod_cast hw)]
   have s13 : Real.sqrt (3 : ℝ) * 3 ^ m ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := Real.sqrt (3 : ℝ)) (y := (3 ^ m : ℝ)) s11a (show (3 ^ m : ℝ) ≥ 0 by have h := (Rat.cast_le (K := ℝ)).mpr (ge_iff_le.mpr r64_1); simp only [Rat.cast_zpow, Rat.cast_zero, Rat.cast_ofNat] at h; exact h))
   -- 14. calculation
@@ -98,7 +98,7 @@ theorem sqrt_of_odd_power_of_three (k : ℤ) (hH1 : 0 < k) (hH2 : Odd k) :
       _ = (Real.sqrt (3 : ℝ) * 3 ^ m) ^ 2 := by linear_combination (-((3 ^ m) ^ 2)) * s11b
   -- 15. thm:sqrt3-irrational
   have s15 : Irrational (Real.sqrt (3 : ℝ)) := by exact Parley.Proofs.Hammack.Sqrt3Irrational.Sqrt3Irrational.sqrt3_irrational
-  -- 16. thm:irrational-product A := √3, B := 3^m, from 6, 15
+  -- 16. thm:irrational-product A := √3, B := 3ᵐ, from 6, 15
   have s16 : Irrational (Real.sqrt (3 : ℝ) * 3 ^ m) := by
     have hI : Irrational (Real.sqrt (3 : ℝ) * 3 ^ m) := by (have h := ((Parley.Proofs.Setmm.RationalClosure.IrrationalProduct.irrational_product (A := Real.sqrt (3 : ℝ)) (B := (3 ^ m : ℚ)) (show (3 ^ m : ℚ) ≠ 0 by obtain ⟨w, hw, ew⟩ := s6; rw [← ew]; exact_mod_cast hw.ne') s15)); push_cast at h ⊢; exact h)
     exact hI

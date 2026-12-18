@@ -71,28 +71,28 @@ theorem euclid_perfect (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime (2 ^ p.toNat - 1
   -- 4. contradiction
   have s4 : ¬ (∃ m : ℤ, (m : ℚ) = (2 ^ (p - 1) : ℚ) ∧ (2 ^ p.toNat - 1 : ℤ) ∣ m) := by
     intro hS
-    -- 4.1. mun:divides-multiple e := 2^p − 1, a := 2^(p − 1), x := 2, from S
+    -- 4.1. mun:divides-multiple e := 2ᵖ − 1, a := 2ᵖ⁻¹, x := 2, from S
     have r73_1 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
     have s4_1 : ∃ m : ℤ, (m : ℚ) = (2 ^ (p - 1) * 2 : ℚ) ∧ (2 ^ p.toNat - 1 : ℤ) ∣ m := by
       have whole1 : ((2 : ℚ) : ℚ) ^ (p - 1).toNat = (2 ^ (p - 1) : ℚ) := by rw [← zpow_natCast, Int.toNat_of_nonneg r73_1]
       have hS := parley_witness_at hS (((2 : ℤ) ^ (p - 1).toNat) : ℤ) (by (push_cast; simp only [whole1]))
       refine ⟨(((2 : ℤ) ^ (p - 1).toNat) * 2 : ℤ), by (push_cast; simp only [whole1]), ?_⟩
       (exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := (2 ^ p.toNat - 1 : ℤ)) (a := (((2 : ℤ) ^ (p - 1).toNat) : ℤ)) (x := (2 : ℤ)) hS))
-    -- 4.2. substitute 2^p = 2^(p − 1)·2 (line 3) into line 4.1
+    -- 4.2. substitute 2ᵖ = 2ᵖ⁻¹·2 (line 3) into line 4.1
     have s4_2 : (2 ^ p.toNat - 1 : ℤ) ∣ (2 ^ p.toNat : ℤ) := by exact parley_witness_at (Eq.subst (motive := (fun t : ℚ => ∃ m : ℤ, (m : ℚ) = t ∧ (2 ^ p.toNat - 1 : ℤ) ∣ m)) s3.symm s4_1) (2 ^ p.toNat : ℤ) (by norm_cast)
-    -- 4.3. mun:divides-self n := 2^p − 1
+    -- 4.3. mun:divides-self n := 2ᵖ − 1
     have s4_3 : (2 ^ p.toNat - 1 : ℤ) ∣ (2 ^ p.toNat - 1 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := (2 ^ p.toNat - 1 : ℤ)))
-    -- 4.4. mun:divides-difference d := 2^p − 1, a := 2^p, b := 2^p − 1, from 4.2, 4.3
+    -- 4.4. mun:divides-difference d := 2ᵖ − 1, a := 2ᵖ, b := 2ᵖ − 1, from 4.2, 4.3
     have s4_4 : (2 ^ p.toNat - 1 : ℤ) ∣ (2 ^ p.toNat - (2 ^ p.toNat - 1) : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_difference (d := (2 ^ p.toNat - 1 : ℤ)) (a := (2 ^ p.toNat : ℤ)) (b := (2 ^ p.toNat - 1 : ℤ)) s4_2 s4_3)
     -- 4.5. substitute
     have s4_5 : (2 ^ p.toNat - 1 : ℤ) ∣ (1 : ℤ) := by
       have c1 : (2 ^ p.toNat - (2 ^ p.toNat - 1) : ℤ) = 1 := by ring1
       have row1 : (2 ^ p.toNat - 1 : ℤ) ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (2 ^ p.toNat - 1 : ℤ) ∣ t)) c1 s4_4; push_cast at h ⊢; exact_mod_cast h)
       exact row1
-    -- 4.6. mun:divides-one d := 2^p − 1, from 4.5
+    -- 4.6. mun:divides-one d := 2ᵖ − 1, from 4.5
     have r91_1 : (0 : ℤ) < 2 ^ p.toNat - 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_nat (p := (2 ^ p.toNat - 1 : ℤ)) hH2)
     have s4_6 : (2 ^ p.toNat - 1 : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := (2 ^ p.toNat - 1 : ℤ)) r91_1 s4_5)
-    -- 4.7. def:prime p := 2^p − 1, from H2
+    -- 4.7. def:prime p := 2ᵖ − 1, from H2
     have r95_1 : (0 : ℤ) < 2 ^ p.toNat - 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_nat (p := (2 ^ p.toNat - 1 : ℤ)) hH2)
     have s4_7 : (2 ^ p.toNat - 1 : ℤ) > 1 := by exact (((Parley.Items.Stdlib.Divisibility.def_prime (p := (2 ^ p.toNat - 1 : ℤ)) r95_1)).mp hH2).1
     -- 4.8. inequalities
@@ -142,7 +142,7 @@ theorem euclid_perfect (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime (2 ^ p.toNat - 1
         _ = ((((2 ^ p.toNat - 1 : ℤ)).toNat) : ℤ) * (ArithmeticFunction.sigma 1 (((2 ^ p.toNat - 1 : ℤ)).toNat) : ℤ) := by rw [Int.toNat_of_nonneg (le_of_lt r130_2)]; exact congrArg (fun t : ℤ => t * (ArithmeticFunction.sigma 1 (((2 ^ p.toNat - 1 : ℤ)).toNat) : ℤ)) s7
         _ = ((((2 ^ p.toNat - 1 : ℤ)).toNat) : ℤ) * 2 ^ p.toNat := congrArg (fun t : ℤ => ((((2 ^ p.toNat - 1 : ℤ)).toNat) : ℤ) * t) s6
         _ = 2 * (((2 ^ (p - 1).toNat) : ℤ) * ((((2 ^ p.toNat - 1 : ℤ)).toNat) : ℤ)) := by (qify; push_cast; simp only [whole1, whole2]; linear_combination s8))
-  -- 10. def:perfect n := 2^(p − 1)·(2^p − 1), from 9
+  -- 10. def:perfect n := 2ᵖ⁻¹·(2ᵖ − 1), from 9
   have r139_1 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
   have r139_2 : (0 : ℤ) < 2 ^ p.toNat - 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_prime_nat (p := (2 ^ p.toNat - 1 : ℤ)) hH2)
   have whole1 : ((2 : ℚ) : ℚ) ^ (p - 1).toNat = (2 ^ (p - 1) : ℚ) := by rw [← zpow_natCast, Int.toNat_of_nonneg r139_1]

@@ -90,7 +90,7 @@ theorem one_minus_half_power_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n �
       have s2_2_1 : n > 0 := by linarith only [hK2]
       -- 2.2.2. mun:power-positive a := 2, m := n
       have s2_2_2 : (2 ^ n.toNat : ℤ) > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := n) (by norm_num)); simp only [parley_zpow_toNat (n := n) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s2_2_1))] at h ⊢; exact_mod_cast h)
-      -- 2.2.3. mun:reciprocal-order x := n, y := 2^n, from 1
+      -- 2.2.3. mun:reciprocal-order x := n, y := 2ⁿ, from 1
       have r66_1 : n > 0 := by exact s2_2_1
       have r66_2 : (2 ^ n.toNat : ℤ) > 0 := by exact s2_2_2
       have s2_2_3 : 1 / 2 ^ n.toNat ≤ 1 / (n : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (n : ℚ)) (by exact_mod_cast r66_1) (y := (2 ^ n.toNat : ℚ)) (by exact_mod_cast r66_2))).mp (by exact_mod_cast (s1 n hK2))
@@ -104,7 +104,7 @@ theorem one_minus_half_power_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n �
       have s2_2_6 : 1 - ε < 1 - 1 / 2 ^ n.toNat := by linarith only [s2_2_5]
       -- 2.2.7. transitivity, from 2.2.6, H2
       have s2_2_7 : 1 - ε < a n := by exact LT.lt.trans_eq s2_2_6 (hH2 n hK2).symm
-      -- 2.2.8. mun:reciprocal-positive x := 2^n, from 2.2.2
+      -- 2.2.8. mun:reciprocal-positive x := 2ⁿ, from 2.2.2
       have s2_2_8 : (1 / 2 ^ n.toNat : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (2 ^ n.toNat : ℚ)) (by exact_mod_cast s2_2_2))
       -- 2.2.9. inequalities
       have s2_2_9 : (1 - 1 / 2 ^ n.toNat : ℚ) < 1 := by linarith only [s2_2_8]

@@ -199,20 +199,20 @@ theorem liouville (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integer
           have hI : ∃ m : ℝ, (m : ℂ) = F ((p : ℂ) / (q : ℂ)) := by (have h := ((Parley.Items.Stdlib.Polynomials.mun_integer_polynomial_real (F := F) hH2 (x := (p : ℝ) / (q : ℝ)))); push_cast at h ⊢; exact h)
           exact hI
         have s26_3_4_7 : 1 / (q : ℝ) ^ N.toNat ≤ K * abs (α - (p : ℝ) / (q : ℝ)) := by exact le_trans s26_3_4_3 s26_3_4_6
-        -- 26.3.4.8. mun:divide-le x := 1/q^N, y := K·|α − p/q|, c := K, from 16, 26.3.4.7
+        -- 26.3.4.8. mun:divide-le x := 1/qᴺ, y := K·|α − p/q|, c := K, from 16, 26.3.4.7
         have s26_3_4_8 : 1 / (q : ℝ) ^ N.toNat / K ≤ K * abs (α - (p : ℝ) / (q : ℝ)) / K := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := 1 / (q : ℝ) ^ N.toNat) (y := K * abs (α - (p : ℝ) / (q : ℝ))) (c := K) s26_3_4_7 s16)
         -- 26.3.4.9. algebra
         have r602_1 : K ≠ 0 := ne_of_gt (by linarith only [s16])
         have s26_3_4_9 : K * abs (α - (p : ℝ) / (q : ℝ)) / K = abs (α - (p : ℝ) / (q : ℝ)) := by have hz1 : K ≠ 0 := r602_1; have hz2 : (q : ℝ) ≠ 0 := (by positivity); field
-        -- 26.3.4.10. mun:divide-le x := c, y := 1/(2K), c := q^N, from 24, 26.2
+        -- 26.3.4.10. mun:divide-le x := c, y := 1/(2K), c := qᴺ, from 24, 26.2
         have r606_1 : K > 0 := by exact s16
         have s26_3_4_10 : c / (q : ℝ) ^ N.toNat ≤ 1 / (2 * K) / (q : ℝ) ^ N.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := c) (y := 1 / (2 * K)) (c := (q : ℝ) ^ N.toNat) s24b (by exact_mod_cast s26_2))
         -- 26.3.4.11. algebra
         have r610_1 : K ≠ 0 := ne_of_gt (by linarith only [s16])
         have s26_3_4_11 : 1 / (2 * K) / (q : ℝ) ^ N.toNat = 1 / (q : ℝ) ^ N.toNat / K / 2 := by have hz1 : K ≠ 0 := r610_1; have hz2 : (q : ℝ) ^ N.toNat ≠ 0 := (by positivity); field
-        -- 26.3.4.12. mun:reciprocal-positive x := q^N, from 26.2
+        -- 26.3.4.12. mun:reciprocal-positive x := qᴺ, from 26.2
         have s26_3_4_12 : 1 / (q : ℚ) ^ N.toNat > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (q : ℚ) ^ N.toNat) (by exact_mod_cast s26_2))
-        -- 26.3.4.13. mun:quotient-positive x := 1/q^N, y := K, from 16, 26.3.4.12
+        -- 26.3.4.13. mun:quotient-positive x := 1/qᴺ, y := K, from 16, 26.3.4.12
         have s26_3_4_13 : 1 / (q : ℝ) ^ N.toNat / K > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := 1 / (q : ℝ) ^ N.toNat) (y := K) (show 1 / (q : ℝ) ^ N.toNat > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr s26_3_4_12; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at h; exact h) s16)
         -- 26.3.4.14. inequalities
         have r620_1 : K ≠ 0 := ne_of_gt (by linarith only [s16])
@@ -228,7 +228,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integer
       -- 26.3.6. mun:power-at-least-one a := q, n := N
       have r642_1 : 1 ≤ q := by linarith only [hK3]
       have s26_3_6 : 1 ≤ q ^ N.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_at_least_one (a := q) (n := N) (le_of_lt hH3) r642_1)
-      -- 26.3.7. mun:quotients-compared x := c, y := q^N, z := c, w := 1, from 26.3.6
+      -- 26.3.7. mun:quotients-compared x := c, y := qᴺ, z := c, w := 1, from 26.3.6
       have r646_1 : 0 ≤ c := by linarith only [s23]
       have r646_2 : c ≤ c := by linarith
       have s26_3_7 : c / (q : ℝ) ^ N.toNat ≤ c / 1 := by exact (Parley.Items.Stdlib.Numbers.mun_quotients_compared (x := c) (y := (q : ℝ) ^ N.toNat) (z := c) (w := (1 : ℝ)) r646_1 r646_2 (by norm_num) (by exact_mod_cast s26_3_6))

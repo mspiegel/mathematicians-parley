@@ -92,7 +92,7 @@ theorem two_power_over_factorial (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n →
       have s3_7 : 4 / (N : ℝ) < ε := by linarith only [s2b, div_eq_mul_one_div (4 : ℝ) ((N : ℝ))]
       -- 3.8. mun:power-nat a := 2, m := n
       have s3_8 : (0 : ℤ) < 2 ^ n.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (2 : ℤ)) (by norm_num) (m := n) (le_of_lt hK2))
-      -- 3.9. mun:quotient-positive x := 2^n, y := n!, from 3.1
+      -- 3.9. mun:quotient-positive x := 2ⁿ, y := n!, from 3.1
       have r157_1 : (2 ^ n.toNat : ℤ) > 0 := by linarith only [s3_8]
       have s3_9 : 2 ^ n.toNat / (LeanBridges.Counting.factorial n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (2 ^ n.toNat : ℚ)) (y := (LeanBridges.Counting.factorial n : ℚ)) (by exact_mod_cast r157_1) (by exact_mod_cast s3_1))
       -- 3.10. transitivity, from 3.9, H2

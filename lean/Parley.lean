@@ -27,6 +27,7 @@ public import Parley.Items.Tests.Elaborator.APhraseOfFourSlots
 public import Parley.Items.Tests.Elaborator.APhraseOfThreeSlots
 public import Parley.Items.Tests.Elaborator.APhraseWithAWherePart
 public import Parley.Items.Tests.Elaborator.APhraseWithAnd
+public import Parley.Items.Tests.Elaborator.IsAndVerbPhrases
 public import Parley.Stdlib.Calculus.CauchyMeanValue
 public import Parley.Stdlib.Calculus.LimitAtMost
 public import Parley.Stdlib.Calculus.LimitAtLeast
@@ -912,6 +913,8 @@ public import Parley.Tests.Elaborator.AForAllOverARange.AForAllReadAtANumeral
 public import Parley.Tests.Elaborator.AForAllOverARange.AForAllOverAWiderSet
 public import Parley.Tests.Elaborator.AForAllOverARange.ASumOfADefinedFunction
 public import Parley.Tests.Elaborator.AForAllRelatingTwoSets.AForAllRelatingTwoSets
+public import Parley.Tests.Elaborator.AFunctionByItsRule.AFunctionByItsRuleIsTheMap
+public import Parley.Tests.Elaborator.AFunctionByItsRule.AFunctionByItsRuleApplied
 public import Parley.Tests.Elaborator.AFunctionExhibitedByItsType.AFunctionExhibitedByItsType
 public import Parley.Tests.Elaborator.AFunctionExhibitedByItsType.AFunctionAndItsLengthExhibited
 public import Parley.Tests.Elaborator.AFunctionNarrowedByALine.AFunctionNarrowedByALine
@@ -1319,6 +1322,11 @@ public import Parley.Tests.Elaborator.Inspection.ListedProperty
 public import Parley.Tests.Elaborator.Inspection.ListedPropertyNone
 public import Parley.Tests.Elaborator.Integral.IntegralLetters
 public import Parley.Tests.Elaborator.Integral.IntegralOverALetterInUse
+public import Parley.Tests.Elaborator.IsAndVerbPhrases.ANumberNearZeroIsSmall
+public import Parley.Tests.Elaborator.IsAndVerbPhrases.NotSmallIsIsNotSmall
+public import Parley.Tests.Elaborator.IsAndVerbPhrases.ALargerNumberExceeds
+public import Parley.Tests.Elaborator.IsAndVerbPhrases.DoesNotExceedIsNotExceeds
+public import Parley.Tests.Elaborator.IsAndVerbPhrases.AVerbPhraseOfThreeSlots
 public import Parley.Tests.Elaborator.LargeArithmetic.SidesEqual
 public import Parley.Tests.Elaborator.LargeArithmetic.SidesBelow
 public import Parley.Tests.Elaborator.LargeArithmetic.FractionsBelow
@@ -1394,6 +1402,11 @@ public import Parley.Tests.Elaborator.ProductsOfTwoTypes.APairOfTwoNumberTypes
 public import Parley.Tests.Elaborator.ProductsOfTwoTypes.APairOfAMemberAndAPart
 public import Parley.Tests.Elaborator.ProductsOfTwoTypes.ASetOfPairs
 public import Parley.Tests.Elaborator.ProductsOfTwoTypes.AProductOfTwoNumberTypesCounted
+public import Parley.Tests.Elaborator.RaisedExponents.ARaisedExponentWithALetter
+public import Parley.Tests.Elaborator.RaisedExponents.ARaisedExponentCited
+public import Parley.Tests.Elaborator.RaisedExponents.ARaisedProductExponent
+public import Parley.Tests.Elaborator.RaisedExponents.ARaisedBracketedExponentOfANumber
+public import Parley.Tests.Elaborator.RaisedExponents.ARaisedNthDerivative
 public import Parley.Tests.Elaborator.Rationals.AValueInTheRationals
 public import Parley.Tests.Elaborator.Rationals.AQuotientInTheRationals
 public import Parley.Tests.Elaborator.Rationals.APowerInTheRationals

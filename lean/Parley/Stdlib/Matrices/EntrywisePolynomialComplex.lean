@@ -361,7 +361,7 @@ theorem entrywise_polynomial_complex (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 
         _ = LeanBridges.Matrices.entry (∑ k ∈ Finset.Icc (0 : ℤ) d, t ^ k.toNat • B k) x y := by
             have hI : LeanBridges.Matrices.entry (∑ e ∈ Finset.Icc (0 : ℤ) d, t ^ e.toNat • B e) x y = (∑ e ∈ Finset.Icc (0 : ℤ) d, (t ^ e.toNat * LeanBridges.Matrices.entry (B e) x y : ℂ)) := by exact ((Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples (c := (fun k : ℤ => t ^ k.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := d) (X := B) (Set.mapsTo_univ _ _) (i := x) hK21 (j := y) hK22))
             exact hI.symm
-    -- 4.2. mun:matrices-equal-by-entries m := n, X := M(t), Y := Σ(k = 0 to d) t^k·B(k), from 4.1
+    -- 4.2. mun:matrices-equal-by-entries m := n, X := M(t), Y := Σ(k = 0 to d) tᵏ·B(k), from 4.1
     exact (Parley.Items.Stdlib.Matrices.mun_matrices_equal_by_entries (n := n) hH1 (m := n) hH1 (X := M t) (Y := ∑ k ∈ Finset.Icc (0 : ℤ) d, t ^ k.toNat • B k) s4_1)
   -- 5. exhibit, from 3, 4
   exact ⟨B, Set.mapsTo_univ _ _, s4⟩

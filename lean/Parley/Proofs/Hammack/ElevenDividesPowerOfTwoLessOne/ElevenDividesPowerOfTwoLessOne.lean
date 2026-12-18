@@ -34,7 +34,7 @@ theorem eleven_divides_power_of_two_less_one :
     (∃ n : ℤ, 0 < n ∧ (11 : ℤ) ∣ (2 ^ n.toNat - 1 : ℤ)) := by
   -- 1. arithmetic
   have s1 : (2 ^ 10 - 1 : ℤ) = 11 * 93 := by norm_num
-  -- 2. def:divides d := 11, n := 2^10 − 1, from 1
+  -- 2. def:divides d := 11, n := 2¹⁰ − 1, from 1
   have s2 : (11 : ℤ) ∣ (2 ^ 10 - 1 : ℤ) := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (11 : ℤ)) (n := (2 ^ 10 - 1 : ℤ)))).mpr ⟨(93 : ℤ), by norm_num⟩
   -- 3. exhibit, from 2
   exact ⟨(10 : ℤ), by norm_num, by simpa only [Int.reduceToNat] using s2⟩

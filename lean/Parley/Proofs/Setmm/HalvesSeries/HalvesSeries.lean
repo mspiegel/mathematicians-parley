@@ -82,11 +82,11 @@ theorem halves_series :
       -- 1.2. mun:sum-extended a := 1, n := m
       have r65_1 : m ≥ 1 := by linarith only [lt_of_lt_of_le zero_lt_one hK1]
       have s1_2 : (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), (1 / 2 ^ k.toNat : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) m, (1 / 2 ^ k.toNat : ℚ)) + 1 / 2 ^ (m + 1).toNat := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := (fun k : ℤ => (1 / 2 ^ k.toNat : ℚ))) (a := (1 : ℤ)) (n := m) r65_1)
-      -- 1.3. substitute Σ(k = 1 to m) 1/2^k = 1 − 1/2^m (IH) into line 1.2
+      -- 1.3. substitute Σ(k = 1 to m) 1/2ᵏ = 1 − 1/2ᵐ (IH) into line 1.2
       have s1_3 : (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), (1 / 2 ^ k.toNat : ℚ)) = 1 - 1 / 2 ^ m.toNat + 1 / 2 ^ (m + 1).toNat := Eq.subst (motive := (fun t : ℚ => (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), (1 / 2 ^ k.toNat : ℚ)) = t + 1 / 2 ^ (m + 1).toNat)) hIH s1_2
       -- 1.4. mun:exponent-step a := 2
       have s1_4 : (2 ^ (m + 1).toNat : ℤ) = 2 ^ m.toNat * 2 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := m) (le_of_lt (lt_of_lt_of_le zero_lt_one hK1)))
-      -- 1.5. substitute 2^(m + 1) = 2^m·2 (line 1.4)
+      -- 1.5. substitute 2ᵐ⁺¹ = 2ᵐ·2 (line 1.4)
       have s1_5 : (1 / 2 ^ (m + 1).toNat : ℚ) = 1 / (2 ^ m.toNat * 2) := by
         have e_w : (2 ^ (m + 1).toNat : ℚ) = 2 ^ m.toNat * 2 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s1_4; push_cast at h ⊢; linear_combination h
         (have h := congrArg (fun t : ℚ => 1 / t) e_w; push_cast at h ⊢; exact_mod_cast h)
@@ -111,13 +111,13 @@ theorem halves_series :
       have s2_2_2 : n ≤ 2 ^ n.toNat := by exact (Parley.Proofs.Setmm.HalvesSeries.PowerOfTwoAbove.power_of_two_above (n := n) hK3)
       -- 2.2.3. transitivity, from A2, 2.2.2
       have s2_2_3 : N ≤ 2 ^ n.toNat := by exact le_trans hA2 s2_2_2
-      -- 2.2.4. mun:reciprocal-order x := N, y := 2^n, from 2.2.3
+      -- 2.2.4. mun:reciprocal-order x := N, y := 2ⁿ, from 2.2.3
       have r107_1 : N > 0 := by linarith only [s2_1a]
       have r107_2 : (2 ^ n.toNat : ℤ) > 0 := by linarith only [s2_2_1]
       have s2_2_4 : 1 / 2 ^ n.toNat ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r107_1) (y := (2 ^ n.toNat : ℚ)) (by exact_mod_cast r107_2))).mp (by exact_mod_cast s2_2_3)
       -- 2.2.5. transitivity, from 2.2.4, 2.1
       have s2_2_5 : 1 / 2 ^ n.toNat < ε := by exact lt_of_le_of_lt (show 1 / 2 ^ n.toNat ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s2_2_4; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h) s2_1b
-      -- 2.2.6. mun:reciprocal-positive x := 2^n
+      -- 2.2.6. mun:reciprocal-positive x := 2ⁿ
       have r115_1 : (2 ^ n.toNat : ℤ) > 0 := by linarith only [s2_2_1]
       have s2_2_6 : (1 / 2 ^ n.toNat : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (2 ^ n.toNat : ℚ)) (by exact_mod_cast r115_1))
       -- 2.2.7. inequalities
@@ -130,7 +130,7 @@ theorem halves_series :
       have s2_2_10 : 1 - 1 / 2 ^ n.toNat < 1 + ε := by linarith only [s2_2_9]
       -- 2.2.11. join 2.2.7, 2.2.10
       have s2_2_11 : 1 - ε < 1 - 1 / 2 ^ n.toNat ∧ 1 - 1 / 2 ^ n.toNat < 1 + ε := ⟨s2_2_7, s2_2_10⟩
-      -- 2.2.12. mun:abs-difference-lt x := 1 − 1/2^n, c := 1, δ := ε, from 2.2.11
+      -- 2.2.12. mun:abs-difference-lt x := 1 − 1/2ⁿ, c := 1, δ := ε, from 2.2.11
       have s2_2_12 : abs (1 - 1 / 2 ^ n.toNat - 1) < ε := ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := (1 - 1 / 2 ^ n.toNat : ℝ)) (c := (1 : ℝ)) (δ := ε))).mpr ⟨s2_2_11.1, s2_2_11.2⟩
       -- 2.2.13. substitute
       have c1 : 1 - 1 / 2 ^ n.toNat = (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ k.toNat : ℚ)) := by exact (s1 n hK3).symm

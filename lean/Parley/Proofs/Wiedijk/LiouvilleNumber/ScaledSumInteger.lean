@@ -90,7 +90,7 @@ lemma scaled_sum_integer :
     have s9 : ∃ m : ℤ, (m : ℚ) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) + 1 := by
       have whole1 : ∃ m : ℤ, (m : ℚ) = 2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by obtain ⟨m, hm⟩ := hIH; exact ⟨m, by exact_mod_cast hm⟩
       exact ⟨((2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (Classical.choose whole1 : ℤ) + 1), by (push_cast; simp only [Classical.choose_spec whole1])⟩
-    -- 10. substitute (2^(n!))^n·(2^(n!)·s(n)) + 1 = 2^((n + 1)!)·s(n + 1) (line 8) into line 9
+    -- 10. substitute (2^(n!))ⁿ·(2^(n!)·s(n)) + 1 = 2^((n + 1)!)·s(n + 1) (line 8) into line 9
     exact Eq.subst (motive := (fun t : ℚ => ∃ m : ℤ, (m : ℚ) = t)) s8.symm s9
 
 end Parley.Proofs.Wiedijk.LiouvilleNumber.ScaledSumInteger

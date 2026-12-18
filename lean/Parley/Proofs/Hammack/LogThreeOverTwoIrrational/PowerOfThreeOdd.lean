@@ -48,18 +48,18 @@ lemma power_of_three_odd (n : ℤ) (hH1 : 0 ≤ n) :
     | base =>
       -- 1.1. arithmetic
       have s1_1 : (3 ^ 0 : ℤ) = 2 * 0 + 1 := by norm_num
-      -- 1.2. def:odd n := 3^0, from 1.1
+      -- 1.2. def:odd n := 3⁰, from 1.1
       have s1_2 : Odd (3 ^ 0 : ℤ) := ((Parley.Items.Stdlib.Divisibility.def_odd (n := (3 ^ 0 : ℤ)))).mpr ⟨(0 : ℤ), by norm_num⟩
       simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s1_2
     | succ j hK hIH =>
-      -- 1.3. obtain k: def:odd n := 3^j, from IH
+      -- 1.3. obtain k: def:odd n := 3ʲ, from IH
       obtain ⟨k, s1_3⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := (3 ^ j.toNat : ℤ)))).mp hIH
       -- 1.4. calculation
       have s1_4 : 3 ^ (j + 1).toNat = 2 * (3 * k + 1) + 1 := by
         calc (3 ^ (j + 1).toNat : ℤ) = 3 ^ j.toNat * 3 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (3 : ℤ)) (m := j) hK)
           _ = (2 * k + 1) * 3 := congrArg (fun t : ℤ => t * 3) s1_3
           _ = 2 * (3 * k + 1) + 1 := by ring1
-      -- 1.5. def:odd n := 3^(j + 1), from 1.4
+      -- 1.5. def:odd n := 3ʲ⁺¹, from 1.4
       exact ((Parley.Items.Stdlib.Divisibility.def_odd (n := (3 ^ (j + 1).toNat : ℤ)))).mpr ⟨3 * k + 1, s1_4⟩
   -- 2. instantiate j := n in line 1
   exact (s1 n hH1)

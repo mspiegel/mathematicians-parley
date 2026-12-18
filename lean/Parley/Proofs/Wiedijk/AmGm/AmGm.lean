@@ -80,7 +80,7 @@ theorem am_gm (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ, k �
     have s6_1 : M < r := by linarith only [hS]
     -- 6.2. mun:power-less, from 4, 6.1
     have s6_2 : M ^ n.toNat < r ^ n.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_less (x := M) (y := r) (n := n) hH1 s4 s6_1)
-    -- 6.3. substitute r^n = P (line 5) into line 6.2
+    -- 6.3. substitute rⁿ = P (line 5) into line 6.2
     have s6_3 : M ^ n.toNat < P := Eq.subst (motive := (fun t : ℝ => M ^ n.toNat < t)) s5 s6_2
     -- 6.4. inequalities, from 6.3
     have s6_4 : ¬ P ≤ M ^ n.toNat := by linarith only [s6_3]

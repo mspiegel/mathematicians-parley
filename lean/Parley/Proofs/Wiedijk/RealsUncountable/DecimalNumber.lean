@@ -106,25 +106,25 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
     have s3_11 : (10 ^ (k + 1).toNat : ℤ) = 10 ^ k.toNat * 10 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (10 : ℤ)) (m := k) hK1)
     -- 3.12. algebra
     have s3_12 : (N k : ℚ) / 10 ^ k.toNat = 10 * (N k : ℚ) / (10 ^ k.toNat * 10) := by have hz1 : (10 ^ k.toNat : ℚ) ≠ 0 := (by positivity); field
-    -- 3.13. substitute 10^(k + 1) = 10^k·10 (line 3.11) into line 3.12
+    -- 3.13. substitute 10ᵏ⁺¹ = 10ᵏ·10 (line 3.11) into line 3.12
     have s3_13 : (N k : ℚ) / 10 ^ k.toNat = 10 * (N k : ℚ) / 10 ^ (k + 1).toNat := by
       have e_w : (10 ^ k.toNat * 10 : ℚ) = 10 ^ (k + 1).toNat := by have h := congrArg (fun x : ℤ => (x : ℚ)) s3_11.symm; push_cast at h ⊢; linear_combination h
       exact Eq.subst (motive := (fun t : ℚ => (N k : ℚ) / 10 ^ k.toNat = 10 * (N k : ℚ) / t)) e_w s3_12
     -- 3.14. algebra
     have s3_14 : ((N k : ℚ) + 1) / 10 ^ k.toNat = 10 * ((N k : ℚ) + 1) / (10 ^ k.toNat * 10) := by have hz1 : (10 ^ k.toNat : ℚ) ≠ 0 := (by positivity); field
-    -- 3.15. substitute 10^(k + 1) = 10^k·10 (line 3.11) into line 3.14
+    -- 3.15. substitute 10ᵏ⁺¹ = 10ᵏ·10 (line 3.11) into line 3.14
     have s3_15 : ((N k : ℚ) + 1) / 10 ^ k.toNat = 10 * ((N k : ℚ) + 1) / 10 ^ (k + 1).toNat := by
       have e_w : (10 ^ k.toNat * 10 : ℚ) = 10 ^ (k + 1).toNat := by have h := congrArg (fun x : ℤ => (x : ℚ)) s3_11.symm; push_cast at h ⊢; linear_combination h
       exact Eq.subst (motive := (fun t : ℚ => ((N k : ℚ) + 1) / 10 ^ k.toNat = 10 * ((N k : ℚ) + 1) / t)) e_w s3_14
-    -- 3.16. mun:divide-le x := 10·N(k), y := N(k + 1), c := 10^(k + 1), from 3.9
+    -- 3.16. mun:divide-le x := 10·N(k), y := N(k + 1), c := 10ᵏ⁺¹, from 3.9
     have r255_3 : (10 ^ (k + 1).toNat : ℤ) > 0 := by linarith only [s3_10]
     have s3_16 : 10 * (N k : ℚ) / 10 ^ (k + 1).toNat ≤ (N (k + 1) : ℚ) / 10 ^ (k + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := 10 * (N k : ℚ)) (y := (N (k + 1) : ℚ)) (c := (10 ^ (k + 1).toNat : ℚ)) (by exact_mod_cast s3_9.1) (by exact_mod_cast r255_3))
-    -- 3.17. mun:divide-le x := N(k + 1) + 1, y := 10·(N(k) + 1), c := 10^(k + 1), from 3.9
+    -- 3.17. mun:divide-le x := N(k + 1) + 1, y := 10·(N(k) + 1), c := 10ᵏ⁺¹, from 3.9
     have r261_3 : (10 ^ (k + 1).toNat : ℤ) > 0 := by linarith only [s3_10]
     have s3_17 : ((N (k + 1) : ℚ) + 1) / 10 ^ (k + 1).toNat ≤ 10 * ((N k : ℚ) + 1) / 10 ^ (k + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := (N (k + 1) : ℚ) + 1) (y := 10 * ((N k : ℚ) + 1)) (c := (10 ^ (k + 1).toNat : ℚ)) (by exact_mod_cast s3_9.2) (by exact_mod_cast r261_3))
-    -- 3.18. substitute N(k)/10^k = (10·N(k))/10^(k + 1) (line 3.13) into line 3.16
+    -- 3.18. substitute N(k)/10ᵏ = (10·N(k))/10ᵏ⁺¹ (line 3.13) into line 3.16
     have s3_18 : (N k : ℚ) / 10 ^ k.toNat ≤ (N (k + 1) : ℚ) / 10 ^ (k + 1).toNat := Eq.subst (motive := (fun t : ℚ => t ≤ (N (k + 1) : ℚ) / 10 ^ (k + 1).toNat)) s3_13.symm s3_16
-    -- 3.19. substitute (N(k) + 1)/10^k = (10·(N(k) + 1))/10^(k + 1) (line 3.15) into line 3.17
+    -- 3.19. substitute (N(k) + 1)/10ᵏ = (10·(N(k) + 1))/10ᵏ⁺¹ (line 3.15) into line 3.17
     have s3_19 : ((N (k + 1) : ℚ) + 1) / 10 ^ (k + 1).toNat ≤ ((N k : ℚ) + 1) / 10 ^ k.toNat := Eq.subst (motive := (fun t : ℚ => ((N (k + 1) : ℚ) + 1) / 10 ^ (k + 1).toNat ≤ t)) s3_15.symm s3_17
     -- 3.20. calculation
     have s3_20 : L k ≤ L (k + 1) := by
@@ -319,10 +319,10 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
     have s16_6 : (0 : ℤ) < 10 ^ n.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (10 : ℤ)) (by norm_num) (m := n) (le_of_lt hK7))
     -- 16.7. instantiate k := n in line 15
     have s16_7 : (L n : ℝ) ≤ c ∧ c ≤ (U n : ℝ) := by exact (s15 n (le_of_lt hK7))
-    -- 16.8. mun:multiply-le x := N(n)/10^n, y := c, c := 10^n, from D5, 16.7
+    -- 16.8. mun:multiply-le x := N(n)/10ⁿ, y := c, c := 10ⁿ, from D5, 16.7
     have r555_2 : (10 ^ n.toNat : ℤ) > 0 := by linarith only [s16_6]
     have s16_8 : 10 ^ n.toNat * ((N n : ℝ) / 10 ^ n.toNat) ≤ 10 ^ n.toNat * c := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (N n : ℝ) / 10 ^ n.toNat) (y := c) (c := (10 ^ n.toNat : ℝ)) (by (have h := s16_7.1; rw [hD5] at h; push_cast at h ⊢; exact h)) (by exact_mod_cast r555_2))
-    -- 16.9. mun:multiply-le x := c, y := (N(n) + 1)/10^n, c := 10^n, from D6, 16.7
+    -- 16.9. mun:multiply-le x := c, y := (N(n) + 1)/10ⁿ, c := 10ⁿ, from D6, 16.7
     have r560_2 : (10 ^ n.toNat : ℤ) > 0 := by linarith only [s16_6]
     have s16_9 : 10 ^ n.toNat * c ≤ 10 ^ n.toNat * (((N n : ℝ) + 1) / 10 ^ n.toNat) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := c) (y := ((N n : ℝ) + 1) / 10 ^ n.toNat) (c := (10 ^ n.toNat : ℝ)) (by (have h := s16_7.2; rw [hD6] at h; push_cast at h ⊢; exact h)) (by exact_mod_cast r560_2))
     -- 16.10. algebra
@@ -333,16 +333,16 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
     have s16_12 : (N n : ℝ) ≤ 10 ^ n.toNat * c := by exact Eq.trans_le (show 10 ^ n.toNat * ((N n : ℝ) / 10 ^ n.toNat) = (N n : ℝ) by have h := (Rat.cast_inj (α := ℝ)).mpr s16_10; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h).symm s16_8
     -- 16.13. transitivity, from 16.9, 16.11
     have s16_13 : 10 ^ n.toNat * c ≤ (N n : ℝ) + 1 := by exact LE.le.trans_eq s16_9 (show 10 ^ n.toNat * (((N n : ℝ) + 1) / 10 ^ n.toNat) = (N n : ℝ) + 1 by have h := (Rat.cast_inj (α := ℝ)).mpr s16_11; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
-    -- 16.14. mun:floor-integer x := 10^n·c
-    -- 16.15. mun:floor-below x := 10^n·c
+    -- 16.14. mun:floor-integer x := 10ⁿ·c
+    -- 16.15. mun:floor-below x := 10ⁿ·c
     have s16_15 : (⌊10 ^ n.toNat * c⌋ : ℝ) ≤ 10 ^ n.toNat * c := by exact (Parley.Items.Stdlib.Numbers.mun_floor_below (x := 10 ^ n.toNat * c))
-    -- 16.16. mun:floor-above x := 10^n·c
+    -- 16.16. mun:floor-above x := 10ⁿ·c
     have s16_16 : 10 ^ n.toNat * c < (⌊10 ^ n.toNat * c⌋ : ℝ) + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_floor_above (x := 10 ^ n.toNat * c))
     -- 16.17. transitivity, from 16.12, 16.16
     have s16_17 : N n < ⌊10 ^ n.toNat * c⌋ + 1 := by exact_mod_cast lt_of_le_of_lt s16_12 s16_16
     -- 16.18. transitivity, from 16.15, 16.13
     have s16_18 : ⌊10 ^ n.toNat * c⌋ ≤ N n + 1 := by exact_mod_cast le_trans s16_15 s16_13
-    -- 16.19. mun:integer-step m := N(n), n := ⌊10^n·c⌋ + 1, from 16.5, 16.17
+    -- 16.19. mun:integer-step m := N(n), n := ⌊10ⁿ·c⌋ + 1, from 16.5, 16.17
     have s16_19 : N n + 1 ≤ ⌊10 ^ n.toNat * c⌋ + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := N n) (n := ⌊10 ^ n.toNat * c⌋ + 1) s16_17)
     -- 16.20. D1
     have s16_20 : ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) = ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) := rfl
@@ -352,7 +352,7 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
       have hI : 0 ≤ d n := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := d n))).mpr ⟨⟨_, rfl⟩, r607_2⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
       exact hI
     -- 16.22. membership, from 16.21
-    -- 16.23. axi:excluded-middle P := ⌊10^n·c⌋ ≤ N(n)
+    -- 16.23. axi:excluded-middle P := ⌊10ⁿ·c⌋ ≤ N(n)
     have s16_23 : ⌊10 ^ n.toNat * c⌋ ≤ N n ∨ ¬ ⌊10 ^ n.toNat * c⌋ ≤ N n := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := ⌊10 ^ n.toNat * c⌋ ≤ N n))
     -- 16.24. cases, from 16.23
     rcases s16_23 with hC3 | hC4
@@ -377,7 +377,7 @@ lemma decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n �
     · skip
       -- 16.24.7. inequalities, from C4, 16.5, 16.14
       have s16_24_7 : N n < ⌊10 ^ n.toNat * c⌋ := by linarith only [hC4]
-      -- 16.24.8. mun:integer-step m := N(n), n := ⌊10^n·c⌋, from 16.5, 16.14, 16.24.7
+      -- 16.24.8. mun:integer-step m := N(n), n := ⌊10ⁿ·c⌋, from 16.5, 16.14, 16.24.7
       have s16_24_8 : N n + 1 ≤ ⌊10 ^ n.toNat * c⌋ := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := N n) (n := ⌊10 ^ n.toNat * c⌋) s16_24_7)
       -- 16.24.9. antisymmetry, from 16.18, 16.24.8
       have s16_24_9 : ⌊10 ^ n.toNat * c⌋ = N n + 1 := le_antisymm s16_18 s16_24_8

@@ -57,7 +57,7 @@ lemma power_of_two_even (n : ℤ) (hH1 : 0 < n) :
   have s5 : ∃ m : ℤ, (m : ℚ) = 2 ^ (n - 1) := by
     have whole1 : ((2 : ℚ) : ℚ) ^ (n - 1).toNat = (2 ^ (n - 1) : ℚ) := by rw [← zpow_natCast, Int.toNat_of_nonneg s1]
     exact ⟨(((2 : ℤ) ^ (n - 1).toNat) : ℤ), by (push_cast; simp only [whole1])⟩
-  -- 6. def:even n := 2^n, from 4, 5
+  -- 6. def:even n := 2ⁿ, from 4, 5
   exact ((Parley.Items.Stdlib.Divisibility.def_even (n := (2 ^ n.toNat : ℤ)))).mpr ⟨Classical.choose s5, by have := Classical.choose_spec s5; exact by (have h := s4; rw [← Classical.choose_spec s5] at h; exact_mod_cast h)⟩
 
 end Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfTwoEven

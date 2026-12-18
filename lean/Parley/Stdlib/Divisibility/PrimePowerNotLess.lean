@@ -74,7 +74,7 @@ theorem prime_power_not_less (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (
   have s3_7 : p ^ a.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (p : ℚ)) (m := a) (by exact_mod_cast gt_iff_lt.mpr r420_1)); simp only [parley_zpow_toNat (n := a) (h := hH3)] at h ⊢; exact_mod_cast h)
   -- 3.8. inequalities
   have s3_8 : p ^ a.toNat ≠ 0 := ne_of_gt (by linarith only [s3_7])
-  -- 3.9. mun:multiply-cancel a := m, b := p^(a′ − a)·m′, c := p^a, from 3.6, 3.8
+  -- 3.9. mun:multiply-cancel a := m, b := p^(a′ − a)·m′, c := pᵃ, from 3.6, 3.8
   have s3_9 : (m : ℚ) = (p : ℚ) ^ (a' - a) * (m' : ℚ) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := (m : ℚ)) (b := (p : ℚ) ^ (a' - a) * (m' : ℚ)) (c := (p : ℚ) ^ a.toNat) s3_6 (by exact_mod_cast s3_8))
   -- 3.10. mun:divides-self n := p
   have s3_10 : p ∣ p := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := p))

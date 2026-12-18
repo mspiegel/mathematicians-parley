@@ -65,27 +65,27 @@ lemma harmonic_block (j : ℤ) (hH1 : 0 ≤ j) :
   have s7 : ∀ k : ℤ, k ∈ Finset.Icc (2 ^ j.toNat + 1) (2 ^ (j + 1).toNat) → 1 / 2 ^ (j + 1).toNat ≤ 1 / (k : ℚ) := by
     intro k hK1
     have hK1_bounds := Finset.mem_Icc.mp hK1
-    -- 7.1. mun:range-bounds a := 2^j + 1, b := 2^(j + 1), from K1
+    -- 7.1. mun:range-bounds a := 2ʲ + 1, b := 2ʲ⁺¹, from K1
     have s7_1a : 2 ^ j.toNat + 1 ≤ k := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (2 ^ j.toNat + 1 : ℤ)) (b := (2 ^ (j + 1).toNat : ℤ)) (k := k) hK1)
     have s7_1b : k ≤ 2 ^ (j + 1).toNat := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (2 ^ j.toNat + 1 : ℤ)) (b := (2 ^ (j + 1).toNat : ℤ)) (k := k) hK1)
     -- 7.2. transitivity, from 6, 7.1
     have s7_2 : k > 0 := by exact lt_of_lt_of_le s6 s7_1a
-    -- 7.3. mun:reciprocal-order x := k, y := 2^(j + 1), from 7.1
+    -- 7.3. mun:reciprocal-order x := k, y := 2ʲ⁺¹, from 7.1
     have r48_1 : k > 0 := by exact s7_2
     have r48_2 : (2 ^ (j + 1).toNat : ℤ) > 0 := by linarith only [s3]
     exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (k : ℚ)) (by exact_mod_cast r48_1) (y := (2 ^ (j + 1).toNat : ℚ)) (by exact_mod_cast r48_2))).mp (by exact_mod_cast s7_1b)
   -- 8. proof
   -- what this block shows, Lean's types give
-  -- 9. mun:sum-split a := 1, b := 2^j, c := 2^(j + 1), from 5, 8
+  -- 9. mun:sum-split a := 1, b := 2ʲ, c := 2ʲ⁺¹, from 5, 8
   have r68_1 : (1 : ℤ) ≤ 2 ^ j.toNat + 1 := by linarith only [s2]
   have s9 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ (j + 1).toNat : ℤ), (1 / (k : ℚ) : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ j.toNat : ℤ), (1 / (k : ℚ) : ℚ)) + (∑ k ∈ Finset.Icc (2 ^ j.toNat + 1 : ℤ) (2 ^ (j + 1).toNat : ℤ), (1 / (k : ℚ) : ℚ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_split (t := (fun k : ℤ => 1 / (k : ℚ))) (a := (1 : ℤ)) (b := (2 ^ j.toNat : ℤ)) (c := (2 ^ (j + 1).toNat : ℤ)) r68_1 s5)
-  -- 10. mun:sum-le a := 2^j + 1, b := 2^(j + 1), from 7
+  -- 10. mun:sum-le a := 2ʲ + 1, b := 2ʲ⁺¹, from 7
   have s10 : (∑ k ∈ Finset.Icc (2 ^ j.toNat + 1 : ℤ) (2 ^ (j + 1).toNat : ℤ), (1 / 2 ^ (j + 1).toNat : ℚ)) ≤ (∑ k ∈ Finset.Icc (2 ^ j.toNat + 1 : ℤ) (2 ^ (j + 1).toNat : ℤ), (1 / (k : ℚ) : ℚ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_le (t := (fun k : ℤ => (1 / 2 ^ (j + 1).toNat : ℚ))) (u := (fun k : ℤ => 1 / (k : ℚ))) (a := (2 ^ j.toNat + 1 : ℤ)) (b := (2 ^ (j + 1).toNat : ℤ)) s7)
   -- 11. inequalities, from 2
   have s11 : (2 ^ j.toNat + 1 : ℤ) ≤ 2 ^ j.toNat * 2 := by linarith only [s2]
   -- 12. transitivity, from 11, 1
   have s12 : (2 ^ j.toNat + 1 : ℤ) ≤ 2 ^ (j + 1).toNat := by exact LE.le.trans_eq s11 s1.symm
-  -- 13. mun:sum-constant a := 2^j + 1, b := 2^(j + 1), c := 1/2^(j + 1)
+  -- 13. mun:sum-constant a := 2ʲ + 1, b := 2ʲ⁺¹, c := 1/2ʲ⁺¹
   have r82_1 : (2 ^ j.toNat + 1 : ℤ) ≤ 2 ^ (j + 1).toNat := by exact s12
   have s13 : (∑ k ∈ Finset.Icc (2 ^ j.toNat + 1 : ℤ) (2 ^ (j + 1).toNat : ℤ), (1 / 2 ^ (j + 1).toNat : ℚ)) = (2 ^ (j + 1).toNat - (2 ^ j.toNat + 1) + 1) * (1 / 2 ^ (j + 1).toNat) := by
     have hI : (∑ k ∈ Finset.Icc (2 ^ j.toNat + 1 : ℤ) (2 ^ (j + 1).toNat : ℤ), (1 / 2 ^ (j + 1).toNat : ℚ)) = (2 ^ (j + 1).toNat - (2 ^ j.toNat + 1) + 1) * (1 / 2 ^ (j + 1).toNat) := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (2 ^ j.toNat + 1 : ℤ)) (b := (2 ^ (j + 1).toNat : ℤ)) r82_1 (c := (1 / 2 ^ (j + 1).toNat : ℚ)))); push_cast at h ⊢; exact h)
