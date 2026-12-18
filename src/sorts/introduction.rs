@@ -98,7 +98,7 @@ pub fn graph_line(text: &str) -> Option<GraphLine> {
             listed: None,
         });
     }
-    let [graph, "be", "the", "undirected", "multigraph", "with", "distinct", "vertices", ..] =
+    let [graph, "be", "an", "undirected", "multigraph", "with", "distinct", "vertices", ..] =
         words[..]
     else {
         return None;
@@ -239,7 +239,7 @@ pub struct Introduction {
 /// The forms an introduction takes, each with the parts it names.
 #[derive(Clone)]
 pub enum Form {
-    /// `G be the undirected multigraph with distinct vertices V = {…} and
+    /// `G be an undirected multigraph with distinct vertices V = {…} and
     /// distinct edges E = {…}, where a joins A and B, …`.
     GraphListed(GraphLine),
     /// `G be an undirected multigraph with vertices V and edges E`.

@@ -9,7 +9,7 @@ import definition         stdlib/sums/range0
 theorem a-triangle-has-even-degrees
   note        Each corner of a triangle meets two of its three edges, so no
               vertex has odd degree.
-  let G be the undirected multigraph with distinct vertices V = {A, B, C} and distinct edges E = {a, b, c},
+  let G be an undirected multigraph with distinct vertices V = {A, B, C} and distinct edges E = {a, b, c},
       where a joins A and B, b joins B and C, c joins A and C          (H1)
   then deg(A) = 2. |{x ∈ V : deg(x) is odd}| = 0.
 
@@ -34,7 +34,7 @@ theorem a-triangle-has-even-degrees
 theorem a-path-has-two-odd-ends
   note        A path of two edges meets its middle vertex twice and each end
               once: deg counts edges at a vertex, and the two ends are odd.
-  let G be the undirected multigraph with distinct vertices V = {A, B, C} and distinct edges E = {a, b},
+  let G be an undirected multigraph with distinct vertices V = {A, B, C} and distinct edges E = {a, b},
       where a joins A and B, b joins B and C                           (H1)
   then deg(A) = 1. deg(B) = 2. |{x ∈ V : deg(x) is odd}| = 2.
 

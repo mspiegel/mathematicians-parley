@@ -227,7 +227,7 @@ fn graph(r: &mut Random, g: &Grammar) -> (String, Node, Verdict, bool) {
         })
         .collect();
     let line = format!(
-        "let G be the undirected multigraph with distinct vertices V = {{{}}} and distinct edges E = {{{}}}, where {}",
+        "let G be an undirected multigraph with distinct vertices V = {{{}}} and distinct edges E = {{{}}}, where {}",
         vertices.join(", "),
         edges.join(", "),
         edges

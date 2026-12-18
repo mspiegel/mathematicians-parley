@@ -67,7 +67,7 @@ pub struct Env<'a> {
 
 /// A graph's `let` line, `G be an undirected multigraph with vertices V and
 /// edges E` (`introduction::graph_line`): the graph and the names of its
-/// two sets, and where the line gives the graph in full, `G be the
+/// two sets, and where the line gives the graph in full, `G be an
 /// undirected multigraph with distinct vertices V = {A, B, C, D} and
 /// distinct edges E = {a, …, g}, where a joins A and B, …`, its listing.
 #[derive(Clone)]
