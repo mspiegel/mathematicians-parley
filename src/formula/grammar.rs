@@ -804,7 +804,25 @@ fn read(
         }
     }
     let Some(node) = read else {
-        return Err(Stop::Unread(Problem::new(path, line, p.why())));
+        // Where every reading stopped inside a word cut into letters, since
+        // no notation writes it, the word is named rather than the pattern
+        // that tried its letters: `average` in "the average of x and y",
+        // read as far as `the a` of "the n × n identity matrix".
+        let stuck_in = p
+            .stopped
+            .as_ref()
+            .and_then(|(at, _)| tokens.get(*at))
+            .filter(|t| t.kind != TokenKind::Word)
+            .and_then(|t| word_at(text, t.at));
+        let why = match stuck_in {
+            Some(word) => format!(
+                "{} does not read past {}, a word no notation in scope writes",
+                repr(text),
+                repr(&word)
+            ),
+            None => p.why(),
+        };
+        return Err(Stop::Unread(Problem::new(path, line, why)));
     };
     if p.i != tokens.len() {
         // A reading that went further than the one that stopped here, and
@@ -853,6 +871,15 @@ fn read(
     }
     Ok(powers::settled(&node, g, &local, path, line)?)
 }
+
+/// The pattern of a function's derivative, `f′`: the database's
+/// `derivative`, or a symbol define's that writes it.
+const DERIVATIVE_PATTERN: &str = "_′";
+
+/// The pattern of a function's n-th derivative as the reader holds it,
+/// `f^(n)` for the page's `f⁽ⁿ⁾`: read only off a stem said to be a
+/// function, since off any other it is a power's.
+const NTH_DERIVATIVE_PATTERN: &str = "_^(_)";
 
 /// The words a pattern is first written with, after any hole it opens on:
 /// what a message names it by, since a pattern shares them with its variants.
@@ -2024,7 +2051,12 @@ impl<'a> Parser<'a> {
         let Some(stem) = text.strip_suffix('′') else {
             return Ok(None);
         };
-        let Some(n) = self.g.notations.iter().find(|n| n.name == "derivative") else {
+        // The notation writing `_′`: the database's, or a symbol define's
+        // where its file defines it above or imports it.
+        let Some(n) = self.g.notations.iter().find(|n| {
+            n.pattern == DERIVATIVE_PATTERN
+                && (!n.phrase || self.sorts.phrase_in_scope(&n.name))
+        }) else {
             return Ok(None);
         };
         let inner = match self.derivative(stem, at)? {
@@ -2090,9 +2122,16 @@ impl<'a> Parser<'a> {
             if n.phrase && !self.sorts.phrase_in_scope(&n.name) {
                 let run = n.following();
                 if self.unimported.is_none() && self.writes_run(run) {
+                    // A phrase is named by its words; a symbol, whose run is
+                    // signs, by its whole pattern, `_^(_)` and not `^ (`.
+                    let worded = run.iter().any(|w| w.chars().all(char::is_alphabetic));
+                    let shown = if worded {
+                        run.join(" ")
+                    } else {
+                        n.pattern.clone()
+                    };
                     self.unimported = Some(format!(
-                        "`{}` is the phrase {} defines, which this file does not import",
-                        run.join(" "),
+                        "`{shown}` is the phrase {} defines, which this file does not import",
                         n.name
                     ));
                 }
@@ -2147,7 +2186,7 @@ impl<'a> Parser<'a> {
             // The n-th derivative is read off a stem something says is a
             // function, as f′ is (`derivative`): a stem nothing sorts is a
             // power's base, as (a^(p − 2)) is where a is not yet said.
-            if n.name == "nth-derivative"
+            if n.pattern == NTH_DERIVATIVE_PATTERN
                 && (left.sort().is_unknown() || left.sort().is_unsorted())
             {
                 continue;

@@ -19,6 +19,28 @@ pub(super) fn cases() -> Vec<Case> {
             ),
             "define D1: 'b ∈ ℝ' in its `for` part does not put a in a set or inside one, as its place there asks: `a ∈ <set>` or `a ⊆ <set>`",
         ),
+        // A noun phrase's slots stand apart, a word between any two, as a
+        // statement phrase's do.
+        case(
+            "a noun phrase with two slots side by side",
+            front_end(
+                "tests/elaborator/noun-phrase-defines.proof",
+                Some("define average: the average of a and b is".to_string()),
+                "define average: the average of a b is".to_string(),
+            ),
+            "define average: two slots stand side by side in 'the average of a b', and a word goes between them",
+        ),
+        // `let m be the …` names the value a phrase in scope gives; a file
+        // that neither defines nor imports the phrase cannot write it.
+        case(
+            "name the value of a phrase the file does not define or import",
+            vec![edit(
+                "tests/elaborator/no-average.proof",
+                None,
+                "theorem a-phrase-out-of-scope\n  let x ∈ ℝ    (H1)\n  let y ∈ ℝ    (H2)\n  let m be the average of x and y    (D1)\n         reads the midpoint\n  then m = m\n\n1.  m = m\n    restate D1\n".to_string(),
+            )],
+            "'the average of x and y' does not read past 'average', a word no notation in scope writes",
+        ),
         // A bound standing where a quantifier's set would reads only where a
         // range line says the set: in a define, its `where` part.
         case(

@@ -434,7 +434,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/cantor.proof", Some("2.  For all x ∈ A, f(x) ≠ B.".to_string()), "2.  For every x ∈ A, f(x) ≠ B.".to_string()),
             ],
-            "for-all does not fit",
+            "'For every x ∈ A, f(x) ≠ B' does not read past 'every', a word no notation in scope writes",
         ),
         case(
             "mix and with or without brackets",
@@ -597,6 +597,17 @@ pub(super) fn cases() -> Vec<Case> {
                 "(the function P on ℝ with Q(x) = 2x)(y) = 4".to_string(),
             )],
             "`the function _ on _ with _(_) = _` writes P and Q where it names one letter twice",
+        ),
+        // A function named by its rule is the map, applied only at a point
+        // of the set it is on, which a line says.
+        case(
+            "a function named by its rule applied outside the set it is on",
+            vec![edit(
+                "tests/elaborator/a-function-by-its-rule.proof",
+                Some("assume (the function P on ℝ with P(x) = 2x)(y) = 4".to_string()),
+                "assume (the function P on ℕ with P(x) = 2x)(y) = 4".to_string(),
+            )],
+            "step 1 reads a map at a value, which asks for y ∈ ℕ, and nothing the step names says it",
         ),
         // The domain is of a function, and of nothing else.
         case(

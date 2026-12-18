@@ -2362,7 +2362,11 @@ pub fn check_phrase_imports(
                 })
                 .unwrap_or_default();
             let tokens = files_tokens.get(at).map(Vec::as_slice).unwrap_or_default();
-            if !tokens.iter().any(|t| writes_words(t, &words)) {
+            let signs = symbol_signs(pattern);
+            let written = tokens
+                .iter()
+                .any(|t| writes_words(t, &words) || writes_signs(t, &signs));
+            if !written {
                 report.say(
                     &scope.path,
                     i.line,
@@ -2382,6 +2386,41 @@ fn writes_words(tokens: &[Token], words: &[&str]) -> bool {
         && tokens
             .windows(words.len())
             .any(|w| w.iter().zip(words).all(|(t, word)| t.text == *word))
+}
+
+/// The signs a symbol's pattern writes after its slot, each a token, up to
+/// its index: `′` of `_′`, `^` and `(` of `_^(_)`, which the page writes
+/// `f⁽ᵏ⁾`. Empty for a pattern of words, which spaces part.
+fn symbol_signs(pattern: &str) -> Vec<String> {
+    let Some(first) = notation::patterns_of(pattern).first().copied() else {
+        return Vec::new();
+    };
+    if first.contains(' ') {
+        return Vec::new();
+    }
+    let Some(after) = first.strip_prefix('_') else {
+        return Vec::new();
+    };
+    after
+        .split('_')
+        .next()
+        .unwrap_or_default()
+        .chars()
+        .map(String::from)
+        .collect()
+}
+
+/// Whether the tokens write a symbol's signs in order. A single mark may
+/// close a name, since a name's prime is part of it to the lexer: `f′`.
+fn writes_signs(tokens: &[Token], signs: &[String]) -> bool {
+    match signs {
+        [] => false,
+        [mark] => tokens.iter().any(|t| t.text.ends_with(mark.as_str())),
+        _ => {
+            let signs: Vec<&str> = signs.iter().map(String::as_str).collect();
+            writes_words(tokens, &signs)
+        }
+    }
 }
 
 /// Whether a phrase's slot has a sort the reading of its definition record

@@ -293,10 +293,10 @@ fn without_notations(clean: &Memory, names: &[&str]) -> Vec<Edit> {
 }
 
 /// What the checker reports of the calculus target, the notations it
-/// replaces taken out, after `planted` edits it: the lines naming the file,
-/// and those of any other file naming one of its notations, which no file
-/// that does not import it may read.
-fn calculus_target_reports(clean: &Memory, planted: Option<Edit>) -> Vec<String> {
+/// replaces taken out, after `planted` edits it or writes files beside it:
+/// the lines naming the target, `CALCULUS_USE`, or one of the target's
+/// notations, which no file that does not import it may read.
+fn calculus_target_reports(clean: &Memory, planted: Vec<Edit>) -> Vec<String> {
     let (file, text) = CALCULUS_TARGET;
     let module = file.trim_end_matches(".proof");
     let mut edits = without_notations(clean, CALCULUS_NOTATIONS);
@@ -306,9 +306,51 @@ fn calculus_target_reports(clean: &Memory, planted: Option<Edit>) -> Vec<String>
     let tree = plant(&case, clean).unwrap();
     let out = checked_planted(&case, &tree);
     out.lines()
-        .filter(|l| l.starts_with(file) || l.contains(&format!("{module}/")))
+        .filter(|l| {
+            l.starts_with(file)
+                || l.starts_with(CALCULUS_USE)
+                || l.contains(&format!("{module}/"))
+        })
         .map(str::to_string)
         .collect()
+}
+
+/// Where the cases using the calculus target's symbols write their file.
+const CALCULUS_USE: &str = "tests/elaborator/calculus-use.proof";
+
+/// A file using the target's symbols, after the imports `imports` writes.
+fn calculus_use(imports: &str, claim: &str) -> Edit {
+    edit(
+        CALCULUS_USE,
+        None,
+        format!(
+            "{imports}theorem symbols-used\n  let f : ℝ → ℝ    (H1)\n  assume {claim}    (H2)\n  then {claim}\n\n1.  {claim}\n    restate H2\n"
+        ),
+    )
+}
+
+/// The target's symbols read in a file that imports them, `f′′` the
+/// derivative applied twice; in one that does not, `f′` is a name like any
+/// other and `f⁽²⁾` is refused.
+#[test]
+fn the_calculus_symbols_read_only_where_imported() {
+    let clean = clean();
+    let imports = "import definition tests/elaborator/calculus-target/derivative\nimport definition tests/elaborator/calculus-target/nth-derivative\n\n";
+    let own =
+        calculus_target_reports(&clean, vec![calculus_use(imports, "f′′ = f⁽²⁾")]);
+    assert!(own.is_empty(), "{own:#?}");
+    let own = calculus_target_reports(&clean, vec![calculus_use("", "f′ = f")]);
+    assert!(
+        own.iter().any(
+            |l| l.ends_with("the statement writes f′, which it does not introduce")
+        ),
+        "{own:#?}"
+    );
+    let own = calculus_target_reports(&clean, vec![calculus_use("", "f⁽²⁾ = f")]);
+    assert!(
+        own.iter().any(|l| l.ends_with("`_^(_)` is the phrase tests/elaborator/calculus-target/nth-derivative defines, which this file does not import")),
+        "{own:#?}"
+    );
 }
 
 /// The calculus target checks clean once the notations it replaces are
@@ -317,7 +359,7 @@ fn calculus_target_reports(clean: &Memory, planted: Option<Edit>) -> Vec<String>
 #[test]
 fn the_calculus_target_checks_clean_without_the_notations_it_replaces() {
     let clean = clean();
-    let own = calculus_target_reports(&clean, None);
+    let own = calculus_target_reports(&clean, Vec::new());
     assert!(own.is_empty(), "{own:#?}");
     let (file, _) = CALCULUS_TARGET;
     let wrong = edit(
@@ -325,7 +367,7 @@ fn the_calculus_target_checks_clean_without_the_notations_it_replaces() {
         Some("restate H10".to_string()),
         "restate H8".to_string(),
     );
-    let own = calculus_target_reports(&clean, Some(wrong));
+    let own = calculus_target_reports(&clean, vec![wrong]);
     assert!(
         !own.is_empty(),
         "a step restating the wrong line is not reported"
