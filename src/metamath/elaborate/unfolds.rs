@@ -3466,7 +3466,12 @@ impl<'a> Elaborator<'a> {
     /// domain, F : A --> B, B a number system inside C (`rules::INSIDE`) or
     /// real matrices where C is the complex ones (`gmrcmapss`), by `fssd`
     /// and the inclusion. None where `held` gives no such type.
-    fn type_widened(&mut self, term: &Rpn, held: &Facts, scope: &Rpn) -> Option<Proof> {
+    pub(in crate::metamath) fn type_widened(
+        &mut self,
+        term: &Rpn,
+        held: &Facts,
+        scope: &Rpn,
+    ) -> Option<Proof> {
         let wanted = self.to_term(term);
         let (Some("wf"), [domain, codomain, f]) = (wanted.label(), wanted.children())
         else {

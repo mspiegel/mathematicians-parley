@@ -112,7 +112,7 @@ lemma digit-step-twice
     lem:digit-step-divides
 
 3.  10 divides (s(t) + 1) − s(s(t))
-    lem:digit-step-divides t := s(t), from 1
+    lem:digit-step-divides t := s(t)
 
 4.  s(s(t)) ≠ t
     contradiction

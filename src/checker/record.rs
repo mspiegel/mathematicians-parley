@@ -1709,6 +1709,13 @@ pub struct CasesSplit {
     /// and the cases run through every combination with the first line's
     /// sides varying slowest.
     pub sides: usize,
+    /// Under several lines, how a case's assumption of this line, as the
+    /// step reads it (an identity element dropped, `DroppedIn::Case`), meets
+    /// the side the line's "or" takes, which the first case assuming that
+    /// side writes, by the assumption's line: `1 = x` of one case where the
+    /// others assume `x = 1` is met turned (the assumption the first tree).
+    /// Only those not spelt as the side are here.
+    pub met: IndexMap<usize, Meeting>,
 }
 
 /// Of a step and the line it contradicts, the one that says the other

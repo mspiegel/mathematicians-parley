@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::checker::record::{DroppedIn, IdentityDropped, ReadWithout};
+use crate::matching::{Meeting, Tree};
 use crate::metamath::state::{Assumed, PlacedDrops};
 use crate::metamath::tables::Row;
 use crate::notations::FUNCTION_TYPE;
@@ -43,6 +44,21 @@ pub(in crate::metamath) struct MemberRead {
     pub set: Rpn,
     /// ( scope -> member e. set ).
     pub proof: Proof,
+}
+
+/// A case's assumption of one line and the side of that line it meets
+/// spelt otherwise (`Elaborator::case_from_side`).
+struct CaseSide<'a> {
+    assumed: &'a Assumed,
+    /// The assumption as the page writes it.
+    written: &'a Rpn,
+    /// The record's reading of it with an identity element dropped, where
+    /// it has one.
+    read: Option<&'a ReadWithout>,
+    /// The side the line's "or" takes.
+    side: &'a Rpn,
+    /// How the assumption as read meets the side (`CasesSplit::met`).
+    met: &'a Meeting,
 }
 
 /// A letter bound in a drop's formula, named while what the drop leaves is
@@ -801,16 +817,21 @@ impl<'a> Elaborator<'a> {
     /// ( read -> claim ) from `proof`, ( written -> claim ), where
     /// `written` is `scope` with the assumptions of one case of the `cases`
     /// step `step` conjoined from the left as the page writes them, and
-    /// `read` the same with each as the step reads it (`case_as_read`).
-    /// Each assumption the record drops an element from is carried by its
-    /// identity laws (`biimpar`), the rest taken as they stand, so that
-    /// the case joins the others over the side its line's "or" says.
+    /// `read` the same with each as the side its line's "or" takes, so that
+    /// the case joins the others over it. Each assumption the record drops
+    /// an element from is carried by its identity laws (`biimpar`); one the
+    /// record meets with its side spelt otherwise, `1 = x` with `x = 1`
+    /// (`CasesSplit::met`, given in `met` beside `sides`), is carried from
+    /// the side as they met; the rest are taken as they stand.
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::metamath) fn case_carried(
         &mut self,
         step: &Step,
         scope: &Rpn,
         facts: &Facts,
         assumed: &[Assumed],
+        sides: &[Rpn],
+        met: &[Option<Meeting>],
         proof: Proof,
         claim: &Rpn,
     ) -> Checked<Proof> {
@@ -818,7 +839,7 @@ impl<'a> Elaborator<'a> {
         for a in assumed {
             reads.push(self.case_read(step, a)?);
         }
-        if reads.iter().all(Option::is_none) {
+        if reads.iter().all(Option::is_none) && met.iter().all(Option::is_none) {
             return Ok(proof);
         }
         let mut written_under = scope.clone();
@@ -826,10 +847,28 @@ impl<'a> Elaborator<'a> {
         // ( read_under -> written_under ) and ( read_under -> scope ).
         let mut onto = pf!(self.b; scope, "id");
         let mut to_scope = onto.clone();
-        for (a, read) in assumed.iter().zip(&reads) {
+        for (j, (a, read)) in assumed.iter().zip(&reads).enumerate() {
             let written = self.term(&a.node)?;
-            let (bare, this) = match read {
-                None => {
+            let (bare, this) = match (read, met.get(j).and_then(Option::as_ref)) {
+                (_, Some(how)) => {
+                    let side = sides[j].clone();
+                    let this = self.case_from_side(
+                        step,
+                        CaseSide {
+                            assumed: a,
+                            written: &written,
+                            read: read.as_ref(),
+                            side: &side,
+                            met: how,
+                        },
+                        &read_under,
+                        &to_scope,
+                        scope,
+                        facts,
+                    )?;
+                    (side, this)
+                }
+                (None, None) => {
                     let this = self.b.ap(
                         "simpr",
                         &binds! {"ph" => &read_under, "ps" => &written},
@@ -837,7 +876,7 @@ impl<'a> Elaborator<'a> {
                     );
                     (written.clone(), this)
                 }
-                Some(read) => {
+                (Some(read), None) => {
                     let bare = self.term(&self.read_bare(read, a.line)?)?;
                     let across = self.read_across(
                         step,
@@ -883,6 +922,66 @@ impl<'a> Elaborator<'a> {
             "syl",
             &binds! {"ph" => &read_under, "ps" => &written_under, "ch" => claim},
             &[&onto, &proof],
+        ))
+    }
+
+    /// ( ( under /\ side ) -> written ): a case's assumption as the page
+    /// writes it, from the side its line's "or" takes, carried as the record
+    /// met the two (`CasesSplit::met`, the assumption as read the first
+    /// tree) and then, where the record drops an element from it, across
+    /// its identity laws. `to_scope` is ( under -> scope ).
+    fn case_from_side(
+        &mut self,
+        step: &Step,
+        at: CaseSide<'_>,
+        under: &Rpn,
+        to_scope: &Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Proof> {
+        let CaseSide {
+            assumed,
+            written,
+            read,
+            side,
+            met,
+        } = at;
+        let bare = match read {
+            Some(read) => self.term(&self.read_bare(read, assumed.line)?)?,
+            None => written.clone(),
+        };
+        let with_side = t!(under, side, "wa");
+        let held = self
+            .b
+            .ap("simpr", &binds! {"ph" => under, "ps" => side}, &[]);
+        let Some(to_bare) =
+            self.met_carried(side, held, &bare, met, Tree::Second, &with_side, facts)?
+        else {
+            return Err(self.unreached(
+                assumed.line,
+                "a case's assumption does not reach the side its line's \"or\" takes as the record met them",
+            ));
+        };
+        let Some(read) = read else {
+            return Ok(to_bare);
+        };
+        let across =
+            self.read_across(step, written, &bare, &read.drops, scope, facts)?;
+        let iff = t!(written, &bare, "wb");
+        let here = self.b.ap(
+            "syl",
+            &binds! {"ph" => under, "ps" => scope, "ch" => &iff},
+            &[to_scope, &across],
+        );
+        let here = self.b.ap(
+            "adantr",
+            &binds! {"ph" => under, "ps" => &iff, "ch" => side},
+            &[&here],
+        );
+        Ok(self.b.ap(
+            "mpbird",
+            &binds! {"ph" => &with_side, "ps" => written, "ch" => &bare},
+            &[&to_bare, &here],
         ))
     }
 

@@ -106,7 +106,7 @@ theorem combinations {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0 
       -- 13. calculation
       calc ({S ∈ 𝒫 X | (S.ncard : ℤ) = j}.ncard : ℤ) = (LeanBridges.Counting.choose m j : ℤ) + (LeanBridges.Counting.choose m (j - 1) : ℤ) := s12
         _ = (LeanBridges.Counting.choose (m + 1) j : ℤ) := by exact (Parley.Items.Stdlib.Counting.thm_pascal (n := m) hK3 (k := j))
-  -- the suffices line. instantiate m := n, X := A, j := k in G, from H3, H4
+  -- the suffices line. instantiate m := n, X := A, j := k in G, from H4
   exact (hG n hH1 A k hH4)
 
 end Parley.Proofs.Wiedijk.Combinations.Combinations

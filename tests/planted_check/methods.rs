@@ -355,6 +355,18 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "names arithmetic for 2/1 − 2/(n + 1) = 3 − 2/(n + 1), which is false",
         ),
+        // A link naming `arithmetic` for a row of numerals under a square
+        // root, which arithmetic does not work out: the checker works out
+        // where the two sides part inside it, 89/4 is not 89/5.
+        case(
+            "a chain link false under a square root",
+            vec![edit(
+                "proofs/euclid/a-midpoint-by-coordinates.proof",
+                Some("           = √(89/4)                           arithmetic\n".to_string()),
+                "           = √(89/5)                           arithmetic\n".to_string(),
+            )],
+            "names arithmetic for √((−1 − 3)² + (1 − (−3/2))²) = √(89/5), which is false",
+        ),
         // Σ(a(k)t + b(k))² is t²Σa(k)² + 2tΣa(k)b(k) + Σb(k)², and with 3t
         // in place of 2t the `algebra` claim is no identity, which the
         // checker finds reading the sums as linear, as the build does.

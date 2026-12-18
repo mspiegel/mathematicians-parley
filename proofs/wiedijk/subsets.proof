@@ -208,7 +208,7 @@ theorem subsets-count
   assume |A| = n                                                      (H3)
   then        |𝒫A| = 2^n
   suffices    for all k ∈ ℕ₀, for all sets X, if |X| = k then |𝒫X| = 2^k   (G)
-              instantiate k := n, X := A in G, from H2, H3
+              instantiate k := n, X := A in G, from H3
   by          induction on k starting at 0
 
 base

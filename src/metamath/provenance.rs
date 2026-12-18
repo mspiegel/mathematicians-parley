@@ -21,6 +21,7 @@ use super::tables::TypedAt;
 use super::{Facts, Lines};
 use crate::checker::record::{FirstAt, Restated, Resting, SuppliedBy};
 use crate::checker::CheckedTheorem;
+use crate::citing::Implication;
 use crate::corpus::proof::Requires;
 use crate::corpus::{Head, Item, Step};
 use crate::formula::Node;
@@ -815,11 +816,18 @@ impl<'a> Elaborator<'a> {
         match by {
             // A function's type a line writes is kept among the step's facts,
             // as each step types its functions, and not in the line's claim
-            // (`supplied_proof`).
+            // (`supplied_proof`); one the line gives a narrower codomain is
+            // that type widened (`type_widened`), g : ℝ → ℝ of g : ℝ → ℤ.
             SuppliedBy::Line(at) => {
                 let said = self.recorded_statement(at)?;
                 if self.to_term(&said).label() == Some("wf") {
-                    return Ok(self.held(facts, &said, scope)?.map(|p| (said, p)));
+                    let proof = match at.implied {
+                        Some(Implication::WiderCodomain) => {
+                            self.type_widened(&said, facts, scope)
+                        }
+                        _ => self.held(facts, &said, scope)?,
+                    };
+                    return Ok(proof.map(|p| (said, p)));
                 }
                 self.line_fact(at, scope, facts, lines)
             }

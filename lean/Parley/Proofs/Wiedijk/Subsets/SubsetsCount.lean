@@ -116,7 +116,7 @@ theorem subsets_count {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0
       calc ((𝒫 X).ncard : ℤ) = 2 ^ k.toNat + 2 ^ k.toNat := s14
         _ = 2 ^ k.toNat * 2 := by ring1
         _ = 2 ^ (k + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := k) hK2).symm
-  -- the suffices line. instantiate k := n, X := A in G, from H2, H3
+  -- the suffices line. instantiate k := n, X := A in G, from H3
   exact (hG n hH1 A hH3)
 
 end Parley.Proofs.Wiedijk.Subsets.SubsetsCount

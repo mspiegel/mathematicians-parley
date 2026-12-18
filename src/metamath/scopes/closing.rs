@@ -1379,22 +1379,6 @@ impl<'a> Elaborator<'a> {
         // Each case's assumptions, one for each line split.
         let assumed: Vec<Vec<Assumed>> =
             order.iter().map(|p| block.assumed[p].clone()).collect();
-        // A case may end on the claim written another way, `x ≠ y` for
-        // `y ≠ x`, as the checker reads it; it is carried to the claim.
-        // A case whose assumption the step reads with an identity element
-        // dropped, x = 0 + 1 read as x = 1, is carried to its assumptions as
-        // read, which are the sides the cases are joined over
-        // (`case_carried`).
-        let mut said: Vec<Proof> = Vec::new();
-        for (p, written) in order.iter().zip(&assumed) {
-            let Some(shown) = self.end_met(&block.parts[p], &claim)? else {
-                return Err(self
-                    .unreached(step.line, "a case does not end on the block's claim"));
-            };
-            let shown =
-                self.case_carried(step, scope, &block.outside, written, shown, &claim)?;
-            said.push(shown);
-        }
         let mut read: Vec<Vec<Node>> = Vec::new();
         for case in &assumed {
             let mut nodes = Vec::new();
@@ -1403,7 +1387,6 @@ impl<'a> Elaborator<'a> {
             }
             read.push(nodes);
         }
-        let assumed = read;
         // The lines the cases split, where the checker recorded the "or" in
         // each (`CheckedTheorem::cases_from`).
         let Some(splits) = self.checked.cases_from.get(&step.just.line).cloned() else {
@@ -1417,17 +1400,56 @@ impl<'a> Elaborator<'a> {
         let counts: Vec<usize> = splits.iter().map(|s| s.sides).collect();
         let total: usize = counts.iter().product();
         if splits.is_empty()
-            || total != assumed.len()
-            || assumed.iter().any(|a| a.len() != splits.len())
+            || total != read.len()
+            || read.iter().any(|a| a.len() != splits.len())
         {
             return Err(self.unreached(
                 step.line,
                 "the cases are not every combination of the sides the checker recorded",
             ));
         }
+        let strides: Vec<usize> = (0..counts.len())
+            .map(|j| counts[j + 1..].iter().product())
+            .collect();
+        // A case may end on the claim written another way, `x ≠ y` for
+        // `y ≠ x`, as the checker reads it; it is carried to the claim.
+        // A case is carried to the sides its lines' "or"s take, which the
+        // cases are joined over (`case_carried`): an assumption the step
+        // reads with an identity element dropped, x = 0 + 1 read as x = 1,
+        // and one the record meets with its side spelt otherwise, 1 = x
+        // where the side is x = 1 (`CasesSplit::met`).
+        let mut said: Vec<Proof> = Vec::new();
+        for (k, (p, written)) in order.iter().zip(&assumed).enumerate() {
+            let Some(shown) = self.end_met(&block.parts[p], &claim)? else {
+                return Err(self
+                    .unreached(step.line, "a case does not end on the block's claim"));
+            };
+            let mut sides = Vec::new();
+            for (j, stride) in strides.iter().enumerate() {
+                let first = ((k / stride) % counts[j]) * stride;
+                sides.push(self.term(&read[first][j])?);
+            }
+            let met: Vec<Option<Meeting>> = written
+                .iter()
+                .zip(&splits)
+                .map(|(a, split)| split.met.get(&a.line).cloned())
+                .collect();
+            let shown = self.case_carried(
+                step,
+                scope,
+                &block.outside,
+                written,
+                &sides,
+                &met,
+                shown,
+                &claim,
+            )?;
+            said.push(shown);
+        }
+        let assumed = read;
         let mut ors = Vec::new();
         for (j, split) in splits.iter().enumerate() {
-            let stride: usize = counts[j + 1..].iter().product();
+            let stride = strides[j];
             let sides: Vec<Node> = (0..counts[j])
                 .map(|i| assumed[i * stride][j].clone())
                 .collect();

@@ -1888,6 +1888,11 @@ fn fit_each(
         if let Some(filled) = map_at_argument(pattern, binding, ctx).filter(|_| !own) {
             return fit_each(&filled, ground, binding, variables, sites, ctx, then);
         }
+        if let Some(fits) =
+            own_map_at(pattern, ground, binding, variables, ctx).filter(|_| own)
+        {
+            return then_kept(fits, before, binding, then);
+        }
         if let Some(fits) = family(pattern, ground, binding, variables, sites, ctx) {
             return then_kept(fits, before, binding, then);
         }
@@ -1952,6 +1957,36 @@ fn map_at_argument(
         &Node::of(pattern.spelling(), pattern.sort().clone(), children),
         &ctx,
     )
+}
+
+/// t(u) where t is bound to a map naming the page's letter of t's name
+/// (`names_its_letter`), u holding no letter still to be bound: the map's
+/// rule at u, read through the binding, is the page's own term, compared
+/// with the ground as written. `continuous-bounded`'s f(x), with f the map
+/// sending y ∈ [c, d] to f(y), is the page's f(x). None where t is bound
+/// to no map, or u has a letter still to be bound.
+fn own_map_at(
+    pattern: &Node,
+    ground: &Node,
+    binding: &Binding,
+    variables: &BTreeSet<String>,
+    ctx: Reading<'_>,
+) -> Option<bool> {
+    let stands = value_read(binding.get(&pattern.children()[0].text())?, ctx);
+    let args = &pattern.children()[1..];
+    let open = args.iter().any(|arg| {
+        free_names(arg, &ctx.binders)
+            .into_iter()
+            .any(|n| variables.contains(&n) && !binding.contains_key(&Symbol::of(&n)))
+    });
+    if open {
+        return None;
+    }
+    let mut children = vec![stands];
+    children.extend(args.iter().map(|arg| read_at(arg, binding, &ctx)));
+    let applied = Node::of(pattern.spelling(), pattern.sort().clone(), children);
+    let filled = map_applied(&applied, &ctx)?;
+    Some(alike_top(&filled, &spelt_head(ground, &ctx), ctx))
 }
 
 /// The rule `x ↦ g(x)` a function letter t of the pattern may stand for at

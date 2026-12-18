@@ -1162,6 +1162,10 @@ public import Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.AnIntegerCond
 public import Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ARealConditionFromAnIntegerLine
 public import Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ConditionsInTwoTypesOfOneDefine
 public import Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ARecursionWithAnIntegerConditionOfARationalValue
+public import Parley.Tests.Elaborator.CasesOnSeveralLinesTurned.ACaseTurned
+public import Parley.Tests.Elaborator.CasesOnSeveralLinesTurned.ALaterCaseTurned
+public import Parley.Tests.Elaborator.CasesOnSeveralLinesTurned.ACaseTurnedWithAZero
+public import Parley.Tests.Elaborator.CasesOnSeveralLinesTurned.AnOrderTurned
 public import Parley.Tests.Elaborator.CasesOnSeveralLines.ACaseWhoseSecondAssumptionIsTheClaim
 public import Parley.Tests.Elaborator.CasesOnSeveralLines.ASplitOnThreeLines
 public import Parley.Tests.Elaborator.Chains.ChainByJoin

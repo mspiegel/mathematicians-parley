@@ -286,7 +286,7 @@ let H(k) = A^k·F(k − 1), for k ∈ ℕ₀                                   (
           = O                                               algebra, from D2
 
 16. Σ(k = 0 to n) c(k)·A^k = Σ(k = 0 to n) (H(k) − H(k + 1))
-    mun:matrix-sum-termwise a := 0, b := n, from H3, 10, 13
+    mun:matrix-sum-termwise a := 0, b := n, from 10, 13
 
 17. Σ(k = 0 to n) (H(k) − H(k + 1)) = H(0) − H(n + 1)
     mun:matrix-sum-telescopes n := n, a := 0, b := n

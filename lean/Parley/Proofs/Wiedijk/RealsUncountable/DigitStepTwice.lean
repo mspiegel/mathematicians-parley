@@ -31,7 +31,7 @@ lemma digit_step_twice (t : ℤ) :
   -- 1. membership, from D2
   -- 2. lem:digit-step-divides
   have s2 : (10 : ℤ) ∣ t + 1 - (t + 1) % (10 : ℤ) := by exact (Parley.Proofs.Wiedijk.RealsUncountable.DigitStepDivides.digit_step_divides (t := t))
-  -- 3. lem:digit-step-divides t := s(t), from 1
+  -- 3. lem:digit-step-divides t := s(t)
   have s3 : (10 : ℤ) ∣ (t + 1) % (10 : ℤ) + 1 - ((t + 1) % (10 : ℤ) + 1) % (10 : ℤ) := by exact (Parley.Proofs.Wiedijk.RealsUncountable.DigitStepDivides.digit_step_divides (t := (t + 1) % (10 : ℤ)))
   -- 4. contradiction
   intro hS
