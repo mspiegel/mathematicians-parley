@@ -423,6 +423,12 @@ out at that step.
   side. The check that the step's claim is the define's value reads the
   step the same way (`value_given`). Lean puts each condition by
   `if_pos h` or `if_neg h`, h that line.
+- `cases_from`: for each `cases` step, by its line, each line it splits
+  and how the cases' assumptions joined by "or" meet it. Under several
+  lines, `met` holds, by the assumption's line, how a case's assumption
+  that is not spelt as the side it takes meets that side: `1 = x` where
+  the first case taking the side wrote `x = 1`. Each backend carries the
+  case from the side as they met.
 - `value_meetings`: for each step whose equation is a define's value, a
   step citing the define or a `substitute` from it, how the value at the
   side the define names meets the other side, the step's defines read out
