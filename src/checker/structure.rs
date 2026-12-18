@@ -13,9 +13,9 @@ use super::{Report, RELATIONS};
 use crate::corpus::define::{covered_once, Phrase, PhraseNames, Piece};
 use crate::corpus::proof::visible;
 use crate::corpus::{
-    cited_items, define_parts, described, fmt, is_label, item_kind, module_of, phrases,
-    proof, ArgumentRole, DefineLine, DefineParts, FileScope, Head, HeadArgument, Intro,
-    Item, Justification, Method, Opener, Range, Record, RecordKind, Recursion,
+    cited_items, define_parts, described, fmt, is_label, item_kind, phrases, proof,
+    ArgumentRole, DefineLine, DefineParts, FileScope, Head, HeadArgument, Intro, Item,
+    Justification, Method, Opener, Range, Record, RecordKind, Recursion,
     RecursionArgument, RecursionRule, Requires, RuleText, Step, StepNo, StepPlace,
     Theorem,
 };
@@ -2425,15 +2425,11 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
             }
             let name = phrases::notation_name(d, &p);
             let patterns = p.patterns();
-            // A symbol meets only another symbol of its own file: it is
-            // read nowhere else (`notation::hide_under_symbols`).
-            let module = module_of(&d.path);
-            let own_file = |n: &str| n.rsplit_once('/').map(|(m, _)| m) == Some(module);
-            let taken = env.g.notations.iter().find(|n| {
-                n.name != name
-                    && patterns.contains(&n.pattern)
-                    && (!p.is_symbol() || (n.phrase && own_file(&n.name)))
-            });
+            let taken = env
+                .g
+                .notations
+                .iter()
+                .find(|n| n.name != name && patterns.contains(&n.pattern));
             if let Some(n) = taken {
                 say(
                     report,

@@ -19,67 +19,27 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "define D1: 'b ∈ ℝ' in its `for` part does not put a in a set or inside one, as its place there asks: `a ∈ <set>` or `a ⊆ <set>`",
         ),
-        // A symbol given by recursion has one value at each index, read
-        // from the trees of its heads.
-        case(
-            "a symbol recursion with no rule at 0",
-            vec![edit(
-                "tests/elaborator/symbol-recursion.proof",
-                Some("define repeated-shift: f⁽⁰⁾ = f,".to_string()),
-                "define repeated-shift: f⁽¹⁾ = f,".to_string(),
-            )],
-            "define D1: f⁽ᵏ⁾ has no value at 0",
-        ),
-        // Each call of the symbol in a rule is below its head.
-        case(
-            "a symbol recursion calling its own head",
-            vec![edit(
-                "tests/elaborator/symbol-recursion.proof",
-                Some("g(x) = f⁽ᵏ⁾(x + 1),".to_string()),
-                "g(x) = f⁽ᵏ⁺¹⁾(x + 1),".to_string(),
-            )],
-            "define D1: f⁽ᵏ⁺¹⁾ calls the symbol at an index not below its head's",
-        ),
-        // The index runs over ℕ₀ or ℕ, which its condition's tree says.
-        case(
-            "a symbol recursion over the integers",
-            vec![edit(
-                "tests/elaborator/symbol-recursion.proof",
-                Some("reals to reals, k ∈ ℕ₀    (D1)".to_string()),
-                "reals to reals, k ∈ ℤ    (D1)".to_string(),
-            )],
-            "define D1: its index k runs over ℕ₀ or ℕ, which its `for` part says",
-        ),
-        // A `for` condition that is a formula puts its slot in a set.
+        // A `for` condition that is a formula puts its slot in a set, which
+        // its tree says.
         case(
             "a for condition that is no membership",
             vec![edit(
-                "tests/elaborator/symbol-recursion.proof",
-                Some("reals to reals, k ∈ ℕ₀    (D1)".to_string()),
-                "reals to reals, k ≤ 3    (D1)".to_string(),
+                "tests/elaborator/noun-phrase-defines.proof",
+                Some("is (a + b)/2, for a ∈ ℝ, b ∈ ℝ    (D1)".to_string()),
+                "is (a + b)/2, for a ∈ ℝ, b ≤ 3    (D1)".to_string(),
             )],
-            "define D1: 'k ≤ 3' in its `for` part does not put k in a set or inside one, as its place there asks: `k ∈ <set>` or `k ⊆ <set>`",
+            "define D1: 'b ≤ 3' in its `for` part does not put b in a set or inside one, as its place there asks: `b ∈ <set>` or `b ⊆ <set>`",
         ),
-        // A symbol a define gives is read as that define, so citing another
-        // define for it is refused.
+        // A symbol a define gives may not take a pattern the database
+        // already gives a meaning: a define never overrides another.
         case(
-            "a symbol cited by a define that does not give it",
+            "a symbol define writing the database's derivative",
             vec![edit(
-                "tests/elaborator/symbol-defines.proof",
-                Some("1.  f′ = (the function g on ℝ with g(x) = f(x + 1) − f(x))\n    D1".to_string()),
-                "1.  f′ = (the function g on ℝ with g(x) = f(x + 1) − f(x))\n    D2".to_string(),
+                "tests/elaborator/noun-phrase-defines.proof",
+                Some("         = x + y                         algebra\n".to_string()),
+                "         = x + y                         algebra\n\ndefine difference: f′ is the function g on ℝ with g(x) = f(x + 1) − f(x),\n       for f a function from reals to reals    (D4)\n       reads the forward difference of f\n".to_string(),
             )],
-            "step 1 claims something that def:shift does not conclude",
-        ),
-        // Where f′ is a symbol of f, a letter of that name is refused.
-        case(
-            "a primed letter declared beside the symbol it is written as",
-            vec![edit(
-                "tests/elaborator/symbol-defines.proof",
-                Some("  let f : ℝ → ℝ    (H1)\n  then f′".to_string()),
-                "  let f : ℝ → ℝ    (H1)\n  let f′ ∈ ℝ    (H2)\n  then f′".to_string(),
-            )],
-            "f′ is how the derivative of the function f is written, so it cannot name anything else: call it f₁",
+            "define D4: its phrase is written `_′` as notation derivative is",
         ),
         // A use of a phrase naming a value has its `for` conditions said.
         case(

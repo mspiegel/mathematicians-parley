@@ -344,13 +344,6 @@ pub struct Notation {
     /// that define is in scope (`Grammar::phrases`). Read from the record
     /// once, as the parser asks it of every notation after every term.
     pub phrase: bool,
-    /// Whether it is a symbol a define gives whose pattern a database
-    /// notation writes too, read only where its file defines or imports it
-    /// (`hide_under_symbols`), and not wherever no scope is known.
-    pub imported_only: bool,
-    /// The symbols defines give that write its pattern, by notation name:
-    /// where one is in scope, this notation is not read.
-    pub hidden_by: Vec<String>,
     /// The category a hole must want for this pattern to be read there
     /// (`wanted`): the open interval is a reading of `(a, b)` only where a
     /// set is wanted, and the pair everywhere else.
@@ -831,30 +824,6 @@ fn there_is_none(n: &Notation) -> Option<Notation> {
     })
 }
 
-/// Mark each symbol a define gives whose pattern a database notation writes
-/// too, `_′`: the symbol is read only where its file defines or imports it,
-/// and there the database's notation is not read (`SYNTAX.md`, "A define
-/// may name a symbol").
-fn hide_under_symbols(out: &mut [Notation]) {
-    let symbols: Vec<(String, String)> = out
-        .iter()
-        .filter(|s| s.phrase)
-        .filter(|s| out.iter().any(|n| !n.phrase && n.pattern == s.pattern))
-        .map(|s| (s.name.clone(), s.pattern.clone()))
-        .collect();
-    for n in out.iter_mut() {
-        if n.phrase {
-            n.imported_only = symbols.iter().any(|(name, _)| *name == n.name);
-        } else {
-            n.hidden_by = symbols
-                .iter()
-                .filter(|(_, pattern)| *pattern == n.pattern)
-                .map(|(name, _)| name.clone())
-                .collect();
-        }
-    }
-}
-
 /// Turn notation records into patterns the parser can match, with the
 /// declared words and symbols, the symbols longest first.
 pub fn compile_notations(
@@ -1075,8 +1044,6 @@ pub fn compile_notations(
                 repeat: repeat.clone(),
                 shadowed: r.field("shadowed").is_some(),
                 phrase: r.phrase.is_some(),
-                imported_only: false,
-                hidden_by: Vec::new(),
                 wanted: r.field("wanted").map(|w| str::trim(w).to_string()),
                 instead,
                 decided: decided_of(r),
@@ -1096,7 +1063,6 @@ pub fn compile_notations(
             }
         }
     }
-    hide_under_symbols(&mut out);
     // A folded pattern builds the notation that wraps it, so it needs that
     // notation's literal too: `n is not odd` has to come out the same as
     // `not (n is odd)`, down to what stands in the outer node.

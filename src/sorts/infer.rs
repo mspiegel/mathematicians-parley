@@ -1220,22 +1220,13 @@ fn imported_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
 /// The phrases in scope in a theorem, by their notations' names: those its
 /// file defines above it, and those whose defines its file imports.
 fn phrases_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
-    match env.scopes.get(thm.scope) {
-        Some(scope) => phrases_through(scope, thm.line.saturating_sub(1), env),
-        None => IndexSet::new(),
-    }
-}
-
-/// The phrases a file defines on or above `last`, and those it imports.
-fn phrases_through(
-    scope: &corpus::FileScope,
-    last: usize,
-    env: Env,
-) -> IndexSet<Symbol> {
+    let Some(scope) = env.scopes.get(thm.scope) else {
+        return IndexSet::new();
+    };
     let own = scope
         .phrases
         .iter()
-        .filter(|d| d.line <= last)
+        .filter(|d| d.line < thm.line)
         .filter_map(|d| match corpus::define_parts(&d.text) {
             Built(DefineParts::Phrase(p)) => {
                 Some(Symbol::of(&phrases::notation_name(d, &p)))
@@ -1248,17 +1239,6 @@ fn phrases_through(
         .map(ItemImport::full)
         .filter(|full| env.g.phrases.contains(full.as_str()));
     own.chain(imported).collect()
-}
-
-/// The phrases in scope at the define a record is made from, read as its
-/// own file reads them: those its file defines down to the define itself,
-/// and those the file imports. A symbol it gives, `f′`, is then read as
-/// its own and not the database's (`Sorts::symbol_reads`).
-fn phrases_of_define(record: &Record, env: Env) -> IndexSet<Symbol> {
-    match env.scopes.iter().find(|s| s.path == record.path) {
-        Some(scope) => phrases_through(scope, record.line, env),
-        None => IndexSet::new(),
-    }
 }
 
 /// The library functions in scope in a library record: every one, since the
@@ -1719,9 +1699,6 @@ pub fn read_record(record: &Record, env: Env, store: &mut Store) -> Reader {
     let mut reader = Reader::new(env, &record.path);
     reader.ranges = Arc::new(ranges_of(&record.ranges));
     reader.imported = Arc::new(every_function(env));
-    if record.phrase.is_some() {
-        reader.phrases = Some(Arc::new(phrases_of_define(record, env)));
-    }
     for said in &record.slot_kinds {
         slot_kind(&mut reader, said, store);
     }

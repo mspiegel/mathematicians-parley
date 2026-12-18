@@ -396,13 +396,6 @@ impl Phrase {
         self.pieces.iter().flat_map(Piece::slots).collect()
     }
 
-    /// Whether the phrase is a symbol, `f′` or `f⁽ᵏ⁾`, whose pattern a
-    /// notation of the database may write too (`SYNTAX.md`, "A define may
-    /// name a symbol").
-    pub fn is_symbol(&self) -> bool {
-        matches!(self.pieces.as_slice(), [Piece::Marked { .. }])
-    }
-
     /// The pattern a notation record writes for it, `_ is a triangular
     /// number`, each slot a hole.
     pub fn pattern(&self) -> String {

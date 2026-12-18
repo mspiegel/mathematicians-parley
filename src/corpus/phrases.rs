@@ -174,25 +174,16 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
 /// notation, so that it changes how nothing else reads; the checker says why
 /// (`structure::check_phrases`).
 pub fn add_phrase_records(records: &mut Vec<Record>, scopes: &[FileScope]) {
-    let database: Vec<String> = records
+    let mut written: Vec<String> = records
         .iter()
         .filter(|r| r.kind == RecordKind::Notation)
         .flat_map(|r| patterns_written(r.field_or_empty("pattern")))
         .collect();
-    let mut made: Vec<String> = Vec::new();
     for p in phrase_defines(scopes) {
         let patterns = p.said.patterns();
-        // A symbol, `f′`, is read only where its file defines or imports it,
-        // and there in place of the database's notation of the same pattern
-        // (`notation::hide_under_symbols`), so another file's symbol of
-        // that pattern takes nothing from it. Two in one file are refused
-        // (`structure::check_phrases`).
-        let taken = |s: &String| {
-            !p.said.is_symbol() && (made.contains(s) || database.contains(s))
-        };
-        if !patterns.iter().any(taken) {
+        if !patterns.iter().any(|s| written.contains(s)) {
             records.push(notation_record(&p, &open_sort(&p.said)));
-            made.extend(patterns);
+            written.extend(patterns);
         }
         records.push(definition_record(&p));
     }

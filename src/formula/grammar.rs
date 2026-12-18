@@ -120,19 +120,6 @@ impl Sorts {
         self.phrases.as_ref().is_none_or(|p| p.contains(name))
     }
 
-    /// Whether the symbol notation `n` stands for, or the database notation
-    /// a symbol hides, is read here: a symbol where its file defines or
-    /// imports it, and the notation it hides everywhere else
-    /// (`notation::hide_under_symbols`).
-    pub fn symbol_reads(&self, n: &Notation) -> bool {
-        let imported =
-            |name: &str| self.phrases.as_ref().is_some_and(|p| p.contains(name));
-        if n.imported_only {
-            return imported(&n.name);
-        }
-        !n.hidden_by.iter().any(|h| imported(h))
-    }
-
     /// Put `name` among the reals, or take it out. The set is shared with
     /// the reading the sorts came from, so it is copied only when this
     /// changes it.
@@ -2031,10 +2018,7 @@ impl<'a> Parser<'a> {
         let Some(stem) = text.strip_suffix('′') else {
             return Ok(None);
         };
-        // The derivative a define gives, where it is in scope, and the
-        // database's elsewhere (`Sorts::symbol_reads`).
-        let primed = |n: &&Notation| n.pattern == "_′" && self.sorts.symbol_reads(n);
-        let Some(n) = self.g.notations.iter().find(primed) else {
+        let Some(n) = self.g.notations.iter().find(|n| n.name == "derivative") else {
             return Ok(None);
         };
         let inner = match self.derivative(stem, at)? {
@@ -2097,9 +2081,6 @@ impl<'a> Parser<'a> {
             }
             // A phrase a define gives is written only where its file defines
             // it or imports it; where the text writes it anyway, say which.
-            if !self.sorts.symbol_reads(n) {
-                continue;
-            }
             if n.phrase && !self.sorts.phrase_in_scope(&n.name) {
                 let run = n.following();
                 if self.unimported.is_none() && self.writes_run(run) {
@@ -2160,9 +2141,8 @@ impl<'a> Parser<'a> {
             // The n-th derivative is read off a stem something says is a
             // function, as f′ is (`derivative`): a stem nothing sorts is a
             // power's base, as (a^(p − 2)) is where a is not yet said.
-            let nth_derivative =
-                n.name == "nth-derivative" || (n.imported_only && n.pattern == "_^(_)");
-            if nth_derivative && (left.sort().is_unknown() || left.sort().is_unsorted())
+            if n.name == "nth-derivative"
+                && (left.sort().is_unknown() || left.sort().is_unsorted())
             {
                 continue;
             }
