@@ -1,0 +1,14 @@
+import mundane theorem    stdlib/functions/function-domain
+
+theorem a-value-named-in-words
+  note        `let D be the domain of f` names a value, as `let D = the domain of f` does.
+  let I ⊆ ℝ    (H1)
+  let f : I → ℝ    (H2)
+  let D be the domain of f    (D1)
+         reads the set f is defined on
+  then D = I
+
+1.  D = I
+    calculation
+      D = the domain of f    D1
+        = I                  mun:function-domain, from H2

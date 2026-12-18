@@ -1,5 +1,6 @@
 //! What a `define` line says.
 
+use std::borrow::Cow;
 use std::iter;
 
 use crate::rules::System;
@@ -693,6 +694,33 @@ fn recurs(head: &RuleHead<'_>) -> bool {
 /// Whether `text` is one word.
 fn one_word(text: &str) -> bool {
     !text.is_empty() && !text.contains(char::is_whitespace)
+}
+
+/// A `let` line naming a value in words, `let P be the …`, written as the
+/// naming line it is, `let P = the …` (`SYNTAX.md`); any other line as it
+/// stands. `be` becomes `= ` and not `=`, so every character after it keeps
+/// its place in the line for a message to point at.
+pub fn be_the_as_equals(text: &str) -> Cow<'_, str> {
+    let Some(rest) = text
+        .strip_prefix("let")
+        .filter(|r| r.starts_with(char::is_whitespace))
+    else {
+        return Cow::Borrowed(text);
+    };
+    let rest = rest.trim_start();
+    let Some(name_end) = rest.find(char::is_whitespace) else {
+        return Cow::Borrowed(text);
+    };
+    let after = &rest[name_end..];
+    let Some(the) = after.trim_start().strip_prefix("be the ") else {
+        return Cow::Borrowed(text);
+    };
+    if !is_one_name(&rest[..name_end]) {
+        return Cow::Borrowed(text);
+    }
+    let head = &text[..text.len() - after.len()];
+    let gap = &after[..after.len() - after.trim_start().len()];
+    Cow::Owned(format!("{head}{gap}=  the {the}"))
 }
 
 /// Whether a `let` line names: a name, perhaps applied, and `=`, or the
