@@ -55,6 +55,84 @@ pub fn is_mark(c: char) -> bool {
 /// The raised digits ⁰ to ⁹, in order of their value.
 pub const RAISED: [char; 10] = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
 
+/// The raised characters other than digits, each with the character it
+/// raises: the letters Unicode raises, Latin and Greek, and the signs and
+/// brackets an exponent is written with. q and the capitals C, F, Q, S, X,
+/// Y and Z have no raised form, so an exponent writing one is written with
+/// `^` (`GRAMMAR.md`, Tokens).
+pub const RAISED_OTHERS: [(char, char); 57] = [
+    ('ᵃ', 'a'),
+    ('ᵇ', 'b'),
+    ('ᶜ', 'c'),
+    ('ᵈ', 'd'),
+    ('ᵉ', 'e'),
+    ('ᶠ', 'f'),
+    ('ᵍ', 'g'),
+    ('ʰ', 'h'),
+    ('ⁱ', 'i'),
+    ('ʲ', 'j'),
+    ('ᵏ', 'k'),
+    ('ˡ', 'l'),
+    ('ᵐ', 'm'),
+    ('ⁿ', 'n'),
+    ('ᵒ', 'o'),
+    ('ᵖ', 'p'),
+    ('ʳ', 'r'),
+    ('ˢ', 's'),
+    ('ᵗ', 't'),
+    ('ᵘ', 'u'),
+    ('ᵛ', 'v'),
+    ('ʷ', 'w'),
+    ('ˣ', 'x'),
+    ('ʸ', 'y'),
+    ('ᶻ', 'z'),
+    ('ᴬ', 'A'),
+    ('ᴮ', 'B'),
+    ('ᴰ', 'D'),
+    ('ᴱ', 'E'),
+    ('ᴳ', 'G'),
+    ('ᴴ', 'H'),
+    ('ᴵ', 'I'),
+    ('ᴶ', 'J'),
+    ('ᴷ', 'K'),
+    ('ᴸ', 'L'),
+    ('ᴹ', 'M'),
+    ('ᴺ', 'N'),
+    ('ᴼ', 'O'),
+    ('ᴾ', 'P'),
+    ('ᴿ', 'R'),
+    ('ᵀ', 'T'),
+    ('ᵁ', 'U'),
+    ('ⱽ', 'V'),
+    ('ᵂ', 'W'),
+    ('ᵅ', 'α'),
+    ('ᵝ', 'β'),
+    ('ᵞ', 'γ'),
+    ('ᵟ', 'δ'),
+    ('ᵋ', 'ε'),
+    ('ᶿ', 'θ'),
+    ('ᶥ', 'ι'),
+    ('ᶲ', 'φ'),
+    ('ᵡ', 'χ'),
+    ('⁺', '+'),
+    ('⁻', '−'),
+    ('⁽', '('),
+    ('⁾', ')'),
+];
+
+/// The character a raised character raises, or None for any other.
+fn raised_other(c: char) -> Option<char> {
+    RAISED_OTHERS
+        .iter()
+        .find(|(raised, _)| *raised == c)
+        .map(|(_, plain)| *plain)
+}
+
+/// A raised character of either kind: a digit, or one of the others.
+fn is_raised(c: char) -> bool {
+    raised_digit(c).is_some() || raised_other(c).is_some()
+}
+
 /// The roots Unicode writes as one character, each with its index raised.
 const ONE_CHARACTER_ROOTS: [(char, char); 2] = [('∛', '³'), ('∜', '⁴')];
 
@@ -196,12 +274,50 @@ pub fn tokenise(
             continue;
         }
         // A run of raised digits is one numeral, written raised: the
-        // exponent of a power the page writes as `x²`.
-        if raised_digit(c).is_some() {
+        // exponent of a power the page writes as `x²`. A run writing
+        // anything else is the exponent it spells lowered, and is read as
+        // that exponent written with `^`: `aᵏ⁺¹` is `a^(k+1)`, one tree with
+        // it, and `f⁽ⁿ⁾` is `f^(n)`, which the stem's sort reads as a power
+        // or an n-th derivative. A notation's symbol that opens with a
+        // raised character is that symbol, `a⁻¹` an inverse and `Aᵀ` a
+        // transpose, and never an exponent.
+        let declared = || {
+            let rest = &text[starts[i]..];
+            symbols.iter().any(|s| {
+                s.chars().next().is_some_and(|f| raised_other(f).is_some())
+                    && rest.starts_with(s.as_str())
+            })
+        };
+        if is_raised(c) && !declared() {
             let end = (i..chars.len())
-                .find(|&j| raised_digit(chars[j]).is_none())
+                .find(|&j| !is_raised(chars[j]))
                 .unwrap_or(chars.len());
-            i = take(&mut out, TokenKind::Raised, piece(i, end), i);
+            let run = &chars[i..end];
+            if run.iter().all(|&r| raised_digit(r).is_some()) {
+                i = take(&mut out, TokenKind::Raised, piece(i, end), i);
+                continue;
+            }
+            let plain: String = run
+                .iter()
+                .map(|&r| raised_digit(r).or_else(|| raised_other(r)).unwrap_or(r))
+                .collect();
+            let inner =
+                tokenise(&plain, words, long_names, symbols, lexing, path, line)?;
+            let bracketed = run.first() == Some(&'⁽') && closes_at_end(run);
+            let at = |kind, text: &str| Token {
+                kind,
+                text: Symbol::of(text),
+                at: i,
+            };
+            out.push(at(TokenKind::Symbol, "^"));
+            if !bracketed {
+                out.push(at(TokenKind::Open, "("));
+            }
+            out.extend(inner.into_iter().map(|t| Token { at: i, ..t }));
+            if !bracketed {
+                out.push(at(TokenKind::Close, ")"));
+            }
+            i = end;
             continue;
         }
         if is_letter(c) {
@@ -257,6 +373,25 @@ pub fn tokenise(
         ));
     }
     Ok(out)
+}
+
+/// Whether the raised bracket opening `run` closes at its last character,
+/// so the run is one bracketed exponent, `⁽ⁿ⁺¹⁾`, and not two, `⁽ᵃ⁾⁽ᵇ⁾`.
+fn closes_at_end(run: &[char]) -> bool {
+    let mut depth = 0usize;
+    for (at, &c) in run.iter().enumerate() {
+        match c {
+            '⁽' => depth += 1,
+            '⁾' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return at + 1 == run.len();
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// The longest start of `run`, two letters or more, that `set` holds.

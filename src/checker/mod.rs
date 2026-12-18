@@ -71,7 +71,7 @@ use crate::corpus::{
 use crate::formula::node::ByShape;
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
-use crate::formula::token::RAISED;
+use crate::formula::token::{RAISED, RAISED_OTHERS};
 use crate::formula::Binds;
 use crate::formula::{Whole, RAISED_HOLE};
 use crate::matching::{Binding, Defined, FxIndexMap};
@@ -2795,9 +2795,12 @@ fn read_corpus(source: &dyn Source, kept: &FileReads) -> Result<Read, Outcome> {
         for value in r.fields.values() {
             allowed.extend(value.chars());
         }
-        // A pattern writing a raised numeral takes every raised digit.
+        // A pattern writing a raised numeral takes every raised digit, and
+        // the raised letters, signs and brackets an exponent may be written
+        // with (`GRAMMAR.md`, Tokens).
         if r.field("pattern").is_some_and(|p| p.contains(RAISED_HOLE)) {
             allowed.extend(RAISED);
+            allowed.extend(RAISED_OTHERS.iter().map(|(raised, _)| *raised));
         }
     }
     allowed.extend(IDENTIFIER_CHARACTERS.chars());
