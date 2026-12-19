@@ -12,7 +12,6 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Rat.Init
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
@@ -43,7 +42,7 @@ public section
 namespace Parley.Proofs.Hammack.CubicRootIsIrrational.CubicRootIsIrrational
 
 theorem cubic_root_is_irrational (x : ℝ) (hH2 : x ^ 3 + x + 3 = 0) :
-    Irrational x := by
+    (True ∧ ¬ (∃ m : ℚ, (m : ℝ) = x)) := by
   -- the theorem. contradiction
   have hG : ¬ (∃ m : ℚ, (m : ℝ) = x) := by
     intro hS
@@ -132,6 +131,6 @@ theorem cubic_root_is_irrational (x : ℝ) (hH2 : x ^ 3 + x + 3 = 0) :
     have s8 : True ∧ ¬ (2 : ℤ) ∣ (1 : ℤ) := by norm_num
     exact s7 s8
   -- the suffices line. def:irrational, from G
-  exact ((Parley.Items.Stdlib.Numbers.def_irrational (x := x))).mpr ⟨by trivial, hG⟩
+  exact ⟨by trivial, hG⟩
 
 end Parley.Proofs.Hammack.CubicRootIsIrrational.CubicRootIsIrrational

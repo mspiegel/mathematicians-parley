@@ -13,7 +13,6 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Rat.Init
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
@@ -47,7 +46,7 @@ public section
 namespace Parley.Proofs.Wiedijk.Sqrt2Irrational.Sqrt2Irrational
 
 theorem sqrt2_irrational :
-    Irrational (Real.sqrt (2 : ℝ)) := by
+    (True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ))) := by
   -- 1. def:sqrt x := 2
   have s1 : Real.sqrt (2 : ℝ) ^ 2 = 2 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (2 : ℝ)) (by norm_num))
   -- 2. contradiction
@@ -88,6 +87,6 @@ theorem sqrt2_irrational :
     have s2_14 : ∃ d : ℤ, (d > 1 ∧ d ∣ p) ∧ d ∣ q := ⟨(2 : ℤ), ⟨⟨by norm_num, s2_12⟩, s2_13⟩⟩
     exact s2_1c s2_14
   -- 3. def:irrational x := √2, from 2
-  exact ((Parley.Items.Stdlib.Numbers.def_irrational (x := Real.sqrt (2 : ℝ)))).mpr ⟨by trivial, s2⟩
+  exact ⟨by trivial, s2⟩
 
 end Parley.Proofs.Wiedijk.Sqrt2Irrational.Sqrt2Irrational

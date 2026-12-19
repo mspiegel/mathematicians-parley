@@ -41,13 +41,6 @@ mundane theorem i-complex
   metamath-proof ax-icn
   lean-proof  by (simp_all; done)
 
-definition irrational
-  then        x is irrational ↔ x ∈ ℝ and x ∉ ℚ
-  metamath-proof eldif
-  note        Names a word for an existing set.mm construct rather than
-              introducing a symbol. See DATABASE.md on what def: means.
-  lean-proof  lean-bridges/numbers/irrational
-
 definition sqrt
   let x ∈ ℝ                                                           (H1)
   assume x ≥ 0                                                        (H2)

@@ -1,5 +1,8 @@
 import definition         stdlib/numbers/conj
 
+define irrational: x is irrational means x ∈ ℝ and x ∉ ℚ               (D0)
+       reads x is a real number that is not rational
+
 mundane theorem abs-bounds
   note        |x| is x or −x, whichever is not negative, so it is at least
               both.

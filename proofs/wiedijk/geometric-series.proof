@@ -41,13 +41,13 @@ assume G is true for k, the induction hypothesis                      (IH)
                   = Σ(j = 0 to k) aʲ + aᵏ⁺¹            mun:sum-last n := k
                   = G(a, k) + aᵏ⁺¹                     D1
 
-4.  a^((k + 1) + 1) = aᵏ⁺¹·a
+4.  a⁽ᵏ⁺¹⁾⁺¹ = aᵏ⁺¹·a
     mun:exponent-step m := k + 1
 
-5.  G(a, k + 1) = (1 − a^((k + 1) + 1))/(1 − a)
+5.  G(a, k + 1) = (1 − a⁽ᵏ⁺¹⁾⁺¹)/(1 − a)
     calculation
       G(a, k + 1) = G(a, k) + aᵏ⁺¹                              3
                   = (1 − aᵏ⁺¹)/(1 − a) + aᵏ⁺¹                   substitute IH
                   = (1 − aᵏ⁺¹·a)/(1 − a)                       algebra
-                  = (1 − a^((k + 1) + 1))/(1 − a)              substitute line 4
+                  = (1 − a⁽ᵏ⁺¹⁾⁺¹)/(1 − a)              substitute line 4
     requires 1 − a ≠ 0: algebra, from H2

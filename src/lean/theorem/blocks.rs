@@ -1947,8 +1947,7 @@ impl<'a> Proof<'a> {
                 | Meets::Ranges
                 | Meets::Entries
                 | Meets::Universe { .. }
-                | Meets::Casts { .. }
-                | Meets::Naturals,
+                | Meets::Casts { .. },
             )
             | None => {
                 return Route::no(format!(

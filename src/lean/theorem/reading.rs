@@ -1292,6 +1292,20 @@ impl<'a> Proof<'a> {
                 Some((name, says, stated))
             }
         };
+        // A natural-number witness, `∃ m : ℕ, … ∧ 0 < m`, leaves the goal
+        // of that number in ℕ, where the proof says it of the number's
+        // integer form: what the proof proves, `named_claim`, then the goal
+        // from it by its casts.
+        let natural = claimed
+            .iter()
+            .any(|w| w.whole == super::super::templates::Num::Nat);
+        let named_claim = match (given.is_none() && natural, ints.is_empty()) {
+            (true, false) => match inner.formula(node) {
+                Route::Built(p) => Some(p),
+                Route::Declined(d) => return Route::Declined(d),
+            },
+            _ => None,
+        };
         let outer = mem::replace(&mut self.writer, inner);
         self.named_specs = specs.clone();
         self.in_witness.set(!ints.is_empty());
@@ -1333,7 +1347,17 @@ impl<'a> Proof<'a> {
             super::super::doc::LeanType::Prop,
         ));
         haves.push(refine(parts));
-        haves.push(tactic_of(&proof));
+        match named_claim {
+            Some(says) => {
+                haves.push(Tactic::Have {
+                    name: "named_claim".to_string(),
+                    says,
+                    proof: Box::new(proof),
+                });
+                haves.push(t::exact_mod_cast(t::hyp("named_claim")));
+            }
+            None => haves.push(tactic_of(&proof)),
+        }
         Route::Built(doc::Proof::Block(haves))
     }
 

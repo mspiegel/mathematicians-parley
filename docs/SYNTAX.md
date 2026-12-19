@@ -1187,7 +1187,7 @@ its domain. So a let stands below the lines its conditions rest on:
 1.  For all x ∈ ℝ, 1 + x² > 0.
     ...
 
-let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
+let g(x) = x²ⁿ/(1 + x²), for x ∈ [0, 1]                               (D2)
        requires for all x ∈ ℝ, 1 + x² > 0: from 1
        reads the integrand of J(n)
 ```

@@ -18,7 +18,6 @@ public import Mathlib.Data.Rat.Cast.CharZero
 public import Mathlib.Data.Rat.Cast.Defs
 public import Mathlib.Data.Rat.Cast.Order
 public import Mathlib.Data.Rat.Init
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
@@ -51,7 +50,7 @@ public section
 namespace Parley.Proofs.Hammack.LogThreeOverTwoIrrational.LogThreeOverTwoIrrational
 
 theorem log_three_over_two_irrational :
-    Irrational (Real.log (3 : ℝ) / Real.log (2 : ℝ)) := by
+    (True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.log (3 : ℝ) / Real.log (2 : ℝ))) := by
   -- 1. mun:quotient-positive x := ln(3), y := ln(2)
   have r91_1 : Real.log (3 : ℝ) > 0 := by
     have hf1 : Real.log (3 : ℝ) = Real.log (3 : ℝ) := by rw []
@@ -130,6 +129,6 @@ theorem log_three_over_two_irrational :
     have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
     intro h
     exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
-  exact ((Parley.Items.Stdlib.Numbers.def_irrational (x := Real.log (3 : ℝ) / Real.log (2 : ℝ)))).mpr ⟨by trivial, s2⟩
+  exact ⟨by trivial, s2⟩
 
 end Parley.Proofs.Hammack.LogThreeOverTwoIrrational.LogThreeOverTwoIrrational

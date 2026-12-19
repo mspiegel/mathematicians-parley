@@ -187,18 +187,18 @@ read 31: Σ(j = 0 to k + 1) 2ʲ = Σ(j = 0 to k) 2ʲ + 2ᵏ⁺¹  as  equality:=
 read 31: Σ(j = 0 to k) 2ʲ + 2ᵏ⁺¹  as  additive:+(sum:Σ(=to)(name:j, numeral:0, name:k, power:^(numeral:2, name:j)), power:^(numeral:2, additive:+(name:k, numeral:1)))  a number
 read 32: S(k) + 2ᵏ⁺¹  as  additive:+(application:()(name:S, name:k), power:^(numeral:2, additive:+(name:k, numeral:1)))  a number
 read 33: k ≥ 0  as  order:≥(name:k, numeral:0)  a statement
-read 35: 2^((k + 1) + 1) = 2ᵏ⁺¹·2  as  equality:=(power:^(numeral:2, additive:+(additive:+(name:k, numeral:1), numeral:1)), multiplicative:·(power:^(numeral:2, additive:+(name:k, numeral:1)), numeral:2))  a statement
+read 35: 2⁽ᵏ⁺¹⁾⁺¹ = 2ᵏ⁺¹·2  as  equality:=(power:^(numeral:2, additive:+(additive:+(name:k, numeral:1), numeral:1)), multiplicative:·(power:^(numeral:2, additive:+(name:k, numeral:1)), numeral:2))  a statement
 read 36: 2  as  numeral:2  a number
 read 36: k + 1  as  additive:+(name:k, numeral:1)  a number
-read 38: S(k + 1) = 2^((k + 1) + 1) − 1  as  equality:=(application:()(name:S, additive:+(name:k, numeral:1)), additive:−(power:^(numeral:2, additive:+(additive:+(name:k, numeral:1), numeral:1)), numeral:1))  a statement
+read 38: S(k + 1) = 2⁽ᵏ⁺¹⁾⁺¹ − 1  as  equality:=(application:()(name:S, additive:+(name:k, numeral:1)), additive:−(power:^(numeral:2, additive:+(additive:+(name:k, numeral:1), numeral:1)), numeral:1))  a statement
 read 40: S(k + 1)  as  application:()(name:S, additive:+(name:k, numeral:1))  a number
 read 40: S(k) + 2ᵏ⁺¹  as  additive:+(application:()(name:S, name:k), power:^(numeral:2, additive:+(name:k, numeral:1)))  a number
 read 41: 2ᵏ⁺¹ − 1 + 2ᵏ⁺¹  as  additive:+(additive:−(power:^(numeral:2, additive:+(name:k, numeral:1)), numeral:1), power:^(numeral:2, additive:+(name:k, numeral:1)))  a number
 read 41: S(k) + 2ᵏ⁺¹ = 2ᵏ⁺¹ − 1 + 2ᵏ⁺¹  as  equality:=(additive:+(application:()(name:S, name:k), power:^(numeral:2, additive:+(name:k, numeral:1))), additive:+(additive:−(power:^(numeral:2, additive:+(name:k, numeral:1)), numeral:1), power:^(numeral:2, additive:+(name:k, numeral:1))))  a statement
 read 42: 2ᵏ⁺¹ − 1 + 2ᵏ⁺¹ = 2ᵏ⁺¹·2 − 1  as  equality:=(additive:+(additive:−(power:^(numeral:2, additive:+(name:k, numeral:1)), numeral:1), power:^(numeral:2, additive:+(name:k, numeral:1))), additive:−(multiplicative:·(power:^(numeral:2, additive:+(name:k, numeral:1)), numeral:2), numeral:1))  a statement
 read 42: 2ᵏ⁺¹·2 − 1  as  additive:−(multiplicative:·(power:^(numeral:2, additive:+(name:k, numeral:1)), numeral:2), numeral:1)  a number
-read 43: 2^((k + 1) + 1) − 1  as  additive:−(power:^(numeral:2, additive:+(additive:+(name:k, numeral:1), numeral:1)), numeral:1)  a number
-read 43: 2ᵏ⁺¹·2 − 1 = 2^((k + 1) + 1) − 1  as  equality:=(additive:−(multiplicative:·(power:^(numeral:2, additive:+(name:k, numeral:1)), numeral:2), numeral:1), additive:−(power:^(numeral:2, additive:+(additive:+(name:k, numeral:1), numeral:1)), numeral:1))  a statement
+read 43: 2ᵏ⁺¹·2 − 1 = 2⁽ᵏ⁺¹⁾⁺¹ − 1  as  equality:=(additive:−(multiplicative:·(power:^(numeral:2, additive:+(name:k, numeral:1)), numeral:2), numeral:1), additive:−(power:^(numeral:2, additive:+(additive:+(name:k, numeral:1), numeral:1)), numeral:1))  a statement
+read 43: 2⁽ᵏ⁺¹⁾⁺¹ − 1  as  additive:−(power:^(numeral:2, additive:+(additive:+(name:k, numeral:1), numeral:1)), numeral:1)  a number
 read 45: Σ(k = 0 to n) 2ᵏ = 2ⁿ⁺¹ − 1  as  equality:=(sum:Σ(=to)(name:k, numeral:0, name:n, power:^(numeral:2, name:k)), additive:−(power:^(numeral:2, additive:+(name:n, numeral:1)), numeral:1))  a statement
 read 47: S(n)  as  application:()(name:S, name:n)  a number
 read 47: Σ(k = 0 to n) 2ᵏ  as  sum:Σ(=to)(name:k, numeral:0, name:n, power:^(numeral:2, name:k))  a number

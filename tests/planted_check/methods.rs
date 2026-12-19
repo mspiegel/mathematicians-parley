@@ -611,7 +611,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "take an equation with a letter in it from arithmetic",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("substitute C(m, m + 1)·x^((m + 1) − (m + 1))·yᵐ⁺¹ = 0 (line 13)".to_string()), "substitute C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0 (arithmetic)".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("substitute C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = 0 (line 13)".to_string()), "substitute C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = 0 (arithmetic)".to_string()),
             ],
             "from arithmetic, and it has a letter in it",
         ),

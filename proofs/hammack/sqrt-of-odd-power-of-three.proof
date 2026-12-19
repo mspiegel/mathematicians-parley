@@ -1,5 +1,6 @@
 import definition         stdlib/divisibility/odd
 import mundane theorem    stdlib/divisibility/odd-form
+import definition         stdlib/numbers/irrational
 import definition         stdlib/numbers/sqrt
 import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/numbers/exponent-sum
@@ -50,7 +51,7 @@ theorem sqrt-of-odd-power-of-three
 
 10. 3ᵏ = 3ᵐ·3ᵐ·3
     calculation
-      3ᵏ = 3^((m + m) + 1)     substitute line 8
+      3ᵏ = 3⁽ᵐ⁺ᵐ⁾⁺¹     substitute line 8
           = 3ᵐ⁺ᵐ·3             mun:exponent-step a := 3, m := m + m
           = 3ᵐ·3ᵐ·3            substitute line 9
     requires m + m ∈ ℕ₀: membership, from 5

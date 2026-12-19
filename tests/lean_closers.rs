@@ -447,9 +447,9 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/PerfectNumbers/EuclidPerfect.lean",
         step: "10",
-        holds: ".mpr (by exact_mod_cast s9)",
+        holds: "exact_mod_cast named_claim",
         list: false,
-        why: "σ of a natural number cast to ℤ and taken back, read as that number (`naturals_read`), from the line restated at its witness",
+        why: "a claim of a natural-number witness, proved of the number's integer form and the goal in ℕ reached by its casts",
     },
     Site {
         file: "lean/Parley/Proofs/Setmm/WholeNumberBySize/WholeNumberBySize.lean",

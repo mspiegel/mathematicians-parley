@@ -572,13 +572,44 @@ fn narrowed(text: &str) -> Vec<String> {
     out
 }
 
-/// A `from` list on a line: where its names start, and the names. None
+/// A `from` list on the line at `at`: where its names start, and the names.
+/// None on a note's lines, whose prose may say "the vectors from B", and
 /// where a name is not one a line is cited by, so that "the integral from
-/// a" in a note is no list.
-fn from_list(line: &str) -> Option<(usize, Vec<&str>)> {
+/// a" is no list.
+fn from_list<'a>(lines: &[&'a str], at: usize) -> Option<(usize, Vec<&'a str>)> {
+    if in_note(lines, at) {
+        return None;
+    }
+    let line = lines[at];
     let at = line.rfind("from ")? + "from ".len();
     let names: Vec<&str> = line[at..].trim_end().split(", ").collect();
     names.iter().all(|r| cited_name(r)).then_some((at, names))
+}
+
+/// Whether the line at `at` is a note's: the `note` line, or one of the
+/// lines below it indented to where its text starts.
+fn in_note(lines: &[&str], at: usize) -> bool {
+    let indent = |l: &str| l.len() - l.trim_start().len();
+    let text_column = |l: &str| -> Option<usize> {
+        let rest = l.trim_start().strip_prefix("note ")?;
+        Some(l.len() - rest.trim_start().len())
+    };
+    if text_column(lines[at]).is_some() {
+        return true;
+    }
+    let column = indent(lines[at]);
+    let mut above = at;
+    while above > 0 {
+        above -= 1;
+        let l = lines[above];
+        if let Some(c) = text_column(l) {
+            return c == column;
+        }
+        if l.trim().is_empty() || indent(l) != column {
+            return false;
+        }
+    }
+    false
 }
 
 /// Whether a word is a name a line is cited by: a label, `H1`, `D2`, `K`
@@ -765,7 +796,7 @@ fn mutants(tree: &dyn Source) -> Vec<Mutant> {
         }
         for at in span.clone() {
             let line = lines[at];
-            if let Some((start, names)) = from_list(line) {
+            if let Some((start, names)) = from_list(&lines, at) {
                 for i in 0..names.len() {
                     let kept: Vec<&str> = names
                         .iter()
@@ -826,7 +857,7 @@ fn mutants(tree: &dyn Source) -> Vec<Mutant> {
             let Some(label) = &h.label else { continue };
             let mut edited: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
             for at in span.clone() {
-                let Some((start, names)) = from_list(lines[at]) else {
+                let Some((start, names)) = from_list(&lines, at) else {
                     continue;
                 };
                 let kept: Vec<&str> =

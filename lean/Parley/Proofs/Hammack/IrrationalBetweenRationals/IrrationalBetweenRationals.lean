@@ -16,7 +16,6 @@ public import Mathlib.Data.Rat.Cast.CharZero
 public import Mathlib.Data.Rat.Cast.Defs
 public import Mathlib.Data.Rat.Cast.Order
 public import Mathlib.Data.Rat.Init
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
@@ -49,12 +48,12 @@ public section
 namespace Parley.Proofs.Hammack.IrrationalBetweenRationals.IrrationalBetweenRationals
 
 theorem irrational_between_rationals (r : ℚ) (s : ℚ) (hH3 : r < s) :
-    (∃ u : ℝ, (Irrational u ∧ (r : ℝ) < u) ∧ u < (s : ℝ)) := by
+    (∃ u : ℝ, ((True ∧ ¬ (∃ m : ℚ, (m : ℝ) = u)) ∧ (r : ℝ) < u) ∧ u < (s : ℝ)) := by
   -- 1. def:sqrt x := 2
   have s1a : Real.sqrt (2 : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (2 : ℝ)) (by norm_num))
   have s1b : Real.sqrt (2 : ℝ) ^ 2 = 2 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (2 : ℝ)) (by norm_num))
   -- 2. thm:sqrt2-irrational
-  have s2 : Irrational (Real.sqrt (2 : ℝ)) := by exact Parley.Proofs.Wiedijk.Sqrt2Irrational.Sqrt2Irrational.sqrt2_irrational
+  have s2 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ)) := by exact Parley.Proofs.Wiedijk.Sqrt2Irrational.Sqrt2Irrational.sqrt2_irrational
   -- 3. calculation
   have s3 : 0 ^ 2 < Real.sqrt (2 : ℝ) ^ 2 := by
     calc (0 ^ 2 : ℝ) = 0 := by norm_num
@@ -148,10 +147,10 @@ theorem irrational_between_rationals (r : ℚ) (s : ℚ) (hH3 : r < s) :
     -- 17.17. def:rational x := √2, from 17.16
     have s17_17 : ∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ) := ((Parley.Items.Stdlib.Numbers.def_rational (x := Real.sqrt (2 : ℝ)))).mpr ⟨2 * d * (a * q - p * b), b * m, mul_pos (s17_1a) (hD2_pos), by (have h := s17_16; push_cast at h ⊢; exact h)⟩
     -- 17.18. def:irrational x := √2, from 2
-    have s17_18 : ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ)) := by exact (((Parley.Items.Stdlib.Numbers.def_irrational (x := Real.sqrt (2 : ℝ)))).mp s2).2
+    have s17_18 : ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ)) := s2.2
     exact s17_18 s17_17
   -- 18. def:irrational x := u, from 17
-  have s18 : Irrational u := ((Parley.Items.Stdlib.Numbers.def_irrational (x := u))).mpr ⟨by trivial, s17⟩
+  have s18 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = u) := ⟨by trivial, s17⟩
   -- 19. exhibit, from 12, 16, 18
   exact ⟨u, ⟨⟨s18, s12⟩, s16⟩⟩
 

@@ -83,7 +83,6 @@ public import Mathlib.Data.Rat.Defs
 public import Mathlib.Data.Rat.Floor
 public import Mathlib.Data.Rat.Init
 public import Mathlib.Data.Set.Defs
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.Lattice
 public import Mathlib.Order.Defs.LinearOrder
@@ -98,7 +97,6 @@ public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.GCD
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.NormNum.Inv
-public import Mathlib.Tactic.NormNum.Irrational
 public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.NormNum.RealSqrt
@@ -126,10 +124,6 @@ theorem def_i :
 theorem mun_i_complex :
     True :=
   by (simp_all; done)
-
-theorem def_irrational (x : ℝ) :
-    Irrational x ↔ True ∧ ¬ (∃ m : ℚ, (m : ℝ) = x) :=
-  LeanBridges.Numbers.irrational x
 
 theorem def_sqrt_1 (x : ℝ) (h2 : x ≥ 0) :
     True :=
@@ -674,5 +668,9 @@ theorem mun_complex_parts (z : ℂ) :
 theorem mun_conj_of_parts (a : ℝ) (b : ℝ) :
     (starRingEnd ℂ) ((a : ℂ) + Complex.I * (b : ℂ)) = (a : ℂ) - Complex.I * (b : ℂ) :=
   by simp [Complex.ext_iff]
+
+theorem def_irrational (x : ℝ) :
+    True ∧ ¬ (∃ m : ℚ, (m : ℝ) = x) ↔ True ∧ ¬ (∃ m : ℚ, (m : ℝ) = x) :=
+  Iff.rfl
 
 end Parley.Items.Stdlib.Numbers

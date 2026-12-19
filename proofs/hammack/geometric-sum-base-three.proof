@@ -32,15 +32,15 @@ let S(m) = Σ(j = 1 to m) 3ʲ, for m ∈ ℕ                                (D1)
                      = S(k) + 3ᵏ⁺¹                        D1
           requires k ≥ 1: from K
 
-    1.3.  3^((k + 1) + 1) = 3ᵏ⁺¹·3
+    1.3.  3⁽ᵏ⁺¹⁾⁺¹ = 3ᵏ⁺¹·3
           mun:exponent-step a := 3, m := k + 1
 
-    1.4.  S(k + 1) = (3^((k + 1) + 1) − 3)/2
+    1.4.  S(k + 1) = (3⁽ᵏ⁺¹⁾⁺¹ − 3)/2
           calculation
             S(k + 1) = S(k) + 3ᵏ⁺¹                         1.2
                      = (3ᵏ⁺¹ − 3)/2 + 3ᵏ⁺¹                 substitute IH
                      = (3ᵏ⁺¹·3 − 3)/2                      algebra
-                     = (3^((k + 1) + 1) − 3)/2             substitute line 1.3
+                     = (3⁽ᵏ⁺¹⁾⁺¹ − 3)/2             substitute line 1.3
 
 2.  Σ(k = 1 to n) 3ᵏ = (3ⁿ⁺¹ − 3)/2
     calculation

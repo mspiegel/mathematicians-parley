@@ -972,9 +972,6 @@ impl<'a> Proof<'a> {
                     },
                 }
             }
-            Meets::Naturals => Proved::Term(t::by_term(super::super::doc::Proof::By(
-                t::exact_mod_cast(proof),
-            ))),
         })
     }
 
@@ -1361,6 +1358,18 @@ impl<'a> Proof<'a> {
             let by_norm_cast = one_type
                 && super::super::casts::norm_cast_moves_all(says)
                 && super::super::casts::norm_cast_moves_all(claim);
+            // Where `norm_cast` does not and `push_cast` moves every cast
+            // within the sides of each relation of both, a numeral's integer
+            // power cast whole among them (`CastOp::NumeralIntPow`), the two
+            // pushed down alike are one statement: `push_cast at h ⊢; exact
+            // h`. Not where the line is in a narrower field than the
+            // claim's, which `push_cast` does not lift.
+            let fields = super::super::spelling::fields_of;
+            let by_push_cast = one_type
+                && !by_norm_cast
+                && fields(says).last() >= fields(claim).last()
+                && super::super::casts::push_cast_moves_all_in_sides(says)
+                && super::super::casts::push_cast_moves_all_in_sides(claim);
             match self.proof_meeting(term.clone(), says, claim) {
                 Some(Proved::Term(t)) if agree => {
                     return Route::Built(super::super::doc::Proof::Term(t))
@@ -1369,6 +1378,15 @@ impl<'a> Proof<'a> {
                     return Route::Built(super::super::doc::Proof::By(
                         super::super::tactics::exact_mod_cast(term),
                     ))
+                }
+                Some(Proved::Term(_) | Proved::Cast { .. }) if by_push_cast => {
+                    return Route::Built(super::super::doc::Proof::By(t::on_h(
+                        &term,
+                        vec![
+                            t::push_cast(Some(t::at_h(true))),
+                            Tactic::Exact(t::hyp("h")),
+                        ],
+                    )))
                 }
                 // Identity elements dropped, or a cast `norm_cast` does not
                 // move, are no fact a tactic is known to take the one to the

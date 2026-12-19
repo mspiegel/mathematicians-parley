@@ -57,6 +57,12 @@ pub enum CastOp {
     /// numeral under it to `NNRat.divNat 1 3`, which the goal's `1 / 3` is
     /// not, and `push_cast` takes the cast to the numeral.
     NumeralQuotient,
+    /// A power of a numeral to an integer exponent, `3 ^ k`, in a
+    /// statement a line says with the power cast up whole and a goal asks
+    /// in the wider field: `norm_cast` reads the goal's numeral as cast
+    /// from ℕ, which has no such power, and leaves the two apart, and
+    /// `push_cast` takes the line's cast to the numeral.
+    NumeralIntPow,
     /// A quotient of integers cast up, `(a : ℚ) / (b : ℚ)`, in a statement a
     /// line says and a goal asks with the quotient in a wider field.
     IntegerQuotient,
@@ -117,7 +123,9 @@ impl OpTable {
     fn joined_by(&self) -> &'static str {
         match self.op {
             CastOp::Eq | CastOp::Lt | CastOp::Le => "↔",
-            CastOp::NumeralQuotient | CastOp::IntegerQuotient => "→",
+            CastOp::NumeralQuotient
+            | CastOp::NumeralIntPow
+            | CastOp::IntegerQuotient => "→",
             _ => "=",
         }
     }
@@ -128,7 +136,9 @@ impl OpTable {
     /// alike and say nothing of a line against a goal.
     fn tactics(&self) -> CheckTactics {
         match self.op {
-            CastOp::NumeralQuotient | CastOp::IntegerQuotient => CheckTactics {
+            CastOp::NumeralQuotient
+            | CastOp::NumeralIntPow
+            | CastOp::IntegerQuotient => CheckTactics {
                 push_cast: "intro h; push_cast at h ⊢; exact h",
                 norm_cast: "intro h; exact_mod_cast h",
             },
@@ -404,6 +414,18 @@ const TABLES: &[OpTable] = &[
                 norm_cast: false,
             },
         ],
+    },
+    OpTable {
+        op: CastOp::NumeralIntPow,
+        binders: "(x : {T}) (k : ℤ)",
+        lhs: "x = (((3 : {S}) ^ k : {S}) : {T})",
+        rhs: "x = (3 : {T}) ^ k",
+        facts: &[CastFacts {
+            from: Q,
+            to: R,
+            push_cast: true,
+            norm_cast: false,
+        }],
     },
     OpTable {
         op: CastOp::IntegerQuotient,
@@ -781,11 +803,26 @@ fn relations_cross(says: &Term, claim: &Term) -> bool {
 /// `push_cast at h ⊢; exact h` the two relations side by side.
 pub fn push_cast_moves_all_in_sides(term: &Term) -> bool {
     match &term.kind {
-        TermKind::Paren(inner) => push_cast_moves_all_in_sides(inner),
+        TermKind::Paren(inner) | TermKind::Not(inner) => {
+            push_cast_moves_all_in_sides(inner)
+        }
         TermKind::Infix { op, lhs, rhs }
             if matches!(op.symbol, "=" | "≠" | "<" | ">" | "≤" | "≥") =>
         {
             push_cast_moves_all(lhs) && push_cast_moves_all(rhs)
+        }
+        // The logic around relations: each relation's sides are pushed
+        // where it stands, under "and"s, "not"s and quantifiers alike.
+        TermKind::Infix { op, lhs, rhs }
+            if matches!(op.symbol, "∧" | "∨" | "→" | "↔") =>
+        {
+            push_cast_moves_all_in_sides(lhs) && push_cast_moves_all_in_sides(rhs)
+        }
+        TermKind::Quantified { guard, body, .. } => {
+            guard
+                .as_ref()
+                .is_none_or(|g| push_cast_moves_all_in_sides(g))
+                && push_cast_moves_all_in_sides(body)
         }
         _ => push_cast_moves_all(term),
     }
@@ -906,6 +943,20 @@ fn numeral(term: &Term) -> bool {
     }
 }
 
+/// Whether `term` is a numeral to an integer exponent, `3 ^ k`.
+fn numeral_int_power(term: &Term) -> bool {
+    match &term.kind {
+        TermKind::Paren(inner) => numeral_int_power(inner),
+        TermKind::Cast { inner, to } if inner.ty.as_ref() == Some(to) => {
+            numeral_int_power(inner)
+        }
+        TermKind::Infix { op, lhs, rhs } if op.symbol == "^" => {
+            numeral(lhs) && rhs.ty == Some(LeanType::Num(Num::Int))
+        }
+        _ => false,
+    }
+}
+
 /// `norm_cast_moves_all` of `term`, which stands under the operations
 /// `over`, outermost first; an operation the table does not know stops a
 /// cast below it.
@@ -948,7 +999,9 @@ fn moves_all(term: &Term, over: &[Option<CastOp>], by: Mover) -> bool {
             let through = over.iter().all(|op| {
                 op.is_some_and(|op| facts(op, from, to).is_some_and(|f| by.moves(f)))
             });
-            through && moves_all(inner, &[], by)
+            let power = !numeral_int_power(inner)
+                || facts(CastOp::NumeralIntPow, from, to).is_none_or(|f| by.moves(f));
+            through && power && moves_all(inner, &[], by)
         }
         TermKind::Paren(inner) => moves_all(inner, over, by),
         // The logic around statements passes a cast through to them.

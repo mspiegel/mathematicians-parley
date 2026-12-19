@@ -712,11 +712,6 @@ pub enum Meets {
     /// types, a line in ℤ for a statement in ℚ, which `exact_mod_cast`
     /// takes up.
     Casts { through: Vec<String>, lift: bool },
-    /// Alike once each integer's `toNat` of a natural number cast up is
-    /// read as that number (`naturals_read`), σ of `((a : ℤ) * (b :
-    /// ℤ)).toNat` as σ of `a * b`, which `exact_mod_cast` reads so by
-    /// `Int.toNat_natCast`.
-    Naturals,
 }
 
 /// The type a statement's relation is stated in, `ℚ` of `(a : ℚ) ≤ b`, its
@@ -869,16 +864,6 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
     }
     casts_alike(given_written, line_written, values, false)
         .or_else(|| casts_opened(given_written, line_written, values))
-        .or_else(|| naturals_alike(given_written, line_written, values))
-}
-
-/// `Meets::Naturals` where the two are alike once each `toNat` of a
-/// natural number cast up is read as that number, and one of them has
-/// such a `toNat`; None otherwise.
-fn naturals_alike(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
-    let (given_read, line_read) = (naturals_read(given), naturals_read(line));
-    let read = given_read != *given || line_read != *line;
-    (read && alike_once_set(&given_read, &line_read, values)).then_some(Meets::Naturals)
 }
 
 /// The rewrites that read the whole of a type away where `given` or `line`

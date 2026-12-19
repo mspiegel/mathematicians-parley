@@ -114,7 +114,7 @@ lemma tail_bound (n : ℤ) (hH1 : 0 < n) :
           _ = 2 ^ (A + (j + 1)).toNat := congrArg (fun t : ℤ => 2 ^ t.toNat) s3_14
       -- 3.16. algebra
       have s3_16 : (2 / (2 ^ (A + j).toNat * 2) : ℚ) = 1 / 2 ^ (A + j).toNat := by have hz1 : (2 ^ (A + j).toNat : ℚ) ≠ 0 := (by positivity); field
-      -- 3.17. substitute 2ᴬ⁺ʲ·2 = 2^(A + (j + 1)) (line 3.15) into line 3.16
+      -- 3.17. substitute 2ᴬ⁺ʲ·2 = 2ᴬ⁺⁽ʲ⁺¹⁾ (line 3.15) into line 3.16
       have s3_17 : (2 / 2 ^ (A + (j + 1)).toNat : ℚ) = 1 / 2 ^ (A + j).toNat := by
         have e_w : (2 ^ (A + j).toNat * 2 : ℚ) = 2 ^ (A + (j + 1)).toNat := by have h := congrArg (fun x : ℤ => (x : ℚ)) s3_15; push_cast at h ⊢; linear_combination h
         (have h := Eq.subst (motive := (fun t : ℚ => 2 / t = 1 / 2 ^ (A + j).toNat)) e_w s3_16; push_cast at h ⊢; exact_mod_cast h)

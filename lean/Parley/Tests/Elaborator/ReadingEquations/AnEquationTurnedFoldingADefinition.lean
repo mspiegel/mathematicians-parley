@@ -29,8 +29,8 @@ public section
 namespace Parley.Tests.Elaborator.ReadingEquations.AnEquationTurnedFoldingADefinition
 
 theorem an_equation_turned_folding_a_definition (n : ℤ) (hH1 : 0 < n) (hH2 : 2 * n = (ArithmeticFunction.sigma 1 n.toNat : ℤ)) :
-    ArithmeticFunction.sigma 1 n.toNat = 2 * n.toNat := by
+    (0 < n ∧ (ArithmeticFunction.sigma 1 n.toNat : ℤ) = 2 * n) := by
   -- 1. def:perfect, from H2
-  exact ((Parley.Items.Stdlib.Divisibility.def_perfect (n := n) hH1)).mpr hH2.symm
+  exact ⟨hH1, hH2.symm⟩
 
 end Parley.Tests.Elaborator.ReadingEquations.AnEquationTurnedFoldingADefinition

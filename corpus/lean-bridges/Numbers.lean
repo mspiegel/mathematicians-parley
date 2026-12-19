@@ -25,11 +25,6 @@ theorem rational {K : Type*} [Field K] [CharZero K] (x : K) :
   ⟨fun ⟨m, hm⟩ => ⟨m.num, m.den, by exact_mod_cast m.pos, by rw [← hm, Rat.cast_def]; push_cast; rfl⟩,
    fun ⟨p, q, _, hx⟩ => ⟨(p : ℚ) / q, by rw [hx]; push_cast; rfl⟩⟩
 
-/-- `def:stdlib/numbers/irrational`. -/
-theorem irrational (x : ℝ) :
-    Irrational x ↔ True ∧ ¬ (∃ m : ℚ, (m : ℝ) = x) :=
-  ⟨fun h => ⟨trivial, fun ⟨m, hm⟩ => h ⟨m, hm⟩⟩, fun ⟨_, h⟩ ⟨m, hm⟩ => h ⟨m, hm⟩⟩
-
 /-- `mun:stdlib/numbers/nat-closure`, its sentence 1. -/
 theorem nat_closure_1 (a : ℤ) (h1 : 0 < a) (b : ℤ) (h2 : 0 < b) :
     0 < a + b :=

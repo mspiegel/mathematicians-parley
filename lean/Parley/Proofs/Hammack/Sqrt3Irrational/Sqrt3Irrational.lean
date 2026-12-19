@@ -13,7 +13,6 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Rat.Init
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
@@ -46,7 +45,7 @@ public section
 namespace Parley.Proofs.Hammack.Sqrt3Irrational.Sqrt3Irrational
 
 theorem sqrt3_irrational :
-    Irrational (Real.sqrt (3 : ℝ)) := by
+    (True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (3 : ℝ))) := by
   -- 1. def:sqrt x := 3
   have s1 : Real.sqrt (3 : ℝ) ^ 2 = 3 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (3 : ℝ)) (by norm_num))
   -- 2. contradiction
@@ -78,6 +77,6 @@ theorem sqrt3_irrational :
     have s2_11 : ∃ d : ℤ, (d > 1 ∧ d ∣ p) ∧ d ∣ q := ⟨(3 : ℤ), ⟨⟨by norm_num, s2_5⟩, s2_10⟩⟩
     exact s2_1c s2_11
   -- 3. def:irrational x := √3, from 2
-  exact ((Parley.Items.Stdlib.Numbers.def_irrational (x := Real.sqrt (3 : ℝ)))).mpr ⟨by trivial, s2⟩
+  exact ⟨by trivial, s2⟩
 
 end Parley.Proofs.Hammack.Sqrt3Irrational.Sqrt3Irrational

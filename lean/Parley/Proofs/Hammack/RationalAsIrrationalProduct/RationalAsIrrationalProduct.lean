@@ -10,7 +10,6 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Rat.Init
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -37,16 +36,14 @@ public section
 namespace Parley.Proofs.Hammack.RationalAsIrrationalProduct.RationalAsIrrationalProduct
 
 theorem rational_as_irrational_product (r : ℚ) (hH2 : r ≠ 0) :
-    (∃ x : ℝ, ∃ y : ℝ, (Irrational x ∧ Irrational y) ∧ (r : ℝ) = x * y) := by
+    (∃ x : ℝ, ∃ y : ℝ, ((True ∧ ¬ (∃ m : ℚ, (m : ℝ) = x)) ∧ (True ∧ ¬ (∃ m : ℚ, (m : ℝ) = y))) ∧ (r : ℝ) = x * y) := by
   -- 1. thm:sqrt2-irrational
-  have s1 : Irrational (Real.sqrt (2 : ℝ)) := by exact Parley.Proofs.Wiedijk.Sqrt2Irrational.Sqrt2Irrational.sqrt2_irrational
+  have s1 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ)) := by exact Parley.Proofs.Wiedijk.Sqrt2Irrational.Sqrt2Irrational.sqrt2_irrational
   -- 2. algebra, from H2
   have s2 : r / 2 ≠ 0 := by intro h; exact hH2 (by linear_combination ((4) / (((2 : ℚ)))) * h)
   -- 3. thm:irrational-product A := √2, B := r/2, from 1
-  have r17_1 : r / 2 ≠ 0 := by exact s2
-  have s3 : Irrational (Real.sqrt (2 : ℝ) * ((r : ℝ) / 2)) := by
-    have hI : Irrational (Real.sqrt (2 : ℝ) * ((r : ℝ) / 2)) := by (have h := ((Parley.Proofs.Setmm.RationalClosure.IrrationalProduct.irrational_product (A := Real.sqrt (2 : ℝ)) (B := r / 2) r17_1 s1)); push_cast at h ⊢; exact h)
-    exact hI
+  have r18_1 : r / 2 ≠ 0 := by exact s2
+  have s3 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ) * ((r : ℝ) / 2)) := by exact_mod_cast (Parley.Proofs.Setmm.RationalClosure.IrrationalProduct.irrational_product (A := Real.sqrt (2 : ℝ)) (B := r / 2) r18_1 s1)
   -- 4. real arithmetic
   have s4 : Real.sqrt (2 : ℝ) * Real.sqrt (2 : ℝ) = 2 := by
     have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)

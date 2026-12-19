@@ -323,7 +323,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
                   requires p(j + 1) ∈ ℝ: from 11
                   requires c(k) ∈ ℝ: mun:function-value f := c, from K12, 9
 
-    24.7. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℝ.
+    24.7. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℝ.
           proof
           requires (k − 1) + 1 ∈ ℕ₀: from 24.7.6
           let k ∈ {1, …, j + 1}                                       (K13)
@@ -348,7 +348,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
           24.7.6. (k − 1) + 1 ∈ ℕ₀
                   membership, from 24.7.5
 
-          24.7.7. p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℝ
+          24.7.7. p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℝ
                   membership, from 11, 24.7.4
                   requires (k − 1) + 1 ∈ ℕ₀: from 24.7.6
 
@@ -396,7 +396,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
                     membership, from 11, 24.10.3
                     requires k ∈ {0, …, j + 1}: from 24.10.2
 
-    24.11. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) = u(k)·p(j + 1)·tᵏ.
+    24.11. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = u(k)·p(j + 1)·tᵏ.
            proof
            requires (k − 1) + 1 ∈ ℕ₀: from 24.11.5
            requires k ∈ {0, …, j + 1}: from 24.11.2
@@ -419,9 +419,9 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.11.5. (k − 1) + 1 ∈ ℕ₀
                     membership, from 24.11.4
 
-           24.11.6. p(j + 1)·c(k − 1)·t^((k − 1) + 1) = u(k)·p(j + 1)·tᵏ
+           24.11.6. p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = u(k)·p(j + 1)·tᵏ
                     calculation
-                      p(j + 1)·c(k − 1)·t^((k − 1) + 1) = p(j + 1)·c(k − 1)·tᵏ      substitute line 24.11.4
+                      p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = p(j + 1)·c(k − 1)·tᵏ      substitute line 24.11.4
                                                         = p(j + 1)·u(k)·tᵏ          substitute line 24.11.3
                                                         = u(k)·p(j + 1)·tᵏ          algebra
                     requires (k − 1) + 1 ∈ ℕ₀: from 24.11.5
@@ -537,10 +537,10 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            calculation
              (p(j + 1)·t)·Σ(k = 0 to j) c(k)·tᵏ = Σ(k = 0 to j) (p(j + 1)·t)·(c(k)·tᵏ)                    mun:sum-scaled a := 0, b := j, c := p(j + 1)·t, from 24.3
                                                  = Σ(k = 0 to j) p(j + 1)·c(k)·tᵏ⁺¹                       mun:sum-termwise a := 0, b := j, from 24.4, 24.5, 24.6
-                                                 = Σ(k = 1 to j + 1) p(j + 1)·c(k − 1)·t^((k − 1) + 1)    mun:sum-shift a := 0, b := j, c := 1, from 24.5
+                                                 = Σ(k = 1 to j + 1) p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹    mun:sum-shift a := 0, b := j, c := 1, from 24.5
                                                  = Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ                     mun:sum-termwise a := 1, b := j + 1, from 24.10, 24.11
                                                  = Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ                     24.19
-           requires for all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℝ: from 24.7
+           requires for all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℝ: from 24.7
 
     24.21. Σ(k = 0 to j + 1) v(k)·q(j + 1)·tᵏ = q(j + 1)·Σ(k = 0 to j) c(k)·tᵏ
            calculation
@@ -868,7 +868,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
                   requires p(j + 1) ∈ ℂ: from 11
                   requires c(k) ∈ ℂ: mun:function-value f := c, from K12, 9
 
-    24.7. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℂ.
+    24.7. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ.
           proof
           requires (k − 1) + 1 ∈ ℕ₀: from 24.7.6
           let k ∈ {1, …, j + 1}                                       (K13)
@@ -893,7 +893,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
           24.7.6. (k − 1) + 1 ∈ ℕ₀
                   membership, from 24.7.5
 
-          24.7.7. p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℂ
+          24.7.7. p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ
                   membership, from 11, 24.7.4
                   requires (k − 1) + 1 ∈ ℕ₀: from 24.7.6
 
@@ -941,7 +941,7 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
                     membership, from 11, 24.10.3
                     requires k ∈ {0, …, j + 1}: from 24.10.2
 
-    24.11. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) = u(k)·p(j + 1)·tᵏ.
+    24.11. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = u(k)·p(j + 1)·tᵏ.
            proof
            requires (k − 1) + 1 ∈ ℕ₀: from 24.11.5
            requires k ∈ {0, …, j + 1}: from 24.11.2
@@ -964,9 +964,9 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            24.11.5. (k − 1) + 1 ∈ ℕ₀
                     membership, from 24.11.4
 
-           24.11.6. p(j + 1)·c(k − 1)·t^((k − 1) + 1) = u(k)·p(j + 1)·tᵏ
+           24.11.6. p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = u(k)·p(j + 1)·tᵏ
                     calculation
-                      p(j + 1)·c(k − 1)·t^((k − 1) + 1) = p(j + 1)·c(k − 1)·tᵏ      substitute line 24.11.4
+                      p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ = p(j + 1)·c(k − 1)·tᵏ      substitute line 24.11.4
                                                         = p(j + 1)·u(k)·tᵏ          substitute line 24.11.3
                                                         = u(k)·p(j + 1)·tᵏ          algebra
                     requires (k − 1) + 1 ∈ ℕ₀: from 24.11.5
@@ -1082,10 +1082,10 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
            calculation
              (p(j + 1)·t)·Σ(k = 0 to j) c(k)·tᵏ = Σ(k = 0 to j) (p(j + 1)·t)·(c(k)·tᵏ)                    mun:sum-scaled-complex a := 0, b := j, c := p(j + 1)·t, from 24.3
                                                  = Σ(k = 0 to j) p(j + 1)·c(k)·tᵏ⁺¹                       mun:sum-termwise-complex a := 0, b := j, from 24.4, 24.5, 24.6
-                                                 = Σ(k = 1 to j + 1) p(j + 1)·c(k − 1)·t^((k − 1) + 1)    mun:sum-shift-complex a := 0, b := j, c := 1, from 24.5
+                                                 = Σ(k = 1 to j + 1) p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹    mun:sum-shift-complex a := 0, b := j, c := 1, from 24.5
                                                  = Σ(k = 1 to j + 1) u(k)·p(j + 1)·tᵏ                     mun:sum-termwise-complex a := 1, b := j + 1, from 24.10, 24.11
                                                  = Σ(k = 0 to j + 1) u(k)·p(j + 1)·tᵏ                     24.19
-           requires for all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℂ: from 24.7
+           requires for all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ: from 24.7
 
     24.21. Σ(k = 0 to j + 1) v(k)·q(j + 1)·tᵏ = q(j + 1)·Σ(k = 0 to j) c(k)·tᵏ
            calculation

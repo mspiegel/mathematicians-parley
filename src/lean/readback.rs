@@ -145,9 +145,9 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
     if let Some(op) = op {
         *out.entry(op.to_string()).or_insert(0) += 1;
     } else if let Route::Built(t) = writer.template(node) {
-        // A notation that is no operation but whose Lean form does some, n
-        // is perfect as `σ 1 n = 2 * n`: the page's word says that
-        // arithmetic, which Lean's statement does.
+        // A notation that is no operation but whose Lean form does some, x°
+        // as `x * Real.pi / 180`: the page's symbol says that arithmetic,
+        // which Lean's statement does.
         for (written, op) in [
             ("+", "addition"),
             ("-", "subtraction"),

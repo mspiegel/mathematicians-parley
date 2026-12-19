@@ -44,8 +44,8 @@ import mundane theorem    stdlib/numbers/power-nonneg
 import mundane theorem    stdlib/numbers/quotient-nonneg
 import mundane theorem    stdlib/numbers/quotients-compared
 
-define J(n) := ∫(0 to 1) t^(2n)/(1 + t²) dt, for n ∈ ℕ₀               (D0)
-       reads the integral from 0 to 1 of t^(2n)/(1 + t²)
+define J(n) := ∫(0 to 1) t²ⁿ/(1 + t²) dt, for n ∈ ℕ₀                  (D0)
+       reads the integral from 0 to 1 of t²ⁿ/(1 + t²)
 
 lemma power-integral
   note        xᵐ⁺¹/(m + 1) has derivative xᵐ, so by the fundamental
@@ -210,15 +210,15 @@ lemma one-plus-square-positive
     inequalities, from 1
 
 lemma integrand-continuous
-  note        x^(2n) and 1 + x² are continuous, and 1 + x² is never 0, so
+  note        x²ⁿ and 1 + x² are continuous, and 1 + x² is never 0, so
               their quotient is continuous.
   let n ∈ ℕ₀                                                          (H1)
   let g : [0, 1] → ℝ                                                  (H2)
-  assume for all x ∈ [0, 1], g(x) = x^(2n)/(1 + x²)                   (H3)
+  assume for all x ∈ [0, 1], g(x) = x²ⁿ/(1 + x²)                      (H3)
          requires 1 + x² > 0: lem:one-plus-square-positive
   then g is continuous on [0, 1]
 
-let u(x) = x^(2n), for x ∈ [0, 1]                                     (D1)
+let u(x) = x²ⁿ, for x ∈ [0, 1]                                        (D1)
        reads the numerator
 let o(x) = 1, for x ∈ [0, 1]                                          (D2)
        reads the constant 1
@@ -230,7 +230,7 @@ let v(x) = 1 + x², for x ∈ [0, 1]                                     (D4)
 1.  [0, 1] ⊆ ℝ
     mun:interval-real
 
-2.  For all x ∈ [0, 1], u(x) = x^(2n).
+2.  For all x ∈ [0, 1], u(x) = x²ⁿ.
     D1
 
 3.  For all x ∈ [0, 1], o(x) = 1.
@@ -447,8 +447,8 @@ let F(x) = arctan(x), for x ∈ [0, 1]                                  (D2)
            = π/4                   substitute line 20
 
 lemma integral-recurrence
-  note        t^(2n + 2)/(1 + t²) is t^(2n) less t^(2n)/(1 + t²), so J(n + 1)
-              is the integral of t^(2n), which is 1/(2n + 1), less J(n).
+  note        t²ⁿ⁺²/(1 + t²) is t²ⁿ less t²ⁿ/(1 + t²), so J(n + 1)
+              is the integral of t²ⁿ, which is 1/(2n + 1), less J(n).
   let n ∈ ℕ₀                                                          (H1)
   then J(n + 1) = 1/(2n + 1) − J(n)
 
@@ -462,12 +462,12 @@ lemma integral-recurrence
     1.2.  1 + x² > 0
           inequalities, from 1.1
 
-let f(x) = x^(2n), for x ∈ [0, 1]                                     (D1)
-       reads the power t^(2n)
-let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
+let f(x) = x²ⁿ, for x ∈ [0, 1]                                        (D1)
+       reads the power t²ⁿ
+let g(x) = x²ⁿ/(1 + x²), for x ∈ [0, 1]                               (D2)
        requires for all x ∈ ℝ, 1 + x² > 0: from 1
        reads the integrand of J(n)
-let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
+let h(x) = x²⁽ⁿ⁺¹⁾/(1 + x²), for x ∈ [0, 1]                           (D3)
        requires for all x ∈ ℝ, 1 + x² > 0: from 1
        reads the integrand of J(n + 1)
 
@@ -478,10 +478,10 @@ let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
     2.1.  2(n + 1) = 2n + 2
           algebra
 
-    2.2.  x^(2(n + 1)) = x^(2n)·x²
+    2.2.  x²⁽ⁿ⁺¹⁾ = x²ⁿ·x²
           calculation
-            x^(2(n + 1)) = x^(2n + 2)       substitute line 2.1
-                         = x^(2n)·x²        mun:exponent-sum a := x, m := 2n, n := 2
+            x²⁽ⁿ⁺¹⁾ = x²ⁿ⁺²       substitute line 2.1
+                         = x²ⁿ·x²        mun:exponent-sum a := x, m := 2n, n := 2
 
     2.3.  x² ≥ 0
           mun:square-nonneg
@@ -489,14 +489,14 @@ let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
     2.4.  1 + x² > 0
           inequalities, from 2.3
 
-    2.5.  h(x) = x^(2(n + 1))/(1 + x²)
+    2.5.  h(x) = x²⁽ⁿ⁺¹⁾/(1 + x²)
           D3, from K2
           requires 1 + x² > 0: from 2.4
 
     2.6.  h(x) = f(x) − g(x)
           calculation
-            h(x) = x^(2(n + 1))/(1 + x²)         2.5
-                 = x^(2n) − x^(2n)/(1 + x²)      algebra, from 2.2
+            h(x) = x²⁽ⁿ⁺¹⁾/(1 + x²)         2.5
+                 = x²ⁿ − x²ⁿ/(1 + x²)      algebra, from 2.2
                  = f(x) − g(x)                   algebra, from D1, D2, K2
           requires 1 + x² ≠ 0: weakening, from 2.4
 
@@ -510,10 +510,10 @@ let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
     3.2.  1 + x² > 0
           inequalities, from 3.1
 
-4.  For all x ∈ [0, 1], f(x) = x^(2n).
+4.  For all x ∈ [0, 1], f(x) = x²ⁿ.
     D1
 
-5.  For all x ∈ [0, 1], g(x) = x^(2n)/(1 + x²).
+5.  For all x ∈ [0, 1], g(x) = x²ⁿ/(1 + x²).
     D2
     requires for all x ∈ ℝ, 1 + x² > 0: from 3
 
@@ -557,12 +557,12 @@ let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
 14. g is continuous on [0, 1]
     lem:integrand-continuous, from 5, 11
 
-15. ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt
+15. ∫(0 to 1) f(t) dt = ∫(0 to 1) t²ⁿ dt
     D1
 
 16. ∫(0 to 1) f(t) dt = 1/(2n + 1)
     calculation
-      ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt     15
+      ∫(0 to 1) f(t) dt = ∫(0 to 1) t²ⁿ dt     15
                         = 1/(2n + 1)              lem:power-integral m := 2n
     requires 2n + 1 ∈ ℕ: mun:nat0-successor k := 2n
 
@@ -581,8 +581,8 @@ let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
     requires 2n + 1 ∈ ℕ: mun:nat0-successor k := 2n
 
 lemma integral-bounds
-  note        On [0, 1], t^(2n)/(1 + t²) lies between 0 and t^(2n), so its
-              integral lies between 0 and the integral of t^(2n), which is
+  note        On [0, 1], t²ⁿ/(1 + t²) lies between 0 and t²ⁿ, so its
+              integral lies between 0 and the integral of t²ⁿ, which is
               1/(2n + 1).
   let n ∈ ℕ₀                                                          (H1)
   then J(n) ∈ ℝ. J(n) ≥ 0. J(n) ≤ 1/(2n + 1).
@@ -600,16 +600,16 @@ lemma integral-bounds
     2.2.  1 + x² > 0
           inequalities, from 2.1
 
-let f(x) = x^(2n), for x ∈ [0, 1]                                     (D1)
-       reads the power t^(2n)
-let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
+let f(x) = x²ⁿ, for x ∈ [0, 1]                                        (D1)
+       reads the power t²ⁿ
+let g(x) = x²ⁿ/(1 + x²), for x ∈ [0, 1]                               (D2)
        requires for all x ∈ ℝ, 1 + x² > 0: from 2
        reads the integrand of J(n)
 
-3.  For all x ∈ [0, 1], f(x) = x^(2n).
+3.  For all x ∈ [0, 1], f(x) = x²ⁿ.
     D1
 
-4.  For all x ∈ [0, 1], g(x) = x^(2n)/(1 + x²).
+4.  For all x ∈ [0, 1], g(x) = x²ⁿ/(1 + x²).
     D2
     requires for all x ∈ ℝ, 1 + x² > 0: from 2
 
@@ -645,7 +645,7 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
     11.1.  x ≥ 0
            def:interval a := 0, b := 1, from K3
 
-    11.2.  x^(2n) ≥ 0
+    11.2.  x²ⁿ ≥ 0
            mun:power-nonneg a := x, m := 2n, from 11.1
 
     11.3.  x² ≥ 0
@@ -654,10 +654,10 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
     11.4.  1 + x² > 0
            inequalities, from 11.3
 
-    11.5.  x^(2n)/(1 + x²) ≥ 0
-           mun:quotient-nonneg x := x^(2n), y := 1 + x², from 11.2, 11.4
+    11.5.  x²ⁿ/(1 + x²) ≥ 0
+           mun:quotient-nonneg x := x²ⁿ, y := 1 + x², from 11.2, 11.4
 
-    11.6.  g(x) = x^(2n)/(1 + x²)
+    11.6.  g(x) = x²ⁿ/(1 + x²)
            D2, from K3
            requires 1 + x² > 0: from 11.4
 
@@ -672,7 +672,7 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
     12.1.  x ≥ 0
            def:interval a := 0, b := 1, from K4
 
-    12.2.  x^(2n) ≥ 0
+    12.2.  x²ⁿ ≥ 0
            mun:power-nonneg a := x, m := 2n, from 12.1
 
     12.3.  x² ≥ 0
@@ -684,16 +684,16 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
     12.5.  1 + x² > 0
            inequalities, from 12.3
 
-    12.6.  x^(2n)/(1 + x²) ≤ x^(2n)/1
-           mun:quotients-compared x := x^(2n), y := 1 + x², z := x^(2n), w := 1, from 12.2, 12.4
+    12.6.  x²ⁿ/(1 + x²) ≤ x²ⁿ/1
+           mun:quotients-compared x := x²ⁿ, y := 1 + x², z := x²ⁿ, w := 1, from 12.2, 12.4
            requires 1 + x² > 0: from 12.5
-           requires x^(2n) ≤ x^(2n): inequalities
+           requires x²ⁿ ≤ x²ⁿ: inequalities
 
-    12.7.  g(x) = x^(2n)/(1 + x²)
+    12.7.  g(x) = x²ⁿ/(1 + x²)
            D2, from K4
            requires 1 + x² > 0: from 12.5
 
-    12.8.  x^(2n)/1 = f(x)
+    12.8.  x²ⁿ/1 = f(x)
            algebra, from D1, K4
 
     12.9.  g(x) ≤ f(x)
@@ -706,11 +706,11 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
 14. ∫(0 to 1) g(t) dt ≤ ∫(0 to 1) f(t) dt
     thm:integral-order a := 0, b := 1, f := g, g := f, from 7, 8, 9, 10, 12
 
-15. ∫(0 to 1) t^(2n) dt = 1/(2n + 1)
+15. ∫(0 to 1) t²ⁿ dt = 1/(2n + 1)
     lem:power-integral m := 2n
     requires 2n + 1 ∈ ℕ: mun:nat0-successor k := 2n
 
-16. ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt
+16. ∫(0 to 1) f(t) dt = ∫(0 to 1) t²ⁿ dt
     D1
 
 17. J(n) = ∫(0 to 1) g(t) dt
@@ -783,15 +783,15 @@ lemma series-remainder
           lem:integral-recurrence n := n + 1
           requires 2(n + 1) + 1 ∈ ℕ: mun:nat0-successor k := 2(n + 1)
 
-    2.7.  (−1)^((n + 1) + 1) = (−1)ⁿ⁺¹·(−1)
+    2.7.  (−1)⁽ⁿ⁺¹⁾⁺¹ = (−1)ⁿ⁺¹·(−1)
           mun:exponent-step a := −1, m := n + 1
 
-    2.8.  π/4 − Σ(j = 0 to n + 1) (−1)ʲ/(2j + 1) = (−1)^((n + 1) + 1)·J((n + 1) + 1)
+    2.8.  π/4 − Σ(j = 0 to n + 1) (−1)ʲ/(2j + 1) = (−1)⁽ⁿ⁺¹⁾⁺¹·J((n + 1) + 1)
           calculation
             π/4 − Σ(j = 0 to n + 1) (−1)ʲ/(2j + 1) = π/4 − (Σ(j = 0 to n) (−1)ʲ/(2j + 1) + (−1)ⁿ⁺¹/(2(n + 1) + 1))           substitute line 2.5
                                                     = (−1)ⁿ⁺¹·J(n + 1) − (−1)ⁿ⁺¹/(2(n + 1) + 1)                              algebra, from IH
                                                     = (−1)ⁿ⁺¹·(−1)·J((n + 1) + 1)                                            algebra, from 2.6
-                                                    = (−1)^((n + 1) + 1)·J((n + 1) + 1)                                      substitute line 2.7
+                                                    = (−1)⁽ⁿ⁺¹⁾⁺¹·J((n + 1) + 1)                                      substitute line 2.7
           requires for all j ∈ ℕ₀, (−1)ʲ/(2j + 1) ∈ ℝ: from 1
           requires 2(n + 1) + 1 ∈ ℕ: mun:nat0-successor k := 2(n + 1)
           requires J(n + 1) ∈ ℝ: lem:integral-bounds n := n + 1

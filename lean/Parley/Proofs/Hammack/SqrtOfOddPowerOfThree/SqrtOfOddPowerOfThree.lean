@@ -1,6 +1,7 @@
 module
 
 public import PowerTactics
+public import Batteries.Classes.RatCast
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
@@ -18,7 +19,6 @@ public import Mathlib.Data.Rat.Cast.Defs
 public import Mathlib.Data.Rat.Cast.Lemmas
 public import Mathlib.Data.Rat.Cast.Order
 public import Mathlib.Data.Rat.Init
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
@@ -49,7 +49,7 @@ public section
 namespace Parley.Proofs.Hammack.SqrtOfOddPowerOfThree.SqrtOfOddPowerOfThree
 
 theorem sqrt_of_odd_power_of_three (k : ℤ) (hH1 : 0 < k) (hH2 : True ∧ ¬ (2 : ℤ) ∣ k) :
-    Irrational (Real.sqrt (3 ^ k.toNat : ℝ)) := by
+    (True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (3 ^ k.toNat : ℝ))) := by
   -- 1. obtain m: mun:odd-form n := k, from H2
   obtain ⟨m, s1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := k))).mp hH2
   -- 2. inequalities, from H1
@@ -74,35 +74,33 @@ theorem sqrt_of_odd_power_of_three (k : ℤ) (hH1 : 0 < k) (hH2 : True ∧ ¬ (2
   -- 9. mun:exponent-sum a := 3, n := m, from 5
   have s9 : (3 ^ (m + m) : ℚ) = 3 ^ m * 3 ^ m := by (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_sum (a := (3 : ℚ)) (m := m) s5 (n := m) s5); simp only [parley_zpow_toNat (n := m + m) (h := add_nonneg (s5) (s5)), parley_zpow_toNat (n := m) (h := s5)] at h ⊢; exact_mod_cast h)
   -- 10. calculation
-  have r51_1 : 0 ≤ m + m := add_nonneg (le_trans (by norm_num) s4) (le_trans (by norm_num) s4)
+  have r52_1 : 0 ≤ m + m := add_nonneg (le_trans (by norm_num) s4) (le_trans (by norm_num) s4)
   have s10 : (3 ^ k.toNat : ℚ) = 3 ^ m * 3 ^ m * 3 := by
-    calc (3 ^ k.toNat : ℚ) = 3 ^ (m + m + 1) := by (have h := congrArg (fun t : ℤ => ((3 ^ t) : ℚ)) s8; simp only [parley_zpow_toNat (n := k) (h := le_trans (by norm_num) s2), parley_zpow_toNat (n := m + m + 1) (h := add_nonneg (r51_1) (by norm_num))] at h ⊢; exact_mod_cast h)
-      _ = 3 ^ (m + m) * 3 := by (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (3 : ℚ)) (m := m + m) r51_1); simp only [parley_zpow_toNat (n := m + m + 1) (h := add_nonneg (r51_1) (by norm_num)), parley_zpow_toNat (n := m + m) (h := r51_1)] at h ⊢; exact_mod_cast h)
+    calc (3 ^ k.toNat : ℚ) = 3 ^ (m + m + 1) := by (have h := congrArg (fun t : ℤ => ((3 ^ t) : ℚ)) s8; simp only [parley_zpow_toNat (n := k) (h := le_trans (by norm_num) s2), parley_zpow_toNat (n := m + m + 1) (h := add_nonneg (r52_1) (by norm_num))] at h ⊢; exact_mod_cast h)
+      _ = 3 ^ (m + m) * 3 := by (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (3 : ℚ)) (m := m + m) r52_1); simp only [parley_zpow_toNat (n := m + m + 1) (h := add_nonneg (r52_1) (by norm_num)), parley_zpow_toNat (n := m + m) (h := r52_1)] at h ⊢; exact_mod_cast h)
       _ = 3 ^ m * 3 ^ m * 3 := congrArg (fun t : ℚ => t * 3) s9
   -- 11. def:sqrt x := 3
   have s11a : Real.sqrt (3 : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (3 : ℝ)) (by norm_num))
   have s11b : Real.sqrt (3 : ℝ) ^ 2 = 3 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (3 : ℝ)) (by norm_num))
   -- 12. def:sqrt x := 3ᵏ
-  have r61_1 : (0 : ℤ) ≤ 3 ^ k.toNat := by linarith only [s7]
-  have s12a : Real.sqrt (3 ^ k.toNat : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (3 ^ k.toNat : ℝ)) (by exact_mod_cast ge_iff_le.mpr r61_1))
-  have s12b : Real.sqrt (3 ^ k.toNat : ℝ) ^ 2 = 3 ^ k.toNat := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (3 ^ k.toNat : ℝ)) (by exact_mod_cast ge_iff_le.mpr r61_1))
+  have r62_1 : (0 : ℤ) ≤ 3 ^ k.toNat := by linarith only [s7]
+  have s12a : Real.sqrt (3 ^ k.toNat : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (3 ^ k.toNat : ℝ)) (by exact_mod_cast ge_iff_le.mpr r62_1))
+  have s12b : Real.sqrt (3 ^ k.toNat : ℝ) ^ 2 = 3 ^ k.toNat := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (3 ^ k.toNat : ℝ)) (by exact_mod_cast ge_iff_le.mpr r62_1))
   -- 13. mun:product-nonneg x := √3, y := 3ᵐ, from 6, 11
-  have r65_1 : (0 : ℚ) ≤ 3 ^ m := by linarith only [(show (3 ^ m : ℚ) ≥ 1 by obtain ⟨w, hw, ew⟩ := s6; rw [← ew]; exact_mod_cast hw)]
-  have s13 : Real.sqrt (3 : ℝ) * 3 ^ m ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := Real.sqrt (3 : ℝ)) (y := (3 ^ m : ℝ)) s11a (show (3 ^ m : ℝ) ≥ 0 by have h := (Rat.cast_le (K := ℝ)).mpr (ge_iff_le.mpr r65_1); simp only [Rat.cast_zpow, Rat.cast_zero, Rat.cast_ofNat] at h; exact h))
+  have r66_1 : (0 : ℚ) ≤ 3 ^ m := by linarith only [(show (3 ^ m : ℚ) ≥ 1 by obtain ⟨w, hw, ew⟩ := s6; rw [← ew]; exact_mod_cast hw)]
+  have s13 : Real.sqrt (3 : ℝ) * 3 ^ m ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := Real.sqrt (3 : ℝ)) (y := (3 ^ m : ℝ)) s11a (show (3 ^ m : ℝ) ≥ 0 by have h := (Rat.cast_le (K := ℝ)).mpr (ge_iff_le.mpr r66_1); simp only [Rat.cast_zpow, Rat.cast_zero, Rat.cast_ofNat] at h; exact h))
   -- 14. calculation
   have s14 : Real.sqrt (3 ^ k.toNat : ℝ) ^ 2 = (Real.sqrt (3 : ℝ) * 3 ^ m) ^ 2 := by
     calc Real.sqrt (3 ^ k.toNat : ℝ) ^ 2 = 3 ^ k.toNat := s12b
       _ = 3 ^ m * 3 ^ m * 3 := (show 3 ^ k.toNat = 3 ^ m * 3 ^ m * 3 by have h := (Rat.cast_inj (α := ℝ)).mpr s10; simp only [Rat.cast_mul, Rat.cast_pow, Rat.cast_zpow, Rat.cast_ofNat] at h; exact h)
       _ = (Real.sqrt (3 : ℝ) * 3 ^ m) ^ 2 := by linear_combination (-((3 ^ m) ^ 2)) * s11b
   -- 15. thm:sqrt3-irrational
-  have s15 : Irrational (Real.sqrt (3 : ℝ)) := by exact Parley.Proofs.Hammack.Sqrt3Irrational.Sqrt3Irrational.sqrt3_irrational
+  have s15 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (3 : ℝ)) := by exact Parley.Proofs.Hammack.Sqrt3Irrational.Sqrt3Irrational.sqrt3_irrational
   -- 16. thm:irrational-product A := √3, B := 3ᵐ, from 6, 15
-  have s16 : Irrational (Real.sqrt (3 : ℝ) * 3 ^ m) := by
-    have hI : Irrational (Real.sqrt (3 : ℝ) * 3 ^ m) := by (have h := ((Parley.Proofs.Setmm.RationalClosure.IrrationalProduct.irrational_product (A := Real.sqrt (3 : ℝ)) (B := (3 ^ m : ℚ)) (show (3 ^ m : ℚ) ≠ 0 by obtain ⟨w, hw, ew⟩ := s6; rw [← ew]; exact_mod_cast hw.ne') s15)); push_cast at h ⊢; exact h)
-    exact hI
+  have s16 : True ∧ ¬ (∃ m₀ : ℚ, (m₀ : ℝ) = Real.sqrt (3 : ℝ) * 3 ^ m) := by (have h := (Parley.Proofs.Setmm.RationalClosure.IrrationalProduct.irrational_product (A := Real.sqrt (3 : ℝ)) (B := (3 ^ m : ℚ)) (show (3 ^ m : ℚ) ≠ 0 by obtain ⟨w, hw, ew⟩ := s6; rw [← ew]; exact_mod_cast hw.ne') s15); push_cast at h ⊢; exact h)
   -- 17. substitute
   have c1 : Real.sqrt (3 : ℝ) * 3 ^ m = Real.sqrt (3 ^ k.toNat : ℝ) := by exact (((Parley.Items.Stdlib.Numbers.mun_square_equal (x := Real.sqrt (3 ^ k.toNat : ℝ)) (y := Real.sqrt (3 : ℝ) * 3 ^ m) s12a s13)).mp s14).symm
-  have row1 : Irrational (Real.sqrt (3 ^ k.toNat : ℝ)) := Eq.subst (motive := (fun t : ℝ => Irrational t)) c1 s16
+  have row1 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (3 ^ k.toNat : ℝ)) := Eq.subst (motive := (fun t : ℝ => True ∧ ¬ (∃ m : ℚ, (m : ℝ) = t))) c1 s16
   exact row1
 
 end Parley.Proofs.Hammack.SqrtOfOddPowerOfThree.SqrtOfOddPowerOfThree

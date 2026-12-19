@@ -636,6 +636,17 @@ fn free_letters(
             }
         }
     }
+    // A letter the statement itself puts in ℝ, the x of "x is irrational
+    // means x ∈ ℝ and x ∉ ℚ", is held there as a notation's ℝ slot holds
+    // it: a general field has no ℝ inside it to say the membership in.
+    fixed.extend(
+        stated
+            .iter()
+            .flat_map(|n| n.walk())
+            .filter_map(|n| super::statement::introduces(&n))
+            .filter(|(_, s)| super::expr::letter_type(*s) == Num::Real)
+            .map(|(letter, _)| letter),
+    );
     let introduced: Vec<String> = group
         .asked()
         .chain(functions)

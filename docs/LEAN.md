@@ -177,7 +177,9 @@ a value applied where the sentence applies it), written by the theorem's
 writer. It states it as `have hI : … := by …` and closes the step's claim
 from `hI` as the checker met the two (`exact`, `.symm`, or the identities
 the meeting names). The item's Lean statement, written once over any ring
-or set, is read in that spelling by what Lean knows of the two forms
+or set, or at ℝ where a notation reads a letter of it at ℝ or the item's own
+statement puts one in ℝ, as irrational's meaning puts x, is read in that
+spelling by what Lean knows of the two forms
 (`spelling`): the item itself where Lean takes the two as one term;
 `push_cast` first where the item, its functions applied, casts a numeral or
 arithmetic to another type; `simp only` with the library's fact for each
@@ -980,7 +982,10 @@ states in a narrower type than the claim's is restated in it: by
 definition read backwards is `(…).mpr w` alone where Lean states its left
 side as it writes the claim. The comparison reads an integer's `toNat` of
 naturals cast up as that natural; inside a witness's `refine` the claim is
-the goal left open.
+the goal left open. A natural-number witness leaves that number in ℕ in the
+goal, where the step's proof says it of its integer form: the proof is of
+the claim at the named numbers, `named_claim`, and the goal follows by
+`exact_mod_cast named_claim`.
 
 ## What a step rests on
 

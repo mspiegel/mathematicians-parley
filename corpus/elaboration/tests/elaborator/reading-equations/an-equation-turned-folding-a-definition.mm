@@ -6,6 +6,6 @@ $( tests/elaborator/reading-equations/an-equation-turned-folding-a-definition, e
 $[ stdlib/definitions.mm $]
 
 ${
-  tests.elaborator.reading-equations.an-equation-turned-folding-a-definition $p |- ( ( A e. NN /\ ( 2 x. A ) = ( 1 sigma A ) ) -> ( 1 sigma A ) = ( 2 x. A ) ) $=
-    ( cn wcel c2 cmul co c1 csgm wceq wa simpr eqcomd ) ABCZDAEFZGAHFZIZJNOMPKL $.
+  tests.elaborator.reading-equations.an-equation-turned-folding-a-definition $p |- ( ( A e. NN /\ ( 2 x. A ) = ( 1 sigma A ) ) -> ( A e. NN /\ ( 1 sigma A ) = ( 2 x. A ) ) ) $=
+    ( cn wcel c2 cmul co c1 csgm wceq wa simpl id syl simpr eqcomd jca wb biid a1i mpbird ) ABCZDAEFZGAHFZIZJZUAUCUBIZJZUGUEUAUFUEUAUAUAUDKUALMUEUBUCUAUDNOPUGUGQUEUGRST $.
 $}

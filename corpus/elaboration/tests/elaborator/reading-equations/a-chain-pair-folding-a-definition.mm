@@ -6,6 +6,6 @@ $( tests/elaborator/reading-equations/a-chain-pair-folding-a-definition, elabora
 $[ stdlib/definitions.mm $]
 
 ${
-  tests.elaborator.reading-equations.a-chain-pair-folding-a-definition $p |- ( ( ( A e. NN /\ B e. NN ) /\ ( ( 1 sigma A ) = B /\ B = ( 2 x. A ) ) ) -> ( 1 sigma A ) = ( 2 x. A ) ) $=
-    ( cn wcel wa c1 csgm co wceq c2 cmul simpr simpld simprd eqtrd ) ACDZBCDZEZFAGHZBIZBJAKHZIZEZEZSBUAUDTUBRUCLZMUDTUBUENO $.
+  tests.elaborator.reading-equations.a-chain-pair-folding-a-definition $p |- ( ( ( A e. NN /\ B e. NN ) /\ ( ( 1 sigma A ) = B /\ B = ( 2 x. A ) ) ) -> ( A e. NN /\ ( 1 sigma A ) = ( 2 x. A ) ) ) $=
+    ( cn wcel wa c1 csgm co wceq c2 cmul simpl id syl simpr simpld simprd eqtrd jca wb biid a1i mpbird ) ACDZBCDZEZFAGHZBIZBJAKHZIZEZEZUDUGUIIZEZUNULUDUMULUFUDUFUKLUFUDUDUDUELUDMNNULUGBUIULUHUJUFUKOZPULUHUJUOQRSUNUNTULUNUAUBUC $.
 $}

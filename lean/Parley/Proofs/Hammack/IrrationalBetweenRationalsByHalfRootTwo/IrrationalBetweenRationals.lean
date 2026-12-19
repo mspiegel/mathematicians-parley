@@ -14,7 +14,6 @@ public import Mathlib.Data.Rat.Cast.CharZero
 public import Mathlib.Data.Rat.Cast.Defs
 public import Mathlib.Data.Rat.Cast.Order
 public import Mathlib.Data.Rat.Init
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
@@ -24,6 +23,7 @@ public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.DivMod
+public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.NormNum.RealSqrt
@@ -43,18 +43,16 @@ public section
 namespace Parley.Proofs.Hammack.IrrationalBetweenRationalsByHalfRootTwo.IrrationalBetweenRationals
 
 theorem irrational_between_rationals (r : ℚ) (s : ℚ) (hH3 : r < s) :
-    (∃ u : ℝ, (Irrational u ∧ (r : ℝ) < u) ∧ u < (s : ℝ)) := by
+    (∃ u : ℝ, ((True ∧ ¬ (∃ m : ℚ, (m : ℝ) = u)) ∧ (r : ℝ) < u) ∧ u < (s : ℝ)) := by
   -- 1. inequalities
   have s1 : (s - r) / 2 > 0 := by linarith only [hH3]
   -- 2. thm:sqrt2-irrational
-  have s2 : Irrational (Real.sqrt (2 : ℝ)) := by exact Parley.Proofs.Wiedijk.Sqrt2Irrational.Sqrt2Irrational.sqrt2_irrational
+  have s2 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ)) := by exact Parley.Proofs.Wiedijk.Sqrt2Irrational.Sqrt2Irrational.sqrt2_irrational
   -- 3. thm:irrational-product A := √2, B := (s − r)/2, from 2
-  have r26_1 : (s - r) / 2 ≠ 0 := ne_of_gt (by linarith only [s1])
-  have s3 : Irrational (Real.sqrt (2 : ℝ) * (((s : ℝ) - (r : ℝ)) / 2)) := by
-    have hI : Irrational (Real.sqrt (2 : ℝ) * (((s : ℝ) - (r : ℝ)) / 2)) := by (have h := ((Parley.Proofs.Setmm.RationalClosure.IrrationalProduct.irrational_product (A := Real.sqrt (2 : ℝ)) (B := (s - r) / 2) r26_1 s2)); push_cast at h ⊢; exact h)
-    exact hI
+  have r27_1 : (s - r) / 2 ≠ 0 := ne_of_gt (by linarith only [s1])
+  have s3 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ) * (((s : ℝ) - (r : ℝ)) / 2)) := by exact_mod_cast (Parley.Proofs.Setmm.RationalClosure.IrrationalProduct.irrational_product (A := Real.sqrt (2 : ℝ)) (B := (s - r) / 2) r27_1 s2)
   -- 4. thm:irrational-sum A := √2·((s − r)/2), B := r, from 3
-  have s4 : Irrational (Real.sqrt (2 : ℝ) * (((s : ℝ) - (r : ℝ)) / 2) + (r : ℝ)) := by exact (Parley.Proofs.Setmm.RationalClosure.IrrationalSum.irrational_sum (A := Real.sqrt (2 : ℝ) * (((s : ℝ) - (r : ℝ)) / 2)) (B := r) s3)
+  have s4 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ) * (((s : ℝ) - (r : ℝ)) / 2) + (r : ℝ)) := by exact (Parley.Proofs.Setmm.RationalClosure.IrrationalSum.irrational_sum (A := Real.sqrt (2 : ℝ) * (((s : ℝ) - (r : ℝ)) / 2)) (B := r) s3)
   -- 5. real arithmetic
   have s5 : 0 < Real.sqrt (2 : ℝ) := by
     have hf1 : (11 / 8 : ℝ) < Real.sqrt (2 : ℝ) := (Real.lt_sqrt (show (0 : ℝ) ≤ (11 / 8 : ℝ) by norm_num)).mpr (show (11 / 8 : ℝ) ^ 2 < 2 by norm_num)

@@ -2273,27 +2273,6 @@ notation prime
   metamath-builds _1 cprime wcel
   lean-builds ℕ → Prop: Nat.Prime _1 | ℤ → Prop: Nat.Prime _1.toNat
 
-notation perfect
-  pattern     _ is perfect
-  sort        number → formula
-  level       predicate
-  reads       is perfect
-  metamath-syntax σ(n) = 2n, which set.mm writes and never names
-  metamath-builds c1 _1 csgm co c2 _1 cmul co wceq
-  lean-builds ℕ → Prop: ArithmeticFunction.sigma 1 _1 = 2 * _1
-  note        A number is perfect when the sum of its divisors is twice it, which
-              is what the target writes, so the word and the equation are one
-              formula; def:stdlib/divisibility/perfect says so for the reader.
-
-notation irrational
-  pattern     _ is irrational
-  sort        number → formula
-  level       predicate
-  reads       is irrational
-  metamath-syntax wcel with ℝ ∖ ℚ
-  metamath-builds _1 cr cq cdif wcel
-  lean-builds ℝ → Prop: Irrational _1
-
 notation is-a-point
   pattern     _ is a point
   lean-builds ℂ → Prop: True

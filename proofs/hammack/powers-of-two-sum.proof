@@ -32,15 +32,15 @@ let S(m) = Σ(j = 1 to m) 2ʲ, for m ∈ ℕ                                (D1)
                      = S(k) + 2ᵏ⁺¹                        D1
           requires k ≥ 1: from K
 
-    1.3.  2^((k + 1) + 1) = 2ᵏ⁺¹·2
+    1.3.  2⁽ᵏ⁺¹⁾⁺¹ = 2ᵏ⁺¹·2
           mun:exponent-step m := k + 1
 
-    1.4.  S(k + 1) = 2^((k + 1) + 1) − 2
+    1.4.  S(k + 1) = 2⁽ᵏ⁺¹⁾⁺¹ − 2
           calculation
             S(k + 1) = S(k) + 2ᵏ⁺¹                        1.2
                      = 2ᵏ⁺¹ − 2 + 2ᵏ⁺¹                    substitute IH
                      = 2ᵏ⁺¹·2 − 2                         algebra
-                     = 2^((k + 1) + 1) − 2                substitute line 1.3
+                     = 2⁽ᵏ⁺¹⁾⁺¹ − 2                substitute line 1.3
 
 2.  Σ(k = 1 to n) 2ᵏ = 2ⁿ⁺¹ − 2
     calculation

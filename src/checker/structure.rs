@@ -2162,7 +2162,7 @@ pub fn files_tokens(
 }
 
 /// The tokens of every formula a file writes: its theorems' and its own
-/// defines' (`theorem_tokens`, `define_formulas`).
+/// defines', of phrases among them (`theorem_tokens`, `define_formulas`).
 fn file_tokens(
     theorems: &[&Theorem],
     scope: &FileScope,
@@ -2170,8 +2170,12 @@ fn file_tokens(
 ) -> Vec<Arc<Vec<Token>>> {
     let mut out: Vec<Arc<Vec<Token>>> =
         theorems.iter().flat_map(|t| theorem_tokens(t, g)).collect();
-    let defines: Vec<Written> =
-        scope.defines.iter().flat_map(define_formulas).collect();
+    let defines: Vec<Written> = scope
+        .defines
+        .iter()
+        .chain(&scope.phrases)
+        .flat_map(define_formulas)
+        .collect();
     out.extend(written_tokens(&defines, g));
     out
 }
@@ -2542,7 +2546,11 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                     );
                 }
             }
-            for f in free.iter().filter(|f| !slots.contains(&f.as_str())) {
+            // A function the library declares, σ of "σ(n) = 2n", is its own
+            // name, no letter.
+            for f in free.iter().filter(|f| {
+                !slots.contains(&f.as_str()) && !env.g.functions.contains_key(*f)
+            }) {
                 say(
                     report,
                     format!("its meaning writes {f}, which is no letter of its phrase and nothing in it binds"),

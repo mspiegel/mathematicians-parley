@@ -13,8 +13,8 @@ pub(super) fn cases() -> Vec<Case> {
             "lean on a line the step does not name",
             vec![edit(
                 "proofs/wiedijk/liouville-number.proof",
-                Some("                                  = 2/2ᴬ − 2/2^(A + (j + 1))                algebra, from 3.17\n          requires s(n) ∈ ℝ: from 2\n".to_string()),
-                "                                  = 2/2ᴬ − 2/2^(A + (j + 1))                algebra, from 3.17\n".to_string(),
+                Some("                                  = 2/2ᴬ − 2/2ᴬ⁺⁽ʲ⁺¹⁾                algebra, from 3.17\n          requires s(n) ∈ ℝ: from 2\n".to_string()),
+                "                                  = 2/2ᴬ − 2/2ᴬ⁺⁽ʲ⁺¹⁾                algebra, from 3.17\n".to_string(),
             )],
             "proofs/wiedijk/liouville-number.proof:190  nothing says s(n) ∈ ℝ or ∈ ℂ, which this step needs",
         ),
@@ -181,8 +181,8 @@ pub(super) fn cases() -> Vec<Case> {
             "claim a lemma's conclusion with more than an identity element dropped",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("= Σ(k = 1 to m + 1) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string()),
-                "= Σ(k = 2 to m + 1) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string(),
+                Some("= Σ(k = 1 to m + 1) C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹        mun:sum-shift".to_string()),
+                "= Σ(k = 2 to m + 1) C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹        mun:sum-shift".to_string(),
             )],
             "step 28 claims something that mun:sum-shift does not conclude",
         ),
@@ -605,7 +605,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "claim a lemma's conclusion with more than an identity element dropped",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("= Σ(k = 1 to m + 1) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string()), "= Σ(k = 2 to m + 1) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("= Σ(k = 1 to m + 1) C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹        mun:sum-shift".to_string()), "= Σ(k = 2 to m + 1) C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹        mun:sum-shift".to_string()),
             ],
             "step 28 claims something that mun:sum-shift does not conclude",
         ),
@@ -1024,7 +1024,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a shifted sum left over the range it came from",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("= Σ(k = 1 to m + 1) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string()), "= Σ(k = 0 to m) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("= Σ(k = 1 to m + 1) C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹        mun:sum-shift".to_string()), "= Σ(k = 0 to m) C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹        mun:sum-shift".to_string()),
             ],
             "step 28 claims something that mun:sum-shift does not conclude",
         ),

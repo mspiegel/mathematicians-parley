@@ -2014,8 +2014,8 @@ notation reads "b is an upper bound of S" as every s in S being at most b and
 the block that proved that fixed a variable of its own; and a defined name
 read as what it names where the step cites the define: `3 divides b`, with b
 defined as Σ(k = 0 to n) d(k)·10^k − Σ(k = 0 to n) d(k), is the congruence of
-the two sums mod 3. Otherwise the step stops: "def:perfect has no metamath-proof,
-and nothing step 10 cites says …".
+the two sums mod 3. Otherwise the step stops, naming the definition, which has
+no metamath-proof, and saying that nothing the step cites says the claim.
 
 A lemma may conclude a three-way disjunction with one constructor, `w3o`,
 where the readable "a or b or c" is built from the left: `lttri4` is

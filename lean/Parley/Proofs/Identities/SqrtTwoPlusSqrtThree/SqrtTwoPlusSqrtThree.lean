@@ -8,7 +8,6 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Rat.Init
-public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -39,17 +38,13 @@ public section
 namespace Parley.Proofs.Identities.SqrtTwoPlusSqrtThree.SqrtTwoPlusSqrtThree
 
 theorem sqrt_two_plus_sqrt_three :
-    Irrational (Real.sqrt (2 : ℝ) + Real.sqrt (3 : ℝ)) := by
+    (True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ) + Real.sqrt (3 : ℝ))) := by
   -- 1. thm:sqrt6-irrational
-  have s1 : Irrational (Real.sqrt (6 : ℝ)) := by exact Parley.Proofs.Hammack.Sqrt6Irrational.Sqrt6Irrational.sqrt6_irrational
+  have s1 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (6 : ℝ)) := by exact Parley.Proofs.Hammack.Sqrt6Irrational.Sqrt6Irrational.sqrt6_irrational
   -- 2. thm:irrational-product A := √6, B := 2, from 1
-  have s2 : Irrational (Real.sqrt (6 : ℝ) * 2) := by
-    have hI : Irrational (Real.sqrt (6 : ℝ) * 2) := by (have h := ((Parley.Proofs.Setmm.RationalClosure.IrrationalProduct.irrational_product (A := Real.sqrt (6 : ℝ)) (B := (2 : ℚ)) (by norm_num) s1)); push_cast at h ⊢; exact h)
-    exact hI
+  have s2 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (6 : ℝ) * 2) := by exact_mod_cast (Parley.Proofs.Setmm.RationalClosure.IrrationalProduct.irrational_product (A := Real.sqrt (6 : ℝ)) (B := (2 : ℚ)) (by norm_num) s1)
   -- 3. thm:irrational-sum A := √6·2, B := 5, from 2
-  have s3 : Irrational (Real.sqrt (6 : ℝ) * 2 + 5) := by
-    have hI : Irrational (Real.sqrt (6 : ℝ) * 2 + 5) := by (have h := ((Parley.Proofs.Setmm.RationalClosure.IrrationalSum.irrational_sum (A := Real.sqrt (6 : ℝ) * 2) (B := (5 : ℚ)) s2)); push_cast at h ⊢; exact h)
-    exact hI
+  have s3 : True ∧ ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (6 : ℝ) * 2 + 5) := by exact_mod_cast (Parley.Proofs.Setmm.RationalClosure.IrrationalSum.irrational_sum (A := Real.sqrt (6 : ℝ) * 2) (B := (5 : ℚ)) s2)
   -- 4. contradiction
   have s4 : ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ) + Real.sqrt (3 : ℝ)) := by
     intro hS
@@ -71,11 +66,11 @@ theorem sqrt_two_plus_sqrt_three :
       have row1 : ∃ m : ℚ, (m : ℝ) = Real.sqrt (6 : ℝ) * 2 + 5 := Eq.subst (motive := (fun t : ℝ => ∃ m : ℚ, (m : ℝ) = t)) c1 s4_2
       exact row1
     -- 4.4. def:irrational x := √6·2 + 5, from 3
-    have s4_4 : ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (6 : ℝ) * 2 + 5) := by exact (((Parley.Items.Stdlib.Numbers.def_irrational (x := Real.sqrt (6 : ℝ) * 2 + 5))).mp s3).2
+    have s4_4 : ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (6 : ℝ) * 2 + 5) := s3.2
     -- 4.5. restate 4.4
     have s4_5 : ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (6 : ℝ) * 2 + 5) := by exact s4_4
     exact s4_5 s4_3
   -- 5. def:irrational x := √2 + √3, from 4
-  exact ((Parley.Items.Stdlib.Numbers.def_irrational (x := Real.sqrt (2 : ℝ) + Real.sqrt (3 : ℝ)))).mpr ⟨by trivial, s4⟩
+  exact ⟨by trivial, s4⟩
 
 end Parley.Proofs.Identities.SqrtTwoPlusSqrtThree.SqrtTwoPlusSqrtThree

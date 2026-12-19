@@ -397,10 +397,6 @@ theorem def_sigma (n : ℤ) (h1 : 0 < n) :
     (ArithmeticFunction.sigma 1 n.toNat : ℤ) = (∑ᶠ d ∈ {d : ℤ | 0 < d ∧ d ∣ n}, (d : ℤ)) :=
   by lift n to ℕ using h1.le; simp only [Int.toNat_natCast]; have hS : {d : ℤ | 0 < d ∧ d ∣ (n : ℤ)} = ((n.divisors.map ⟨fun i : ℕ => (i : ℤ), Nat.cast_injective⟩ : Finset ℤ) : Set ℤ) := (by ext d; simp only [Set.mem_ofPred_eq, Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image, Finset.mem_coe, Nat.mem_divisors]; constructor; (rintro ⟨hp, hdv⟩; refine ⟨d.natAbs, ⟨?_, (by omega)⟩, (by omega)⟩; have := Int.natAbs_dvd_natAbs.mpr hdv; simpa using this); (rintro ⟨i, ⟨hi, hn⟩, rfl⟩; exact ⟨(by exact_mod_cast Nat.pos_of_dvd_of_pos hi (by omega)), Int.natCast_dvd_natCast.mpr hi⟩)); rw [hS, finsum_mem_coe_finset, Finset.sum_map, ArithmeticFunction.sigma_one_apply]; push_cast; rfl
 
-theorem def_perfect (n : ℤ) (h1 : 0 < n) :
-    ArithmeticFunction.sigma 1 n.toNat = 2 * n.toNat ↔ (ArithmeticFunction.sigma 1 n.toNat : ℤ) = 2 * n :=
-  by omega
-
 theorem thm_sigma_multiplicative (m : ℤ) (h1 : 0 < m) (n : ℤ) (h2 : 0 < n) (h3 : (Int.gcd m n : ℤ) = 1) :
     (ArithmeticFunction.sigma 1 (m * n).toNat : ℤ) = (ArithmeticFunction.sigma 1 m.toNat : ℤ) * (ArithmeticFunction.sigma 1 n.toNat : ℤ) :=
   by lift m to ℕ using h1.le; lift n to ℕ using h2.le; rw [← Nat.cast_mul]; simp only [Int.toNat_natCast]; have hc : Nat.Coprime m n := (by have h := h3; rw [Int.gcd_natCast_natCast] at h; exact_mod_cast h); exact_mod_cast ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hc
@@ -527,6 +523,10 @@ theorem def_even (n : ℂ) :
 
 theorem def_odd (n : ℂ) :
     (∃ m : ℤ, (m : ℂ) = n) ∧ ¬ (∃ m : ℤ, (m : ℂ) = n ∧ (2 : ℤ) ∣ m) ↔ (∃ m : ℤ, (m : ℂ) = n) ∧ ¬ (∃ m : ℤ, (m : ℂ) = n ∧ (2 : ℤ) ∣ m) :=
+  Iff.rfl
+
+theorem def_perfect (n : ℂ) :
+    (∃ m : ℤ, 0 < m ∧ (m : ℂ) = n) ∧ (∃ m : ℕ, (m : ℂ) = n ∧ (ArithmeticFunction.sigma 1 m : ℤ) = 2 * (m : ℤ)) ↔ (∃ m : ℤ, 0 < m ∧ (m : ℂ) = n) ∧ (∃ m : ℕ, (m : ℂ) = n ∧ (ArithmeticFunction.sigma 1 m : ℤ) = 2 * (m : ℤ)) :=
   Iff.rfl
 
 end Parley.Items.Stdlib.Divisibility

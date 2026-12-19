@@ -61,7 +61,7 @@ theorem euclid-perfect
 1.  (p − 1) + 1 = p
     algebra
 
-2.  2^((p − 1) + 1) = 2ᵖ⁻¹·2
+2.  2⁽ᵖ⁻¹⁾⁺¹ = 2ᵖ⁻¹·2
     mun:exponent-step a := 2, m := p − 1
     requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
 
@@ -119,7 +119,7 @@ theorem euclid-perfect
 7.  σ(2ᵖ⁻¹) = 2ᵖ − 1
     calculation
       σ(2ᵖ⁻¹) = Σ(j = 0 to p − 1) 2ʲ                  thm:sigma-prime-power p := 2, k := p − 1
-                   = (1 − 2^((p − 1) + 1))/(1 − 2)    thm:geometric-sum a := 2, n := p − 1
+                   = (1 − 2⁽ᵖ⁻¹⁾⁺¹)/(1 − 2)    thm:geometric-sum a := 2, n := p − 1
                    = (1 − 2ᵖ)/(1 − 2)                 substitute line 1
                    = 2ᵖ − 1                           algebra
     requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p

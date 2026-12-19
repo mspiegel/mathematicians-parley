@@ -43,7 +43,7 @@ lemma even-power-of-minus-one
     instantiate j := k in line 1
 
 lemma odd-power-of-minus-one
-  note        (−1)^(2k + 1) is (−1)^(2k) times −1, which is −1.
+  note        (−1)²ᵏ⁺¹ is (−1)²ᵏ times −1, which is −1.
   let k ∈ ℕ₀                                                          (H1)
   then (−1)^(2·k + 1) = −1
 

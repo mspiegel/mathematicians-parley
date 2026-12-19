@@ -29,8 +29,8 @@ public section
 namespace Parley.Tests.Elaborator.ReadingEquations.AChainPairFoldingADefinition
 
 theorem a_chain_pair_folding_a_definition (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (hH3 : (ArithmeticFunction.sigma 1 n.toNat : ℤ) = m ∧ m = 2 * n) :
-    ArithmeticFunction.sigma 1 n.toNat = 2 * n.toNat := by
+    (0 < n ∧ (ArithmeticFunction.sigma 1 n.toNat : ℤ) = 2 * n) := by
   -- 1. def:perfect, from H3
-  exact ((Parley.Items.Stdlib.Divisibility.def_perfect (n := n) hH1)).mpr (Eq.trans (hH3.1) hH3.2)
+  exact ⟨hH1, Eq.trans (hH3.1) hH3.2⟩
 
 end Parley.Tests.Elaborator.ReadingEquations.AChainPairFoldingADefinition

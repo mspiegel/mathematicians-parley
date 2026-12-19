@@ -104,7 +104,7 @@ lemma integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
     have s11_3 : x ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := x))
     -- 11.4. inequalities, from 11.3
     have s11_4 : 1 + x ^ 2 > 0 := by linarith only [s11_3]
-    -- 11.5. mun:quotient-nonneg x := x^(2n), y := 1 + x², from 11.2, 11.4
+    -- 11.5. mun:quotient-nonneg x := x²ⁿ, y := 1 + x², from 11.2, 11.4
     have s11_5 : x ^ (2 * n).toNat / (1 + x ^ 2) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := x ^ (2 * n).toNat) (y := 1 + x ^ 2) s11_2 s11_4)
     -- 11.6. D2, from K3
     have r660_1 : 1 + x ^ 2 > 0 := by exact s11_4
@@ -125,7 +125,7 @@ lemma integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
     have s12_4 : 1 ≤ 1 + x ^ 2 := by linarith only [s12_3]
     -- 12.5. inequalities, from 12.3
     have s12_5 : 1 + x ^ 2 > 0 := by linarith only [s12_3]
-    -- 12.6. mun:quotients-compared x := x^(2n), y := 1 + x², z := x^(2n), w := 1, from 12.2, 12.4
+    -- 12.6. mun:quotients-compared x := x²ⁿ, y := 1 + x², z := x²ⁿ, w := 1, from 12.2, 12.4
     have r687_1 : 1 + x ^ 2 > 0 := by exact s12_5
     have r687_2 : x ^ (2 * n).toNat ≤ x ^ (2 * n).toNat := by linarith
     have s12_6 : x ^ (2 * n).toNat / (1 + x ^ 2) ≤ x ^ (2 * n).toNat / 1 := by exact (Parley.Items.Stdlib.Numbers.mun_quotients_compared (x := x ^ (2 * n).toNat) (y := 1 + x ^ 2) (z := x ^ (2 * n).toNat) (w := (1 : ℝ)) s12_2 r687_2 (by norm_num) s12_4)

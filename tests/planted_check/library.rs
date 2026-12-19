@@ -243,42 +243,42 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "introduce a symbol and say nothing it stands for",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational".to_string()), "definition irrational\n  symbol      irr\n  then        x is irrational".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ".to_string()), "definition rational\n  symbol      irr\n  then        x ∈ ℚ".to_string()),
             ],
             "says nothing it stands for",
         ),
         case(
             "define a term and name no symbol for it",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational".to_string()), "definition irrational\n  defines     cr cq cdif\n  then        x is irrational".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ".to_string()), "definition rational\n  defines     cr cq cdif\n  then        x ∈ ℚ".to_string()),
             ],
             "names no symbol for it",
         ),
         case(
             "introduce a symbol nothing writes",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational".to_string()), "definition irrational\n  symbol      irr\n  defines     cr cq cdif\n  then        x is irrational".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ".to_string()), "definition rational\n  symbol      irr\n  defines     cr cq cdif\n  then        x ∈ ℚ".to_string()),
             ],
             "cannot be reached",
         ),
         case(
             "introduce a symbol in more than one token",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational".to_string()), "definition irrational\n  symbol      irr ational\n  defines     cr cq cdif\n  then        x is irrational".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ".to_string()), "definition rational\n  symbol      irr ational\n  defines     cr cq cdif\n  then        x ∈ ℚ".to_string()),
             ],
             "is not one token",
         ),
         case(
             "introduce one symbol from two definitions",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational ↔ x ∈ ℝ and x ∉ ℚ".to_string()), "definition irrational\n  symbol      dup\n  defines     cr\n  then        x is irrational ↔ x ∈ ℝ and x ∉ ℚ\n\ndefinition twice\n  symbol      dup\n  defines     cq\n  then        x is irrational ↔ x ∈ ℝ and x ∉ ℚ".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ ↔ there are p ∈ ℤ and q ∈ ℕ with x = p/q".to_string()), "definition rational\n  symbol      dup\n  defines     cr\n  then        x ∈ ℚ ↔ there are p ∈ ℤ and q ∈ ℕ with x = p/q\n\ndefinition twice\n  symbol      dup\n  defines     cq\n  then        x ∈ ℚ ↔ there are p ∈ ℤ and q ∈ ℕ with x = p/q".to_string()),
             ],
             "is already introduced by",
         ),
         case(
             "state a field twice, which reads as one field joined",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("definition irrational\n  then        x is irrational".to_string()), "definition irrational\n  metamath-proof eldif\n  then        x is irrational".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("definition rational\n  then        x ∈ ℚ".to_string()), "definition rational\n  metamath-proof eldif\n  then        x ∈ ℚ".to_string()),
             ],
             "a second time",
         ),

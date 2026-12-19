@@ -1,3 +1,4 @@
+import definition         stdlib/numbers/irrational
 import theorem            proofs/setmm/rational-closure/irrational-product
 import theorem            proofs/wiedijk/sqrt2-irrational/sqrt2-irrational
 

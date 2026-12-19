@@ -533,11 +533,28 @@ impl<'a> Elaborator<'a> {
         let head = node.children()[0].text().as_str();
         let f = self.g.functions.get(head)?;
         let own = self.names.contains_key(head) || self.from_outside.contains_key(head);
-        let in_scope = self.sorts_now.imported.contains(head);
+        let in_scope =
+            self.sorts_now.imported.contains(head) || self.phrase_applies(head);
         if own || !in_scope || f.arity + 1 != node.children().len() {
             return None;
         }
         Some((f.builds.clone(), &node.children()[1..]))
+    }
+
+    /// Whether a phrase's meaning applies the library function `head`, as
+    /// "n is perfect" applies σ: the define's own file imports it, where
+    /// the checker read the meaning, and the meaning written out carries
+    /// it to every theorem that writes the phrase.
+    fn phrase_applies(&self, head: &str) -> bool {
+        let table = self.phrases.get_or_init(|| Rc::new(self.phrase_meanings()));
+        table.values().any(|p| {
+            p.meaning.walk().iter().any(|n| {
+                matches!(n.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
+                    && n.children()
+                        .first()
+                        .is_some_and(|f| f.is_name() && f.text() == head)
+            })
+        })
     }
 
     /// Whether every name `node` writes is one `term` has a kernel term for

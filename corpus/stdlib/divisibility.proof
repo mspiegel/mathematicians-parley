@@ -4,6 +4,7 @@ import definition         stdlib/sets/set-builder
 import mundane theorem    stdlib/sets/set-builder-subset
 import definition         stdlib/sets/subset
 import definition         stdlib/divisibility/gcd
+import definition         stdlib/divisibility/σ
 import mundane theorem    stdlib/numbers/exponent-sum
 import mundane theorem    stdlib/numbers/multiply-cancel
 import mundane theorem    stdlib/numbers/power-positive
@@ -26,6 +27,9 @@ define even: n is even means 2 divides n                                 (D0)
 define odd: n is odd means n ∈ ℤ and not (2 divides n)                  (D1)
        reads n is an integer 2 does not divide
        decided arithmetic, inspection
+
+define perfect: n is perfect means n ∈ ℕ and σ(n) = 2n                 (D2)
+       reads n is a natural number whose divisors sum to twice it
 
 theorem least-combination-divides
   note        Divide c by d: c = q·d + r with 0 ≤ r < d, r being c mod d.
@@ -93,17 +97,17 @@ theorem bezout
   let b ∈ ℕ                                                           (H2)
   then there exist x, y ∈ ℤ such that a·x + b·y = gcd(a, b)
 
-let S = {t ∈ ℕ : there are m, n ∈ ℤ with t = a·m + b·n}       (D2)
+let S = {t ∈ ℕ : there are m, n ∈ ℤ with t = a·m + b·n}       (D3)
        reads the positive whole numbers that a and b can be combined into
 
 1.  b = a·0 + b·1
     algebra
 
 2.  b ∈ S
-    def:set-builder u := b, from D2, 1
+    def:set-builder u := b, from D3, 1
 
 3.  S ⊆ ℕ
-    mun:set-builder-subset, from D2
+    mun:set-builder-subset, from D3
 
 4.  d ∈ S. For all s ∈ S, d ≤ s.
     obtain d: axi:well-ordering, from 2, 3
@@ -115,7 +119,7 @@ let S = {t ∈ ℕ : there are m, n ∈ ℤ with t = a·m + b·n}       (D2)
     instantiate t := d in line 5, from 4
 
 7.  x₀ ∈ ℤ. y₀ ∈ ℤ. d = a·x₀ + b·y₀.
-    obtain x₀, y₀: def:set-builder u := d, from D2, 4
+    obtain x₀, y₀: def:set-builder u := d, from D3, 4
 
 8.  For all x, y ∈ ℤ, if a·x + b·y ∈ ℕ then d ≤ a·x + b·y.
     proof
@@ -124,7 +128,7 @@ let S = {t ∈ ℕ : there are m, n ∈ ℤ with t = a·m + b·n}       (D2)
     assume a·x + b·y ∈ ℕ                                              (K3)
 
     8.1.  a·x + b·y ∈ S
-          def:set-builder u := a·x + b·y, from D2, K3
+          def:set-builder u := a·x + b·y, from D3, K3
 
     8.2.  d ≤ a·x + b·y
           instantiate s := a·x + b·y in line 4, from 8.1
