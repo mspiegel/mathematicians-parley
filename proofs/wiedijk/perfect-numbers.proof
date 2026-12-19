@@ -13,6 +13,8 @@ import mundane theorem    stdlib/divisibility/divides-one
 import mundane theorem    stdlib/divisibility/divides-quotient
 import mundane theorem    stdlib/divisibility/divides-self
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
+import definition         stdlib/divisibility/odd
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/gcd
 import mundane theorem    stdlib/divisibility/gcd-commutes
@@ -188,7 +190,7 @@ lemma odd-part
           assume j is even                                            (C1)
 
           1.7.1.  i ∈ ℤ. j = 2i.
-                  obtain i: def:even n := j, from C1
+                  obtain i: mun:even-form n := j, from C1
 
           1.7.2.  1 ≤ 2i
                   substitute j = 2i (line 1.7.1) into line 1.4

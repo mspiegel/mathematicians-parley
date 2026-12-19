@@ -41,6 +41,10 @@ out at that step.
 
 - `page`: every formula on the page, read once, which both backends write
   from.
+- `page_as_read`: every formula of the page as read, before the phrases it
+  writes are written out. A backend takes a sentence's parts from it: an
+  "and" a phrase's meaning writes, odd's `n ∈ ℤ and not (2 divides n)`, is
+  one part of what the page says, as the checker counted it.
 - `items`: every sentence of every item the corpus may cite, read once for
   the corpus and shared by every theorem's record.
 - `outside`, `statement_definitions`: the definitions the theorem sees,

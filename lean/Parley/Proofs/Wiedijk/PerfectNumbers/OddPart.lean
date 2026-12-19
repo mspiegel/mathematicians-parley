@@ -6,8 +6,6 @@ public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Basic.SetLike.Basic
 public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Int.Cast.Basic
@@ -28,9 +26,9 @@ public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -49,9 +47,9 @@ public section
 namespace Parley.Proofs.Wiedijk.PerfectNumbers.OddPart
 
 lemma odd_part (n : ℤ) (hH1 : 0 < n) :
-    (∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ n = 2 ^ k.toNat * m))) := by
+    (∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ ((True ∧ ¬ (2 : ℤ) ∣ m) ∧ n = 2 ^ k.toNat * m))) := by
   -- 1. induction on N starting at 0
-  have s1 : ∀ N : ℤ, 0 ≤ N → (∀ j : ℤ, j ∈ Finset.Icc 1 N → (∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ j = 2 ^ k.toNat * m)))) := by
+  have s1 : ∀ N : ℤ, 0 ≤ N → (∀ j : ℤ, j ∈ Finset.Icc 1 N → (∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ ((True ∧ ¬ (2 : ℤ) ∣ m) ∧ j = 2 ^ k.toNat * m)))) := by
     intro N h_N
     replace h_N : 0 ≤ N := by omega
     induction N, h_N using LeanBridges.Functions.le_induction with
@@ -73,18 +71,18 @@ lemma odd_part (n : ℤ) (hH1 : 0 < n) :
       -- 1.5. mun:range-bounds a := 1, b := N + 1, k := j, from K3
       have s1_5 : j ≤ N + 1 := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := N + 1) (k := j) hK3)
       -- 1.6. mun:even-or-odd n := j
-      have s1_6 : (∃ k : ℤ, j = 2 * k) ∨ Odd j := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := j))
+      have s1_6 : (2 : ℤ) ∣ j ∨ True ∧ ¬ (2 : ℤ) ∣ j := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := j))
       -- 1.7. cases, from 1.6
-      have s1_7 : ∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ j = 2 ^ k.toNat * m)) := by
+      have s1_7 : ∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ ((True ∧ ¬ (2 : ℤ) ∣ m) ∧ j = 2 ^ k.toNat * m)) := by
         rcases s1_6 with hC1 | hC2
         · skip
-          -- 1.7.1. obtain i: def:even n := j, from C1
-          obtain ⟨i, s1_7_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := j))).mp hC1
+          -- 1.7.1. obtain i: mun:even-form n := j, from C1
+          obtain ⟨i, s1_7_1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := j))).mp hC1
           -- 1.7.2. substitute j = 2i (line 1.7.1) into line 1.4
           have s1_7_2 : 1 ≤ 2 * i := Eq.subst (motive := (fun t : ℤ => 1 ≤ t)) s1_7_1 s1_4
           -- 1.7.3. mun:factor-positive a := 2, b := i
-          have r196_1 : 2 * i > 0 := by linarith only [s1_7_2]
-          have s1_7_3 : 0 < i := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := (2 : ℤ)) (b := i) (by norm_num) r196_1)
+          have r198_1 : 2 * i > 0 := by linarith only [s1_7_2]
+          have s1_7_3 : 0 < i := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := (2 : ℤ)) (b := i) (by norm_num) r198_1)
           -- 1.7.4. mun:pos-int-nat m := i, from 1.7.3
           have s1_7_4 : 0 < i := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := i) s1_7_3)
           -- 1.7.5. inequalities
@@ -96,12 +94,12 @@ lemma odd_part (n : ℤ) (hH1 : 0 < n) :
           -- 1.7.8. inequalities
           have s1_7_8 : i ≤ N := by linarith only [s1_7_7]
           -- 1.7.9. def:range-between k := i, a := 1, b := N, from 1.7.8
-          have r220_1 : 1 ≤ i := by linarith only [s1_7_4]
-          have s1_7_9 : i ∈ Finset.Icc (1 : ℤ) N := ((Parley.Items.Stdlib.Sums.def_range_between (k := i) (a := (1 : ℤ)) (b := N))).mpr ⟨r220_1, s1_7_8⟩
+          have r222_1 : 1 ≤ i := by linarith only [s1_7_4]
+          have s1_7_9 : i ∈ Finset.Icc (1 : ℤ) N := ((Parley.Items.Stdlib.Sums.def_range_between (k := i) (a := (1 : ℤ)) (b := N))).mpr ⟨r222_1, s1_7_8⟩
           -- 1.7.10. instantiate j := i in IH, from 1.7.9
-          have s1_7_10 : ∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ i = 2 ^ k.toNat * m)) := by exact (hIH i s1_7_9)
+          have s1_7_10 : ∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ ((True ∧ ¬ (2 : ℤ) ∣ m) ∧ i = 2 ^ k.toNat * m)) := by exact (hIH i s1_7_9)
           -- 1.7.11. D1, from 1.7.10
-          have s1_7_11 : ∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ i = 2 ^ k.toNat * m)) := s1_7_10
+          have s1_7_11 : ∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ ((True ∧ ¬ (2 : ℤ) ∣ m) ∧ i = 2 ^ k.toNat * m)) := s1_7_10
           -- 1.7.12. obtain k, m from line 1.7.11
           obtain ⟨k, s1_7_12a, m, s1_7_12b, ⟨s1_7_12c, s1_7_12d⟩⟩ := s1_7_11
           -- 1.7.13. mun:exponent-step a := 2, m := k
@@ -118,13 +116,13 @@ lemma odd_part (n : ℤ) (hH1 : 0 < n) :
       -- 1.8. D1, from 1.7
       exact s1_7
   -- 2. instantiate N := n in line 1
-  have s2 : ∀ j : ℤ, j ∈ Finset.Icc 1 n → (∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ j = 2 ^ k.toNat * m))) := by intro j h_j; exact (s1 n (le_of_lt hH1) j h_j)
+  have s2 : ∀ j : ℤ, j ∈ Finset.Icc 1 n → (∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ ((True ∧ ¬ (2 : ℤ) ∣ m) ∧ j = 2 ^ k.toNat * m))) := by intro j h_j; exact (s1 n (le_of_lt hH1) j h_j)
   -- 3. def:range-between k := n, a := 1, b := n
-  have r258_1 : 1 ≤ n := by linarith only [hH1]
-  have r258_2 : n ≤ n := by linarith
-  have s3 : n ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range_between (k := n) (a := (1 : ℤ)) (b := n))).mpr ⟨r258_1, r258_2⟩
+  have r260_1 : 1 ≤ n := by linarith only [hH1]
+  have r260_2 : n ≤ n := by linarith
+  have s3 : n ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range_between (k := n) (a := (1 : ℤ)) (b := n))).mpr ⟨r260_1, r260_2⟩
   -- 4. instantiate j := n in line 2, from 3
-  have s4 : ∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ n = 2 ^ k.toNat * m)) := by exact (s2 n s3)
+  have s4 : ∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ ((True ∧ ¬ (2 : ℤ) ∣ m) ∧ n = 2 ^ k.toNat * m)) := by exact (s2 n s3)
   -- 5. D1, from 4
   exact s4
 

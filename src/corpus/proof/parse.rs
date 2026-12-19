@@ -19,6 +19,9 @@ pub fn parse_proof(
     // index of the draft step in the theorem being read.
     let mut step: Option<usize> = None;
     let mut just_defined: Option<DefineLine> = None;
+    // The define a `reads` or `decided` line above stands under: another
+    // such line may follow it, and nothing else is under the define there.
+    let mut just_said: Option<DefineLine> = None;
     // The statement's `assume` the line above is, or a requires line under
     // it: the index of the hypothesis a requires line here is under.
     let mut just_assumed: Option<usize> = None;
@@ -316,8 +319,8 @@ pub fn parse_proof(
             .collect();
         for d in moved {
             draft.thm.defines.retain(|x| x != &d);
-            if let Some(reading) = draft.thm.readings.shift_remove(&d.label) {
-                scope.readings.insert(d.label.clone(), reading);
+            if let Some(under) = draft.thm.under.shift_remove(&d.label) {
+                scope.under.insert(d.label.clone(), under);
             }
             match define_parts(&d.text) {
                 Built(DefineParts::Phrase(_)) => scope.phrases.push(d),
@@ -345,9 +348,13 @@ pub fn parse_proof(
 
     for line in read_lines(text) {
         let t = line.text.clone();
-        // A `reads` line belongs to the define immediately above it, so what
-        // a define leaves behind survives exactly one line.
+        // A `reads` or `decided` line belongs to the define immediately
+        // above it, or above the others of those lines under it: what a
+        // define leaves behind survives one line, and each such line passes
+        // it on to the next of them alone.
         let previous = just_defined.take();
+        let said_under = just_said.take();
+        let define_above = previous.clone().or(said_under);
         let assumed = just_assumed.take();
         if let Some(d) = awaiting_reason.take() {
             let head = t.split_whitespace().next().unwrap_or_default();
@@ -430,7 +437,7 @@ pub fn parse_proof(
                     conclusion: String::new(),
                     conclusion_line: 0,
                     defines: Vec::new(),
-                    readings: IndexMap::new(),
+                    under: IndexMap::new(),
                     steps: Vec::new(),
                     line: line.no,
                     path: path.to_string(),
@@ -524,10 +531,16 @@ pub fn parse_proof(
                 just_defined = Some(d);
                 continue;
             }
-            if let (Some(rest), Some(d)) = (t.strip_prefix("reads"), &previous) {
-                scope
-                    .readings
-                    .insert(d.label.clone(), (str::trim(rest).to_string(), line.no));
+            if let (Some(rest), Some(d)) = (t.strip_prefix("reads"), &define_above) {
+                scope.under.entry(d.label.clone()).or_default().reads =
+                    Some(said(rest, line.no));
+                just_said = define_above.clone();
+                continue;
+            }
+            if let (Some(rest), Some(d)) = (t.strip_prefix("decided"), &define_above) {
+                scope.under.entry(d.label.clone()).or_default().decided =
+                    Some(said(rest, line.no));
+                just_said = define_above.clone();
                 continue;
             }
             return Err(Problem::new(
@@ -932,17 +945,29 @@ pub fn parse_proof(
             continue;
         }
         if head == "reads" {
-            let Some(d) = &previous else {
+            let Some(d) = &define_above else {
                 return Err(Problem::new(
                     path,
                     line.no,
                     "reads line that does not follow a define",
                 ));
             };
-            draft.thm.readings.insert(
-                d.label.clone(),
-                (str::trim(&t["reads".len()..]).to_string(), line.no),
-            );
+            draft.thm.under.entry(d.label.clone()).or_default().reads =
+                Some(said(&t["reads".len()..], line.no));
+            just_said = define_above.clone();
+            continue;
+        }
+        if head == "decided" {
+            let Some(d) = &define_above else {
+                return Err(Problem::new(
+                    path,
+                    line.no,
+                    "decided line that does not follow a define",
+                ));
+            };
+            draft.thm.under.entry(d.label.clone()).or_default().decided =
+                Some(said(&t["decided".len()..], line.no));
+            just_said = define_above.clone();
             continue;
         }
         if head == "note" {
@@ -1266,4 +1291,12 @@ pub(super) fn held_at_end(
         ));
     }
     Ok(())
+}
+
+/// What a line under a define says after its keyword, on line `line`.
+fn said(rest: &str, line: usize) -> Said {
+    Said {
+        text: str::trim(rest).to_string(),
+        line,
+    }
 }

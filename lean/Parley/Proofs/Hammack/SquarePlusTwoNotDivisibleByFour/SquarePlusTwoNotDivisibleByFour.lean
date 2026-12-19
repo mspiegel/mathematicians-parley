@@ -4,8 +4,6 @@ public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
@@ -19,7 +17,6 @@ public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -41,13 +38,13 @@ theorem square_plus_two_not_divisible_by_four (n : ℤ) :
   -- 1. obtain m: def:divides d := 4, n := n² + 2, from S
   obtain ⟨m, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (4 : ℤ)) (n := n ^ 2 + 2))).mp hS
   -- 2. mun:even-or-odd
-  have s2 : (∃ k : ℤ, n = 2 * k) ∨ Odd n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
+  have s2 : (2 : ℤ) ∣ n ∨ True ∧ ¬ (2 : ℤ) ∣ n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
   -- 3. cases, from 2
   have s3 : n ^ 2 + 2 ≠ 4 * m := by
     rcases s2 with hC1 | hC2
     · skip
-      -- 3.1. obtain k: def:even, from C1
-      obtain ⟨k, s3_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := n))).mp hC1
+      -- 3.1. obtain k: mun:even-form, from C1
+      obtain ⟨k, s3_1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := n))).mp hC1
       -- 3.2. substitute n = 2k (line 3.1) into line 1
       have s3_2 : (2 * k) ^ 2 + 2 = 4 * m := Eq.subst (motive := (fun t : ℤ => t ^ 2 + 2 = 4 * m)) s3_1 s1
       -- 3.3. algebra, from 3.2
@@ -56,8 +53,8 @@ theorem square_plus_two_not_divisible_by_four (n : ℤ) :
       have s3_4 : 4 * (m - k ^ 2) ≠ 2 := by exact (Parley.Proofs.Hammack.SquareMinusThree.FourTimesBetween.four_times_between (j := m - k ^ 2) (r := (2 : ℤ)) (by norm_num) (by norm_num))
       exact absurd s3_3 s3_4
     · skip
-      -- 3.5. obtain k: def:odd, from C2
-      obtain ⟨k, s3_5⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := n))).mp hC2
+      -- 3.5. obtain k: mun:odd-form, from C2
+      obtain ⟨k, s3_5⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := n))).mp hC2
       -- 3.6. substitute n = 2k + 1 (line 3.5) into line 1
       have s3_6 : (2 * k + 1) ^ 2 + 2 = 4 * m := Eq.subst (motive := (fun t : ℤ => t ^ 2 + 2 = 4 * m)) s3_5 s1
       -- 3.7. algebra, from 3.6

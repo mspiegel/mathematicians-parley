@@ -1311,7 +1311,7 @@ impl<'a> Proof<'a> {
     ) -> Option<Printed> {
         // One entry left for all `said` says: the record holds it whole.
         let whole = shown.clone().count() == 1;
-        match self.writer.and_sides(said).filter(|_| !whole) {
+        match self.writer.page_and_sides(said).filter(|_| !whole) {
             Some(AndSides { left: l, right: r }) => {
                 let (wl, wr) = match wanted.and_then(and_sides) {
                     Some(AndSides { left: a, right: b }) => (Some(a), Some(b)),

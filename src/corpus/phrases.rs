@@ -14,17 +14,17 @@ use indexmap::IndexMap;
 
 use super::define::{define_parts, DefineParts, Phrase, PhraseNames};
 use super::module_of;
-use super::proof::{DefineLine, FileScope, Hypothesis, Intro, Range};
+use super::proof::{DefineLine, FileScope, Hypothesis, Intro, Range, UnderDefine};
 use super::records::{Record, RecordKind};
 use crate::outcome::Built;
 use crate::sorts::infer::sort_variable;
 
 /// A define of a phrase as the records are made from: the define, what it
-/// says, and the `reads` line under it.
+/// says, and the lines under it.
 pub struct PhraseDefine<'s> {
     pub line: &'s DefineLine,
     pub said: Phrase,
-    pub reads: Option<String>,
+    pub under: UnderDefine,
 }
 
 /// Every define of a phrase the files write, read into its parts. A define
@@ -36,11 +36,11 @@ pub fn phrase_defines(scopes: &[FileScope]) -> Vec<PhraseDefine<'_>> {
             let Built(DefineParts::Phrase(said)) = define_parts(&d.text) else {
                 continue;
             };
-            let reads = scope.readings.get(&d.label).map(|(r, _)| r.clone());
+            let under = scope.under.get(&d.label).cloned().unwrap_or_default();
             out.push(PhraseDefine {
                 line: d,
                 said,
-                reads,
+                under,
             });
         }
     }
@@ -100,8 +100,8 @@ pub fn notation_record(p: &PhraseDefine<'_>, sort: &str) -> Record {
         let levels: Vec<&str> = patterns.iter().map(|_| level).collect();
         fields.insert("level".to_string(), levels.join(", "));
     }
-    if let Some(reads) = &p.reads {
-        fields.insert("reads".to_string(), reads.clone());
+    if let Some(reads) = &p.under.reads {
+        fields.insert("reads".to_string(), reads.text.clone());
     }
     made(RecordKind::Notation, notation_name(d, &p.said), fields, d)
 }
@@ -131,10 +131,18 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
         metamath.to_string(),
     );
     fields.insert(super::records::LEAN_PROOF.to_string(), lean.to_string());
-    if let Some(reads) = &p.reads {
-        fields.insert("reads".to_string(), reads.clone());
+    if let Some(reads) = &p.under.reads {
+        fields.insert("reads".to_string(), reads.text.clone());
+    }
+    // The methods that decide the word, as a database definition names them
+    // (`DATABASE.md`, `decided`), checked as that field is.
+    if let Some(decided) = &p.under.decided {
+        fields.insert("decided".to_string(), decided.text.clone());
     }
     let mut record = made(RecordKind::Definition, p.said.name.clone(), fields, d);
+    if let Some(decided) = &p.under.decided {
+        record.lines.insert("decided".to_string(), decided.line);
+    }
     record.slot_kinds = p.said.kinds.clone();
     // A range the `where` part says is the item's range line, read with its
     // statement as a theorem's is.

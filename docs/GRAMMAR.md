@@ -1292,7 +1292,7 @@ line. A parser should not rely on that. Read it by its words instead:
 
 - The citation starts at the first word after the relation that opens a
   reason: `algebra`, `arithmetic`, `real arithmetic`, `substitute`,
-  `instantiate`, or a cited item such as `def:odd`.
+  `instantiate`, or a cited item such as `def:divides`.
 - Where no word opens a reason, the citation is the last word, a step
   number or a label.
 - So a line ending `real arithmetic` cites that method, and its term does

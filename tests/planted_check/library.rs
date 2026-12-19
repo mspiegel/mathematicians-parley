@@ -37,9 +37,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a parity inspection decides with its record not naming it",
             vec![edit(
-                "corpus/stdlib/divisibility.records",
-                Some("  then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1\n  decided     arithmetic, inspection".to_string()),
-                "  then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1\n  decided     arithmetic".to_string(),
+                "corpus/stdlib/divisibility.proof",
+                Some("       reads n is an integer 2 does not divide\n       decided arithmetic, inspection".to_string()),
+                "       reads n is an integer 2 does not divide\n       decided arithmetic".to_string(),
             )],
             "step 6 asks inspection to decide a word odd defines",
         )
@@ -140,11 +140,11 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "stop declaring which pattern is a negation of which",
             vec![
-                edit("corpus/db/notation.records", Some("  pattern     _ is odd        _ is not odd\n  sort        number → formula\n  level       predicate\n  negates     pattern 2 is logical-not of pattern 1".to_string()), "  pattern     _ is odd        _ is not odd\n  sort        number → formula\n  level       predicate".to_string()),
+                edit("corpus/db/notation.records", Some("  pattern     _ is traversable        _ is not traversable\n  sort        α → formula\n  level       predicate\n  negates     pattern 2 is logical-not of pattern 1".to_string()), "  pattern     _ is traversable        _ is not traversable\n  sort        α → formula\n  level       predicate".to_string()),
             ],
-            "step 2.4 says it contradicts 2.3, and neither is the other negated",
+            "step 7 supposes something that is neither its claim negated nor the thing its claim negates",
         )
-        .seen_in("proofs/hammack/cube-minus-one-even-gives-odd.proof"),
+        .seen_in("proofs/wiedijk/konigsberg.proof"),
         case(
             "drop a hole from the term a notation builds",
             vec![

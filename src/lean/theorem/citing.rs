@@ -2342,7 +2342,7 @@ impl<'a> Proof<'a> {
             cited,
             k,
         } = asked;
-        let whole = self.writer.is_and(node);
+        let whole = self.writer.page_and_sides(node).is_some();
         // What the reading gives: a definition's right side, a theorem's
         // sentence; its "and" is taken apart as its tree nests it.
         let read = match (iff, sentence.says.children()) {

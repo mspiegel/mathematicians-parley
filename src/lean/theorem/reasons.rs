@@ -1,6 +1,6 @@
 //! Proof methods: a step's reason: defines, methods, closing.
 
-use std::{iter, slice};
+use std::slice;
 
 use super::super::doc::forms::{differences, relation_type, FormDifference};
 use super::super::doc::{forms, CountForm, LeanType, Location, Op, TermKind};
@@ -14,11 +14,12 @@ use crate::checker::record::{
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
+use crate::corpus;
 use crate::corpus::{skeleton, DefineParts};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::page;
-use crate::matching::{Binding, Meeting};
+use crate::matching::Meeting;
 use crate::methods::matrix_algebra;
 use crate::methods::pairs::Coordinate;
 use crate::notations::{
@@ -26,7 +27,6 @@ use crate::notations::{
     LOGICAL_NOT, MAP, MATRIX_PRODUCT, MEMBERSHIP, NUMERAL, ONE_BY_ONE_PRODUCT,
     SET_BUILDER,
 };
-use crate::{corpus, matching};
 
 /// A set of things taken by a property from one a cited equation lists in
 /// full, {x ∈ E : P(x)} of E = {b₁, b₂} (`things_listed`).
@@ -1862,7 +1862,8 @@ impl<'a> Proof<'a> {
                 t::call("decide", vec![]),
             ])),
             // Member by member: each side's members' equations, and the
-            // property, odd or even, by the remainder `omega` reads.
+            // property, odd or even, by the divisibility `omega` reads, with
+            // the `True` an integer's membership is dropped.
             Inspection::Taken { .. } => doc::Proof::By(Tactic::Seq(vec![
                 t::call("ext", vec![TacticArg::Term(t::hyp("x"))]),
                 t::simp_only(
@@ -1872,8 +1873,7 @@ impl<'a> Proof<'a> {
                         "Set.mem_ofPred_eq",
                         "Set.mem_insert_iff",
                         "Set.mem_singleton_iff",
-                        "Int.odd_iff",
-                        "Int.even_iff",
+                        "true_and",
                     ]),
                     None,
                 ),
@@ -1983,18 +1983,20 @@ impl<'a> Proof<'a> {
             .letters
             .insert(listed.letter.text().to_string(), listed.members.letter());
         let body = inner.formula(&listed.property).built()?;
-        let p = lambda(
-            &super::super::names::letter(&listed.letter.text()),
-            listed.members.member_type(),
-            body,
-        );
-        let binders = self.writer.grammar.binders();
+        let letter = super::super::names::letter(&listed.letter.text());
+        let p = lambda(&letter, listed.members.member_type(), body.clone());
         let mut rules = Vec::new();
         for (i, (member, holds)) in listed.listed.iter().zip(kept).enumerate() {
-            let put: Binding =
-                iter::once((listed.letter.text(), member.clone())).collect();
-            let at = matching::substitute_apart_by(&listed.property, &put, &binders);
-            let says = self.writer.formula(&at).built()?;
+            // P of the member is `p` applied to it, as Lean reduces it: the
+            // body with the member, a letter, put for P's.
+            if !member.is_name() {
+                return None;
+            }
+            let value = Printed::letter(
+                super::super::names::letter(&member.text()),
+                listed.members.member_type(),
+            );
+            let says = super::super::doc::forms::substituted(&body, &letter, &value);
             let says = match holds {
                 true => says,
                 false => Printed::of(
@@ -2624,10 +2626,15 @@ impl<'a> Proof<'a> {
             // A set counted inside another's condition, of a letter that
             // set binds, {a ∈ E : x is incident with a} of {x ∈ V : …}, has
             // no term of its own here and is not one the two count apart.
+            // The set is met as written but for its casts, `2 ∣ m` of
+            // `(2 : ℤ) ∣ (m : ℤ)`.
             let Route::Built(written) = self.writer.set_term(&set) else {
                 continue;
             };
-            if apart.iter().any(|a| a.untyped() == written.untyped()) {
+            if apart
+                .iter()
+                .any(|a| super::super::doc::forms::alike(a, &written))
+            {
                 let why = finite::finite_by(&known, &set)?;
                 finite.push(ShownFinite {
                     set: written,

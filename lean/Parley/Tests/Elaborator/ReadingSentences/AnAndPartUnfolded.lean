@@ -9,6 +9,7 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -22,9 +23,9 @@ public section
 
 namespace Parley.Tests.Elaborator.ReadingSentences.AnAndPartUnfolded
 
-theorem an_and_part_unfolded (a : ℝ) (b : ℤ) (hH3 : a = 1 ∧ (∃ k : ℤ, b = 2 * k)) :
+theorem an_and_part_unfolded (a : ℝ) (b : ℤ) (hH3 : a = 1 ∧ (2 : ℤ) ∣ b) :
     (∃ k : ℤ, b = 2 * k) := by
-  -- 1. def:even n := b, from H3
-  exact hH3.2
+  -- 1. mun:even-form n := b, from H3
+  exact ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := b))).mp hH3.2
 
 end Parley.Tests.Elaborator.ReadingSentences.AnAndPartUnfolded

@@ -9,6 +9,7 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -22,9 +23,9 @@ public section
 
 namespace Parley.Tests.Elaborator.ReadingSentences.ASecondSentenceUnfolded
 
-theorem a_second_sentence_unfolded (a : ℝ) (b : ℤ) (hH3a : a = 1) (hH3b : ∃ k : ℤ, b = 2 * k) :
+theorem a_second_sentence_unfolded (a : ℝ) (b : ℤ) (hH3a : a = 1) (hH3b : (2 : ℤ) ∣ b) :
     (∃ k : ℤ, b = 2 * k) := by
-  -- 1. def:even n := b, from H3
-  exact hH3b
+  -- 1. mun:even-form n := b, from H3
+  exact ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := b))).mp hH3b
 
 end Parley.Tests.Elaborator.ReadingSentences.ASecondSentenceUnfolded

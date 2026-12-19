@@ -2,6 +2,7 @@ import lemma              proofs/wiedijk/sqrt2-irrational/odd-square
 import lemma              proofs/wiedijk/triangle-inequality/abs-bounds
 import definition         stdlib/numbers/abs
 import definition         stdlib/divisibility/even
+import definition         stdlib/divisibility/odd
 import mundane theorem    stdlib/numbers/nonneg-or-neg
 import mundane theorem    stdlib/divisibility/even-or-odd
 import mundane theorem    stdlib/divisibility/not-both

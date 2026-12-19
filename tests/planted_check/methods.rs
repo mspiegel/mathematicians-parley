@@ -48,7 +48,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![edit(
                 "tests/elaborator/a-half-odd.proof",
                 None,
-                "theorem a-half-odd\n  then 1/2 is odd\n\n1.  1/2 is odd\n    arithmetic\n".to_string(),
+                "import definition         stdlib/divisibility/odd\n\ntheorem a-half-odd\n  then 1/2 is odd\n\n1.  1/2 is odd\n    arithmetic\n".to_string(),
             )],
             "step 1 claims 1/2 is odd, which is false",
         ),
@@ -383,9 +383,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "say a method decides a word that decides none",
             vec![edit(
-                "corpus/stdlib/divisibility.records",
-                Some("  then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1\n  decided     arithmetic, inspection".to_string()),
-                "  then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1\n  decided     arithmetic, algebra".to_string(),
+                "corpus/stdlib/divisibility.proof",
+                Some("       reads n is an integer 2 does not divide\n       decided arithmetic, inspection".to_string()),
+                "       reads n is an integer 2 does not divide\n       decided arithmetic, algebra".to_string(),
             )],
             "odd says algebra decides it, and algebra decides no word",
         ),

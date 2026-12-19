@@ -433,14 +433,14 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/PerfectNumbers/EuclidPerfect.lean",
         step: "9",
-        holds: "rw [Int.toNat_of_nonneg (le_of_lt r130_2)]; exact r130_2",
+        holds: "rw [Int.toNat_of_nonneg (le_of_lt r132_2)]; exact r132_2",
         list: false,
         why: "a hypothesis of a number the step names as an integer's toNat, from a line of the integer: put back by the name's own equation (`SaidInteger::back`)",
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/PerfectNumbers/EuclidPerfect.lean",
         step: "10",
-        holds: "exact mul_pos (pow_pos (by norm_num) _) (r139_2)",
+        holds: "exact mul_pos (pow_pos (by norm_num) _) (r141_2)",
         list: false,
         why: "a product the said-once walk puts in ℕ, one part said in ℕ by a line the step names (`OnceReason::Stated`)",
     },
@@ -643,7 +643,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Tests/Elaborator/SignedDivisibility/TheOddOnesOfASignedList.lean",
         step: "1",
-        holds: "Int.odd_iff, Int.even_iff]; omega",
+        holds: "Set.mem_singleton_iff, true_and]; omega",
         list: false,
         why: "inspection, a set taken by a property from a listed set said equal to the members it keeps (`Inspection::Taken`)",
     },
@@ -832,7 +832,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/PerfectNumbers/EuclidPerfect.lean",
         step: "9",
-        holds: "rw [Int.toNat_of_nonneg (le_of_lt r130_2)]; exact congrArg",
+        holds: "rw [Int.toNat_of_nonneg (le_of_lt r132_2)]; exact congrArg",
         list: false,
         why: "a side holding a cast of a toNat: the cast back of the whole number the step names, then the motive (`Writer::whole_back`)",
     },

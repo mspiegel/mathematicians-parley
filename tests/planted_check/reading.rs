@@ -188,7 +188,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "obtain a name without stating its sort",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("1.  k ∈ ℤ. n = 2k + 1.\n    obtain k: def:odd, from H2".to_string()), "1.  n = 2k + 1.\n    obtain k: def:odd, from H2".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("1.  k ∈ ℤ. n = 2k + 1.\n    obtain k: mun:odd-form, from H2".to_string()), "1.  n = 2k + 1.\n    obtain k: mun:odd-form, from H2".to_string()),
             ],
             "without stating its sort",
         ),

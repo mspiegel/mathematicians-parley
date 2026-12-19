@@ -306,7 +306,7 @@ Lean after each theorem is written (`src/lean/theorem/rests.rs`).
     out, is the value read at the name it binds. An `obtain` citing an item is read the
     same way, except that what it claims is the body of the item's "there
     is", so in place of the conclusion the checker asks that the item give
-    one from what the step names: `def:stdlib/divisibility/odd` gives one only from a line saying
+    one from what the step names: `mun:stdlib/divisibility/odd-form` gives one only from a line saying
     n is odd.
   - the checker, on a step that exhibits, instantiates or unfolds a define:
     what the step puts somewhere is shown to belong there, by a line it

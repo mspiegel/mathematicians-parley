@@ -328,17 +328,17 @@ fn cases() -> Vec<Case> {
             "  metamath-proof hashdifsnp1 with V := X, N := a, Y := X",
             "hashdifsnp1 (hashdifsnp1) asks ( s e. _V /\\ t e. s /\\ s e. NN0 ), which",
         ),
-        // A definition read with no pair for its subject is about the proof's
+        // A citation with no pair for its item's letter is about the proof's
         // letter of the same name (`SYNTAX.md`). odd-square has an n, so
-        // `def:odd` with no pair is read of n, whose witness no line names;
-        // the claim is that n² is odd.
+        // `mun:odd-form` with no pair is read of n, whose witness no line
+        // names; the claim is that n² is odd.
         case(
-            "leave out the value a definition is concluded of",
+            "leave out the value a citation concludes of",
             "proofs/wiedijk/sqrt2-irrational/odd-square",
             "proofs/wiedijk/sqrt2-irrational.proof",
-            "    def:odd n := n², from 2",
-            "    def:odd, from 2",
-            "with 2 · j + 1 = n",
+            "    mun:odd-form n := n², from 2",
+            "    mun:odd-form, from 2",
+            "no cited line names a witness for there is j ∈ ℤ with n =",
         ),
         // A metamath-proof naming a lemma the library as built does not
         // hold, as one added to corpus/metamath-bridges/ before a whole build has

@@ -33,7 +33,7 @@ public section
 namespace Parley.Proofs.Hammack.ChooseTwoEven.ChooseTwoEven
 
 theorem choose_two_even (a : ℤ) (hH1 : 0 ≤ a) (hH2 : a ≡ (0 : ℤ) [ZMOD (4 : ℤ)] ∨ a ≡ (1 : ℤ) [ZMOD (4 : ℤ)]) :
-    (∃ k : ℤ, (LeanBridges.Counting.choose a (2 : ℤ) : ℤ) = 2 * k) := by
+    (2 : ℤ) ∣ (LeanBridges.Counting.choose a (2 : ℤ) : ℤ) := by
   -- 1. lem:choose-two-formula n := a
   have s1 : (LeanBridges.Counting.choose a (2 : ℤ) : ℚ) = (a : ℚ) * ((a : ℚ) - 1) / 2 := by exact (Parley.Proofs.Hammack.ChooseTwoEven.ChooseTwoFormula.choose_two_formula (n := a) hH1)
   -- 2. cases, from H2
@@ -45,8 +45,8 @@ theorem choose_two_even (a : ℤ) (hH1 : 0 ≤ a) (hH2 : a ≡ (0 : ℤ) [ZMOD (
     obtain ⟨k, s2_2⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (4 : ℤ)) (n := a))).mp s2_1
     -- 2.3. algebra, from 1, 2.2
     have s2_3 : (LeanBridges.Counting.choose a (2 : ℤ) : ℤ) = 2 * (k * (4 * k - 1)) := by qify at *; linear_combination ((2) / (((2 : ℚ)))) * s1 + ((1 / 2 : ℚ) * (a : ℚ) + 2 * (k : ℚ) - (1 / 2 : ℚ)) * s2_2
-    -- 2.4. def:even n := C(a, 2), from 2.3
-    exact ⟨k * (4 * k - 1), s2_3⟩
+    -- 2.4. mun:even-form n := C(a, 2), from 2.3
+    exact ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := (LeanBridges.Counting.choose a (2 : ℤ) : ℤ)))).mpr ⟨k * (4 * k - 1), s2_3⟩
   · skip
     -- 2.5. def:congruent-mod, from C2
     have s2_5 : (4 : ℤ) ∣ a - 1 := by exact ((Parley.Items.Stdlib.Divisibility.def_congruent_mod (n := (4 : ℤ)) (a := a) (b := (1 : ℤ)))).mp hC2
@@ -54,7 +54,7 @@ theorem choose_two_even (a : ℤ) (hH1 : 0 ≤ a) (hH2 : a ≡ (0 : ℤ) [ZMOD (
     obtain ⟨k, s2_6⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (4 : ℤ)) (n := a - 1))).mp s2_5
     -- 2.7. algebra, from 1, 2.6
     have s2_7 : (LeanBridges.Counting.choose a (2 : ℤ) : ℤ) = 2 * (k * (4 * k + 1)) := by qify at *; linear_combination ((2) / (((2 : ℚ)))) * s1 + ((1 / 2 : ℚ) * (a : ℚ) + 2 * (k : ℚ)) * s2_6
-    -- 2.8. def:even n := C(a, 2), from 2.7
-    exact ⟨k * (4 * k + 1), s2_7⟩
+    -- 2.8. mun:even-form n := C(a, 2), from 2.7
+    exact ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := (LeanBridges.Counting.choose a (2 : ℤ) : ℤ)))).mpr ⟨k * (4 * k + 1), s2_7⟩
 
 end Parley.Proofs.Hammack.ChooseTwoEven.ChooseTwoEven

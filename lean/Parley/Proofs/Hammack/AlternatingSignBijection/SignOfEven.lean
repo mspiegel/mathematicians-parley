@@ -18,6 +18,7 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.NormNum.Pow
@@ -35,10 +36,10 @@ public section
 
 namespace Parley.Proofs.Hammack.AlternatingSignBijection.SignOfEven
 
-lemma sign_of_even (n : ℤ) (hH1 : 0 < n) (hH2 : ∃ k : ℤ, n = 2 * k) :
+lemma sign_of_even (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) :
     ((-1) ^ n.toNat : ℤ) = 1 := by
-  -- 1. obtain k: def:even, from H2
-  obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := n))).mp hH2
+  -- 1. obtain k: mun:even-form, from H2
+  obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := n))).mp hH2
   -- 2. inequalities, from H1
   have s2 : n ≥ 1 := by linarith only [hH1]
   -- 3. substitute n = 2·k (line 1) into line 2

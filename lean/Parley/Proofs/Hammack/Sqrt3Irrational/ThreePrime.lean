@@ -1,7 +1,5 @@
 module
 
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
@@ -20,7 +18,6 @@ public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Prime
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -60,14 +57,14 @@ lemma three_prime :
       have s5_2 : (2 : ℤ) ∣ (3 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => t ∣ (3 : ℤ))) hC2 hH; revert h; norm_num)
       -- 5.3. obtain k: def:divides d := 2, n := 3, from 5.2
       obtain ⟨k, s5_3⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := (3 : ℤ)))).mp s5_2
-      -- 5.4. def:even n := 3, from 5.3
-      have s5_4 : ∃ k : ℤ, 3 = 2 * k := ⟨k, s5_3⟩
+      -- 5.4. mun:even-form n := 3, from 5.3
+      have s5_4 : (2 : ℤ) ∣ (3 : ℤ) := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := (3 : ℤ)))).mpr ⟨k, s5_3⟩
       -- 5.5. arithmetic
       have s5_5 : (3 : ℤ) = 2 * 1 + 1 := by norm_num
-      -- 5.6. def:odd n := 3, from 5.5
-      have s5_6 : Odd (3 : ℤ) := ((Parley.Items.Stdlib.Divisibility.def_odd (n := (3 : ℤ)))).mpr ⟨(1 : ℤ), by norm_num⟩
+      -- 5.6. mun:odd-form n := 3, from 5.5
+      have s5_6 : True ∧ ¬ (2 : ℤ) ∣ (3 : ℤ) := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := (3 : ℤ)))).mpr ⟨(1 : ℤ), by norm_num⟩
       -- 5.7. mun:not-both n := 3, from 5.4
-      have s5_7 : ¬ Odd (3 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := (3 : ℤ)) s5_4)
+      have s5_7 : ¬ (True ∧ ¬ (2 : ℤ) ∣ (3 : ℤ)) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := (3 : ℤ)) s5_4)
       exact absurd s5_6 s5_7
     · skip
       -- 5.8. mun:or-right, from C3

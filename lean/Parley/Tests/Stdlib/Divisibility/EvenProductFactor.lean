@@ -8,7 +8,7 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
-public import Mathlib.Tactic.NormNum.Eq
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -22,7 +22,7 @@ public section
 namespace Parley.Tests.Stdlib.Divisibility.EvenProductFactor
 
 theorem even_product_factor (a : ℤ) (b : ℤ) :
-    ((∃ k : ℤ, a * b = 2 * k) ↔ (∃ k : ℤ, a = 2 * k) ∨ (∃ k : ℤ, b = 2 * k)) := by
+    ((2 : ℤ) ∣ a * b ↔ (2 : ℤ) ∣ a ∨ (2 : ℤ) ∣ b) := by
   -- 1. mun:divisibility-even-product-factor
   exact (Parley.Items.Stdlib.Divisibility.mun_even_product_factor (a := a) (b := b))
 

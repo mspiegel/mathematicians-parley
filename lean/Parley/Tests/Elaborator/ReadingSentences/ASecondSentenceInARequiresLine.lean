@@ -28,7 +28,7 @@ namespace Parley.Tests.Elaborator.ReadingSentences.ASecondSentenceInARequiresLin
 theorem a_second_sentence_in_a_requires_line (a : ℝ) (b : ℝ) (hH3a : a = 1) (hH3b : b > 0) :
     a / b * b = a := by
   -- 1. algebra
-  have r64_1 : b ≠ 0 := ne_of_gt (by linarith only [hH3b])
-  have hz1 : b ≠ 0 := r64_1; field
+  have r65_1 : b ≠ 0 := ne_of_gt (by linarith only [hH3b])
+  have hz1 : b ≠ 0 := r65_1; field
 
 end Parley.Tests.Elaborator.ReadingSentences.ASecondSentenceInARequiresLine

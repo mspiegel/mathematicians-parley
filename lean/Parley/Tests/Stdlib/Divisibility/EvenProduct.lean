@@ -8,7 +8,7 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
-public import Mathlib.Tactic.NormNum.Eq
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -21,8 +21,8 @@ public section
 
 namespace Parley.Tests.Stdlib.Divisibility.EvenProduct
 
-theorem even_product (a : ℤ) (hH2 : ∃ k : ℤ, a = 2 * k) (x : ℤ) :
-    (∃ k : ℤ, a * x = 2 * k) := by
+theorem even_product (a : ℤ) (hH2 : (2 : ℤ) ∣ a) (x : ℤ) :
+    (2 : ℤ) ∣ a * x := by
   -- 1. mun:divisibility-even-product, from H2
   exact (Parley.Items.Stdlib.Divisibility.mun_even_product (a := a) hH2 (x := x))
 

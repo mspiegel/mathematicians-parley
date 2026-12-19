@@ -1156,6 +1156,13 @@ impl<'a> Elaborator<'a> {
             Some(_) => Some(self.item_cited(&head)?),
             None => None,
         };
+        if how.is_none() {
+            if let Some(Item::Record(item)) = cited.filter(|item| !item.unfolds()) {
+                if self.shown_at_witness(step, item)? {
+                    how = Some(How::Reading(Way::Conclude));
+                }
+            }
+        }
         if how.is_none() && cited.is_some_and(|item| item.unfolds()) {
             let Some(Item::Record(item)) = cited else {
                 panic!("{head} is a definition of the database");

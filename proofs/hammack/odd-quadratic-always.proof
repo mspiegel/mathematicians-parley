@@ -1,6 +1,8 @@
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 
 theorem odd-quadratic-always
   note        An integer is even or odd. If n = 2k, then 5n² + 3n + 7 is
@@ -19,7 +21,7 @@ theorem odd-quadratic-always
     assume n is even                                                  (C1)
 
     2.1.  k ∈ ℤ. n = 2k.
-          obtain k: def:even, from C1
+          obtain k: mun:even-form, from C1
 
     2.2.  5n² + 3n + 7 = 2(10k² + 3k + 3) + 1
           calculation
@@ -27,13 +29,13 @@ theorem odd-quadratic-always
                          = 2(10k² + 3k + 3) + 1   algebra
 
     2.3.  5n² + 3n + 7 is odd
-          def:odd n := 5n² + 3n + 7, from 2.2
+          mun:odd-form n := 5n² + 3n + 7, from 2.2
 
     case
     assume n is odd                                                   (C2)
 
     2.4.  k ∈ ℤ. n = 2k + 1.
-          obtain k: def:odd, from C2
+          obtain k: mun:odd-form, from C2
 
     2.5.  5n² + 3n + 7 = 2(10k² + 13k + 7) + 1
           calculation
@@ -41,4 +43,4 @@ theorem odd-quadratic-always
                          = 2(10k² + 13k + 7) + 1        algebra
 
     2.6.  5n² + 3n + 7 is odd
-          def:odd n := 5n² + 3n + 7, from 2.5
+          mun:odd-form n := 5n² + 3n + 7, from 2.5

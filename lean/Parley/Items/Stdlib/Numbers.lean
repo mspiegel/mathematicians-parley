@@ -6,6 +6,7 @@ public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.CharZero.Defs
+public import Mathlib.Algebra.Divisibility.Basic
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Algebra.Group.Basic
@@ -274,9 +275,9 @@ theorem mun_minus_one_even_power (n : ℤ) :
     ((-1) ^ (2 * n) : ℚ) = 1 :=
   by rw [zpow_mul]; simp
 
-theorem mun_minus_one_odd_power (n : ℤ) (h2 : Odd n) :
+theorem mun_minus_one_odd_power (n : ℤ) (h2 : True ∧ ¬ (2 : ℤ) ∣ n) :
     ((-1) ^ n : ℚ) = -1 :=
-  h2.neg_one_zpow
+  (Int.not_even_iff_odd.mp (mt even_iff_two_dvd.mp h2.2)).neg_one_zpow
 
 theorem mun_product_nonzero {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (x : K) (y : K) (h3 : x ≠ 0) (h4 : y ≠ 0) :
     x * y ≠ 0 :=

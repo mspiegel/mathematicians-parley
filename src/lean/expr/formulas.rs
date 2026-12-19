@@ -451,6 +451,14 @@ impl Writer<'_> {
         };
         let mut inner = self.with_letters(self.letters.clone());
         inner.letters.insert(m.clone(), LetterType::Number(whole));
+        // What the parts of the sentence bound is the record's of the
+        // term, which the witness stands for.
+        if inner.motive.is_none() {
+            inner.motive = Some(Rc::new(super::Motive {
+                letter: m.clone(),
+                stands_for: term.clone(),
+            }));
+        }
         let named = Node::name(Sort::of("number"), &m);
         let body = match inner.formula(&put_for(node, &term, &named)) {
             Route::Built(b) => b,
@@ -484,9 +492,12 @@ impl Writer<'_> {
     /// that is no natural number. Only a term whose letters are all free
     /// in the formula, so that the witness may stand outside it; and none
     /// inside a connective or a quantifier, whose own parts are formulas
-    /// said apart. None where there is none.
+    /// said apart. An "and" a phrase's meaning writes is one sentence of
+    /// the page (`page_and_sides`), said of one witness: n is odd of a
+    /// count, `∃ m : ℕ, |X| = m ∧ (True ∧ ¬ 2 ∣ m)`. None where there is
+    /// none.
     pub(in crate::lean) fn wide_in_slot(&self, node: &Node) -> Option<(Node, Num)> {
-        let joins = self.is_and(node)
+        let joins = self.page_and_sides(node).is_some()
             || matches!(
                 node.notation(),
                 DISJUNCTION

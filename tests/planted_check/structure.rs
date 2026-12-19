@@ -297,7 +297,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "two theorems of one file that cite each other",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    def:odd n := n², from 2".to_string()), "    lem:even-square n := n², from 2".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    mun:odd-form n := n², from 2".to_string()), "    lem:even-square n := n², from 2".to_string()),
             ],
             "closes a cycle of citations: even-square → odd-square → even-square",
         ),

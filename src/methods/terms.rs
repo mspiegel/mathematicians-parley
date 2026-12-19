@@ -13,6 +13,7 @@ use indexmap::IndexMap;
 use num_bigint::BigUint;
 
 use crate::formula::notation_id::{NotationId, Spelling};
+use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
 use crate::matching::{FxIndexMap, FxIndexSet};
 use crate::targets;
@@ -109,7 +110,23 @@ pub struct Targets {
     /// What each binder holds and over what, so that a sum or an integral
     /// is one term whatever letter it binds (`letters_blind`).
     binders: Arc<FxIndexMap<NotationId, Binds>>,
+    /// What each phrase a define gives means, by the phrase's notation: a
+    /// phrase has no target of its own, and is the term its meaning is, as
+    /// the build writes it (`Elaborator::phrase_targets`).
+    phrases: FxIndexMap<NotationId, PhraseMeaning>,
 }
+
+/// What a phrase a define gives means: the letters in its slots, in the
+/// order the phrase writes them, and the meaning (`corpus::phrases`).
+#[derive(Clone)]
+pub struct PhraseMeaning {
+    pub slots: Vec<Symbol>,
+    pub meaning: Node,
+}
+
+/// How many phrases deep a meaning is written out, a phrase whose meaning
+/// writes another phrase written out in turn.
+const PHRASES_DEEP: usize = 8;
 
 /// How a node holds more children than its pattern's holes: the holes the
 /// pattern writes, and how each further run of children builds onto the
@@ -162,7 +179,44 @@ impl Targets {
             repeats,
             unordered: matching::unordered_notations(records),
             binders: g.binders(),
+            phrases: FxIndexMap::default(),
         }
+    }
+
+    /// The targets with `phrases`, what each phrase a define gives means,
+    /// written out wherever a phrase is read as a term.
+    pub fn with_phrases(
+        self,
+        phrases: FxIndexMap<NotationId, PhraseMeaning>,
+    ) -> Targets {
+        Targets { phrases, ..self }
+    }
+
+    /// `node` with each phrase in it written out as its meaning at what
+    /// fills its slots, the meaning's bound letters kept apart from what is
+    /// put in.
+    fn phrases_written(&self, node: &Node, depth: usize) -> Node {
+        if depth == 0 || node.children().is_empty() {
+            return node.clone();
+        }
+        if let Some(p) = self.phrases.get(&node.notation()) {
+            if p.slots.len() == node.children().len() {
+                let put: Binding = p
+                    .slots
+                    .iter()
+                    .copied()
+                    .zip(node.children().iter().cloned())
+                    .collect();
+                let at = matching::substitute_apart_by(&p.meaning, &put, &self.binders);
+                return self.phrases_written(&at, depth - 1);
+            }
+        }
+        node.with_children(
+            node.children()
+                .iter()
+                .map(|c| self.phrases_written(c, depth))
+                .collect(),
+        )
     }
 
     /// The operation `node` applies where its target, a notation's or a
@@ -233,9 +287,10 @@ impl Targets {
 
 /// `node` as a kernel term: numerals and the operations `VOCABULARY` holds
 /// built out, and every other part, a letter included, one atom named by
-/// how the page writes it.
+/// how the page writes it. A phrase is its meaning (`Targets::phrases`).
 pub fn term_of_node(node: &Node, targets: &Targets) -> Term {
-    let node = letters_blind(node, &targets.binders, 0);
+    let node = targets.phrases_written(node, PHRASES_DEEP);
+    let node = letters_blind(&node, &targets.binders, 0);
     term_under(&node, targets, &[], &|_| false)
 }
 
@@ -300,7 +355,8 @@ pub fn term_of_node_reading(
     targets: &Targets,
     library: &dyn Fn(&str) -> bool,
 ) -> Term {
-    let node = letters_blind(node, &targets.binders, 0);
+    let node = targets.phrases_written(node, PHRASES_DEEP);
+    let node = letters_blind(&node, &targets.binders, 0);
     term_under(&node, targets, &[], library)
 }
 

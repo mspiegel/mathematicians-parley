@@ -4,8 +4,6 @@ public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
@@ -15,8 +13,8 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -31,16 +29,16 @@ public section
 
 namespace Parley.Tests.Elaborator.AChainShowingItsWork.AChainShowingItsWork
 
-theorem a_chain_showing_its_work (n : ℤ) (hH2 : Odd n) :
-    Odd (n ^ 2) := by
-  -- 1. obtain k: def:odd, from H2
-  obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := n))).mp hH2
+theorem a_chain_showing_its_work (n : ℤ) (hH2 : True ∧ ¬ (2 : ℤ) ∣ n) :
+    (True ∧ ¬ (2 : ℤ) ∣ n ^ 2) := by
+  -- 1. obtain k: mun:odd-form, from H2
+  obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := n))).mp hH2
   -- 2. calculation
   have s2 : n ^ 2 = 2 * (2 * k ^ 2 + 2 * k) + 1 := by
     calc n ^ 2 = (2 * k + 1) ^ 2 := congrArg (fun t : ℤ => t ^ 2) s1
       _ = 4 * k ^ 2 + 4 * k + 1 := by ring1
       _ = 2 * (2 * k ^ 2 + 2 * k) + 1 := by ring1
-  -- 3. def:odd n := n², from 2
-  exact ((Parley.Items.Stdlib.Divisibility.def_odd (n := n ^ 2))).mpr ⟨2 * k ^ 2 + 2 * k, s2⟩
+  -- 3. mun:odd-form n := n², from 2
+  exact ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := n ^ 2))).mpr ⟨2 * k ^ 2 + 2 * k, s2⟩
 
 end Parley.Tests.Elaborator.AChainShowingItsWork.AChainShowingItsWork

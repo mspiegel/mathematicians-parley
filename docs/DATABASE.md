@@ -230,10 +230,10 @@ for one stated as an equation, one theorem per clause:
 `def:stdlib/numbers/abs` names `absid, absnid`, and which clause a step uses is decided by
 which one's conclusion is what the step claims. It names the theorem that
 unfolds the word to what the page says, not set.mm's own definition of it:
-`def:stdlib/divisibility/odd` is set.mm's "not 2 ∥ n", and its
-`metamath-proof` is `odd2np1`, which unfolds it to the existential the
+`def:stdlib/divisibility/divides` is set.mm's ∥, and its
+`metamath-proof` is `divides`, which unfolds it to the existential the
 `then` line states. Where the theorem writes its equation the other way
-round from the `then` line, as `odd2np1` and `divides` both do, its
+round from the `then` line, as `divides` does, its
 `metamath-reads` says `turned` (below). `corpus/db/notation.records`
 documents the notation side, `metamath-builds`.
 
@@ -327,10 +327,11 @@ record.
 
 **A word a method decides says so in its record.** A definition may carry a
 `decided` field naming the methods that decide its word where every term it
-is said of is a closed numeral expression: `def:stdlib/divisibility/odd` carries
-`decided arithmetic, inspection`, so `requires 5 is odd: arithmetic` and an
-`inspection` that works deg(A) out to 5 both settle "is odd" without a line
-saying 5 = 2·2 + 1. A method decides such a word only where its record names
+is said of is a closed numeral expression: `def:stdlib/divisibility/divides` carries
+`decided arithmetic, inspection`, so `requires 3 divides 9: arithmetic`
+stands without a line saying 9 = 3·3. A define says the same with a
+`decided` line (`SYNTAX.md`): even's and odd's do, so an `inspection` that
+works deg(A) out to 5 settles "is odd" without a line saying 5 = 2·2 + 1. A method decides such a word only where its record names
 it: support added to a method is declared on the record of the word it
 supports, where a reader of the library sees it, and not in the method's code
 alone. The checker refuses a word whose record does not name the method,

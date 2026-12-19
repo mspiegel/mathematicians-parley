@@ -37,16 +37,16 @@ namespace Parley.Stdlib.Divisibility.Bezout
 
 theorem bezout (a : ℤ) (b : ℤ) (hH2 : 0 < b) :
     (∃ x : ℤ, ∃ y : ℤ, a * x + b * y = (Int.gcd a b : ℤ)) := by
-  set S : Set ℤ := {t : ℤ | 0 < t ∧ (∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)} with hD1
+  set S : Set ℤ := {t : ℤ | 0 < t ∧ (∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)} with hD2
   -- 1. algebra
   have s1 : b = a * 0 + b * 1 := by
     refine (show b = a * 0 + b * 1 ↔ b = a * 0 + b by simp only [mul_one]).mpr ?_
     ring1
-  -- 2. def:set-builder u := b, from D1, 1
+  -- 2. def:set-builder u := b, from D2, 1
   have s2 : b ∈ S := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℤ => ∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)) (X := {n : ℤ | 0 < n}) (u := b))).mpr ⟨hH2, (0 : ℤ), (1 : ℤ), s1⟩
-  -- 3. mun:set-builder-subset, from D1
+  -- 3. mun:set-builder-subset, from D2
   have s3 : S ⊆ {n : ℤ | 0 < n} := by
-    simp only [hD1] at ⊢
+    simp only [hD2] at ⊢
     push_cast at ⊢
     have hI : {c : ℤ | 0 < c ∧ (∃ m : ℤ, ∃ n : ℤ, c = a * m + b * n)} ⊆ {n : ℤ | 0 < n} := by exact ((Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun t : ℤ => ∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)) (X := {n : ℤ | 0 < n})))
     exact hI
@@ -56,14 +56,14 @@ theorem bezout (a : ℤ) (b : ℤ) (hH2 : 0 < b) :
   have s5 : ∀ t ∈ S, 0 < t := by exact ((Parley.Items.Stdlib.Sets.def_subset (X := S) (Y := {n : ℤ | 0 < n}))).mp s3
   -- 6. instantiate t := d in line 5, from 4
   have s6 : 0 < d := by exact (s5 d s4a)
-  -- 7. obtain x₀, y₀: def:set-builder u := d, from D1, 4
+  -- 7. obtain x₀, y₀: def:set-builder u := d, from D2, 4
   obtain ⟨_, x₀, y₀, s7⟩ := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℤ => ∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)) (X := {n : ℤ | 0 < n}) (u := d))).mp s4a
   -- 8. proof
   have s8 : ∀ x : ℤ, ∀ y : ℤ, 0 < a * x + b * y → d ≤ a * x + b * y := by
     intro x
     intro y
     intro hK3
-    -- 8.1. def:set-builder u := a·x + b·y, from D1, K3
+    -- 8.1. def:set-builder u := a·x + b·y, from D2, K3
     have s8_1 : a * x + b * y ∈ S := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℤ => ∃ m : ℤ, ∃ n : ℤ, t = a * m + b * n)) (X := {n : ℤ | 0 < n}) (u := a * x + b * y))).mpr ⟨hK3, x, y, rfl⟩
     -- 8.2. instantiate s := a·x + b·y in line 4, from 8.1
     exact (s4b (a * x + b * y) s8_1)

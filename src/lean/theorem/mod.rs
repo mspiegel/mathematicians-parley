@@ -30,7 +30,8 @@ use crate::checker::{CheckedCorpus, CheckedTheorem};
 use crate::citing::Way;
 use crate::corpus::{Head, Intro, Justification, Method, Step, Theorem};
 use crate::formula::page::Written;
-use crate::formula::Node;
+use crate::formula::{ByShape, Node};
+use crate::matching::{Context, FxIndexSet};
 use crate::notations::{BICONDITIONAL, CONDITIONAL, EQUALITY, IMPLICATION, ORDER};
 use crate::outcome::{Checked, Route};
 
@@ -950,7 +951,63 @@ pub(super) fn statement_writer<'a>(
     writer.page_bounds = Rc::new(rec.page_bounds.clone());
     writer.part_bounds = Rc::new(rec.statement_part_bounds.clone());
     writer.sizes_read = Rc::new(sizes_read(rec));
+    writer.meaning_ands = Rc::new(meaning_ands(rec, sources.ctx));
     writer
+}
+
+/// Each "and" of the record's page that the page did not write, by its
+/// shape: the page as read and as written out walked together
+/// (`CheckedTheorem::page_as_read`), an "and" in the written tree where
+/// the read one has none is a meaning's, and so is every "and" inside it.
+/// A shape the page also writes as an "and" of its own, a phrase's meaning
+/// written beside the phrase, is left out, and taken apart wherever it
+/// stands: a shape alone cannot say which of the two a sentence holds.
+fn meaning_ands(rec: &CheckedTheorem, ctx: &Context) -> FxIndexSet<ByShape> {
+    let mut ands = WrittenAnds::default();
+    let Some(as_read) = &rec.page_as_read else {
+        return FxIndexSet::default();
+    };
+    for (key, read) in as_read.entries() {
+        if let Some(written) = rec.page.at(key) {
+            ands_written_out(read, written, ctx, &mut ands);
+        }
+    }
+    ands.meanings.retain(|a| !ands.page.contains(a));
+    ands.meanings
+}
+
+/// The "and"s of a written-out page, by shape: those the page writes, and
+/// those a phrase's meaning writes (`meaning_ands`).
+#[derive(Default)]
+struct WrittenAnds {
+    page: FxIndexSet<ByShape>,
+    meanings: FxIndexSet<ByShape>,
+}
+
+/// The "and"s of `written`, sorted by whether `read`, the same sentence
+/// before its phrases were written out, holds each (`meaning_ands`).
+fn ands_written_out(
+    read: &Node,
+    written: &Node,
+    ctx: &Context,
+    ands: &mut WrittenAnds,
+) {
+    let is_and =
+        |n: &Node| ctx.conjunctions.contains(&n.notation()) && n.children().len() == 2;
+    let alike = read.notation() == written.notation()
+        && read.children().len() == written.children().len();
+    if !alike {
+        for n in written.walk().into_iter().filter(|n| is_and(n)) {
+            ands.meanings.insert(ByShape(n.clone()));
+        }
+        return;
+    }
+    if is_and(written) {
+        ands.page.insert(ByShape(written.clone()));
+    }
+    for (r, w) in read.children().iter().zip(written.children()) {
+        ands_written_out(r, w, ctx, ands);
+    }
 }
 
 /// Each size of a set of matrices that a membership the record says a

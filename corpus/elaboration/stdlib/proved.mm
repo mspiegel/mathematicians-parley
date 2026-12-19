@@ -2784,56 +2784,31 @@ $}
 ${
 $( Parity and transcendence: odd as an integer not divisible by 2, and
    transcendental as a complex number not algebraic. $)
-$d n N $.  $d n A $.  $d n B $.  $d n M $.
+$d n N $.
 
-  geven $p |- ( 2 || N <-> E. n e. ZZ N = ( 2 x. n ) ) $=
+  gevenform $p |- ( 2 || N <-> E. n e. ZZ N = ( 2 x. n ) ) $=
     ( c2 cdvds wbr cv cmul co wceq cz wrex even2n eqcom rexbii bitri )
     CBDECAFZGHZBIZAJKBQIZAJKABLRSAJQBMNO $.
 
-  godd2np1 $p |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ ( ( 2 x. n ) + 1 ) = N ) ) $=
+  goddform $p |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ N = ( ( 2 x. n ) + 1 ) ) ) $=
     ( cz wcel c2 cdvds wbr wn wa cv cmul co c1 caddc wceq wrex ibar odd2np1
-    bitr3d ) BCDZEBFGZHZTUBIEAJKLMNLBOACPTUBQABRS $.
+    bitr3d eqcom rexbii bitrdi )
+    BCDZUCEBFGZHZIZEAJZKLZMNLZBOZACPZBUIOZACPUCUEUFUKUCUEQABRSUJULACUIBTUAUB $.
 
-  gevenodd $p |- ( N e. ZZ -> ( E. n e. ZZ N = ( 2 x. n ) \/ ( N e. ZZ /\ -. 2 || N ) ) ) $=
-    ( cz wcel c2 cdvds wbr wn wa wo cv cmul co wceq wrex zeo3 pm3.2 orim2d
-    mpd geven orbi1i sylib )
-    BCDZEBFGZUCUDHZIZJZBEAKZLMZNZACOZUFJUCUDUEJUGBPUCUEUFUDUCUEQRSUDUKUFABTUAUB $.
+  gevenodd $p |- ( N e. ZZ -> ( 2 || N \/ ( N e. ZZ /\ -. 2 || N ) ) ) $=
+    ( cz wcel c2 cdvds wbr wn wo wa zeo3 pm3.2 orim2d mpd )
+    ABCZDAEFZOGZHONPIZHAJNPQONPKLM $.
 
-  gnotboth $p |- ( E. n e. ZZ N = ( 2 x. n ) -> -. ( N e. ZZ /\ -. 2 || N ) ) $=
-    ( c2 cv cmul co wceq cz wrex cdvds wbr wcel wn wa geven simpr con2i
-    sylbir ) BCADEFGAHICBJKZBHLZSMZNZMABOUBSTUAPQR $.
+  gnotboth $p |- ( 2 || N -> -. ( N e. ZZ /\ -. 2 || N ) ) $=
+    ( cz wcel c2 cdvds wbr wn wa simpr con2i ) ABCZDAEFZGZHLKMIJ $.
 
-  gnoteven $p |- ( ( N e. ZZ /\ -. 2 || N ) -> -. E. n e. ZZ N = ( 2 x. n ) ) $=
-    ( cz wcel c2 cdvds wbr wn wa cv cmul co wceq wrex simpr geven sylnib )
-    BCDZEBFGZHZISBEAJKLMACNRTOABPQ $.
+  gopeo $p |- ( ( ( A e. ZZ /\ -. 2 || A ) /\ ( B e. ZZ /\ 2 || B ) ) -> ( ( A + B ) e. ZZ /\ -. 2 || ( A + B ) ) ) $=
+    ( cz wcel c2 cdvds wbr wn wa caddc co simpll simprl zaddcl syl2anc opeo
+    jca ) ACDZEAFGZHZIZBCDZEBFGZIZIZABJKZCDZEUFFGHUERUBUGRTUDLUAUBUCMABNOABPQ $.
 
-  gopoe $p |- ( ( ( A e. ZZ /\ -. 2 || A ) /\ ( B e. ZZ /\ -. 2 || B ) ) -> E. n e. ZZ ( A + B ) = ( 2 x. n ) ) $=
-    ( cz wcel c2 cdvds wbr wn wa caddc co cv cmul wceq wrex opoe geven sylib
-    ) ADEFAGHIJBDEFBGHIJJFABKLZGHTFCMNLOCDPABQCTRS $.
-
-  gomoe $p |- ( ( ( A e. ZZ /\ -. 2 || A ) /\ ( B e. ZZ /\ -. 2 || B ) ) -> E. n e. ZZ ( A - B ) = ( 2 x. n ) ) $=
-    ( cz wcel c2 cdvds wbr wn wa cmin co cv cmul wceq wrex omoe geven sylib )
-    ADEFAGHIJBDEFBGHIJJFABKLZGHTFCMNLOCDPABQCTRS $.
-
-  gopeo $p |- ( ( ( A e. ZZ /\ -. 2 || A ) /\ ( B e. ZZ /\ E. n e. ZZ B = ( 2 x. n ) ) ) -> ( ( A + B ) e. ZZ /\ -. 2 || ( A + B ) ) ) $=
-    ( cz wcel c2 cdvds wbr wn wa cv cmul co wceq wrex caddc geven anbi2i
-    simpll simprl zaddcl syl2anc opeo jca sylbir )
-    ADEZFAGHZIZJZBDEZBFCKZLMZNZCDOZJZJUIUJFBGHZJZJZABPMZDEZFUSGHZIZJUQUOUIUPUNUJCBQRRURUTVBURUFUJUTUFUHUQSUIUJUPTABUAUBABUCUDUE $.
-
-  gomeo $p |- ( ( ( A e. ZZ /\ -. 2 || A ) /\ ( B e. ZZ /\ E. n e. ZZ B = ( 2 x. n ) ) ) -> ( ( A - B ) e. ZZ /\ -. 2 || ( A - B ) ) ) $=
-    ( cz wcel c2 cdvds wbr wn wa cv cmul co wceq wrex cmin geven anbi2i
-    simpll simprl zsubcl syl2anc omeo jca sylbir )
-    ADEZFAGHZIZJZBDEZBFCKZLMZNZCDOZJZJUIUJFBGHZJZJZABPMZDEZFUSGHZIZJUQUOUIUPUNUJCBQRRURUTVBURUFUJUTUFUHUQSUIUJUPTABUAUBABUCUDUE $.
-
-  gevenmul $p |- ( ( 2 e. ZZ /\ M e. ZZ /\ N e. ZZ ) -> ( E. n e. ZZ M = ( 2 x. n ) -> E. n e. ZZ ( M x. N ) = ( 2 x. n ) ) ) $=
-    ( c2 cz wcel w3a cdvds wbr cmul co wi cv wceq wrex dvdsmultr1 geven
-    imbi12i sylib )
-    DEFBEFCEFGDBHIZDBCJKZHIZLBDAMZJKZNZAEOZUAUDNZAEOZLDBCPTUFUBUHABQAUAQRS $.
-
-  gevenfactor $p |- ( ( 2 e. Prime /\ M e. ZZ /\ N e. ZZ ) -> ( E. n e. ZZ ( M x. N ) = ( 2 x. n ) <-> ( E. n e. ZZ M = ( 2 x. n ) \/ E. n e. ZZ N = ( 2 x. n ) ) ) ) $=
-    ( c2 cprime wcel cz w3a cmul co cdvds wbr wo wb cv wceq wrex euclemma
-    geven orbi12i bibi12i sylib )
-    DEFBGFCGFHDBCIJZKLZDBKLZDCKLZMZNUCDAOZIJZPZAGQZBUIPZAGQZCUIPZAGQZMZNDBCRUDUKUGUPAUCSUEUMUFUOABSACSTUAUB $.
+  gomeo $p |- ( ( ( A e. ZZ /\ -. 2 || A ) /\ ( B e. ZZ /\ 2 || B ) ) -> ( ( A - B ) e. ZZ /\ -. 2 || ( A - B ) ) ) $=
+    ( cz wcel c2 cdvds wbr wn wa cmin co simpll simprl zsubcl syl2anc omeo
+    jca ) ACDZEAFGZHZIZBCDZEBFGZIZIZABJKZCDZEUFFGHUERUBUGRTUDLUAUBUCMABNOABPQ $.
 
   gtransc $p |- ( A e. CC -> ( ( A e. CC /\ -. A e. AA ) <-> -. A e. AA ) ) $=
     ( cc wcel caa wn wa ibar bicomd ) ABCZADCZEZIKFIKGH $.

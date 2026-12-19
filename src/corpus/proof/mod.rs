@@ -34,7 +34,7 @@ pub use self::steps::{
 use self::theorem::*;
 pub use self::theorem::{
     cited_items, in_scope, outermost, read_visible, references, visible, written_text,
-    FileScope, InScope, Reference, ScopeId, Theorem, Visible,
+    FileScope, InScope, Reference, Said, ScopeId, Theorem, UnderDefine, Visible,
 };
 
 mod chains;

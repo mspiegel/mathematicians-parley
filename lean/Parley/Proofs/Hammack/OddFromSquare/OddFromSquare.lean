@@ -4,8 +4,6 @@ public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
@@ -18,7 +16,6 @@ public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -33,14 +30,14 @@ public section
 namespace Parley.Proofs.Hammack.OddFromSquare.OddFromSquare
 
 theorem odd_from_square (a : ℤ) (hH2 : ¬ (4 : ℤ) ∣ a ^ 2) :
-    Odd a := by
+    (True ∧ ¬ (2 : ℤ) ∣ a) := by
   -- 1. mun:even-or-odd
-  have s1 : (∃ k : ℤ, a = 2 * k) ∨ Odd a := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := a))
+  have s1 : (2 : ℤ) ∣ a ∨ True ∧ ¬ (2 : ℤ) ∣ a := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := a))
   -- 2. cases, from 1
   rcases s1 with hC1 | hC2
   · skip
-    -- 2.1. obtain k: def:even, from C1
-    obtain ⟨k, s2_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := a))).mp hC1
+    -- 2.1. obtain k: mun:even-form, from C1
+    obtain ⟨k, s2_1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := a))).mp hC1
     -- 2.2. algebra, from 2.1
     have s2_2 : a ^ 2 = 4 * k ^ 2 := by linear_combination (a + 2 * k) * s2_1
     -- 2.3. def:divides d := 4, n := a², from 2.2

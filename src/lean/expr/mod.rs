@@ -20,7 +20,7 @@ use crate::checker::shapes::Shapes;
 use crate::citing::bounds::{self, PartBounds, SaidBounds};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
-use crate::matching::{self, Binding, Context};
+use crate::matching::{self, Binding, Context, FxIndexSet};
 use crate::methods::membership;
 use crate::methods::terms::Targets;
 use crate::notations::{
@@ -523,15 +523,22 @@ pub struct Writer<'a> {
     /// asked, what it asked: parts or a binder the checker read nowhere.
     /// Shared by every writer made from this one.
     pub part_misses: Rc<RefCell<Vec<String>>>,
-    /// Where this writer writes a substitution's motive, the line put into
-    /// with a letter at the places the equation's side stands: the letter
-    /// and that side. The motive is written in the forms the line is, so
-    /// what its parts bound is looked up as the line's (`read_back`).
+    /// Each "and" the record's page holds that the page did not write, a
+    /// phrase's meaning written out where the page wrote the phrase
+    /// (`CheckedTheorem::page_as_read`): a sentence's parts are the page's,
+    /// and it is not taken apart at one of these (`Nest::of`).
+    pub meaning_ands: Rc<FxIndexSet<ByShape>>,
+    /// Where this writer writes a sentence with a letter standing for one
+    /// of its terms, the letter and that term: a substitution's motive, the
+    /// line put into with a letter at the places the equation's side
+    /// stands, or a sentence said of the whole number a term is, with its
+    /// witness (`slot_witness`). The sentence is written in the forms the line
+    /// is, so what its parts bound is looked up as the line's (`read_back`).
     pub motive: Option<Rc<Motive>>,
 }
 
-/// A substitution's motive letter and the side of the equation it stands
-/// for at the places (`Writer::motive`).
+/// A letter and the term it stands for in a sentence the writer writes
+/// (`Writer::motive`).
 #[derive(Clone, Debug)]
 pub struct Motive {
     pub letter: String,
@@ -760,6 +767,16 @@ impl<'a> Writer<'a> {
         }
     }
 
+    /// The two sides of `node` where it is an "and" the page writes
+    /// (`and_sides`); None of an "and" a phrase's meaning writes
+    /// (`meaning_ands`), which is one part of what the page says.
+    pub fn page_and_sides<'n>(&self, node: &'n Node) -> Option<AndSides<&'n Node>> {
+        if self.meaning_ands.contains(&ByShape(node.clone())) {
+            return None;
+        }
+        self.and_sides(node)
+    }
+
     /// A writer with the same grammar and notations, and these letters.
     /// A writer with no letters yet.
     pub fn new(
@@ -793,6 +810,7 @@ impl<'a> Writer<'a> {
             recorded_systems: Default::default(),
             part_bounds: Default::default(),
             part_misses: Default::default(),
+            meaning_ands: Default::default(),
             motive: None,
         }
     }
@@ -823,6 +841,7 @@ impl<'a> Writer<'a> {
             recorded_systems: self.recorded_systems.clone(),
             part_bounds: self.part_bounds.clone(),
             part_misses: self.part_misses.clone(),
+            meaning_ands: self.meaning_ands.clone(),
             motive: self.motive.clone(),
         }
     }

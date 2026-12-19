@@ -1759,7 +1759,9 @@ impl<'a> Proof<'a> {
                 ty: Some(super::super::doc::LeanType::Prop),
             })
         };
-        let several = super::conversions::conjoined_parts(&written).len();
+        let several =
+            super::conversions::parts_along(&written, &owed.owed_written, &self.writer)
+                .len();
         if several > 1 {
             return joined(stated.get(owed.owed..owed.owed + several)?);
         }

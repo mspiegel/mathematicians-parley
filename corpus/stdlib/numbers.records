@@ -301,7 +301,7 @@ mundane theorem minus-one-odd-power
   assume n is odd                                                     (H2)
   then        (−1)^n = −1
   metamath-proof m1expo
-  lean-proof  h2.neg_one_zpow
+  lean-proof  (Int.not_even_iff_odd.mp (mt even_iff_two_dvd.mp h2.2)).neg_one_zpow
 
 mundane theorem product-nonzero
   let x ∈ ℂ                                                           (H1)

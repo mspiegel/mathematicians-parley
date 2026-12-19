@@ -1,7 +1,5 @@
 module
 
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
@@ -14,7 +12,6 @@ public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -38,33 +35,33 @@ theorem remainder_by_two (N : ℤ) :
     obtain ⟨q, s1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_mod_remainder (a := N) (m := (2 : ℤ)) (by norm_num) (r := (1 : ℤ)) (by norm_num) (by norm_num))).mp hD1
     -- 2. algebra, from 1
     have s2 : N = 2 * q + 1 := by linear_combination (-1) * s1
-    -- 3. def:odd n := N, from 2
-    have s3 : Odd N := ((Parley.Items.Stdlib.Divisibility.def_odd (n := N))).mpr ⟨q, s2⟩
+    -- 3. mun:odd-form n := N, from 2
+    have s3 : True ∧ ¬ (2 : ℤ) ∣ N := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := N))).mpr ⟨q, s2⟩
     -- 4. contradiction
     intro hS1
     -- 4.1. obtain k: def:divides d := 2, n := N, from S1
     obtain ⟨k, s4_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := N))).mp hS1
-    -- 4.2. def:even n := N, from 4.1
-    have s4_2 : ∃ k : ℤ, N = 2 * k := ⟨k, s4_1⟩
+    -- 4.2. mun:even-form n := N, from 4.1
+    have s4_2 : (2 : ℤ) ∣ N := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := N))).mpr ⟨k, s4_1⟩
     -- 4.3. mun:not-both n := N, from 4.2
-    have s4_3 : ¬ Odd N := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := N) s4_2)
+    have s4_3 : ¬ (True ∧ ¬ (2 : ℤ) ∣ N) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := N) s4_2)
     exact s4_3 s3
   · skip
     intro hD2
     -- 5. contradiction
-    have s5 : ¬ (∃ k : ℤ, N = 2 * k) := by
+    have s5 : ¬ (2 : ℤ) ∣ N := by
       intro hS2
-      -- 5.1. obtain k: def:even n := N, from S2
-      obtain ⟨k, s5_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := N))).mp hS2
+      -- 5.1. obtain k: mun:even-form n := N, from S2
+      obtain ⟨k, s5_1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := N))).mp hS2
       -- 5.2. def:divides d := 2, n := N, from 5.1
       have s5_2 : (2 : ℤ) ∣ N := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := N))).mpr ⟨k, s5_1⟩
       exact hD2 s5_2
     -- 6. mun:even-or-odd
-    have s6 : (∃ k : ℤ, N = 2 * k) ∨ Odd N := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := N))
+    have s6 : (2 : ℤ) ∣ N ∨ True ∧ ¬ (2 : ℤ) ∣ N := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := N))
     -- 7. mun:disjunctive-syllogism-left P := N is even, Q := N is odd, from 5, 6
-    have s7 : Odd N := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism_left (P := ∃ k : ℤ, N = 2 * k) (Q := Odd N) s6 s5)
-    -- 8. obtain k: def:odd, from 7
-    obtain ⟨k, s8⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := N))).mp s7
+    have s7 : True ∧ ¬ (2 : ℤ) ∣ N := by exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism_left (P := (2 : ℤ) ∣ N) (Q := True ∧ ¬ (2 : ℤ) ∣ N) s6 s5)
+    -- 8. obtain k: mun:odd-form, from 7
+    obtain ⟨k, s8⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := N))).mp s7
     -- 9. algebra, from 8
     have s9 : k * 2 + 1 = N := by linear_combination (-1) * s8
     -- 10. exhibit, from 9

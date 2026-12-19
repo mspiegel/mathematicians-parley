@@ -1926,7 +1926,7 @@ pub fn check_sorts(report: &mut Report, thm: &Theorem, known: &Known) {
 /// commonest way for the device to be forgotten, so that much is required.
 pub fn check_readings(report: &mut Report, thm: &Theorem) {
     for d in &thm.defines {
-        if !thm.readings.contains_key(&d.label) {
+        if thm.under.get(&d.label).is_none_or(|u| u.reads.is_none()) {
             report.say(
                 &thm.path,
                 d.line,
@@ -2459,7 +2459,7 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                 say(report, "its label is another define's too".to_string());
             }
             labels.push(&d.label);
-            if !scope.readings.contains_key(&d.label) {
+            if scope.under.get(&d.label).is_none_or(|u| u.reads.is_none()) {
                 say(report, "carries no `reads` line".to_string());
             }
             let name = phrases::notation_name(d, &p);
@@ -2810,7 +2810,7 @@ pub fn check_definitions(
                 }
                 named.entry(name).or_insert(d.line);
             }
-            if !scope.readings.contains_key(&d.label) {
+            if scope.under.get(&d.label).is_none_or(|u| u.reads.is_none()) {
                 report.say(
                     &scope.path,
                     d.line,

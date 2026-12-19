@@ -1,6 +1,8 @@
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/prime
 import mundane theorem    stdlib/numbers/integer-step
@@ -39,7 +41,7 @@ theorem prime-sum-odd
     assume q is even                                                  (C1)
 
     6.1.  k ∈ ℤ. q = 2k.
-          obtain k: def:even n := q, from C1
+          obtain k: mun:even-form n := q, from C1
 
     6.2.  2 divides q
           def:divides d := 2, n := q, from 6.1
@@ -72,10 +74,10 @@ theorem prime-sum-odd
     assume q is odd, which is the claim                               (C4)
 
 7.  k ∈ ℤ. q = 2k + 1.
-    obtain k: def:odd n := q, from 6
+    obtain k: mun:odd-form n := q, from 6
 
 8.  2p + q² = 2·(p + 2·k² + 2·k) + 1
     algebra, from 7
 
 9.  2p + q² is odd
-    def:odd n := 2p + q², from 8
+    mun:odd-form n := 2p + q², from 8

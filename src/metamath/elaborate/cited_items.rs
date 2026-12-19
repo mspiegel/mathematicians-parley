@@ -194,6 +194,32 @@ impl<'a> Elaborator<'a> {
         Ok(out)
     }
 
+    /// Whether the step's citation of `item`, a record that is no
+    /// definition, reads a biconditional backwards to a "there is" the
+    /// checker shows at a witness (`Unfolding::Witnessed`): `n is even ↔
+    /// there is k ∈ ℤ with n = 2k` cited from 0 = 2·0. The step is then
+    /// built as a definition's is, the "there is" shown at the witness and
+    /// folded into the claim (`conclude`), whatever the record's kind.
+    pub(super) fn shown_at_witness(
+        &mut self,
+        step: &Step,
+        item: &'a Record,
+    ) -> Checked<bool> {
+        let Some(lemma) = self.cited_labels(step, item)?.into_iter().next() else {
+            return Ok(false);
+        };
+        let mut whole = self.statement(&lemma);
+        while whole.label() == Some("wi") {
+            whole = whole.children()[1].clone();
+        }
+        let existence = whole.label() == Some("wb")
+            && whole
+                .children()
+                .iter()
+                .any(|side| side.label() == Some("wrex"));
+        Ok(existence && self.reading(item, step)? == Way::Conclude)
+    }
+
     pub(super) fn untargeted(&self, step: &Step, item: &Record) -> Problem {
         self.defect(
             step.line,

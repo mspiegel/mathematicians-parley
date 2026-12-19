@@ -1,5 +1,7 @@
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/functions/one-to-one
 import definition         stdlib/functions/onto
@@ -61,7 +63,7 @@ lemma sign-of-even
   then (−1)ⁿ = 1
 
 1.  k ∈ ℤ. n = 2·k.
-    obtain k: def:even, from H2
+    obtain k: mun:even-form, from H2
 
 2.  n ≥ 1
     inequalities, from H1
@@ -93,7 +95,7 @@ lemma sign-of-odd
   then (−1)ⁿ = −1
 
 1.  k ∈ ℤ. n = 2·k + 1.
-    obtain k: def:odd, from H2
+    obtain k: mun:odd-form, from H2
 
 2.  n ≥ 1
     inequalities, from H1
@@ -286,7 +288,7 @@ theorem alternating-bijection
                   algebra
 
           3.2.5.  1 − 2·y is odd
-                  def:odd n := 1 − 2·y, from 3.2.4
+                  mun:odd-form n := 1 − 2·y, from 3.2.4
 
           3.2.6.  f(1 − 2·y) = (1 − (1 − 2·y))/2
                   lem:alternating-value-odd m := 1 − 2·y, from H2, 3.2.3, 3.2.5
@@ -309,7 +311,7 @@ theorem alternating-bijection
                   mun:pos-int-nat m := 2·y, from 3.2.9
 
           3.2.11. 2·y is even
-                  def:even n := 2·y
+                  mun:even-form n := 2·y
 
           3.2.12. f(2·y) = (2·y)/2
                   lem:alternating-value-even m := 2·y, from H2, 3.2.10, 3.2.11
@@ -350,7 +352,7 @@ theorem alternating-inverse
           mun:pos-int-nat m := 2·m, from 2.1
 
     2.3.  2·m is even
-          def:even n := 2·m
+          mun:even-form n := 2·m
 
     2.4.  f(2·m) = (2·m)/2
           lem:alternating-value-even m := 2·m, from H2, 2.2, 2.3
@@ -384,7 +386,7 @@ theorem alternating-inverse
           algebra
 
     3.5.  1 − 2·m is odd
-          def:odd n := 1 − 2·m, from 3.4
+          mun:odd-form n := 1 − 2·m, from 3.4
 
     3.6.  f(1 − 2·m) = (1 − (1 − 2·m))/2
           lem:alternating-value-odd m := 1 − 2·m, from H2, 3.3, 3.5

@@ -1,8 +1,6 @@
 module
 
 public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Rat.Init
@@ -13,8 +11,8 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -30,12 +28,12 @@ namespace Parley.Proofs.Setmm.TriangularNumberInteger.TriangularNumberInteger
 theorem triangular_number_integer (n : ℤ) :
     (∃ m : ℤ, (m : ℚ) = (n : ℚ) * ((n : ℚ) + 1) / 2) := by
   -- 1. mun:even-or-odd
-  have s1 : (∃ k : ℤ, n = 2 * k) ∨ Odd n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
+  have s1 : (2 : ℤ) ∣ n ∨ True ∧ ¬ (2 : ℤ) ∣ n := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := n))
   -- 2. cases, from 1
   rcases s1 with hC1 | hC2
   · skip
-    -- 2.1. obtain k: def:even, from C1
-    obtain ⟨k, s2_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := n))).mp hC1
+    -- 2.1. obtain k: mun:even-form, from C1
+    obtain ⟨k, s2_1⟩ := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := n))).mp hC1
     -- 2.2. algebra, from 2.1
     have s2_2 : (n : ℚ) * ((n : ℚ) + 1) / 2 = (k : ℚ) * (2 * (k : ℚ) + 1) := by
       have s2_1_w : (n : ℚ) = 2 * (k : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2_1; push_cast at h; linear_combination h
@@ -43,8 +41,8 @@ theorem triangular_number_integer (n : ℤ) :
     -- 2.3. membership, from 2.2
     exact ⟨k * (2 * k + 1), by exact_mod_cast (s2_2).symm⟩
   · skip
-    -- 2.4. obtain k: def:odd, from C2
-    obtain ⟨k, s2_4⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := n))).mp hC2
+    -- 2.4. obtain k: mun:odd-form, from C2
+    obtain ⟨k, s2_4⟩ := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := n))).mp hC2
     -- 2.5. algebra, from 2.4
     have s2_5 : (n : ℚ) * ((n : ℚ) + 1) / 2 = (2 * (k : ℚ) + 1) * ((k : ℚ) + 1) := by
       have s2_4_w : (n : ℚ) = 2 * (k : ℚ) + 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2_4; push_cast at h; linear_combination h

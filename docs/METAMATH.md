@@ -784,8 +784,8 @@ cases, each case is taken by `iftrue` where `settle` finds its condition among
 what the step names, or by `iffalse` where it finds the negation. `same`
 carries what is left to the other side, and `eqtrd` joins them.
 
-**A definition is a theorem, not a replacement.** `def:stdlib/divisibility/odd`'s metamath-proof gives `2 ∥ n`
-negated, so unfolding it is citing a set.mm theorem — it costs a step and it
+**A definition is a theorem, not a replacement.** `def:stdlib/divisibility/divides`'s metamath-proof is set.mm's
+`divides`, so unfolding it is citing a set.mm theorem — it costs a step and it
 can fail, where a definitional replacement could not.
 
 A definition is read whichever of three ways the claim asks for: it may reach
@@ -800,9 +800,8 @@ the two is decided once, by whether a cited line states the existence
 (`reading`). A definition stated in clauses names one theorem per clause, as
 `def:stdlib/numbers/abs` names `absid, absnid`.
 
-**The kernel writes equations the other way round.** `odd2np1` writes
-`( 2 x. n ) + 1 = N` where the corpus writes `n = 2k + 1`, and `divides` does
-the same. Each use pays a flip and a commutation — `eqcomd` and `mulcomd` —
+**The kernel writes equations the other way round.** `divides` writes
+`( k x. d ) = n` where the corpus writes `n = d·k`. Each use pays a flip and a commutation — `eqcomd` and `mulcomd` —
 that appear nowhere in the readable proof. Its record's `metamath-reads` says
 `turned` (`DATABASE.md`).
 

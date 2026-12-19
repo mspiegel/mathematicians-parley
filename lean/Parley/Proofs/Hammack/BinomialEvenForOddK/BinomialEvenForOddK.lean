@@ -1,8 +1,6 @@
 module
 
 public import Counting
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
@@ -17,9 +15,9 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -40,8 +38,8 @@ public section
 
 namespace Parley.Proofs.Hammack.BinomialEvenForOddK.BinomialEvenForOddK
 
-theorem binomial_even_for_odd_k (n : ℤ) (hH1 : 0 < n) (k : ℤ) (hH2 : 0 < k) (hH3 : ∃ k : ℤ, n = 2 * k) (hH4 : Odd k) :
-    (∃ a : ℤ, (LeanBridges.Counting.choose n k : ℤ) = 2 * a) := by
+theorem binomial_even_for_odd_k (n : ℤ) (hH1 : 0 < n) (k : ℤ) (hH2 : 0 < k) (hH3 : (2 : ℤ) ∣ n) (hH4 : True ∧ ¬ (2 : ℤ) ∣ k) :
+    (2 : ℤ) ∣ (LeanBridges.Counting.choose n k : ℤ) := by
   -- 1. axi:excluded-middle P := k ≤ n
   have s1 : k ≤ n ∨ ¬ k ≤ n := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := k ≤ n))
   -- 2. cases, from 1
@@ -55,20 +53,20 @@ theorem binomial_even_for_odd_k (n : ℤ) (hH1 : 0 < n) (k : ℤ) (hH2 : 0 < k) 
     -- 2.3. def:range n := (n − 1) + 1, from 2.2
     have s2_3 : k ∈ Finset.Icc (1 : ℤ) (n - 1 + 1) := ((Parley.Items.Stdlib.Sums.def_range (k := k) (n := n - 1 + 1))).mpr ⟨hH2, s2_2b⟩
     -- 2.4. lem:weighted-term m := n − 1, from 2.3
-    have r78_1 : 0 ≤ n - 1 := by exact s2_1
-    have s2_4 : k * (LeanBridges.Counting.choose (n - 1 + 1) k : ℤ) = (n - 1 + 1) * (LeanBridges.Counting.choose (n - 1) (k - 1) : ℤ) := by exact (Parley.Proofs.Hammack.WeightedBinomialSum.WeightedTerm.weighted_term (m := n - 1) r78_1 (k := k) s2_3)
+    have r80_1 : 0 ≤ n - 1 := by exact s2_1
+    have s2_4 : k * (LeanBridges.Counting.choose (n - 1 + 1) k : ℤ) = (n - 1 + 1) * (LeanBridges.Counting.choose (n - 1) (k - 1) : ℤ) := by exact (Parley.Proofs.Hammack.WeightedBinomialSum.WeightedTerm.weighted_term (m := n - 1) r80_1 (k := k) s2_3)
     -- 2.5. substitute
     have s2_5 : k * (LeanBridges.Counting.choose n k : ℤ) = n * (LeanBridges.Counting.choose (n - 1) (k - 1) : ℤ) := by
       have c1 : n - 1 + 1 = n := by ring1
       have row1 : k * (LeanBridges.Counting.choose n k : ℤ) = n * (LeanBridges.Counting.choose (n - 1) (k - 1) : ℤ) := Eq.subst (motive := (fun t : ℤ => k * (LeanBridges.Counting.choose t k : ℤ) = t * (LeanBridges.Counting.choose (n - 1) (k - 1) : ℤ))) c1 s2_4
       exact row1
     -- 2.6. mun:binomial-nat0 n := n − 1, k := k − 1
-    have r87_1 : 0 ≤ n - 1 := by exact s2_1
-    have s2_6 : 0 ≤ (LeanBridges.Counting.choose (n - 1) (k - 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_binomial_nat0 (n := n - 1) r87_1 (k := k - 1))
+    have r89_1 : 0 ≤ n - 1 := by exact s2_1
+    have s2_6 : 0 ≤ (LeanBridges.Counting.choose (n - 1) (k - 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_binomial_nat0 (n := n - 1) r89_1 (k := k - 1))
     -- 2.7. lem:even-times A := n, B := C(n − 1, k − 1), from H3
-    have s2_7 : ∃ a : ℤ, n * (LeanBridges.Counting.choose (n - 1) (k - 1) : ℤ) = 2 * a := by exact (Parley.Proofs.Hammack.BinomialEvenForOddK.EvenTimes.even_times (A := n) (B := (LeanBridges.Counting.choose (n - 1) (k - 1) : ℤ)) hH3)
+    have s2_7 : (2 : ℤ) ∣ n * (LeanBridges.Counting.choose (n - 1) (k - 1) : ℤ) := by exact (Parley.Proofs.Hammack.BinomialEvenForOddK.EvenTimes.even_times (A := n) (B := (LeanBridges.Counting.choose (n - 1) (k - 1) : ℤ)) hH3)
     -- 2.8. substitute k·C(n, k) = n·C(n − 1, k − 1) (line 2.5) into line 2.7
-    have s2_8 : ∃ a : ℤ, k * (LeanBridges.Counting.choose n k : ℤ) = 2 * a := Eq.subst (motive := (fun t : ℤ => ∃ a : ℤ, t = 2 * a)) s2_5.symm s2_7
+    have s2_8 : (2 : ℤ) ∣ k * (LeanBridges.Counting.choose n k : ℤ) := Eq.subst (motive := (fun t : ℤ => (2 : ℤ) ∣ t)) s2_5.symm s2_7
     -- 2.9. lem:odd-factor A := k, B := C(n, k), from H4, 2.8
     exact (Parley.Proofs.Hammack.BinomialEvenForOddK.OddFactor.odd_factor (A := k) (B := (LeanBridges.Counting.choose n k : ℤ)) hH4 s2_8)
   · skip
@@ -80,7 +78,7 @@ theorem binomial_even_for_odd_k (n : ℤ) (hH1 : 0 < n) (k : ℤ) (hH2 : 0 < k) 
     have s2_12 : (LeanBridges.Counting.choose n k : ℤ) = 2 * 0 := by
       calc (LeanBridges.Counting.choose n k : ℤ) = 0 := s2_11
         _ = 2 * 0 := by norm_num
-    -- 2.13. def:even n := C(n, k), from 2.12
-    exact ⟨(0 : ℤ), s2_12⟩
+    -- 2.13. mun:even-form n := C(n, k), from 2.12
+    exact ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := (LeanBridges.Counting.choose n k : ℤ)))).mpr ⟨(0 : ℤ), s2_12⟩
 
 end Parley.Proofs.Hammack.BinomialEvenForOddK.BinomialEvenForOddK

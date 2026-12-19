@@ -3,8 +3,6 @@ module
 public import Functions
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
@@ -19,9 +17,9 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -53,8 +51,8 @@ theorem alternating_inverse (f : ℤ → ℤ) (hH1 : Set.MapsTo f {n : ℤ | 0 <
     have s2_1 : 2 * m > 0 := by linarith only [hA1]
     -- 2.2. mun:pos-int-nat m := 2·m, from 2.1
     have s2_2 : 0 < 2 * m := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := 2 * m) s2_1)
-    -- 2.3. def:even n := 2·m
-    have s2_3 : ∃ k : ℤ, 2 * m = 2 * k := ⟨m, rfl⟩
+    -- 2.3. mun:even-form n := 2·m
+    have s2_3 : (2 : ℤ) ∣ 2 * m := ((Parley.Items.Stdlib.Divisibility.mun_even_form (n := 2 * m))).mpr ⟨m, rfl⟩
     -- 2.4. lem:alternating-value-even m := 2·m, from H2, 2.2, 2.3
     have s2_4 : (f (2 * m) : ℚ) = 2 * (m : ℚ) / 2 := by
       have hI : (f (2 * m) : ℚ) = 2 * (m : ℚ) / 2 := by (have h := ((Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := 2 * m) s2_2 s2_3)); push_cast at h ⊢; exact h)
@@ -77,8 +75,8 @@ theorem alternating_inverse (f : ℤ → ℤ) (hH1 : Set.MapsTo f {n : ℤ | 0 <
     have s3_3 : 0 < 1 - 2 * m := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := 1 - 2 * m) s3_2)
     -- 3.4. algebra
     have s3_4 : 1 - 2 * m = 2 * -m + 1 := by ring1
-    -- 3.5. def:odd n := 1 − 2·m, from 3.4
-    have s3_5 : Odd (1 - 2 * m) := ((Parley.Items.Stdlib.Divisibility.def_odd (n := 1 - 2 * m))).mpr ⟨-m, s3_4⟩
+    -- 3.5. mun:odd-form n := 1 − 2·m, from 3.4
+    have s3_5 : True ∧ ¬ (2 : ℤ) ∣ 1 - 2 * m := ((Parley.Items.Stdlib.Divisibility.mun_odd_form (n := 1 - 2 * m))).mpr ⟨-m, s3_4⟩
     -- 3.6. lem:alternating-value-odd m := 1 − 2·m, from H2, 3.3, 3.5
     have s3_6 : (f (1 - 2 * m) : ℚ) = (1 - (1 - 2 * (m : ℚ))) / 2 := by
       have hI : (f (1 - 2 * m) : ℚ) = (1 - (1 - 2 * (m : ℚ))) / 2 := by (have h := ((Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := 1 - 2 * m) s3_3 s3_5)); push_cast at h ⊢; exact h)

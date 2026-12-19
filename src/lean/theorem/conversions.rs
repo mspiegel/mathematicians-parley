@@ -129,9 +129,16 @@ pub(super) struct Restated {
 
 /// How many parts a sentence holds, as the checker counts them
 /// (`citing::conjuncts_in`): each "and" in it taken apart, and a chain of
-/// equations into its links.
+/// equations into its links. An "and" a phrase's meaning writes is one
+/// part (`Writer::page_and_sides`), as the checker read the page.
 pub(super) fn conjunct_count(node: &Node, w: &Writer) -> usize {
-    conjuncts_in(node, w.ctx, w.grammar).len()
+    match w.page_and_sides(node) {
+        Some(AndSides { left, right }) => {
+            conjunct_count(left, w) + conjunct_count(right, w)
+        }
+        None if w.and_sides(node).is_some() => 1,
+        None => conjuncts_in(node, w.ctx, w.grammar).len(),
+    }
 }
 
 /// A proof of a claim said "for all", made of a proof of its body: the
@@ -346,10 +353,14 @@ pub(super) struct NonNegative {
 /// The parts of what a "there is" says of its letters, as Lean states the
 /// "there is", `statement`: each letter it binds taken off with its guard,
 /// in order, and given the name the obtain gives it, `obtained`, and what is
-/// said of them taken apart at `∧`. Empty where `statement` binds no letter.
+/// said of them taken apart at `∧` where the page's tree of it, `said`,
+/// is an "and" the page writes (`parts_along`). Empty where `statement`
+/// binds no letter.
 pub(super) fn lean_body_parts(
     statement: &Printed,
     obtained: &[String],
+    said: &Node,
+    w: &Writer,
 ) -> Vec<Printed> {
     fn unbracketed(t: &Printed) -> &Printed {
         match &t.kind {
@@ -379,10 +390,31 @@ pub(super) fn lean_body_parts(
     if given.is_empty() {
         return Vec::new();
     }
-    conjoined_parts(at)
+    parts_along(at, said, w)
         .iter()
         .map(|p| p.substituted(&given))
         .collect()
+}
+
+/// The parts of `term` taken apart where `node`, the page's tree of it,
+/// is an "and" the page writes: an "and" a phrase's meaning writes, `True ∧
+/// ¬ 2 ∣ m` of m is odd, stays one part, as the checker counted it.
+pub(super) fn parts_along(term: &Printed, node: &Node, w: &Writer) -> Vec<Printed> {
+    match (w.page_and_sides(node), and_sides(term)) {
+        (Some(page), Some(lean)) => {
+            let mut out = parts_along(&lean.left, page.left, w);
+            out.extend(parts_along(&lean.right, page.right, w));
+            out
+        }
+        (None, Some(_)) if w.and_sides(node).is_some() => {
+            let mut t = term;
+            while let TermKind::Paren(inner) = &t.kind {
+                t = inner;
+            }
+            vec![t.clone()]
+        }
+        _ => conjoined_parts(term),
+    }
 }
 
 /// The parts of a statement Lean joins by "and", in order, each without

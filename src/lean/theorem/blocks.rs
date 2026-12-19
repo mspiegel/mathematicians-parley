@@ -185,24 +185,30 @@ impl<'a> Proof<'a> {
         // with that statement: what a step citing the line reads.
         let mut as_stated: Vec<(String, Printed)> = Vec::new();
         if !body.is_empty() {
-            if body.len() > conjunct_count(said, &self.writer) {
-                return Route::no(
-                    "an obtain whose sentences are not the parts of its \"there is\"",
-                );
-            }
             let said = matching::substitute_apart_by(
                 said,
                 &renamed,
                 &self.sources.checked.grammar.binders(),
             );
+            // Counted at the citation's values, as the page writes the
+            // sentences obtained: an "and" a phrase's meaning writes is
+            // known by the page's own sentence (`Writer::page_and_sides`).
+            let at_page = self.at_values(&said, &source.binding);
+            if body.len() > conjunct_count(&at_page, &self.writer) {
+                return Route::no(
+                    "an obtain whose sentences are not the parts of its \"there is\"",
+                );
+            }
             // The parts as Lean states them, from the item's statement of
             // the "there is" (`Obtained::lean`), where it takes apart into
             // as many parts as the page's.
             let stated: Vec<Printed> = source
                 .lean
                 .as_ref()
-                .map(|s| lean_body_parts(s, &step.just.obtained))
-                .filter(|p| p.len() == conjunct_count(&said, &self.writer))
+                .map(|s| {
+                    lean_body_parts(s, &step.just.obtained, &at_page, &self.writer)
+                })
+                .filter(|p| p.len() == conjunct_count(&at_page, &self.writer))
                 .unwrap_or_default();
             let values = self.set_values();
             let mut lean_names = Vec::new();

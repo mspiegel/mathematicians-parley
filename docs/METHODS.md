@@ -806,9 +806,10 @@ membership of ℕ, ℕ₀, ℤ, ℚ or ℝ.
 Or a word whose record names `arithmetic` in its `decided` field
 (`DATABASE.md`), said of closed numeral expressions, or its denial: `3
 divides 10 − 1`, `5 is odd`, `not (2 divides 7)`, `10^0 ≡ 1 (mod 3)`. The
-library's are `divides`, `even`, `odd` and `congruent-mod`. A word whose record does not name the method is
-refused however plainly it holds, so what `arithmetic` decides can be read off
-the records.
+library's are `divides` and `congruent-mod`, by their records, and `even`
+and `odd`, by the `decided` lines of their defines (`SYNTAX.md`). A word
+whose record or define does not name the method is refused however plainly
+it holds, so what `arithmetic` decides can be read off the library.
 
 ### The procedure
 
@@ -819,9 +820,9 @@ membership, evaluate and test the value: a rational is in ℤ when its
 denominator is 1, in ℕ when it is also positive, in ℕ₀ when it is also
 non-negative, and in ℚ and ℝ always.
 
-Three of the four words are one relation to set.mm: "n is even" is 2 ∥ n,
-and a ≡ b (mod n) is n ∥ (a − b), as their notation records' `metamath-builds` say.
-"n is odd" is set.mm's odd integer, n ∈ ℤ and not 2 ∥ n. So d divides n is
+a ≡ b (mod n) is n ∥ (a − b), as its notation record's `metamath-builds`
+says, and "n is even" and "n is odd" are decided through their meanings, 2
+divides n, and n ∈ ℤ and not 2 divides n. So d divides n is
 decided by evaluating both, each an integer and d not 0, and dividing: it
 holds when the remainder is 0, and fails otherwise. n is odd when its value
 is an integer 2 does not divide, so 1/2 is not odd. −6 is even, and −3

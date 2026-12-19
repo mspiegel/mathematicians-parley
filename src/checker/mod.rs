@@ -35,7 +35,6 @@ use std::slice;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use crate::methods::terms::Targets;
 use std::thread;
 
 use indexmap::{IndexMap, IndexSet};
@@ -2999,16 +2998,18 @@ fn prepared_in<T>(
     let (partial, unread) = conditions::read(records, env.g);
     report.problems.extend(unread);
 
-    let ctx = Context::new(env.g, records);
-    let targets = Targets::of(env.g, records);
+    let cited = &readings.cited;
+    let proved = proved_with(theorems, cited);
+    let library = Library::new(records, Cow::Borrowed(record_sorts), proved, env);
+    let (ctx, targets) = (&library.ctx, &library.targets);
     if run {
-        angles::check_record_angles(&mut report, records, env, record_sorts, &ctx);
+        angles::check_record_angles(&mut report, records, env, record_sorts, ctx);
         shapes::check_record_sizes(
             &mut report,
             records,
             env,
             record_sorts,
-            &targets,
+            targets,
             &partial,
         );
     }
@@ -3019,12 +3020,9 @@ fn prepared_in<T>(
         let nth = nth_in_file.entry(thm.path.as_str()).or_default();
         let reading = readings.theorem(thm, *nth);
         *nth += 1;
-        known.push(Known::new(thm, env, reading.sorts.clone(), &ctx, &targets));
+        known.push(Known::new(thm, env, reading.sorts.clone(), ctx, targets));
         clashes.push(reading.clashes.clone());
     }
-    let cited = &readings.cited;
-    let proved = proved_with(theorems, cited);
-    let library = Library::new(records, Cow::Borrowed(record_sorts), proved, env);
     if run {
         check_proofs_state_records(&mut report, records, &library);
         formulas::check_item_clashes(&mut report, &readings.statements, &items);

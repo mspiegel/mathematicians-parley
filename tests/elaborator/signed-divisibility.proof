@@ -1,4 +1,5 @@
 import definition         stdlib/divisibility/even
+import definition         stdlib/divisibility/odd
 
 theorem a-negative-number
   note        Divisibility of integers: worked at the sizes, the sign turned by
@@ -32,11 +33,8 @@ theorem a-side-worked-below-zero
 theorem a-negative-even
   then −6 is even
 
-1.  −6 = 2·(−3)
+1.  −6 is even
     arithmetic
-
-2.  −6 is even
-    def:even n := −6, from 1
 
 theorem the-odd-ones-of-a-signed-list
   note        `inspection` decides a word at a negative as `arithmetic` does.

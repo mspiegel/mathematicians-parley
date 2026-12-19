@@ -192,6 +192,7 @@ pub fn written_out(
         names.retain(|name| !rules.contains_key(name));
     }
     written.defines_read.retain(|_, names| !names.is_empty());
+    written.page_as_read = Some(rec.page.clone());
     written.page = super::record::PageReading::new(
         rec.page
             .entries()

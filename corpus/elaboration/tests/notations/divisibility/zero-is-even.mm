@@ -6,7 +6,6 @@ $( tests/notations/divisibility/zero-is-even, elaborated from tests/notations/di
 $[ stdlib/definitions.mm $]
 
 ${
-  $d j k m $.
-  tests.notations.divisibility.zero-is-even $p |- E. k e. ZZ 0 = ( 2 x. k ) $=
-    ( cc0 c2 cv cmul co wceq cz wrex wtru vm wcel wa 0z a1i eqid oveq12i 2cn mul01i eqtri eqtr4i jca id oveq2d eqeq2d rspcev syl wb biid vj cbvrexvw bitri bitrd mpbird mptru ) BCADZEFZGZAHIZJUSBCKDZEFZGZKHIZJBHLZBCBEFZGZMVCJVDVFVDJNOVFJBBVEBPZVEVEBCCBBECPVGQCRSTUAOUBVBVFKBHUTBGZVAVEBVHUTBCEVHUCUDUEUFUGJUSUSVCUSUSUHJUSUIOUSVCUHJUSBCUJDZEFZGZUJHIVCURVKAUJHUPVIGZUQVJBVLUPVICEVLUCUDUEUKVKVBUJKHVIUTGZVJVABVMVIUTCEVMUCUDUEUKULOUMUNUO $.
+  tests.notations.divisibility.zero-is-even $p |- 2 || 0 $=
+    ( c2 cc0 cdvds wbr wtru cmul co cz wcel 2nn nnzi 0nn0 nn0zi dvdsmul1 mp2an 2cn mul01i breqtri a1i mptru ) ABCDZUAEAABFGZBCAHIBHIAUBCDAJKBLMABNOAPQRST $.
 $}

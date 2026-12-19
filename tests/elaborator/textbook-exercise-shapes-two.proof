@@ -1,4 +1,5 @@
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 import definition         stdlib/calculus/limit-at
 import mundane theorem    stdlib/sets/subset-self
 import definition         stdlib/numbers/sqrt
@@ -75,7 +76,7 @@ theorem an-obtain-through-the-second-sentence
   then there is j ∈ ℤ with b = 2j + 1
 
 1.  j ∈ ℤ. b = 2j + 1.
-    obtain j: def:odd n := b, from H3
+    obtain j: mun:odd-form n := b, from H3
 
 2.  There is j ∈ ℤ with b = 2j + 1.
     exhibit, from 1

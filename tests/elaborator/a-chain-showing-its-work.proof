@@ -1,5 +1,6 @@
 import definition         stdlib/counting/factorial
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 import mundane theorem    stdlib/numbers/multiply-cancel
 
 theorem a-chain-showing-its-work
@@ -10,7 +11,7 @@ theorem a-chain-showing-its-work
   then n² is odd
 
 1.  k ∈ ℤ. n = 2k + 1.
-    obtain k: def:odd, from H2
+    obtain k: mun:odd-form, from H2
 
 2.  n² = 2(2k² + 2k) + 1
     calculation
@@ -19,7 +20,7 @@ theorem a-chain-showing-its-work
          = 2(2k² + 2k) + 1     algebra
 
 3.  n² is odd
-    def:odd n := n², from 2
+    mun:odd-form n := n², from 2
 
 
 theorem a-chain-line-citing-an-item

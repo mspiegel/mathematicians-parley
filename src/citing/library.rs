@@ -17,10 +17,10 @@ use crate::matching::{
     expand, free_names, Context, Defined, Definitions, FxIndexMap, FxIndexSet, Unfolds,
 };
 use crate::memo::Memo;
-use crate::methods::terms::Targets;
+use crate::methods::terms::{PhraseMeaning, Targets};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY, EQUAL_CHAIN, MEMBERSHIP,
-    NUMBER_SYSTEMS,
+    APPLICATION, APPLICATION_TO_SEVERAL, BICONDITIONAL, EQUALITY, EQUAL_CHAIN,
+    MEMBERSHIP, NUMBER_SYSTEMS,
 };
 use crate::regex;
 use crate::sorts::introduction::{Form, Introduction};
@@ -358,7 +358,11 @@ impl<'a> Library<'a> {
             }
         }
         let ctx = Context::new(env.g, records);
-        let targets = Targets::of(env.g, records);
+        let targets = Targets::of(env.g, records).with_phrases(phrase_meanings(
+            records,
+            &record_sorts,
+            env.g,
+        ));
         let mut lib = Library {
             env,
             records,
@@ -1070,6 +1074,48 @@ impl<'a> Library<'a> {
         }
         out
     }
+}
+
+/// What each phrase a define gives means, read off the definition record
+/// the define stands for, whose statement is the phrase, `↔` and the
+/// meaning, as the build reads it (`Elaborator::phrase_meanings`). A
+/// statement that does not read is reported where the records' sentences
+/// are read (`Library::item_readings`), and gives no meaning here.
+fn phrase_meanings(
+    records: &[Record],
+    record_sorts: &IndexMap<usize, Sorts>,
+    g: &Grammar,
+) -> FxIndexMap<NotationId, PhraseMeaning> {
+    let mut out = FxIndexMap::default();
+    for (i, r) in records.iter().enumerate() {
+        if r.phrase.is_none() || r.kind != RecordKind::Definition {
+            continue;
+        }
+        let Some(sorts) = record_sorts.get(&i) else {
+            continue;
+        };
+        for sentence in r.stated().iter().flat_map(Written::sentences) {
+            let Ok(read) = sentence.read(g, sorts) else {
+                continue;
+            };
+            let [phrase, meaning] = read.children() else {
+                continue;
+            };
+            if read.notation() != BICONDITIONAL
+                || !phrase.children().iter().all(Node::is_name)
+            {
+                continue;
+            }
+            out.insert(
+                phrase.notation(),
+                PhraseMeaning {
+                    slots: phrase.children().iter().map(|c| c.text()).collect(),
+                    meaning: meaning.clone(),
+                },
+            );
+        }
+    }
+    out
 }
 
 /// The parts of hypothesis lines that are formula text: a `let` line's

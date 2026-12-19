@@ -723,7 +723,7 @@ step of its own.
 | `thm:X v := t, from L` | the same for a theorem, `lem:X` for a lemma, and `axi:X` for an axiom; `mun:X` for a theorem or a lemma a proof takes for granted. A theorem of this proof file is written by its name alone, `thm:sqrt2-irrational`, with no import; any other item is imported at the head of the file, one to a line after its record's header, `import mundane theorem stdlib/numbers/int-real`, and cited by its name, `mun:int-real`. `GRAMMAR.md` gives the rules under "Names" |
 | `obtain a, b: item, from L` or `obtain a, b from line L` | the cited item, or with no item the named line, concludes an existence claim; of a line saying several things, it is the one "there is" among them, and a line saying none or several gives none; name its objects a and b; the claim is the body. The second form takes one line and carries no colon, because there is no item to separate the names from and no hypothesis list to introduce. **The claim states the membership of each name introduced**, as its own sentence, so that nothing has to read the cited item to learn what the name is. See `GRAMMAR.md` on sorts. **Use the first form where the existence comes from an item**, and the second, after a step stating the existence, where it comes from a line. In the first form the name arrives in a claim written above the justification that introduces it, and the claim says all there is of it, so the one line reads as "p = 2r for some integer r" or "choose N with …" does, whatever letter the item uses: the item's text is elsewhere, and its letters never reach the page. `LINTER.md` keeps the rule |
 | `D, from L` | D is a define's label; the claim equates the name it gives, applied or not, with what it names, and for a define by cases L says which case |
-| `exhibit, from L` | the claim is a bare "there is" sentence; the lines L state its body with some value in place of the bound variable, and the reader finds the value by comparing. The value is never written, since by the literal-instance rule the cited lines determine it. Where the "there is" is a sentence of a cited definition, no keyword is used: `def:even n := p², from 2.3` proves "p² is even" from a line stating p² = 2k for some k, by the ↔ convention |
+| `exhibit, from L` | the claim is a bare "there is" sentence; the lines L state its body with some value in place of the bound variable, and the reader finds the value by comparing. The value is never written, since by the literal-instance rule the cited lines determine it. Where the "there is" is a sentence of a cited definition, no keyword is used: `def:divides d := 2, n := p², from 2.3` proves "2 divides p²" from a line stating p² = 2k for some k, by the ↔ convention |
 | `substitute e (line L1) into line L2` | replace by the equation e, which is part of line L1, inside line L2. A claim in one of two spellings is made by making the other (Spellings of one formula): with H12 `Q is not on line XY`, `substitute line HK = line XY (line 8) into H12` puts line HK into Q ∉ line XY to make `Q is not on line HK` |
 | `substitute e (line L1)` | the claim is t = t′, where t′ is t with one side of e, which is part of line L1, replaced by the other |
 | `substitute`, then rows | one substitution after another, a row to each. The first row is a line the step cites, written out, with its number or label as its reason. Each row after it is the row above with one term put for another, in as many places as the row shows. Its reason says why the two terms are equal: `algebra`, `arithmetic`, `substitute line L`, or a theorem or definition. The last row is the claim, or the claim in its other form |
@@ -1683,6 +1683,13 @@ about it, and
 a reader can meet a construction with no idea why it is there. The subsets
 proof is where this was noticed: it named one half of a split and wrote the
 other half out in full, so the two halves did not look like two halves.
+
+**A phrase define may carry a `decided` line** under its `reads` line,
+naming the methods that decide the phrase where every term it is said of is
+a closed numeral expression: `decided arithmetic, inspection` under `define
+odd: n is odd means n ∈ ℤ and not (2 divides n)` lets `requires 5 is odd:
+arithmetic` stand. It does for a define what the `decided` field does for a
+record (`DATABASE.md`).
 
 **A block opener may carry a `note` line** saying in one line what the block
 is doing. That is the only prose in a proof that is not about a single named

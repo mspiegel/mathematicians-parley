@@ -178,7 +178,8 @@
 #               hole may be used out of order, which is how `_ > _` builds
 #               `_2 _1 clt wbr` and shares its constructor with `_ < _`. A
 #               term may carry an operand the pattern has no hole for, which
-#               is how `_ is even` builds `c2 _1 cdvds wbr`. And the entry is
+#               is how `_°` builds `_1 cpi cmul co c1 c8 cdc cc0 cdc cdiv co`,
+#               x·π/180. And the entry is
 #               `folded` for a pattern that
 #               the `negates` or `spells` line turns into another notation's
 #               tree, since such a pattern builds no node of its own.
@@ -242,9 +243,9 @@ precedence order
   biconditional   tighter than binder
   trailing        tighter than binder
   note        `predicate` is where a relation written as words sits, and it is
-              deliberately unrelated to negation: `not n is odd` does not parse,
-              because a reader cannot tell it from "(not n) is odd", and
-              `not (n is odd)` is written instead. A relation written as a
+              deliberately unrelated to negation: `not n is prime` does not parse,
+              because a reader cannot tell it from "(not n) is prime", and
+              `not (n is prime)` is written instead. A relation written as a
               symbol stays at `relational`, where `not p = 1` needs no bracket
               because nobody reads it as negating the p.
 
@@ -701,7 +702,7 @@ notation root
   sort        number, number → number
   level       power
   reads       the root, of the index, of
-  condition   _1 is odd or _2 ≥ 0
+  condition   not (2 divides _1) or _2 ≥ 0
   metamath-syntax the real root: x ↑𝑐 (1/n) for x ≥ 0, and −((−x) ↑𝑐 (1/n))
               below, by if
   metamath-builds cc0 _2 cle wbr _2 c1 _1 cdiv co ccxp co _2 cneg c1 _1 cdiv co ccxp co cneg cif
@@ -2262,24 +2263,6 @@ notation tends-to
               the sequence and the limit, so this names that relation and
               introduces nothing; def:stdlib/calculus/tends-to says what it
               means in ε and N.
-
-notation parity
-  pattern     _ is odd        _ is not odd
-  sort        number → formula
-  level       predicate
-  negates     pattern 2 is logical-not of pattern 1
-  reads       is odd, is not odd
-  metamath-syntax n ∈ ℤ and not 2 ∥ n, set.mm's odd integer; its negation
-  metamath-builds _1 cz wcel c2 _1 cdvds wbr wn wa, folded
-  lean-builds ℤ → Prop: Odd _1 ; -
-  note        An odd number is an integer, as set.mm's `df-odd` and its odd
-              theorems (`opoe`, `m1expo`) say, so "n is odd" carries n ∈ ℤ
-              and π is not odd. "n is even" is the phrase
-              stdlib/divisibility/even defines. "is not odd" keeps the word
-              inside the phrase, which is how the corpus reads best, and the
-              `negates` line is what makes it the same formula as "not (n is
-              odd)". Without it the √2 proof could not cite
-              mun:stdlib/reasoning/disjunctive-syllogism, which assumes "not Q".
 
 notation prime
   pattern     _ is prime

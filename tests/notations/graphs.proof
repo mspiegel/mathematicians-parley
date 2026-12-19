@@ -1,3 +1,4 @@
+import definition         stdlib/divisibility/odd
 import definition         stdlib/graphs/degree
 import mundane theorem    stdlib/graphs/walk-distinct
 import mundane theorem    stdlib/graphs/walk-step

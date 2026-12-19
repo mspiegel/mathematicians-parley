@@ -1,7 +1,9 @@
 import lemma              proofs/wiedijk/sqrt2-irrational/lowest-terms
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 import mundane theorem    stdlib/divisibility/not-both
 import mundane theorem    stdlib/divisibility/divides-le
 import definition         stdlib/divisibility/prime
@@ -57,13 +59,13 @@ assume d divides 3                                                    (H)
           obtain k: def:divides d := 2, n := 3, from 5.2
 
     5.4.  3 is even
-          def:even n := 3, from 5.3
+          mun:even-form n := 3, from 5.3
 
     5.5.  3 = 2·1 + 1
           arithmetic
 
     5.6.  3 is odd
-          def:odd n := 3, from 5.5
+          mun:odd-form n := 3, from 5.5
 
     5.7.  3 is not odd
           mun:not-both n := 3, from 5.4, contradicting 5.6

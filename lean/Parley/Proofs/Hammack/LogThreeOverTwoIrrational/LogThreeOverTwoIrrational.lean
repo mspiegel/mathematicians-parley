@@ -7,8 +7,6 @@ public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
-public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -31,9 +29,9 @@ public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
-public import Mathlib.Tactic.NormNum.Parity
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -55,77 +53,80 @@ namespace Parley.Proofs.Hammack.LogThreeOverTwoIrrational.LogThreeOverTwoIrratio
 theorem log_three_over_two_irrational :
     Irrational (Real.log (3 : ℝ) / Real.log (2 : ℝ)) := by
   -- 1. mun:quotient-positive x := ln(3), y := ln(2)
-  have r89_1 : Real.log (3 : ℝ) > 0 := by
+  have r91_1 : Real.log (3 : ℝ) > 0 := by
     have hf1 : Real.log (3 : ℝ) = Real.log (3 : ℝ) := by rw []
     have hf2 : (0 : ℝ) < Real.log (3 : ℝ) := Real.log_pos (show (1 : ℝ) < 3 by norm_num)
     linarith only [hf1, hf2]
-  have r89_2 : Real.log (2 : ℝ) > 0 := by
+  have r91_2 : Real.log (2 : ℝ) > 0 := by
     have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
     have hf2 : (0 : ℝ) < Real.log (2 : ℝ) := Real.log_pos (show (1 : ℝ) < 2 by norm_num)
     linarith only [hf1, hf2]
-  have s1 : Real.log (3 : ℝ) / Real.log (2 : ℝ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := Real.log (3 : ℝ)) (y := Real.log (2 : ℝ)) r89_1 r89_2)
+  have s1 : Real.log (3 : ℝ) / Real.log (2 : ℝ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := Real.log (3 : ℝ)) (y := Real.log (2 : ℝ)) r91_1 r91_2)
   -- 2. contradiction
-  have r94_1 : Real.log (2 : ℝ) ≠ 0 := by
+  have r96_1 : Real.log (2 : ℝ) ≠ 0 := by
     have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
     intro h
     exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
   have s2 : ¬ (∃ m : ℚ, (m : ℝ) = Real.log (3 : ℝ) / Real.log (2 : ℝ)) := by
     intro hS
     -- 2.1. obtain p, q: def:rational x := ln(3)/ln(2), from S
-    have r99_1 : Real.log (2 : ℝ) ≠ 0 := by
+    have r101_1 : Real.log (2 : ℝ) ≠ 0 := by
       have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
       intro h
       exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
     obtain ⟨p, q, s2_1a, s2_1b⟩ := ((Parley.Items.Stdlib.Numbers.def_rational (x := Real.log (3 : ℝ) / Real.log (2 : ℝ)))).mp hS
     -- 2.2. mun:product-positive x := ln(3)/ln(2), y := q, from 1, 2.1
-    have r103_1 : Real.log (2 : ℝ) ≠ 0 := by
+    have r105_1 : Real.log (2 : ℝ) ≠ 0 := by
       have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
       intro h
       exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
     have s2_2 : Real.log (3 : ℝ) / Real.log (2 : ℝ) * (q : ℝ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := Real.log (3 : ℝ) / Real.log (2 : ℝ)) (y := (q : ℝ)) s1 (by exact_mod_cast s2_1a))
     -- 2.3. substitute
-    have r107_1 : Real.log (2 : ℝ) ≠ 0 := by
+    have r109_1 : Real.log (2 : ℝ) ≠ 0 := by
       have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
       intro h
       exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
     have s2_3 : p > 0 := by
-      have c1 : Real.log (3 : ℝ) / Real.log (2 : ℝ) * (q : ℝ) = (p : ℝ) := by have hz1 : Real.log (2 : ℝ) ≠ 0 := r107_1; have hz2 : (q : ℝ) ≠ 0 := (by positivity); linear_combination (norm := (field)) ((q : ℝ)) * s2_1b
+      have c1 : Real.log (3 : ℝ) / Real.log (2 : ℝ) * (q : ℝ) = (p : ℝ) := by have hz1 : Real.log (2 : ℝ) ≠ 0 := r109_1; have hz2 : (q : ℝ) ≠ 0 := (by positivity); linear_combination (norm := (field)) ((q : ℝ)) * s2_1b
       have row1 : p > 0 := by (have h := Eq.subst (motive := (fun t : ℝ => t > 0)) c1 s2_2; push_cast at h ⊢; exact_mod_cast h)
       exact row1
     -- 2.4. mun:pos-int-nat m := p, from 2.3
     have s2_4 : 0 < p := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := p) s2_3)
     -- 2.5. calculation
-    have r116_1 : 0 < p := by exact s2_4
-    have r116_2 : Real.log (2 : ℝ) ≠ 0 := by
+    have r118_1 : 0 < p := by exact s2_4
+    have r118_2 : Real.log (2 : ℝ) ≠ 0 := by
       have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
       intro h
       exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
     have s2_5 : Real.log (3 ^ q.toNat : ℝ) = Real.log (2 ^ p : ℝ) := by
       calc Real.log (3 ^ q.toNat : ℝ) = (q : ℝ) * Real.log (3 : ℝ) := by (have h := (Parley.Items.Stdlib.Logarithms.mun_ln_power (x := (3 : ℝ)) (n := q) (by norm_num)); simp only [parley_zpow_toNat (n := q) (h := le_of_lt s2_1a)] at h ⊢; exact_mod_cast h)
-        _ = (p : ℝ) * Real.log (2 : ℝ) := by have hz1 : Real.log (2 : ℝ) ≠ 0 := r116_2; have hz2 : (q : ℝ) ≠ 0 := (by positivity); linear_combination (norm := (field)) (Real.log (2 : ℝ) * (q : ℝ)) * s2_1b
+        _ = (p : ℝ) * Real.log (2 : ℝ) := by have hz1 : Real.log (2 : ℝ) ≠ 0 := r118_2; have hz2 : (q : ℝ) ≠ 0 := (by positivity); linear_combination (norm := (field)) (Real.log (2 : ℝ) * (q : ℝ)) * s2_1b
         _ = Real.log (2 ^ p : ℝ) := by exact (Parley.Items.Stdlib.Logarithms.mun_ln_power (x := (2 : ℝ)) (n := p) (by norm_num)).symm
     -- 2.6. mun:power-positive a := 3, m := q
     have s2_6 : (3 ^ q.toNat : ℤ) > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (3 : ℚ)) (m := q) (by norm_num)); simp only [parley_zpow_toNat (n := q) (h := le_of_lt s2_1a)] at h ⊢; exact_mod_cast h)
     -- 2.7. mun:power-positive a := 2, m := p
     have s2_7 : (2 ^ p : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := p) (by norm_num))
     -- 2.8. calculation
-    have r130_1 : 0 < p := by exact s2_4
+    have r132_1 : 0 < p := by exact s2_4
     have s2_8 : (3 ^ q.toNat : ℚ) = 2 ^ p := by
       rify
       calc (3 ^ q.toNat : ℝ) = Real.exp (Real.log (3 ^ q.toNat : ℝ)) := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_ln (x := (3 ^ q.toNat : ℝ)) (by exact_mod_cast s2_6)).symm
         _ = Real.exp (Real.log (2 ^ p : ℝ)) := congrArg (fun t : ℝ => Real.exp t) s2_5
         _ = 2 ^ p := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_ln (x := (2 ^ p : ℝ)) (show (2 ^ p : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr s2_7; simp only [Rat.cast_zpow, Rat.cast_zero, Rat.cast_ofNat] at h; exact h))
     -- 2.9. lem:power-of-three-odd n := q
-    have s2_9 : Odd (3 ^ q.toNat : ℤ) := by exact (Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfThreeOdd.power_of_three_odd (n := q) (le_of_lt s2_1a))
+    have s2_9 : True ∧ ¬ (2 : ℤ) ∣ (3 ^ q.toNat : ℤ) := by exact (Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfThreeOdd.power_of_three_odd (n := q) (le_of_lt s2_1a))
     -- 2.10. lem:power-of-two-even n := p, from 2.4
-    have s2_10 : ∃ k : ℤ, 2 ^ p = 2 * (k : ℚ) := by (have h := (Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfTwoEven.power_of_two_even (n := p) s2_4); simp only [parley_zpow_toNat (n := p) (h := le_of_lt s2_4)] at h ⊢; exact_mod_cast h)
+    have s2_10 : ∃ m : ℤ, (m : ℚ) = (2 ^ p : ℚ) ∧ (2 : ℤ) ∣ m := by
+      have whole1 : ((2 : ℚ) : ℚ) ^ (p).toNat = (2 ^ p : ℚ) := by rw [← zpow_natCast, Int.toNat_of_nonneg (le_of_lt s2_4)]
+      refine ⟨(((2 : ℤ) ^ (p).toNat) : ℤ), by (push_cast; simp only [whole1]), ?_⟩
+      (exact (Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfTwoEven.power_of_two_even (n := p) s2_4))
     -- 2.11. substitute 2ᵖ = 3^q (line 2.8) into line 2.10
-    have s2_11 : ∃ k : ℤ, 3 ^ q.toNat = 2 * k := by (have h := Eq.subst (motive := (fun t : ℚ => ∃ k : ℤ, t = 2 * (k : ℚ))) s2_8.symm s2_10; push_cast at h ⊢; exact_mod_cast h)
+    have s2_11 : (2 : ℤ) ∣ (3 ^ q.toNat : ℤ) := by exact parley_witness_at (Eq.subst (motive := (fun t : ℚ => ∃ m : ℤ, (m : ℚ) = t ∧ (2 : ℤ) ∣ m)) s2_8.symm s2_10) (3 ^ q.toNat : ℤ) (by norm_cast)
     -- 2.12. mun:odd-not-even n := 3^q, from 2.9
-    have s2_12 : ¬ (∃ k : ℤ, 3 ^ q.toNat = 2 * k) := by exact (Parley.Items.Stdlib.Divisibility.mun_odd_not_even (n := (3 ^ q.toNat : ℤ)) s2_9)
+    have s2_12 : ¬ (2 : ℤ) ∣ (3 ^ q.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_odd_not_even (n := (3 ^ q.toNat : ℤ)) s2_9)
     exact s2_12 s2_11
   -- 3. def:irrational x := ln(3)/ln(2), from 2
-  have r149_1 : Real.log (2 : ℝ) ≠ 0 := by
+  have r151_1 : Real.log (2 : ℝ) ≠ 0 := by
     have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
     intro h
     exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)

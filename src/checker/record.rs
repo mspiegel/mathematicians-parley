@@ -151,6 +151,11 @@ impl PageReading {
         self.read.get(&PartKey::of(sentence))
     }
 
+    /// The tree of the sentence written at `key`.
+    pub fn at(&self, key: &PartKey) -> Option<&Node> {
+        self.read.get(key)
+    }
+
     /// Every sentence read, in no order, for a record printed in review.
     pub fn entries(&self) -> impl Iterator<Item = (&PartKey, &Node)> {
         self.read.iter()
@@ -496,6 +501,12 @@ pub struct TakenCase {
 pub struct CheckedTheorem {
     /// Every formula on the page, read.
     pub page: PageReading,
+    /// The page as read before its phrases and the file's functions were
+    /// written out (`written::written_out`), where any were: the page's own
+    /// "and"s, which a sentence's parts are counted at, beside those a
+    /// phrase's meaning writes. None where nothing was written out, and
+    /// `page` is the page as read.
+    pub page_as_read: Option<PageReading>,
     /// Every sentence of every item the corpus may cite, read: one reading
     /// for the corpus, shared by each theorem's record.
     pub items: Arc<ItemReading>,

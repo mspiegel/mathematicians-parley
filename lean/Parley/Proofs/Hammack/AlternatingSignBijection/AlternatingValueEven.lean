@@ -16,6 +16,7 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.NormNum.Pow
@@ -32,7 +33,7 @@ public section
 
 namespace Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven
 
-lemma alternating_value_even (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f n : ℚ) = ((-1) ^ n.toNat * (2 * (n : ℚ) - 1) + 1) / 4) (m : ℤ) (hH3 : 0 < m) (hH4 : ∃ k : ℤ, m = 2 * k) :
+lemma alternating_value_even (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f n : ℚ) = ((-1) ^ n.toNat * (2 * (n : ℚ) - 1) + 1) / 4) (m : ℤ) (hH3 : 0 < m) (hH4 : (2 : ℤ) ∣ m) :
     (f m : ℚ) = (m : ℚ) / 2 := by
   -- 1. lem:sign-of-even n := m, from H4
   have s1 : ((-1) ^ m.toNat : ℤ) = 1 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.SignOfEven.sign_of_even (n := m) hH3 hH4)

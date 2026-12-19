@@ -13,6 +13,23 @@ pub type ScopeId = usize;
 /// A theorem sees the definitions written above it and every one its file
 /// imports (`visible`). An imported one is read in the file that wrote it,
 /// which is why each carries the scope it comes from.
+/// What the lines under a define say.
+#[derive(Clone, Debug, Default)]
+pub struct UnderDefine {
+    /// Its `reads` line: the phrase as a reader says it aloud.
+    pub reads: Option<Said>,
+    /// Its `decided` line: the methods that decide the word it defines, as
+    /// a record's `decided` field names them (`DATABASE.md`).
+    pub decided: Option<Said>,
+}
+
+/// A line's text after its keyword, and the line it is on.
+#[derive(Clone, Debug)]
+pub struct Said {
+    pub text: String,
+    pub line: usize,
+}
+
 #[derive(Clone, Debug)]
 pub struct FileScope {
     pub path: String,
@@ -21,8 +38,8 @@ pub struct FileScope {
     /// which give no name a formula writes and are kept apart from those
     /// that do.
     pub phrases: Vec<DefineLine>,
-    /// A define's label, and what its `reads` line says.
-    pub readings: IndexMap<String, (String, usize)>,
+    /// A define's label, and what the lines under it say.
+    pub under: IndexMap<String, UnderDefine>,
     /// The defines it imports from proof files.
     pub imports: Vec<Import>,
     /// The items it imports that a step cites by prefix and name.
@@ -67,7 +84,7 @@ impl FileScope {
             path: path.to_string(),
             defines: Vec::new(),
             phrases: Vec::new(),
-            readings: IndexMap::new(),
+            under: IndexMap::new(),
             imports: Vec::new(),
             items: Vec::new(),
             forbids: Vec::new(),
@@ -247,8 +264,8 @@ pub struct Theorem {
     /// the statement is read with it.
     pub conclusion_line: usize,
     pub defines: Vec<DefineLine>,
-    /// A define's label, and what its `reads` line says.
-    pub readings: IndexMap<String, (String, usize)>,
+    /// A define's label, and what the lines under it say.
+    pub under: IndexMap<String, UnderDefine>,
     pub steps: Vec<Step>,
     pub line: usize,
     pub path: String,

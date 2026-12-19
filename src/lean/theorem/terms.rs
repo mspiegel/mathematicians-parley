@@ -11,6 +11,7 @@ use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{Narrowed, ReadWithout};
 use crate::citing::{conjuncts_in, part_at};
+use crate::formula::node::ByShape;
 use crate::formula::Whole;
 use crate::matching::{Context, Dropped, Flip, Meeting};
 use crate::methods::terms::Targets;
@@ -233,9 +234,14 @@ pub(super) enum Nest {
 }
 
 impl Nest {
-    /// The parts of `node`, grouped as Lean writes them.
+    /// The parts of `node`, grouped as Lean writes them. An "and" a
+    /// phrase's meaning writes is one part, as the page wrote the phrase
+    /// (`Writer::page_and_sides`).
     pub(super) fn of(node: &Node, w: &Writer) -> Nest {
-        if let Some(AndSides { left, right }) = w.and_sides(node) {
+        if w.meaning_ands.contains(&ByShape(node.clone())) {
+            return Nest::Part(node.clone());
+        }
+        if let Some(AndSides { left, right }) = w.page_and_sides(node) {
             return Nest::And {
                 whole: node.clone(),
                 left: Box::new(Nest::of(left, w)),
@@ -1204,9 +1210,10 @@ pub fn as_item(sources: &Sources, thm: &Theorem, rec: &CheckedTheorem) -> Route<
 }
 
 /// The parts of an "and" as its tree nests them, in order: ((A ∧ B) ∧ C)
-/// gives A, B, C; anything else is one part.
+/// gives A, B, C; anything else is one part, an "and" a phrase's meaning
+/// writes among them (`Writer::page_and_sides`).
 pub(super) fn and_parts<'n>(node: &'n Node, w: &Writer) -> Vec<&'n Node> {
-    match w.and_sides(node) {
+    match w.page_and_sides(node) {
         Some(AndSides { left: l, right: r }) => {
             let mut out = and_parts(l, w);
             out.extend(and_parts(r, w));
@@ -1223,7 +1230,7 @@ pub(super) fn leaf_path(
     i: usize,
     w: &Writer,
 ) -> Option<Vec<&'static str>> {
-    match w.and_sides(node) {
+    match w.page_and_sides(node) {
         Some(AndSides { left: l, right: r }) => {
             let left = and_parts(l, w).len();
             let (side, rest) = match i < left {

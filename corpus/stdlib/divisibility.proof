@@ -19,8 +19,13 @@ import mundane theorem    stdlib/sets/subset-transitive
 import mundane theorem    stdlib/sets/in-subset
 import mundane theorem    stdlib/functions/function-value
 
-define even: n is even means there exists k ∈ ℤ such that n = 2k        (D0)
-       reads n is twice an integer
+define even: n is even means 2 divides n                                 (D0)
+       reads n is divisible by 2
+       decided arithmetic, inspection
+
+define odd: n is odd means n ∈ ℤ and not (2 divides n)                  (D1)
+       reads n is an integer 2 does not divide
+       decided arithmetic, inspection
 
 theorem least-combination-divides
   note        Divide c by d: c = q·d + r with 0 ≤ r < d, r being c mod d.
@@ -88,17 +93,17 @@ theorem bezout
   let b ∈ ℕ                                                           (H2)
   then there exist x, y ∈ ℤ such that a·x + b·y = gcd(a, b)
 
-let S = {t ∈ ℕ : there are m, n ∈ ℤ with t = a·m + b·n}       (D1)
+let S = {t ∈ ℕ : there are m, n ∈ ℤ with t = a·m + b·n}       (D2)
        reads the positive whole numbers that a and b can be combined into
 
 1.  b = a·0 + b·1
     algebra
 
 2.  b ∈ S
-    def:set-builder u := b, from D1, 1
+    def:set-builder u := b, from D2, 1
 
 3.  S ⊆ ℕ
-    mun:set-builder-subset, from D1
+    mun:set-builder-subset, from D2
 
 4.  d ∈ S. For all s ∈ S, d ≤ s.
     obtain d: axi:well-ordering, from 2, 3
@@ -110,7 +115,7 @@ let S = {t ∈ ℕ : there are m, n ∈ ℤ with t = a·m + b·n}       (D1)
     instantiate t := d in line 5, from 4
 
 7.  x₀ ∈ ℤ. y₀ ∈ ℤ. d = a·x₀ + b·y₀.
-    obtain x₀, y₀: def:set-builder u := d, from D1, 4
+    obtain x₀, y₀: def:set-builder u := d, from D2, 4
 
 8.  For all x, y ∈ ℤ, if a·x + b·y ∈ ℕ then d ≤ a·x + b·y.
     proof
@@ -119,7 +124,7 @@ let S = {t ∈ ℕ : there are m, n ∈ ℤ with t = a·m + b·n}       (D1)
     assume a·x + b·y ∈ ℕ                                              (K3)
 
     8.1.  a·x + b·y ∈ S
-          def:set-builder u := a·x + b·y, from D1, K3
+          def:set-builder u := a·x + b·y, from D2, K3
 
     8.2.  d ≤ a·x + b·y
           instantiate s := a·x + b·y in line 4, from 8.1

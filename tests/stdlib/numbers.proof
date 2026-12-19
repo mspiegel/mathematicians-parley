@@ -1,3 +1,4 @@
+import definition         stdlib/divisibility/odd
 import mundane theorem    stdlib/numbers/abs-negative as numbers-abs-negative
 import mundane theorem    stdlib/numbers/abs-one as numbers-abs-one
 import mundane theorem    stdlib/numbers/abs-power as numbers-abs-power

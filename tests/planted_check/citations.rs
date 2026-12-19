@@ -436,16 +436,16 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "does not conclude",
         ),
-        // odd is about n, the proof has N and no n, and the fold from N = 2j + 1
-        // gives n no value.
+        // divides is about d and n, the proof has neither, and the fold from
+        // N = 2j gives d no value.
         case(
             "fold a definition about a letter the proof does not have",
             vec![edit(
-                "proofs/wiedijk/odd-letter.proof",
+                "proofs/wiedijk/divides-letter.proof",
                 None,
-                "import definition         stdlib/divisibility/odd\n\ntheorem odd-letter\n  let N ∈ ℤ            (H1)\n  let j ∈ ℤ            (H2)\n  assume N = 2j + 1    (H3)\n  then N is odd\n\n1.  N is odd\n    def:odd, from H3\n".to_string(),
+                "import definition         stdlib/divisibility/divides\n\ntheorem divides-letter\n  let N ∈ ℤ            (H1)\n  let j ∈ ℤ            (H2)\n  assume N = 2j        (H3)\n  then 2 divides N\n\n1.  2 divides N\n    def:divides, from H3\n".to_string(),
             )],
-            "def:odd is about n, and the step gives n no value and the proof has no n; write it, as n := t",
+            "def:divides is about d, and the step gives d no value and the proof has no d; write it, as d := t",
         ),
         // A mod 1 = A − 1·⌊A/1⌋ with its identity elements dropped is the
         // claim, and dropping 1· asks that ⌊A⌋ be a number, which only the
@@ -674,9 +674,9 @@ pub(super) fn cases() -> Vec<Case> {
             vec![edit(
                 "proofs/wiedijk/planted.proof",
                 None,
-                "import definition         stdlib/divisibility/odd\n\ntheorem planted\n  let b ∈ ℤ    (H1)\n  assume b is odd    (H2)\n  then b = b\n\n1.  j ∈ ℤ. i ∈ ℤ. b = 2j + 1.\n    obtain j, i: def:odd n := b, from H2\n\n2.  b = b\n    algebra\n".to_string(),
+                "import definition         stdlib/divisibility/odd\nimport mundane theorem    stdlib/divisibility/odd-form\n\ntheorem planted\n  let b ∈ ℤ    (H1)\n  assume b is odd    (H2)\n  then b = b\n\n1.  j ∈ ℤ. i ∈ ℤ. b = 2j + 1.\n    obtain j, i: mun:odd-form n := b, from H2\n\n2.  b = b\n    algebra\n".to_string(),
             )],
-            "step 1 obtains j, i from def:odd, which says no \"there is\" of as many",
+            "step 1 obtains j, i from mun:odd-form, which says no \"there is\" of as many",
         ),
         case(
             "obtain from a line of several sentences a body it does not say",
@@ -1007,9 +1007,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "obtain from a definition without the line it unfolds",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    obtain k: def:odd, from H2".to_string()), "    obtain k: def:odd".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    obtain k: mun:odd-form, from H2".to_string()), "    obtain k: mun:odd-form".to_string()),
             ],
-            "step 1 obtains from def:odd, which says there is one only from",
+            "step 1 obtains from mun:odd-form, which says there is one only from",
         ),
         // Pascal's rule pairs C(n, k) with C(n, k − 1). The other neighbour is
         // the mistake a reader makes when the index shift goes the wrong way.
@@ -1330,7 +1330,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![edit(
                 "proofs/wiedijk/planted.proof",
                 None,
-                "import definition         stdlib/divisibility/even\n\ntheorem planted\n  let P ∈ ℤ    (H1)\n  assume P is even    (H2)\n  then P = P\n\n1.  k ∈ ℤ. P = 3k.\n    obtain k: def:even n := P, from H2\n\n2.  P = P\n    algebra\n".to_string(),
+                "import definition         stdlib/divisibility/even\nimport mundane theorem    stdlib/divisibility/even-form\n\ntheorem planted\n  let P ∈ ℤ    (H1)\n  assume P is even    (H2)\n  then P = P\n\n1.  k ∈ ℤ. P = 3k.\n    obtain k: mun:even-form n := P, from H2\n\n2.  P = P\n    algebra\n".to_string(),
             )],
             "step 1 claims other than what it obtains, which says P = 2 · k",
         ),

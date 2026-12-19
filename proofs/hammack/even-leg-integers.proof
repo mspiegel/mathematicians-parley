@@ -1,8 +1,10 @@
 import lemma              proofs/wiedijk/sqrt2-irrational/even-square
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
+import mundane theorem    stdlib/divisibility/even-form
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/odd
+import mundane theorem    stdlib/divisibility/odd-form
 import mundane theorem    stdlib/reasoning/disjunctive-syllogism
 import mundane theorem    stdlib/reasoning/or-left
 import mundane theorem    stdlib/reasoning/or-right
@@ -36,10 +38,10 @@ theorem even-leg-integers
           suppose b is odd                                            (S)
 
           2.2.1.  p ∈ ℤ. a = 2p + 1.
-                  obtain p: def:odd n := a, from C2
+                  obtain p: mun:odd-form n := a, from C2
 
           2.2.2.  q ∈ ℤ. b = 2q + 1.
-                  obtain q: def:odd n := b, from S
+                  obtain q: mun:odd-form n := b, from S
 
           2.2.3.  (2p + 1)² + (2q + 1)² = c²
                   substitute
@@ -51,13 +53,13 @@ theorem even-leg-integers
                   algebra, from 2.2.3
 
           2.2.5.  c² is even
-                  def:even n := c², from 2.2.4
+                  mun:even-form n := c², from 2.2.4
 
           2.2.6.  c is even
                   lem:even-square n := c, from 2.2.5
 
           2.2.7.  r ∈ ℤ. c = 2r.
-                  obtain r: def:even n := c, from 2.2.6
+                  obtain r: mun:even-form n := c, from 2.2.6
 
           2.2.8.  (2p + 1)² + (2q + 1)² = (2r)²
                   substitute c = 2r (line 2.2.7) into line 2.2.3
