@@ -1566,7 +1566,13 @@ c`. A letter in it is a slot, where a term
 goes; a word of two letters or more is a word; and a letter joined to the
 word after it by a hyphen is an attached slot, the p of `H is a Sylow
 p-subgroup of G`, which takes one letter or one numeral and nothing longer.
-A phrase has any number of slots, never two side by side. Its slots are
+A phrase has any number of slots, and a word stands between any two,
+unless `«…»` marks letters as slots side by side: `M is the midpoint of
+«AB»` has the slots M, A and B, and `△«PQR» is isosceles` has P, Q and R
+after the △. A use writes them without the marks, `M is the midpoint of
+AB`, as a record's pattern `_ is the midpoint of __` does. The marks hold
+two letters or more and no other letter, and the word may write a symbol
+before or after them. They are needed only where slots touch. Its slots are
 the letters its meaning leaves free: a letter of the phrase the meaning does
 not use, or one the meaning uses and the phrase does not write, is a defect.
 What a slot takes is what the meaning says it is, and a meaning that leaves
@@ -1589,8 +1595,12 @@ define clique: W is a clique in E of size at least n means
        reads W has at least n points, and every pair of them is in E
 ```
 
-Each piece after `where`, between commas, is `<slot> is a set` or `<slot> is
-a function from <things> to <things>`, things being numbers or points. It
+Each piece after `where`, between commas, is `<slot> is a set`, `<slot> is
+a point` or `<slot> is a function from <things> to <things>`, things being
+numbers or points; or a list of slots, `M, A and B are points`. `|AM|` is a
+distance only of points, and otherwise the absolute value of a product, so
+a meaning that writes it says what its letters are: `M is the midpoint of
+«AB» means … |AM| = |MB|, where M, A and B are points`. A piece
 says a kind and no fact. The meaning is what follows `means`, up to the
 comma before `where`, and a fact the phrase should bring, such as `W is
 finite`, is written in the meaning. A `where` part names only slots, each

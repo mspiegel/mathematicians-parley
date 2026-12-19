@@ -903,6 +903,38 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "its `where` part names W twice",
         ),
+        // Letters side by side are a word unless `«…»` marks them as slots,
+        // so the where part then names letters the phrase does not have.
+        case(
+            "write slots side by side without marking them",
+            vec![
+                edit("tests/elaborator/a-phrase-with-slots-side-by-side.proof", Some("from «AB» means".to_string()), "from AB means".to_string()),
+            ],
+            "define equidistant: its `where` part names A, which is no slot of its phrase",
+        ),
+        case(
+            "mark one letter as slots side by side",
+            vec![
+                edit("tests/elaborator/a-phrase-with-slots-side-by-side.proof", Some("from «AB» means".to_string()), "from «A» means".to_string()),
+            ],
+            "define equidistant: '«A»' in its phrase is neither a word",
+        ),
+        case(
+            "name one slot twice in a list of points",
+            vec![
+                edit("tests/elaborator/a-phrase-with-slots-side-by-side.proof", Some("where M, A and B are points".to_string()), "where M, A and M are points".to_string()),
+            ],
+            "define equidistant: its `where` part names M twice",
+        ),
+        // |AM| is a distance only of points, and the meaning says nothing
+        // else of A and M.
+        case(
+            "leave out the where part saying the slots are points",
+            vec![
+                edit("tests/elaborator/a-phrase-with-slots-side-by-side.proof", Some("= |MB|,\n       where M, A and B are points".to_string()), "= |MB|".to_string()),
+            ],
+            "and `|__|` wants a point",
+        ),
         case(
             "say in a where part what the meaning already says",
             vec![

@@ -884,8 +884,10 @@ theorem's is, and what it gives is a pattern. The phrase is read word by
 word: the word after the first slot is `is` or a verb; after `is`, `a` or
 `an` is the article, a word whatever its length; a `<name>` is a
 slot, a `<name>` joined by a hyphen to the word after it an attached slot,
-and anything longer a word. Two slots never stand side by side, and a phrase
-has any number of them. Each phrase is a pattern of its own, as `f(x)` and
+and anything longer a word. Two slots stand side by side only inside `«…»`,
+which makes each `<name>` in it a slot and keeps a symbol before or after it
+as written: `△«PQR»` writes the pattern `△___`. A phrase has any number of
+slots. Each phrase is a pattern of its own, as `f(x)` and
 `f(x, y)` are, and its slots take sort variables in turn, past ω as α25,
 α26 and on. The phrase and its negation, with `not` after `is`, or `does
 not` and the verb's plain form in place of a verb,
@@ -895,8 +897,8 @@ is a defect where it is declared, and is added to no grammar. A verb's plain
 form drops its final `s`, or `es` after s, x, z, ch or sh, and `has` gives
 `have`. Each slot takes
 the sort its meaning gives the letter. A `where` part gives a slot its sort
-before the meaning is read, a set of things of a sort left open or a function
-between the sorts it names, and adds nothing to what the phrase says. The
+before the meaning is read, a set of things of a sort left open, a point, or a
+function between the sorts it names, and adds nothing to what the phrase says. The
 phrase stands at the level
 `predicate`, or at `betweenness` where its words write "and" or "or".
 

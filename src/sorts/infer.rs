@@ -1837,6 +1837,7 @@ fn slot_kind(reader: &mut Reader, said: &SlotKind, store: &mut Store) {
         KindSaid::Function { from, to } => {
             SortTerm::function(thing_sort(*from), thing_sort(*to))
         }
+        KindSaid::Point => POINT,
     };
     reader.env.insert(Symbol::of(&said.slot), sort);
 }

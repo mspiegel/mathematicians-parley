@@ -27,6 +27,7 @@ public import Parley.Items.Tests.Elaborator.APhraseOfFourSlots
 public import Parley.Items.Tests.Elaborator.APhraseOfThreeSlots
 public import Parley.Items.Tests.Elaborator.APhraseWithAWherePart
 public import Parley.Items.Tests.Elaborator.APhraseWithAnd
+public import Parley.Items.Tests.Elaborator.APhraseWithSlotsSideBySide
 public import Parley.Items.Tests.Elaborator.IsAndVerbPhrases
 public import Parley.Stdlib.Calculus.CauchyMeanValue
 public import Parley.Stdlib.Calculus.LimitAtMost
@@ -986,6 +987,8 @@ public import Parley.Tests.Elaborator.APhraseOfThreeSlots.ARootHasANaturalPower
 public import Parley.Tests.Elaborator.APhraseWithAWherePart.ACliqueIsLarge
 public import Parley.Tests.Elaborator.APhraseWithAWherePart.ARisingRunIsLong
 public import Parley.Tests.Elaborator.APhraseWithAnd.ACommonDivisorDividesTheFirst
+public import Parley.Tests.Elaborator.APhraseWithSlotsSideBySide.EquidistantFromItsEnds
+public import Parley.Tests.Elaborator.APhraseWithSlotsSideBySide.EqualLeggedFromItsSides
 public import Parley.Tests.Elaborator.APointSaidBackOverThePlane.APointSaidBackOverThePlane
 public import Parley.Tests.Elaborator.APositiveDivisorByItsDerivation.ADivisorAValueIntoTheNaturals
 public import Parley.Tests.Elaborator.APositiveDivisorByItsDerivation.ADivisorBuiltOnAStatedValue
