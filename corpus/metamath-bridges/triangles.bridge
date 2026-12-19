@@ -122,32 +122,6 @@ lemma gbetcomd
   5 impbid 2 4 |- ( ph -> ( ( S =/= R /\ ( ( T - R ) / ( S - R ) ) e. RR /\ ( ( T - R ) / ( S - R )
       ) < 0 ) <-> ( T =/= R /\ ( ( S - R ) / ( T - R ) ) e. RR /\ ( ( S - R ) / ( T - R ) ) < 0 ) ) )
 
-# `gmidcomd`: M is the midpoint of AB just when it is the midpoint of BA
-# (`notation midpoint`): it is between the two ends either way round
-# (`gbetcomd`), and its two distances to them are the same two distances.
-lemma gmidcomd
-  hypothesis gmidcomd.1 |- ( ph -> M e. CC )
-  hypothesis gmidcomd.2 |- ( ph -> A e. CC )
-  hypothesis gmidcomd.3 |- ( ph -> B e. CC )
-  |- ( ph -> ( ( ( A =/= M /\ ( ( B - M ) / ( A - M ) ) e. RR /\ ( ( B - M ) / ( A - M ) ) < 0 ) /\ (
-      abs ` ( A - M ) ) = ( abs ` ( M - B ) ) ) <-> ( ( B =/= M /\ ( ( A - M ) / ( B - M ) ) e. RR /\
-      ( ( A - M ) / ( B - M ) ) < 0 ) /\ ( abs ` ( B - M ) ) = ( abs ` ( M - A ) ) ) ) )
-  1 gbetcomd gmidcomd.1 gmidcomd.2 gmidcomd.3 |- ( ph -> ( ( A =/= M /\ ( ( B - M ) / ( A - M ) ) e.
-      RR /\ ( ( B - M ) / ( A - M ) ) < 0 ) <-> ( B =/= M /\ ( ( A - M ) / ( B - M ) ) e. RR /\ ( ( A
-      - M ) / ( B - M ) ) < 0 ) ) )
-  2 eqcom |- ( ( abs ` ( A - M ) ) = ( abs ` ( M - B ) ) <-> ( abs ` ( M - B ) ) = ( abs ` ( A - M )
-      ) )
-  3 abssubd gmidcomd.1 gmidcomd.3 |- ( ph -> ( abs ` ( M - B ) ) = ( abs ` ( B - M ) ) )
-  4 abssubd gmidcomd.2 gmidcomd.1 |- ( ph -> ( abs ` ( A - M ) ) = ( abs ` ( M - A ) ) )
-  5 eqeq12d 3 4 |- ( ph -> ( ( abs ` ( M - B ) ) = ( abs ` ( A - M ) ) <-> ( abs ` ( B - M ) ) = (
-      abs ` ( M - A ) ) ) )
-  6 bitrid 2 5 |- ( ph -> ( ( abs ` ( A - M ) ) = ( abs ` ( M - B ) ) <-> ( abs ` ( B - M ) ) = (
-      abs ` ( M - A ) ) ) )
-  7 anbi12d 1 6 |- ( ph -> ( ( ( A =/= M /\ ( ( B - M ) / ( A - M ) ) e. RR /\ ( ( B - M ) / ( A - M
-      ) ) < 0 ) /\ ( abs ` ( A - M ) ) = ( abs ` ( M - B ) ) ) <-> ( ( B =/= M /\ ( ( A - M ) / ( B -
-      M ) ) e. RR /\ ( ( A - M ) / ( B - M ) ) < 0 ) /\ ( abs ` ( B - M ) ) = ( abs ` ( M - A ) ) ) )
-      )
-
 # `gmulcomall`: a product is the same either way round, whatever the two
 # factors are: by `mulcom` where both are complex numbers, and otherwise
 # because a product outside ℂ is nothing either way (`ndmovcom`). The two

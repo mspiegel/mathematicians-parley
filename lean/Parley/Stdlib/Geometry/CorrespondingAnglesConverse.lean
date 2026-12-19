@@ -81,15 +81,15 @@ theorem corresponding_angles_converse (P : ℂ) (X : ℂ) (Q : ℂ) (Y : ℂ) (R
   -- 14. mun:opposite-sides-off-line A := X, B := Q, P := Y, Q := W, from 13
   have s14 : ¬ W ∈ LeanBridges.Geometry.line X Q := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_3 (A := X) (B := Q) (P := Y) (Q := W) s13)
   -- 15. calculation
-  have r4237_1 : LeanBridges.Geometry.Triangle Y P X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := Y) (Q := P) (R := Q) (S := X) s9 hH6)
-  have r4237_2 : R ≠ X := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := X) (B := Q) (P := R) (Ne.symm s1b) s8b)
-  have r4237_3 : R ≠ P := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := P) (B := Q) (P := R) s2a s2c)
-  have r4237_4 : LeanBridges.Geometry.Triangle W X Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := W) (Q := X) (R := Q) (Ne.symm s1b) s14)
+  have r4255_1 : LeanBridges.Geometry.Triangle Y P X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := Y) (Q := P) (R := Q) (S := X) s9 hH6)
+  have r4255_2 : R ≠ X := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := X) (B := Q) (P := R) (Ne.symm s1b) s8b)
+  have r4255_3 : R ≠ P := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := P) (B := Q) (P := R) s2a s2c)
+  have r4255_4 : LeanBridges.Geometry.Triangle W X Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := W) (Q := X) (R := Q) (Ne.symm s1b) s14)
   have s15 : EuclideanGeometry.angle W X Q = EuclideanGeometry.angle X Q R := by
-    calc EuclideanGeometry.angle W X Q = EuclideanGeometry.angle Y X P := by exact (Parley.Stdlib.Geometry.VerticalAngles.vertical_angles (A := Y) (B := P) (C := W) (D := Q) (O := X) s11b hH6 (by (have h := r4237_1; rw [LeanBridges.Geometry.triangle_swap_23 Y P X] at h; exact h) : LeanBridges.Geometry.Triangle Y X P) r4237_4).symm
-      _ = EuclideanGeometry.angle P X Y := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := P) (Q := X) (R := Y) r4237_1.2.1 r4237_1.2.2.1 (Ne.symm r4237_1.1)).symm
+    calc EuclideanGeometry.angle W X Q = EuclideanGeometry.angle Y X P := by exact (Parley.Stdlib.Geometry.VerticalAngles.vertical_angles (A := Y) (B := P) (C := W) (D := Q) (O := X) s11b hH6 (by (have h := r4255_1; rw [LeanBridges.Geometry.triangle_swap_23 Y P X] at h; exact h) : LeanBridges.Geometry.Triangle Y X P) r4255_4).symm
+      _ = EuclideanGeometry.angle P X Y := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := P) (Q := X) (R := Y) r4255_1.2.1 r4255_1.2.2.1 (Ne.symm r4255_1.1)).symm
       _ = EuclideanGeometry.angle P Q R := hH8
-      _ = EuclideanGeometry.angle X Q R := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := Q) (Q := P) (R := R) (S := X) (by (have h := hH6; rw [sbtw_comm (x := P) (y := X) (z := Q)] at h; exact h) : Sbtw ℝ Q X P) (Ne.symm s12) r4237_2 r4237_3).symm
+      _ = EuclideanGeometry.angle X Q R := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := Q) (Q := P) (R := R) (S := X) (by (have h := hH6; rw [sbtw_comm (x := P) (y := X) (z := Q)] at h; exact h) : Sbtw ℝ Q X P) (Ne.symm s12) r4255_2 r4255_3).symm
   -- 16. mun:same-opposite-opposite A := X, B := Q, P := R, Q := Y, R := W, from 7, 13
   have s16 : Complex.im ((R - X) / (Q - X)) * Complex.im ((W - X) / (Q - X)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_opposite_opposite (A := X) (B := Q) (P := R) (Q := Y) (R := W) (by (have h := s7; rw [mul_comm (Complex.im ((Y - X) / (Q - X))) (Complex.im ((R - X) / (Q - X)))] at h; exact h) : 0 < Complex.im ((R - X) / (Q - X)) * Complex.im ((Y - X) / (Q - X))) s13)
   -- 17. mun:triangle-off-line P := R, Q := X, R := Q, from 1, 8

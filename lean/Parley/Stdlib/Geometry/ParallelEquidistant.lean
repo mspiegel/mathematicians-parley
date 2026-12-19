@@ -66,9 +66,9 @@ theorem parallel_equidistant (A : ℂ) (B : ℂ) (H : ℂ) (K : ℂ) (hH5 : A �
   have s3b : B ≠ K := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_2 (A := H) (B := K) (P := B) s1a s1c)
   -- 4. obtain M: mun:midpoint-exists B := K, from 2
   obtain ⟨M, s4a, s4b⟩ := (Parley.Items.Stdlib.Geometry.mun_midpoint_exists (A := A) (B := K) s2b)
-  -- 5. def:midpoint B := K, from 4
-  have s5a : Sbtw ℝ A M K := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := K) (M := M))).mp s4b).1
-  have s5b : dist A M = dist M K := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := K) (M := M))).mp s4b).2
+  -- 5. D3 B := K, from 4
+  have s5a : Sbtw ℝ A M K := s4b.1
+  have s5b : dist A M = dist M K := s4b.2
   -- 6. mun:on-line-ends A := H, B := K, from 1
   have s6a : H ∈ LeanBridges.Geometry.line H K := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := H) (B := K) s1a)
   have s6b : K ∈ LeanBridges.Geometry.line H K := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := H) (B := K) s1a)
@@ -215,17 +215,17 @@ theorem parallel_equidistant (A : ℂ) (B : ℂ) (H : ℂ) (K : ℂ) (hH5 : A �
   -- 69. mun:opposite-sides-off-line A := H, B := K, P := Z, Q := W, from 64
   have s69 : ¬ W ∈ LeanBridges.Geometry.line H K := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_3 (A := H) (B := K) (P := Z) (Q := W) s64)
   -- 70. axi:supplementary-angles A := Z, B := K, C := W, D := H, from 1, 56
-  have r3691_1 : H ≠ Z := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := Z) s1a s63)
-  have r3691_2 : H ≠ W := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := W) s1a s69)
-  have s70 : EuclideanGeometry.angle Z K H + EuclideanGeometry.angle H K W = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := Z) (B := K) (C := W) (D := H) s56b s1a r3691_1 r3691_2)
+  have r3709_1 : H ≠ Z := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := Z) s1a s63)
+  have r3709_2 : H ≠ W := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := W) s1a s69)
+  have s70 : EuclideanGeometry.angle Z K H + EuclideanGeometry.angle H K W = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := Z) (B := K) (C := W) (D := H) s56b s1a r3709_1 r3709_2)
   -- 71. mun:angle-turned P := H, Q := K, R := W, from 1, 57
-  have r3696_1 : H ≠ W := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := W) s1a s69)
-  have s71 : EuclideanGeometry.angle H K W = EuclideanGeometry.angle W K H := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := H) (Q := K) (R := W) s1a s57b r3696_1)
+  have r3714_1 : H ≠ W := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := W) s1a s69)
+  have s71 : EuclideanGeometry.angle H K W = EuclideanGeometry.angle W K H := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := H) (Q := K) (R := W) s1a s57b r3714_1)
   -- 72. mun:angle-turned P := H, Q := K, R := Z, from 1, 57
-  have r3700_1 : H ≠ Z := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := Z) s1a s63)
-  have s72 : EuclideanGeometry.angle H K Z = EuclideanGeometry.angle Z K H := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := H) (Q := K) (R := Z) s1a s57a r3700_1)
+  have r3718_1 : H ≠ Z := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := Z) s1a s63)
+  have s72 : EuclideanGeometry.angle H K Z = EuclideanGeometry.angle Z K H := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := H) (Q := K) (R := Z) s1a s57a r3718_1)
   -- 73. calculation
-  have r3704_1 : Z ≠ H := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := M) (S := H) (T := Z) s11b)
+  have r3722_1 : Z ≠ H := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := M) (S := H) (T := Z) s11b)
   have s73 : EuclideanGeometry.angle H K B = EuclideanGeometry.angle H K Z := by
     calc EuclideanGeometry.angle H K B = EuclideanGeometry.angle B K H := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := H) (Q := K) (R := B) s1a s3b (Ne.symm s3a))
       _ = (90 : ℝ) * Real.pi / 180 := hH9

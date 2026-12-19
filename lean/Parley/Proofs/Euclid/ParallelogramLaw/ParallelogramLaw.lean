@@ -42,11 +42,11 @@ namespace Parley.Proofs.Euclid.ParallelogramLaw.ParallelogramLaw
 theorem parallelogram_law (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (M : ℂ) (hH6 : Sbtw ℝ A M C ∧ dist A M = dist M C) (hH7 : Sbtw ℝ B M D ∧ dist B M = dist M D) :
     dist A C ^ 2 + dist B D ^ 2 = 2 * dist A B ^ 2 + 2 * dist B C ^ 2 := by
   -- 1. def:midpoint B := C, from H6
-  have s1a : Sbtw ℝ A M C := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := C) (M := M))).mp hH6).1
-  have s1b : dist A M = dist M C := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := C) (M := M))).mp hH6).2
+  have s1a : Sbtw ℝ A M C := hH6.1
+  have s1b : dist A M = dist M C := hH6.2
   -- 2. def:midpoint A := B, B := D, from H7
-  have s2a : Sbtw ℝ B M D := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := B) (B := D) (M := M))).mp hH7).1
-  have s2b : dist B M = dist M D := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := B) (B := D) (M := M))).mp hH7).2
+  have s2a : Sbtw ℝ B M D := hH7.1
+  have s2b : dist B M = dist M D := hH7.2
   -- 3. thm:apollonius A := B, B := A, from 1
   have s3 : dist B A ^ 2 + dist B C ^ 2 = 2 * dist B M ^ 2 + 2 * dist A M ^ 2 := by exact (Parley.Proofs.Euclid.Apollonius.Apollonius.apollonius (A := B) (B := A) (C := C) (M := M) s1a s1b)
   -- 4. mun:segment-addition P := A, Q := C, S := M, from 1

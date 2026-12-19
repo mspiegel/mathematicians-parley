@@ -775,7 +775,12 @@ The checker records each place it met them in the other order
 Lean turns a line at each by an exact instance of the notation's swap
 lemma, `rw [dist_comm C A] at h` or
 `LeanBridges.Geometry.triangle_rot_231 A B C`, never a list for `simp` to
-search. An algebra, inequalities or transitivity reason, which reads |AB|
+search. A phrase define with a `commutes` line has no swap lemma of its
+own. Lean turns it by how the checker met its meaning with the two slots
+swapped (`LibraryReading::commuting`), at what fills the slots: `and_congr`,
+`or_congr` and the like at each connective, each part's own swap lemma
+where it flips, and `eq_comm` where an equation turns, each part's proof
+stating what it proves. An algebra, inequalities or transitivity reason, which reads |AB|
 and |BA| as one term, first takes every line it cites and its goal to one
 order that way.
 

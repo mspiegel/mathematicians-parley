@@ -21,6 +21,9 @@ pub struct UnderDefine {
     /// Its `decided` line: the methods that decide the word it defines, as
     /// a record's `decided` field names them (`DATABASE.md`).
     pub decided: Option<Said>,
+    /// Its `commutes` line: the two slots of its phrase whose order does
+    /// not matter, `A and B`, as a record's `commutes` field names holes.
+    pub commutes: Option<Said>,
 }
 
 /// A line's text after its keyword, and the line it is on.

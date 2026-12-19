@@ -165,9 +165,9 @@ theorem same_arc_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 :
   -- 33. algebra, from 32
   have s33 : Complex.arg ((B - C) / (A - C)) = Complex.arg ((B - D) / (A - D)) := by linear_combination s32
   -- 34. calculation
-  have r5132_1 : A ≠ B := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_1 (A := A) (B := B) (P := C) (Q := D) hH9)
-  calc EuclideanGeometry.angle A C B = abs (Complex.arg ((B - C) / (A - C))) := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := C) (R := B) (Ne.symm s3) (Ne.symm s4) r5132_1).symm
+  have r5150_1 : A ≠ B := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_1 (A := A) (B := B) (P := C) (Q := D) hH9)
+  calc EuclideanGeometry.angle A C B = abs (Complex.arg ((B - C) / (A - C))) := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := C) (R := B) (Ne.symm s3) (Ne.symm s4) r5150_1).symm
     _ = abs (Complex.arg ((B - D) / (A - D))) := congrArg (fun t : ℝ => abs t) s33
-    _ = EuclideanGeometry.angle A D B := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := D) (R := B) (Ne.symm s5) (Ne.symm s6) r5132_1)
+    _ = EuclideanGeometry.angle A D B := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := D) (R := B) (Ne.symm s5) (Ne.symm s6) r5150_1)
 
 end Parley.Stdlib.Geometry.SameArcAngles

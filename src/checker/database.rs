@@ -545,7 +545,9 @@ pub fn check_statements(
     record_sorts: &IndexMap<usize, Sorts>,
 ) {
     for (i, r) in records.iter().enumerate() {
-        if !r.kind.is_item() {
+        // A record a phrase's define makes is read, and its problems told,
+        // at the define (`structure::check_phrases`).
+        if !r.kind.is_item() || r.phrase.is_some() {
             continue;
         }
         let sorts = &record_sorts[&i];

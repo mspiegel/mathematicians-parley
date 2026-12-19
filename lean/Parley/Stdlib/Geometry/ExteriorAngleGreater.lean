@@ -48,9 +48,9 @@ theorem exterior_angle_greater (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (hH5 : Le
     EuclideanGeometry.angle A C D > EuclideanGeometry.angle B A C := by
   -- 1. obtain M: mun:midpoint-exists B := C, from H5
   obtain ⟨M, s1a, s1b⟩ := (Parley.Items.Stdlib.Geometry.mun_midpoint_exists (A := A) (B := C) hH5.2.2.1)
-  -- 2. def:midpoint, from 1
-  have s2a : Sbtw ℝ A M C := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := C) (M := M))).mp s1b).1
-  have s2b : dist A M = dist M C := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := C) (M := M))).mp s1b).2
+  -- 2. D3, from 1
+  have s2a : Sbtw ℝ A M C := s1b.1
+  have s2b : dist A M = dist M C := s1b.2
   -- 3. mun:triangle-on-side P := B, Q := A, R := C, S := M, from H5, 2
   have s3 : LeanBridges.Geometry.Triangle B A M := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := B) (Q := A) (R := C) (S := M) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_12 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B A C) s2a)
   -- 4. mun:triangle-on-side P := B, Q := C, R := A, S := M, from H5, 2

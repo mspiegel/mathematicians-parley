@@ -309,16 +309,6 @@ $d x T $.  $d y T $.
     ACBHZDBIJZCBIJZKJZLMZUFNOPZQZDBHZUEUDKJZLMZUKNOPZQZABRMZCRMZDRMZUIUNSEFGBCDTUAAUOUQUPUNUISEGFBDCTUAUB $.
   $}
 
-  ${
-    gmidcomd.1 $e |- ( ph -> M e. CC ) $.
-    gmidcomd.2 $e |- ( ph -> A e. CC ) $.
-    gmidcomd.3 $e |- ( ph -> B e. CC ) $.
-  gmidcomd $p |- ( ph -> ( ( ( A =/= M /\ ( ( B - M ) / ( A - M ) ) e. RR /\ ( ( B - M ) / ( A - M ) ) < 0 ) /\ ( abs ` ( A - M ) ) = ( abs ` ( M - B ) ) ) <-> ( ( B =/= M /\ ( ( A - M ) / ( B - M ) ) e. RR /\ ( ( A - M ) / ( B - M ) ) < 0 ) /\ ( abs ` ( B - M ) ) = ( abs ` ( M - A ) ) ) ) ) $=
-    ( wne cmin co cdiv cr wcel cc0 clt wbr w3a cabs cfv wceq gbetcomd eqcom
-    abssubd eqeq12d bitrid anbi12d )
-    ABDHCDIJZBDIJZKJZLMUINOPQCDHUHUGKJZLMUJNOPQUHRSZDCIJZRSZTZUGRSZDBIJZRSZTZADBCEFGUAUNUMUKTAURUKUMUBAUMUOUKUQADCEGUCABDFEUCUDUEUF $.
-  $}
-
   gmulcomall $p |- ( A x. B ) = ( B x. A ) $=
     ( cc wcel wa cmul co wceq mulcom cxp axmulf fdmi ndmovcom pm2.61i )
     ACDBCDEABFGBAFGHABIABCFCCJCFKLMN $.

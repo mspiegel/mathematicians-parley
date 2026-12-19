@@ -2681,7 +2681,7 @@ impl<'a> Proof<'a> {
             .flips
             .iter()
             .map(|f| f.notation.as_str())
-            .filter(|n| super::terms::turns_notation(n))
+            .filter(|n| super::terms::turns_notation(&self.writer, n))
             .collect();
         if met.permuted && turned_notations.is_empty() {
             return None;

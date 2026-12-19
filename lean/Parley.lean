@@ -25,6 +25,7 @@ public import Parley.Items.Proofs.Wiedijk.Ramsey
 public import Parley.Items.Tests.Elaborator.APhraseDefined
 public import Parley.Items.Tests.Elaborator.APhraseOfFourSlots
 public import Parley.Items.Tests.Elaborator.APhraseOfThreeSlots
+public import Parley.Items.Tests.Elaborator.APhraseWhoseSlotsCommute
 public import Parley.Items.Tests.Elaborator.APhraseWithAWherePart
 public import Parley.Items.Tests.Elaborator.APhraseWithAnd
 public import Parley.Items.Tests.Elaborator.APhraseWithSlotsSideBySide
@@ -984,6 +985,9 @@ public import Parley.Tests.Elaborator.APhraseImported.NotTriangularSaidTwoWays
 public import Parley.Tests.Elaborator.APhraseOfFourSlots.ASharedDivisorOfThreeDividesTheLast
 public import Parley.Tests.Elaborator.APhraseOfThreeSlots.TwoIsACubeRootOfEight
 public import Parley.Tests.Elaborator.APhraseOfThreeSlots.ARootHasANaturalPower
+public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.NearOrBetweenEitherWay
+public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.AsFarEitherWay
+public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.NearOrBetweenCitedEitherWay
 public import Parley.Tests.Elaborator.APhraseWithAWherePart.ACliqueIsLarge
 public import Parley.Tests.Elaborator.APhraseWithAWherePart.ARisingRunIsLong
 public import Parley.Tests.Elaborator.APhraseWithAnd.ACommonDivisorDividesTheFirst

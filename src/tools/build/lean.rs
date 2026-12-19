@@ -336,7 +336,13 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
     let targets = Targets::of(&checked.grammar, &checked.corpus.records);
     let ctx = Context::new(&checked.grammar, &checked.corpus.records);
     let mut made = Made::default();
-    let writer = Writer::new(&checked.grammar, &templates, &ctx, &targets);
+    let writer = Writer::new(
+        &checked.grammar,
+        &templates,
+        &ctx,
+        &targets,
+        &checked.library.commuting,
+    );
 
     // The library's items with a lean field, by full name, and each
     // module's declarations.

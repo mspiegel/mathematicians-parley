@@ -1,3 +1,4 @@
+import definition         stdlib/geometry/midpoint
 import theorem            stdlib/geometry/chord-midpoint-right-angle
 forbid theorem            stdlib/geometry/law-of-cosines
 forbid theorem            stdlib/geometry/law-of-sines

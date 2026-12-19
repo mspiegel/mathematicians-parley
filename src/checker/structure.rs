@@ -8,7 +8,7 @@ use std::{iter, slice};
 use indexmap::{IndexMap, IndexSet};
 
 use super::library::Known;
-use super::record::CheckedTheorem;
+use super::record::{CheckedTheorem, CommutingMeaning};
 use super::{Report, RELATIONS};
 use crate::corpus::define::{covered_once, Phrase, PhraseNames, Piece};
 use crate::corpus::proof::visible;
@@ -36,6 +36,7 @@ use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::{
     bound_written, define_formulas, names_written, theorem_tokens, written_tokens,
 };
+use crate::targets::{commutes_said, Commutes};
 use crate::text::{prefix, repr};
 use crate::{matching, regex, rules, sorts};
 
@@ -2519,7 +2520,7 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
             for written in made.stated() {
                 match written.formula().and_then(|s| s.read(env.g, &sorts)) {
                     Ok(node) => trees.push(node),
-                    Err(problem) => say(report, problem.message),
+                    Err(problem) => say(report, unread_meaning(&p, &problem.message)),
                 }
             }
             let conditions = conditions_read(&p, d, env.g, &sorts);
@@ -2534,6 +2535,19 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
             let Some([_, meaning]) = trees.last().map(|r| r.children()) else {
                 continue;
             };
+            if let Some(commutes) =
+                scope.under.get(&d.label).and_then(|u| u.commutes.as_ref())
+            {
+                if let Some(wrong) =
+                    commutes_wrong(&p, &commutes.text, meaning, records, env)
+                {
+                    report.say(
+                        &scope.path,
+                        commutes.line,
+                        format!("define {}: {wrong}", d.label),
+                    );
+                }
+            }
             let free = matching::free_names(meaning, &binders);
             let slots = p.slots();
             for s in &slots {
@@ -2560,7 +2574,7 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                 if !settles(&sorts, slot) {
                     say(
                         report,
-                        format!("its meaning does not say what {slot} is: a number, a set, a point; a `where` part may say it is a set or a function"),
+                        format!("its meaning does not say what {slot} is: a number, a set, a point; a `where` part may say it is a point, a set or a function"),
                     );
                 }
             }
@@ -2584,6 +2598,158 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
             }
         }
     }
+}
+
+/// What is wrong with a phrase define's `commutes` line, if anything: it
+/// names two different slots of the phrase, and the meaning with those two
+/// swapped is the meaning, met by the orders the meaning's own notations
+/// leave free and by equations turned round (`SYNTAX.md`, "A phrase define
+/// may carry a `commutes` line"). The swap is checked here so that a line
+/// claiming one the meaning does not have is told at its define, rather
+/// than where a backend first fails to make it.
+fn commutes_wrong(
+    p: &Phrase,
+    said: &str,
+    meaning: &Node,
+    records: &[Record],
+    env: crate::sorts::Env,
+) -> Option<String> {
+    let Some(c) = p.commuting(said) else {
+        return Some(format!(
+            "its `commutes` line says `{}`, where it names two different slots of its phrase, `commutes A and B`",
+            said.trim()
+        ));
+    };
+    let slots = p.slots();
+    let (first, second) = (slots[c.first], slots[c.second]);
+    // Each slot as its meaning reads it, with its sort; a slot the meaning
+    // does not use is told by `check_phrases` already.
+    let named = |slot: &str| {
+        meaning
+            .walk()
+            .into_iter()
+            .find(|n| n.is_name() && n.text().as_str() == slot)
+    };
+    let (Some(a), Some(b)) = (named(first), named(second)) else {
+        return None;
+    };
+    let ctx = matching::Context::new(env.g, records);
+    let same = swap_meeting(meaning, SwappedSlots { a, b }, &ctx).is_some();
+    (!same).then(|| {
+        format!("its `commutes` line says {first} and {second} stand in no order, and its meaning with them swapped says something else")
+    })
+}
+
+/// The two slots of a phrase a `commutes` line names, each as its
+/// meaning reads it, with its sort.
+pub struct SwappedSlots {
+    pub a: Node,
+    pub b: Node,
+}
+
+/// How a meaning meets itself with two of its letters exchanged: by the
+/// orders its own notations leave free and by equations turned round, and
+/// by nothing that changes a term. None where the swap says something
+/// else.
+pub fn swap_meeting(
+    meaning: &Node,
+    slots: SwappedSlots,
+    ctx: &matching::Context,
+) -> Option<matching::Meeting> {
+    let mut swap = matching::Binding::new();
+    swap.insert(slots.a.text(), slots.b.clone());
+    swap.insert(slots.b.text(), slots.a);
+    let swapped = matching::substitute_apart(meaning, &swap, ctx);
+    matching::alike_how(meaning, &swapped, ctx, &IndexMap::new(), &IndexMap::new())
+        .filter(|m| !m.changes_term())
+}
+
+/// How each phrase define with a `commutes` line meets itself with its two
+/// slots swapped, by its notation's name (`LibraryReading::commuting`). The
+/// notation record a define makes names the two holes, and the definition
+/// record it makes states the phrase and its meaning; `check_phrases` has
+/// told any define whose swap fails, which is left out here.
+pub fn commuting_meanings(
+    records: &[Record],
+    record_sorts: &IndexMap<usize, Sorts>,
+    g: &Grammar,
+    ctx: &matching::Context,
+) -> IndexMap<String, CommutingMeaning> {
+    let mut out = IndexMap::new();
+    for n in records
+        .iter()
+        .filter(|r| r.kind == RecordKind::Notation && r.phrase.is_some())
+    {
+        let Some(Some(Commutes::AnyOrderOf(i, j))) = commutes_said(n).first().copied()
+        else {
+            continue;
+        };
+        let made = records.iter().enumerate().find(|(_, r)| {
+            r.kind == RecordKind::Definition && r.path == n.path && r.phrase == n.phrase
+        });
+        let Some((at, made)) = made else {
+            continue;
+        };
+        let Some(sorts) = record_sorts.get(&at) else {
+            continue;
+        };
+        let Some(Ok(read)) = made
+            .stated()
+            .last()
+            .map(|w| w.formula().and_then(|s| s.read(g, sorts)))
+        else {
+            continue;
+        };
+        let [phrase, meaning] = read.children() else {
+            continue;
+        };
+        let (Some(a), Some(b)) = (phrase.children().get(i), phrase.children().get(j))
+        else {
+            continue;
+        };
+        let slots = SwappedSlots {
+            a: a.clone(),
+            b: b.clone(),
+        };
+        let Some(meeting) = swap_meeting(meaning, slots, ctx) else {
+            continue;
+        };
+        out.insert(
+            n.name.clone(),
+            CommutingMeaning {
+                slots: phrase.children().iter().map(Node::text).collect(),
+                meaning: meaning.clone(),
+                meeting,
+            },
+        );
+    }
+    out
+}
+
+/// What a phrase define's meaning that does not read is told: the reader's
+/// own reason, and, where its `where` part leaves slots unsaid, that one
+/// may say them. An unsaid slot's kind is guessed from the meaning alone,
+/// so |AM| with A and M unsaid reads as a product, and the reason then
+/// names a guess, `B is a function`, rather than what is missing. The
+/// reason may as well be another, a bracket left out, so the slots are
+/// offered and not blamed.
+fn unread_meaning(p: &Phrase, reason: &str) -> String {
+    let unsaid: Vec<&str> = p
+        .slots()
+        .into_iter()
+        .filter(|s| !p.kinds.iter().any(|k| k.slot == *s))
+        .collect();
+    let Some((last, rest)) = unsaid.split_last() else {
+        return format!("its meaning does not read: {reason}");
+    };
+    let named = match rest {
+        [] => last.to_string(),
+        _ => format!("{} and {last}", rest.join(", ")),
+    };
+    format!(
+        "its meaning does not read: {reason}. Nothing says what {named} {}; a `where` part may say it, a point, a set or a function",
+        if rest.is_empty() { "is" } else { "are" }
+    )
 }
 
 /// The `for` conditions of a phrase naming a value, each read as a tree.

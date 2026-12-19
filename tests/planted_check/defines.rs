@@ -926,6 +926,22 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "define equidistant: its `where` part names M twice",
         ),
+        // A `commutes` line is held to its meaning: |AM| = 2·|MB| with A and
+        // B swapped says something else.
+        case(
+            "say two slots commute where the meaning swapped differs",
+            vec![
+                edit("tests/elaborator/a-phrase-whose-slots-commute.proof", Some("means |AM| = |BM|,".to_string()), "means |AM| = 2·|BM|,".to_string()),
+            ],
+            "define D2: its `commutes` line says A and B stand in no order, and its meaning with them swapped says something else",
+        ),
+        case(
+            "name a letter that is no slot in a commutes line",
+            vec![
+                edit("tests/elaborator/a-phrase-whose-slots-commute.proof", Some("       reads M is as far from A as from B\n       commutes A and B".to_string()), "       reads M is as far from A as from B\n       commutes A and C".to_string()),
+            ],
+            "define D2: its `commutes` line says `A and C`, where it names two different slots of its phrase",
+        ),
         // |AM| is a distance only of points, and the meaning says nothing
         // else of A and M.
         case(
@@ -933,7 +949,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("tests/elaborator/a-phrase-with-slots-side-by-side.proof", Some("= |MB|,\n       where M, A and B are points".to_string()), "= |MB|".to_string()),
             ],
-            "and `|__|` wants a point",
+            "Nothing says what M, A and B are; a `where` part may say it",
         ),
         case(
             "say in a where part what the meaning already says",

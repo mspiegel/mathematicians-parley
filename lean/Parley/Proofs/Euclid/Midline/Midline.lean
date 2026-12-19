@@ -45,11 +45,11 @@ namespace Parley.Proofs.Euclid.Midline.Midline
 theorem midline (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (N : ℂ) (hH6 : Sbtw ℝ A M B ∧ dist A M = dist M B) (hH7 : Sbtw ℝ A N C ∧ dist A N = dist N C) :
     dist M N = dist B C / 2 := by
   -- 1. def:midpoint, from H6
-  have s1a : Sbtw ℝ A M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp hH6).1
-  have s1b : dist A M = dist M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp hH6).2
+  have s1a : Sbtw ℝ A M B := hH6.1
+  have s1b : dist A M = dist M B := hH6.2
   -- 2. def:midpoint M := N, B := C, from H7
-  have s2a : Sbtw ℝ A N C := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := C) (M := N))).mp hH7).1
-  have s2b : dist A N = dist N C := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := C) (M := N))).mp hH7).2
+  have s2a : Sbtw ℝ A N C := hH7.1
+  have s2b : dist A N = dist N C := hH7.2
   -- 3. mun:segment-addition P := A, Q := B, S := M, from 1
   have s3 : dist A M + dist M B = dist A B := by exact (Parley.Items.Stdlib.Geometry.mun_segment_addition (P := A) (Q := B) (S := M) s1a)
   -- 4. algebra, from 1, 3

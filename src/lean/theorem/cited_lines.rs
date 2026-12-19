@@ -901,11 +901,10 @@ impl<'a> Proof<'a> {
         says: &Printed,
         wanted: &Printed,
     ) -> Option<Proved> {
-        let meets = forms::meets(says, wanted, &self.set_values())?;
-        // A count is taken from ℕ to ℕ∞ or ℤ only as `forms_converted`
-        // takes it: a line counting one way meets one counting another not
-        // by its casts. The other meetings compare the two read alike, so
-        // their counts are in one form.
+        let meets = forms::meets(says, wanted, &self.set_values())?; // A count is taken from ℕ to ℕ∞ or ℤ only as `forms_converted`
+                                                                     // takes it: a line counting one way meets one counting another not
+                                                                     // by its casts. The other meetings compare the two read alike, so
+                                                                     // their counts are in one form.
         let counts = |t: &Printed| t.has_count(Natural) || t.has_count(Extended);
         if (counts(says) || counts(wanted)) && matches!(meets, Meets::Casts { .. }) {
             return None;
@@ -1326,7 +1325,7 @@ impl<'a> Proof<'a> {
             if let Some(met) = meeting.filter(|m| {
                 !m.flips.is_empty()
                     && !m.drops_identity()
-                    && super::terms::flips_turned(m)
+                    && super::terms::flips_turned(&self.writer, m)
             }) {
                 if let Some(Proved::Term(t)) =
                     self.met_proof(term.clone(), says, claim, met)
@@ -1454,7 +1453,7 @@ impl<'a> Proof<'a> {
                 )
             });
             let only_permuted = meeting.is_some_and(|m| {
-                m.permuted_only() && super::terms::permuted_only_listed(m)
+                m.permuted_only() && super::terms::permuted_only_listed(&self.writer, m)
             });
             if listed && only_permuted {
                 return Route::Built(super::super::doc::Proof::By(reordered(
@@ -2362,7 +2361,7 @@ impl<'a> Proof<'a> {
                 let turned = met
                     .flips
                     .iter()
-                    .any(|f| super::terms::turns_notation(&f.notation));
+                    .any(|f| super::terms::turns_notation(&self.writer, &f.notation));
                 if !met.drops_identity() && turned {
                     if let super::super::doc::TermKind::Infix { op, .. } =
                         &unparenthesized(wanted).kind
@@ -2694,7 +2693,9 @@ impl<'a> Proof<'a> {
                     None => Route::no("a line turned where no lemma turns it"),
                 };
             }
-            if met.permuted_only() && super::terms::permuted_only_listed(met) {
+            if met.permuted_only()
+                && super::terms::permuted_only_listed(&self.writer, met)
+            {
                 let equation = relation_symbol(wanted) == Some("=");
                 return Route::Built(super::super::tactics::by_term(
                     super::super::doc::Proof::By(reordered(&proof, equation)),

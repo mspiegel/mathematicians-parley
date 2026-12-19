@@ -543,6 +543,12 @@ pub fn parse_proof(
                 just_said = define_above.clone();
                 continue;
             }
+            if let (Some(rest), Some(d)) = (t.strip_prefix("commutes"), &define_above) {
+                scope.under.entry(d.label.clone()).or_default().commutes =
+                    Some(said(rest, line.no));
+                just_said = define_above.clone();
+                continue;
+            }
             return Err(Problem::new(
                 path,
                 line.no,
@@ -967,6 +973,19 @@ pub fn parse_proof(
             };
             draft.thm.under.entry(d.label.clone()).or_default().decided =
                 Some(said(&t["decided".len()..], line.no));
+            just_said = define_above.clone();
+            continue;
+        }
+        if head == "commutes" {
+            let Some(d) = &define_above else {
+                return Err(Problem::new(
+                    path,
+                    line.no,
+                    "commutes line that does not follow a define",
+                ));
+            };
+            draft.thm.under.entry(d.label.clone()).or_default().commutes =
+                Some(said(&t["commutes".len()..], line.no));
             just_said = define_above.clone();
             continue;
         }

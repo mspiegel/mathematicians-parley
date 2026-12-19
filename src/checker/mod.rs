@@ -454,6 +454,12 @@ fn library_reading(c: &Checking<'_>, records: &[Record]) -> LibraryReading {
         item_facts,
         property_domains: property_domains(c, records),
         targets: c.library.targets.clone(),
+        commuting: structure::commuting_meanings(
+            records,
+            c.record_sorts,
+            c.env.g,
+            &c.library.ctx,
+        ),
     }
 }
 

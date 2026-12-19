@@ -241,6 +241,26 @@ pub struct LibraryReading {
     /// a size by as a term of algebra, as the checker does
     /// (`checker::shapes::ShapeReading`).
     pub targets: Targets,
+    /// How each phrase define with a `commutes` line meets itself with its
+    /// two slots swapped, by its notation's name (`CommutingMeaning`).
+    pub commuting: IndexMap<String, CommutingMeaning>,
+}
+
+/// A phrase define whose `commutes` line names two slots in no order, and
+/// how its meaning meets the meaning with those two swapped: which parts of
+/// the meaning flip by their own notation's order and which equations turn
+/// round (`structure::swap_meeting`). Where a step meets the phrase with
+/// those slots exchanged, a backend writes the exchange from this, at what
+/// fills the slots, rather than comparing the two meanings itself.
+#[derive(Clone, Debug)]
+pub struct CommutingMeaning {
+    /// The phrase's slots in the order its holes stand.
+    pub slots: Vec<Symbol>,
+    /// The meaning, its slots free.
+    pub meaning: Node,
+    /// The meaning met with the meaning swapped: the first tree is the
+    /// meaning, the second the meaning with the two slots exchanged.
+    pub meeting: Meeting,
 }
 
 /// Two terms the checker took as one, written apart and equal by algebra

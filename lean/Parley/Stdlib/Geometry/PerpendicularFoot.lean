@@ -200,11 +200,11 @@ theorem perpendicular_foot (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geom
       -- 27.2.8. mun:right-angle-triangle Q := H, R := Q, from C7, H4, 18, 27.2.5
       have s27_2_8 : LeanBridges.Geometry.Triangle P H Q := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := P) (Q := H) (R := Q) s18 (Ne.symm hC7) s27_2_5 hH4.1)
       -- 27.2.9. mun:off-line-along A := H, B := Q, X := R, from C7, K2, 27.2.7
-      have r1419_1 : ¬ P ∈ LeanBridges.Geometry.line H Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := P) (Q := H) (R := Q) s27_2_8)
-      have s27_2_9 : ¬ P ∈ LeanBridges.Geometry.line H R := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := H) (B := Q) (X := R) (P := P) hC7 s27_2_7 (Ne.symm hK2) r1419_1)
+      have r1437_1 : ¬ P ∈ LeanBridges.Geometry.line H Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := P) (Q := H) (R := Q) s27_2_8)
+      have s27_2_9 : ¬ P ∈ LeanBridges.Geometry.line H R := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := H) (B := Q) (X := R) (P := P) hC7 s27_2_7 (Ne.symm hK2) r1437_1)
       -- 27.2.10. mun:right-angle-along S := Q, T := R, from C7, H4, 27.2.5, 27.2.7
-      have r1423_1 : LeanBridges.Geometry.Triangle P H R := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := P) (Q := H) (R := R) hK2 s27_2_9)
-      exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := P) (H := H) (S := Q) (T := R) r1423_1.1 (Ne.symm hC7) s27_2_5 s27_2_7 (Ne.symm r1423_1.2.1) hH4.1 r1423_1)
+      have r1441_1 : LeanBridges.Geometry.Triangle P H R := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := P) (Q := H) (R := R) hK2 s27_2_9)
+      exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := P) (H := H) (S := Q) (T := R) r1441_1.1 (Ne.symm hC7) s27_2_5 s27_2_7 (Ne.symm r1441_1.2.1) hH4.1 r1441_1)
   -- 28. exhibit, from 17, 18, 26, 27
   exact ⟨H, Set.mem_univ _, ⟨⟨⟨s17b, s18⟩, s26⟩, s27⟩⟩
 

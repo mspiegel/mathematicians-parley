@@ -754,6 +754,7 @@ substitution in the corpus comes close.
                 | `define` <name> `:` <phrase> `means` <formula>
                   [ `,` `where` <slot kind> { `,` <slot kind> } ]
                   `(` <label> `)` `reads` <words>
+                  [ `commutes` <slot> `and` <slot> ]
                 | `define` <name> `:` `the` <first> { <piece> } `is` <term>
                   `,` `for` <slot condition> { `,` <slot condition> }
                   `(` <label> `)` `reads` <words>
@@ -769,6 +770,8 @@ substitution in the corpus comes close.
 <mark>        ::= one character that is no letter, digit, bracket, raised
                   or lowered character, and no token another notation writes
 <slot kind>   ::= <slot> `is a set`
+                | <slot> `is a point`
+                | <slot> { `,` <slot> } `and` <slot> `are points`
                 | <slot> `is a function from` <things> `to` <things>
 <slot condition> ::= <slot> ( `∈` | `⊆` ) <term>
                    | <slot> `a function from` <things> `to` <things>
@@ -898,7 +901,10 @@ form drops its final `s`, or `es` after s, x, z, ch or sh, and `has` gives
 `have`. Each slot takes
 the sort its meaning gives the letter. A `where` part gives a slot its sort
 before the meaning is read, a set of things of a sort left open, a point, or a
-function between the sorts it names, and adds nothing to what the phrase says. The
+function between the sorts it names, and adds nothing to what the phrase says.
+A `commutes` line names two slots whose order does not matter: the phrase's
+notation commutes their holes, as a record's `commutes` field says, and the
+checker holds that swapping them in the meaning gives the same claim. The
 phrase stands at the level
 `predicate`, or at `betweenness` where its words write "and" or "or".
 

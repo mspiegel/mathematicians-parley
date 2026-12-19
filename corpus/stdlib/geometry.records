@@ -222,38 +222,6 @@ definition congruent
               formula.
   lean-proof  by simp only [and_assoc]
 
-definition isosceles
-  let P be a point                                                    (H1)
-  let Q be a point                                                    (H2)
-  let R be a point                                                    (H3)
-  then        △PQR is isosceles ↔ P, Q, R form a triangle and
-              (|PQ| = |PR| or |QP| = |QR| or |RP| = |RQ|)
-  metamath-proof biid
-  note        Two sides equal, whichever two: a triangle named by its three
-              points has no apex until a proof says which equality holds.
-  lean-proof  by simp only [or_assoc]
-
-definition equilateral
-  let P be a point                                                    (H1)
-  let Q be a point                                                    (H2)
-  let R be a point                                                    (H3)
-  then        △PQR is equilateral ↔ P, Q, R form a triangle and |PQ| = |QR|
-              and |QR| = |RP|
-  metamath-proof biid
-  lean-proof  by simp only [and_assoc]
-
-definition right-angled
-  let P be a point                                                    (H1)
-  let Q be a point                                                    (H2)
-  let R be a point                                                    (H3)
-  let V be a point                                                    (H4)
-  then        △PQR is right-angled at V ↔ P, Q, R form a triangle and
-              ((V = P and ∠QPR = 90°) or (V = Q and ∠PQR = 90°) or
-              (V = R and ∠PRQ = 90°))
-  metamath-proof biid
-  note        V is one of the three vertices and the angle there is right.
-  lean-proof  by rw [show (90 : ℝ) * Real.pi / 180 = Real.pi / 2 by ring]; simp only [or_assoc]
-
 mundane theorem right-angled-at-vertex
   let P be a point                                                    (H1)
   let Q be a point                                                    (H2)
@@ -400,17 +368,6 @@ mundane theorem perpendicular-by-right-angle
   note        Two lines through Q are perpendicular when the angle between
               them at Q is a right angle.
   lean-proof  lean-bridges/geometry/perpendicular-by-right-angle
-
-definition midpoint
-  let M be a point                                                    (H1)
-  let A be a point                                                    (H2)
-  let B be a point                                                    (H3)
-  then        M is the midpoint of AB ↔ (M is between A and B) and
-              |AM| = |MB|
-  metamath-proof biid
-  note        In the plane the midpoint is (A + B)/2, which the page does not
-              write: it adds points.
-  lean-proof  Iff.rfl
 
 mundane theorem midpoint-unique
   let A be a point                                                    (H1)

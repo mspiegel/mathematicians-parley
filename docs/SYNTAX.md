@@ -1570,7 +1570,7 @@ A phrase has any number of slots, and a word stands between any two,
 unless `«…»` marks letters as slots side by side: `M is the midpoint of
 «AB»` has the slots M, A and B, and `△«PQR» is isosceles` has P, Q and R
 after the △. A use writes them without the marks, `M is the midpoint of
-AB`, as a record's pattern `_ is the midpoint of __` does. The marks hold
+AB`, as the pattern `_ is the midpoint of __` the define makes does. The marks hold
 two letters or more and no other letter, and the word may write a symbol
 before or after them. They are needed only where slots touch. Its slots are
 the letters its meaning leaves free: a letter of the phrase the meaning does
@@ -1700,6 +1700,19 @@ a closed numeral expression: `decided arithmetic, inspection` under `define
 odd: n is odd means n ∈ ℤ and not (2 divides n)` lets `requires 5 is odd:
 arithmetic` stand. It does for a define what the `decided` field does for a
 record (`DATABASE.md`).
+
+**A phrase define may carry a `commutes` line** under its `reads` line,
+naming two of its slots whose order does not matter: `commutes A and B`
+under `define midpoint: M is the midpoint of «AB» means M is between A and B
+and |AM| = |MB|` makes "M is the midpoint of AB" and "M is the midpoint of
+BA" one claim, matched in either order with no step, as a record's
+`commutes` field does (`DATABASE.md`). The checker swaps the two slots in
+the meaning and holds that the result is the same claim, by the swaps the
+meaning's own notations allow and by turning equations: "M is between B and
+A" is "M is between A and B", and |BM| = |MA| is |AM| = |MB| turned round. A
+`commutes` line whose swap changes the meaning, as it would of `|AM| =
+2|MB|`, is a defect, and so is one naming a letter that is no slot of the
+phrase.
 
 **A block opener may carry a `note` line** saying in one line what the block
 is doing. That is the only prose in a proof that is not about a single named

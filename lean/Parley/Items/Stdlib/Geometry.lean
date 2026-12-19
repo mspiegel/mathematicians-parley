@@ -155,20 +155,8 @@ theorem def_congruent (P : ℂ) (P' : ℂ) (Q : ℂ) (Q' : ℂ) (R : ℂ) (R' : 
     dist P Q = dist P' Q' ∧ dist Q R = dist Q' R' ∧ dist R P = dist R' P' ∧ EuclideanGeometry.angle P Q R = EuclideanGeometry.angle P' Q' R' ∧ EuclideanGeometry.angle Q R P = EuclideanGeometry.angle Q' R' P' ∧ EuclideanGeometry.angle R P Q = EuclideanGeometry.angle R' P' Q' ↔ ((((dist P Q = dist P' Q' ∧ dist Q R = dist Q' R') ∧ dist R P = dist R' P') ∧ EuclideanGeometry.angle P Q R = EuclideanGeometry.angle P' Q' R') ∧ EuclideanGeometry.angle Q R P = EuclideanGeometry.angle Q' R' P') ∧ EuclideanGeometry.angle R P Q = EuclideanGeometry.angle R' P' Q' :=
   by simp only [and_assoc]
 
-theorem def_isosceles (P : ℂ) (Q : ℂ) (R : ℂ) :
-    LeanBridges.Geometry.Triangle P Q R ∧ (dist P Q = dist P R ∨ dist Q P = dist Q R ∨ dist R P = dist R Q) ↔ LeanBridges.Geometry.Triangle P Q R ∧ ((dist P Q = dist P R ∨ dist Q P = dist Q R) ∨ dist R P = dist R Q) :=
-  by simp only [or_assoc]
-
-theorem def_equilateral (P : ℂ) (Q : ℂ) (R : ℂ) :
-    LeanBridges.Geometry.Triangle P Q R ∧ dist P Q = dist Q R ∧ dist Q R = dist R P ↔ (LeanBridges.Geometry.Triangle P Q R ∧ dist P Q = dist Q R) ∧ dist Q R = dist R P :=
-  by simp only [and_assoc]
-
-theorem def_right_angled (P : ℂ) (Q : ℂ) (R : ℂ) (V : ℂ) :
-    LeanBridges.Geometry.Triangle P Q R ∧ (V = P ∧ EuclideanGeometry.angle Q P R = Real.pi / 2 ∨ V = Q ∧ EuclideanGeometry.angle P Q R = Real.pi / 2 ∨ V = R ∧ EuclideanGeometry.angle P R Q = Real.pi / 2) ↔ LeanBridges.Geometry.Triangle P Q R ∧ ((V = P ∧ EuclideanGeometry.angle Q P R = (90 : ℝ) * Real.pi / 180 ∨ V = Q ∧ EuclideanGeometry.angle P Q R = (90 : ℝ) * Real.pi / 180) ∨ V = R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180) :=
-  by rw [show (90 : ℝ) * Real.pi / 180 = Real.pi / 2 by ring]; simp only [or_assoc]
-
 theorem mun_right_angled_at_vertex (P : ℂ) (Q : ℂ) (R : ℂ) :
-    LeanBridges.Geometry.Triangle P Q R ∧ (R = P ∧ EuclideanGeometry.angle Q P R = Real.pi / 2 ∨ R = Q ∧ EuclideanGeometry.angle P Q R = Real.pi / 2 ∨ R = R ∧ EuclideanGeometry.angle P R Q = Real.pi / 2) ↔ LeanBridges.Geometry.Triangle P Q R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180 :=
+    LeanBridges.Geometry.Triangle P Q R ∧ ((R = P ∧ EuclideanGeometry.angle Q P R = (90 : ℝ) * Real.pi / 180 ∨ R = Q ∧ EuclideanGeometry.angle P Q R = (90 : ℝ) * Real.pi / 180) ∨ R = R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180) ↔ LeanBridges.Geometry.Triangle P Q R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180 :=
   LeanBridges.Geometry.right_angled_at_vertex P Q R
 
 theorem mun_distance_symmetric (P : ℂ) (Q : ℂ) :
@@ -210,10 +198,6 @@ theorem mun_on_line_cases (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : Q ≠ R) (h2 : P �
 theorem mun_perpendicular_by_right_angle (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : P ≠ Q) (h2 : R ≠ Q) (h3 : P ≠ R) :
     Q ≠ P ∧ Q ≠ R ∧ Complex.re ((R - Q) / (P - Q)) = 0 ↔ EuclideanGeometry.angle P Q R = (90 : ℝ) * Real.pi / 180 :=
   LeanBridges.Geometry.perpendicular_by_right_angle P Q R h1 h2 h3
-
-theorem def_midpoint (A : ℂ) (B : ℂ) (M : ℂ) :
-    Sbtw ℝ A M B ∧ dist A M = dist M B ↔ Sbtw ℝ A M B ∧ dist A M = dist M B :=
-  Iff.rfl
 
 theorem mun_midpoint_unique (A : ℂ) (B : ℂ) (M : ℂ) (N : ℂ) (h1 : Sbtw ℝ A M B ∧ dist A M = dist M B) (h2 : Sbtw ℝ A N B ∧ dist A N = dist N B) :
     M = N :=
@@ -582,5 +566,21 @@ theorem mun_parallel_along (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (h1
 theorem mun_off_line_swap (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : R ≠ P) (h2 : ¬ Q ∈ LeanBridges.Geometry.line R P) :
     ¬ P ∈ LeanBridges.Geometry.line R Q :=
   fun h => h2 ((LeanBridges.Geometry.mem_line_iff_collinear R P Q h1).mpr ((LeanBridges.Geometry.collinear_swap_23 R Q P).mp ((LeanBridges.Geometry.mem_line_iff_collinear R Q P h.1).mp h)))
+
+theorem def_isosceles (P : ℂ) (Q : ℂ) (R : ℂ) :
+    LeanBridges.Geometry.Triangle P Q R ∧ ((dist P Q = dist P R ∨ dist Q P = dist Q R) ∨ dist R P = dist R Q) ↔ LeanBridges.Geometry.Triangle P Q R ∧ ((dist P Q = dist P R ∨ dist Q P = dist Q R) ∨ dist R P = dist R Q) :=
+  Iff.rfl
+
+theorem def_equilateral (P : ℂ) (Q : ℂ) (R : ℂ) :
+    (LeanBridges.Geometry.Triangle P Q R ∧ dist P Q = dist Q R) ∧ dist Q R = dist R P ↔ (LeanBridges.Geometry.Triangle P Q R ∧ dist P Q = dist Q R) ∧ dist Q R = dist R P :=
+  Iff.rfl
+
+theorem def_right_angled (P : ℂ) (Q : ℂ) (R : ℂ) (V : ℂ) :
+    LeanBridges.Geometry.Triangle P Q R ∧ ((V = P ∧ EuclideanGeometry.angle Q P R = (90 : ℝ) * Real.pi / 180 ∨ V = Q ∧ EuclideanGeometry.angle P Q R = (90 : ℝ) * Real.pi / 180) ∨ V = R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180) ↔ LeanBridges.Geometry.Triangle P Q R ∧ ((V = P ∧ EuclideanGeometry.angle Q P R = (90 : ℝ) * Real.pi / 180 ∨ V = Q ∧ EuclideanGeometry.angle P Q R = (90 : ℝ) * Real.pi / 180) ∨ V = R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180) :=
+  Iff.rfl
+
+theorem def_midpoint (A : ℂ) (B : ℂ) (M : ℂ) :
+    Sbtw ℝ A M B ∧ dist A M = dist M B ↔ Sbtw ℝ A M B ∧ dist A M = dist M B :=
+  Iff.rfl
 
 end Parley.Items.Stdlib.Geometry

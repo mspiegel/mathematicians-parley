@@ -87,17 +87,6 @@ theorem collinear_rot_312 (P Q R : ℂ) :
     Collinear ℝ ({P, Q, R} : Set ℂ) ↔ Collinear ℝ ({R, P, Q} : Set ℂ) :=
   (collinear_swap_23 P Q R).trans (collinear_swap_12 P R Q)
 
-/-- `M is the midpoint of AB` in either order of the two ends, as the page
-reads it: the betweenness turned and each distance's two points exchanged. -/
-theorem midpoint_comm (M A B : ℂ) :
-    (Sbtw ℝ A M B ∧ dist A M = dist M B) ↔ (Sbtw ℝ B M A ∧ dist B M = dist M A) := by
-  rw [sbtw_comm, dist_comm A M, dist_comm M B, dist_comm B M, dist_comm M A]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, h2.symm⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, h2.symm⟩
-
 /-- The line through `A` and `B`, apart: the points `P` with `(P − A)/(B − A)`
 real. Of one point twice it is nothing, as it is no line, and the page says
 `A ≠ B` wherever it writes one. -/
@@ -302,18 +291,17 @@ theorem same_side_turns_alike (A B C D : ℂ)
 /-- `mun:stdlib/geometry/right-angled-at-vertex`: a triangle right-angled at `R`
 has its right angle at `R`, since `R` is neither `P` nor `Q`. -/
 theorem right_angled_at_vertex (P Q R : ℂ) :
-    Triangle P Q R ∧ (R = P ∧ EuclideanGeometry.angle Q P R = Real.pi / 2 ∨
-      R = Q ∧ EuclideanGeometry.angle P Q R = Real.pi / 2 ∨
-      R = R ∧ EuclideanGeometry.angle P R Q = Real.pi / 2) ↔
+    Triangle P Q R ∧ ((R = P ∧ EuclideanGeometry.angle Q P R = (90 : ℝ) * Real.pi / 180 ∨
+      R = Q ∧ EuclideanGeometry.angle P Q R = (90 : ℝ) * Real.pi / 180) ∨
+      R = R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180) ↔
     Triangle P Q R ∧ EuclideanGeometry.angle P R Q = (90 : ℝ) * Real.pi / 180 := by
-  rw [show (90 : ℝ) * Real.pi / 180 = Real.pi / 2 by ring]
   constructor
-  · rintro ⟨hT, ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩⟩
+  · rintro ⟨hT, (⟨h, -⟩ | ⟨h, -⟩) | ⟨-, h⟩⟩
     · exact absurd h.symm hT.2.2.1
     · exact absurd h.symm hT.2.1
     · exact ⟨hT, h⟩
   · rintro ⟨hT, h⟩
-    exact ⟨hT, Or.inr (Or.inr ⟨rfl, h⟩)⟩
+    exact ⟨hT, Or.inr ⟨rfl, h⟩⟩
 
 /-- A point whose quotient by a direction is real is the base point plus that
 real multiple of the direction. -/

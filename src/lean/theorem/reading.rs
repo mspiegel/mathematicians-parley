@@ -865,10 +865,10 @@ impl<'a> Proof<'a> {
     /// its claim and lines (`CheckedTheorem::commuted_by_lines`), one the
     /// writer turns.
     pub(super) fn commuted_here(&self, line: usize) -> bool {
-        self.rec
-            .commuted_by_lines
-            .get(&line)
-            .is_some_and(|ns| ns.iter().any(|n| super::terms::turns_notation(n)))
+        self.rec.commuted_by_lines.get(&line).is_some_and(|ns| {
+            ns.iter()
+                .any(|n| super::terms::turns_notation(&self.writer, n))
+        })
     }
 
     /// The proof of the reason on `line`, of a step or a calculation's row,

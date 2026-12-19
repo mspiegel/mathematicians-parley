@@ -9,12 +9,16 @@ use super::super::doc::{
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
-use crate::checker::record::{Narrowed, ReadWithout};
+use crate::checker::record::{CommutingMeaning, Narrowed, ReadWithout};
 use crate::citing::{conjuncts_in, part_at};
 use crate::formula::node::ByShape;
 use crate::formula::Whole;
-use crate::matching::{Context, Dropped, Flip, Meeting};
+use crate::matching::{substitute_apart, Binding, Context, Dropped, Flip, Meeting};
 use crate::methods::terms::Targets;
+use crate::notations::{
+    BICONDITIONAL, COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION, DISJUNCTION, EQUALITY,
+    EQUALS, IMPLICATION, LOGICAL_NOT,
+};
 use crate::notations::{INTEGER_RANGE, NUMBER_SYSTEMS, NUMERAL};
 use crate::rules;
 use crate::rules::{RangeWithin, RANGE_WITHIN};
@@ -563,18 +567,23 @@ pub(super) fn dropped_read(read: &ReadWithout) -> Route<DroppedRead> {
 }
 
 /// Whether the writer turns the parts of this notation, one that stands in
-/// no order, by a lemma of its own (`turning_rewrites`).
-pub(super) fn turns_notation(notation: &str) -> bool {
-    matches!(
-        notation,
-        "distance"
-            | "collinear"
-            | "forms-a-triangle"
-            | "between"
-            | "midpoint"
-            | "same-side"
-            | "opposite-sides"
-    )
+/// no order: by a lemma of its own (`turning_rewrites`), or, for a phrase
+/// define's, by the parts of its meaning as the checker recorded them
+/// (`define_swap`).
+pub(super) fn turns_notation(
+    writer: &super::super::expr::Writer,
+    notation: &str,
+) -> bool {
+    writer.commuting.contains_key(notation)
+        || matches!(
+            notation,
+            "distance"
+                | "collinear"
+                | "forms-a-triangle"
+                | "between"
+                | "same-side"
+                | "opposite-sides"
+        )
 }
 
 /// The rewrites by which `from` becomes `to`, two writings of one statement
@@ -779,7 +788,7 @@ pub(super) fn flip_rewrites(
     };
     let mut out: Vec<Printed> = Vec::new();
     for flip in flips {
-        if !turns_notation(&flip.notation) {
+        if !turns_notation(writer, &flip.notation) {
             return None;
         }
         let (first, second) = (flip.term.clone(), flip.turned());
@@ -800,15 +809,26 @@ pub(super) fn flip_rewrites(
             Toward::FromSecond => (second, back()),
             Toward::Holding(says) => {
                 let text = says.text();
-                if text.contains(&print(&first)?.text()) {
-                    (first, flip.order.clone())
-                } else if text.contains(&print(&second)?.text()) {
-                    (second, back())
-                } else {
-                    continue;
+                let held = match writer.commuting.get(&flip.notation) {
+                    Some(said) => first_held(writer, said, &first, &second, &text)?,
+                    None if text.contains(&print(&first)?.text()) => Some(true),
+                    None if text.contains(&print(&second)?.text()) => Some(false),
+                    None => None,
+                };
+                match held {
+                    Some(true) => (first, flip.order.clone()),
+                    Some(false) => (second, back()),
+                    None => continue,
                 }
             }
         };
+        if let Some(said) = writer.commuting.get(&flip.notation) {
+            let rewrite = define_swap(writer, said, &node, &idx)?;
+            if !out.iter().any(|seen| seen.text() == rewrite.text()) {
+                out.push(rewrite);
+            }
+            continue;
+        }
         let parts = points(&node)?;
         let explicit =
             |terms: Vec<Printed>| terms.into_iter().map(Arg::Explicit).collect();
@@ -826,10 +846,6 @@ pub(super) fn flip_rewrites(
                         })
                         .collect(),
                 )
-            }
-            // `M is the midpoint of AB`, its ends exchanged.
-            ("midpoint", [0, 2, 1]) => {
-                applied("LeanBridges.Geometry.midpoint_comm", explicit(parts))
             }
             ("collinear" | "forms-a-triangle", [i, j, k]) => {
                 let family = match flip.notation.as_str() {
@@ -869,16 +885,234 @@ pub(super) fn flip_rewrites(
     Some(out)
 }
 
+/// The exchange of the two slots a phrase define's `commutes` line names,
+/// at `node`, the phrase as one side writes it: a proof that its meaning
+/// there is its meaning with the parts in `idx`. It is built from how the
+/// checker met the meaning with itself swapped (`CommutingMeaning`), at
+/// what fills the slots (`swap_proof`). None where a part has no lemma to
+/// turn it.
+fn define_swap(
+    writer: &super::super::expr::Writer,
+    said: &CommutingMeaning,
+    node: &Node,
+    idx: &[usize],
+) -> Option<Printed> {
+    let parts: Option<Vec<Node>> = idx
+        .iter()
+        .map(|&k| node.children().get(k).cloned())
+        .collect();
+    let other = node.with_children(parts?);
+    let put = slot_values(said, node)?;
+    let flips: Vec<Flip> = said
+        .meeting
+        .flips
+        .iter()
+        .map(|f| Flip {
+            term: substitute_apart(&f.term, &put, writer.ctx),
+            ..f.clone()
+        })
+        .collect();
+    let trees = SwapTrees {
+        first: &meaning_at(writer, said, node)?,
+        second: &meaning_at(writer, said, &other)?,
+    };
+    swap_proof(writer, trees, &mut Vec::new(), &flips, &said.meeting.turns)
+}
+
+/// Whether a line, as Lean writes it in `text`, holds a phrase define's
+/// flip in its first tree's way, `Some(true)`, or its second's,
+/// `Some(false)`; `Some(None)` where it holds neither. Each way is its
+/// meaning at what fills the slots, and the two are told apart by the
+/// first part, below their "and", "or", "not" and "if", that the two write
+/// differently: a part is written alone, and a whole "and" is not, its
+/// later parts being written knowing the earlier. None where a part is
+/// not written.
+fn first_held(
+    writer: &super::super::expr::Writer,
+    said: &CommutingMeaning,
+    first: &Node,
+    second: &Node,
+    text: &str,
+) -> Option<Option<bool>> {
+    let trees = SwapTrees {
+        first: &meaning_at(writer, said, first)?,
+        second: &meaning_at(writer, said, second)?,
+    };
+    let Some(parts) = differing_part(trees) else {
+        return Some(None);
+    };
+    let first = writer.formula(parts.first).built()?.text();
+    let second = writer.formula(parts.second).built()?.text();
+    Some(match (text.contains(&first), text.contains(&second)) {
+        (true, _) => Some(true),
+        (false, true) => Some(false),
+        (false, false) => None,
+    })
+}
+
+/// The first part of two meanings with the same connectives, below their
+/// "and", "or", "not" and "if", that differs between them.
+fn differing_part(trees: SwapTrees<'_>) -> Option<SwapTrees<'_>> {
+    let connective = matches!(
+        trees.first.notation(),
+        CONJUNCTION
+            | COMMA_CONJUNCTION
+            | DISJUNCTION
+            | LOGICAL_NOT
+            | BICONDITIONAL
+            | IMPLICATION
+            | CONDITIONAL
+    );
+    if !connective {
+        return (trees.first.shape() != trees.second.shape()).then_some(trees);
+    }
+    trees
+        .first
+        .children()
+        .iter()
+        .zip(trees.second.children())
+        .find_map(|(first, second)| differing_part(SwapTrees { first, second }))
+}
+
+/// A part of a meaning, and the part at the same place in the meaning with
+/// two slots swapped, which has the same connectives (`define_swap`).
+#[derive(Clone, Copy)]
+struct SwapTrees<'n> {
+    first: &'n Node,
+    second: &'n Node,
+}
+
+/// A proof that `trees.first`, the part of a meaning at the place `at`, is
+/// `trees.second`: the congruence of an "and", "or", "not", "if" or "if and
+/// only if" over its parts' proofs; and for any other part, each flip the
+/// checker recorded inside it turned by its notation's lemma
+/// (`flip_rewrites`), then the equation turned round by `eq_comm` or
+/// `ne_comm` where the checker recorded a turn at it. Each such part's
+/// proof states what it proves, `(… : P ↔ Q)`, which the congruences take
+/// their own from: a whole "and" is not written alone, since its later
+/// parts are written knowing the earlier.
+fn swap_proof(
+    writer: &super::super::expr::Writer,
+    trees: SwapTrees<'_>,
+    at: &mut Vec<usize>,
+    flips: &[Flip],
+    turns: &[Vec<usize>],
+) -> Option<Printed> {
+    let node = trees.first;
+    let turned = turns.iter().any(|t| t == at);
+    let congruence = match node.notation() {
+        CONJUNCTION | COMMA_CONJUNCTION => Some("and_congr"),
+        DISJUNCTION => Some("or_congr"),
+        LOGICAL_NOT => Some("not_congr"),
+        BICONDITIONAL => Some("iff_congr"),
+        IMPLICATION | CONDITIONAL => Some("imp_congr"),
+        _ => None,
+    };
+    if let (Some(lemma), false) = (congruence, turned) {
+        if node.children().len() != trees.second.children().len() {
+            return None;
+        }
+        let mut parts = Vec::new();
+        for (i, (first, second)) in node
+            .children()
+            .iter()
+            .zip(trees.second.children())
+            .enumerate()
+        {
+            at.push(i);
+            let proved =
+                swap_proof(writer, SwapTrees { first, second }, at, flips, turns);
+            at.pop();
+            parts.push(Arg::Explicit(t::bracket(proved?)));
+        }
+        return Some(Printed {
+            kind: TermKind::App {
+                head: Box::new(t::lemma(lemma)),
+                args: parts,
+                explicit: false,
+            },
+            ty: None,
+        });
+    }
+    let inside: Vec<Flip> = flips
+        .iter()
+        .filter(|f| f.at.starts_with(at))
+        .cloned()
+        .collect();
+    let rules = flip_rewrites(writer, &inside, Toward::FromFirst)?;
+    let close = match (turned, node.notation() == EQUALITY) {
+        (false, _) => None,
+        (true, true) if node.spelling() == EQUALS => Some("eq_comm"),
+        (true, true) => Some("ne_comm"),
+        (true, false) => return None,
+    };
+    let proof = match rules.is_empty() {
+        true => t::lemma(close.unwrap_or("Iff.rfl")),
+        false => {
+            let mut steps = vec![t::call(
+                "rw",
+                vec![TacticArg::Rules(
+                    rules.into_iter().map(t::forwards).collect(),
+                )],
+            )];
+            steps.extend(close.map(|c| Tactic::Exact(t::lemma(c))));
+            t::by_term(doc::Proof::By(t::steps(steps)))
+        }
+    };
+    let says = Printed::infix(
+        Op::of("↔")?,
+        writer.formula(node).built()?,
+        writer.formula(trees.second).built()?,
+        LeanType::Prop,
+    );
+    Some(Printed {
+        kind: TermKind::Ascribed {
+            proof: Box::new(proof),
+            says: Box::new(says),
+        },
+        ty: None,
+    })
+}
+
 /// A flip's term as Lean writes it: a distance as the real it is, anything
 /// else as a formula.
 pub(super) fn flipped_term(
     writer: &super::super::expr::Writer,
     node: &Node,
 ) -> Option<Printed> {
+    if let Some(said) = writer.commuting.get(node.notation_name().as_ref()) {
+        return writer.formula(&meaning_at(writer, said, node)?).built();
+    }
     match node.notation_name().as_ref() {
         "distance" => writer.number_fixed(node, Num::Real).built(),
         _ => writer.formula(node).built(),
     }
+}
+
+/// A phrase define's meaning at what fills its slots in `node`, which is
+/// how Lean writes the phrase.
+fn meaning_at(
+    writer: &super::super::expr::Writer,
+    said: &CommutingMeaning,
+    node: &Node,
+) -> Option<Node> {
+    let put = slot_values(said, node)?;
+    Some(substitute_apart(&said.meaning, &put, writer.ctx))
+}
+
+/// What fills each slot of a phrase define in `node`, the phrase as a line
+/// writes it; None where it fills a different number of slots.
+fn slot_values(said: &CommutingMeaning, node: &Node) -> Option<Binding> {
+    if said.slots.len() != node.children().len() {
+        return None;
+    }
+    Some(
+        said.slots
+            .iter()
+            .copied()
+            .zip(node.children().iter().cloned())
+            .collect(),
+    )
 }
 
 /// Whether `to` writes the term of a flip in its first tree's way, which a
@@ -991,15 +1225,22 @@ pub(super) fn turned_to(proof: Printed, from: &Printed, to: &Printed) -> Printed
 /// no swap lemma, a listed set, whose members the writer takes in the
 /// claim's order (`reordered`); a meeting of any other is turned by its
 /// notation's lemmas (`met_proof`).
-pub(super) fn permuted_only_listed(met: &Meeting) -> bool {
-    met.flips.iter().all(|f| !turns_notation(&f.notation))
+pub(super) fn permuted_only_listed(
+    writer: &super::super::expr::Writer,
+    met: &Meeting,
+) -> bool {
+    met.flips
+        .iter()
+        .all(|f| !turns_notation(writer, &f.notation))
 }
 
 /// Whether every notation a meeting paired in another order has a swap
 /// lemma Lean turns it by (`turns_notation`, `met_proof`): true of a
 /// meeting with no flips.
-pub(super) fn flips_turned(met: &Meeting) -> bool {
-    met.flips.iter().all(|f| turns_notation(&f.notation))
+pub(super) fn flips_turned(writer: &super::super::expr::Writer, met: &Meeting) -> bool {
+    met.flips
+        .iter()
+        .all(|f| turns_notation(writer, &f.notation))
 }
 
 /// The two sides of an "and", as Lean writes it: `a ∧ b`, bracketed or

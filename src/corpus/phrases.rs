@@ -103,6 +103,19 @@ pub fn notation_record(p: &PhraseDefine<'_>, sort: &str) -> Record {
     if let Some(reads) = &p.under.reads {
         fields.insert("reads".to_string(), reads.text.clone());
     }
+    // Two slots in no order, as a record's `commutes` field names their
+    // holes, counted from 1; the negation's holes stand where the phrase's
+    // do. A line naming no two slots is the checker's to report.
+    let commuting = p
+        .under
+        .commutes
+        .as_ref()
+        .and_then(|c| p.said.commuting(&c.text));
+    if let Some(c) = commuting {
+        let entry = format!("any order of holes {} and {}", c.first + 1, c.second + 1);
+        let entries: Vec<&str> = patterns.iter().map(|_| entry.as_str()).collect();
+        fields.insert("commutes".to_string(), entries.join(", "));
+    }
     made(RecordKind::Notation, notation_name(d, &p.said), fields, d)
 }
 

@@ -47,6 +47,12 @@ out at that step.
   one part of what the page says, as the checker counted it.
 - `items`: every sentence of every item the corpus may cite, read once for
   the corpus and shared by every theorem's record.
+- `commuting` (`LibraryReading`): for each phrase define with a `commutes`
+  line, how its meaning met itself with the two slots swapped, each part
+  that flips by its own notation's order and each equation turned round
+  (`Meeting::flips`, `Meeting::turns`), read once for the corpus. Lean turns
+  the phrase by it at what fills the slots; Metamath writes the phrase out
+  and needs nothing more.
 - `outside`, `statement_definitions`: the definitions the theorem sees,
   written out, which the statement is read with. `statement_written` holds
   each formula of the page with the statement's term defines written out,

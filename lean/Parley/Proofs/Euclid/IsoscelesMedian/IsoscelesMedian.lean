@@ -45,8 +45,8 @@ namespace Parley.Proofs.Euclid.IsoscelesMedian.IsoscelesMedian
 theorem isosceles_median (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : LeanBridges.Geometry.Triangle A B C) (hH6 : dist A B = dist A C) (hH7 : Sbtw ℝ B M C ∧ dist B M = dist M C) (hH8 : LeanBridges.Geometry.Triangle A M B) (hH9 : LeanBridges.Geometry.Triangle M A C) :
     EuclideanGeometry.angle A M B = (90 : ℝ) * Real.pi / 180 ∧ EuclideanGeometry.angle B A M = EuclideanGeometry.angle M A C := by
   -- 1. def:midpoint A := B, B := C, from H7
-  have s1a : Sbtw ℝ B M C := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := B) (B := C) (M := M))).mp hH7).1
-  have s1b : dist B M = dist M C := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := B) (B := C) (M := M))).mp hH7).2
+  have s1a : Sbtw ℝ B M C := hH7.1
+  have s1b : dist B M = dist M C := hH7.2
   -- 2. restate 1
   have s2 : dist B M = dist C M := by exact (by (have h := s1b; rw [dist_comm M C] at h; exact h) : dist B M = dist C M)
   -- 3. thm:side-side-side C := M, D := A, E := C, F := M, from H6, H8, H9, 2

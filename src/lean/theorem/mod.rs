@@ -940,6 +940,7 @@ pub(super) fn statement_writer<'a>(
         sources.templates,
         sources.ctx,
         sources.targets,
+        &sources.checked.library.commuting,
     );
     writer.function_systems = Rc::new(rec.function_systems.clone());
     writer.things = Rc::new(rec.thing_types.clone());

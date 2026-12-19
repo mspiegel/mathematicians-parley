@@ -414,10 +414,32 @@ impl Piece {
     }
 }
 
+/// The two slots a define's `commutes` line names, `A and B`, each by its
+/// place among the phrase's slots counted from 0, which is its hole's place
+/// in the phrase's pattern.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CommutingSlots {
+    /// The slot named first.
+    pub first: usize,
+    /// The slot named second.
+    pub second: usize,
+}
+
 impl Phrase {
     /// The slots in the order the phrase writes them.
     pub fn slots(&self) -> Vec<&str> {
         self.pieces.iter().flat_map(Piece::slots).collect()
+    }
+
+    /// The two slots a `commutes` line names, `A and B`; None where it
+    /// names anything but two different slots of the phrase, which the
+    /// checker reports at the line.
+    pub fn commuting(&self, said: &str) -> Option<CommutingSlots> {
+        let (first, second) = said.trim().split_once(" and ")?;
+        let slots = self.slots();
+        let at = |name: &str| slots.iter().position(|s| *s == name.trim());
+        let (first, second) = (at(first)?, at(second)?);
+        (first != second).then_some(CommutingSlots { first, second })
     }
 
     /// The pattern a notation record writes for it, `_ is a triangular

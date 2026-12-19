@@ -77,8 +77,8 @@ theorem greater_side_greater_angle (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBrid
   -- 15. inequalities
   have s15 : EuclideanGeometry.angle A B D + EuclideanGeometry.angle D B C > EuclideanGeometry.angle A B D := by linarith only [s13a]
   -- 16. thm:exterior-angle-greater-other A := B, B := C, C := D, D := A, from 2, 4
-  have r304_1 : LeanBridges.Geometry.Triangle B D A := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := B) (Q := D) (R := C) (S := A) (by (have h := s4; rw [LeanBridges.Geometry.triangle_swap_23 B C D] at h; exact h) : LeanBridges.Geometry.Triangle B D C) (by (have h := s2b; rw [sbtw_comm (x := A) (y := D) (z := C)] at h; exact h) : Sbtw ℝ C D A))
-  have s16 : EuclideanGeometry.angle B D A > EuclideanGeometry.angle B C D := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := B) (B := C) (C := D) (D := A) s4 (by (have h := s2b; rw [sbtw_comm (x := A) (y := D) (z := C)] at h; exact h) : Sbtw ℝ C D A) r304_1)
+  have r322_1 : LeanBridges.Geometry.Triangle B D A := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := B) (Q := D) (R := C) (S := A) (by (have h := s4; rw [LeanBridges.Geometry.triangle_swap_23 B C D] at h; exact h) : LeanBridges.Geometry.Triangle B D C) (by (have h := s2b; rw [sbtw_comm (x := A) (y := D) (z := C)] at h; exact h) : Sbtw ℝ C D A))
+  have s16 : EuclideanGeometry.angle B D A > EuclideanGeometry.angle B C D := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := B) (B := C) (C := D) (D := A) s4 (by (have h := s2b; rw [sbtw_comm (x := A) (y := D) (z := C)] at h; exact h) : Sbtw ℝ C D A) r322_1)
   -- 17. restate 12
   have s17 : EuclideanGeometry.angle A B C = EuclideanGeometry.angle A B D + EuclideanGeometry.angle D B C := by exact s12.symm
   -- 18. calculation

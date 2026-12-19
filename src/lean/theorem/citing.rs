@@ -349,8 +349,8 @@ impl<'a> Proof<'a> {
         // turned by the notation's lemmas (`met_proof`).
         if let Some(met) = ends.filter(|m| {
             m.permuted
-                && !super::terms::permuted_only_listed(m)
-                && super::terms::flips_turned(m)
+                && !super::terms::permuted_only_listed(&self.writer, m)
+                && super::terms::flips_turned(&self.writer, m)
         }) {
             let (Some(first), Some(last)) = (printed.first(), printed.last()) else {
                 return Route::no("a calculation with no terms");

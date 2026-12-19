@@ -1772,12 +1772,6 @@ pub const PAIRS_EXCHANGED: &[(&str, &str)] = &[
         "gbetcomd",
     ),
     (
-        "_2 _1 wne _3 _1 cmin co _2 _1 cmin co cdiv co cr wcel _3 _1 cmin co \
-         _2 _1 cmin co cdiv co cc0 clt wbr w3a _2 _1 cmin co cabs cfv _1 _3 \
-         cmin co cabs cfv wceq wa",
-        "gmidcomd",
-    ),
-    (
         "cc0 _1 _3 cmin co _4 _3 cmin co cdiv co cim cfv \
          _2 _3 cmin co _4 _3 cmin co cdiv co cim cfv cmul co clt wbr",
         "gsamecomd",

@@ -902,6 +902,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 writer.templates,
                 writer.ctx,
                 writer.targets,
+                writer.commuting,
             );
             for g in &groups_let {
                 w.letters.insert(g.group.clone(), LetterType::Group);

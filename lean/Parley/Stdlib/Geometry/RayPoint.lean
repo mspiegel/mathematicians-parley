@@ -72,9 +72,9 @@ theorem ray_point (A : ℂ) (B : ℂ) (C : ℂ) (r : ℝ) (hH5 : LeanBridges.Geo
     have s5_7 : dist A B = r := by linear_combination (-1) * hC2
     -- 5.8. obtain M: mun:midpoint-exists, from H5
     obtain ⟨M, s5_8a, s5_8b⟩ := (Parley.Items.Stdlib.Geometry.mun_midpoint_exists (A := A) (B := B) hH5.1)
-    -- 5.9. def:midpoint, from 5.8
-    have s5_9a : Sbtw ℝ A M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp s5_8b).1
-    have s5_9b : dist A M = dist M B := by exact (((Parley.Items.Stdlib.Geometry.def_midpoint (A := A) (B := B) (M := M))).mp s5_8b).2
+    -- 5.9. D3, from 5.8
+    have s5_9a : Sbtw ℝ A M B := s5_8b.1
+    have s5_9b : dist A M = dist M B := s5_8b.2
     -- 5.10. mun:segment-off-line B := C, P := B, Q := A, X := M, from H5, 1, 2, 5.9
     have s5_10 : 0 < Complex.im ((M - A) / (C - A)) * Complex.im ((B - A) / (C - A)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := A) (B := C) (P := B) (Q := A) (X := M) hH5.2.2.1 s2 s1 (by (have h := s5_9a; rw [sbtw_comm (x := A) (y := M) (z := B)] at h; exact h) : Sbtw ℝ B M A))
     -- 5.11. mun:same-side-same B := C, P := B, Q := M, R := B, from 5.10

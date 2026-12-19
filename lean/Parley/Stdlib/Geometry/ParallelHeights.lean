@@ -71,15 +71,15 @@ theorem parallel_heights (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (H : ℂ) (S : 
     -- 6.6. mun:same-side-off-line A := K, B := S, P := Q, Q := R, from 6.5
     have s6_6 : ¬ R ∈ LeanBridges.Geometry.line K S := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_3 (A := K) (B := S) (P := Q) (Q := R) s6_5)
     -- 6.7. mun:right-angle-along P := R, H := K, S := T, T := S, from H19, H20, H24, 6.4
-    have r3909_1 : LeanBridges.Geometry.Triangle R K S := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := R) (Q := K) (R := S) (Ne.symm s6_1) s6_6)
-    have s6_7 : EuclideanGeometry.angle R K S = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := R) (H := K) (S := T) (T := S) r3909_1.1 hH19 hH20 s6_4 (Ne.symm r3909_1.2.1) hH24 r3909_1)
+    have r3927_1 : LeanBridges.Geometry.Triangle R K S := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := R) (Q := K) (R := S) (Ne.symm s6_1) s6_6)
+    have s6_7 : EuclideanGeometry.angle R K S = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := R) (H := K) (S := T) (T := S) r3927_1.1 hH19 hH20 s6_4 (Ne.symm r3927_1.2.1) hH24 r3927_1)
     -- 6.8. calculation
-    have r3914_1 : S ≠ R := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := X) (B := Y) (X := S) (Y := R) hH14 s2)
+    have r3932_1 : S ≠ R := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := X) (B := Y) (X := S) (Y := R) hH14 s2)
     have s6_8 : EuclideanGeometry.angle S K Q = EuclideanGeometry.angle S K R := by
       calc EuclideanGeometry.angle S K Q = EuclideanGeometry.angle Q K S := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := S) (Q := K) (R := Q) s6_1 (Ne.symm s6_2) (Ne.symm hH22))
         _ = (90 : ℝ) * Real.pi / 180 := s6_3
         _ = EuclideanGeometry.angle R K S := s6_7.symm
-        _ = EuclideanGeometry.angle S K R := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := S) (Q := K) (R := R) s6_1 hH23 r3914_1).symm
+        _ = EuclideanGeometry.angle S K R := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := S) (Q := K) (R := R) s6_1 hH23 r3932_1).symm
     -- 6.9. mun:same-side-same A := K, B := S, P := Q, Q := R, R := Q, from 6.5
     have s6_9 : 0 < Complex.im ((Q - K) / (S - K)) * Complex.im ((Q - K) / (S - K)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := K) (B := S) (P := Q) (Q := R) (R := Q) s6_5 (by (have h := s6_5; rw [mul_comm (Complex.im ((Q - K) / (S - K))) (Complex.im ((R - K) / (S - K)))] at h; exact h) : 0 < Complex.im ((R - K) / (S - K)) * Complex.im ((Q - K) / (S - K))))
     -- 6.10. mun:same-side-off-line A := K, B := S, P := Q, Q := R, from 6.5
@@ -107,21 +107,21 @@ theorem parallel_heights (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (H : ℂ) (S : 
   -- 9. mun:right-angle-triangle P := Q, Q := H, R := S, from H15, H16, H21, H22
   have s9 : LeanBridges.Geometry.Triangle Q H S := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := Q) (Q := H) (R := S) hH21 hH15 hH16 hH22)
   -- 10. mun:off-line-along A := H, B := S, X := K, P := Q, from H15, 6, 8
-  have r3963_1 : ¬ Q ∈ LeanBridges.Geometry.line H S := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := Q) (Q := H) (R := S) s9)
-  have s10 : ¬ Q ∈ LeanBridges.Geometry.line H K := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := H) (B := S) (X := K) (P := Q) (Ne.symm hH15) s8 (Ne.symm s6) r3963_1)
+  have r3981_1 : ¬ Q ∈ LeanBridges.Geometry.line H S := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := Q) (Q := H) (R := S) s9)
+  have s10 : ¬ Q ∈ LeanBridges.Geometry.line H K := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := H) (B := S) (X := K) (P := Q) (Ne.symm hH15) s8 (Ne.symm s6) r3981_1)
   -- 11. mun:right-angle-along P := Q, T := K, from H15, H16, H22, 8
-  have r3967_1 : LeanBridges.Geometry.Triangle Q H K := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := Q) (Q := H) (R := K) s6 s10)
-  have s11 : EuclideanGeometry.angle Q H K = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := Q) (H := H) (S := S) (T := K) r3967_1.1 hH15 hH16 s8 (Ne.symm r3967_1.2.1) hH22 r3967_1)
+  have r3985_1 : LeanBridges.Geometry.Triangle Q H K := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := Q) (Q := H) (R := K) s6 s10)
+  have s11 : EuclideanGeometry.angle Q H K = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := Q) (H := H) (S := S) (T := K) r3985_1.1 hH15 hH16 s8 (Ne.symm r3985_1.2.1) hH22 r3985_1)
   -- 12. substitute line KT = line XY (line 5) into H13
   have s12 : H ∈ LeanBridges.Geometry.line K T := Eq.subst (motive := (fun t : Set ℂ => H ∈ t)) s5.symm hH13
   -- 13. mun:right-angle-triangle P := R, Q := K, R := T, from H19, H20, H23, H24
   have s13 : LeanBridges.Geometry.Triangle R K T := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := R) (Q := K) (R := T) hH23 hH19 hH20 hH24)
   -- 14. mun:off-line-along A := K, B := T, X := H, P := R, from H19, 6, 12
-  have r3977_1 : ¬ R ∈ LeanBridges.Geometry.line K T := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := R) (Q := K) (R := T) s13)
-  have s14 : ¬ R ∈ LeanBridges.Geometry.line K H := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := K) (B := T) (X := H) (P := R) (Ne.symm hH19) s12 s6 r3977_1)
+  have r3995_1 : ¬ R ∈ LeanBridges.Geometry.line K T := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := R) (Q := K) (R := T) s13)
+  have s14 : ¬ R ∈ LeanBridges.Geometry.line K H := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := K) (B := T) (X := H) (P := R) (Ne.symm hH19) s12 s6 r3995_1)
   -- 15. mun:right-angle-along P := R, H := K, S := T, T := H, from H19, H20, H24, 12
-  have r3981_1 : LeanBridges.Geometry.Triangle R K H := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := R) (Q := K) (R := H) (Ne.symm s6) s14)
-  have s15 : EuclideanGeometry.angle R K H = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := R) (H := K) (S := T) (T := H) r3981_1.1 hH19 hH20 s12 (Ne.symm r3981_1.2.1) hH24 r3981_1)
+  have r3999_1 : LeanBridges.Geometry.Triangle R K H := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := R) (Q := K) (R := H) (Ne.symm s6) s14)
+  have s15 : EuclideanGeometry.angle R K H = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := R) (H := K) (S := T) (T := H) r3999_1.1 hH19 hH20 s12 (Ne.symm r3999_1.2.1) hH24 r3999_1)
   -- 16. mun:same-side-of-line A := X, B := Y, C := H, D := K, P := Q, Q := R, from H10, H13, H17, 3, 6
   have s16 : 0 < Complex.im ((Q - H) / (K - H)) * Complex.im ((R - H) / (K - H)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := X) (B := Y) (C := H) (D := K) (P := Q) (Q := R) hH10 s6 hH13 hH17 (by (have h := s3; rw [mul_comm (Complex.im ((R - X) / (Y - X))) (Complex.im ((Q - X) / (Y - X)))] at h; exact h) : 0 < Complex.im ((Q - X) / (Y - X)) * Complex.im ((R - X) / (Y - X))))
   -- 17. contradiction

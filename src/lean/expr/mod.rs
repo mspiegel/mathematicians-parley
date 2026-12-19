@@ -16,6 +16,7 @@ use indexmap::IndexMap;
 
 use super::doc::LeanType;
 use super::templates::{Num, Scalars, Slot, Template, Templates};
+use crate::checker::record::CommutingMeaning;
 use crate::checker::shapes::Shapes;
 use crate::citing::bounds::{self, PartBounds, SaidBounds};
 use crate::formula::symbol::Symbol;
@@ -441,6 +442,9 @@ pub struct Writer<'a> {
     /// question of whether a tree is an "and" asks (`is_and`).
     pub ctx: &'a Context,
     pub targets: &'a Targets,
+    /// How each phrase define with a `commutes` line meets itself swapped,
+    /// as the checker recorded it (`LibraryReading::commuting`).
+    pub commuting: &'a IndexMap<String, CommutingMeaning>,
     pub letters: Letters,
     /// The letters the page puts in ℕ or ℕ₀, each a Lean integer with its
     /// fact 0 < n or 0 ≤ n beside it, as set.mm's n ∈ ℕ is a fact about a
@@ -784,12 +788,14 @@ impl<'a> Writer<'a> {
         templates: &'a Templates,
         ctx: &'a Context,
         targets: &'a Targets,
+        commuting: &'a IndexMap<String, CommutingMeaning>,
     ) -> Writer<'a> {
         Writer {
             grammar,
             templates,
             ctx,
             targets,
+            commuting,
             letters: IndexMap::new(),
             wholes: IndexMap::new(),
             general: None,
@@ -821,6 +827,7 @@ impl<'a> Writer<'a> {
             templates: self.templates,
             ctx: self.ctx,
             targets: self.targets,
+            commuting: self.commuting,
             letters,
             wholes: self.wholes.clone(),
             general: self.general,
