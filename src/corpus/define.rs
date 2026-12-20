@@ -348,14 +348,18 @@ pub enum KindSaid {
 /// What a function a `where` part names takes or gives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Thing {
+    /// `numbers`: numbers of no system the phrase says.
     Numbers,
+    /// `reals`: real numbers, which a backend's type of the function says.
+    Reals,
     Points,
 }
 
 impl Thing {
     fn read(word: &str) -> Option<Thing> {
         match word {
-            "numbers" | "reals" => Some(Thing::Numbers),
+            "numbers" => Some(Thing::Numbers),
+            "reals" => Some(Thing::Reals),
             "points" => Some(Thing::Points),
             _ => None,
         }

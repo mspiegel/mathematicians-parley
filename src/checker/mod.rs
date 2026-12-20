@@ -453,6 +453,7 @@ fn library_reading(c: &Checking<'_>, records: &[Record]) -> LibraryReading {
         statement_shapes: c.library.all_statement_shapes(),
         item_facts,
         property_domains: property_domains(c, records),
+        slot_sets: slot_sets(c, records),
         targets: c.library.targets.clone(),
         commuting: structure::commuting_meanings(
             records,
@@ -461,6 +462,45 @@ fn library_reading(c: &Checking<'_>, records: &[Record]) -> LibraryReading {
             &c.library.ctx,
         ),
     }
+}
+
+/// The set each `for` condition of a phrase's define puts its slot in,
+/// read, by the definition record's full name and the slot
+/// (`LibraryReading::slot_sets`). Each condition is one of the record's
+/// hypotheses; one that does not read, or puts its slot inside a set
+/// rather than in one, is the define's check to report
+/// (`structure::conditions_read`).
+fn slot_sets(
+    c: &Checking<'_>,
+    records: &[Record],
+) -> IndexMap<String, IndexMap<String, Node>> {
+    let mut out = IndexMap::new();
+    for (i, r) in records.iter().enumerate() {
+        if r.phrase.is_none() || r.kind != RecordKind::Definition {
+            continue;
+        }
+        let Some(sorts) = c.record_sorts.get(&i) else {
+            continue;
+        };
+        let mut sets = IndexMap::new();
+        for h in &r.hypotheses {
+            let read = Written::new(&h.text, &r.path, h.line)
+                .formula()
+                .and_then(|s| s.read(c.env.g, sorts));
+            let Ok(node) = read else {
+                continue; // conditions_read says so
+            };
+            if let ([slot, set], MEMBERSHIP) = (node.children(), node.notation()) {
+                if slot.is_name() {
+                    sets.insert(slot.text().to_string(), set.clone());
+                }
+            }
+        }
+        if !sets.is_empty() {
+            out.insert(format!("{}/{}", r.module(), r.name), sets);
+        }
+    }
+    out
 }
 
 /// The set each property a record's `let` lines name is of, read, by the

@@ -237,6 +237,11 @@ pub struct LibraryReading {
     /// the item's full name and the property's letter: ℕ of `P be a
     /// property of the elements of ℕ`.
     pub property_domains: IndexMap<String, IndexMap<String, Node>>,
+    /// The set each `for` condition of a phrase's define puts its slot in,
+    /// read, by the definition record's full name and the slot: ℝ of `h ∈
+    /// ℝ`. The record's groups leave a membership in a number system out,
+    /// and a backend types the slot by it.
+    pub slot_sets: IndexMap<String, IndexMap<String, Node>>,
     /// The notations' and library functions' targets, which the build reads
     /// a size by as a term of algebra, as the checker does
     /// (`checker::shapes::ShapeReading`).

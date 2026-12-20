@@ -1845,7 +1845,7 @@ fn slot_kind(reader: &mut Reader, said: &SlotKind, store: &mut Store) {
 /// The sort of the things a `where` part names.
 fn thing_sort(thing: Thing) -> SortTerm {
     match thing {
-        Thing::Numbers => NUMBER,
+        Thing::Numbers | Thing::Reals => NUMBER,
         Thing::Points => POINT,
     }
 }
