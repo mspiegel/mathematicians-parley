@@ -47,5 +47,32 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "mundane theorem angle-turned writes ∠PQR, and its hypotheses do not say P ≠ R",
         ),
+        // Line AA is no line (`GEOMETRY.md`): a line is written only where
+        // its two points are said to differ, as an angle is.
+        case(
+            "write a line in a statement whose hypotheses leave its two points unsaid apart",
+            vec![
+                edit(
+                    "tests/stdlib/geometry.proof",
+                    Some("  assume A ≠ B                                                        (H3)\n  then line AB = line BA\n".to_string()),
+                    "  then line AB = line BA\n".to_string(),
+                ),
+                edit(
+                    "tests/stdlib/geometry.proof",
+                    Some("    mun:geometry-line-turned, from H3\n".to_string()),
+                    "    mun:geometry-line-turned\n".to_string(),
+                ),
+            ],
+            "the statement of line-turned writes line AB, and nothing where it is written says A ≠ B: a line is written only where its two points are said to differ",
+        ),
+        case(
+            "write a line in a library item whose hypotheses leave its two points unsaid apart",
+            vec![edit(
+                "corpus/stdlib/geometry.records",
+                Some("  assume A ≠ B                                                        (H3)\n  then        line AB = line BA".to_string()),
+                "  then        line AB = line BA".to_string(),
+            )],
+            "mundane theorem line-turned writes line AB, and its hypotheses do not say A ≠ B",
+        ),
     ]
 }

@@ -187,9 +187,9 @@ theorem def_ray (P : ℂ) (A : ℂ) (B : ℂ) (h1 : A ≠ B) :
     P ∈ LeanBridges.Geometry.ray A B ↔ ((P = A ∨ P = B) ∨ Sbtw ℝ A P B) ∨ Sbtw ℝ A B P :=
   LeanBridges.Geometry.mem_ray_iff P A B h1
 
-theorem mun_line_turned (A : ℂ) (B : ℂ) :
+theorem mun_line_turned (A : ℂ) (B : ℂ) (h1 : A ≠ B) :
     LeanBridges.Geometry.line A B = LeanBridges.Geometry.line B A :=
-  LeanBridges.Geometry.line_turned A B
+  LeanBridges.Geometry.line_turned A B h1
 
 theorem mun_on_line_cases (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : Q ≠ R) (h2 : P ∈ LeanBridges.Geometry.line Q R) :
     (((P = Q ∨ Sbtw ℝ Q P R) ∨ P = R) ∨ Sbtw ℝ Q R P) ∨ Sbtw ℝ P Q R :=
@@ -427,9 +427,9 @@ theorem mun_triangle_off_line (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : Q ≠ R) (h2 :
     LeanBridges.Geometry.Triangle P Q R :=
   LeanBridges.Geometry.triangle_off_line P Q R h1 h2
 
-theorem mun_ray_on_line (P : ℂ) (A : ℂ) (B : ℂ) (h1 : P ∈ LeanBridges.Geometry.ray A B) :
+theorem mun_ray_on_line (P : ℂ) (A : ℂ) (B : ℂ) (h1 : A ≠ B) (h2 : P ∈ LeanBridges.Geometry.ray A B) :
     P ∈ LeanBridges.Geometry.line A B :=
-  ⟨h1.1, h1.2.1⟩
+  ⟨h2.1, h2.2.1⟩
 
 theorem mun_same_not_opposite (A : ℂ) (B : ℂ) (P : ℂ) (Q : ℂ) (h1 : 0 < Complex.im ((P - A) / (B - A)) * Complex.im ((Q - A) / (B - A))) :
     ¬ Complex.im ((P - A) / (B - A)) * Complex.im ((Q - A) / (B - A)) < 0 :=
@@ -443,9 +443,9 @@ theorem mun_perpendicular_turned (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (h1 : A
     B ≠ A ∧ C ≠ D ∧ Complex.re ((D - C) / (A - B)) = 0 :=
   ⟨h1.1.symm, h1.2.1, by rw [← neg_sub B A, div_neg, Complex.neg_re, h1.2.2, neg_zero]⟩
 
-theorem mun_perpendicular_along (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : ℂ) (h1 : A ≠ B ∧ C ≠ D ∧ Complex.re ((D - C) / (B - A)) = 0) (h2 : E ∈ LeanBridges.Geometry.line C D) (h3 : F ∈ LeanBridges.Geometry.line C D) (h4 : E ≠ F) :
+theorem mun_perpendicular_along (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : ℂ) (h1 : A ≠ B ∧ C ≠ D ∧ Complex.re ((D - C) / (B - A)) = 0) (h2 : C ≠ D) (h3 : E ∈ LeanBridges.Geometry.line C D) (h4 : F ∈ LeanBridges.Geometry.line C D) (h5 : E ≠ F) :
     A ≠ B ∧ E ≠ F ∧ Complex.re ((F - E) / (B - A)) = 0 :=
-  LeanBridges.Geometry.perpendicular_along A B C D E F h1 h2 h3 h4
+  LeanBridges.Geometry.perpendicular_along A B C D E F h1 h2 h3 h4 h5
 
 theorem mun_area_rotated (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : LeanBridges.Geometry.Triangle P Q R) :
     1 / 2 * (dist Q R * dist P R) * abs (Real.sin (Complex.arg ((P - R) / (Q - R)))) = 1 / 2 * (dist R P * dist Q P) * abs (Real.sin (Complex.arg ((Q - P) / (R - P)))) :=
@@ -539,13 +539,13 @@ theorem mun_off_line_apart_2 (A : ℂ) (B : ℂ) (P : ℂ) (h1 : A ≠ B) (h2 : 
     P ≠ B :=
   fun h => h2 (by rw [h]; exact ⟨h1, by simp [div_self (sub_ne_zero.mpr h1.symm)]⟩)
 
-theorem mun_on_off_apart (A : ℂ) (B : ℂ) (X : ℂ) (Y : ℂ) (h1 : X ∈ LeanBridges.Geometry.line A B) (h2 : ¬ Y ∈ LeanBridges.Geometry.line A B) :
+theorem mun_on_off_apart (A : ℂ) (B : ℂ) (X : ℂ) (Y : ℂ) (h1 : A ≠ B) (h2 : X ∈ LeanBridges.Geometry.line A B) (h3 : ¬ Y ∈ LeanBridges.Geometry.line A B) :
     X ≠ Y :=
-  fun h => h2 (h ▸ h1)
+  fun h => h3 (h ▸ h2)
 
-theorem mun_off_line_through (P : ℂ) (R : ℂ) (S : ℂ) (X : ℂ) (h1 : ¬ S ∈ LeanBridges.Geometry.line R P) (h2 : X ∈ LeanBridges.Geometry.line R S) (h3 : X ≠ R) :
+theorem mun_off_line_through (P : ℂ) (R : ℂ) (S : ℂ) (X : ℂ) (h1 : R ≠ P) (h2 : R ≠ S) (h3 : ¬ S ∈ LeanBridges.Geometry.line R P) (h4 : X ∈ LeanBridges.Geometry.line R S) (h5 : X ≠ R) :
     ¬ X ∈ LeanBridges.Geometry.line R P :=
-  LeanBridges.Geometry.off_line_through P R S X h1 h2 h3
+  LeanBridges.Geometry.off_line_through P R S X h1 h2 h3 h4 h5
 
 theorem mun_line_crossing_between (P : ℂ) (R : ℂ) (S : ℂ) (X : ℂ) (h1 : X ∈ LeanBridges.Geometry.line R S) (h2 : Complex.im ((S - R) / (P - R)) * Complex.im ((X - R) / (P - R)) < 0) :
     Sbtw ℝ S R X :=
@@ -563,9 +563,9 @@ theorem mun_parallel_along (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (h1
     Complex.im ((E - A) / (C - D)) = 0 :=
   LeanBridges.Geometry.parallel_along A B C D E h1 h2 h3 h4
 
-theorem mun_off_line_swap (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : R ≠ P) (h2 : ¬ Q ∈ LeanBridges.Geometry.line R P) :
+theorem mun_off_line_swap (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : R ≠ P) (h2 : R ≠ Q) (h3 : ¬ Q ∈ LeanBridges.Geometry.line R P) :
     ¬ P ∈ LeanBridges.Geometry.line R Q :=
-  fun h => h2 ((LeanBridges.Geometry.mem_line_iff_collinear R P Q h1).mpr ((LeanBridges.Geometry.collinear_swap_23 R Q P).mp ((LeanBridges.Geometry.mem_line_iff_collinear R Q P h.1).mp h)))
+  fun h => h3 ((LeanBridges.Geometry.mem_line_iff_collinear R P Q h1).mpr ((LeanBridges.Geometry.collinear_swap_23 R Q P).mp ((LeanBridges.Geometry.mem_line_iff_collinear R Q P h2).mp h)))
 
 theorem def_isosceles (P : ℂ) (Q : ℂ) (R : ℂ) :
     LeanBridges.Geometry.Triangle P Q R ∧ ((dist P Q = dist P R ∨ dist Q P = dist Q R) ∨ dist R P = dist R Q) ↔ LeanBridges.Geometry.Triangle P Q R ∧ ((dist P Q = dist P R ∨ dist Q P = dist Q R) ∨ dist R P = dist R Q) :=

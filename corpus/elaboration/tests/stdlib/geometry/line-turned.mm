@@ -8,6 +8,6 @@ $[ stdlib/proved.mm $]
 ${
   $d A u $.
   $d B u $.
-  tests.stdlib.geometry.line-turned $p |- ( ( A e. CC /\ B e. CC ) -> { u e. CC | ( A = B \/ ( ( u - A ) / ( B - A ) ) e. RR ) } = { u e. CC | ( B = A \/ ( ( u - B ) / ( A - B ) ) e. RR ) } ) $=
-    ( cc wcel wa wceq cv cmin co cdiv cr wo crab simpl id syl simpr jca glineturn ) BDEZCDEZFZUCBCGAHZBIJCBIJKJLEMADNCBGUDCIJBCIJKJLEMADNGUCUAUBUCUAUAUAUBOUAPQUAUBRSABCTQ $.
+  tests.stdlib.geometry.line-turned $p |- ( ( ( A e. CC /\ B e. CC ) /\ -. A = B ) -> { u e. CC | ( A = B \/ ( ( u - A ) / ( B - A ) ) e. RR ) } = { u e. CC | ( B = A \/ ( ( u - B ) / ( A - B ) ) e. RR ) } ) $=
+    ( cc wcel wa wceq wn cv cmin co cdiv cr wo crab simpl id syl simpr jca glineturn ) BDEZCDEZFZBCGZHZFZUDUEAIZBJKCBJKLKMENADOCBGUHCJKBCJKLKMENADOGUGUBUCUGUDUBUDUFPZUDUBUBUBUCPUBQRRUGUDUCUIUBUCSRTABCUAR $.
 $}

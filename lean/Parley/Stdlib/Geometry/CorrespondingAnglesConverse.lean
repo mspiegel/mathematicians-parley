@@ -75,7 +75,7 @@ theorem corresponding_angles_converse (P : ℂ) (X : ℂ) (Q : ℂ) (Y : ℂ) (R
   -- 11. obtain W: mun:segment-extension A := Y, B := X, r := |YX|, from H9, 10
   obtain ⟨W, s11a, ⟨s11b, s11c⟩⟩ := (Parley.Items.Stdlib.Geometry.mun_segment_extension (A := Y) (B := X) (r := dist Y X) (Ne.symm hH9) s10)
   -- 12. mun:on-off-apart A := P, B := Q, X := Q, Y := R, from 2, 5
-  have s12 : Q ≠ R := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := P) (B := Q) (X := Q) (Y := R) s5b s2c)
+  have s12 : Q ≠ R := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := P) (B := Q) (X := Q) (Y := R) s2a s5b s2c)
   -- 13. mun:segment-across-line A := X, B := Q, P := Y, Q := W, M := X, from 1, 6, 8, 11
   have s13 : Complex.im ((Y - X) / (Q - X)) * Complex.im ((W - X) / (Q - X)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_segment_across_line (A := X) (B := Q) (M := X) (P := Y) (Q := W) (Ne.symm s1b) s6a s8a s11b)
   -- 14. mun:opposite-sides-off-line A := X, B := Q, P := Y, Q := W, from 13

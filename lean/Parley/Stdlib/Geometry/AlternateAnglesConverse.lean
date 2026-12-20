@@ -61,10 +61,10 @@ theorem alternate_angles_converse (P : ℂ) (Q : ℂ) (R : ℂ) (S : ℂ) (hH5 :
     have s4_1 : ∃ X ∈ (Set.univ : Set ℂ), X ∈ LeanBridges.Geometry.line R S ∧ X ∈ LeanBridges.Geometry.line P Q := by exact hS1
     -- 4.2. obtain X from line 4.1
     obtain ⟨X, s4_2a, ⟨s4_2b, s4_2c⟩⟩ := s4_1
-    -- 4.3. mun:on-off-apart A := P, B := Q, Y := R, from 3, 4.2
-    have s4_3 : X ≠ R := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := P) (B := Q) (X := X) (Y := R) s4_2c s3)
-    -- 4.4. mun:off-line-through, from 1, 4.2, 4.3
-    have s4_4 : ¬ X ∈ LeanBridges.Geometry.line R P := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_through (P := P) (R := R) (S := S) (X := X) s1b s4_2b s4_3)
+    -- 4.3. mun:on-off-apart A := P, B := Q, Y := R, from H5, 3, 4.2
+    have s4_3 : X ≠ R := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := P) (B := Q) (X := X) (Y := R) hH5.1 s4_2c s3)
+    -- 4.4. mun:off-line-through, from 1, 2, 4.2, 4.3
+    have s4_4 : ¬ X ∈ LeanBridges.Geometry.line R P := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_through (P := P) (R := R) (S := S) (X := X) s1a (Ne.symm s2a) s1b s4_2b s4_3)
     -- 4.5. mun:off-line-apart A := R, B := P, P := X, from 1, 4.4
     have s4_5a : X ≠ R := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := R) (B := P) (P := X) s1a s4_4)
     have s4_5b : X ≠ P := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_2 (A := R) (B := P) (P := X) s1a s4_4)

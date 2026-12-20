@@ -136,8 +136,8 @@ theorem angle_angle_similar (P : ℂ) (Q : ℂ) (R : ℂ) (P' : ℂ) (Q' : ℂ) 
     have s22_9 : 0 < Complex.im ((R - Q) / (P - Q)) * Complex.im ((R - Q) / (P - Q)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := Q) (B := P) (P := R) (Q := Y) (R := R) (by (have h := s22_8; rw [mul_comm (Complex.im ((Y - Q) / (P - Q))) (Complex.im ((R - Q) / (P - Q)))] at h; exact h) : 0 < Complex.im ((R - Q) / (P - Q)) * Complex.im ((Y - Q) / (P - Q))) s22_8)
     -- 22.10. axi:angle-construction-unique A := Q, B := P, C := R, D := R, E := Y, from H7, 22.7, 22.8, 22.9
     have s22_10 : Y ∈ LeanBridges.Geometry.ray Q R := by exact (Parley.Items.Stdlib.Geometry.axi_angle_construction_unique (E := Y) (A := Q) (B := P) (C := R) (D := R) (by (have h := hH7; rw [LeanBridges.Geometry.triangle_swap_12 P Q R] at h; exact h) : LeanBridges.Geometry.Triangle Q P R) s22_9 s22_8 s22_7.symm)
-    -- 22.11. mun:ray-on-line P := Y, A := Q, B := R, from 22.10
-    have s22_11 : Y ∈ LeanBridges.Geometry.line Q R := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := Y) (A := Q) (B := R) s22_10)
+    -- 22.11. mun:ray-on-line P := Y, A := Q, B := R, from H7, 22.10
+    have s22_11 : Y ∈ LeanBridges.Geometry.line Q R := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := Y) (A := Q) (B := R) hH7.2.1 s22_10)
     -- 22.12. contradiction
     have s22_12 : Y = R := by
       by_contra (hS1 : Y ≠ R)

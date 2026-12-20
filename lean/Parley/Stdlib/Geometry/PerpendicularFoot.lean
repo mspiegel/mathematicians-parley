@@ -91,8 +91,8 @@ theorem perpendicular_foot (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geom
   have s16 : Complex.im ((P' - Q) / (R - Q)) * Complex.im ((P - Q) / (R - Q)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_opposite_opposite (A := Q) (B := R) (P := P') (Q := X) (R := P) s15 (by (have h := s5; rw [mul_comm (Complex.im ((P - Q) / (R - Q))) (Complex.im ((X - Q) / (R - Q)))] at h; exact h) : Complex.im ((X - Q) / (R - Q)) * Complex.im ((P - Q) / (R - Q)) < 0))
   -- 17. obtain H: axi:plane-separation-crossing A := Q, B := R, Q := P′, from H4, 16
   obtain ⟨H, s17a, ⟨s17b, s17c⟩⟩ := (Parley.Items.Stdlib.Geometry.axi_plane_separation_crossing (A := Q) (B := R) (P := P) (Q := P') hH4.2.1 (by (have h := s16; rw [mul_comm (Complex.im ((P' - Q) / (R - Q))) (Complex.im ((P - Q) / (R - Q)))] at h; exact h) : Complex.im ((P - Q) / (R - Q)) * Complex.im ((P' - Q) / (R - Q)) < 0))
-  -- 18. mun:on-off-apart A := Q, B := R, X := H, Y := P, from 4, 17
-  have s18 : P ≠ H := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := Q) (B := R) (X := H) (Y := P) s17b s4)
+  -- 18. mun:on-off-apart A := Q, B := R, X := H, Y := P, from 4, 10, 17
+  have s18 : P ≠ H := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := Q) (B := R) (X := H) (Y := P) s10a s17b s4)
   -- 19. mun:opposite-sides-off-line A := Q, B := R, Q := P′, from 16
   have s19a : Q ≠ R := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_1 (A := Q) (B := R) (P := P) (Q := P') (by (have h := s16; rw [mul_comm (Complex.im ((P' - Q) / (R - Q))) (Complex.im ((P - Q) / (R - Q)))] at h; exact h) : Complex.im ((P - Q) / (R - Q)) * Complex.im ((P' - Q) / (R - Q)) < 0))
   have s19b : ¬ P ∈ LeanBridges.Geometry.line Q R := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_2 (A := Q) (B := R) (P := P) (Q := P') (by (have h := s16; rw [mul_comm (Complex.im ((P' - Q) / (R - Q))) (Complex.im ((P - Q) / (R - Q)))] at h; exact h) : Complex.im ((P - Q) / (R - Q)) * Complex.im ((P' - Q) / (R - Q)) < 0))
@@ -100,11 +100,11 @@ theorem perpendicular_foot (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geom
   -- 20. mun:angle-turned, from H4
   have s20 : EuclideanGeometry.angle P Q R = EuclideanGeometry.angle R Q P := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := P) (Q := Q) (R := R) hH4.1 (Ne.symm hH4.2.1) hH4.2.2.1)
   -- 21. mun:on-off-apart A := Q, B := R, X := Q, Y := P′, from 3, 19
-  have s21 : Q ≠ P' := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := Q) (B := R) (X := Q) (Y := P') s3a s19c)
+  have s21 : Q ≠ P' := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := Q) (B := R) (X := Q) (Y := P') s19a s3a s19c)
   -- 22. mun:on-off-apart A := Q, B := R, X := R, Y := P′, from 3, 19
-  have s22 : R ≠ P' := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := Q) (B := R) (X := R) (Y := P') s3b s19c)
+  have s22 : R ≠ P' := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := Q) (B := R) (X := R) (Y := P') s19a s3b s19c)
   -- 23. mun:on-off-apart A := Q, B := R, X := H, Y := P′, from 17, 19
-  have s23 : H ≠ P' := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := Q) (B := R) (X := H) (Y := P') s17b s19c)
+  have s23 : H ≠ P' := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := Q) (B := R) (X := H) (Y := P') s19a s17b s19c)
   -- 24. mun:angle-turned P := P′, from H4, 21, 22
   have s24 : EuclideanGeometry.angle P' Q R = EuclideanGeometry.angle R Q P' := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := P') (Q := Q) (R := R) (Ne.symm s21) (Ne.symm hH4.2.1) (Ne.symm s22))
   -- 25. restate 17

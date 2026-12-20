@@ -180,9 +180,9 @@ about every triangle quantifies over its three points.
 
 **Lines, midpoints and circles are said of points.** `P is on line AB`,
 said of A ≠ B, is `A, B, P are collinear` with the point first. Line AA is
-no line, so every record that names a line assumes its two points apart:
-`definition on-line`, `definition line`, `on-line-ends`, `off-line-apart`,
-`off-line-swap` and `ray-side-transfer`. `line AB ⊥ line CD` says A ≠ B,
+no line, so a line is written only where its two points are said apart,
+as an angle's are (`SYNTAX.md`, Formulas): a record that names one has it
+said by its hypotheses, and a theorem by its lines. `line AB ⊥ line CD` says A ≠ B,
 C ≠ D and that the quotient of the two directions has real part 0. Like
 `parallel`, it is a definition that states nothing, `metamath-proof none`, read as a right angle by
 `perpendicular-by-right-angle` where the lines meet. `M is the midpoint of AB`

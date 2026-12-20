@@ -370,7 +370,7 @@ theorem mem_ray_iff (P A B : ℂ) (h1 : A ≠ B) :
 
 /-- `mun:stdlib/geometry/line-turned`: the line through `A` and `B` is the line
 through `B` and `A`. -/
-theorem line_turned (A B : ℂ) : line A B = line B A := by
+theorem line_turned (A B : ℂ) (_ : A ≠ B) : line A B = line B A := by
   ext P
   simp only [line, Set.mem_ofPred_eq]
   constructor
@@ -1240,7 +1240,7 @@ theorem triangle_off_line (P Q R : ℂ) (h1 : Q ≠ R) (h2 : ¬ P ∈ line Q R) 
 /-- `mun:stdlib/geometry/perpendicular-along`: a line perpendicular to `CD` is
 perpendicular to the line through any two points of `CD`. -/
 theorem perpendicular_along (A B C D E F : ℂ)
-    (h1 : A ≠ B ∧ C ≠ D ∧ Complex.re ((D - C) / (B - A)) = 0) (h2 : E ∈ line C D)
+    (h1 : A ≠ B ∧ C ≠ D ∧ Complex.re ((D - C) / (B - A)) = 0) (_ : C ≠ D) (h2 : E ∈ line C D)
     (h3 : F ∈ line C D) (h4 : E ≠ F) :
     A ≠ B ∧ E ≠ F ∧ Complex.re ((F - E) / (B - A)) = 0 := by
   obtain ⟨hAB, hCD, hre⟩ := h1
@@ -1368,7 +1368,8 @@ theorem triangle_extension (P Q R S : ℂ) (h1 : Triangle P Q R) (h2 : Sbtw ℝ 
       tauto)
 
 /-- `mun:stdlib/geometry/off-line-through`: two lines through `R` meet only at `R`. -/
-theorem off_line_through (P R S X : ℂ) (h1 : ¬ S ∈ line R P) (h2 : X ∈ line R S)
+theorem off_line_through (P R S X : ℂ) (_ : R ≠ P) (_ : R ≠ S) (h1 : ¬ S ∈ line R P)
+    (h2 : X ∈ line R S)
     (h3 : X ≠ R) : ¬ X ∈ line R P := by
   rintro ⟨hRP, hX⟩
   have hSR : S - R ≠ 0 := sub_ne_zero.mpr h2.1.symm

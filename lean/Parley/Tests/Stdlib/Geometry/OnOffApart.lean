@@ -20,9 +20,9 @@ public section
 
 namespace Parley.Tests.Stdlib.Geometry.OnOffApart
 
-theorem on_off_apart (A : ℂ) (B : ℂ) (X : ℂ) (Y : ℂ) (hH5 : X ∈ LeanBridges.Geometry.line A B) (hH6 : ¬ Y ∈ LeanBridges.Geometry.line A B) :
+theorem on_off_apart (A : ℂ) (B : ℂ) (X : ℂ) (Y : ℂ) (hH5 : A ≠ B) (hH6 : X ∈ LeanBridges.Geometry.line A B) (hH7 : ¬ Y ∈ LeanBridges.Geometry.line A B) :
     X ≠ Y := by
-  -- 1. mun:geometry-on-off-apart, from H5, H6
-  exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := A) (B := B) (X := X) (Y := Y) hH5 hH6)
+  -- 1. mun:geometry-on-off-apart, from H5, H6, H7
+  exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := A) (B := B) (X := X) (Y := Y) hH5 hH6 hH7)
 
 end Parley.Tests.Stdlib.Geometry.OnOffApart

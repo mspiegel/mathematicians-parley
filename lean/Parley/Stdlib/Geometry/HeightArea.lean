@@ -55,8 +55,8 @@ theorem height_area (P : ℂ) (Q : ℂ) (R : ℂ) (H : ℂ) (S : ℂ) (hH6 : Lea
   have s5 : Q ∈ LeanBridges.Geometry.line H S := Eq.subst (motive := (fun t : Set ℂ => Q ∈ t)) s3.symm s4a
   -- 6. substitute line HS = line QR (line 3) into line 4
   have s6 : R ∈ LeanBridges.Geometry.line H S := Eq.subst (motive := (fun t : Set ℂ => R ∈ t)) s3.symm s4b
-  -- 7. mun:perpendicular-along A := P, B := H, C := H, D := S, E := Q, F := R, from H6, 2, 5, 6
-  have s7 : P ≠ H ∧ Q ≠ R ∧ Complex.re ((R - Q) / (H - P)) = 0 := by exact (Parley.Items.Stdlib.Geometry.mun_perpendicular_along (A := P) (B := H) (C := H) (D := S) (E := Q) (F := R) s2 s5 s6 hH6.2.1)
+  -- 7. mun:perpendicular-along A := P, B := H, C := H, D := S, E := Q, F := R, from H6, H9, 2, 5, 6
+  have s7 : P ≠ H ∧ Q ≠ R ∧ Complex.re ((R - Q) / (H - P)) = 0 := by exact (Parley.Items.Stdlib.Geometry.mun_perpendicular_along (A := P) (B := H) (C := H) (D := S) (E := Q) (F := R) s2 (Ne.symm hH9) s5 s6 hH6.2.1)
   -- 8. axi:area-base-height, from H6, H7, 7
   exact (Parley.Items.Stdlib.Geometry.axi_area_base_height (H := H) (P := P) (Q := Q) (R := R) hH6 hH7 s7)
 

@@ -20,9 +20,9 @@ public section
 
 namespace Parley.Tests.Stdlib.Geometry.OffLineSwap
 
-theorem off_line_swap (R : ℂ) (P : ℂ) (Q : ℂ) (hH4 : R ≠ P) (hH5 : ¬ Q ∈ LeanBridges.Geometry.line R P) :
+theorem off_line_swap (R : ℂ) (P : ℂ) (Q : ℂ) (hH4 : R ≠ P) (hH5 : R ≠ Q) (hH6 : ¬ Q ∈ LeanBridges.Geometry.line R P) :
     ¬ P ∈ LeanBridges.Geometry.line R Q := by
-  -- 1. mun:geometry-off-line-swap, from H4, H5
-  exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := P) (Q := Q) (R := R) hH4 hH5)
+  -- 1. mun:geometry-off-line-swap, from H4, H5, H6
+  exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := P) (Q := Q) (R := R) hH4 hH5 hH6)
 
 end Parley.Tests.Stdlib.Geometry.OffLineSwap

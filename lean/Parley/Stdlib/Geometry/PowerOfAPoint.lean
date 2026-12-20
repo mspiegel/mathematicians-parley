@@ -132,8 +132,8 @@ theorem power_of_a_point (A : ℂ) (B : ℂ) (P : ℂ) (O : ℂ) (hH5 : Sbtw ℝ
           have s8_12_10 : LeanBridges.Geometry.Triangle O M B := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := O) (Q := M) (R := B) hC2 s4b s8_5 (Ne.symm s8_4))
           -- 8.12.11. mun:triangle-not-on-line P := O, Q := M, R := B, from 8.12.10
           have s8_12_11 : ¬ O ∈ LeanBridges.Geometry.line M B := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := O) (Q := M) (R := B) s8_12_10)
-          -- 8.12.12. mun:on-off-apart A := M, X := P, Y := O, from 8.12.9, 8.12.11
-          have s8_12_12 : P ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := M) (B := B) (X := P) (Y := O) s8_12_9 s8_12_11)
+          -- 8.12.12. mun:on-off-apart A := M, X := P, Y := O, from 4, 8.12.9, 8.12.11
+          have s8_12_12 : P ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := M) (B := B) (X := P) (Y := O) (Ne.symm s4b) s8_12_9 s8_12_11)
           -- 8.12.13. mun:off-line-along A := M, X := P, P := O, from C4, 4, 8.12.9, 8.12.11
           have s8_12_13 : ¬ O ∈ LeanBridges.Geometry.line M P := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := M) (B := B) (X := P) (P := O) (Ne.symm s4b) s8_12_9 hC4 s8_12_11)
           -- 8.12.14. mun:right-angle-along P := O, H := M, S := B, T := P, from 4, 8.4, 8.5, 8.12.9

@@ -324,6 +324,7 @@ definition ray
 mundane theorem line-turned
   let A be a point                                                    (H1)
   let B be a point                                                    (H2)
+  assume A ≠ B                                                        (H3)
   then        line AB = line BA
   metamath-proof metamath-bridges/postulates/glineturn
   metamath-hypotheses none, none
@@ -1167,12 +1168,13 @@ mundane theorem ray-on-line
   let P be a point                                                    (H1)
   let A be a point                                                    (H2)
   let B be a point                                                    (H3)
-  assume P ∈ ray AB                                                   (H4)
+  assume A ≠ B                                                        (H4)
+  assume P ∈ ray AB                                                   (H5)
   then        P is on line AB
   metamath-proof metamath-bridges/postulates/grayline
-  metamath-hypotheses none, none, none, H4
+  metamath-hypotheses none, none, none, H5
   note        A ray lies on its line.
-  lean-proof  ⟨h1.1, h1.2.1⟩
+  lean-proof  ⟨h2.1, h2.2.1⟩
 
 mundane theorem same-not-opposite
   let A be a point                                                    (H1)
@@ -1221,12 +1223,13 @@ mundane theorem perpendicular-along
   let E be a point                                                    (H5)
   let F be a point                                                    (H6)
   assume line AB ⊥ line CD                                            (H7)
-  assume E is on line CD                                              (H8)
-  assume F is on line CD                                              (H9)
-  assume E ≠ F                                                        (H10)
+  assume C ≠ D                                                        (H8)
+  assume E is on line CD                                              (H9)
+  assume F is on line CD                                              (H10)
+  assume E ≠ F                                                        (H11)
   then        line AB ⊥ line EF
   metamath-proof metamath-bridges/postulates/gperpalong
-  metamath-hypotheses none, none, none, none, none, none, H7, H8, H9, H10
+  metamath-hypotheses none, none, none, none, none, none, H7, H9, H10, H11
   note        Being perpendicular belongs to the line, not to the two
               points that name it.
   lean-proof  lean-bridges/geometry/perpendicular-along
@@ -1466,24 +1469,27 @@ mundane theorem on-off-apart
   let B be a point                                                    (H2)
   let X be a point                                                    (H3)
   let Y be a point                                                    (H4)
-  assume X is on line AB                                              (H5)
-  assume not (Y is on line AB)                                        (H6)
+  assume A ≠ B                                                        (H5)
+  assume X is on line AB                                              (H6)
+  assume not (Y is on line AB)                                        (H7)
   then        X ≠ Y
   metamath-proof metamath-bridges/postulates/gonoffapart
-  metamath-hypotheses none, none, none, none, H5, H6
-  lean-proof  fun h => h2 (h ▸ h1)
+  metamath-hypotheses none, none, none, none, H6, H7
+  lean-proof  fun h => h3 (h ▸ h2)
 
 mundane theorem off-line-through
   let R be a point                                                    (H1)
   let P be a point                                                    (H2)
   let S be a point                                                    (H3)
   let X be a point                                                    (H4)
-  assume not (S is on line RP)                                        (H5)
-  assume X is on line RS                                              (H6)
-  assume X ≠ R                                                        (H7)
+  assume R ≠ P                                                        (H5)
+  assume R ≠ S                                                        (H6)
+  assume not (S is on line RP)                                        (H7)
+  assume X is on line RS                                              (H8)
+  assume X ≠ R                                                        (H9)
   then        not (X is on line RP)
   metamath-proof metamath-bridges/postulates/gofflinethru
-  metamath-hypotheses none, none, none, none, H5, H6, H7
+  metamath-hypotheses none, none, none, none, H7, H8, H9
   note        Two lines through R meet only at R.
   lean-proof  lean-bridges/geometry/off-line-through
 
@@ -1554,11 +1560,12 @@ mundane theorem off-line-swap
   let P be a point                                                    (H2)
   let Q be a point                                                    (H3)
   assume R ≠ P                                                        (H4)
-  assume not (Q is on line RP)                                        (H5)
+  assume R ≠ Q                                                        (H5)
+  assume not (Q is on line RP)                                        (H6)
   then        not (P is on line RQ)
   metamath-proof metamath-bridges/postulates/goffswap
-  metamath-hypotheses none, none, none, H5
-  lean-proof  fun h => h2 ((LeanBridges.Geometry.mem_line_iff_collinear R P Q h1).mpr ((LeanBridges.Geometry.collinear_swap_23 R Q P).mp ((LeanBridges.Geometry.mem_line_iff_collinear R Q P h.1).mp h)))
+  metamath-hypotheses none, none, none, H6
+  lean-proof  fun h => h3 ((LeanBridges.Geometry.mem_line_iff_collinear R P Q h1).mpr ((LeanBridges.Geometry.collinear_swap_23 R Q P).mp ((LeanBridges.Geometry.mem_line_iff_collinear R Q P h2).mp h)))
 
 theorem vertical-angles
   let A be a point                                                    (H1)

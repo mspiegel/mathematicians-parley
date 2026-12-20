@@ -76,8 +76,8 @@ theorem parallel_equidistant (A : ℂ) (B : ℂ) (H : ℂ) (K : ℂ) (hH5 : A �
   have s7 : 0 < Complex.im ((M - H) / (K - H)) * Complex.im ((A - H) / (K - H)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := H) (B := K) (P := A) (Q := K) (X := M) s1a s6b s1b s5a)
   -- 8. mun:same-side-off-line A := H, B := K, P := M, Q := A, from 7
   have s8 : ¬ M ∈ LeanBridges.Geometry.line H K := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := H) (B := K) (P := M) (Q := A) s7)
-  -- 9. mun:on-off-apart A := H, B := K, X := H, Y := M, from 6, 8
-  have s9 : H ≠ M := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := H) (B := K) (X := H) (Y := M) s6a s8)
+  -- 9. mun:on-off-apart A := H, B := K, X := H, Y := M, from 1, 6, 8
+  have s9 : H ≠ M := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := H) (B := K) (X := H) (Y := M) s1a s6a s8)
   -- 10. axi:distance-positive P := H, Q := M, from 9
   have s10 : dist H M > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_distance_positive (P := H) (Q := M) s9)
   -- 11. obtain Z: mun:segment-extension A := H, B := M, r := |HM|, from 9, 10
@@ -238,8 +238,8 @@ theorem parallel_equidistant (A : ℂ) (B : ℂ) (H : ℂ) (K : ℂ) (hH5 : A �
   have s76 : 0 < Complex.im ((B - K) / (H - K)) * Complex.im ((B - K) / (H - K)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := K) (B := H) (P := B) (Q := Z) (R := B) (by (have h := s75; rw [mul_comm (Complex.im ((Z - K) / (H - K))) (Complex.im ((B - K) / (H - K)))] at h; exact h) : 0 < Complex.im ((B - K) / (H - K)) * Complex.im ((Z - K) / (H - K))) s75)
   -- 77. axi:angle-construction-unique A := K, B := H, C := B, D := B, E := Z, from 73, 74, 75, 76
   have s77 : Z ∈ LeanBridges.Geometry.ray K B := by exact (Parley.Items.Stdlib.Geometry.axi_angle_construction_unique (E := Z) (A := K) (B := H) (C := B) (D := B) (by (have h := s74; rw [LeanBridges.Geometry.triangle_swap_13 B H K] at h; exact h) : LeanBridges.Geometry.Triangle K H B) s76 s75 s73)
-  -- 78. mun:ray-on-line P := Z, A := K, from 77
-  have s78 : Z ∈ LeanBridges.Geometry.line K B := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := Z) (A := K) (B := B) s77)
+  -- 78. mun:ray-on-line P := Z, A := K, from 3, 77
+  have s78 : Z ∈ LeanBridges.Geometry.line K B := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := Z) (A := K) (B := B) (Ne.symm s3b) s77)
   -- 79. contradiction
   have s79 : Z = B := by
     by_contra (hS1 : Z ≠ B)

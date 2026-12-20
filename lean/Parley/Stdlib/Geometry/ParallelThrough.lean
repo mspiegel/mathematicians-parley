@@ -145,8 +145,8 @@ theorem parallel_through (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geomet
   have s33 : Complex.im ((P - R) / (D - R)) * Complex.im ((Q' - R) / (D - R)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_opposite_opposite (A := R) (B := D) (P := P) (Q := Q) (R := Q') s31 s32)
   -- 34. mun:opposite-sides-off-line A := R, B := D, Q := Q′, from 33
   have s34 : ¬ Q' ∈ LeanBridges.Geometry.line R D := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_3 (A := R) (B := D) (P := P) (Q := Q') s33)
-  -- 35. mun:off-line-swap P := D, Q := Q′, from 12, 34
-  have s35 : ¬ D ∈ LeanBridges.Geometry.line R Q' := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := D) (Q := Q') (R := R) (Ne.symm s12a) s34)
+  -- 35. mun:off-line-swap P := D, Q := Q′, from 7, 12, 34
+  have s35 : ¬ D ∈ LeanBridges.Geometry.line R Q' := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := D) (Q := Q') (R := R) (Ne.symm s12a) (Ne.symm s7.1) s34)
   -- 36. obtain Y: axi:plane-separation-crossing A := R, B := D, Q := Q′, from 12, 33
   obtain ⟨Y, s36a, ⟨s36b, s36c⟩⟩ := (Parley.Items.Stdlib.Geometry.axi_plane_separation_crossing (A := R) (B := D) (P := P) (Q := Q') (Ne.symm s12a) s33)
   -- 37. mun:segment-off-line A := R, B := P, P := Q′, Q := P, X := Y, from H4, 4, 6, 36
@@ -161,8 +161,8 @@ theorem parallel_through (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geomet
   -- 41. mun:on-line-ends A := R, B := Q′, from 39
   have s41a : R ∈ LeanBridges.Geometry.line R Q' := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := R) (B := Q') (Ne.symm s39b))
   have s41b : Q' ∈ LeanBridges.Geometry.line R Q' := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := R) (B := Q') (Ne.symm s39b))
-  -- 42. mun:off-line-swap Q := Q′, from H4, 6
-  have s42 : ¬ P ∈ LeanBridges.Geometry.line R Q' := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := P) (Q := Q') (R := R) (Ne.symm hH4.2.2.1) s6)
+  -- 42. mun:off-line-swap Q := Q′, from 6, 7
+  have s42 : ¬ P ∈ LeanBridges.Geometry.line R Q' := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := P) (Q := Q') (R := R) s7.2.1 (Ne.symm s7.1) s6)
   -- 43. mun:segment-off-line A := R, B := Q′, Q := Q′, X := Y, from 36, 39, 41, 42
   have s43 : 0 < Complex.im ((Y - R) / (Q' - R)) * Complex.im ((P - R) / (Q' - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := R) (B := Q') (P := P) (Q := Q') (X := Y) (Ne.symm s39b) s41b s42 s36c)
   -- 44. mun:same-side-same A := R, B := Q′, P := D, Q := Y, R := P, from 40, 43

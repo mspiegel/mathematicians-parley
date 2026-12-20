@@ -78,8 +78,8 @@ theorem angle_side_angle (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : 
   have s13 : 0 < Complex.im ((F - E) / (D - E)) * Complex.im ((F - E) / (D - E)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := E) (B := D) (P := F) (Q := G) (R := F) (by (have h := s12; rw [mul_comm (Complex.im ((G - E) / (D - E))) (Complex.im ((F - E) / (D - E)))] at h; exact h) : 0 < Complex.im ((F - E) / (D - E)) * Complex.im ((G - E) / (D - E))) s12)
   -- 14. axi:angle-construction-unique A := E, B := D, C := F, D := F, E := G, from H8, 10, 12, 13
   have s14 : G ∈ LeanBridges.Geometry.ray E F := by exact (Parley.Items.Stdlib.Geometry.axi_angle_construction_unique (E := G) (A := E) (B := D) (C := F) (D := F) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_swap_12 D E F] at h; exact h) : LeanBridges.Geometry.Triangle E D F) s13 s12 s10)
-  -- 15. mun:ray-on-line P := G, A := E, B := F, from 14
-  have s15 : G ∈ LeanBridges.Geometry.line E F := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := G) (A := E) (B := F) s14)
+  -- 15. mun:ray-on-line P := G, A := E, B := F, from H8, 14
+  have s15 : G ∈ LeanBridges.Geometry.line E F := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := G) (A := E) (B := F) hH8.2.1 s14)
   -- 16. mun:triangle-not-on-line P := D, Q := E, R := F, from H8
   have s16 : ¬ D ∈ LeanBridges.Geometry.line E F := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := D) (Q := E) (R := F) hH8)
   -- 17. contradiction

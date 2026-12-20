@@ -67,14 +67,14 @@ theorem angles_on_a_line (P : ℂ) (Q : ℂ) (R : ℂ) (S : ℂ) (T : ℂ) (hH6 
   have s8 : 0 < Complex.im ((X - R) / (S - R)) * Complex.im ((Q - R) / (S - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := R) (B := S) (P := Q) (Q := S) (X := X) s1a s7 s1c (by (have h := s6c; rw [sbtw_comm (x := S) (y := X) (z := Q)] at h; exact h) : Sbtw ℝ Q X S))
   -- 9. mun:same-side-same A := R, B := S, P := X, R := P, from H7, 8
   have s9 : 0 < Complex.im ((X - R) / (S - R)) * Complex.im ((P - R) / (S - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := R) (B := S) (P := X) (Q := Q) (R := P) s8 (by (have h := hH7; rw [mul_comm (Complex.im ((P - R) / (S - R))) (Complex.im ((Q - R) / (S - R)))] at h; exact h) : 0 < Complex.im ((Q - R) / (S - R)) * Complex.im ((P - R) / (S - R))))
-  -- 10. mun:off-line-swap, from 2
-  have s10 : ¬ P ∈ LeanBridges.Geometry.line R Q := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := P) (Q := Q) (R := R) s2a s2c)
+  -- 10. mun:off-line-swap, from 2, 3
+  have s10 : ¬ P ∈ LeanBridges.Geometry.line R Q := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := P) (Q := Q) (R := R) s2a (Ne.symm s3a) s2c)
   -- 11. mun:ray-side-transfer, from 3, 6, 9, 10
   have s11 : 0 < Complex.im ((X - R) / (Q - R)) * Complex.im ((P - R) / (Q - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_ray_side_transfer (P := P) (Q := Q) (R := R) (S := S) (X := X) s6b s9 (Ne.symm s3a) s10)
   -- 12. mun:on-line-ends A := R, B := Q, from 3
   have s12 : Q ∈ LeanBridges.Geometry.line R Q := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := R) (B := Q) (Ne.symm s3a))
-  -- 13. mun:off-line-swap P := S, from 1
-  have s13 : ¬ S ∈ LeanBridges.Geometry.line R Q := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := S) (Q := Q) (R := R) s1a s1c)
+  -- 13. mun:off-line-swap P := S, from 1, 3
+  have s13 : ¬ S ∈ LeanBridges.Geometry.line R Q := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := S) (Q := Q) (R := R) s1a (Ne.symm s3a) s1c)
   -- 14. mun:segment-off-line A := R, B := Q, P := S, from 3, 6, 12, 13
   have s14 : 0 < Complex.im ((X - R) / (Q - R)) * Complex.im ((S - R) / (Q - R)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := R) (B := Q) (P := S) (Q := Q) (X := X) (Ne.symm s3a) s12 s13 s6c)
   -- 15. mun:same-side-same A := R, B := Q, Q := X, R := S, from 11, 14

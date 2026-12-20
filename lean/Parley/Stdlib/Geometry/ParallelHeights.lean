@@ -74,7 +74,7 @@ theorem parallel_heights (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (H : ℂ) (S : 
     have r3927_1 : LeanBridges.Geometry.Triangle R K S := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := R) (Q := K) (R := S) (Ne.symm s6_1) s6_6)
     have s6_7 : EuclideanGeometry.angle R K S = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := R) (H := K) (S := T) (T := S) r3927_1.1 hH19 hH20 s6_4 (Ne.symm r3927_1.2.1) hH24 r3927_1)
     -- 6.8. calculation
-    have r3932_1 : S ≠ R := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := X) (B := Y) (X := S) (Y := R) hH14 s2)
+    have r3932_1 : S ≠ R := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := X) (B := Y) (X := S) (Y := R) hH10 hH14 s2)
     have s6_8 : EuclideanGeometry.angle S K Q = EuclideanGeometry.angle S K R := by
       calc EuclideanGeometry.angle S K Q = EuclideanGeometry.angle Q K S := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := S) (Q := K) (R := Q) s6_1 (Ne.symm s6_2) (Ne.symm hH22))
         _ = (90 : ℝ) * Real.pi / 180 := s6_3
@@ -88,8 +88,8 @@ theorem parallel_heights (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (H : ℂ) (S : 
     have s6_11 : LeanBridges.Geometry.Triangle Q K S := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := Q) (Q := K) (R := S) (Ne.symm s6_1) s6_10)
     -- 6.12. axi:angle-construction-unique A := K, B := S, C := Q, D := Q, E := R, from 6.5, 6.8, 6.9, 6.11
     have s6_12 : R ∈ LeanBridges.Geometry.ray K Q := by exact (Parley.Items.Stdlib.Geometry.axi_angle_construction_unique (E := R) (A := K) (B := S) (C := Q) (D := Q) (by (have h := s6_11; rw [LeanBridges.Geometry.triangle_rot_231 Q K S] at h; exact h) : LeanBridges.Geometry.Triangle K S Q) s6_9 (by (have h := s6_5; rw [mul_comm (Complex.im ((Q - K) / (S - K))) (Complex.im ((R - K) / (S - K)))] at h; exact h) : 0 < Complex.im ((R - K) / (S - K)) * Complex.im ((Q - K) / (S - K))) s6_8)
-    -- 6.13. mun:ray-on-line P := R, A := K, B := Q, from 6.12
-    have s6_13 : R ∈ LeanBridges.Geometry.line K Q := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := R) (A := K) (B := Q) s6_12)
+    -- 6.13. mun:ray-on-line P := R, A := K, B := Q, from 6.2, 6.12
+    have s6_13 : R ∈ LeanBridges.Geometry.line K Q := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := R) (A := K) (B := Q) s6_2 s6_12)
     -- 6.14. mun:on-line-ends A := K, B := Q, from 6.2
     have s6_14a : K ∈ LeanBridges.Geometry.line K Q := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := K) (B := Q) s6_2)
     have s6_14b : Q ∈ LeanBridges.Geometry.line K Q := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := K) (B := Q) s6_2)

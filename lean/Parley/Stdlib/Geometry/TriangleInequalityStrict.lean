@@ -63,8 +63,8 @@ theorem triangle_inequality_strict (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBrid
   have s7 : D ∈ LeanBridges.Geometry.line P Q := ((Parley.Items.Stdlib.Geometry.def_on_line (A := P) (B := Q) (P := D) hH4.1)).mpr (by (have h := s6; rw [LeanBridges.Geometry.collinear_swap_13 D Q P] at h; exact h) : Collinear ℝ {P, Q, D})
   -- 8. mun:between-ends-apart R := Q, S := P, T := D, from 2
   have s8 : P ≠ D := by exact (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := Q) (S := P) (T := D) s2b)
-  -- 9. mun:off-line-through R := P, P := R, S := Q, X := D, from 5, 7, 8
-  have s9 : ¬ D ∈ LeanBridges.Geometry.line P R := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_through (P := R) (R := P) (S := Q) (X := D) s5 s7 (Ne.symm s8))
+  -- 9. mun:off-line-through R := P, P := R, S := Q, X := D, from H4, 5, 7, 8
+  have s9 : ¬ D ∈ LeanBridges.Geometry.line P R := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_through (P := R) (R := P) (S := Q) (X := D) hH4.2.2.1 hH4.1 s5 s7 (Ne.symm s8))
   -- 10. mun:triangle-off-line P := D, Q := P, from H4, 9
   have s10 : LeanBridges.Geometry.Triangle D P R := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := D) (Q := P) (R := R) hH4.2.2.1 s9)
   -- 11. mun:angle-addition A := P, B := D, C := R, M := Q, from H4, 2, 10

@@ -51,12 +51,12 @@ theorem crossing_triangle (D : ℂ) (E : ℂ) (F : ℂ) (G : ℂ) (X : ℂ) (hH6
   have s6 : 0 < Complex.im ((G - D) / (E - D)) * Complex.im ((X - D) / (E - D)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_beyond_off_line (A := D) (B := E) (P := G) (Q := D) (X := X) hH6.1 s5 s4 (by (have h := hH8; rw [sbtw_comm (x := D) (y := X) (z := G)] at h; exact h) : Sbtw ℝ G X D))
   -- 7. mun:same-side-off-line A := D, B := E, P := G, Q := X, from 6
   have s7 : ¬ G ∈ LeanBridges.Geometry.line D E := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := D) (B := E) (P := G) (Q := X) s6)
-  -- 8. mun:off-line-swap R := D, P := E, Q := G, from H6, 7
-  have s8 : ¬ E ∈ LeanBridges.Geometry.line D G := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := E) (Q := G) (R := D) hH6.1 s7)
-  -- 9. mun:between-ends-apart R := X, S := D, T := G, from H8
-  have s9 : D ≠ G := by exact (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := X) (S := D) (T := G) hH8)
+  -- 8. mun:between-ends-apart R := X, S := D, T := G, from H8
+  have s8 : D ≠ G := by exact (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := X) (S := D) (T := G) hH8)
+  -- 9. mun:off-line-swap R := D, P := E, Q := G, from H6, 7, 8
+  have s9 : ¬ E ∈ LeanBridges.Geometry.line D G := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := E) (Q := G) (R := D) hH6.1 s8 s7)
   -- 10. mun:triangle-off-line P := E, Q := D, R := G, from 8, 9
-  have s10 : LeanBridges.Geometry.Triangle E D G := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := E) (Q := D) (R := G) s9 s8)
+  have s10 : LeanBridges.Geometry.Triangle E D G := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := E) (Q := D) (R := G) s8 s9)
   exact (by (have h := s10; rw [LeanBridges.Geometry.triangle_rot_231 E D G] at h; exact h) : LeanBridges.Geometry.Triangle D G E)
 
 end Parley.Stdlib.Geometry.CrossingTriangle

@@ -371,10 +371,10 @@ theorem alternate-angles-converse
           obtain X from line 4.1
 
     4.3.  X ≠ R
-          mun:on-off-apart A := P, B := Q, Y := R, from 3, 4.2
+          mun:on-off-apart A := P, B := Q, Y := R, from H5, 3, 4.2
 
     4.4.  X is not on line RP
-          mun:off-line-through, from 1, 4.2, 4.3
+          mun:off-line-through, from 1, 2, 4.2, 4.3
 
     4.5.  X ≠ R. X ≠ P.
           mun:off-line-apart A := R, B := P, P := X, from 1, 4.4
@@ -583,7 +583,7 @@ theorem angles-on-a-line
     mun:same-side-same A := R, B := S, P := X, R := P, from H7, 8
 
 10. P is not on line RQ
-    mun:off-line-swap, from 2
+    mun:off-line-swap, from 2, 3
 
 11. X and P are on the same side of line RQ
     mun:ray-side-transfer, from 3, 6, 9, 10
@@ -592,7 +592,7 @@ theorem angles-on-a-line
     mun:on-line-ends A := R, B := Q, from 3
 
 13. S is not on line RQ
-    mun:off-line-swap P := S, from 1
+    mun:off-line-swap P := S, from 1, 3
 
 14. X and S are on the same side of line RQ
     mun:segment-off-line A := R, B := Q, P := S, from 3, 6, 12, 13
@@ -758,7 +758,7 @@ theorem parallel-through
     mun:opposite-sides-off-line A := R, B := D, Q := Q′, from 33
 
 35. D is not on line RQ′
-    mun:off-line-swap P := D, Q := Q′, from 12, 34
+    mun:off-line-swap P := D, Q := Q′, from 7, 12, 34
 
 36. Y ∈ 𝔼². Y is on line RD. Y is between P and Q′.
     obtain Y: axi:plane-separation-crossing A := R, B := D, Q := Q′,
@@ -782,7 +782,7 @@ theorem parallel-through
     mun:on-line-ends A := R, B := Q′, from 39
 
 42. P is not on line RQ′
-    mun:off-line-swap Q := Q′, from H4, 6
+    mun:off-line-swap Q := Q′, from 6, 7
 
 43. Y and P are on the same side of line RQ′
     mun:segment-off-line A := R, B := Q′, Q := Q′, X := Y,
@@ -916,7 +916,7 @@ theorem triangle-inequality-strict
     mun:between-ends-apart R := Q, S := P, T := D, from 2
 
 9.  D is not on line PR
-    mun:off-line-through R := P, P := R, S := Q, X := D, from 5, 7, 8
+    mun:off-line-through R := P, P := R, S := Q, X := D, from H4, 5, 7, 8
 
 10. D, P, R form a triangle.
     mun:triangle-off-line P := D, Q := P, from H4, 9
@@ -1260,7 +1260,7 @@ theorem perpendicular-foot
       from H4, 16
 
 18. P ≠ H
-    mun:on-off-apart A := Q, B := R, X := H, Y := P, from 4, 17
+    mun:on-off-apart A := Q, B := R, X := H, Y := P, from 4, 10, 17
 
 19. Q ≠ R. P is not on line QR. P′ is not on line QR.
     mun:opposite-sides-off-line A := Q, B := R, Q := P′, from 16
@@ -1879,7 +1879,7 @@ mundane theorem between-split
     obtain O: mun:point-off-line, from 1
 
 10. P ≠ O
-    mun:on-off-apart X := P, Y := O, from 7, 9
+    mun:on-off-apart X := P, Y := O, from 1, 7, 9
 
 11. P = M or not (P = M)
     axi:excluded-middle P := P = M
@@ -1903,19 +1903,19 @@ mundane theorem between-split
           mun:off-line-other X := P, Y := A, from 1, 3, 7, 8, 9
 
     12.4. A is not on line PO
-          mun:off-line-swap R := P, P := A, Q := O, from 3, 12.3
+          mun:off-line-swap R := P, P := A, Q := O, from 3, 10, 12.3
 
     12.5. O is not on line PB
           mun:off-line-other X := P, Y := B, from 1, 3, 7, 8, 9
 
     12.6. B is not on line PO
-          mun:off-line-swap R := P, P := B, Q := O, from 3, 12.5
+          mun:off-line-swap R := P, P := B, Q := O, from 3, 10, 12.5
 
     12.7. O is not on line PM
           mun:off-line-other X := P, Y := M, from C2, 1, 5, 7, 9
 
     12.8. M is not on line PO
-          mun:off-line-swap R := P, P := M, Q := O, from C2, 12.7
+          mun:off-line-swap R := P, P := M, Q := O, from C2, 10, 12.7
 
     12.9. P is on line PO. O is on line PO.
           mun:on-line-ends A := P, B := O, from 10
@@ -2185,7 +2185,7 @@ theorem power-of-a-point
 
           8.12.12. P ≠ O
                    mun:on-off-apart A := M, X := P, Y := O,
-                     from 8.12.9, 8.12.11
+                     from 4, 8.12.9, 8.12.11
 
           8.12.13. O is not on line MP
                    mun:off-line-along A := M, X := P, P := O,
@@ -2519,7 +2519,7 @@ theorem angle-side-angle
       from H8, 10, 12, 13
 
 15. G is on line EF
-    mun:ray-on-line P := G, A := E, B := F, from 14
+    mun:ray-on-line P := G, A := E, B := F, from H8, 14
 
 16. D is not on line EF
     mun:triangle-not-on-line P := D, Q := E, R := F, from H8
@@ -2784,11 +2784,11 @@ mundane theorem crossing-triangle
 7.  G is not on line DE
     mun:same-side-off-line A := D, B := E, P := G, Q := X, from 6
 
-8.  E is not on line DG
-    mun:off-line-swap R := D, P := E, Q := G, from H6, 7
-
-9.  D ≠ G
+8.  D ≠ G
     mun:between-ends-apart R := X, S := D, T := G, from H8
+
+9.  E is not on line DG
+    mun:off-line-swap R := D, P := E, Q := G, from H6, 7, 8
 
 10. E, D, G form a triangle.
     mun:triangle-off-line P := E, Q := D, R := G, from 8, 9
@@ -3305,7 +3305,7 @@ mundane theorem height-area
 
 7.  line PH ⊥ line QR
     mun:perpendicular-along A := P, B := H, C := H, D := S, E := Q, F := R,
-      from H6, 2, 5, 6
+      from H6, H9, 2, 5, 6
 
 8.  the area of △PQR = (1/2)·|QR|·|PH|
     axi:area-base-height, from H6, H7, 7
@@ -3502,7 +3502,7 @@ theorem parallel-equidistant
     mun:same-side-off-line A := H, B := K, P := M, Q := A, from 7
 
 9.  H ≠ M
-    mun:on-off-apart A := H, B := K, X := H, Y := M, from 6, 8
+    mun:on-off-apart A := H, B := K, X := H, Y := M, from 1, 6, 8
 
 10. |HM| > 0
     axi:distance-positive P := H, Q := M, from 9
@@ -3741,7 +3741,7 @@ theorem parallel-equidistant
        from 73, 74, 75, 76
 
 78.  Z is on line KB
-     mun:ray-on-line P := Z, A := K, from 77
+     mun:ray-on-line P := Z, A := K, from 3, 77
 
 79.  Z = B
      contradiction
@@ -3935,7 +3935,7 @@ theorem parallel-heights
                  = 90°        6.3
                  = ∠RKS       6.7
                  = ∠SKR       mun:angle-turned P := S, Q := K, from H23, 6.1
-          requires S ≠ R: mun:on-off-apart A := X, B := Y, X := S, Y := R, from H14, 2
+          requires S ≠ R: mun:on-off-apart A := X, B := Y, X := S, Y := R, from H10, H14, 2
 
     6.9.  Q and Q are on the same side of line KS
           mun:same-side-same A := K, B := S, P := Q, Q := R, R := Q,
@@ -3952,7 +3952,7 @@ theorem parallel-heights
             E := R, from 6.5, 6.8, 6.9, 6.11
 
     6.13. R is on line KQ
-          mun:ray-on-line P := R, A := K, B := Q, from 6.12
+          mun:ray-on-line P := R, A := K, B := Q, from 6.2, 6.12
 
     6.14. K is on line KQ. Q is on line KQ.
           mun:on-line-ends A := K, B := Q, from 6.2
@@ -4330,7 +4330,7 @@ theorem parallel-between
     def:on-line P := X, A := P, B := Q, from H6, 5
 
 7.  X ≠ Y
-    mun:on-off-apart A := P, B := Q, from 1, 6
+    mun:on-off-apart A := P, B := Q, from H6, 1, 6
 
 8.  X is on line XY. Y is on line XY.
     mun:on-line-ends A := X, B := Y, from 7
@@ -4356,7 +4356,7 @@ theorem parallel-between
     mun:off-line-along A := X, B := Q, X := P, P := Y, from 10, 12, 13
 
 15. P is not on line XY
-    mun:off-line-swap R := X, Q := Y, from 10, 14
+    mun:off-line-swap R := X, Q := Y, from 7, 10, 14
 
 16. P and Q are on opposite sides of line XY
     mun:segment-across-line A := X, B := Y, M := X,
@@ -4575,7 +4575,7 @@ theorem angle-angle-similar
              E := Y, from H7, 22.7, 22.8, 22.9
 
     22.11. Y is on line QR
-           mun:ray-on-line P := Y, A := Q, B := R, from 22.10
+           mun:ray-on-line P := Y, A := Q, B := R, from H7, 22.10
 
     22.12. Y = R
            contradiction

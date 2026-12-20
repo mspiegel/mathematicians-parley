@@ -22,9 +22,9 @@ public section
 
 namespace Parley.Tests.Stdlib.Geometry.LineTurned
 
-theorem line_turned (A : ℂ) (B : ℂ) :
+theorem line_turned (A : ℂ) (B : ℂ) (hH3 : A ≠ B) :
     LeanBridges.Geometry.line A B = LeanBridges.Geometry.line B A := by
-  -- 1. mun:geometry-line-turned
-  exact (Parley.Items.Stdlib.Geometry.mun_line_turned (A := A) (B := B))
+  -- 1. mun:geometry-line-turned, from H3
+  exact (Parley.Items.Stdlib.Geometry.mun_line_turned (A := A) (B := B) hH3)
 
 end Parley.Tests.Stdlib.Geometry.LineTurned

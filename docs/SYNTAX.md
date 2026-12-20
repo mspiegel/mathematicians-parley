@@ -581,6 +581,9 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
   `∠PQP` is never written. The rule holds wherever an angle is written: a
   theorem's statement says it among its hypotheses, and so does a library
   item's.
+- A line `line AB`, and `P is on line AB` or `P is not on line AB`, is
+  written only where A ≠ B is said, in the same places and the same ways
+  as an angle's points: line AA is no line (`GEOMETRY.md`).
 - Five notations write a negation inside themselves: `≠`, `∉`, "is not odd",
   "is not on line" and "there is no … with …". Each record says which of its patterns is the
   negation of which, so the folded spelling and the "not" spelling are one

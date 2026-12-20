@@ -20,9 +20,9 @@ public section
 
 namespace Parley.Tests.Stdlib.Geometry.OffLineThrough
 
-theorem off_line_through (R : ℂ) (P : ℂ) (S : ℂ) (X : ℂ) (hH5 : ¬ S ∈ LeanBridges.Geometry.line R P) (hH6 : X ∈ LeanBridges.Geometry.line R S) (hH7 : X ≠ R) :
+theorem off_line_through (R : ℂ) (P : ℂ) (S : ℂ) (X : ℂ) (hH5 : R ≠ P) (hH6 : R ≠ S) (hH7 : ¬ S ∈ LeanBridges.Geometry.line R P) (hH8 : X ∈ LeanBridges.Geometry.line R S) (hH9 : X ≠ R) :
     ¬ X ∈ LeanBridges.Geometry.line R P := by
-  -- 1. mun:geometry-off-line-through, from H5, H6, H7
-  exact (Parley.Items.Stdlib.Geometry.mun_off_line_through (P := P) (R := R) (S := S) (X := X) hH5 hH6 hH7)
+  -- 1. mun:geometry-off-line-through, from H5, H6, H7, H8, H9
+  exact (Parley.Items.Stdlib.Geometry.mun_off_line_through (P := P) (R := R) (S := S) (X := X) hH5 hH6 hH7 hH8 hH9)
 
 end Parley.Tests.Stdlib.Geometry.OffLineThrough

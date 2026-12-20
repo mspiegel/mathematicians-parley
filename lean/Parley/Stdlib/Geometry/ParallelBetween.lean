@@ -54,8 +54,8 @@ theorem parallel_between (P : ℂ) (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (hH6 
   have s5 : Collinear ℝ {Q, X, P} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := X) (S := P) (T := Q) hH7)
   -- 6. def:on-line P := X, A := P, B := Q, from H6, 5
   have s6 : X ∈ LeanBridges.Geometry.line P Q := ((Parley.Items.Stdlib.Geometry.def_on_line (A := P) (B := Q) (P := X) hH6.1)).mpr (by (have h := s5; rw [LeanBridges.Geometry.collinear_rot_312 Q X P] at h; exact h) : Collinear ℝ {P, Q, X})
-  -- 7. mun:on-off-apart A := P, B := Q, from 1, 6
-  have s7 : X ≠ Y := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := P) (B := Q) (X := X) (Y := Y) s6 s1)
+  -- 7. mun:on-off-apart A := P, B := Q, from H6, 1, 6
+  have s7 : X ≠ Y := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := P) (B := Q) (X := X) (Y := Y) hH6.1 s6 s1)
   -- 8. mun:on-line-ends A := X, B := Y, from 7
   have s8a : X ∈ LeanBridges.Geometry.line X Y := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := X) (B := Y) s7)
   have s8b : Y ∈ LeanBridges.Geometry.line X Y := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := X) (B := Y) s7)
@@ -72,8 +72,8 @@ theorem parallel_between (P : ℂ) (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) (hH6 
   have s13 : P ∈ LeanBridges.Geometry.line X Q := ((Parley.Items.Stdlib.Geometry.def_on_line (A := X) (B := Q) (P := P) (Ne.symm s3.2.1))).mpr (by (have h := s5; rw [LeanBridges.Geometry.collinear_swap_12 Q X P] at h; exact h) : Collinear ℝ {X, Q, P})
   -- 14. mun:off-line-along A := X, B := Q, X := P, P := Y, from 10, 12, 13
   have s14 : ¬ Y ∈ LeanBridges.Geometry.line X P := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := X) (B := Q) (X := P) (P := Y) (Ne.symm s10b) s13 s10a s12)
-  -- 15. mun:off-line-swap R := X, Q := Y, from 10, 14
-  have s15 : ¬ P ∈ LeanBridges.Geometry.line X Y := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := P) (Q := Y) (R := X) (Ne.symm s10a) s14)
+  -- 15. mun:off-line-swap R := X, Q := Y, from 7, 10, 14
+  have s15 : ¬ P ∈ LeanBridges.Geometry.line X Y := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_swap (P := P) (Q := Y) (R := X) (Ne.symm s10a) s7 s14)
   -- 16. mun:segment-across-line A := X, B := Y, M := X, from H7, 7, 8, 15
   have s16 : Complex.im ((P - X) / (Y - X)) * Complex.im ((Q - X) / (Y - X)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_segment_across_line (A := X) (B := Y) (M := X) (P := P) (Q := Q) s7 s8a s15 hH7)
   -- 17. mun:on-line-cases P := Y, Q := P, from H6, H8
