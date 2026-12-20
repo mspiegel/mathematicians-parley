@@ -1746,17 +1746,6 @@ impl<'a> Parser<'a> {
                 .all(|(j, lit)| self.t.get(self.i + j).is_some_and(|t| t.text == *lit))
     }
 
-    /// Whether a notation in scope continues a term with `lit`, as a power
-    /// does with `^`.
-    fn continued_in_scope(&self, lit: &Symbol) -> bool {
-        self.g.notations.iter().any(|n| {
-            (!n.phrase || self.sorts.phrase_in_scope(&n.name))
-                && n.parts.len() >= 2
-                && n.parts[0].is_hole()
-                && matches!(&n.parts[1], Part::Lit(l) if *lit == *l)
-        })
-    }
-
     fn here(&self) -> Option<&'a Token> {
         self.t.get(self.i)
     }
@@ -2160,14 +2149,9 @@ impl<'a> Parser<'a> {
             }
             // A phrase a define gives is written only where its file defines
             // it or imports it; where the text writes it anyway, say which.
-            // Signs a notation in scope also writes there, the `^ (` of
-            // `_^(_)` that a power writes, are that notation's.
             if n.phrase && !self.sorts.phrase_in_scope(&n.name) {
                 let run = n.following();
-                if self.unimported.is_none()
-                    && self.writes_run(run)
-                    && !self.continued_in_scope(&run[0])
-                {
+                if self.unimported.is_none() && self.writes_run(run) {
                     // A phrase is named by its words; a symbol, whose run is
                     // signs, by its whole pattern, `_^(_)` and not `^ (`.
                     let worded = run.iter().any(|w| w.chars().all(char::is_alphabetic));
