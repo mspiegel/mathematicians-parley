@@ -158,6 +158,29 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "the requires line of step 5.10 says A > 0, which the step's other lines already say",
         ),
+        // A definition with no metamath-proof concludes only what its record
+        // says, and a step claiming something else of it is refused.
+        case(
+            "unfold a definition with no metamath-proof into what it does not say",
+            vec![edit(
+                "proofs/wiedijk/reals-uncountable.proof",
+                Some("14. For all y ∈ S, y ≤ c.".to_string()),
+                "14. For all y ∈ S, y < c.".to_string(),
+            )],
+            "step 14 claims something that def:upper-bound does not conclude",
+        ),
+        // b(i) is the rule at i only where i is in b's domain {1, …, N}.
+        // That is no number system, so no introducing line says it once,
+        // and line 4.3.1, which does, is not named.
+        case(
+            "read a defined function at a value nothing puts in its domain",
+            vec![edit(
+                "proofs/wiedijk/erdos-szekeres.proof",
+                Some("D3, from 4.3.1\n".to_string()),
+                "D3\n".to_string(),
+            )],
+            "step 4.3.3 cites D3 at i, so it needs i ∈ {1, …, N}, and nothing it cites or requires says it",
+        ),
         // A cited line read through a define is the define's rule at the
         // argument the line writes, and holds only where that argument is in
         // the domain: u ∈ I(k) says u is a size of a run ending at k only
@@ -218,6 +241,18 @@ pub(super) fn cases() -> Vec<Case> {
                 "import mundane theorem    stdlib/numbers/nat-minus-one\n\ndefine g(a) := a + 1, for a ∈ ℕ₀                                     (D1)\n       reads one more than a\n\ntheorem above\n  let x ∈ ℕ                                                           (H1)\n  then g(x − 1) ∈ ℤ\n\n1.  x − 1 ∈ ℕ₀\n    mun:nat-minus-one n := x\n\n2.  g(x − 1) ∈ ℤ\n    membership, from D1, 1\n\ntheorem below\n  let k ∈ ℕ                                                           (H1)\n  then 2k ∈ ℤ\n\nlet m = g(k − 1), an integer                                          (D2)\n    thm:above x := k\n    reads one more than k − 1\n\n1.  2k ∈ ℤ\n    membership\n".to_string(),
             )],
             "proofs/zz/let-stated-over.proof:21  the reason under let D2 cites thm:above, whose statement applies the define D1 at k − 1 and is written out, so it needs k − 1 ∈ ℕ₀, and nothing it cites or requires says it",
+        ),
+        // L(k) ∈ S because S is the numbers of the form N(j)/10ʲ; the item
+        // speaks of a set written by its condition, and without the define
+        // S is only a name.
+        case(
+            "membership in a defined set without citing its define",
+            vec![edit(
+                "proofs/wiedijk/reals-uncountable.proof",
+                Some("def:set-builder u := L(k), from D4, 8.1".to_string()),
+                "def:set-builder u := L(k), from 8.1".to_string(),
+            )],
+            "step 8.2 claims something that def:set-builder does not conclude",
         ),
         // Outside the theorems no `let` introduces a letter, so a define
         // there writes only its arguments and what is given above it.
@@ -869,6 +904,22 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "its `where` part says what W is, which its meaning already says",
         ),
+        // The type the citation binds is asked of a line, and one giving
+        // another define's type, or another type, does not give it.
+        case(
+            "give the type of a define the citation does not bind",
+            vec![
+                edit("proofs/wiedijk/binomial.proof", Some("    mun:sum-real a := 0, b := m\n    requires t : {0, …, m} → ℝ: from 2\n".to_string()), "    mun:sum-real a := 0, b := m\n    requires p : {0, …, m + 1} → ℝ: from 4\n".to_string()),
+            ],
+            "cites mun:sum-real, which asks for t : {0, …, m} → ℝ, and nothing it cites or requires says it",
+        ),
+        case(
+            "give a bound define a type other than the item asks",
+            vec![
+                edit("proofs/wiedijk/binomial.proof", Some("    mun:sum-real a := 0, b := m\n    requires t : {0, …, m} → ℝ: from 2\n".to_string()), "    mun:sum-real a := 0, b := m\n    requires t : ℕ → ℝ: from 2\n".to_string()),
+            ],
+            "from 2 does not reach t : ℕ → ℝ, which this line claims it supplies",
+        ),
         // A define used for what it is has its argument in its domain: c(j, y)
         // is defined for y ∈ V, which no line introduces y in.
         case(
@@ -885,6 +936,15 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/reals-uncountable.proof", Some("          D3\n          requires n − 1 ∈ ℕ₀: from 16.1\n".to_string()), "          D3\n".to_string()),
             ],
             "step 16.2 cites D3 at n − 1 + 1, so it needs n − 1 ∈ ℕ₀, and nothing it cites or requires says it",
+        ),
+        // A define's name is not a letter introduced in a number system:
+        // that d is real rests on real-closure, and multiply-le asks it.
+        case(
+            "leave out a define's membership where an item asks it",
+            vec![
+                edit("proofs/setmm/limit-lemmas.proof", Some("let d = |C| + 1, a real number                                        (D1)\n    mun:real-closure x := |C|, y := 1\n".to_string()), "let d = |C| + 1                                                       (D1)\n".to_string()),
+            ],
+            "step 6 cites mun:multiply-le, which asks for",
         ),
         // A step citing a define is the define at its values: one equation,
         // or that its name is a function on a set.
@@ -937,6 +997,18 @@ pub(super) fn cases() -> Vec<Case> {
                 "theorem planted\n  let x ∈ ℝ    (H1)\n  then x = x\n\nlet m = 2·x, a natural number    (D1)\n    membership\n    reads twice x\n\n1.  x = x\n    algebra\n".to_string(),
             )],
             "the reason under let D1 does not show 2·x ∈ ℕ",
+        ),
+        // b(i) is real because of what b is, and a step that uses what a
+        // define says cites it (`SYNTAX.md`). Without the define b stays a
+        // name, and nothing the step cites says b(i) is real.
+        case(
+            "membership of a defined function's value without citing its define",
+            vec![edit(
+                "proofs/wiedijk/erdos-szekeres.proof",
+                Some("    membership, from D3\n    requires a(i) ∈ ℝ: from H4\n".to_string()),
+                "    membership\n    requires a(i) ∈ ℝ: from H4\n".to_string(),
+            )],
+            "is not built from what step 2 cites",
         ),
         // The statement is read before the proof, so a name only the proof
         // defines is no name there.
@@ -992,6 +1064,18 @@ pub(super) fn cases() -> Vec<Case> {
                 String::new(),
             )],
             "a requires line says it, as for all k ∈ {1, …, 1}, F(k) ∈ ℝ, from a line saying the values on a set holding {1, …, 1}",
+        ),
+        // On the define's own domain, a line saying the values gives the
+        // type only with the define that makes b a function there: line 2
+        // says b(i) ∈ ℝ on {1, …, N}, and D3 that b has no input outside it.
+        case(
+            "a defined function's type from its values without its define",
+            vec![edit(
+                "proofs/wiedijk/erdos-szekeres.proof",
+                Some("obtain M: lem:longest-runs c := b, r := s, from 3, 4".to_string()),
+                "obtain M: lem:longest-runs c := b, r := s, from 2, 4".to_string(),
+            )],
+            "step 6 cites lem:longest-runs, which asks for b : {1, …, N} → ℝ; a line saying the values gives it only with D3, which makes b a function on {1, …, N}, cited too",
         ),
         // A cited recursion is the citing proof's only with the same names in
         // the same order: the state is a pair in that order, and another

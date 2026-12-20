@@ -304,6 +304,23 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "mundane theorem card-nonempty: k stands where a number goes",
         ),
+        // A set's sort says what it holds, and the page never writes it
+        // (`READERS.md`); the checker reads it off the text. A sort that said
+        // only "a set" would see none of the three below.
+        case(
+            "put a set of numbers inside a set of sets of numbers",
+            vec![
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("7.  S ⊆ ℝ\n".to_string()), "7.  S ⊆ 𝒫ℝ\n".to_string()),
+            ],
+            "𝒫: a set of sets of numbers where a set of numbers is wanted",
+        ),
+        case(
+            "say an element of a set of numbers exists as a set",
+            vec![
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("                  obtain j: def:set-builder u := y, from D4, Y\n".to_string()), "                  obtain j: def:set-builder u := y, from D4, Y\n                  requires y exists: from Y\n".to_string()),
+            ],
+            "the requires line of step 10.1.1: 'y exists': y is a number, and `_ exists` wants a set",
+        ),
         // A set declared of any sort stays of any sort. `let a be a set` makes
         // add-element-bijection's X a set of sets, and subsets-count, whose X
         // is a set of any sort, cites it: the counting proof would hold of
@@ -333,6 +350,16 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("corpus/stdlib/functions.records", Some("  let g : Y → X be one-to-one ".to_string()), "  let g : Y → X is one-to-one ".to_string()),
             ],
             "says more than a function's type",
+        ),
+        // A `let` with a sign says what the name is and nothing more; a
+        // formula after it asserts, and the readers of a membership `let`
+        // took it for none at all.
+        case(
+            "assert more in a membership let line",
+            vec![
+                edit("tests/elaborator/a-conjunct-of-a-cited-line.proof", Some("  let x ∈ (a, b) ∖ {c}                                                (H5)\n".to_string()), "  let x ∈ (a, b) ∖ {c} and x ≠ a                                      (H5)\n".to_string()),
+            ],
+            "`let x ∈ (a, b) ∖ {c} and x ≠ a` says more than what it introduces is",
         ),
         case(
             "assert more in a let line of a thing not in a set",
@@ -456,6 +483,13 @@ pub(super) fn cases() -> Vec<Case> {
             "nothing says what set ε belongs to",
         ),
         case(
+            "write a bound in place of a set in an item that declares none",
+            vec![
+                edit("corpus/stdlib/polynomials.records", Some("  δ ranges over ℝ\n".to_string()), String::new()),
+            ],
+            "nothing says what set δ belongs to",
+        ),
+        case(
             "declare a letter's range twice",
             vec![
                 edit("proofs/wiedijk/triangular-reciprocals.proof", Some("  n ranges over ℕ\n".to_string()), "  n ranges over ℕ\n  n ranges over ℤ\n".to_string()),
@@ -498,6 +532,13 @@ pub(super) fn cases() -> Vec<Case> {
             "an obtain naming no item takes its line with the word \"line\": `from line 6.2`",
         ),
         case(
+            "the word line before a label",
+            vec![
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("instantiate n := k + 1 in H2, from 3.2".to_string()), "instantiate n := k + 1 in line H2, from 3.2".to_string()),
+            ],
+            "a label never carries the word \"line\": `in H2`",
+        ),
+        case(
             "a hyphen for the minus sign inside brackets",
             vec![edit(
                 "proofs/wiedijk/planted.proof",
@@ -527,7 +568,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("  assume aᵏ⁺¹ = 1    (H3)".to_string()),
                 "  assume aᵏ⁺ = 1    (H3)".to_string(),
             )],
-            "'aᵏ⁺ = 1': a is a number, and `_^(_)` wants a function",
+            "the `assume` line: 'aᵏ⁺ = 1' has 7 token(s) left over, starting at '^'",
         ),
         // A function named by its rule writes its one letter twice.
         case(

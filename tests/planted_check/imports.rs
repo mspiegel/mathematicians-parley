@@ -210,6 +210,35 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "thm:even-or-odd names a mundane",
         ),
+        case(
+            "cite an axiom as a theorem",
+            vec![
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("obtain c: axi:completeness".to_string()), "obtain c: thm:completeness".to_string()),
+            ],
+            "thm:completeness names an axiom",
+        ),
+        case(
+            "cite another proof file's lemma without importing it",
+            vec![
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "".to_string()),
+            ],
+            "lem:abs-bounds is neither imported nor a theorem of this file",
+        ),
+        // An import names one item, and its keyword is the kind of the item.
+        case(
+            "import without saying what is imported",
+            vec![
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
+            ],
+            "an import says `import <kind> <file>/<name>`",
+        ),
+        case(
+            "import a whole proof file",
+            vec![
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import proof proofs/wiedijk/triangle-inequality\n".to_string()),
+            ],
+            "import proof: an import says the header of the item it names",
+        ),
         // A theorem taken for granted is imported as mundane, and every other
         // item by its kind. An import says its record's header: the mark and
         // the kind both.
@@ -293,6 +322,13 @@ pub(super) fn cases() -> Vec<Case> {
             "mundane notation: a notation is never cited, so nothing takes it for granted",
         ),
         case(
+            "import a proof's lemma as a library kind",
+            vec![
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import mundane lemma proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
+            ],
+            "proofs/wiedijk/triangle-inequality/abs-bounds is a lemma",
+        ),
+        case(
             "import a theorem and cite nothing by it",
             vec![
                 edit("proofs/wiedijk/cantor.proof", Some("theorem cantor\n".to_string()), "import theorem proofs/wiedijk/bezout/bezout\n\ntheorem cantor\n".to_string()),
@@ -326,6 +362,13 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/cantor.proof", Some("theorem cantor\n".to_string()), "import theorem proofs/wiedijk/bezout/nonesuch\n\ntheorem cantor\n".to_string()),
             ],
             "import theorem proofs/wiedijk/bezout/nonesuch: proofs/wiedijk/bezout holds no item nonesuch",
+        ),
+        case(
+            "import the same item twice",
+            vec![
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\nimport lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
+            ],
+            "proofs/wiedijk/triangle-inequality/abs-bounds is imported twice",
         ),
         // A forbid names an item the file does not import, after the words
         // its record's header says, once, and after the imports.
@@ -395,6 +438,13 @@ pub(super) fn cases() -> Vec<Case> {
             "proofs/wiedijk/cantor/cantor is a theorem of this file, which is cited with no import",
         ),
         case(
+            "two proof files that import each other",
+            vec![
+                edit("proofs/wiedijk/triangle-inequality.proof", Some("lemma abs-bounds\n".to_string()), "import theorem proofs/setmm/bounded-by-square/bounded-by-square\n\nlemma abs-bounds\n".to_string()),
+            ],
+            "closes a cycle",
+        ),
+        case(
             "write a phrase the file does not import",
             vec![
                 edit("tests/elaborator/a-phrase-imported.proof", Some("import definition         tests/elaborator/a-phrase-defined/triangular-number\n".to_string()), String::new()),
@@ -454,11 +504,25 @@ pub(super) fn cases() -> Vec<Case> {
             "lem:sqrt2-irrational names a theorem",
         ),
         case(
+            "cite a lemma as a theorem",
+            vec![
+                edit("proofs/setmm/bounded-by-square.proof", Some("lem:abs-bounds x := A".to_string()), "thm:abs-bounds x := A".to_string()),
+            ],
+            "thm:abs-bounds names a lemma",
+        ),
+        case(
             "cite a lemma of the file as a theorem",
             vec![
                 edit("proofs/wiedijk/triangle-inequality.proof", Some("lem:abs-bounds x := a".to_string()), "thm:abs-bounds x := a".to_string()),
             ],
             "thm:abs-bounds names a lemma",
+        ),
+        case(
+            "import a lemma as a theorem",
+            vec![
+                edit("proofs/setmm/bounded-by-square.proof", Some("import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import theorem            proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
+            ],
+            "import theorem proofs/wiedijk/triangle-inequality/abs-bounds: proofs/wiedijk/triangle-inequality/abs-bounds is a lemma; import it as `import lemma proofs/wiedijk/triangle-inequality/abs-bounds`",
         ),
         case(
             "forbid a theorem as a lemma",

@@ -452,6 +452,16 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "which no line it restates says",
         ),
+        // A substitution's equation is part of the line it names.
+        case(
+            "substitute an equation from a line that does not say it",
+            vec![edit(
+                "proofs/wiedijk/reals-uncountable.proof",
+                Some("substitute y = L(j) (line 10.1.3) into line 10.1.2".to_string()),
+                "substitute y = L(j) (line 10.1.1) into line 10.1.2".to_string(),
+            )],
+            "step 10.1.4 takes y = L(j) from 10.1.1, which does not say it",
+        ),
         // A substitution puts one side for the other and reorders nothing.
         case(
             "substitute into a line, claiming its product the other way round",
@@ -461,6 +471,15 @@ pub(super) fn cases() -> Vec<Case> {
                 "4.  c = d·q\n    substitute r = 0 (line 3) into line 1".to_string(),
             )],
             "step 4 claims c = d · q, which putting one side of r = 0 for the other does not make",
+        ),
+        case(
+            "substitute with no line, claiming more than the equation puts in",
+            vec![edit(
+                "proofs/setmm/squares-keep-order.proof",
+                Some("2.4.  a² = b²\n".to_string()),
+                "2.4.  a² = 2·b²\n".to_string(),
+            )],
+            "step 2.4 claims a² = 2 · b², which putting one side of a = b for the other does not make",
         ),
         // A requires line whose reason is `substitute` is checked as the step
         // it would be. H16, ∠QHS = 90°, has no line XY for an equation of
@@ -495,6 +514,24 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/angle-sum.proof", Some("      substitute line 2\n".to_string()), "      substitute ∠DBA = ∠BAC (line 2), ∠EBC = ∠BCA (line 3)\n".to_string()),
             ],
             "matches no production",
+        ),
+        // Line 4.3 of limit-constant-multiple still binds N once ε is given,
+        // so a value naming N would be caught by it.
+        case(
+            "substitute a term that captures a bound variable",
+            vec![
+                edit("proofs/setmm/limit-constant-multiple.proof", Some("instantiate ε := ε/(2·(|C| + 1)) in line 4.3, from 4.1, 4.2".to_string()), "instantiate ε := ε/(2·(|C| + N)) in line 4.3, from 4.1, 4.2".to_string()),
+            ],
+            "may not capture",
+        ),
+        // The same, with a comma inside the value: the pair is read whole.
+        case(
+            "substitute a term with a comma that captures a bound variable",
+            vec![
+                edit("proofs/setmm/limit-constant-multiple.proof", Some("import mundane theorem    stdlib/numbers/quotient-positive\n".to_string()), "import mundane theorem    stdlib/numbers/quotient-positive\nimport definition         stdlib/numbers/min\n".to_string()),
+                edit("proofs/setmm/limit-constant-multiple.proof", Some("instantiate ε := ε/(2·(|C| + 1)) in line 4.3, from 4.1, 4.2".to_string()), "instantiate ε := ε/(2·(|C| + min(N, 1))) in line 4.3, from 4.1, 4.2".to_string()),
+            ],
+            "may not capture",
         ),
         // A calculation's link cites the line that says it, and a line saying
         // a(0) = M does not say what substituting it inside a gcd gives.

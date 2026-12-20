@@ -4,6 +4,19 @@ use super::*;
 
 pub(super) fn cases() -> Vec<Case> {
     vec![
+        // A step's proof rests only on what it names (`GOALS.md` decision 9).
+        // Without its requires line, the substitution's algebra combines
+        // x(n), and the scope holds x(n) ∈ ℝ from x's type H1, which step
+        // 4.6.4 does not cite.
+        case(
+            "lean on a line the step does not name",
+            vec![edit(
+                "proofs/setmm/limit-constant-multiple.proof",
+                Some("                  requires x(n) ∈ ℝ: from H1\n".to_string()),
+                String::new(),
+            )],
+            "proofs/setmm/limit-constant-multiple.proof:69  nothing says x(n) ∈ ℝ or ∈ ℂ, which this step needs",
+        ),
         // A sum read as linear is no atom (`METHODS.md`, A finite sum is
         // linear): Σ(k = 1 to n) w(k)·P is P times Σ(k = 1 to n) w(k), and
         // w's type is over {0, …, n}, which says nothing of w(k) at an
@@ -123,6 +136,19 @@ pub(super) fn cases() -> Vec<Case> {
                 "    3.3.  0 ≥ d(k + 1) and d(k + 1) ≤ 9\n          instantiate n := k + 1 in H2, from 3.2\n".to_string(),
             )],
             "H2 at those terms says 0 ≤ d(k + 1) and d(k + 1) ≤ 9, and the step claims 0 ≥ d(k + 1) and d(k + 1) ≤ 9",
+        ),
+        // A requires line of `from` alone rests on the lines it names: a(j)
+        // is real by a's type H4 and j's place in its domain, and with H4
+        // left out nothing it names types a, the type in scope being no
+        // line it names.
+        case(
+            "a from line that leaves out the type its value needs",
+            vec![edit(
+                "proofs/wiedijk/erdos-szekeres.proof",
+                Some("requires a(j) ∈ ℝ: from H4, 4.3.2".to_string()),
+                "requires a(j) ∈ ℝ: from 4.3.2".to_string(),
+            )],
+            "from 4.3.2 does not reach a(j) ∈ ℝ, which this line claims it supplies",
         ),
         // A define gives its function on its domain and nothing more: the
         // type p : X → ℝ is a step citing `function-into`, and a requires
@@ -284,6 +310,19 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 13 cites mun:card-disjoint-union, which asks for |T| = 2^k, and what it cites does not supply it",
         ),
+        // The least upper bound is the supremum, which is a number only of a
+        // set bounded above, and line 11 is what says S is. Without it cited
+        // nothing supplies the hypothesis naming a bound, and the step says
+        // which.
+        case(
+            "obtain the least upper bound without the line bounding the set",
+            vec![edit(
+                "proofs/wiedijk/reals-uncountable.proof",
+                Some("obtain c: axi:completeness, from 7, 9, 11".to_string()),
+                "obtain c: axi:completeness, from 7, 9".to_string(),
+            )],
+            "step 12 cites axi:completeness, which asks for there is u ∈ ℝ with u is an upper bound of S, and what it cites does not supply it",
+        ),
         // sum-divisible asks that 3 divide each term, and line 1 says it for
         // all k ∈ ℕ₀. Without line 1 cited nothing says it.
         case(
@@ -440,6 +479,15 @@ pub(super) fn cases() -> Vec<Case> {
             "the requires line of step 16.5 cites K6, and d(n) ∈ ℤ needs nothing it says",
         ),
         case(
+            "an instantiation naming the let of the letter it puts in",
+            vec![edit(
+                "proofs/wiedijk/rationals-countable.proof",
+                Some("          instantiate x := x in line 4\n".to_string()),
+                "          instantiate x := x in line 4, from K4\n".to_string(),
+            )],
+            "step 7.3 cites K4, and no value it puts in line 4 needs what it says",
+        ),
+        case(
             "drop an identity element a substitution makes from what no line says is a number",
             vec![edit(
                 "tests/elaborator/an-identity-a-substitution-makes.proof",
@@ -542,6 +590,13 @@ pub(super) fn cases() -> Vec<Case> {
                 "2.  n is odd or n is even\n    mun:even-or-odd\n\n3.  n is even\n    mun:disjunctive-syllogism, from 1, 2".to_string(),
             )],
             "step 3 cites mun:disjunctive-syllogism, which asks for n is even or Q",
+        ),
+        case(
+            "instantiate an item instead of a line",
+            vec![
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("instantiate u := U(k) in line 13, from 10".to_string()), "instantiate u := U(k) in def:least-upper-bound, from 10".to_string()),
+            ],
+            "never an item",
         ),
         // A conclusion is matched with an identity element dropped where the
         // instance has one, and with nothing else changed: the shifted sum
@@ -826,6 +881,16 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "step 1 cites H1, and mun:nonneg-or-neg asks for nothing it says",
         ),
+        // A define is held to it too. D1 of scaled-small lets d be a real
+        // number, which is said once there, so `mun:multiply-le` asks
+        // nothing of it.
+        case(
+            "cite a define the cited item asks nothing of",
+            vec![
+                edit("proofs/setmm/limit-lemmas.proof", Some("mun:multiply-le x := |u|, y := ε/(2·d), c := d, from 2, 5".to_string()), "mun:multiply-le x := |u|, y := ε/(2·d), c := d, from D1, 2, 5".to_string()),
+            ],
+            "step 6 cites D1, and mun:multiply-le asks for nothing it says",
+        ),
         // A requires line whose reason is a method uses each line it cites,
         // as a step does: K1 lets t ∈ ℝ, which is said once there.
         case(
@@ -834,6 +899,15 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/cauchy-schwarz.proof", Some("          requires a(k)·t + b(k) ∈ ℝ: membership, from H2, H3\n".to_string()), "          requires a(k)·t + b(k) ∈ ℝ: membership, from H2, H3, K1\n".to_string()),
             ],
             "read as a step citing what it cites: step 1.1 cites K1 and uses nothing it says",
+        ),
+        // A requires line citing an item meets the codomain the item asks
+        // as a step does: a : {1, …, n} → ℝ gives no value in ℚ.
+        case(
+            "cite an item in a requires line for a codomain the declaration does not give",
+            vec![
+                edit("tests/elaborator/a-range-a-function-is-typed-over.proof", Some("requires a(k) ∈ ℝ: mun:function-value".to_string()), "requires a(k) ∈ ℚ: mun:function-value".to_string()),
+            ],
+            "the requires line a(k) ∈ ℚ of step 1 cites mun:function-value, which asks a : {1, …, n} → ℚ, and a is declared a : {1, …, n} → ℝ, whose values need not be in ℚ",
         ),
         // A claim is an item's conclusion only in the form the item writes a
         // part of a set: t ∈ 𝒫A is not what the definition of a subset
@@ -861,6 +935,17 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/hammack/power-set-of-intersection.proof", Some("    3.1.  t ⊆ A ∩ B\n          def:powerset S := t, A := A ∩ B, from K3\n".to_string()), "    3.1.  t ∈ 𝒫(A ∩ B)\n          def:powerset S := t, A := A ∩ B, from K3\n".to_string()),
             ],
             "step 3.1 claims what K3 says, and def:powerset does nothing there",
+        ),
+        // A "there is" given by an instance is given only where the instance is
+        // in the domain. Step 2.20 of erdos-szekeres exhibits T ∪ {j}, and
+        // without line 2.18, which says T ∪ {j} ∈ U(j), the witness could be
+        // anywhere.
+        case(
+            "exhibit a witness without saying it is in the domain",
+            vec![
+                edit("proofs/wiedijk/erdos-szekeres.proof", Some("exhibit, from 2.18, 2.19".to_string()), "exhibit, from 2.19".to_string()),
+            ],
+            "step 2.20 exhibits S := T ∪ {j}, so it needs T ∪ {j} ∈ U(j)",
         ),
         // A requires line rests on the lines above it, read top to bottom
         // (`SYNTAX.md`). Written first, |numer(x)| ∈ ℕ₀ asks for numer(x) ∈ ℤ,
@@ -894,8 +979,22 @@ pub(super) fn cases() -> Vec<Case> {
             "step 1.2.12.8 cites 1.2.12.3, and mun:count-step-holds asks for nothing it says",
         ),
         // An obtain names its item after the word `obtain`, and the checks that
-        // read an item citation read only a step the item heads. The one
+        // read an item citation read only a step the item heads. The three
         // below went unreported.
+        case(
+            "obtain from an item without what it asks for",
+            vec![
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("obtain c: axi:completeness, from 7, 9, 11".to_string()), "obtain c: axi:completeness, from 9, 11".to_string()),
+            ],
+            "step 12 cites axi:completeness, which asks for",
+        ),
+        case(
+            "obtain from an item and cite a line it does not ask for",
+            vec![
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("obtain c: axi:completeness, from 7, 9, 11".to_string()), "obtain c: axi:completeness, from H2, 7, 9, 11".to_string()),
+            ],
+            "step 12 cites H2, and axi:completeness asks for nothing it says",
+        ),
         case(
             "obtain from a definition without the line it unfolds",
             vec![
@@ -1049,6 +1148,16 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "step 8.1 obtains from def:part-builder, which says there is one only from something the step does not cite",
         ),
+        // A line saying a term is not zero is asked for by a line below that
+        // divides by it, and only by such a line: nothing in step 5 of
+        // limit-constant-multiple divides by 2·(|C| + 1).
+        case(
+            "a term said not zero that nothing below divides by",
+            vec![
+                edit("proofs/setmm/limit-constant-multiple.proof", Some("    def:tends-to L := C·L, from 4\n".to_string()), "    def:tends-to L := C·L, from 4\n    requires 2·(|C| + 1) ≠ 0: weakening, from 3\n".to_string()),
+            ],
+            "the requires line of step 5 says 2·(|C| + 1) ≠ 0, and neither def:tends-to nor the step's other lines ask for it",
+        ),
         // Counting by parts asks that two parts which meet be one part.
         case(
             "count by parts without saying they do not overlap",
@@ -1081,6 +1190,16 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/bezout.proof", Some("          requires 0 < r: inequalities, from S, 1\n".to_string()), "          requires r ≠ 0: from S\n          requires 0 < r: inequalities, from 1\n".to_string()),
             ],
             "the requires line of step 3.1 says r ≠ 0, and neither mun:pos-int-nat nor the step's other lines ask for it",
+        ),
+        // An instantiation's value is in what its letter ranges over, as a
+        // line the step names says: without line 5.13, which puts f(a) in
+        // {2, …, p − 2}, nothing says f(a) is where line 5.4's letter ranges.
+        case(
+            "instantiate a := f(a) without saying f(a) is in the range",
+            vec![
+                edit("proofs/wiedijk/wilson.proof", Some("instantiate a := f(a) in line 5.4, from 5.13".to_string()), "instantiate a := f(a) in line 5.4".to_string()),
+            ],
+            "step 5.15.5 puts f(a) for a in line 5.4, so it needs f(a) ∈ {2, …, p − 2}, and nothing it cites or requires says it",
         ),
         // `let k ∈ ℕ` says k ≥ 1 beyond the membership, and a step using it
         // cites the line: sum-extended asks n ≥ a at n := k, a := 1.
