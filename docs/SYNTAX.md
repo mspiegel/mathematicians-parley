@@ -1188,12 +1188,13 @@ and cite nothing below it; a function's speak of its argument, a member of
 its domain. So a let stands below the lines its conditions rest on:
 
 ```proof
-1.  For all x ∈ ℝ, 1 + x² > 0.
-    ...
+7.5.  2·t ≠ 0
+      ...
 
-let g(x) = x²ⁿ/(1 + x²), for x ∈ [0, 1]                               (D2)
-       requires for all x ∈ ℝ, 1 + x² > 0: from 1
-       reads the integrand of J(n)
+let m = min(1, ε/(2·t)), a real number                                (D3)
+       mun:min-real x := 1, y := ε/(2·t), from 7.7
+       requires 2·t ≠ 0: from 7.5
+       reads the smaller of 1 and ε/(2·t)
 ```
 
 **The statement's lines show their conditions.** An `assume` line, and a
