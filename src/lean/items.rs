@@ -14,11 +14,12 @@ use indexmap::IndexMap;
 use rustc_hash::FxBuildHasher;
 
 use super::doc::file::{Binder as Doc, DeclProof, Declaration};
-use super::expr::{LetterType, Writer, GENERAL};
+use super::expr::{FunctionTypes, LetterType, Writer, GENERAL};
 use super::names::{module_of, snake};
 use super::sets::set_type_in;
 use super::statement::{binders, Asked, Binder, MapDomain, StatedAt};
 use super::templates::Num;
+use crate::checker::record::SymbolRecursion;
 use crate::checker::{written, CheckedCorpus};
 use crate::citing::things::ThingTypes;
 use crate::citing::{finite, number_sets, Group, HypothesisAt, Want};
@@ -422,6 +423,10 @@ struct SlotSaid<'r> {
     /// Whether the item compares numbers by order or integrates over
     /// reals, which puts a function of numbers among the reals.
     ordered: bool,
+    /// Each symbol a define gives by recursion, by its notation's name
+    /// (`LibraryReading::symbol_recursions`): f⁽ⁿ⁾ is a function of the
+    /// type of the f in its slot.
+    symbols: &'r IndexMap<String, SymbolRecursion>,
 }
 
 /// The Lean binder of a slot of a phrase's define, and of the set beside it
@@ -495,8 +500,13 @@ fn slot_binder(said: &SlotSaid<'_>, slot: &str) -> Option<SlotBinder> {
         Thing::Numbers => Some(numbers),
         Thing::Points => None,
     };
+    // The slot's domain is named by `the domain of f`, and by a symbol given
+    // by recursion with f in its slot, f⁽ᵏ⁾, whose Lean function takes the
+    // domain of the function in its slot (`lean::theorem::symbols`).
     let domain_named = said.said.iter().flat_map(|n| n.walk()).any(|n| {
-        n.notation() == DOMAIN
+        let names_domain = n.notation() == DOMAIN
+            || said.symbols.contains_key(n.notation_name().as_ref());
+        names_domain
             && n.children()
                 .first()
                 .is_some_and(|g| g.is_name() && *g.text() == *slot)
@@ -527,6 +537,25 @@ fn slot_binder(said: &SlotSaid<'_>, slot: &str) -> Option<SlotBinder> {
         return Some(function(numbers, numbers));
     }
     let set = said.sets.and_then(|s| s.get(slot))?;
+    // A slot in the domain of a function is a number of the type the
+    // function takes: c of `c ∈ the domain of f⁽ⁿ⁾`, of f a function from
+    // reals to reals, is a real.
+    if let (DOMAIN, [g]) = (set.notation(), set.children()) {
+        let function = match said.symbols.get(g.notation_name().as_ref()) {
+            Some(_) => g.children().first()?,
+            None => g,
+        };
+        if !function.is_name() || *function.text() == *slot {
+            return None;
+        }
+        let FunctionTypes { from, .. } =
+            slot_binder(said, &function.text())?.ty.of_one()?;
+        return Some(SlotBinder {
+            ty: LetterType::Number(from),
+            domain: None,
+            whole: None,
+        });
+    }
     let system = super::expr::system_of(set)?;
     Some(SlotBinder {
         ty: LetterType::Number(super::expr::letter_type(system)),
@@ -539,8 +568,10 @@ fn slot_binder(said: &SlotSaid<'_>, slot: &str) -> Option<SlotBinder> {
 /// `record`, its sentences `said`, as an item of it types the slot
 /// (`slot_binder`): what a define's other Lean declarations, a symbol's
 /// function among them, take the slot as. None where the record says
-/// nothing of it, or where the slot has a companion domain set or an
-/// order beside it, which such a declaration does not take.
+/// nothing of it, or where the slot has an order beside it, which such a
+/// declaration does not take. A function slot's companion domain set is
+/// the declaration's own to give, as a symbol's function takes one
+/// (`lean::theorem::symbols`).
 pub fn slot_type(
     checked: &CheckedCorpus,
     record: &Record,
@@ -564,12 +595,11 @@ pub fn slot_type(
         sets: checked.library.slot_sets.get(&full),
         said,
         ordered,
+        symbols: &checked.library.symbol_recursions,
     };
     match slot_binder(&said_of, slot)? {
         SlotBinder {
-            ty,
-            domain: None,
-            whole: None,
+            ty, whole: None, ..
         } => Some(ty),
         SlotBinder { .. } => None,
     }
@@ -1297,6 +1327,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     sets: checked.library.slot_sets.get(&full),
                     said: &said,
                     ordered,
+                    symbols: &checked.library.symbol_recursions,
                 };
                 let Some(binder) = slot_binder(&said_of, &f.name) else {
                     continue;

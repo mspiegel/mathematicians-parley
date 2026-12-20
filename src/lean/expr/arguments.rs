@@ -1,5 +1,6 @@
 //! Templates, functions, carriers and natural forms.
 
+use super::super::theorem::symbols;
 use super::*;
 use crate::citing;
 use crate::notations::{
@@ -465,6 +466,34 @@ impl Writer<'_> {
         Some((f.children().first()?, symbol))
     }
 
+    /// The pair a symbol a define gives by recursion is at its index, of
+    /// the function it is there and that function's domain set
+    /// (`lean::theorem::symbols`): its define's function at the function in
+    /// the slot, that function's domain set where the symbol is written
+    /// (`the_domain`), and the index, `repeatedShift f D k`. Declined for
+    /// any other term.
+    pub fn symbol_pair(&self, f: &Node) -> Route<Printed> {
+        let Some((slot, symbol)) = self.symbol_applied(f) else {
+            return Route::no("a pair of a term that is no symbol given by recursion");
+        };
+        let [_, index] = f.children() else {
+            return Route::no("a symbol of other than two parts");
+        };
+        let domain = match self.the_domain(slot) {
+            Route::Built(p) => p,
+            declined => return declined,
+        };
+        let slot = match self.function_printed(slot) {
+            Route::Built(p) => p,
+            declined => return declined,
+        };
+        let index = match self.number_fixed(index, Num::Int) {
+            Route::Built(p) => p,
+            declined => return declined,
+        };
+        Route::Built(symbols::SymbolNames::of(symbol).pair(slot, domain, index))
+    }
+
     /// The function letter a term is the inverse of, g of g⁻¹, with the
     /// domain a line gives it; None for any other term.
     pub(super) fn inverse_of_function<'n>(
@@ -491,37 +520,17 @@ impl Writer<'_> {
     /// where a map's rule is no number Lean writes, and where the function
     /// is none of these.
     pub fn function_printed(&self, f: &Node) -> Route<Printed> {
-        // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`: the function the
-        // define's module writes, at the function in the slot and the
-        // index, `repeatedShift f k` (`lean::symbols`).
-        if let Some((slot, symbol)) = self.symbol_applied(f) {
-            let [_, index] = f.children() else {
-                return Route::no("a symbol of other than two parts");
-            };
-            let names = super::super::theorem::symbols::SymbolNames::of(symbol);
-            let slot = match self.function_printed(slot) {
-                Route::Built(p) => p,
+        // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`: the first half of
+        // the pair the define's module gives, `(repeatedShift f D k).1`
+        // (`symbol_pair`).
+        if let Some((slot, _)) = self.symbol_applied(f) {
+            let ty = match self.function_printed(slot) {
+                Route::Built(p) => p.ty,
                 declined => return declined,
             };
-            let index = match self.number_fixed(index, Num::Int) {
-                Route::Built(p) => p,
-                declined => return declined,
-            };
-            let ty = slot.ty.clone();
-            return Route::Built(paren(Printed {
-                kind: super::super::doc::TermKind::App {
-                    head: Box::new(Printed::head(
-                        &names.function,
-                        super::super::doc::Source::Item(names.module.clone()),
-                    )),
-                    args: vec![
-                        super::super::doc::Arg::Explicit(slot),
-                        super::super::doc::Arg::Explicit(index),
-                    ],
-                    explicit: false,
-                },
-                ty,
-            }));
+            return self
+                .symbol_pair(f)
+                .map(|pair| symbols::half(pair, symbols::Half::Function, ty));
         }
         // A map, `(fun y : ℝ => y + 1)`: its rule in what it gives
         // (`function_type`), its letter of the type it takes.

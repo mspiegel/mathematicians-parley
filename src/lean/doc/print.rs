@@ -31,7 +31,20 @@ impl LeanType {
                 format!("Subgroup {}", names::letter(g))
             }
             LeanType::Within(set) => format!("↥{}", bracketed(&set.text())),
-            LeanType::Prod(a, b) => format!("{} × {}", a.text(), b.text()),
+            // × binds tighter than →, and groups to the right.
+            LeanType::Prod(a, b) => {
+                let left = match **a {
+                    LeanType::Fun { .. } | LeanType::Prod(..) => {
+                        format!("({})", a.text())
+                    }
+                    _ => a.text(),
+                };
+                let right = match **b {
+                    LeanType::Fun { .. } => format!("({})", b.text()),
+                    _ => b.text(),
+                };
+                format!("{left} × {right}")
+            }
             LeanType::Matrix {
                 rows,
                 columns,

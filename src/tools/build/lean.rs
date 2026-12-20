@@ -355,35 +355,10 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
     // module's declarations.
     let mut items: IndexMap<String, Item> = IndexMap::new();
     let mut modules: IndexMap<String, (String, Vec<Command>)> = IndexMap::new();
-    for record in &checked.corpus.records {
-        if record.kind == RecordKind::Notation || record.lean_target().is_none() {
-            continue;
-        }
-        let full = format!("{}/{}", record.module(), record.name);
-        match item(&writer, checked, record) {
-            Route::Built(it) => {
-                let entry = modules
-                    .entry(items_module(record))
-                    .or_insert_with(|| (record.path.clone(), Vec::new()));
-                for (s, proof) in it.sentences.iter().zip(&it.proofs) {
-                    entry.1.push(Command::Theorem(declaration(
-                        record,
-                        s,
-                        proof,
-                        named_in(proof),
-                    )));
-                    made.statements.insert(s.decl.clone(), s.arithmetic.clone());
-                }
-                items.insert(full, it);
-            }
-            // A phrase's definition is made from its define, its proof
-            // `Iff.rfl`. Every record that gives a Lean proof, a phrase's
-            // included, claims its statement is one the build writes.
-            Route::Declined(d) => made.declined(full, &d),
-        }
-    }
     // Each symbol a define gives by recursion: a function its file's items
     // module chooses, with its rules' lemmas, cited as the define's item.
+    // They come first in their module, since another item of the file may
+    // write the symbol, as the Taylor polynomial's writes f⁽ᵏ⁾.
     for symbol in checked.library.symbol_recursions.values() {
         let Some(record) = record_of(checked, &symbol.item) else {
             continue;
@@ -406,6 +381,42 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
                 );
             }
             Route::Declined(d) => made.declined(symbol.item.clone(), &d),
+        }
+    }
+    for record in &checked.corpus.records {
+        if record.kind == RecordKind::Notation || record.lean_target().is_none() {
+            continue;
+        }
+        let full = format!("{}/{}", record.module(), record.name);
+        // A symbol's define is its function and lemmas, made above.
+        if checked
+            .library
+            .symbol_recursions
+            .values()
+            .any(|s| s.item == full)
+        {
+            continue;
+        }
+        match item(&writer, checked, record) {
+            Route::Built(it) => {
+                let entry = modules
+                    .entry(items_module(record))
+                    .or_insert_with(|| (record.path.clone(), Vec::new()));
+                for (s, proof) in it.sentences.iter().zip(&it.proofs) {
+                    entry.1.push(Command::Theorem(declaration(
+                        record,
+                        s,
+                        proof,
+                        named_in(proof),
+                    )));
+                    made.statements.insert(s.decl.clone(), s.arithmetic.clone());
+                }
+                items.insert(full, it);
+            }
+            // A phrase's definition is made from its define, its proof
+            // `Iff.rfl`. Every record that gives a Lean proof, a phrase's
+            // included, claims its statement is one the build writes.
+            Route::Declined(d) => made.declined(full, &d),
         }
     }
     for (module, (path, decls)) in &modules {

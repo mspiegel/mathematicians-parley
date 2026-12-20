@@ -15,10 +15,11 @@ use super::expr::{
     FunctionTypes, LetterType, MapTypes, Members, Printed, System, Writer,
 };
 use super::templates::Num;
+use super::theorem::symbols;
 use crate::citing::finite::{is_finite, FiniteSets, SaidFinite};
 use crate::citing::things::{ThingTypes, ThingsOf};
 use crate::citing::{bounds, finite};
-use crate::formula::{ByShape, Node, Sort, Sorts, Whole};
+use crate::formula::{Node, Sort, Sorts, Whole};
 use crate::notations;
 use crate::notations::{
     ADDITIVE, APPLICATION, APPLICATION_TO_SEVERAL, BY_CASES, CARDINALITY,
@@ -61,7 +62,7 @@ struct FunctionSide {
 }
 
 /// Whether a set as Lean writes it is all of its type, `(Set.univ : Set ℝ)`.
-fn is_univ(set: &Printed) -> bool {
+pub(super) fn is_univ(set: &Printed) -> bool {
     let inner = match &set.kind {
         TermKind::Cast { inner, .. } => inner,
         _ => set,
@@ -931,6 +932,11 @@ impl Writer<'_> {
         if let (MAP, [_, set, _]) = (f.notation(), f.children()) {
             return self.set_members(set);
         }
+        // A symbol a define gives by recursion takes what the function in
+        // its slot does.
+        if let Some((slot, _)) = self.symbol_applied(f) {
+            return self.taken_by(slot);
+        }
         match self.letters.get(f.text().as_str()) {
             Some(ty @ LetterType::Map { .. }) => Some(ty.map_of_one()?.from),
             Some(ty @ LetterType::Function { .. }) => {
@@ -983,21 +989,19 @@ impl Writer<'_> {
     /// `the domain of f`: the set f is defined on (`domain_of`), or the set
     /// a map given by its values runs over. A define's function no line
     /// types has a set of its own beside it, held as its domain (`items`).
-    fn the_domain(&self, f: &Node) -> Route<Printed> {
+    pub fn the_domain(&self, f: &Node) -> Route<Printed> {
         if let (MAP, [_, set, _]) = (f.notation(), f.children()) {
             return self.set_term(set);
         }
-        // A symbol a define gives by recursion is, at an index a step cites
-        // one of its rules at, the function the rule's value is there, on
-        // that value's domain (`CheckedTheorem::symbol_values`).
+        // A symbol a define gives by recursion: the second half of the pair
+        // its define's function gives at its index (`symbol_pair`).
         if self.symbol_applied(f).is_some() {
-            return match self.symbol_values.get(&ByShape(f.clone())) {
-                Some(value) => self.the_domain(value),
-                None => Route::no(format!(
-                    "the domain of {}, at an index no step cites a rule at",
-                    self.grammar.print(f)
-                )),
-            };
+            let ty = self
+                .taken_by(f)
+                .map(|m| LeanType::Set(Box::new(m.member_type())));
+            return self
+                .symbol_pair(f)
+                .map(|pair| symbols::half(pair, symbols::Half::Domain, ty));
         }
         match self.domain_of(&f.text()) {
             Some(d) => Route::Built(d),

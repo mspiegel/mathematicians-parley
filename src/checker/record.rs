@@ -955,12 +955,6 @@ pub struct CheckedTheorem {
     /// the index the step rule is taken at, with what says the index is in
     /// the domain (`citations::recursion_steps`). By the step's line.
     pub recursion_steps: IndexMap<usize, RecursionStep>,
-    /// Of each step citing a symbol a define gives by recursion, the symbol
-    /// at the index the step takes and the cited rule's value there
-    /// (`citations::symbol_steps`), by the step's line. What a backend
-    /// needs of the symbol at that index, the set it is a function on among
-    /// them, it takes from the value.
-    pub symbol_values: IndexMap<usize, SymbolValue>,
     /// Of each define by recursion, by its label, each rule's calls of the
     /// functions the define gives, rule by rule in the order written, and
     /// where each is below its rule's head (`formulas::recursion_calls`): a
@@ -2010,18 +2004,6 @@ pub struct CallBelow {
     /// less than the head adds, or a numeral below the least value the
     /// head's argument takes.
     pub argument: Node,
-}
-
-/// A symbol a define gives by recursion, at the index a step citing one of
-/// its rules takes, and the rule's value there
-/// (`CheckedTheorem::symbol_values`).
-#[derive(Clone, Debug)]
-pub struct SymbolValue {
-    /// The symbol as the claim writes it, `f♯⁽¹⁾`.
-    pub symbol: Node,
-    /// The cited rule's value at the citation's binding, `the function g on
-    /// ℝ with g(x) = f♯⁽⁰⁾(x + 1)`.
-    pub value: Node,
 }
 
 /// What says a define's argument is in the define's domain

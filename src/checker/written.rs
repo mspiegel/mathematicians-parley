@@ -699,6 +699,17 @@ pub fn group_written(
     }
 }
 
+/// A term with each phrase in it written out as its meaning, as an item's
+/// group is (`group_written`): the value of a rule of a symbol given by
+/// recursion, `(f⁽ᵏ⁾)′` as the map the derivative's define gives.
+pub fn tree_written(
+    node: &Node,
+    phrases: &IndexMap<NotationId, Phrase>,
+    grammar: &Grammar,
+) -> Node {
+    phrases_written(node, phrases, grammar, None, &BTreeSet::new(), 8)
+}
+
 /// What each group of each item says of its terms, its phrases written out
 /// (`group_written`), by the item's full name and the group's place
 /// (`LibraryReading::item_facts`).

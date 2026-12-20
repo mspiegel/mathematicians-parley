@@ -1,14 +1,24 @@
 //! Symbols a define gives by recursion, `f♯⁽ᵏ⁾`. Each is one noncomputable
-//! function of the define's items module, `repeatedShift f k`, chosen from
-//! an existence theorem proved by `LeanBridges.Functions.recursion_exists`,
-//! as a recursion a proof lets is obtained (`recursions::existence`), with
-//! a lemma for each rule beside it. A step citing a rule is that lemma at
-//! the values the checker took (`CheckedTheorem::recursion_steps`).
+//! function of the define's items module, giving at each index the pair of
+//! the function the symbol is there and that function's domain set:
+//! `repeatedShift (f : ℝ → ℝ) (D_f : Set ℝ) : ℤ → (ℝ → ℝ) × Set ℝ`. A
+//! Lean function is total, and a rule's value may speak of the domain of
+//! the symbol below it, as f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′ does through the derivative's
+//! set, so the domain is given by the same recursion. f♯⁽ᵏ⁾ is the pair's
+//! first half and `the domain of f♯⁽ᵏ⁾` its second (`half`), the slot's
+//! domain set being the one its function has where the symbol is written.
+//! The function is chosen from an existence theorem proved by
+//! `LeanBridges.Functions.recursion_exists`, as a recursion a proof lets
+//! is obtained (`recursions::existence`), with a lemma for each rule beside
+//! it stating the pair. A step citing a rule is that lemma at the values
+//! the checker took (`CheckedTheorem::recursion_steps`), its two halves
+//! giving the step's equation of functions on their domains.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::doc::file::{Command, Declaration, FunctionDef, Step as DocStep};
-use super::super::doc::{Arg, LeanType, Op, Quant, Source, TermKind};
+use super::super::doc::{Arg, Brackets, LeanType, Op, Quant, Source, TermKind};
+use super::super::expr::{FunctionTypes, Members};
 use super::super::statement::Binder;
 use super::super::tactics as t;
 use super::super::templates::Num;
@@ -19,7 +29,10 @@ use super::recursions::{
 };
 use super::*;
 use crate::checker::record::{DefineSide, RecursionStep, SymbolRecursion};
+use crate::checker::written::{self, Phrase};
 use crate::corpus::{Called, HeadArgument, RecursionRule};
+use crate::formula::notation_id::NotationId;
+use crate::formula::Grammar;
 
 /// A term applied to arguments.
 fn applied(head: Printed, args: Vec<Printed>) -> Printed {
@@ -73,6 +86,40 @@ impl SymbolNames {
     pub fn rule_full(&self, i: usize) -> String {
         format!("{}.{}", self.module, self.rule(i))
     }
+
+    /// The pair the function gives at an index, of the function in the
+    /// slot on its domain set: `repeatedShift f D k`.
+    pub fn pair(&self, slot: Printed, domain: Printed, index: Printed) -> Printed {
+        applied(
+            Printed::head(&self.function, Source::Item(self.module.clone())),
+            vec![slot, domain, index],
+        )
+    }
+}
+
+/// Which half of the pair a symbol given by recursion gives at an index.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Half {
+    /// The function the symbol is there, `.1`.
+    Function,
+    /// That function's domain set, `.2`.
+    Domain,
+}
+
+/// One half of a pair the symbol gives, `(repeatedShift f D k).1`, of type
+/// `ty`.
+pub fn half(pair: Printed, which: Half, ty: Option<LeanType>) -> Printed {
+    let field = match which {
+        Half::Function => "1",
+        Half::Domain => "2",
+    };
+    Printed {
+        kind: TermKind::Field {
+            inner: Box::new(t::bracket(pair)),
+            field: field.to_string(),
+        },
+        ty,
+    }
 }
 
 /// A symbol given by recursion as its items module states it: the
@@ -84,10 +131,25 @@ struct SymbolTyped {
     slot_type: LetterType,
     /// How Lean takes the index, an integer from where ℕ₀ starts.
     index: ArgumentType,
+    /// The type of a domain set of such a function, `Set ℝ`.
+    domain_set: LetterType,
+    /// Each phrase the library's defines give, written out as its meaning
+    /// in a rule's value as a theorem's page is (`checker::written`).
+    phrases: IndexMap<NotationId, Phrase>,
 }
 
-/// The names the existence proof obtains and steps by, each apart from
-/// every letter the symbol's rules write.
+impl SymbolTyped {
+    /// What the symbol gives at an index, `(ℝ → ℝ) × Set ℝ`.
+    fn pair_type(&self) -> LeanType {
+        LeanType::Prod(
+            Box::new(self.slot_type.lean_type()),
+            Box::new(self.domain_set.lean_type()),
+        )
+    }
+}
+
+/// The names the existence proof obtains and steps by, and the slot's
+/// domain set's, each apart from every letter the symbol's rules write.
 struct Stepping {
     /// The function of `recursion_exists`, `H`, and its equation, `hH`.
     whole: String,
@@ -95,17 +157,25 @@ struct Stepping {
     /// The index in the step, `i`, and the function below it, `F`.
     at: String,
     below: String,
+    /// The domain set of the function in the slot, `D_f`.
+    domain: String,
 }
 
 impl Stepping {
-    fn apart(symbol: &SymbolRecursion) -> Stepping {
+    fn apart(
+        symbol: &SymbolRecursion,
+        typed: &SymbolTyped,
+        grammar: &Grammar,
+    ) -> Stepping {
         let mut taken: BTreeSet<String> = BTreeSet::new();
         taken.insert(names::letter(&symbol.slot));
         for a in &symbol.recursion.arguments {
             taken.insert(names::letter(&a.letter));
         }
-        for v in &symbol.values {
-            taken.extend(v.names().iter().map(|n| names::letter(n)));
+        for i in 0..symbol.values.len() {
+            if let Some(v) = value_tree(symbol, typed, grammar, i, &mut Vec::new()) {
+                taken.extend(v.names().iter().map(|n| names::letter(n)));
+            }
         }
         let mut fresh = |base: &str| {
             let mut name = base.to_string();
@@ -120,6 +190,7 @@ impl Stepping {
             equation: fresh("hH"),
             at: fresh("i"),
             below: fresh("F"),
+            domain: fresh(&format!("D_{}", names::letter(&symbol.slot))),
         }
     }
 }
@@ -147,17 +218,28 @@ pub fn commands(
     let slot_lean = typed.slot_type.lean_type();
     let given = LeanType::Fun {
         from: Box::new(LeanType::Num(Num::Int)),
-        to: Box::new(slot_lean.clone()),
+        to: Box::new(typed.pair_type()),
     };
-    let binder = Binder::Letter {
-        name: slot_letter.clone(),
-        page: symbol.slot.clone(),
-        ty: typed.slot_type.clone(),
-        general: false,
-    }
-    .doc();
+    let n = Stepping::apart(symbol, &typed, w.grammar);
+    let binders = vec![
+        Binder::Letter {
+            name: slot_letter.clone(),
+            page: symbol.slot.clone(),
+            ty: typed.slot_type.clone(),
+            general: false,
+        }
+        .doc(),
+        Binder::Letter {
+            name: n.domain.clone(),
+            page: n.domain.clone(),
+            ty: typed.domain_set.clone(),
+            general: false,
+        }
+        .doc(),
+    ];
     let slot_term = Printed::letter(slot_letter.clone(), slot_lean.clone());
-    let n = Stepping::apart(symbol);
+    let domain_term = Printed::letter(n.domain.clone(), typed.domain_set.lean_type());
+    w.domains.insert(symbol.slot.clone(), domain_term.clone());
     // Each rule's equation of F, the letter the existence theorem says
     // there is.
     let f_letter = n.below.clone();
@@ -190,7 +272,7 @@ pub fn commands(
     let mut out = vec![Command::Theorem(Declaration {
         called: Called::Theorem,
         name: names.existence(),
-        binders: vec![binder.clone()],
+        binders: binders.clone(),
         says: exists,
         proof: doc::file::DeclProof::Steps(
             proof
@@ -201,11 +283,11 @@ pub fn commands(
     })];
     let chosen_from = applied(
         Printed::head(&names.existence(), Source::Item(names.module.clone())),
-        vec![slot_term.clone()],
+        vec![slot_term.clone(), domain_term.clone()],
     );
     out.push(Command::Function(FunctionDef {
         name: names.short.clone(),
-        binders: vec![binder.clone()],
+        binders: binders.clone(),
         ty: given.clone(),
         value: applied(
             Printed::head("Classical.choose", Source::Core),
@@ -215,7 +297,7 @@ pub fn commands(
     // Each rule of the function chosen, from what its choice satisfies.
     let function = applied(
         Printed::head(&names.function, Source::Item(names.module.clone())),
-        vec![slot_term.clone()],
+        vec![slot_term, domain_term],
     );
     let spec = t::bracket(applied(
         Printed::head("Classical.choose_spec", Source::Core),
@@ -230,7 +312,7 @@ pub fn commands(
         out.push(Command::Theorem(Declaration {
             called: Called::Theorem,
             name: names.rule(i),
-            binders: vec![binder.clone()],
+            binders: binders.clone(),
             says,
             proof: doc::file::DeclProof::Steps(vec![DocStep {
                 depth: 1,
@@ -275,17 +357,46 @@ fn symbol_typed(
             ))
         }
     };
+    let Some(FunctionTypes { from, .. }) = slot_type.of_one() else {
+        return Route::no("a symbol whose slot is no function of one number");
+    };
     let slot = symbol.slot.clone();
     Route::Built(SymbolTyped {
         slot,
         slot_type,
         index,
+        domain_set: LetterType::Set(Members::Numbers(from)),
+        phrases: written::library_phrases(
+            &checked.corpus.records,
+            &checked.library.groups,
+        ),
     })
 }
 
-/// Rule `i`'s value with each call written by `call`, from the call's
-/// index as Lean writes it: `F k` in the theorem the function is chosen
-/// from, `repeatedShift f k` in a rule's lemma.
+/// Rule `i`'s value with each call of the symbol a letter standing in for
+/// it, held in `stand_ins`, and each phrase in it its meaning at what fills
+/// its slots, `(f⁽ᵏ⁾)′` the derivative's map, as a theorem's page is
+/// written out (`checker::written`). None where the checker recorded no
+/// value or calls of the rule.
+fn value_tree(
+    symbol: &SymbolRecursion,
+    typed: &SymbolTyped,
+    grammar: &Grammar,
+    i: usize,
+    stand_ins: &mut Vec<StandIn>,
+) -> Option<Node> {
+    let tree = calls_put(symbol.values.get(i)?, symbol.calls.get(i)?, stand_ins);
+    Some(written::tree_written(&tree, &typed.phrases, grammar))
+}
+
+/// Rule `i`'s value as the pair of the function it is and that function's
+/// domain set, `(fun x : ℝ => (F k).1 (x + 1), Set.univ)`, with each call
+/// the pair `call` writes from the call's index as Lean writes it: `F k`
+/// in the theorem the function is chosen from, `repeatedShift f D_f k` in
+/// a rule's lemma. A call stands in the value as the function its pair
+/// gives first, and its domain as the set the pair gives second; a map's
+/// domain is its own set, and the slot's function's is the slot's domain
+/// set, which `w` holds.
 fn value_written(
     w: &Writer,
     symbol: &SymbolRecursion,
@@ -293,13 +404,12 @@ fn value_written(
     i: usize,
     call: &dyn Fn(Printed, &StandIn) -> Route<Printed>,
 ) -> Route<Printed> {
-    let (Some(tree), Some(calls)) = (symbol.values.get(i), symbol.calls.get(i)) else {
+    let mut stand_ins = Vec::new();
+    let Some(tree) = value_tree(symbol, typed, w.grammar, i, &mut stand_ins) else {
         return Route::no(
             "a symbol's rule whose value or calls the checker did not record",
         );
     };
-    let mut stand_ins = Vec::new();
-    let tree = calls_put(tree, calls, &mut stand_ins);
     let mut w = w.with_letters(w.letters.clone());
     for s in &stand_ins {
         w.letters.insert(s.name.clone(), typed.slot_type.clone());
@@ -319,16 +429,31 @@ fn value_written(
             Route::Declined(d) => return Route::Declined(d),
         };
         match call(index, s) {
-            Route::Built(p) => {
-                written.insert(s.name.clone(), p);
+            Route::Built(pair) => {
+                let ty = Some(typed.domain_set.lean_type());
+                w.domains
+                    .insert(s.name.clone(), half(pair.clone(), Half::Domain, ty));
+                let ty = Some(typed.slot_type.lean_type());
+                written.insert(s.name.clone(), half(pair, Half::Function, ty));
             }
             Route::Declined(d) => return Route::Declined(d),
         }
     }
-    match w.function_printed(&tree) {
-        Route::Built(v) => Route::Built(doc::forms::substituted_all(&v, &written)),
-        Route::Declined(d) => Route::Declined(d),
-    }
+    let function = match w.function_printed(&tree) {
+        Route::Built(v) => doc::forms::substituted_all(&v, &written),
+        Route::Declined(d) => return Route::Declined(d),
+    };
+    let domain = match w.the_domain(&tree) {
+        Route::Built(v) => doc::forms::substituted_all(&v, &written),
+        Route::Declined(d) => return Route::Declined(d),
+    };
+    Route::Built(Printed {
+        kind: TermKind::Listed {
+            brackets: Brackets::Round,
+            items: vec![function, domain],
+        },
+        ty: Some(typed.pair_type()),
+    })
 }
 
 /// Rule `i`'s equation of `function`, a term giving the symbol at each
@@ -471,7 +596,7 @@ fn existence(
                 Arg::Named {
                     name: "R".to_string(),
                     value: Printed::letter(
-                        typed.slot_type.lean_type().text(),
+                        typed.pair_type().text(),
                         LeanType::Universe,
                     ),
                 },
@@ -577,10 +702,10 @@ fn rule_from_step(
 impl Proof<'_> {
     /// A step citing a rule of a symbol given by recursion, `f♯⁽⁰⁾ = f`,
     /// at the rule and the index the checker took
-    /// (`CheckedTheorem::recursion_steps`, `define_sides`): the rule's
-    /// lemma at the slot's function and the index, with what the record
-    /// says puts the index in its domain, turned where the symbol stands on
-    /// the right.
+    /// (`CheckedTheorem::recursion_steps`, `define_sides`): the first half
+    /// of the rule's lemma at the slot's function, its domain set and the
+    /// index, with what the record says puts the index in its domain,
+    /// turned where the symbol stands on the right.
     pub(super) fn symbol_clause(
         &self,
         line: usize,
@@ -611,11 +736,19 @@ impl Proof<'_> {
         let Some(slot) = written.children().first() else {
             return Route::no("a symbol of no slot");
         };
+        let domain = match self.writer.the_domain(slot) {
+            Route::Built(p) => p,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let point = match self.writer.function_type(slot) {
+            Route::Built(FunctionTypes { from, .. }) => LeanType::Num(from),
+            Route::Declined(d) => return Route::Declined(d),
+        };
         let slot = match self.writer.function_printed(slot) {
             Route::Built(p) => p,
             Route::Declined(d) => return Route::Declined(d),
         };
-        let mut args = vec![slot];
+        let mut args = vec![slot, domain];
         for index in &taken.indices {
             let value = match self.writer.number_fixed(&index.arg, Num::Int) {
                 Route::Built(v) => v,
@@ -632,10 +765,49 @@ impl Proof<'_> {
             Printed::head(&names.rule_full(taken.rule), Source::Item(names.module)),
             args,
         );
-        let lemma = match turned {
-            true => t::symm(lemma),
-            false => lemma,
-        };
-        Route::Built(doc::Proof::By(Tactic::Exact(lemma)))
+        Route::Built(doc::Proof::By(Tactic::Exact(same_function_of_pair(
+            lemma, point, turned,
+        ))))
     }
+}
+
+/// The claim a rule's lemma gives, `p = (g, B)`, as the step states it:
+/// an equation of the symbol with the rule's value, of two functions on
+/// their domains (`Writer::function_equality`), `SameFunction p.1 g p.2
+/// B`. The symbol's domain is the pair's second half, which is never the
+/// whole type as written, so the claim is never a plain equation. Its
+/// domains are equal by the pair's second halves, and its functions agree
+/// at each point by the first halves: `⟨congrArg Prod.snd h, fun pt _ =>
+/// congrFun (congrArg Prod.fst h) pt⟩`, each part turned where the symbol
+/// stands on the right.
+fn same_function_of_pair(
+    lemma: Printed,
+    point_type: LeanType,
+    turned: bool,
+) -> Printed {
+    let half = |field: &str| {
+        applied(
+            Printed::head("congrArg", Source::Core),
+            vec![Printed::head(field, Source::Core), lemma.clone()],
+        )
+    };
+    // A name no page letter has, so that the lemma's own letters are not
+    // caught by it.
+    let point = Printed::letter("pt".to_string(), point_type);
+    let at_point = applied(
+        Printed::head("congrFun", Source::Core),
+        vec![half("Prod.fst"), point],
+    );
+    let facing = |p: Printed| match turned {
+        true => t::symm(t::bracket(p)),
+        false => p,
+    };
+    let agree = Printed {
+        kind: TermKind::Lambda {
+            letters: vec!["pt".to_string(), "_".to_string()],
+            body: Box::new(facing(at_point)),
+        },
+        ty: None,
+    };
+    super::super::expr::anonymous(vec![facing(half("Prod.snd")), agree])
 }

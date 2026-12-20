@@ -1361,6 +1361,93 @@ impl<'a> Proof<'a> {
             })
     }
 
+    /// The proof `equation` of the recorded equation `was = now`, facing
+    /// with `was` on the left, as one a motive is carried along. An
+    /// equation of two functions on sets (`Writer::function_equality`),
+    /// `SameFunction f g A B`, says only that they agree on A, so a motive
+    /// may take it only where A is all of the type: `funext fun pt => e.2
+    /// (Set.mem_univ pt)`, or, where B is, by A = B, `funext fun pt => e.2
+    /// (e.1.symm.subset (Set.mem_univ pt))`. Any other equation, of two
+    /// functions on the whole type among them, is a plain one already.
+    fn functions_equal_everywhere(
+        &self,
+        recorded: &Node,
+        was: &Node,
+        now: &Node,
+        equation: Printed,
+    ) -> Route<Printed> {
+        if self.writer.function_equality(recorded).is_none() {
+            return Route::Built(equation);
+        }
+        let univ = |side: &Node| match self.writer.the_domain(side) {
+            Route::Built(d) => Route::Built(super::super::sets::is_univ(&d)),
+            Route::Declined(d) => Route::Declined(d),
+        };
+        let (was_whole, now_whole) = match (univ(was), univ(now)) {
+            (Route::Built(a), Route::Built(b)) => (a, b),
+            (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                return Route::Declined(d)
+            }
+        };
+        let part = |field: &str| Printed {
+            kind: TermKind::Field {
+                inner: Box::new(t::bracket(equation.clone())),
+                field: field.to_string(),
+            },
+            ty: None,
+        };
+        // A name no page letter has, so that the equation's own letters are
+        // not caught by it.
+        let at = "pt";
+        let point = Printed {
+            kind: TermKind::Letter(at.to_string()),
+            ty: None,
+        };
+        let in_univ = applied("Set.mem_univ", vec![Arg::Explicit(point)]);
+        let in_domain = match (was_whole, now_whole) {
+            (true, true) => return Route::Built(equation),
+            (true, false) => in_univ,
+            (false, true) => {
+                let within = Printed {
+                    kind: TermKind::Field {
+                        inner: Box::new(t::symm(part("1"))),
+                        field: "subset".to_string(),
+                    },
+                    ty: None,
+                };
+                Printed {
+                    kind: TermKind::App {
+                        head: Box::new(within),
+                        args: vec![Arg::Explicit(in_univ)],
+                        explicit: false,
+                    },
+                    ty: Some(LeanType::Prop),
+                }
+            }
+            (false, false) => {
+                return Route::no(
+                    "an equation of functions on sets, neither all of its type, put in a motive",
+                )
+            }
+        };
+        let agree = Printed {
+            kind: TermKind::App {
+                head: Box::new(part("2")),
+                args: vec![Arg::Explicit(in_domain)],
+                explicit: false,
+            },
+            ty: Some(LeanType::Prop),
+        };
+        let everywhere = Printed {
+            kind: TermKind::Lambda {
+                letters: vec![at.to_string()],
+                body: Box::new(agree),
+            },
+            ty: None,
+        };
+        Route::Built(applied("funext", vec![Arg::Explicit(everywhere)]))
+    }
+
     /// `substituted_by_record` of a term that is no number, `was`, of the
     /// type `letter_ty`: the motive over the places the record names, its
     /// letter of that type. Into a line or the row above, `Eq.subst` of the
@@ -1385,6 +1472,11 @@ impl<'a> Proof<'a> {
         if m.renamed || m.drops_identity() {
             return Route::no("a putting that meets the claim other than as written");
         }
+        let equation =
+            match self.functions_equal_everywhere(&rec.equation, was, now, equation) {
+                Route::Built(e) => e,
+                Route::Declined(d) => return Route::Declined(d),
+            };
         let Some(letter) = self.motive_letter(&rec.start) else {
             return Route::no("no fresh letter for a substitution's motive");
         };

@@ -7,7 +7,7 @@ use crate::checker::formulas::{numerals_decide, numerals_place, says_again};
 use crate::checker::library::{said_in_scope, Said};
 use crate::checker::record::{
     AppliedDomain, Applies, BinderLetter, Cited, ConclusionDomains, DefineSide,
-    DomainSaid, MetTrees, RecursionStep, StatedSupply, SymbolRecursion, SymbolValue,
+    DomainSaid, MetTrees, RecursionStep, StatedSupply, SymbolRecursion,
 };
 use crate::corpus::{proof, DefineLine, HeadArgument, Hypothesis};
 use crate::matching::{free_names, DroppedAt, ReadOutAt};
@@ -1911,7 +1911,6 @@ fn index_placed(
 pub struct SymbolStep {
     pub step: RecursionStep,
     pub side: DefineSide,
-    pub value: SymbolValue,
 }
 
 /// Of each step citing a symbol a define gives by recursion, `f♯⁽¹⁾ = …`
@@ -1982,13 +1981,6 @@ pub fn symbol_steps(
         let Some(calls) = symbol.calls.get(concluded.sentence) else {
             continue;
         };
-        let Some(value) = symbol.values.get(concluded.sentence) else {
-            continue;
-        };
-        let value = SymbolValue {
-            symbol: written.clone(),
-            value: matching::substitute_apart(value, &c.binding, &library.ctx),
-        };
         out.insert(
             step.just.line,
             SymbolStep {
@@ -2000,7 +1992,6 @@ pub fn symbol_steps(
                     calls: calls.clone(),
                 },
                 side,
-                value,
             },
         );
     }
