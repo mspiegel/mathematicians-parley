@@ -5,6 +5,7 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Computability.Reduce
 public import Mathlib.Data.Set.Defs
+public import Mathlib.Data.Set.Function
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Data.Set.Finite.Range
 public import Mathlib.Basic.Finite.Prod
@@ -27,6 +28,30 @@ things are; what g⁻¹ gives off g's image is never used, as set.mm's
 converse leaves it unsaid. -/
 noncomputable def inverse {α β : Type*} [Nonempty α] (g : α → β) (A : Set α) (y : β) : α :=
   Function.invFunOn g A y
+
+/-- f = g of a function f on A and g on B: one domain, and one value at each
+of its points. One predicate, not the two parts written out, so that an
+equation of functions turns and chains by `.symm` and `.trans` as any
+equation does. -/
+@[expose] def SameFunction {α β : Type*} (f g : α → β) (A B : Set α) : Prop :=
+  A = B ∧ Set.EqOn f g A
+
+/-- g = f from f = g. -/
+theorem SameFunction.symm {α β : Type*} {f g : α → β} {A B : Set α}
+    (h : SameFunction f g A B) : SameFunction g f B A := by
+  obtain ⟨rfl, e⟩ := h
+  exact ⟨rfl, e.symm⟩
+
+/-- f = k from f = g and g = k. -/
+theorem SameFunction.trans {α β : Type*} {f g k : α → β} {A B C : Set α}
+    (h1 : SameFunction f g A B) (h2 : SameFunction g k B C) : SameFunction f k A C := by
+  obtain ⟨rfl, e1⟩ := h1
+  obtain ⟨rfl, e2⟩ := h2
+  exact ⟨rfl, e1.trans e2⟩
+
+/-- f = f. -/
+theorem SameFunction.refl {α β : Type*} (f : α → β) (A : Set α) : SameFunction f f A A :=
+  ⟨rfl, fun _ _ => rfl⟩
 
 /-- The functions from X to Y: functions on X itself whose values are in Y.
 A page's function has values on X alone, so these are the page's functions

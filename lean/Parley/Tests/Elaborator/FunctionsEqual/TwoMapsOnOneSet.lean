@@ -1,5 +1,6 @@
 module
 
+public import Functions
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Operations
@@ -21,8 +22,8 @@ public section
 
 namespace Parley.Tests.Elaborator.FunctionsEqual.TwoMapsOnOneSet
 
-theorem two_maps_on_one_set {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : Set β) (f : α → β) (hH3 : Set.MapsTo f A B) (g : α → β) (hH4 : Set.MapsTo g A B) (hH5 : A = A ∧ Set.EqOn f g A) :
-    (A = A ∧ Set.EqOn g f A) := by
+theorem two_maps_on_one_set {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : Set β) (f : α → β) (hH3 : Set.MapsTo f A B) (g : α → β) (hH4 : Set.MapsTo g A B) (hH5 : LeanBridges.Functions.SameFunction f g A A) :
+    LeanBridges.Functions.SameFunction g f A A := by
   -- 1. restate H5
   exact hH5.symm
 

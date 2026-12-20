@@ -40,6 +40,9 @@ pub const INVERSE: &str = "LeanBridges.Functions.inverse";
 /// choice of a member with the property.
 const THE: &str = "LeanBridges.Reasoning.the";
 
+/// f = g of functions on sets, one domain and one value at each point.
+const SAME_FUNCTION: &str = "LeanBridges.Functions.SameFunction";
+
 /// The functions from X to Y, in the bridges: functions on X itself.
 const FUNCTIONS_FROM: &str = "LeanBridges.Functions.functions_from";
 
@@ -2054,8 +2057,9 @@ impl Writer<'_> {
     }
 
     /// f = g between two functions of one argument: one domain, on which
-    /// they agree (`SYNTAX.md`), `A = B ∧ Set.EqOn f g A` with A and B
-    /// their domains (`the_domain`), as the Lean functions are total. Of two
+    /// they agree (`SYNTAX.md`), `SameFunction f g A B` with A and B their
+    /// domains (`the_domain`), as the Lean functions are total; one bridge
+    /// predicate, which turns by `.symm` as an equation does. Of two
     /// functions on the whole of their type, `f = g`. None where either
     /// side is no function.
     pub fn function_equality(&self, node: &Node) -> Option<Route<Printed>> {
@@ -2085,16 +2089,12 @@ impl Writer<'_> {
         if is_univ(&left.domain) && is_univ(&right.domain) {
             return Some(relation_of("=", left.function, right.function));
         }
-        let agree = Printed::applied(
-            "Set.EqOn",
-            Source::Mathlib,
-            vec![left.function, right.function, left.domain.clone()],
+        Some(Route::Built(Printed::applied(
+            SAME_FUNCTION,
+            Source::Bridge(BridgeModule::Functions),
+            vec![left.function, right.function, left.domain, right.domain],
             LeanType::Prop,
-        );
-        Some(match relation_of("=", left.domain, right.domain) {
-            Route::Built(same) => super::expr::conjunction(same, agree),
-            Route::Declined(d) => Route::Declined(d),
-        })
+        )))
     }
 
     /// Whether a term is a function of one argument: a letter typed as one,

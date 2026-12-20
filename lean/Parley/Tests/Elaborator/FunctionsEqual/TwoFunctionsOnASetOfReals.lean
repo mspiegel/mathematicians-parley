@@ -1,5 +1,6 @@
 module
 
+public import Functions
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Defs
@@ -23,8 +24,8 @@ public section
 
 namespace Parley.Tests.Elaborator.FunctionsEqual.TwoFunctionsOnASetOfReals
 
-theorem two_functions_on_a_set_of_reals (I : Set ℝ) (hH1 : I ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f I (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH3 : Set.MapsTo g I (Set.univ : Set ℝ)) (hH4 : I = I ∧ Set.EqOn f g I) :
-    (I = I ∧ Set.EqOn g f I) := by
+theorem two_functions_on_a_set_of_reals (I : Set ℝ) (hH1 : I ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f I (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH3 : Set.MapsTo g I (Set.univ : Set ℝ)) (hH4 : LeanBridges.Functions.SameFunction f g I I) :
+    LeanBridges.Functions.SameFunction g f I I := by
   -- 1. restate H4
   exact hH4.symm
 
