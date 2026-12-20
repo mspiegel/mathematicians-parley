@@ -27,7 +27,7 @@ use crate::corpus::{cited_items, RecordKind};
 use crate::lean::casts;
 use crate::lean::doc::bridges::BridgeModule;
 use crate::lean::doc::file::{Binder, Command, DeclProof, Lookup, Parts};
-use crate::lean::doc::{Source, Tactic, TermKind};
+use crate::lean::doc::{ConstRef, Source, Tactic, TermKind};
 use crate::lean::expr::Writer;
 use crate::lean::items::{declaration, item, items_module, record_of, Item};
 use crate::lean::modules::{Answer, ModuleTable, TABLE};
@@ -284,6 +284,21 @@ fn parts_modules(binders: &[Binder], parts: &Parts<'_>) -> BTreeSet<String> {
         }
     }
     out
+}
+
+/// The modules of the generated library a declaration's terms name.
+fn item_modules(parts: &Parts<'_>) -> BTreeSet<String> {
+    parts
+        .terms
+        .iter()
+        .filter_map(|t| match &t.kind {
+            TermKind::Const(ConstRef {
+                source: Source::Item(m),
+                ..
+            }) => Some(m.clone()),
+            _ => None,
+        })
+        .collect()
 }
 
 /// The modules of Lean and Mathlib a file's lookups name, as the table has
@@ -581,6 +596,13 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
                 }
             }
         }
+        // An items module a term names without a citation, the function of
+        // a symbol given by recursion in a statement.
+        cited.extend(
+            item_modules(&file.decl.parts())
+                .into_iter()
+                .filter(|m| *m != module),
+        );
         let cited: Vec<String> = cited.into_iter().collect();
         imported.insert(module.clone(), (name.clone(), cited.clone()));
         let decl = &file.decl;

@@ -1,8 +1,10 @@
 module
 
+public import Functions
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
+public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -22,8 +24,8 @@ public section
 namespace Parley.Tests.Elaborator.SymbolRecursion.TheSymbolAtZero
 
 theorem the_symbol_at_zero (f : ℝ → ℝ) :
-    (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift f (0 : ℤ)) = f := by
+    LeanBridges.Functions.SameFunction (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift f (Set.univ : Set ℝ) (0 : ℤ)).1 f (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift f (Set.univ : Set ℝ) (0 : ℤ)).2 (Set.univ : Set ℝ) := by
   -- 1. D1
-  exact Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift_rule_1 f
+  exact ⟨congrArg Prod.snd (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift_rule_1 f (Set.univ : Set ℝ)), fun pt _ => congrFun (congrArg Prod.fst (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift_rule_1 f (Set.univ : Set ℝ))) pt⟩
 
 end Parley.Tests.Elaborator.SymbolRecursion.TheSymbolAtZero

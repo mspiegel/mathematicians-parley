@@ -1,6 +1,8 @@
 module
 
 public import LeanBridges
+public import Parley.Items.Tests.Elaborator.CalculusTarget
+public import Parley.Items.Tests.Elaborator.SymbolRecursion
 public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Counting
 public import Parley.Items.Stdlib.Divisibility
@@ -30,12 +32,10 @@ public import Parley.Items.Tests.Elaborator.APhraseWhoseSlotsCommute
 public import Parley.Items.Tests.Elaborator.APhraseWithAWherePart
 public import Parley.Items.Tests.Elaborator.APhraseWithAnd
 public import Parley.Items.Tests.Elaborator.APhraseWithSlotsSideBySide
-public import Parley.Items.Tests.Elaborator.CalculusTarget
 public import Parley.Items.Tests.Elaborator.DefineRanges
 public import Parley.Items.Tests.Elaborator.IsAndVerbPhrases
 public import Parley.Items.Tests.Elaborator.NounPhraseDefines
 public import Parley.Items.Tests.Elaborator.SymbolDefines
-public import Parley.Items.Tests.Elaborator.SymbolRecursion
 public import Parley.Stdlib.Calculus.LimitAtMost
 public import Parley.Stdlib.Calculus.LimitAtLeast
 public import Parley.Stdlib.Calculus.FirstTermsBounded
@@ -1106,6 +1106,7 @@ public import Parley.Tests.Elaborator.BoundNames.CitationUnderABoundName
 public import Parley.Tests.Elaborator.BoundsFromCited.AnEquationFromADifferenceWithABoundUncited
 public import Parley.Tests.Elaborator.BoundsFromCited.PositiveFromANaturalWithABoundUncited
 public import Parley.Tests.Elaborator.ByName.ValuesByName
+public import Parley.Tests.Elaborator.CalculusTarget.TaylorStatement
 public import Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AConditionHeldTurned
 public import Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AConditionDeniedTurned
 public import Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AProofDefineConditionHeldTurned
