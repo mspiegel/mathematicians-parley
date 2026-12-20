@@ -856,26 +856,11 @@ arithmetic, √8 = 2√2 or sin(9π/4) = √2/2, is proved value by value as the
 method table says, and an item
 stated over ℂ cited at reals is read back in ℝ (each complex operation read
 as the real one cast, as a citation is).
-x(n) → L as n → ∞ is `Filter.Tendsto (fun n : ℕ => x n) Filter.atTop (nhds L)`;
-f tends to L at c is `Filter.Tendsto f (nhdsWithin c (D \ {c})) (nhds L)`, over
-f's domain D with c left out; continuity on D is `ContinuousOn f D`; [a, b] is
-`Set.Icc a b`. Each definition is proved from Mathlib's ε–δ form in
-`Calculus.lean`. Floor takes ℝ, as set.mm's does, and a term the theorem takes
+x(n) → L as n → ∞ is `Filter.Tendsto (fun n : ℤ => x n) Filter.atTop (nhds L)`,
+proved from Mathlib's ε–N form in `Calculus.lean`; [a, b] is `Set.Icc a b`.
+Floor takes ℝ, as set.mm's does, and a term the theorem takes
 the floor of is a real wherever it is written. A claim about natural numbers
 inside a limit's proof is written in ℝ from the start.
-
-f is differentiable on U is `∀ x ∈ U, D ∈ nhds x ∧ DifferentiableAt ℝ f x`,
-with D f's domain where a line gives one. Of f between number systems, only
-the derivative is said. f′ is `deriv f`, and stands wherever a function of
-reals does: continuous, differentiable, or applied. Its domain is where f
-has a derivative, so "f′ is differentiable on U" says `{y | …f at y…} ∈ nhds
-x ∧ DifferentiableAt ℝ (deriv f) x`. A line that says the derivative alone
-meets an item that asks it over a domain that is all of ℝ, by
-`Filter.univ_mem`. f^(n) is `iteratedDeriv n f`, with n as a natural number.
-"g is defined at c" is `c ∈ LeanBridges.Calculus.derivDomain k f`, for g the
-k-th derivative of f, where set.mm takes it to be defined: the 0th
-everywhere, and the (k + 1)-th at a point that the k-th's domain contains a
-neighbourhood of and where the k-th is differentiable.
 
 ## Fields
 
