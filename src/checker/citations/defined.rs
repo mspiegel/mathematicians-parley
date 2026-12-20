@@ -6,10 +6,10 @@ use super::*;
 use crate::checker::formulas::{numerals_decide, numerals_place, says_again};
 use crate::checker::library::{said_in_scope, Said};
 use crate::checker::record::{
-    AppliedDomain, Applies, BinderLetter, Cited, ConclusionDomains, DomainSaid,
-    MetTrees, RecursionStep, StatedSupply,
+    AppliedDomain, Applies, BinderLetter, Cited, ConclusionDomains, DefineSide,
+    DomainSaid, MetTrees, RecursionStep, StatedSupply, SymbolRecursion,
 };
-use crate::corpus::{proof, DefineLine, Hypothesis};
+use crate::corpus::{proof, DefineLine, HeadArgument, Hypothesis};
 use crate::matching::{free_names, DroppedAt, ReadOutAt};
 use crate::methods::membership::{self, Shown, UsedBare};
 use crate::notations::{
@@ -1844,37 +1844,15 @@ pub fn recursion_steps(
         };
         let mut indices = Vec::new();
         for at in &taken.indices {
-            let Some(claim) = known.whole_as_written(&step.claim) else {
-                break;
-            };
-            let parts = known.parts(step, library);
             let asked = Applied {
                 label: label.clone(),
                 arg: at.index.clone(),
                 says: at.fact.clone(),
             };
-            let given = DomainGiven {
-                letters: super::super::library::introduced(known, step),
-                typed: typed_in_scope(known, step),
-            };
-            let refs: Vec<&str> = step.just.refs.iter().map(String::as_str).collect();
-            let cited = known.lines_say(step, &refs);
-            let ask = asked.asked();
-            let said =
-                domain_said(thm, step, &claim, &parts.facts, ask, known, library)
-                    .or_else(|| {
-                        let hand = |used: &[UsedBare]| known.used_bare(step, used);
-                        shown_in_domain(ask, &cited, &given, &hand, known)
-                    });
-            let Some(said) = said else {
+            let Some(placed) = index_placed(thm, step, asked, known, library) else {
                 break;
             };
-            indices.push(AppliedDomain {
-                applies: Applies::Define(label.clone()),
-                binders: binder_letters(&claim, &at.index, known),
-                arg: at.index.clone(),
-                said,
-            });
+            indices.push(placed);
         }
         // A step whose every index is not placed in its domain has no record.
         if indices.len() != taken.indices.len() {
@@ -1888,6 +1866,132 @@ pub fn recursion_steps(
                 rule: taken.rule,
                 indices,
                 calls: taken.calls.clone(),
+            },
+        );
+    }
+    out
+}
+
+/// The index a step citing a recursion takes a rule at, `asked`, placed in
+/// the index's domain: by the fact the check found, placed as
+/// `domain_said` places one, or by the one membership rule putting it
+/// there from the lines the step cites. None where neither places it.
+fn index_placed(
+    thm: &Theorem,
+    step: &Step,
+    asked: Applied,
+    known: &Known,
+    library: &Library,
+) -> Option<AppliedDomain> {
+    let claim = known.whole_as_written(&step.claim)?;
+    let parts = known.parts(step, library);
+    let given = DomainGiven {
+        letters: super::super::library::introduced(known, step),
+        typed: typed_in_scope(known, step),
+    };
+    let refs: Vec<&str> = step.just.refs.iter().map(String::as_str).collect();
+    let cited = known.lines_say(step, &refs);
+    let ask = asked.asked();
+    let said = domain_said(thm, step, &claim, &parts.facts, ask, known, library)
+        .or_else(|| {
+            let hand = |used: &[UsedBare]| known.used_bare(step, used);
+            shown_in_domain(ask, &cited, &given, &hand, known)
+        })?;
+    Some(AppliedDomain {
+        applies: Applies::Define(asked.label.clone()),
+        binders: binder_letters(&claim, &asked.arg, known),
+        arg: asked.arg.clone(),
+        said,
+    })
+}
+
+/// The value a step citing a symbol given by recursion takes, as the
+/// citation of the define's item read it, and which side of the claim
+/// writes the symbol (`symbol_steps`).
+pub struct SymbolStep {
+    pub step: RecursionStep,
+    pub side: DefineSide,
+}
+
+/// Of each step citing a symbol a define gives by recursion, `f♯⁽¹⁾ = …`
+/// citing D1, the value it takes, as `recursion_steps` holds a define's
+/// (`CheckedTheorem::recursion_steps`), with the side of the claim that
+/// writes the symbol (`CheckedTheorem::define_sides`), by the step's line.
+/// The citation of the define's item has read the claim: the rule is the
+/// conclusion it took, the side the one its reading faces, the index the
+/// value it gave the index's letter, and what puts that in the index's set
+/// what supplied the item's `for` condition there. A step whose citation
+/// took more or other than one rule has none.
+pub fn symbol_steps(
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+    cited: &[Option<Cited>],
+    symbols: &IndexMap<String, SymbolRecursion>,
+) -> IndexMap<usize, SymbolStep> {
+    let mut out = IndexMap::new();
+    for (step, c) in thm.steps.iter().zip(cited) {
+        let Some(c) = c else {
+            continue;
+        };
+        let Some((notation, symbol)) = symbols.iter().find(|(_, s)| s.item == c.item)
+        else {
+            continue;
+        };
+        let [concluded] = c.concluded.as_slice() else {
+            continue;
+        };
+        let Some(rule) = symbol.recursion.rules.get(concluded.sentence) else {
+            continue;
+        };
+        let Some(claim) = known.whole_as_written(&step.claim) else {
+            continue;
+        };
+        let (side, at) = match c.facings.first() {
+            Some(Some(Facing::Turned)) => (DefineSide::Right, 1),
+            _ => (DefineSide::Left, 0),
+        };
+        let Some(written) = claim.children().get(at) else {
+            continue;
+        };
+        if *written.notation_name() != **notation {
+            continue;
+        }
+        let Some(index) = written.children().get(1) else {
+            continue;
+        };
+        let mut indices = Vec::new();
+        if let [HeadArgument::Step { letter, .. }] = rule.head.as_slice() {
+            let Some(value) = c.binding.get(&Symbol::of(letter)) else {
+                continue;
+            };
+            // The `for` condition at the citation's index, `0 ∈ ℕ₀`.
+            let membership = vec![value.clone(), symbol.index_set.clone()];
+            let says = page::made(known.env.g, IN, membership);
+            let asked = Applied {
+                label: symbol.label.clone(),
+                arg: value.clone(),
+                says,
+            };
+            let Some(placed) = index_placed(thm, step, asked, known, library) else {
+                continue;
+            };
+            indices.push(placed);
+        }
+        let Some(calls) = symbol.calls.get(concluded.sentence) else {
+            continue;
+        };
+        out.insert(
+            step.just.line,
+            SymbolStep {
+                step: RecursionStep {
+                    name: symbol.recursion.names[0].clone(),
+                    args: vec![index.clone()],
+                    rule: concluded.sentence,
+                    indices,
+                    calls: calls.clone(),
+                },
+                side,
             },
         );
     }

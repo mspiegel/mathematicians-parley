@@ -37,7 +37,7 @@ pub(super) struct ArgumentType {
 /// a step citing a rule puts there as the checker records
 /// (`RecursionStep::indices`), and a parameter over a whole number system
 /// a number of that type.
-fn argument_types(r: &Recursion) -> Route<Vec<ArgumentType>> {
+pub(super) fn argument_types(r: &Recursion) -> Route<Vec<ArgumentType>> {
     let mut out = Vec::new();
     for a in &r.arguments {
         let Some(system) = rules::System::of_sign(&a.domain).map(System::recorded)
@@ -207,7 +207,7 @@ fn rule_equation(
 }
 
 /// `0 ≤ k` or `0 < k`: where an index's domain starts.
-fn from_least(order: &str, letter: &str) -> Route<Printed> {
+pub(super) fn from_least(order: &str, letter: &str) -> Route<Printed> {
     let Some(op) = Op::of(order) else {
         return Route::no(format!("no {order} among the writer's operators"));
     };
@@ -223,7 +223,7 @@ fn from_least(order: &str, letter: &str) -> Route<Printed> {
 /// What a head writes at one argument, as Lean writes it: a numeral, `k +
 /// 1`, or the letter. A numeral is cast to ℤ where `cast`, as a condition
 /// of numerals alone would otherwise be read in ℕ.
-fn head_value(h: &HeadArgument, num: Num, cast: bool) -> Printed {
+pub(super) fn head_value(h: &HeadArgument, num: Num, cast: bool) -> Printed {
     let ty = LeanType::Num(num);
     match h {
         HeadArgument::Numeral(c) => {
@@ -326,18 +326,22 @@ impl Obtaining {
 
 /// A call a rule makes, put in the rule's tree as a letter that stands for
 /// it until it is written (`calls_put`).
-struct StandIn {
+pub(super) struct StandIn {
     /// The letter, no name of the page's.
-    name: String,
+    pub(super) name: String,
     /// The call with the calls inside it put as their letters.
-    call: Node,
+    pub(super) call: Node,
     /// Where the checker found it below its head.
-    below: CallBelow,
+    pub(super) below: CallBelow,
 }
 
 /// `node` with each of `calls` put as a letter, those inside a call put
 /// first, and the letters, in that order, in `out`.
-fn calls_put(node: &Node, calls: &[CallBelow], out: &mut Vec<StandIn>) -> Node {
+pub(super) fn calls_put(
+    node: &Node,
+    calls: &[CallBelow],
+    out: &mut Vec<StandIn>,
+) -> Node {
     let found = calls.iter().find(|c| c.call.spelt_alike(node)).cloned();
     let inner = match node.children().is_empty() {
         true => node.clone(),
@@ -398,7 +402,7 @@ fn by_omega() -> Printed {
 }
 
 /// `show says by omega`.
-fn shown_by_omega(says: Printed) -> Printed {
+pub(super) fn shown_by_omega(says: Printed) -> Printed {
     Printed {
         kind: TermKind::Show {
             says: Box::new(says),
@@ -409,7 +413,7 @@ fn shown_by_omega(says: Printed) -> Printed {
 }
 
 /// A lemma of the Functions bridge, by its name there.
-fn functions_lemma(name: &str) -> Printed {
+pub(super) fn functions_lemma(name: &str) -> Printed {
     t::bridge_lemma(
         &format!("LeanBridges.Functions.{name}"),
         BridgeModule::Functions,
@@ -432,7 +436,7 @@ fn applied(head: Printed, args: Vec<Printed>) -> Printed {
 /// `at` gives each of: at each index its head writes a numeral, that value;
 /// at each it writes `k + j`, at least j above where the domain starts.
 /// None of a rule that writes neither, which gives the value everywhere.
-fn rule_condition(
+pub(super) fn rule_condition(
     rule: &RecursionRule,
     r: &Recursion,
     at: &dyn Fn(usize) -> Printed,
@@ -468,7 +472,7 @@ fn rule_condition(
 /// least 0 and less, `lex_left (by omega) (by omega)`, or `below (by
 /// omega) (by omega)` at the last. Each fact is one `omega` shows from the
 /// condition the step takes the rule under.
-fn below_proof(r: &Recursion, below: &CallBelow) -> Route<Printed> {
+pub(super) fn below_proof(r: &Recursion, below: &CallBelow) -> Route<Printed> {
     let indices: Vec<usize> = r
         .arguments
         .iter()

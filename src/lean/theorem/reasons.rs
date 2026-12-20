@@ -583,7 +583,12 @@ impl<'a> Proof<'a> {
             }
         }
         match &reason.just.head {
-            Head::Item { .. } => self.citation(reason, k, node),
+            // A rule of a symbol given by recursion is its lemma beside the
+            // function its define's module chooses.
+            Head::Item { .. } => match self.symbol_clause(reason.just.line, node) {
+                Some(proof) => proof,
+                None => self.citation(reason, k, node),
+            },
             Head::Method(m) => {
                 // A claim said of every member of a set is proved of one,
                 // taken as the method's letter, where the checker read it at

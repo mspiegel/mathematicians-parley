@@ -21,7 +21,7 @@ use crate::citing::things::ThingTypes;
 use crate::citing::{
     Concluded, Group, HypothesisAt, Implication, Introduced, SaidOnceFact, Want,
 };
-use crate::corpus::{DefineLine, HeadArgument, Step, StepPlace, Theorem};
+use crate::corpus::{DefineLine, HeadArgument, Recursion, Step, StepPlace, Theorem};
 use crate::formula::grammar::Grammar;
 use crate::formula::node::ByShape;
 use crate::formula::page::{self, Sentence};
@@ -249,6 +249,41 @@ pub struct LibraryReading {
     /// How each phrase define with a `commutes` line meets itself with its
     /// two slots swapped, by its notation's name (`CommutingMeaning`).
     pub commuting: IndexMap<String, CommutingMeaning>,
+    /// Each symbol a define gives by recursion, `f♯⁽ᵏ⁾`, by its notation's
+    /// name (`SymbolRecursion`).
+    pub symbol_recursions: IndexMap<String, SymbolRecursion>,
+}
+
+/// A symbol a define gives by recursion, `define repeated-shift: f♯⁽⁰⁾ = f,
+/// f♯⁽ᵏ⁺¹⁾ = …, for f a function from reals to reals, k ∈ ℕ₀`, as the
+/// checker read its rules (`structure::symbol_recursions`). The symbol is
+/// the one function of the recursion, on the index alone; the function in
+/// its slot stands in every rule as it is, so a step writes the symbol of
+/// any function and the rules are read with that function in the slot.
+#[derive(Clone, Debug)]
+pub struct SymbolRecursion {
+    /// The definition record the define stands for, by its full name,
+    /// which a step citing the define cites.
+    pub item: String,
+    /// The define's name, `repeated-shift`.
+    pub name: String,
+    /// The define's label, `D1`.
+    pub label: String,
+    /// The letter in the symbol's slot, f.
+    pub slot: String,
+    /// The recursion, its one name the symbol as written, `f♯⁽ᵏ⁾`, and its
+    /// one argument the index.
+    pub recursion: Recursion,
+    /// The set its `for` part puts the index in, ℕ₀, as the checker read
+    /// it.
+    pub index_set: Node,
+    /// Each rule's value, `the function g on ℝ with g(x) = f♯⁽ᵏ⁾(x + 1)`,
+    /// in the order written, as the checker read it.
+    pub values: Vec<Node>,
+    /// Each rule's calls of the symbol, rule by rule in the order written,
+    /// and where each is below its rule's head, as
+    /// `CheckedTheorem::recursion_calls` holds a define's.
+    pub calls: Vec<Vec<CallBelow>>,
 }
 
 /// A phrase define whose `commutes` line names two slots in no order, and

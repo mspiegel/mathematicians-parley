@@ -16,7 +16,7 @@ use indexmap::{IndexMap, IndexSet};
 
 use super::calculators::Respelt;
 use super::matcher::ItemHypotheses;
-use super::recursion::{CallsRead, Recurrence};
+use super::recursion::{CallsRead, Recurrence, SymbolKey};
 use super::{Facts, Lines, Written};
 use crate::checker::record::{
     AlgebraMade, CheckedTheorem, HeldByLines, IdentityDropped, NotZero,
@@ -592,6 +592,9 @@ pub struct Elaborator<'a> {
     pub recursion_maps: IndexMap<String, IndexMap<String, Rpn>>,
     pub recursions: IndexMap<Rpn, Recurrence>,
     pub recurring: Option<CallsRead>,
+    /// A symbol given by recursion with a term in its slot -> its function
+    /// (`symbol_function`).
+    pub symbol_functions: IndexMap<SymbolKey, Rpn>,
     pub file_given: bool,
     pub last: Option<String>,
     /// The scope frames, innermost last.
@@ -787,6 +790,7 @@ impl<'a> Elaborator<'a> {
             from_outside: IndexMap::new(),
             recursion_maps: IndexMap::new(),
             recursions: IndexMap::new(),
+            symbol_functions: IndexMap::new(),
             recurring: None,
             file_given: false,
             last: None,

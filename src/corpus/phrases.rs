@@ -131,11 +131,16 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
     // two sides are one formula, as for the database's definitions whose
     // notation's target is the formula they define. A phrase naming a value
     // is one term with the value it names.
-    // A symbol given by recursion is built by neither backend yet.
+    // A symbol given by recursion has no lemma for a rule: each backend
+    // builds the symbol's function from the rules and takes a rule where a
+    // step cites it (`CheckedTheorem::recursion_steps`), Metamath by `frr2`
+    // at the step and Lean by the rule's lemma written beside the function.
     let (metamath, lean, relation) = match p.said.names {
-        _ if !p.said.rules.is_empty() => {
-            (super::records::NOT_YET, super::records::NOT_YET, "=")
-        }
+        _ if !p.said.rules.is_empty() => (
+            super::records::NOTHING_TO_PROVE,
+            super::records::NOTHING_TO_PROVE,
+            "=",
+        ),
         PhraseNames::Statement => ("biid", "Iff.rfl", "↔"),
         PhraseNames::Value => ("eqid", "rfl", "="),
     };

@@ -167,7 +167,9 @@ impl Writer<'_> {
             || (node.notation() == APPLICATION
                 && node.children().first().is_some_and(|f| {
                     self.inverse_of_function(f).is_some()
-                        || ((f.notation() == COMPOSITION || MapRule::of(f).is_some())
+                        || ((f.notation() == COMPOSITION
+                            || MapRule::of(f).is_some()
+                            || self.symbol_applied(f).is_some())
                             && self.function_type(f).built().is_some())
                         || (f.is_name()
                             && self.library_function(node).is_none()
@@ -384,6 +386,11 @@ impl Writer<'_> {
     /// The types a function takes and gives: a function letter's, or a
     /// composite's, g ∘ f taking what f takes and giving what g gives.
     pub fn function_type(&self, f: &Node) -> Route<FunctionTypes> {
+        // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`, is a function of the
+        // type of the function in its slot.
+        if let Some((slot, _)) = self.symbol_applied(f) {
+            return self.function_type(slot);
+        }
         // A map takes the numbers its set holds, as a letter of that set is
         // typed, and gives what its rule is computed in.
         if let Some(map) = MapRule::of(f) {
@@ -447,6 +454,17 @@ impl Writer<'_> {
         Route::Built(FunctionTypes { from, to })
     }
 
+    /// The function in the slot of a symbol a define gives by recursion,
+    /// f of `f♯⁽ᵏ⁾`, with the symbol as the checker read it; None for any
+    /// other term.
+    pub fn symbol_applied<'n>(
+        &self,
+        f: &'n Node,
+    ) -> Option<(&'n Node, &SymbolRecursion)> {
+        let symbol = self.symbols.get(f.notation_name().as_ref())?;
+        Some((f.children().first()?, symbol))
+    }
+
     /// The function letter a term is the inverse of, g of g⁻¹, with the
     /// domain a line gives it; None for any other term.
     pub(super) fn inverse_of_function<'n>(
@@ -473,6 +491,38 @@ impl Writer<'_> {
     /// where a map's rule is no number Lean writes, and where the function
     /// is none of these.
     pub fn function_printed(&self, f: &Node) -> Route<Printed> {
+        // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`: the function the
+        // define's module writes, at the function in the slot and the
+        // index, `repeatedShift f k` (`lean::symbols`).
+        if let Some((slot, symbol)) = self.symbol_applied(f) {
+            let [_, index] = f.children() else {
+                return Route::no("a symbol of other than two parts");
+            };
+            let names = super::super::theorem::symbols::SymbolNames::of(symbol);
+            let slot = match self.function_printed(slot) {
+                Route::Built(p) => p,
+                declined => return declined,
+            };
+            let index = match self.number_fixed(index, Num::Int) {
+                Route::Built(p) => p,
+                declined => return declined,
+            };
+            let ty = slot.ty.clone();
+            return Route::Built(paren(Printed {
+                kind: super::super::doc::TermKind::App {
+                    head: Box::new(Printed::head(
+                        &names.function,
+                        super::super::doc::Source::Item(names.module.clone()),
+                    )),
+                    args: vec![
+                        super::super::doc::Arg::Explicit(slot),
+                        super::super::doc::Arg::Explicit(index),
+                    ],
+                    explicit: false,
+                },
+                ty,
+            }));
+        }
         // A map, `(fun y : ℝ => y + 1)`: its rule in what it gives
         // (`function_type`), its letter of the type it takes.
         if let Some(map) = MapRule::of(f) {

@@ -576,6 +576,29 @@ impl<'a> Elaborator<'a> {
         if let Some(rpn) = node.rpn() {
             return Ok(rpn.clone());
         }
+        // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`, is its function's
+        // value at the index (`symbol_function`); within its own rules, a
+        // call of the recursion being built.
+        let notation = node.notation_name();
+        if let Some(symbol) = self.library_read.symbol_recursions.get(notation.as_ref())
+        {
+            let [slot, index] = node.children() else {
+                return Err(self.unreached(self.at, "a symbol of other than two parts"));
+            };
+            let at = self.term(index)?;
+            let calling = self
+                .recurring
+                .clone()
+                .filter(|calls| calls.symbol.as_deref() == Some(notation.as_ref()));
+            if let Some(calls) = calling {
+                if let Some(call) = calls.call(&symbol.recursion.names[0], &[at]) {
+                    return Ok(call);
+                }
+                return Err(self.unreached(self.at, "a symbol's call of no name"));
+            }
+            let function = self.symbol_function(notation.as_ref(), symbol, slot)?;
+            return Ok(t!(at, function, "cfv"));
+        }
         if let Some(meaning) = self.phrase_written_out(node) {
             return self.term(&meaning);
         }

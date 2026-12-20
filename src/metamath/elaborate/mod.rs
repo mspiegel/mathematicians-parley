@@ -241,6 +241,9 @@ enum How {
     Named(Method),
     /// A define, cited by its label.
     Define,
+    /// A symbol a define gives by recursion, cited by the define's label,
+    /// whose value the checker recorded (`CheckedTheorem::recursion_steps`).
+    SymbolValue,
     TakeDefinition,
     Reading(Way),
     UnfoldEquation,

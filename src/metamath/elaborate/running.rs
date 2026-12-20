@@ -1156,6 +1156,12 @@ impl<'a> Elaborator<'a> {
             Some(_) => Some(self.item_cited(&head)?),
             None => None,
         };
+        // A step citing a symbol a define gives by recursion cites the
+        // define's item, and takes the value the checker recorded, as a
+        // step citing a define by recursion does.
+        if how.is_none() && self.checked.recursion_steps.contains_key(&step.just.line) {
+            how = Some(How::SymbolValue);
+        }
         if how.is_none() {
             if let Some(Item::Record(item)) = cited.filter(|item| !item.unfolds()) {
                 if self.shown_at_witness(step, item)? {
@@ -1446,6 +1452,7 @@ impl<'a> Elaborator<'a> {
                 _ => unreachable!("a method EXPANDED holds"),
             },
             How::Define => self.by_define(step, term, scope, facts)?,
+            How::SymbolValue => self.by_symbol(step, term, scope, facts)?,
             How::TakeDefinition => {
                 self.take_definition(step, term, scope, facts, lines)?
             }

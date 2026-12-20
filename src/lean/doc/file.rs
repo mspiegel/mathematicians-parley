@@ -106,6 +106,100 @@ pub struct Declaration {
     pub proof: DeclProof,
 }
 
+/// A function of a Lean file chosen, not computed: `noncomputable def
+/// repeatedShift (f : ℝ → ℝ) : ℤ → ℝ → ℝ := Classical.choose …`, a symbol
+/// a define gives by recursion (`theorem::symbols`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FunctionDef {
+    pub name: String,
+    pub binders: Vec<Binder>,
+    /// The type of what it gives.
+    pub ty: LeanType,
+    pub value: Term,
+}
+
+impl FunctionDef {
+    /// The definition as Lean text.
+    pub fn text(&self) -> String {
+        let binders: Vec<String> = self.binders.iter().map(Binder::text).collect();
+        let space = if binders.is_empty() { "" } else { " " };
+        format!(
+            "noncomputable def {}{space}{} :\n    {} :=\n  {}",
+            self.name,
+            binders.join(" "),
+            self.ty.text(),
+            self.value.text()
+        )
+    }
+}
+
+/// One command of an items module: a theorem, or a function chosen.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Command {
+    Theorem(Declaration),
+    Function(FunctionDef),
+}
+
+impl Command {
+    /// The command as Lean text.
+    pub fn text(&self) -> String {
+        match self {
+            Command::Theorem(d) => d.text(),
+            Command::Function(f) => f.text(),
+        }
+    }
+
+    /// Every term and tactic it writes.
+    pub fn parts(&self) -> Parts<'_> {
+        match self {
+            Command::Theorem(d) => d.parts(),
+            Command::Function(f) => {
+                let mut parts = Parts::default();
+                parts.term(&f.value);
+                parts
+            }
+        }
+    }
+
+    /// What it writes that Lean or Mathlib declares (`Declaration::lookups`).
+    pub fn lookups(&self) -> BTreeSet<Lookup> {
+        match self {
+            Command::Theorem(d) => d.lookups(),
+            Command::Function(f) => {
+                let mut out = BTreeSet::new();
+                for t in &self.parts().terms {
+                    out.extend(t.named());
+                    if let Some(sample) = t.sample() {
+                        out.insert(Lookup::Term(sample));
+                    }
+                }
+                for b in &f.binders {
+                    if let Binder::Typed { sample, .. } = b {
+                        out.insert(Lookup::Term(format!("∀ {sample}, True")));
+                    }
+                }
+                out
+            }
+        }
+    }
+
+    /// The binders it takes.
+    pub fn binders(&self) -> &[Binder] {
+        match self {
+            Command::Theorem(d) => &d.binders,
+            Command::Function(f) => &f.binders,
+        }
+    }
+
+    /// The library modules a record's own proof names.
+    pub fn verbatim_modules(&self) -> BTreeSet<String> {
+        match self {
+            Command::Theorem(d) => d.verbatim_modules(),
+            Command::Function(_) => BTreeSet::new(),
+        }
+    }
+}
+
 impl Binder {
     /// The binder as Lean text.
     pub fn text(&self) -> String {

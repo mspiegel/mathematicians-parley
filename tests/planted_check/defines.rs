@@ -78,31 +78,31 @@ pub(super) fn cases() -> Vec<Case> {
         // from the trees of its heads.
         case(
             "a symbol recursion with no rule at 0",
-            front_end(
+            vec![edit(
                 "tests/elaborator/symbol-recursion.proof",
                 Some("define repeated-shift: f♯⁽⁰⁾ = f,".to_string()),
                 "define repeated-shift: f♯⁽¹⁾ = f,".to_string(),
-            ),
+            )],
             "define D1: f♯⁽ᵏ⁾ has no value at 0",
         ),
         // Each call of the symbol in a rule is below its head.
         case(
             "a symbol recursion calling its own head",
-            front_end(
+            vec![edit(
                 "tests/elaborator/symbol-recursion.proof",
                 Some("g(x) = f♯⁽ᵏ⁾(x + 1),".to_string()),
                 "g(x) = f♯⁽ᵏ⁺¹⁾(x + 1),".to_string(),
-            ),
+            )],
             "define D1: f♯⁽ᵏ⁺¹⁾ calls the symbol at an index not below its head's",
         ),
         // The index runs over ℕ₀ or ℕ, which its condition's tree says.
         case(
             "a symbol recursion over the integers",
-            front_end(
+            vec![edit(
                 "tests/elaborator/symbol-recursion.proof",
                 Some("reals to reals, k ∈ ℕ₀    (D1)".to_string()),
                 "reals to reals, k ∈ ℤ    (D1)".to_string(),
-            ),
+            )],
             "define D1: its index k runs over ℕ₀ or ℕ, which its `for` part says",
         ),
         // A symbol a define gives is read as that define, so citing another

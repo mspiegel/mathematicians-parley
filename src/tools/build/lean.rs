@@ -26,14 +26,14 @@ use crate::checker::CheckedCorpus;
 use crate::corpus::{cited_items, RecordKind};
 use crate::lean::casts;
 use crate::lean::doc::bridges::BridgeModule;
-use crate::lean::doc::file::{Binder, DeclProof, Declaration, Lookup};
+use crate::lean::doc::file::{Binder, Command, DeclProof, Lookup, Parts};
 use crate::lean::doc::{Source, Tactic, TermKind};
 use crate::lean::expr::Writer;
-use crate::lean::items::{declaration, item, items_module, Item};
+use crate::lean::items::{declaration, item, items_module, record_of, Item};
 use crate::lean::modules::{Answer, ModuleTable, TABLE};
 use crate::lean::names::{module_of, path_of_module};
 use crate::lean::templates::Templates;
-use crate::lean::theorem::{as_item, theorem, Origin, Sources};
+use crate::lean::theorem::{as_item, symbols, theorem, Origin, Sources};
 use crate::matching::Context;
 use crate::methods::terms::Targets;
 use crate::outcome::{Decline, Problem, Route};
@@ -251,16 +251,22 @@ fn named_in(text: &str) -> BTreeSet<String> {
 /// bridge constant it names, and those a record's own proof names. A file
 /// imports no module it does not use, so that a change in one rebuilds
 /// only the files that use it.
-fn modules_of(decl: &Declaration) -> BTreeSet<String> {
+fn modules_of(decl: &Command) -> BTreeSet<String> {
     let mut out = decl.verbatim_modules();
+    out.extend(parts_modules(decl.binders(), &decl.parts()));
+    out
+}
+
+/// The bridge modules a declaration's binders and parts name.
+fn parts_modules(binders: &[Binder], parts: &Parts<'_>) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
     // A binder the writer gives as Lean text, a graph's class beside it,
     // names its bridge module in that text.
-    for b in &decl.binders {
+    for b in binders {
         if let Binder::Typed { text, .. } = b {
             out.extend(named_in(text));
         }
     }
-    let parts = decl.parts();
     for t in &parts.terms {
         let TermKind::Const(c) = &t.kind else {
             continue;
@@ -342,12 +348,13 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
         &ctx,
         &targets,
         &checked.library.commuting,
+        &checked.library.symbol_recursions,
     );
 
     // The library's items with a lean field, by full name, and each
     // module's declarations.
     let mut items: IndexMap<String, Item> = IndexMap::new();
-    let mut modules: IndexMap<String, (String, Vec<Declaration>)> = IndexMap::new();
+    let mut modules: IndexMap<String, (String, Vec<Command>)> = IndexMap::new();
     for record in &checked.corpus.records {
         if record.kind == RecordKind::Notation || record.lean_target().is_none() {
             continue;
@@ -359,7 +366,12 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
                     .entry(items_module(record))
                     .or_insert_with(|| (record.path.clone(), Vec::new()));
                 for (s, proof) in it.sentences.iter().zip(&it.proofs) {
-                    entry.1.push(declaration(record, s, proof, named_in(proof)));
+                    entry.1.push(Command::Theorem(declaration(
+                        record,
+                        s,
+                        proof,
+                        named_in(proof),
+                    )));
                     made.statements.insert(s.decl.clone(), s.arithmetic.clone());
                 }
                 items.insert(full, it);
@@ -370,8 +382,34 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
             Route::Declined(d) => made.declined(full, &d),
         }
     }
+    // Each symbol a define gives by recursion: a function its file's items
+    // module chooses, with its rules' lemmas, cited as the define's item.
+    for symbol in checked.library.symbol_recursions.values() {
+        let Some(record) = record_of(checked, &symbol.item) else {
+            continue;
+        };
+        match symbols::commands(&writer, checked, symbol) {
+            Route::Built(commands) => {
+                let module = items_module(record);
+                modules
+                    .entry(module.clone())
+                    .or_insert_with(|| (record.path.clone(), Vec::new()))
+                    .1
+                    .extend(commands);
+                items.insert(
+                    symbol.item.clone(),
+                    Item {
+                        module,
+                        sentences: Vec::new(),
+                        proofs: Vec::new(),
+                    },
+                );
+            }
+            Route::Declined(d) => made.declined(symbol.item.clone(), &d),
+        }
+    }
     for (module, (path, decls)) in &modules {
-        let texts: Vec<String> = decls.iter().map(Declaration::text).collect();
+        let texts: Vec<String> = decls.iter().map(Command::text).collect();
         let mut library = BTreeSet::new();
         for d in decls {
             library.extend(modules_of(d));
@@ -379,10 +417,10 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
         // Records' own proofs are asked of with their module whole, as
         // Lean elaborates them.
         let mut lookups: BTreeSet<Lookup> =
-            decls.iter().flat_map(Declaration::lookups).collect();
+            decls.iter().flat_map(Command::lookups).collect();
         if decls
             .iter()
-            .any(|d| matches!(d.proof, DeclProof::Verbatim { .. }))
+            .any(|d| matches!(d, Command::Theorem(t) if matches!(t.proof, DeclProof::Verbatim { .. })))
         {
             lookups.insert(Lookup::Command(format!(
                 "namespace {module}\n\n{}\n\nend {module}\n",
@@ -536,7 +574,8 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
         imported.insert(module.clone(), (name.clone(), cited.clone()));
         let decl = &file.decl;
         let body = format!("{}\n", decl.text());
-        let library = modules_of(decl);
+        let mut library = decl.verbatim_modules();
+        library.extend(parts_modules(&decl.binders, &decl.parts()));
         let mut mathlib = match mathlib_of(decl.lookups(), table, &mut made) {
             Ok(mathlib) => mathlib,
             Err(problem) => {

@@ -1582,6 +1582,10 @@ pub const CLOSED_SETHOOD: &[(&str, &str)] = &[
     ("c1", "1ex"),
     ("c2", "2ex"),
     ("c3", "3ex"),
+    // A map is a set where its domain is, the value a symbol's rule gives
+    // as `the function g on ℝ with g(x) = …`: `mptex` takes cmpt's x, A
+    // and B in its order and asks A.
+    ("cmpt", "mptex"),
     // The number systems a recursion's arguments run over, and their
     // products, the set its points make (`Recurrence::domain`).
     ("cxp", "xpex"),

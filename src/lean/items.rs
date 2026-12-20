@@ -500,6 +500,44 @@ fn slot_binder(said: &SlotSaid<'_>, slot: &str) -> Option<SlotBinder> {
     }
 }
 
+/// The Lean type of slot `slot` of the phrase define whose record is
+/// `record`, its sentences `said`, as an item of it types the slot
+/// (`slot_binder`): what a define's other Lean declarations, a symbol's
+/// function among them, take the slot as. None where the record says
+/// nothing of it, or where the slot has a companion domain set, which such
+/// a declaration does not take.
+pub fn slot_type(
+    checked: &CheckedCorpus,
+    record: &Record,
+    said: &[&Node],
+    slot: &str,
+) -> Option<LetterType> {
+    let full = format!("{}/{}", record.module(), record.name);
+    let sorts = checked
+        .corpus
+        .records
+        .iter()
+        .position(|r| ptr::eq(r, record))
+        .and_then(|i| checked.library.record_sorts.get(&i));
+    let ordered = said
+        .iter()
+        .flat_map(|n| n.walk())
+        .any(|n| n.notation() == ORDER || n.notation() == INTEGRAL);
+    let said_of = SlotSaid {
+        record,
+        sorts,
+        sets: checked.library.slot_sets.get(&full),
+        said,
+        ordered,
+    };
+    match slot_binder(&said_of, slot)? {
+        SlotBinder { ty, domain: None } => Some(ty),
+        SlotBinder {
+            domain: Some(_), ..
+        } => None,
+    }
+}
+
 /// The letter of a line `f : D → X` from a set of numbers into a set of
 /// things, and its map type; None for any other line, or a letter already
 /// typed.
@@ -1049,6 +1087,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 writer.ctx,
                 writer.targets,
                 writer.commuting,
+                writer.symbols,
             );
             for g in &groups_let {
                 w.letters.insert(g.group.clone(), LetterType::Group);

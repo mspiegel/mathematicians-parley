@@ -15,7 +15,7 @@
 use std::mem;
 
 use super::*;
-use crate::checker::record::{CallBelow, RecursionStep};
+use crate::checker::record::{CallBelow, DefineSide, RecursionStep};
 use crate::corpus::{ArgumentRole, HeadArgument, RecursionRule};
 use crate::metamath::recursion::{part_of, Lexical, Order, Recurrence};
 use crate::metamath::tables::Row;
@@ -72,6 +72,51 @@ struct Taken<'r> {
 }
 
 impl<'a> Elaborator<'a> {
+    /// A step citing a symbol a define gives by recursion, `f♯⁽¹⁾ = …`: the
+    /// side the checker recorded as writing the symbol
+    /// (`CheckedTheorem::define_sides`) is the symbol's function at its
+    /// index (`symbol_function`), which is the recorded rule's value there
+    /// (`recursion_value`), and that is the other side.
+    pub(super) fn by_symbol(
+        &mut self,
+        step: &Step,
+        term: &Rpn,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let whole = self.to_term(term);
+        let (Some("wceq"), [a, b]) = (whole.label(), whole.children()) else {
+            return Err(self.unreached(
+                step.line,
+                "a symbol given by recursion is cited for a claim that is no equation",
+            ));
+        };
+        let turned = match self.checked.define_sides.get(&step.just.line) {
+            Some(DefineSide::Left) => false,
+            Some(DefineSide::Right) => true,
+            _ => return Err(self.unreached(
+                step.line,
+                "the checker recorded no side of the equation that writes the symbol",
+            )),
+        };
+        let (one, other) = if turned { (b, a) } else { (a, b) };
+        let start = self.itself(&self.rpn(one), scope).proof;
+        let (value, proof) = take!(self.recursion_value(one, one, start, scope, held)?);
+        if self.rpn(&value) != self.rpn(other) {
+            return Ok(Route::no(
+                "the recorded rule's value is not the other side as written",
+            ));
+        }
+        if !turned {
+            return Ok(Built(proof));
+        }
+        Ok(Built(self.b.ap(
+            "eqcomd",
+            &binds! {"ph" => scope, "A" => self.rpn(one), "B" => self.rpn(other)},
+            &[&proof],
+        )))
+    }
+
     /// (value, ( scope -> one = value )) taken one step further where
     /// `value` is a name's part of a recursion's function at a point: the
     /// recorded rule's value there (`recursion_steps`). Any other value is
@@ -480,14 +525,36 @@ impl<'a> Elaborator<'a> {
             &binds! {"A" => d, "R" => &r, "F" => f, "G" => g, "X" => x},
             &[&pf!(self.b; f, "eqid")],
         );
-        let applied = t!(x, p, g, "co");
         let at_x = t!(x, f, "cfv");
-        let recurred = self.b.ap(
+        let in_f = t!(x, p, g, "co");
+        let mut recurred = self.b.ap(
             "syl2anc",
             &binds! {"ph" => scope, "ps" => &founded_claim, "ch" => t!(x, d, "wcel"),
-            "th" => t!(at_x, applied, "wceq")},
+            "th" => t!(at_x, in_f, "wceq")},
             &[&taken.founded, &taken.inside, &law],
         );
+        // G as its rules spell it, where F spells it apart: the two are one
+        // map by renaming, closed (`recurrence`).
+        let g = match &made.step_as_written {
+            Some(written) => {
+                let same = take!(self.step_respelt(g, written)?);
+                let turned = self.b.ap(
+                    "oveqi",
+                    &binds! {"A" => g, "B" => written, "C" => x, "D" => p},
+                    &[&same],
+                );
+                let now = t!(x, p, written, "co");
+                let turned = pf!(self.b; t!(in_f, now, "wceq"), scope, turned, "a1i");
+                recurred = self.b.ap(
+                    "eqtrd",
+                    &binds! {"ph" => scope, "A" => &at_x, "B" => &in_f, "C" => &now},
+                    &[&recurred, &turned],
+                );
+                written
+            }
+            None => g,
+        };
+        let applied = t!(x, p, g, "co");
         // G over its other letters.
         let (z, w) = (&made.point_letter, &made.function_letter);
         let (a, b) = (&made.free_point, &made.free_function);
@@ -548,6 +615,91 @@ impl<'a> Elaborator<'a> {
             &[&recurred, &evaluated],
         );
         Ok(Built((state, moved)))
+    }
+
+    /// |- G = G', a recursion's step spelt apart and as its rules spell it:
+    /// one map over the same letters and sets, whose rules differ in the
+    /// letters they bind alone (`class_alpha`), by `mpoeq3ia`.
+    fn step_respelt(&mut self, apart: &Rpn, written: &Rpn) -> Checked<Route<Proof>> {
+        let (one, other) = (self.to_term(apart), self.to_term(written));
+        let ([x, y, a, b, c], [_, _, _, _, d]) = (one.children(), other.children())
+        else {
+            return Err(
+                self.unreached(self.at, "a recursion's step that is no map of two")
+            );
+        };
+        let Some(inner) = self.rules_respelt(c, d)? else {
+            return Ok(Route::no(
+                "a symbol's step whose rules are not one by renaming their letters",
+            ));
+        };
+        let (x, y, a, b, c, d) = (
+            self.rpn(x),
+            self.rpn(y),
+            self.rpn(a),
+            self.rpn(b),
+            self.rpn(c),
+            self.rpn(d),
+        );
+        let held = t!(t!(x, "cv"), a, "wcel", t!(y, "cv"), b, "wcel", "wa");
+        let inside = pf!(self.b; t!(c, d, "wceq"), held, inner, "a1i");
+        Ok(Built(self.b.ap(
+            "mpoeq3ia",
+            &binds! {"x" => &x, "y" => &y, "A" => &a, "B" => &b, "C" => &c, "D" => &d},
+            &[&inside],
+        )))
+    }
+
+    /// |- C = D, a recursion's rules as an if-chain, the same conditions
+    /// over values that differ in the letters they bind alone: each value
+    /// renamed (`class_alpha`) and carried up the chain by `ifeq1` and
+    /// `ifeq2`. None where they differ in more.
+    fn rules_respelt(&mut self, one: &Term, other: &Term) -> Checked<Option<Proof>> {
+        let (a, b) = (self.rpn(one), self.rpn(other));
+        if a == b {
+            return Ok(Some(self.b.ap("eqid", &binds! {"A" => &a}, &[])));
+        }
+        let (Some("cif"), Some("cif")) = (one.label(), other.label()) else {
+            return self.class_alpha(one, other);
+        };
+        let ([ph, x, y], [ps, x2, y2]) = (one.children(), other.children()) else {
+            return Ok(None);
+        };
+        if self.rpn(ph) != self.rpn(ps) {
+            return Ok(None);
+        }
+        let (Some(first), Some(second)) =
+            (self.rules_respelt(x, x2)?, self.rules_respelt(y, y2)?)
+        else {
+            return Ok(None);
+        };
+        let (ph, x, y, x2, y2) = (
+            self.rpn(ph),
+            self.rpn(x),
+            self.rpn(y),
+            self.rpn(x2),
+            self.rpn(y2),
+        );
+        let middle = t!(ph, x2, y, "cif");
+        let law = self.b.ap(
+            "ifeq1",
+            &binds! {"ph" => &ph, "A" => &x, "B" => &x2, "C" => &y},
+            &[],
+        );
+        let there =
+            pf!(self.b; t!(x, x2, "wceq"), t!(a, middle, "wceq"), first, law, "ax-mp");
+        let law = self.b.ap(
+            "ifeq2",
+            &binds! {"ph" => &ph, "A" => &y, "B" => &y2, "C" => &x2},
+            &[],
+        );
+        let rest =
+            pf!(self.b; t!(y, y2, "wceq"), t!(middle, b, "wceq"), second, law, "ax-mp");
+        Ok(Some(self.b.ap(
+            "eqtri",
+            &binds! {"A" => &a, "B" => &middle, "C" => &b},
+            &[&there, &rest],
+        )))
     }
 
     /// ( scope -> ( F |` Pred ( T , D , X ) ) e. _V ): F is a function
@@ -1201,9 +1353,13 @@ impl<'a> Elaborator<'a> {
                 swaps.push((p.place.clone(), p.value.clone()));
             }
         }
+        // A symbol is written as the function itself at its point.
         let mut name_terms = Vec::new();
         for name in &made.said.names {
-            name_terms.push(self.name_term(name)?);
+            name_terms.push(match made.by_symbol {
+                true => made.function.clone(),
+                false => self.name_term(name)?,
+            });
         }
         let mut calls = Vec::new();
         let read = self.calls_read_out(chain, taken, &swaps, &name_terms, &mut calls);
@@ -1250,6 +1406,11 @@ impl<'a> Elaborator<'a> {
                 );
                 from = t!(from, label, "cfv");
                 to = t!(to, label, "cfv");
+            }
+            // A symbol written there is that value already.
+            if made.by_symbol {
+                self.know(&known, t!(call.from, call.to, "wceq"), proof);
+                continue;
             }
             // The name applied there is that part (`standard_proof`).
             let applied = self.to_term(&call.to);

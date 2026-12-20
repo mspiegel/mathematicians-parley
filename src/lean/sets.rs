@@ -984,6 +984,12 @@ impl Writer<'_> {
         if let (MAP, [_, set, _]) = (f.notation(), f.children()) {
             return self.set_term(set);
         }
+        // A symbol a define gives by recursion is a function of the type of
+        // the one in its slot (`Writer::function_type`), on that one's
+        // domain.
+        if let Some((slot, _)) = self.symbol_applied(f) {
+            return self.the_domain(slot);
+        }
         match self.domain_of(&f.text()) {
             Some(d) => Route::Built(d),
             None => Route::no(format!(
@@ -2092,10 +2098,14 @@ impl Writer<'_> {
     }
 
     /// Whether a term is a function of one argument: a letter typed as one,
-    /// or a map given by its values.
+    /// a map given by its values, or a symbol a define gives by recursion
+    /// with such a function in its slot, `f♯⁽ᵏ⁾`.
     fn is_function(&self, f: &Node) -> bool {
         if f.notation() == MAP {
             return true;
+        }
+        if let Some((slot, _)) = self.symbol_applied(f) {
+            return self.is_function(slot);
         }
         f.is_name()
             && match self.letters.get(f.text().as_str()) {

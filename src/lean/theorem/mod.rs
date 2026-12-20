@@ -69,6 +69,7 @@ mod recursions;
 mod rests;
 mod roots;
 mod substitution;
+pub mod symbols;
 mod terms;
 
 /// A theorem's Lean declaration, and for each of its lines the place on
@@ -941,6 +942,7 @@ pub(super) fn statement_writer<'a>(
         sources.ctx,
         sources.targets,
         &sources.checked.library.commuting,
+        &sources.checked.library.symbol_recursions,
     );
     writer.function_systems = Rc::new(rec.function_systems.clone());
     writer.things = Rc::new(rec.thing_types.clone());

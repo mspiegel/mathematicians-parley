@@ -461,6 +461,7 @@ fn library_reading(c: &Checking<'_>, records: &[Record]) -> LibraryReading {
             c.env.g,
             &c.library.ctx,
         ),
+        symbol_recursions: c.symbols.clone(),
     }
 }
 
@@ -1791,6 +1792,14 @@ fn theorem_record(
     record.function_types = citations::function_types(thm, &c.known[i]);
     record.recursion_steps =
         citations::recursion_steps(thm, c.library, &c.known[i], &recursions);
+    // A step citing a symbol a define gives by recursion takes a value as a
+    // step citing a define by recursion does.
+    for (line, taken) in
+        citations::symbol_steps(thm, c.library, &c.known[i], &record.cited, c.symbols)
+    {
+        record.recursion_steps.insert(line, taken.step);
+        record.define_sides.insert(line, taken.side);
+    }
     record.recursion_calls = formulas::recursion_calls(thm, &c.known[i]);
     record.at_member =
         citations::at_member(thm, c.library, &c.known[i], &record.instantiated);
@@ -2106,6 +2115,9 @@ pub struct Checking<'a> {
     /// (`Readings::items`).
     item_readings: Arc<record::ItemReading>,
     store: infer::Store,
+    /// Each symbol a define gives by recursion, by its notation's name
+    /// (`structure::symbol_recursions`).
+    symbols: &'a IndexMap<String, record::SymbolRecursion>,
 }
 
 /// One proof file's text with an edit made, and the theorem in it the edit
@@ -3077,6 +3089,7 @@ fn prepared_in<T>(
         .iter()
         .map(|(name, &i)| (name.clone(), &records[i]))
         .collect();
+    let symbols = structure::symbol_recursions(records, record_sorts, env);
     let mut checking = Checking {
         theorems,
         known: &known,
@@ -3099,6 +3112,7 @@ fn prepared_in<T>(
         cited,
         item_readings: Arc::clone(&readings.items),
         store: readings.store.clone(),
+        symbols: &symbols,
     };
     let out = then(&mut report, &mut checking);
     Ok((report, counts, out))

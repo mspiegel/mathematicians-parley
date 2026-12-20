@@ -16,7 +16,7 @@ use indexmap::IndexMap;
 
 use super::doc::LeanType;
 use super::templates::{Num, Scalars, Slot, Template, Templates};
-use crate::checker::record::CommutingMeaning;
+use crate::checker::record::{CommutingMeaning, SymbolRecursion};
 use crate::checker::shapes::Shapes;
 use crate::citing::bounds::{self, PartBounds, SaidBounds};
 use crate::formula::symbol::Symbol;
@@ -445,6 +445,9 @@ pub struct Writer<'a> {
     /// How each phrase define with a `commutes` line meets itself swapped,
     /// as the checker recorded it (`LibraryReading::commuting`).
     pub commuting: &'a IndexMap<String, CommutingMeaning>,
+    /// Each symbol a define gives by recursion, by its notation's name, as
+    /// the checker read it (`LibraryReading::symbol_recursions`).
+    pub symbols: &'a IndexMap<String, SymbolRecursion>,
     pub letters: Letters,
     /// The letters the page puts in ℕ or ℕ₀, each a Lean integer with its
     /// fact 0 < n or 0 ≤ n beside it, as set.mm's n ∈ ℕ is a fact about a
@@ -789,6 +792,7 @@ impl<'a> Writer<'a> {
         ctx: &'a Context,
         targets: &'a Targets,
         commuting: &'a IndexMap<String, CommutingMeaning>,
+        symbols: &'a IndexMap<String, SymbolRecursion>,
     ) -> Writer<'a> {
         Writer {
             grammar,
@@ -796,6 +800,7 @@ impl<'a> Writer<'a> {
             ctx,
             targets,
             commuting,
+            symbols,
             letters: IndexMap::new(),
             wholes: IndexMap::new(),
             general: None,
@@ -828,6 +833,7 @@ impl<'a> Writer<'a> {
             ctx: self.ctx,
             targets: self.targets,
             commuting: self.commuting,
+            symbols: self.symbols,
             letters,
             wholes: self.wholes.clone(),
             general: self.general,

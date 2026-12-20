@@ -8,7 +8,7 @@ use std::{iter, slice};
 use indexmap::{IndexMap, IndexSet};
 
 use super::library::Known;
-use super::record::{CheckedTheorem, CommutingMeaning};
+use super::record::{CallBelow, CheckedTheorem, CommutingMeaning, SymbolRecursion};
 use super::{Report, RELATIONS};
 use crate::corpus::define::{covered_once, Phrase, PhraseNames, Piece};
 use crate::corpus::proof::visible;
@@ -2836,37 +2836,67 @@ fn index_at(node: &Node, index: &str) -> Option<IndexAt> {
 }
 
 /// What is wrong with the rules of a symbol given by recursion, read from
-/// `trees`, one `head = value` to each rule: each head gives the value at a
-/// numeral or at the index plus a numeral; the index runs over ℕ₀ or ℕ; the
-/// rules give one value at each index (`define::covered_once`); and each
-/// call of the symbol in a value is below its head. Nothing for any other
-/// phrase.
+/// `trees` (`symbol_rules`). Nothing for any other phrase.
 fn recursion_wrong(
     p: &Phrase,
     trees: &[Node],
     conditions: &ConditionsRead,
 ) -> Vec<String> {
+    match symbol_rules(p, trees, conditions) {
+        SymbolRules::Wrong(wrong) => wrong,
+        SymbolRules::Read(_) | SymbolRules::NoSymbol => Vec::new(),
+    }
+}
+
+/// The rules of a phrase define read as a symbol given by recursion.
+enum SymbolRules {
+    /// The phrase gives no symbol by recursion.
+    NoSymbol,
+    /// What is wrong with its rules, a message for each.
+    Wrong(Vec<String>),
+    Read(SymbolRead),
+}
+
+/// A symbol's rules read as a recursion on its index (`symbol_rules`).
+struct SymbolRead {
+    recursion: Recursion,
+    /// Each rule's calls of the symbol, and where each is below its head.
+    calls: Vec<Vec<CallBelow>>,
+}
+
+/// The rules of a symbol given by recursion read from `trees`, one `head =
+/// value` to each rule, as a recursion on its index alone: each head gives
+/// the value at a numeral or at the index plus a numeral; the index runs
+/// over ℕ₀ or ℕ; the rules give one value at each index
+/// (`define::covered_once`); and each call of the symbol in a value is
+/// below its head. Or what is wrong with them.
+fn symbol_rules(
+    p: &Phrase,
+    trees: &[Node],
+    conditions: &ConditionsRead,
+) -> SymbolRules {
     let Some(Piece::Marked {
         index: Some(index), ..
     }) = p.pieces.first()
     else {
-        return Vec::new();
+        return SymbolRules::NoSymbol;
     };
     if p.rules.is_empty() || trees.len() != p.rules.len() {
-        return Vec::new();
+        return SymbolRules::NoSymbol;
     }
     let domain = match conditions.sets.get(index).map(Node::spelling) {
         Some(s) if s == NATURALS0 => "ℕ₀",
         Some(s) if s == NATURALS => "ℕ",
         _ => {
-            return vec![format!(
+            return SymbolRules::Wrong(vec![format!(
                 "its index {index} runs over ℕ₀ or ℕ, which its `for` part says"
-            )]
+            )])
         }
     };
     let least = u32::from(domain == "ℕ");
     let mut wrong = Vec::new();
     let mut heads = Vec::new();
+    let mut calls_below = Vec::new();
     for (rule, tree) in p.rules.iter().zip(trees) {
         let [head, value] = tree.children() else {
             continue;
@@ -2889,27 +2919,35 @@ fn recursion_wrong(
             .walk()
             .into_iter()
             .filter(|n| n.spelling() == head.spelling());
+        let mut below_head = Vec::new();
         for call in calls {
-            let below =
-                match (&at, call.children().get(1).and_then(|i| index_at(i, index))) {
-                    (HeadArgument::Numeral(h), Some(IndexAt::Numeral(c))) => c < *h,
-                    (HeadArgument::Step { by, .. }, Some(IndexAt::Numeral(c))) => {
-                        c < least + by
-                    }
-                    (HeadArgument::Step { by, .. }, Some(IndexAt::Plus(j))) => j < *by,
-                    _ => false,
-                };
-            if !below {
-                wrong.push(format!(
+            let argument = call.children().get(1);
+            let below = match (&at, argument.and_then(|i| index_at(i, index))) {
+                (HeadArgument::Numeral(h), Some(IndexAt::Numeral(c))) => c < *h,
+                (HeadArgument::Step { by, .. }, Some(IndexAt::Numeral(c))) => {
+                    c < least + by
+                }
+                (HeadArgument::Step { by, .. }, Some(IndexAt::Plus(j))) => j < *by,
+                _ => false,
+            };
+            match (below, argument) {
+                (true, Some(argument)) => below_head.push(CallBelow {
+                    call: call.clone(),
+                    at: 0,
+                    head: at.clone(),
+                    argument: argument.clone(),
+                }),
+                _ => wrong.push(format!(
                     "{} calls the symbol at an index not below its head's",
                     rule.head
-                ));
+                )),
             }
         }
+        calls_below.push(below_head);
         heads.push(at);
     }
     if !wrong.is_empty() {
-        return wrong;
+        return SymbolRules::Wrong(wrong);
     }
     let symbol = p.written();
     let recursion = Recursion {
@@ -2930,7 +2968,87 @@ fn recursion_wrong(
             })
             .collect(),
     };
-    covered_once(&recursion, &symbol).into_iter().collect()
+    match covered_once(&recursion, &symbol) {
+        Some(wrong) => SymbolRules::Wrong(vec![wrong]),
+        None => SymbolRules::Read(SymbolRead {
+            recursion,
+            calls: calls_below,
+        }),
+    }
+}
+
+/// Each symbol a define gives by recursion, by its notation's name
+/// (`LibraryReading::symbol_recursions`), its rules read as
+/// `check_phrases` reads them. A define whose rules are wrong is
+/// `check_phrases`'s to report, and is left out here.
+pub fn symbol_recursions(
+    records: &[Record],
+    record_sorts: &IndexMap<usize, Sorts>,
+    env: crate::sorts::Env,
+) -> IndexMap<String, SymbolRecursion> {
+    let mut out = IndexMap::new();
+    for scope in env.scopes {
+        for d in &scope.phrases {
+            let Built(DefineParts::Phrase(p)) = define_parts(&d.text) else {
+                continue;
+            };
+            let Some(Piece::Marked {
+                slot,
+                index: Some(index),
+                ..
+            }) = p.pieces.first()
+            else {
+                continue;
+            };
+            if p.rules.is_empty() {
+                continue;
+            }
+            let made = records.iter().enumerate().find(|(_, r)| {
+                r.kind == RecordKind::Definition
+                    && r.path == d.path
+                    && r.phrase.as_deref() == Some(d.label.as_str())
+            });
+            let Some((at, made)) = made else {
+                continue;
+            };
+            let Some(sorts) = record_sorts.get(&at) else {
+                continue;
+            };
+            let trees: Option<Vec<Node>> = made
+                .stated()
+                .iter()
+                .map(|w| w.formula().and_then(|s| s.read(env.g, sorts)).ok())
+                .collect();
+            let Some(trees) = trees else {
+                continue;
+            };
+            let conditions = conditions_read(&p, d, env.g, sorts);
+            let SymbolRules::Read(read) = symbol_rules(&p, &trees, &conditions) else {
+                continue;
+            };
+            let Some(index_set) = conditions.sets.get(index).cloned() else {
+                continue;
+            };
+            let values = trees
+                .iter()
+                .filter_map(|t| t.children().get(1).cloned())
+                .collect();
+            out.insert(
+                phrases::notation_name(d, &p),
+                SymbolRecursion {
+                    item: format!("{}/{}", made.module(), made.name),
+                    name: p.name.clone(),
+                    label: d.label.clone(),
+                    slot: slot.clone(),
+                    recursion: read.recursion,
+                    index_set,
+                    values,
+                    calls: read.calls,
+                },
+            );
+        }
+    }
+    out
 }
 
 pub fn check_definitions(

@@ -220,10 +220,7 @@ fn in_sines(old: &str, new: &str) -> Vec<Edit> {
 /// the checker only, planted at the place it names, and moves into the
 /// corpus once both backends build it. The text is kept as `.page` so the
 /// build, which reads every `.proof` file, never finds it.
-const FRONT_END: &[(&str, &str)] = &[(
-    "tests/elaborator/symbol-recursion.proof",
-    include_str!("front_end/symbol-recursion.page"),
-)];
+const FRONT_END: &[(&str, &str)] = &[];
 
 /// The calculus defines and Taylor's statement as the library will write
 /// them, checked by the checker alone against the database as it stands. It
@@ -312,15 +309,6 @@ fn the_calculus_target_checks_clean() {
         !own.is_empty(),
         "a step restating the wrong line is not reported"
     );
-}
-
-/// The front-end file planted at `file` (`FRONT_END`), then the edit to it.
-fn front_end(file: &'static str, old: Option<String>, new: String) -> Vec<Edit> {
-    let (_, text) = FRONT_END
-        .iter()
-        .find(|(at, _)| *at == file)
-        .unwrap_or_else(|| panic!("no front-end file {file}"));
-    vec![edit(file, None, text.to_string()), edit(file, old, new)]
 }
 
 /// Every front-end file checks clean where the checker alone reads it.
