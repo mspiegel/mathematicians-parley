@@ -1858,7 +1858,7 @@ nothing else:
   the step cites the define beside the line, the type itself comes first:
   the define makes the function one on the domain (`mptfng`, `fneq1d`),
   and that with the "for all" is its type (`ffnfv`), which an entry asking
-  the whole type takes, as `gdvrepart` does. A value's place in the domain
+  the whole type takes. A value's place in the domain
   comes from the membership rule, or else from the entry's other item
   hypotheses by the changes above: `sum-single`'s `fsum1` asks t(a) ∈ ℂ,
   where H2 says t : {a, …, a} → ℝ, and a ∈ {a, …, a} is H1's a ∈ ℤ by
