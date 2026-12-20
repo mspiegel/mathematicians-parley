@@ -22,8 +22,8 @@ use crate::corpus::{ArgumentRole, HeadArgument, Recursion, RecursionRule};
 use crate::formula::page::Written;
 use crate::formula::Node;
 use crate::outcome::Checked;
-use crate::t;
 use crate::term::Rpn;
+use crate::{t, targets};
 
 /// Where each argument of a recursion's functions stands in the point the
 /// recursion is taken at: the indices, in bracket order, as one tuple, and
@@ -372,6 +372,13 @@ impl<'a> Elaborator<'a> {
         slot: &Node,
     ) -> Checked<Rpn> {
         let filled = self.term(slot)?;
+        // The function's rules are read as kernel terms (`recurrence`), and a
+        // target's hole is none.
+        if filled.tokens().iter().any(|t| targets::is_hole(t.as_str())) {
+            return Err(
+                self.unreached(self.at, "a symbol with a target's hole in its slot")
+            );
+        }
         let key = SymbolKey {
             notation: notation.to_string(),
             slot: filled.clone(),

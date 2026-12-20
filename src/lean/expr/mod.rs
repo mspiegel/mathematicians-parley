@@ -535,6 +535,10 @@ pub struct Writer<'a> {
     /// (`CheckedTheorem::page_as_read`): a sentence's parts are the page's,
     /// and it is not taken apart at one of these (`Nest::of`).
     pub meaning_ands: Rc<FxIndexSet<ByShape>>,
+    /// Each symbol a define gives by recursion at an index a step of the
+    /// theorem cites one of its rules at, `f♯⁽¹⁾`, with the rule's value
+    /// there as the checker took it (`CheckedTheorem::symbol_values`).
+    pub symbol_values: Rc<IndexMap<ByShape, Node>>,
     /// Where this writer writes a sentence with a letter standing for one
     /// of its terms, the letter and that term: a substitution's motive, the
     /// line put into with a letter at the places the equation's side
@@ -822,6 +826,7 @@ impl<'a> Writer<'a> {
             part_bounds: Default::default(),
             part_misses: Default::default(),
             meaning_ands: Default::default(),
+            symbol_values: Default::default(),
             motive: None,
         }
     }
@@ -855,6 +860,7 @@ impl<'a> Writer<'a> {
             part_bounds: self.part_bounds.clone(),
             part_misses: self.part_misses.clone(),
             meaning_ands: self.meaning_ands.clone(),
+            symbol_values: self.symbol_values.clone(),
             motive: self.motive.clone(),
         }
     }

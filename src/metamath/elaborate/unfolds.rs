@@ -3347,7 +3347,9 @@ impl<'a> Elaborator<'a> {
         if said == *term {
             return Ok(Some(proof));
         }
-        if meeting.is_some_and(Meeting::drops_identity) {
+        // A meeting that also reads a define or a map out is carried in one
+        // walk with its drops (`met_carried`).
+        if meeting.is_some_and(|m| m.drops_identity() && !m.reads_out()) {
             return self.tidied(&proof, &said, term, scope, facts);
         }
         self.line_met(&said, proof, term, meeting, scope, facts)

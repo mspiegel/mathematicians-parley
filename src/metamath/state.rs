@@ -642,7 +642,8 @@ pub struct PhraseMeaning {
     /// The meaning, each letter it binds already the kernel variable it is
     /// in every theorem (`Elaborator::phrase_meanings`).
     pub meaning: Node,
-    /// Those variables.
+    /// Those variables, and those of every phrase the meaning writes, at
+    /// any depth (`Elaborator::phrase_letters`).
     pub own: BTreeSet<String>,
 }
 

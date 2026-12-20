@@ -18,7 +18,7 @@ use super::templates::Num;
 use crate::citing::finite::{is_finite, FiniteSets, SaidFinite};
 use crate::citing::things::{ThingTypes, ThingsOf};
 use crate::citing::{bounds, finite};
-use crate::formula::{Node, Sort, Sorts, Whole};
+use crate::formula::{ByShape, Node, Sort, Sorts, Whole};
 use crate::notations;
 use crate::notations::{
     ADDITIVE, APPLICATION, APPLICATION_TO_SEVERAL, BY_CASES, CARDINALITY,
@@ -987,11 +987,17 @@ impl Writer<'_> {
         if let (MAP, [_, set, _]) = (f.notation(), f.children()) {
             return self.set_term(set);
         }
-        // A symbol a define gives by recursion is a function of the type of
-        // the one in its slot (`Writer::function_type`), on that one's
-        // domain.
-        if let Some((slot, _)) = self.symbol_applied(f) {
-            return self.the_domain(slot);
+        // A symbol a define gives by recursion is, at an index a step cites
+        // one of its rules at, the function the rule's value is there, on
+        // that value's domain (`CheckedTheorem::symbol_values`).
+        if self.symbol_applied(f).is_some() {
+            return match self.symbol_values.get(&ByShape(f.clone())) {
+                Some(value) => self.the_domain(value),
+                None => Route::no(format!(
+                    "the domain of {}, at an index no step cites a rule at",
+                    self.grammar.print(f)
+                )),
+            };
         }
         match self.domain_of(&f.text()) {
             Some(d) => Route::Built(d),

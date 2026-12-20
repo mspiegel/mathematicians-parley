@@ -216,30 +216,17 @@ fn in_sines(old: &str, new: &str) -> Vec<Edit> {
     ]
 }
 
-/// Proof files of the front end that no backend builds yet: each is read by
-/// the checker only, planted at the place it names, and moves into the
-/// corpus once both backends build it. The text is kept as `.page` so the
-/// build, which reads every `.proof` file, never finds it.
-const FRONT_END: &[(&str, &str)] = &[];
-
-/// The calculus defines and Taylor's statement as the library will write
-/// them, checked by the checker alone against the database as it stands. It
-/// is no `FRONT_END` file, since its cases ask what files beside it read.
-const CALCULUS_TARGET: (&str, &str) = (
-    "tests/elaborator/calculus-target.proof",
-    include_str!("front_end/calculus-target.page"),
-);
+/// The calculus defines and Taylor's statement as the library writes them.
+const CALCULUS_TARGET: &str = "tests/elaborator/calculus-target.proof";
 
 /// What the checker reports of the calculus target after `planted` edits it
 /// or writes files beside it: the lines naming the target, `CALCULUS_USE`,
 /// or one of the target's notations, which no file that does not import it
 /// may read.
 fn calculus_target_reports(clean: &Memory, planted: Vec<Edit>) -> Vec<String> {
-    let (file, text) = CALCULUS_TARGET;
+    let file = CALCULUS_TARGET;
     let module = file.trim_end_matches(".proof");
-    let mut edits = vec![edit(file, None, text.to_string())];
-    edits.extend(planted);
-    let case = case("the calculus target, planted", edits, "");
+    let case = case("the calculus target, planted", planted, "");
     let tree = plant(&case, clean).unwrap();
     let out = checked_planted(&case, &tree);
     out.lines()
@@ -298,9 +285,8 @@ fn the_calculus_target_checks_clean() {
     let clean = clean();
     let own = calculus_target_reports(&clean, Vec::new());
     assert!(own.is_empty(), "{own:#?}");
-    let (file, _) = CALCULUS_TARGET;
     let wrong = edit(
-        file,
+        CALCULUS_TARGET,
         Some("restate H10".to_string()),
         "restate H8".to_string(),
     );
@@ -309,23 +295,6 @@ fn the_calculus_target_checks_clean() {
         !own.is_empty(),
         "a step restating the wrong line is not reported"
     );
-}
-
-/// Every front-end file checks clean where the checker alone reads it.
-#[test]
-fn the_front_end_files_check_clean() {
-    let clean = clean();
-    let case = case(
-        "the front-end files, planted",
-        FRONT_END
-            .iter()
-            .map(|(file, text)| edit(file, None, text.to_string()))
-            .collect(),
-        "",
-    );
-    let tree = plant(&case, &clean).unwrap();
-    let out = checked_planted(&case, &tree);
-    assert!(out.contains("\n0 problem(s)\n"), "{out}");
 }
 
 /// The corpus as it stands: the database, the library, and every proof.

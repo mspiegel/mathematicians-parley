@@ -18,3 +18,26 @@ theorem the-symbol-one-step-on
 
 1.  f♯⁽¹⁾ = (the function g on ℝ with g(x) = f♯⁽⁰⁾(x + 1))
     D1
+
+theorem the-symbol-at-a-point
+  note        The symbol applied at a point, by its rules and its map's rule there.
+  let f : ℝ → ℝ    (H1)
+  then f♯⁽¹⁾(0) = f(1)
+
+1.  f♯⁽¹⁾ = (the function g on ℝ with g(x) = f♯⁽⁰⁾(x + 1))
+    D1
+
+2.  f♯⁽⁰⁾ = f
+    D1
+
+3.  f♯⁽¹⁾(0) = (the function g on ℝ with g(x) = f♯⁽⁰⁾(x + 1))(0)
+    substitute line 1
+
+4.  f♯⁽¹⁾(0) = f♯⁽⁰⁾(0 + 1)
+    restate 3
+
+5.  f♯⁽¹⁾(0) = f(1)
+    calculation
+    f♯⁽¹⁾(0) = f♯⁽⁰⁾(0 + 1)    4
+             = f(0 + 1)        substitute line 2
+             = f(1)            arithmetic

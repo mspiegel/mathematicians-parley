@@ -1799,6 +1799,7 @@ fn theorem_record(
     {
         record.recursion_steps.insert(line, taken.step);
         record.define_sides.insert(line, taken.side);
+        record.symbol_values.insert(line, taken.value);
     }
     record.recursion_calls = formulas::recursion_calls(thm, &c.known[i]);
     record.at_member =

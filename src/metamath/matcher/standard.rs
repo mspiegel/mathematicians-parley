@@ -106,9 +106,12 @@ struct MapRead {
 }
 
 impl<'a> Elaborator<'a> {
-    /// A map's rule with every setvar it binds, but the map's own, renamed to
-    /// letters nothing holds when it is first asked for: one spelling per
-    /// map, so that the rule at any value reads one way wherever it is read.
+    /// A map's rule with every setvar it binds over the map's own letter,
+    /// but that letter, renamed to letters nothing holds when it is first
+    /// asked for: one spelling per map, so that the rule at any value reads
+    /// one way wherever it is read. A part of the rule that does not mention
+    /// the map's letter, a symbol's function given by recursion, keeps its
+    /// letters, so that it is the one term it is wherever else it stands.
     pub(super) fn rule_apart(&mut self, f: &Term) -> Term {
         let key = self.rpn(f);
         if let Some(found) = self.rules_read.get(&key) {
@@ -118,8 +121,11 @@ impl<'a> Elaborator<'a> {
         // The map's own letter, where it binds one, is the rule's to keep;
         // every other is moved apart (`put_apart`).
         let own = bound.variable().map(Symbol::of);
-        let apart: BTreeSet<String> = self
-            .letters_bound(&rule)
+        let around = match own {
+            Some(letter) => self.letters_bound_around(&rule, letter),
+            None => self.letters_bound(&rule),
+        };
+        let apart: BTreeSet<String> = around
             .into_iter()
             .filter(|v| Some(*v) != own)
             .map(|v| v.to_string())

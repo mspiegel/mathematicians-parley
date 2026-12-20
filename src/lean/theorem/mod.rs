@@ -955,6 +955,12 @@ pub(super) fn statement_writer<'a>(
     writer.part_bounds = Rc::new(rec.statement_part_bounds.clone());
     writer.sizes_read = Rc::new(sizes_read(rec));
     writer.meaning_ands = Rc::new(meaning_ands(rec, sources.ctx));
+    writer.symbol_values = Rc::new(
+        rec.symbol_values
+            .values()
+            .map(|v| (ByShape(v.symbol.clone()), v.value.clone()))
+            .collect(),
+    );
     writer
 }
 

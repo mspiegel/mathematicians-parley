@@ -409,6 +409,22 @@ impl<'a> Elaborator<'a> {
         out
     }
 
+    /// The set variables the binders in `term` bind whose terms mention
+    /// `letter`: those a value put for `letter` could be caught by. A part
+    /// that does not mention it is passed over whole.
+    pub fn letters_bound_around(&self, term: &Term, letter: Symbol) -> Vars {
+        let mut out = Vars::new();
+        let mut rest = vec![term.clone()];
+        while let Some(node) = rest.pop() {
+            if node.variable().is_some() || !node.names().contains(&letter) {
+                continue;
+            }
+            out.extend(self.binder_letters(&node));
+            rest.extend(node.children().iter().cloned());
+        }
+        out
+    }
+
     /// The set variables `node` binds as its own children (`letters_bound`).
     fn binder_letters(&self, node: &Term) -> Vec<Symbol> {
         if node.label() == Some("cv") {
