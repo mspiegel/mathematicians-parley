@@ -376,6 +376,10 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
     // write the symbol, as the Taylor polynomial's writes f⁽ᵏ⁾.
     for symbol in checked.library.symbol_recursions.values() {
         let Some(record) = record_of(checked, &symbol.item) else {
+            made.declined(
+                symbol.item.clone(),
+                &Decline::new("a symbol whose define's record is not in the library"),
+            );
             continue;
         };
         match symbols::commands(&writer, checked, symbol) {

@@ -934,8 +934,8 @@ impl Writer<'_> {
         }
         // A symbol a define gives by recursion takes what the function in
         // its slot does.
-        if let Some((slot, _)) = self.symbol_applied(f) {
-            return self.taken_by(slot);
+        if let Some(applied) = self.symbol_applied(f) {
+            return self.taken_by(applied.slot);
         }
         match self.letters.get(f.text().as_str()) {
             Some(ty @ LetterType::Map { .. }) => Some(ty.map_of_one()?.from),
@@ -2114,8 +2114,8 @@ impl Writer<'_> {
         if f.notation() == MAP {
             return true;
         }
-        if let Some((slot, _)) = self.symbol_applied(f) {
-            return self.is_function(slot);
+        if let Some(applied) = self.symbol_applied(f) {
+            return self.is_function(applied.slot);
         }
         f.is_name()
             && match self.letters.get(f.text().as_str()) {

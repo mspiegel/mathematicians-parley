@@ -1333,7 +1333,7 @@ impl<'a> Proof<'a> {
     /// None for a number, and for a term the writer has no type for.
     pub(super) fn member_letter(&self, was: &Node) -> Option<LetterType> {
         let function = match self.writer.symbol_applied(was) {
-            Some((slot, _)) => slot,
+            Some(applied) => applied.slot,
             None => was,
         };
         if function.is_name() {
@@ -1365,9 +1365,9 @@ impl<'a> Proof<'a> {
     /// with `was` on the left, as one a motive is carried along. An
     /// equation of two functions on sets (`Writer::function_equality`),
     /// `SameFunction f g A B`, says only that they agree on A, so a motive
-    /// may take it only where A is all of the type: `funext fun pt => e.2
-    /// (Set.mem_univ pt)`, or, where B is, by A = B, `funext fun pt => e.2
-    /// (e.1.symm.subset (Set.mem_univ pt))`. Any other equation, of two
+    /// may take it only where A is all of the type: `funext fun t => e.2
+    /// (Set.mem_univ t)`, or, where B is, by A = B, `funext fun t => e.2
+    /// (e.1.symm.subset (Set.mem_univ t))`. Any other equation, of two
     /// functions on the whole type among them, is a plain one already.
     fn functions_equal_everywhere(
         &self,
@@ -1396,9 +1396,13 @@ impl<'a> Proof<'a> {
             },
             ty: None,
         };
-        // A name no page letter has, so that the equation's own letters are
-        // not caught by it.
-        let at = "pt";
+        // A letter fresh to the equation and to the letters in scope, so
+        // that the equation's own letters are not caught by it.
+        let Some(at) = self.motive_letter(recorded) else {
+            return Route::no(
+                "no fresh letter for the points of an equation of functions",
+            );
+        };
         let point = Printed {
             kind: TermKind::Letter(at.to_string()),
             ty: None,

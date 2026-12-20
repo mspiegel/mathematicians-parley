@@ -1913,6 +1913,14 @@ pub struct SymbolStep {
     pub side: DefineSide,
 }
 
+/// A step citing one rule of a symbol given by recursion, as `symbol_steps`
+/// read it: the value it takes, or what is wrong where the citation's
+/// index or its binding cannot be placed.
+pub enum SymbolStepRead {
+    Taken(SymbolStep),
+    Wrong(String),
+}
+
 /// Of each step citing a symbol a define gives by recursion, `f♯⁽¹⁾ = …`
 /// citing D1, the value it takes, as `recursion_steps` holds a define's
 /// (`CheckedTheorem::recursion_steps`), with the side of the claim that
@@ -1920,15 +1928,17 @@ pub struct SymbolStep {
 /// The citation of the define's item has read the claim: the rule is the
 /// conclusion it took, the side the one its reading faces, the index the
 /// value it gave the index's letter, and what puts that in the index's set
-/// what supplied the item's `for` condition there. A step whose citation
-/// took more or other than one rule has none.
+/// what supplied the item's `for` condition there. A step citing no
+/// symbol's define, or taking more or other than one of its rules, is no
+/// symbol step and has none; one taking a rule whose index or binding
+/// cannot be placed is Wrong.
 pub fn symbol_steps(
     thm: &Theorem,
     library: &Library,
     known: &Known,
     cited: &[Option<Cited>],
     symbols: &IndexMap<String, SymbolRecursion>,
-) -> IndexMap<usize, SymbolStep> {
+) -> IndexMap<usize, SymbolStepRead> {
     let mut out = IndexMap::new();
     for (step, c) in thm.steps.iter().zip(cited) {
         let Some(c) = c else {
@@ -1941,61 +1951,84 @@ pub fn symbol_steps(
         let [concluded] = c.concluded.as_slice() else {
             continue;
         };
-        let Some(rule) = symbol.recursion.rules.get(concluded.sentence) else {
-            continue;
-        };
-        let Some(claim) = known.whole_as_written(&step.claim) else {
-            continue;
-        };
-        let (side, at) = match c.facings.first() {
-            Some(Some(Facing::Turned)) => (DefineSide::Right, 1),
-            _ => (DefineSide::Left, 0),
-        };
-        let Some(written) = claim.children().get(at) else {
-            continue;
-        };
-        if *written.notation_name() != **notation {
-            continue;
-        }
-        let Some(index) = written.children().get(1) else {
-            continue;
-        };
-        let mut indices = Vec::new();
-        if let [HeadArgument::Step { letter, .. }] = rule.head.as_slice() {
-            let Some(value) = c.binding.get(&Symbol::of(letter)) else {
-                continue;
-            };
-            // The `for` condition at the citation's index, `0 ∈ ℕ₀`.
-            let membership = vec![value.clone(), symbol.index_set.clone()];
-            let says = page::made(known.env.g, IN, membership);
-            let asked = Applied {
-                label: symbol.label.clone(),
-                arg: value.clone(),
-                says,
-            };
-            let Some(placed) = index_placed(thm, step, asked, known, library) else {
-                continue;
-            };
-            indices.push(placed);
-        }
-        let Some(calls) = symbol.calls.get(concluded.sentence) else {
-            continue;
-        };
-        out.insert(
-            step.just.line,
-            SymbolStep {
-                step: RecursionStep {
-                    name: symbol.recursion.names[0].clone(),
-                    args: vec![index.clone()],
-                    rule: concluded.sentence,
-                    indices,
-                    calls: calls.clone(),
-                },
-                side,
-            },
-        );
+        let read =
+            symbol_step(thm, step, c, concluded, notation, symbol, known, library);
+        out.insert(step.just.line, read);
     }
     out
+}
+
+/// `symbol_steps` of a step citing one rule of `symbol`, whose notation is
+/// `notation`.
+#[allow(clippy::too_many_arguments)]
+fn symbol_step(
+    thm: &Theorem,
+    step: &Step,
+    c: &Cited,
+    concluded: &Concluded,
+    notation: &str,
+    symbol: &SymbolRecursion,
+    known: &Known,
+    library: &Library,
+) -> SymbolStepRead {
+    let wrong = |what: &str| {
+        SymbolStepRead::Wrong(format!(
+            "the step cites a rule of {} ({}), and {what}",
+            symbol.name, symbol.label
+        ))
+    };
+    let Some(rule) = symbol.recursion.rules.get(concluded.sentence) else {
+        return wrong("the citation takes a sentence that is none of its rules");
+    };
+    let Some(claim) = known.whole_as_written(&step.claim) else {
+        return wrong("its claim does not read as written");
+    };
+    let (side, at) = match c.facings.first() {
+        Some(Some(Facing::Turned)) => (DefineSide::Right, 1),
+        _ => (DefineSide::Left, 0),
+    };
+    let Some(written) = claim.children().get(at) else {
+        return wrong("its claim has no side the rule's reading faces");
+    };
+    if *written.notation_name() != *notation {
+        return wrong(
+            "the side of its claim the rule's reading faces does not write the symbol",
+        );
+    }
+    let Some(index) = written.children().get(1) else {
+        return wrong("the symbol its claim writes has no index");
+    };
+    let mut indices = Vec::new();
+    if let [HeadArgument::Step { letter, .. }] = rule.head.as_slice() {
+        let Some(value) = c.binding.get(&Symbol::of(letter)) else {
+            return wrong(&format!("the citation gives its index {letter} no value"));
+        };
+        // The `for` condition at the citation's index, `0 ∈ ℕ₀`.
+        let membership = vec![value.clone(), symbol.index_set.clone()];
+        let says = page::made(known.env.g, IN, membership);
+        let asked = Applied {
+            label: symbol.label.clone(),
+            arg: value.clone(),
+            says,
+        };
+        let Some(placed) = index_placed(thm, step, asked, known, library) else {
+            return wrong("nothing it cites puts its index in the index's set");
+        };
+        indices.push(placed);
+    }
+    let Some(calls) = symbol.calls.get(concluded.sentence) else {
+        return wrong("its rule's calls were not read");
+    };
+    SymbolStepRead::Taken(SymbolStep {
+        step: RecursionStep {
+            name: symbol.recursion.names[0].clone(),
+            args: vec![index.clone()],
+            rule: concluded.sentence,
+            indices,
+            calls: calls.clone(),
+        },
+        side,
+    })
 }
 
 /// What the one membership rule reads a domain's membership with at a

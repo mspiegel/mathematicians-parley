@@ -151,8 +151,8 @@ impl Writer<'_> {
         }
         // The one member of a set of numbers a property holds of is a
         // number, whatever sort the reading left it.
-        if let (THE_ONE_SUCH_THAT, [_, set, _]) = (node.notation(), node.children()) {
-            return matches!(self.set_members(set), Some(Members::Numbers(_)));
+        if let Some(own) = self.described_number(node) {
+            return own.built().is_some();
         }
         // A point is a complex number.
         node.sort().is("number")
@@ -244,11 +244,8 @@ impl Writer<'_> {
         }
         // The one member of a set of numbers a property holds of is a
         // number of the set's type (`description`).
-        if let (THE_ONE_SUCH_THAT, [_, set, _]) = (node.notation(), node.children()) {
-            return match self.set_members(set) {
-                Some(Members::Numbers(n)) => Route::Built(n.max(Num::Int)),
-                _ => Route::no("the one member of a set of no numbers"),
-            };
+        if let Some(own) = self.described_number(node) {
+            return own.map(|n| n.max(Num::Int));
         }
         // A least upper bound is a number of its set's type (`supremum`).
         if let Some(set) = supremum_of(node) {
@@ -389,8 +386,8 @@ impl Writer<'_> {
     pub fn function_type(&self, f: &Node) -> Route<FunctionTypes> {
         // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`, is a function of the
         // type of the function in its slot.
-        if let Some((slot, _)) = self.symbol_applied(f) {
-            return self.function_type(slot);
+        if let Some(applied) = self.symbol_applied(f) {
+            return self.function_type(applied.slot);
         }
         // A map takes the numbers its set holds, as a letter of that set is
         // typed, and gives what its rule is computed in.
@@ -455,15 +452,32 @@ impl Writer<'_> {
         Route::Built(FunctionTypes { from, to })
     }
 
-    /// The function in the slot of a symbol a define gives by recursion,
-    /// f of `f♯⁽ᵏ⁾`, with the symbol as the checker read it; None for any
-    /// other term.
-    pub fn symbol_applied<'n>(
-        &self,
-        f: &'n Node,
-    ) -> Option<(&'n Node, &SymbolRecursion)> {
+    /// The number type of `the x ∈ A such that P`, the one member of A
+    /// that P holds of: the type of A's numbers (`description`), declined
+    /// where A holds no numbers. None for any other term.
+    pub(super) fn described_number(&self, node: &Node) -> Option<Route<Num>> {
+        let (THE_ONE_SUCH_THAT, [_, set, _]) = (node.notation(), node.children())
+        else {
+            return None;
+        };
+        Some(match self.set_members(set) {
+            Some(Members::Numbers(n)) => Route::Built(n),
+            _ => Route::no("the one member of a set of no numbers"),
+        })
+    }
+
+    /// A symbol a define gives by recursion as a term writes it, `f♯⁽ᵏ⁾`,
+    /// taken apart; None for any other term.
+    pub fn symbol_applied<'n>(&self, f: &'n Node) -> Option<SymbolApplied<'n, '_>> {
         let symbol = self.symbols.get(f.notation_name().as_ref())?;
-        Some((f.children().first()?, symbol))
+        let [slot, index] = f.children() else {
+            return None;
+        };
+        Some(SymbolApplied {
+            slot,
+            index,
+            symbol,
+        })
     }
 
     /// The pair a symbol a define gives by recursion is at its index, of
@@ -473,11 +487,13 @@ impl Writer<'_> {
     /// (`the_domain`), and the index, `repeatedShift f D k`. Declined for
     /// any other term.
     pub fn symbol_pair(&self, f: &Node) -> Route<Printed> {
-        let Some((slot, symbol)) = self.symbol_applied(f) else {
+        let Some(SymbolApplied {
+            slot,
+            index,
+            symbol,
+        }) = self.symbol_applied(f)
+        else {
             return Route::no("a pair of a term that is no symbol given by recursion");
-        };
-        let [_, index] = f.children() else {
-            return Route::no("a symbol of other than two parts");
         };
         let domain = match self.the_domain(slot) {
             Route::Built(p) => p,
@@ -523,8 +539,8 @@ impl Writer<'_> {
         // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`: the first half of
         // the pair the define's module gives, `(repeatedShift f D k).1`
         // (`symbol_pair`).
-        if let Some((slot, _)) = self.symbol_applied(f) {
-            let ty = match self.function_printed(slot) {
+        if let Some(applied) = self.symbol_applied(f) {
+            let ty = match self.function_printed(applied.slot) {
                 Route::Built(p) => p.ty,
                 declined => return declined,
             };

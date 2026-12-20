@@ -59,11 +59,7 @@ pub struct SymbolNames {
 
 impl SymbolNames {
     pub fn of(symbol: &SymbolRecursion) -> SymbolNames {
-        let parent = symbol
-            .item
-            .rsplit_once('/')
-            .map_or(symbol.item.as_str(), |(m, _)| m);
-        let module = names::module_of(&format!("items/{parent}"));
+        let module = items::items_module_of(&symbol.module);
         let short = names::function_name(&symbol.name);
         SymbolNames {
             function: format!("{module}.{short}"),
@@ -347,8 +343,7 @@ fn symbol_typed(
     let Some(record) = items::record_of(checked, &symbol.item) else {
         return Route::no("a symbol whose define's record is not in the library");
     };
-    let said: Vec<&Node> = symbol.values.iter().collect();
-    let slot_type = match items::slot_type(checked, record, &said, &symbol.slot) {
+    let slot_type = match items::slot_type(checked, record, &symbol.slot) {
         Some(ty @ LetterType::Function { .. }) if ty.of_one().is_some() => ty,
         _ => {
             return Route::no(format!(
@@ -535,7 +530,10 @@ fn existence(
             body: Box::new(at.clone()),
             bounded: false,
         },
-        LeanType::Prop,
+        LeanType::Fun {
+            from: Box::new(int.clone()),
+            to: Box::new(int.clone()),
+        },
     );
     let mut chain = Printed::head("default", Source::Core);
     for (i, rule) in r.rules.iter().enumerate().rev() {
@@ -700,38 +698,56 @@ fn rule_from_step(
 }
 
 impl Proof<'_> {
+    /// The symbol given by recursion whose define a step cites, as the
+    /// checker read the citation (`Cited::item`); None for a step citing any
+    /// other item.
+    pub(super) fn cited_symbol(&self, reason: Reason) -> Option<&SymbolRecursion> {
+        let cited = reason.cited?;
+        self.writer.symbols.values().find(|s| s.item == cited.item)
+    }
+
     /// A step citing a rule of a symbol given by recursion, `f♯⁽⁰⁾ = f`,
     /// at the rule and the index the checker took
-    /// (`CheckedTheorem::recursion_steps`, `define_sides`): the first half
-    /// of the rule's lemma at the slot's function, its domain set and the
-    /// index, with what the record says puts the index in its domain,
-    /// turned where the symbol stands on the right.
+    /// (`CheckedTheorem::recursion_steps`, `define_sides`): the rule's
+    /// lemma at the slot's function, its domain set and the index, with
+    /// what the record says puts the index in its domain, turned where the
+    /// symbol stands on the right.
     pub(super) fn symbol_clause(
         &self,
         line: usize,
         node: &Node,
-    ) -> Option<Route<doc::Proof>> {
-        let taken = self.rec.recursion_steps.get(&line)?;
-        let side = self.rec.define_sides.get(&line)?;
+        symbol: &SymbolRecursion,
+    ) -> Route<doc::Proof> {
+        let (Some(taken), Some(side)) = (
+            self.rec.recursion_steps.get(&line),
+            self.rec.define_sides.get(&line),
+        ) else {
+            return Route::no(format!(
+                "a step citing {}'s rule whose index and side the checker did not record",
+                symbol.name
+            ));
+        };
         let at = match side {
             DefineSide::Left => 0,
             DefineSide::Right => 1,
-            DefineSide::Inside => {
-                return Some(Route::no("a symbol cited inside a claim"))
-            }
+            DefineSide::Inside => return Route::no("a symbol cited inside a claim"),
         };
-        let written = node.children().get(at)?;
-        let symbol = self.writer.symbols.get(written.notation_name().as_ref())?;
-        Some(self.symbol_clause_at(taken, symbol, written, at == 1))
+        self.symbol_clause_at(taken, symbol, node, at)
     }
 
+    /// `symbol_clause` of the claim `claim`, the symbol written as its side
+    /// `at`.
     fn symbol_clause_at(
         &self,
         taken: &RecursionStep,
         symbol: &SymbolRecursion,
-        written: &Node,
-        turned: bool,
+        claim: &Node,
+        at: usize,
     ) -> Route<doc::Proof> {
+        let Some(written) = claim.children().get(at) else {
+            return Route::no("a symbol's rule cited by a claim of no two sides");
+        };
+        let turned = at == 1;
         let names = SymbolNames::of(symbol);
         let Some(slot) = written.children().first() else {
             return Route::no("a symbol of no slot");
@@ -765,8 +781,13 @@ impl Proof<'_> {
             Printed::head(&names.rule_full(taken.rule), Source::Item(names.module)),
             args,
         );
+        // A letter fresh to the claim and to the letters in scope, which
+        // the lemma's arguments are written with.
+        let Some(at) = self.motive_letter(claim) else {
+            return Route::no("no fresh letter for the points of a symbol's rule");
+        };
         Route::Built(doc::Proof::By(Tactic::Exact(same_function_of_pair(
-            lemma, point, turned,
+            lemma, at, point, turned,
         ))))
     }
 }
@@ -777,11 +798,13 @@ impl Proof<'_> {
 /// B`. The symbol's domain is the pair's second half, which is never the
 /// whole type as written, so the claim is never a plain equation. Its
 /// domains are equal by the pair's second halves, and its functions agree
-/// at each point by the first halves: `⟨congrArg Prod.snd h, fun pt _ =>
-/// congrFun (congrArg Prod.fst h) pt⟩`, each part turned where the symbol
-/// stands on the right.
+/// at each point by the first halves: `⟨congrArg Prod.snd h, fun t _ =>
+/// congrFun (congrArg Prod.fst h) t⟩`, each part turned where the symbol
+/// stands on the right. `at` is the point's letter, of type `point_type`,
+/// fresh to the lemma's letters.
 fn same_function_of_pair(
     lemma: Printed,
+    at: &str,
     point_type: LeanType,
     turned: bool,
 ) -> Printed {
@@ -791,9 +814,7 @@ fn same_function_of_pair(
             vec![Printed::head(field, Source::Core), lemma.clone()],
         )
     };
-    // A name no page letter has, so that the lemma's own letters are not
-    // caught by it.
-    let point = Printed::letter("pt".to_string(), point_type);
+    let point = Printed::letter(at.to_string(), point_type);
     let at_point = applied(
         Printed::head("congrFun", Source::Core),
         vec![half("Prod.fst"), point],
@@ -804,7 +825,7 @@ fn same_function_of_pair(
     };
     let agree = Printed {
         kind: TermKind::Lambda {
-            letters: vec!["pt".to_string(), "_".to_string()],
+            letters: vec![at.to_string(), "_".to_string()],
             body: Box::new(facing(at_point)),
         },
         ty: None,

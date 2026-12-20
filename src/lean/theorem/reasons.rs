@@ -585,8 +585,8 @@ impl<'a> Proof<'a> {
         match &reason.just.head {
             // A rule of a symbol given by recursion is its lemma beside the
             // function its define's module chooses.
-            Head::Item { .. } => match self.symbol_clause(reason.just.line, node) {
-                Some(proof) => proof,
+            Head::Item { .. } => match self.cited_symbol(reason) {
+                Some(symbol) => self.symbol_clause(reason.just.line, node, symbol),
                 None => self.citation(reason, k, node),
             },
             Head::Method(m) => {

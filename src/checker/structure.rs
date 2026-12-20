@@ -2437,6 +2437,94 @@ fn settles(sorts: &Sorts, slot: &str) -> bool {
         .is_some_and(|w| *w != Whole::Open)
 }
 
+/// A phrase define as read once, which its check (`check_phrases`) and
+/// every reading built from it (`symbol_recursions`, the slot sets) take
+/// (`phrase_readings`).
+pub struct PhraseReading {
+    /// The define's parts.
+    phrase: Phrase,
+    /// The definition record the define stands for, by its place among the
+    /// records.
+    record: usize,
+    /// Each statement of the record read, in order, or why it does not.
+    trees: Vec<Result<Node, String>>,
+    /// Its `for` conditions read.
+    conditions: ConditionsRead,
+}
+
+impl PhraseReading {
+    /// Every statement read; None where one does not, which
+    /// `check_phrases` reports.
+    fn all_read(&self) -> Option<Vec<Node>> {
+        self.trees
+            .iter()
+            .map(|t| t.as_ref().ok().cloned())
+            .collect()
+    }
+
+    /// The set each membership condition of its `for` part puts its slot
+    /// in, by slot (`LibraryReading::slot_sets`).
+    pub fn slot_sets(&self) -> &IndexMap<String, Node> {
+        &self.conditions.sets
+    }
+
+    /// The definition record, by its place among the records.
+    pub fn record(&self) -> usize {
+        self.record
+    }
+}
+
+/// Each phrase define read, its record's statements and its `for`
+/// conditions, with the sorts the record's reading gives, by the define's
+/// file and label. A define that writes no phrase, or makes no definition
+/// record, is none.
+pub fn phrase_readings(
+    records: &[Record],
+    record_sorts: &IndexMap<usize, Sorts>,
+    env: crate::sorts::Env,
+) -> IndexMap<(String, String), PhraseReading> {
+    let mut out = IndexMap::new();
+    for scope in env.scopes {
+        for d in &scope.phrases {
+            let Built(DefineParts::Phrase(p)) = define_parts(&d.text) else {
+                continue;
+            };
+            let made = records.iter().position(|r| {
+                r.kind == RecordKind::Definition
+                    && r.path == d.path
+                    && r.phrase.as_deref() == Some(d.label.as_str())
+            });
+            let Some(at) = made else {
+                continue;
+            };
+            // A definition record is an item, whose sorts every reading has.
+            let Some(sorts) = record_sorts.get(&at) else {
+                continue;
+            };
+            let trees = records[at]
+                .stated()
+                .iter()
+                .map(|w| {
+                    w.formula()
+                        .and_then(|s| s.read(env.g, sorts))
+                        .map_err(|problem| problem.message)
+                })
+                .collect();
+            let conditions = conditions_read(&p, d, env.g, sorts);
+            out.insert(
+                (d.path.clone(), d.label.clone()),
+                PhraseReading {
+                    phrase: p,
+                    record: at,
+                    trees,
+                    conditions,
+                },
+            );
+        }
+    }
+    out
+}
+
 /// Every define of a phrase says what its phrase means in so many words
 /// (`SYNTAX.md`, "A define may name a phrase"): it has a `reads` line and a
 /// label of its own; its meaning reads; the letters of its phrase are the
@@ -2444,7 +2532,13 @@ fn settles(sorts: &Sorts, slot: &str) -> bool {
 /// what each slot takes; and its phrase is no pattern another notation
 /// already writes. `records` hold the two records each define stands for
 /// (`corpus::phrases`).
-pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts::Env) {
+pub fn check_phrases(
+    report: &mut Report,
+    records: &[Record],
+    env: crate::sorts::Env,
+    record_sorts: &IndexMap<usize, Sorts>,
+    readings: &IndexMap<(String, String), PhraseReading>,
+) {
     let binders = env.g.binders();
     for scope in env.scopes {
         let mut labels: Vec<&str> = scope
@@ -2507,28 +2601,25 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                 );
                 continue;
             }
-            let made = records.iter().find(|r| {
-                r.kind == RecordKind::Definition
-                    && r.path == d.path
-                    && r.phrase.as_deref() == Some(d.label.as_str())
-            });
-            let Some(made) = made else {
+            let Some(read) = readings.get(&(d.path.clone(), d.label.clone())) else {
                 continue;
             };
-            let sorts = sorts::sorts_of_record(made, env);
+            let made = &records[read.record];
+            let Some(sorts) = record_sorts.get(&read.record) else {
+                continue;
+            };
             let mut trees: Vec<Node> = Vec::new();
-            for written in made.stated() {
-                match written.formula().and_then(|s| s.read(env.g, &sorts)) {
-                    Ok(node) => trees.push(node),
-                    Err(problem) => say(report, unread_meaning(&p, &problem.message)),
+            for tree in &read.trees {
+                match tree {
+                    Ok(node) => trees.push(node.clone()),
+                    Err(message) => say(report, unread_meaning(&p, message)),
                 }
             }
-            let conditions = conditions_read(&p, d, env.g, &sorts);
-            for wrong in
-                conditions
-                    .wrong
-                    .iter()
-                    .chain(&recursion_wrong(&p, &trees, &conditions))
+            let conditions = &read.conditions;
+            for wrong in conditions
+                .wrong
+                .iter()
+                .chain(&recursion_wrong(&p, &trees, conditions))
             {
                 say(report, wrong.clone());
             }
@@ -2571,7 +2662,7 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                 );
             }
             for slot in &slots {
-                if !settles(&sorts, slot) {
+                if !settles(sorts, slot) {
                     say(
                         report,
                         format!("its meaning does not say what {slot} is: a number, a set, a point; a `where` part may say it is a point, a set or a function"),
@@ -2860,6 +2951,8 @@ enum SymbolRules {
 /// A symbol's rules read as a recursion on its index (`symbol_rules`).
 struct SymbolRead {
     recursion: Recursion,
+    /// Each rule's value, in the order written.
+    values: Vec<Node>,
     /// Each rule's calls of the symbol, and where each is below its head.
     calls: Vec<Vec<CallBelow>>,
 }
@@ -2896,9 +2989,14 @@ fn symbol_rules(
     let least = u32::from(domain == "ℕ");
     let mut wrong = Vec::new();
     let mut heads = Vec::new();
+    let mut values = Vec::new();
     let mut calls_below = Vec::new();
     for (rule, tree) in p.rules.iter().zip(trees) {
         let [head, value] = tree.children() else {
+            wrong.push(format!(
+                "{} reads as no equation of the symbol with its value",
+                rule.head
+            ));
             continue;
         };
         let at = match head.children().get(1).and_then(|i| index_at(i, index)) {
@@ -2945,6 +3043,7 @@ fn symbol_rules(
         }
         calls_below.push(below_head);
         heads.push(at);
+        values.push(value.clone());
     }
     if !wrong.is_empty() {
         return SymbolRules::Wrong(wrong);
@@ -2972,6 +3071,7 @@ fn symbol_rules(
         Some(wrong) => SymbolRules::Wrong(vec![wrong]),
         None => SymbolRules::Read(SymbolRead {
             recursion,
+            values,
             calls: calls_below,
         }),
     }
@@ -2979,19 +3079,21 @@ fn symbol_rules(
 
 /// Each symbol a define gives by recursion, by its notation's name
 /// (`LibraryReading::symbol_recursions`), its rules read as
-/// `check_phrases` reads them. A define whose rules are wrong is
-/// `check_phrases`'s to report, and is left out here.
+/// `check_phrases` reads them, from the one reading of each define
+/// (`phrase_readings`). A define whose statements do not read or whose
+/// rules are wrong is `check_phrases`'s to report, and is left out here.
 pub fn symbol_recursions(
     records: &[Record],
-    record_sorts: &IndexMap<usize, Sorts>,
+    readings: &IndexMap<(String, String), PhraseReading>,
     env: crate::sorts::Env,
 ) -> IndexMap<String, SymbolRecursion> {
     let mut out = IndexMap::new();
     for scope in env.scopes {
         for d in &scope.phrases {
-            let Built(DefineParts::Phrase(p)) = define_parts(&d.text) else {
+            let Some(read) = readings.get(&(d.path.clone(), d.label.clone())) else {
                 continue;
             };
+            let p = &read.phrase;
             let Some(Piece::Marked {
                 slot,
                 index: Some(index),
@@ -3003,47 +3105,30 @@ pub fn symbol_recursions(
             if p.rules.is_empty() {
                 continue;
             }
-            let made = records.iter().enumerate().find(|(_, r)| {
-                r.kind == RecordKind::Definition
-                    && r.path == d.path
-                    && r.phrase.as_deref() == Some(d.label.as_str())
-            });
-            let Some((at, made)) = made else {
+            let Some(trees) = read.all_read() else {
                 continue;
             };
-            let Some(sorts) = record_sorts.get(&at) else {
+            let SymbolRules::Read(rules) = symbol_rules(p, &trees, &read.conditions)
+            else {
                 continue;
             };
-            let trees: Option<Vec<Node>> = made
-                .stated()
-                .iter()
-                .map(|w| w.formula().and_then(|s| s.read(env.g, sorts)).ok())
-                .collect();
-            let Some(trees) = trees else {
+            // The index's set is what `symbol_rules` read its domain from.
+            let Some(index_set) = read.conditions.sets.get(index).cloned() else {
                 continue;
             };
-            let conditions = conditions_read(&p, d, env.g, sorts);
-            let SymbolRules::Read(read) = symbol_rules(&p, &trees, &conditions) else {
-                continue;
-            };
-            let Some(index_set) = conditions.sets.get(index).cloned() else {
-                continue;
-            };
-            let values = trees
-                .iter()
-                .filter_map(|t| t.children().get(1).cloned())
-                .collect();
+            let made = &records[read.record];
             out.insert(
-                phrases::notation_name(d, &p),
+                phrases::notation_name(d, p),
                 SymbolRecursion {
                     item: format!("{}/{}", made.module(), made.name),
+                    module: made.module().to_string(),
                     name: p.name.clone(),
                     label: d.label.clone(),
                     slot: slot.clone(),
-                    recursion: read.recursion,
+                    recursion: rules.recursion,
                     index_set,
-                    values,
-                    calls: read.calls,
+                    values: rules.values,
+                    calls: rules.calls,
                 },
             );
         }

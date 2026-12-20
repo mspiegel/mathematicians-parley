@@ -39,8 +39,10 @@ use crate::{citing, matching};
 /// its statement the notion, `=` or `↔`, and what it is: a graph is no
 /// structure a backend can name its notions on (`docs/LEAN.md`, "Graphs").
 pub struct Phrase {
-    slots: Vec<Symbol>,
-    meaning: Node,
+    /// The letters in its slots, in the order its holes stand.
+    pub slots: Vec<Symbol>,
+    /// What it means, its slots free.
+    pub meaning: Node,
     /// The graph the definition's `let` line names, whose letters in the
     /// meaning, the E of deg(x) = |{a ∈ E : x is incident with a}|, are the
     /// page's own graph's where it is written out.
@@ -823,6 +825,20 @@ fn phrase_meanings(
         }
     }
     out
+}
+
+/// The phrase a define's definition record gives, from its statement as
+/// read, as a theorem's page writes it out (`phrase_meanings`); None for any
+/// other record or statement. Both backends write a phrase out from this.
+pub fn define_phrase(r: &Record, read: &Node) -> Option<(NotationId, Phrase)> {
+    if r.kind != RecordKind::Definition || r.phrase.is_none() {
+        return None;
+    }
+    phrase_of(
+        read,
+        graph_letters(&r.hypotheses, &r.path),
+        states_one_value(r),
+    )
 }
 
 /// Whether a record is a define's phrase whose one statement, where it is

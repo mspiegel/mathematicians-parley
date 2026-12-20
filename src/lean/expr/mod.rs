@@ -1427,6 +1427,17 @@ pub fn function_systems(from: &Node, to: &Node) -> Option<FunctionTypes> {
     })
 }
 
+/// A symbol a define gives by recursion as a term writes it, `f♯⁽ᵏ⁾`
+/// (`Writer::symbol_applied`).
+pub struct SymbolApplied<'n, 's> {
+    /// The function in its slot, f.
+    pub slot: &'n Node,
+    /// Its index, k.
+    pub index: &'n Node,
+    /// The symbol as the checker read it.
+    pub symbol: &'s SymbolRecursion,
+}
+
 /// The Lean types of a function, `A → B` of `f : A → B`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FunctionTypes {

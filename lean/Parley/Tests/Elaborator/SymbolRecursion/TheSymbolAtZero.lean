@@ -26,6 +26,6 @@ namespace Parley.Tests.Elaborator.SymbolRecursion.TheSymbolAtZero
 theorem the_symbol_at_zero (f : ℝ → ℝ) :
     LeanBridges.Functions.SameFunction (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift f (Set.univ : Set ℝ) (0 : ℤ)).1 f (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift f (Set.univ : Set ℝ) (0 : ℤ)).2 (Set.univ : Set ℝ) := by
   -- 1. D1
-  exact ⟨congrArg Prod.snd (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift_rule_1 f (Set.univ : Set ℝ)), fun pt _ => congrFun (congrArg Prod.fst (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift_rule_1 f (Set.univ : Set ℝ))) pt⟩
+  exact ⟨congrArg Prod.snd (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift_rule_1 f (Set.univ : Set ℝ)), fun t _ => congrFun (congrArg Prod.fst (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift_rule_1 f (Set.univ : Set ℝ))) t⟩
 
 end Parley.Tests.Elaborator.SymbolRecursion.TheSymbolAtZero

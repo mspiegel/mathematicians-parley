@@ -20,8 +20,9 @@ use std::rc::Rc;
 use super::state::{Elaborator, PhraseMeaning, SPARE_VARS};
 use crate::checker::record::Cited;
 use crate::checker::shapes::{ShapeReading, Shapes, WrittenAt};
+use crate::checker::written;
 use crate::corpus::proof::{visible, Visible};
-use crate::corpus::{DefineLine, Intro, Item, RecordKind, ScopeId, Step, Theorem};
+use crate::corpus::{DefineLine, Intro, Item, ScopeId, Step, Theorem};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{
     conjoined, filled, made, made_as, template, Sentence, Written,
@@ -32,8 +33,7 @@ use crate::matching::{substitute_apart_by, Binding, Defined, Definitions, FxInde
 use crate::metamath::state;
 use crate::metamath::Kind;
 use crate::notations::{
-    AND, APPLICATION, APPLICATION_TO_SEVERAL, BICONDITIONAL, EQUALITY, MEMBERSHIP,
-    NUMERAL, SUBGROUP,
+    AND, APPLICATION, APPLICATION_TO_SEVERAL, MEMBERSHIP, NUMERAL, SUBGROUP,
 };
 use crate::outcome::Checked;
 use crate::rules::NUMERALS;
@@ -549,15 +549,11 @@ impl<'a> Elaborator<'a> {
     }
 
     /// Each phrase a define gives, by its notation, with the letters in its
-    /// slots and its meaning as the checker read it (`phrase_meanings`).
+    /// slots and its meaning as the checker read it, the phrases a theorem's
+    /// page is written out with (`written::define_phrase`).
     fn phrases_read(&self) -> FxIndexMap<NotationId, PhraseRead> {
         let mut out = FxIndexMap::default();
-        let made = self.records.iter().filter(|r| {
-            r.phrase.is_some()
-                && r.kind == RecordKind::Definition
-                && r.conclusions.len() == 1
-        });
-        for r in made {
+        for r in self.records {
             for written in r.stated() {
                 let Ok(sentence) = written.formula() else {
                     continue;
@@ -565,24 +561,15 @@ impl<'a> Elaborator<'a> {
                 let Some(Ok(read)) = self.checked.items.get(&sentence) else {
                     continue;
                 };
-                let [phrase, meaning] = read.children() else {
-                    continue;
-                };
-                if !matches!(read.notation(), BICONDITIONAL | EQUALITY)
-                    || phrase.is_name()
-                    || !phrase.children().iter().all(Node::is_name)
-                {
-                    continue;
+                if let Some((notation, phrase)) = written::define_phrase(r, read) {
+                    out.insert(
+                        notation,
+                        PhraseRead {
+                            meaning: phrase.meaning,
+                            slots: phrase.slots,
+                        },
+                    );
                 }
-                let slots: Vec<Symbol> =
-                    phrase.children().iter().map(|c| c.text()).collect();
-                out.insert(
-                    phrase.notation(),
-                    PhraseRead {
-                        meaning: meaning.clone(),
-                        slots,
-                    },
-                );
             }
         }
         out

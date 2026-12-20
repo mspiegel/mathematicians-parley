@@ -265,6 +265,9 @@ pub struct SymbolRecursion {
     /// The definition record the define stands for, by its full name,
     /// which a step citing the define cites.
     pub item: String,
+    /// The module of the library the definition record is in, which names
+    /// the backends' module of its items.
+    pub module: String,
     /// The define's name, `repeated-shift`.
     pub name: String,
     /// The define's label, `D1`.

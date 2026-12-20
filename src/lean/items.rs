@@ -565,7 +565,7 @@ fn slot_binder(said: &SlotSaid<'_>, slot: &str) -> Option<SlotBinder> {
 }
 
 /// The Lean type of slot `slot` of the phrase define whose record is
-/// `record`, its sentences `said`, as an item of it types the slot
+/// `record`, read from the whole record as an item of it types the slot
 /// (`slot_binder`): what a define's other Lean declarations, a symbol's
 /// function among them, take the slot as. None where the record says
 /// nothing of it, or where the slot has an order beside it, which such a
@@ -575,10 +575,27 @@ fn slot_binder(said: &SlotSaid<'_>, slot: &str) -> Option<SlotBinder> {
 pub fn slot_type(
     checked: &CheckedCorpus,
     record: &Record,
-    said: &[&Node],
     slot: &str,
 ) -> Option<LetterType> {
     let full = format!("{}/{}", record.module(), record.name);
+    // What the record's groups ask and give, each phrase written out as its
+    // meaning, as its item reads them (`item`).
+    let phrases =
+        written::library_phrases(&checked.corpus.records, &checked.library.groups);
+    let graph = written::graph_letters(&record.hypotheses, &record.path);
+    let groups: Vec<Group> = checked
+        .library
+        .groups
+        .get(&full)
+        .and_then(Option::as_ref)?
+        .iter()
+        .map(|g| written::group_written(g, &phrases, &checked.grammar, graph.as_ref()))
+        .collect();
+    let said: Vec<&Node> = groups
+        .iter()
+        .flat_map(|g| g.asked().chain(g.gives.iter()))
+        .collect();
+    let said = said.as_slice();
     let sorts = checked
         .corpus
         .records
@@ -986,7 +1003,13 @@ pub fn prefix(record: &Record) -> &'static str {
 /// The module that holds a record's items: `Parley.Items.Stdlib.Divisibility`
 /// for the records of `corpus/stdlib/divisibility.records`.
 pub fn items_module(record: &Record) -> String {
-    module_of(&format!("items/{}", record.module()))
+    items_module_of(record.module())
+}
+
+/// The Lean module holding the items of the records of a module of the
+/// library, `Parley.Items.Tests.…`.
+pub fn items_module_of(module: &str) -> String {
+    module_of(&format!("items/{module}"))
 }
 
 /// The record of an item, by its full name.

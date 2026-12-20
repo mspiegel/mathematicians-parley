@@ -467,38 +467,20 @@ fn library_reading(c: &Checking<'_>, records: &[Record]) -> LibraryReading {
 
 /// The set each `for` condition of a phrase's define puts its slot in,
 /// read, by the definition record's full name and the slot
-/// (`LibraryReading::slot_sets`). Each condition is one of the record's
-/// hypotheses; one that does not read, or puts its slot inside a set
-/// rather than in one, is the define's check to report
-/// (`structure::conditions_read`).
+/// (`LibraryReading::slot_sets`), from the one reading of each define
+/// (`structure::phrase_readings`). A condition that does not read, or puts
+/// its slot inside a set rather than in one, is the define's check to
+/// report (`structure::check_phrases`).
 fn slot_sets(
     c: &Checking<'_>,
     records: &[Record],
 ) -> IndexMap<String, IndexMap<String, Node>> {
     let mut out = IndexMap::new();
-    for (i, r) in records.iter().enumerate() {
-        if r.phrase.is_none() || r.kind != RecordKind::Definition {
-            continue;
-        }
-        let Some(sorts) = c.record_sorts.get(&i) else {
-            continue;
-        };
-        let mut sets = IndexMap::new();
-        for h in &r.hypotheses {
-            let read = Written::new(&h.text, &r.path, h.line)
-                .formula()
-                .and_then(|s| s.read(c.env.g, sorts));
-            let Ok(node) = read else {
-                continue; // conditions_read says so
-            };
-            if let ([slot, set], MEMBERSHIP) = (node.children(), node.notation()) {
-                if slot.is_name() {
-                    sets.insert(slot.text().to_string(), set.clone());
-                }
-            }
-        }
+    for read in c.phrase_readings.values() {
+        let sets = read.slot_sets();
         if !sets.is_empty() {
-            out.insert(format!("{}/{}", r.module(), r.name), sets);
+            let r = &records[read.record()];
+            out.insert(format!("{}/{}", r.module(), r.name), sets.clone());
         }
     }
     out
@@ -1794,11 +1776,18 @@ fn theorem_record(
         citations::recursion_steps(thm, c.library, &c.known[i], &recursions);
     // A step citing a symbol a define gives by recursion takes a value as a
     // step citing a define by recursion does.
-    for (line, taken) in
+    for (line, read) in
         citations::symbol_steps(thm, c.library, &c.known[i], &record.cited, c.symbols)
     {
-        record.recursion_steps.insert(line, taken.step);
-        record.define_sides.insert(line, taken.side);
+        match read {
+            citations::SymbolStepRead::Taken(taken) => {
+                record.recursion_steps.insert(line, taken.step);
+                record.define_sides.insert(line, taken.side);
+            }
+            citations::SymbolStepRead::Wrong(why) => {
+                record.problems.push(Problem::new(&thm.path, line, why));
+            }
+        }
     }
     record.recursion_calls = formulas::recursion_calls(thm, &c.known[i]);
     record.at_member =
@@ -2118,6 +2107,8 @@ pub struct Checking<'a> {
     /// Each symbol a define gives by recursion, by its notation's name
     /// (`structure::symbol_recursions`).
     symbols: &'a IndexMap<String, record::SymbolRecursion>,
+    /// Each phrase define as read once (`structure::phrase_readings`).
+    phrase_readings: &'a IndexMap<(String, String), structure::PhraseReading>,
 }
 
 /// One proof file's text with an edit made, and the theorem in it the edit
@@ -3046,7 +3037,17 @@ fn prepared_in<T>(
         Sorting::Shared(sorted) => &sorted.readings,
     };
     let record_sorts = &readings.record_sorts;
+    // Each phrase define read once, for its check and for what the library
+    // reads of it.
+    let phrase_readings = structure::phrase_readings(records, record_sorts, env);
     if run {
+        structure::check_phrases(
+            &mut report,
+            records,
+            env,
+            record_sorts,
+            &phrase_readings,
+        );
         check_records(&mut report, records, env, record_sorts);
     }
     let defined = formulas::defined_words(&mut report, records, env, record_sorts);
@@ -3089,7 +3090,7 @@ fn prepared_in<T>(
         .iter()
         .map(|(name, &i)| (name.clone(), &records[i]))
         .collect();
-    let symbols = structure::symbol_recursions(records, record_sorts, env);
+    let symbols = structure::symbol_recursions(records, &phrase_readings, env);
     let mut checking = Checking {
         theorems,
         known: &known,
@@ -3113,6 +3114,7 @@ fn prepared_in<T>(
         item_readings: Arc::clone(&readings.items),
         store: readings.store.clone(),
         symbols: &symbols,
+        phrase_readings: &phrase_readings,
     };
     let out = then(&mut report, &mut checking);
     Ok((report, counts, out))
@@ -3168,7 +3170,6 @@ fn check_written(report: &mut Report, corpus: &Corpus, env: Env<'_>) {
     structure::check_definitions(report, theorems, scopes, &files_tokens);
     structure::check_phrase_imports(report, theorems, scopes, records, &files_tokens);
     structure::check_file_defines(report, env);
-    structure::check_phrases(report, records, env);
     structure::check_function_imports(report, scopes, &files_tokens);
     database::check_functions(report, env.g);
 }

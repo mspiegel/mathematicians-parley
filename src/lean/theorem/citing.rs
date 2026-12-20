@@ -2881,10 +2881,22 @@ impl<'a> Proof<'a> {
         let phrase = super::super::items::record_of(self.sources.checked, &cited.item)
             .filter(|r| r.phrase.is_some() && r.kind == RecordKind::Definition);
         if let Some(r) = phrase {
-            // A phrase naming a value, written out, makes the claim the
-            // meaning on both sides, `(x + x) / 2 = (x + x) / 2`, which is
-            // its identity, as the define's own item is `rfl`.
-            if names_value(r, &self.sources.checked.library.groups) {
+            // A phrase naming a value, written out, makes its definition the
+            // meaning on both sides, `(x + x) / 2 = (x + x) / 2`. Where the
+            // checker met it with the claim as written, a bound letter
+            // renamed at most (`Cited::meetings`), the claim is that
+            // identity, as the define's own item is `rfl`; otherwise the
+            // lines the step cites say it.
+            let met_as_written = cited.meetings.get(k).is_some_and(|m| {
+                m.as_ref().is_some_and(|m| {
+                    matching::Meeting {
+                        renamed: false,
+                        ..m.clone()
+                    }
+                    .as_written()
+                })
+            });
+            if names_value(r, &self.sources.checked.library.groups) && met_as_written {
                 return Route::Built(doc::Proof::Term(Printed::constant(
                     "rfl",
                     Source::Core,

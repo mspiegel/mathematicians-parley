@@ -28,6 +28,6 @@ namespace Parley.Tests.Elaborator.SymbolRecursion.TheSymbolOneStepOn
 theorem the_symbol_one_step_on (f : ℝ → ℝ) :
     LeanBridges.Functions.SameFunction (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift f (Set.univ : Set ℝ) (1 : ℤ)).1 (fun x : ℝ => (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift f (Set.univ : Set ℝ) (0 : ℤ)).1 (x + 1)) (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift f (Set.univ : Set ℝ) (1 : ℤ)).2 (Set.univ : Set ℝ) := by
   -- 1. D1
-  exact ⟨congrArg Prod.snd (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift_rule_2 f (Set.univ : Set ℝ) (0 : ℤ) (by norm_num)), fun pt _ => congrFun (congrArg Prod.fst (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift_rule_2 f (Set.univ : Set ℝ) (0 : ℤ) (by norm_num))) pt⟩
+  exact ⟨congrArg Prod.snd (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift_rule_2 f (Set.univ : Set ℝ) (0 : ℤ) (by norm_num)), fun t _ => congrFun (congrArg Prod.fst (Parley.Items.Tests.Elaborator.SymbolRecursion.repeatedShift_rule_2 f (Set.univ : Set ℝ) (0 : ℤ) (by norm_num))) t⟩
 
 end Parley.Tests.Elaborator.SymbolRecursion.TheSymbolOneStepOn
