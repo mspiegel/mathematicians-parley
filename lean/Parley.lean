@@ -34,6 +34,7 @@ public import Parley.Items.Tests.Elaborator.DefineRanges
 public import Parley.Items.Tests.Elaborator.IsAndVerbPhrases
 public import Parley.Items.Tests.Elaborator.NounPhraseDefines
 public import Parley.Items.Tests.Elaborator.SymbolDefines
+public import Parley.Items.Tests.Elaborator.SymbolRecursion
 public import Parley.Stdlib.Calculus.LimitAtMost
 public import Parley.Stdlib.Calculus.LimitAtLeast
 public import Parley.Stdlib.Calculus.FirstTermsBounded
@@ -1629,6 +1630,8 @@ public import Parley.Tests.Elaborator.SumLetterInScope.SumUnderAHypothesisOverIt
 public import Parley.Tests.Elaborator.SumLetterInScope.TermwiseUnderAHypothesisOverItsLetter
 public import Parley.Tests.Elaborator.SymbolDefines.AMarkedSymbolDefined
 public import Parley.Tests.Elaborator.SymbolDefines.AMarkedSymbolWithAnIndex
+public import Parley.Tests.Elaborator.SymbolRecursion.TheSymbolAtZero
+public import Parley.Tests.Elaborator.SymbolRecursion.TheSymbolOneStepOn
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.AContradictionEndingInCases
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.ADefineInsideACase
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.AnObtainThroughTheSecondSentence

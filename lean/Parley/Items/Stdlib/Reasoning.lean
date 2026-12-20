@@ -4,6 +4,7 @@ public import Reasoning
 public import Mathlib.Basic.Logic.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Set.Defs
+public import Mathlib.Data.Set.Operations
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Eq
 

@@ -28,7 +28,7 @@ noncomputable def the {α : Type*} [Nonempty α] (A : Set α) (P : α → Prop) 
 names. -/
 theorem the_one {α : Type*} [Nonempty α] (A : Set α) (P : α → Prop) (v : α)
     (h2 : v ∈ A) (h3 : P v) (h4 : ∀ y ∈ A, P y → y = v) : the A P = v := by
-  have h : the A P ∈ A ∧ P (the A P) := Classical.epsilon_spec ⟨v, h2, h3⟩
+  have h : the A P ∈ A ∧ P (the A P) := Classical.epsilon_spec (p := fun x => x ∈ A ∧ P x) ⟨v, h2, h3⟩
   exact h4 _ h.1 h.2
 
 end LeanBridges.Reasoning
