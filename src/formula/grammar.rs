@@ -776,7 +776,7 @@ fn read(
         stopped: None,
         refused: None,
         refused_order: false,
-        unimported: None,
+        unimported: Vec::new(),
         leaves: SmallVec::new(),
     };
     let read = p.expression(None, &[])?;
@@ -784,7 +784,7 @@ fn read(
     // sentence that does not read is told before any reason a notation
     // tried along the way gave.
     if read.is_none() || p.i != tokens.len() {
-        if let Some(why) = &p.unimported {
+        if let Some(why) = p.unimported.iter().find(|u| u.fits()).map(|u| &u.why) {
             return Err(Stop::Unread(Problem::new(
                 path,
                 line,
@@ -1330,7 +1330,7 @@ fn set_read_to(
         stopped: None,
         refused: None,
         refused_order: false,
-        unimported: None,
+        unimported: Vec::new(),
         leaves: SmallVec::new(),
     };
     let read = match p.expression(None, &[]) {
@@ -1605,15 +1605,39 @@ struct Parser<'a> {
     refused: Option<(usize, Refusal<'a>)>,
     /// Whether what `refused` says is about the precedence order.
     refused_order: bool,
-    /// Why a phrase the text writes was turned away: its file does not
-    /// import it. Said over every other reason where the sentence does not
-    /// read, since it is a defect of the text whatever else was tried.
-    unimported: Option<String>,
+    /// Each phrase the text writes that was turned away because its file
+    /// does not import it, in the order met. Where the sentence does not
+    /// read, the first whose term before it fits the phrase's first slot is
+    /// said over every other reason, since it is a defect of the text
+    /// whatever else was tried (`UnimportedPhrase::fits`).
+    unimported: Vec<UnimportedPhrase<'a>>,
     /// The leaf each token reads as, by the token's place, kept the first
     /// time it is made (`leaf`); None for a token not yet reached as one.
     /// Made a slot for every token at the first, and inline where the
     /// sentence is short, as most are.
     leaves: SmallVec<[Option<Node>; 16]>,
+}
+
+/// A phrase the text writes after a term, turned away because its file
+/// does not import it (`Parser::unimported`).
+struct UnimportedPhrase<'a> {
+    /// What the sentence is told: the phrase, and the define that gives it.
+    why: String,
+    /// The term written before the phrase's run.
+    before: Node,
+    /// The sort the phrase's first slot takes, from its notation record.
+    wants: &'a str,
+}
+
+impl UnimportedPhrase<'_> {
+    /// Whether the term before the run could fill the phrase's first slot:
+    /// only then is the text taken to write the phrase. `aᵏ⁺` with a a
+    /// number writes no symbol whose slot is a function. A term whose sort
+    /// is not known may.
+    fn fits(&self) -> bool {
+        let sort = self.before.sort();
+        sort.is_unknown() || fits(self.wants, sort)
+    }
 }
 
 /// Why a notation the text writes was turned away (`Parser::refused`).
@@ -2166,7 +2190,7 @@ impl<'a> Parser<'a> {
             // it or imports it; where the text writes it anyway, say which.
             if n.phrase && !self.sorts.phrase_in_scope(&n.name) {
                 let run = n.following();
-                if self.unimported.is_none() && self.writes_run(run) {
+                if self.writes_run(run) {
                     // A phrase is named by its words; a symbol, whose run is
                     // signs, by its whole pattern, `_^(_)` and not `^ (`.
                     let worded = run.iter().any(|w| w.chars().all(char::is_alphabetic));
@@ -2175,10 +2199,14 @@ impl<'a> Parser<'a> {
                     } else {
                         n.pattern.clone()
                     };
-                    self.unimported = Some(format!(
-                        "`{shown}` is the phrase {} defines, which this file does not import",
-                        n.name
-                    ));
+                    self.unimported.push(UnimportedPhrase {
+                        why: format!(
+                            "`{shown}` is the phrase {} defines, which this file does not import",
+                            n.name
+                        ),
+                        before: left.clone(),
+                        wants: n.holes.first().map_or("", String::as_str),
+                    });
                 }
                 continue;
             }
@@ -2732,13 +2760,11 @@ impl<'a> Parser<'a> {
                 stopped: None,
                 refused: None,
                 refused_order: false,
-                unimported: None,
+                unimported: Vec::new(),
                 leaves: SmallVec::new(),
             };
             let read = sub.expression(None, &[])?;
-            if self.unimported.is_none() {
-                self.unimported = sub.unimported.take();
-            }
+            self.unimported.append(&mut sub.unimported);
             let condition = match read {
                 Some(c) if sub.i == to => c,
                 _ => {
