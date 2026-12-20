@@ -901,6 +901,7 @@ public import Parley.Tests.Elaborator.ALetterForAConjunction.AConjunctionConclud
 public import Parley.Tests.Elaborator.ALetterForAConjunction.AConjunctionConcludedAsTheOtherLetter
 public import Parley.Tests.Elaborator.ALimitObtainedOfAMap.ALimitObtainedOfAMap
 public import Parley.Tests.Elaborator.ALinearSumOverPartOfADomain.ALinearSumOverPartOfADomain
+public import Parley.Tests.Elaborator.AMapAppliedAtAPoint.AMapAppliedAtAPoint
 public import Parley.Tests.Elaborator.AMapApplied.AMapAppliedIsItsRule
 public import Parley.Tests.Elaborator.AMapApplied.AValueAssumed
 public import Parley.Tests.Elaborator.AMapApplied.AFunctionLetterGivenAsAMap
@@ -1633,6 +1634,7 @@ public import Parley.Tests.Elaborator.SymbolDefines.AMarkedSymbolDefined
 public import Parley.Tests.Elaborator.SymbolDefines.AMarkedSymbolWithAnIndex
 public import Parley.Tests.Elaborator.SymbolRecursion.TheSymbolAtZero
 public import Parley.Tests.Elaborator.SymbolRecursion.TheSymbolOneStepOn
+public import Parley.Tests.Elaborator.SymbolRecursion.TheSymbolAtAPoint
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.AContradictionEndingInCases
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.ADefineInsideACase
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.AnObtainThroughTheSecondSentence
