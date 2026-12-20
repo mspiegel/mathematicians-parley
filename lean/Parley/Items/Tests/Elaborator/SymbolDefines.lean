@@ -13,10 +13,10 @@ namespace Parley.Items.Tests.Elaborator.SymbolDefines
 
 theorem def_difference (f : ℝ → ℝ) :
     (fun x : ℝ => f (x + 1) - f x) = (fun x : ℝ => f (x + 1) - f x) :=
-  rfl
+  by rfl
 
 theorem def_shift (f : ℝ → ℝ) (h : ℝ) :
     (fun x : ℝ => f (x + h)) = (fun x : ℝ => f (x + h)) :=
-  rfl
+  by rfl
 
 end Parley.Items.Tests.Elaborator.SymbolDefines

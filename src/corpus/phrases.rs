@@ -130,7 +130,9 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
     // The phrase is written out as its meaning wherever it stands, so the
     // two sides are one formula, as for the database's definitions whose
     // notation's target is the formula they define. A phrase naming a value
-    // is one term with the value it names.
+    // is one term with the value it names, in Lean by the `rfl` tactic,
+    // which also takes an equation of functions on sets
+    // (`LeanBridges.Functions.SameFunction.refl`).
     // A symbol given by recursion has no lemma for a rule: each backend
     // builds the symbol's function from the rules and takes a rule where a
     // step cites it (`CheckedTheorem::recursion_steps`), Metamath by `frr2`
@@ -142,7 +144,7 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
             "=",
         ),
         PhraseNames::Statement => ("biid", "Iff.rfl", "↔"),
-        PhraseNames::Value => ("eqid", "rfl", "="),
+        PhraseNames::Value => ("eqid", "by rfl", "="),
     };
     fields.insert(
         super::records::METAMATH_PROOF.to_string(),

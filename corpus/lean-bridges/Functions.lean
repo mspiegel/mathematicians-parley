@@ -49,8 +49,9 @@ theorem SameFunction.trans {α β : Type*} {f g k : α → β} {A B C : Set α}
   obtain ⟨rfl, e2⟩ := h2
   exact ⟨rfl, e1.trans e2⟩
 
-/-- f = f. -/
-theorem SameFunction.refl {α β : Type*} (f : α → β) (A : Set α) : SameFunction f f A A :=
+/-- f = f. Lean's `rfl` takes it, so that one proof of a value phrase's
+item, `by rfl`, holds whether its equation is one of functions or not. -/
+@[refl] theorem SameFunction.refl {α β : Type*} (f : α → β) (A : Set α) : SameFunction f f A A :=
   ⟨rfl, fun _ _ => rfl⟩
 
 /-- The functions from X to Y: functions on X itself whose values are in Y.

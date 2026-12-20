@@ -30,6 +30,7 @@ public import Parley.Items.Tests.Elaborator.APhraseWhoseSlotsCommute
 public import Parley.Items.Tests.Elaborator.APhraseWithAWherePart
 public import Parley.Items.Tests.Elaborator.APhraseWithAnd
 public import Parley.Items.Tests.Elaborator.APhraseWithSlotsSideBySide
+public import Parley.Items.Tests.Elaborator.CalculusTarget
 public import Parley.Items.Tests.Elaborator.DefineRanges
 public import Parley.Items.Tests.Elaborator.IsAndVerbPhrases
 public import Parley.Items.Tests.Elaborator.NounPhraseDefines

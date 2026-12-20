@@ -17,10 +17,10 @@ namespace Parley.Items.Tests.Elaborator.NounPhraseDefines
 
 theorem def_average (a : ℝ) (b : ℝ) :
     (a + b) / 2 = (a + b) / 2 :=
-  rfl
+  by rfl
 
 theorem def_shift (f : ℝ → ℝ) (h : ℝ) :
     (fun x : ℝ => f (x + h)) = (fun x : ℝ => f (x + h)) :=
-  rfl
+  by rfl
 
 end Parley.Items.Tests.Elaborator.NounPhraseDefines
