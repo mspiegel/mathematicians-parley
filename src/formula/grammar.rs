@@ -858,14 +858,15 @@ fn read(
                 ),
             )));
         }
+        let left = &tokens[p.i..];
         return Err(Stop::Unread(Problem::new(
             path,
             line,
             format!(
                 "{} has {} token(s) left over, starting at {}",
                 repr(text),
-                tokens.len() - p.i,
-                repr(&tokens[p.i].text)
+                page_tokens(left),
+                repr(&page_text(text, left))
             ),
         )));
     }
@@ -911,6 +912,35 @@ fn word_at(text: &str, at: usize) -> Option<String> {
         .unwrap_or(at);
     let word: String = chars[start..=end].iter().collect();
     (word.chars().count() >= 3).then_some(word)
+}
+
+/// How many tokens the page writes among `tokens`. The tokens a raised run
+/// is lowered to, `^(k+1)` for the `ᵏ⁺¹` of `aᵏ⁺¹`, all start where the run
+/// does, and the run is one.
+fn page_tokens(tokens: &[Token]) -> usize {
+    tokens.iter().map(|t| t.at).collect::<BTreeSet<_>>().len()
+}
+
+/// The page's own characters for the first of `tokens`: its text, and for a
+/// token lowered from a raised run, the run, which ends where the next
+/// token the page writes starts.
+fn page_text(text: &str, tokens: &[Token]) -> String {
+    let first = &tokens[0];
+    let chars: Vec<char> = text.chars().collect();
+    let written: String = chars[first.at..].iter().collect();
+    if written.starts_with(first.text.as_str()) {
+        return first.text.to_string();
+    }
+    let end = tokens
+        .iter()
+        .map(|t| t.at)
+        .find(|&at| at > first.at)
+        .unwrap_or(chars.len());
+    chars[first.at..end]
+        .iter()
+        .collect::<String>()
+        .trim_end()
+        .to_string()
 }
 
 /// The first hyphen among `tokens` that is no part of a word: one a word's
@@ -1716,6 +1746,17 @@ impl<'a> Parser<'a> {
                 .all(|(j, lit)| self.t.get(self.i + j).is_some_and(|t| t.text == *lit))
     }
 
+    /// Whether a notation in scope continues a term with `lit`, as a power
+    /// does with `^`.
+    fn continued_in_scope(&self, lit: &Symbol) -> bool {
+        self.g.notations.iter().any(|n| {
+            (!n.phrase || self.sorts.phrase_in_scope(&n.name))
+                && n.parts.len() >= 2
+                && n.parts[0].is_hole()
+                && matches!(&n.parts[1], Part::Lit(l) if *lit == *l)
+        })
+    }
+
     fn here(&self) -> Option<&'a Token> {
         self.t.get(self.i)
     }
@@ -2119,9 +2160,14 @@ impl<'a> Parser<'a> {
             }
             // A phrase a define gives is written only where its file defines
             // it or imports it; where the text writes it anyway, say which.
+            // Signs a notation in scope also writes there, the `^ (` of
+            // `_^(_)` that a power writes, are that notation's.
             if n.phrase && !self.sorts.phrase_in_scope(&n.name) {
                 let run = n.following();
-                if self.unimported.is_none() && self.writes_run(run) {
+                if self.unimported.is_none()
+                    && self.writes_run(run)
+                    && !self.continued_in_scope(&run[0])
+                {
                     // A phrase is named by its words; a symbol, whose run is
                     // signs, by its whole pattern, `_^(_)` and not `^ (`.
                     let worded = run.iter().any(|w| w.chars().all(char::is_alphabetic));

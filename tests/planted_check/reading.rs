@@ -568,7 +568,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("  assume aᵏ⁺¹ = 1    (H3)".to_string()),
                 "  assume aᵏ⁺ = 1    (H3)".to_string(),
             )],
-            "the `assume` line: 'aᵏ⁺ = 1' has 7 token(s) left over, starting at '^'",
+            "the `assume` line: 'aᵏ⁺ = 1' has 3 token(s) left over, starting at 'ᵏ⁺'",
         ),
         // A function named by its rule writes its one letter twice.
         case(
