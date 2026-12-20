@@ -28,7 +28,7 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
 use crate::matching::{Binding, Context, Defined, Definitions, SubstitutionPlaces};
-use crate::notations::{BICONDITIONAL, EQUALS};
+use crate::notations::{BICONDITIONAL, EQUALITY, EQUALS};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::{citing, matching};
 
@@ -663,7 +663,9 @@ pub fn library_phrases(
         };
         let graph = graph_letters(&r.hypotheses, &r.path);
         for read in groups.iter().flat_map(|g| &g.gives) {
-            if let Some((notation, phrase)) = phrase_of(read, graph.clone()) {
+            if let Some((notation, phrase)) =
+                phrase_of(read, graph.clone(), states_one_value(r))
+            {
                 out.insert(notation, phrase);
             }
         }
@@ -794,6 +796,7 @@ fn phrase_meanings(
         .filter(|r| written_where_used(r))
     {
         let graph = graph_letters(&r.hypotheses, &r.path);
+        let value_phrase = states_one_value(r);
         for written in r.stated() {
             let Ok(sentence) = written.formula() else {
                 continue;
@@ -801,7 +804,9 @@ fn phrase_meanings(
             let Some(Ok(read)) = rec.items.get(&sentence) else {
                 continue;
             };
-            if let Some((notation, phrase)) = phrase_of(read, graph.clone()) {
+            if let Some((notation, phrase)) =
+                phrase_of(read, graph.clone(), value_phrase)
+            {
                 out.insert(notation, phrase);
             }
         }
@@ -809,15 +814,45 @@ fn phrase_meanings(
     out
 }
 
+/// Whether a record is a define's phrase whose one statement, where it is
+/// an equation, gives the value the phrase names. A symbol given by
+/// recursion states one equation for each rule, and is no phrase written
+/// out.
+fn states_one_value(r: &Record) -> bool {
+    r.phrase.is_some() && r.conclusions.len() == 1
+}
+
+/// Whether a definition record is a define's phrase naming a value, `the
+/// average of a and b = (a + b)/2`, as the library read its statement
+/// (`library_phrases`): written out where it stands, a claim citing it is
+/// one term on both sides.
+pub fn names_value(r: &Record, groups: &Groups) -> bool {
+    let full = format!("{}/{}", r.module(), r.name);
+    let Some(Some(groups)) = groups.get(&full) else {
+        return false;
+    };
+    states_one_value(r)
+        && groups
+            .iter()
+            .flat_map(|g| &g.gives)
+            .any(|read| read.notation() == EQUALITY)
+}
+
 /// The phrase a definition's statement gives, `P(c, k) ↔ meaning` of a
-/// phrase whose slots are letters, or `deg(x) = term` of a graph's notion,
-/// by its notation; None for any other statement. `graph` is the graph the
-/// definition's `let` line names.
-fn phrase_of(read: &Node, graph: Option<GraphLetters>) -> Option<(NotationId, Phrase)> {
+/// phrase whose slots are letters, `the average of a and b = meaning` of a
+/// define's phrase naming a value (`value_phrase`), or `deg(x) = term` of a
+/// graph's notion, by its notation; None for any other statement. `graph`
+/// is the graph the definition's `let` line names.
+fn phrase_of(
+    read: &Node,
+    graph: Option<GraphLetters>,
+    value_phrase: bool,
+) -> Option<(NotationId, Phrase)> {
     let [phrase, meaning] = read.children() else {
         return None;
     };
     let defines = read.notation() == BICONDITIONAL
+        || (value_phrase && read.notation() == EQUALITY)
         || (graph.is_some() && read.spelling() == EQUALS);
     if !defines || phrase.is_name() || !phrase.children().iter().all(Node::is_name) {
         return None;

@@ -10,6 +10,7 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{SuppliedBy, Unfolded, Unfolding};
+use crate::checker::written::names_value;
 use crate::citing::filled;
 use crate::corpus::proof::ChainLine;
 use crate::corpus::{proof, RecordKind};
@@ -2878,8 +2879,18 @@ impl<'a> Proof<'a> {
         // the claim is what the lines it cites say, in the claim's own
         // words, and the definition, whose two sides are one, adds nothing.
         let phrase = super::super::items::record_of(self.sources.checked, &cited.item)
-            .is_some_and(|r| r.phrase.is_some() && r.kind == RecordKind::Definition);
-        if phrase {
+            .filter(|r| r.phrase.is_some() && r.kind == RecordKind::Definition);
+        if let Some(r) = phrase {
+            // A phrase naming a value, written out, makes the claim the
+            // meaning on both sides, `(x + x) / 2 = (x + x) / 2`, which is
+            // its identity, as the define's own item is `rfl`.
+            if names_value(r, &self.sources.checked.library.groups) {
+                return Route::Built(doc::Proof::Term(Printed::constant(
+                    "rfl",
+                    Source::Core,
+                    LeanType::Prop,
+                )));
+            }
             return match self.phrase_proof(cited, k, node) {
                 Some(p) => Route::Built(doc::Proof::Term(p)),
                 None => {

@@ -257,15 +257,25 @@ impl<'a> Proof<'a> {
 
     /// A putting at no place: the line it is put into is the claim once the
     /// theorem's outside defines are written out, as Lean has both
-    /// (`Substituted::put`).
+    /// (`Substituted::put`). Put into a side of the claim, the two sides are
+    /// one term once a phrase is written out, `2 * ((x + y) / 2)` of
+    /// `2·(the average of x and y)`, and the claim is its identity.
     fn put_at_no_place(
         &self,
         rec: &Substituted,
         line: usize,
         claim: &Node,
     ) -> Route<super::super::doc::Proof> {
-        let SubstitutedInto::Line(at) = &rec.into else {
-            return Route::no("a putting at no place into no line");
+        let at = match &rec.into {
+            SubstitutedInto::Line(at) => at,
+            SubstitutedInto::ClaimSide(_) => {
+                return Route::Built(doc::Proof::Term(Printed::constant(
+                    "rfl",
+                    doc::Source::Core,
+                    LeanType::Prop,
+                )));
+            }
+            _ => return Route::no("a putting at no place into no line"),
         };
         let ProofSays { proof, says } = match self.line_says(at) {
             Route::Built(both) => both,

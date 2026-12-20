@@ -457,7 +457,8 @@ impl Writer<'_> {
     /// A function as Lean writes it, a citation's value as well: a letter,
     /// a map `(fun y : ℝ => y + 1)`, `(g ∘ f)` or the inverse
     /// of a map on its domain, each but a letter in brackets. Declined
-    /// where a map's rule is no number Lean writes.
+    /// where a map's rule is no number Lean writes, and where the function
+    /// is none of these.
     pub fn function_printed(&self, f: &Node) -> Route<Printed> {
         // A map, `(fun y : ℝ => y + 1)`: its rule in what it gives
         // (`function_type`), its letter of the type it takes.
@@ -510,7 +511,7 @@ impl Writer<'_> {
             return Route::Built(paren(inverse));
         }
         match f.children() {
-            [g, inner] => {
+            [g, inner] if f.notation() == COMPOSITION => {
                 let outer = match self.function_printed(g) {
                     Route::Built(p) => p,
                     declined => return declined,
@@ -529,8 +530,50 @@ impl Writer<'_> {
                     ty,
                 }))
             }
-            _ => Route::Built(self.function_letter(&f.text())),
+            _ if f.is_name() => Route::Built(self.function_letter(&f.text())),
+            // A phrase naming a function is written out as its meaning
+            // before the writer meets it (`checker::written`); one that
+            // reaches here unwritten has no Lean form, and is no letter.
+            _ => {
+                Route::no("a function named by no letter, map, inverse or composition")
+            }
         }
+    }
+
+    /// An equation between two maps, each over a number system Lean's type
+    /// holds whole, `(fun x : ℝ => f (x + h)) = (fun y : ℝ => f (y + h))`:
+    /// there a map is the Lean function, so the two are equal as maps
+    /// exactly where they are as Lean functions. None for any other
+    /// formula; declined where a side does not print, or the two print in
+    /// different types.
+    pub fn map_equation(&self, node: &Node) -> Option<Route<Printed>> {
+        let [left, right] = node.children() else {
+            return None;
+        };
+        if node.notation() != EQUALITY {
+            return None;
+        }
+        let over_a_type =
+            |side: &Node| MapRule::of(side).is_some_and(|m| super::whole_type(m.set));
+        if !over_a_type(left) || !over_a_type(right) {
+            return None;
+        }
+        let (left, right) =
+            match (self.function_printed(left), self.function_printed(right)) {
+                (Route::Built(l), Route::Built(r)) => (l, r),
+                (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                    return Some(Route::Declined(d))
+                }
+            };
+        if left.ty != right.ty {
+            return Some(Route::no("an equation between maps of different types"));
+        }
+        Some(Route::Built(Printed::infix(
+            super::super::doc::Op::EQUALS,
+            left,
+            right,
+            LeanType::Prop,
+        )))
     }
 
     /// The number system a map's letter runs over: its set, where that is

@@ -12,22 +12,22 @@ pub(super) fn cases() -> Vec<Case> {
         // its phrase writes the slots.
         case(
             "a noun-phrase define whose for part is out of order",
-            front_end(
+            vec![edit(
                 "tests/elaborator/noun-phrase-defines.proof",
                 Some("is (a + b)/2, for a ∈ ℝ, b ∈ ℝ    (D1)".to_string()),
                 "is (a + b)/2, for b ∈ ℝ, a ∈ ℝ    (D1)".to_string(),
-            ),
+            )],
             "define D1: 'b ∈ ℝ' in its `for` part does not put a in a set or inside one, as its place there asks: `a ∈ <set>` or `a ⊆ <set>`",
         ),
         // A noun phrase's slots stand apart, a word between any two, as a
         // statement phrase's do.
         case(
             "a noun phrase with two slots side by side",
-            front_end(
+            vec![edit(
                 "tests/elaborator/noun-phrase-defines.proof",
                 Some("define average: the average of a and b is".to_string()),
                 "define average: the average of a b is".to_string(),
-            ),
+            )],
             "define average: two slots stand side by side in 'the average of a b', and a word goes between them",
         ),
         // `let m be the …` names the value a phrase in scope gives; a file
@@ -45,33 +45,33 @@ pub(super) fn cases() -> Vec<Case> {
         // range line says the set: in a define, its `where` part.
         case(
             "a define writing a bound with no range in its where part",
-            front_end(
+            vec![edit(
                 "tests/elaborator/define-ranges.proof",
                 Some(", where ε ranges over ℝ    (D1)".to_string()),
                 "    (D1)".to_string(),
-            ),
+            )],
             "nothing says what set ε belongs to: write `ε ∈` a set before the bound, or say what ε ranges over in the theorem's statement or the define's `where` part",
         ),
         // A range is of letters the meaning binds; a slot is bound by no
         // quantifier of it.
         case(
             "a define's where part giving a slot a range",
-            front_end(
+            vec![edit(
                 "tests/elaborator/define-ranges.proof",
                 Some(", where ε ranges over ℝ    (D1)".to_string()),
                 ", where ε, x range over ℝ    (D1)".to_string(),
-            ),
+            )],
             "define arbitrarily-near: its `where` part says x ranges over a set, and x is a slot of its phrase, which a `for all` does not bind",
         ),
         // A `for` condition that is a formula puts its slot in a set, which
         // its tree says.
         case(
             "a for condition that is no membership",
-            front_end(
+            vec![edit(
                 "tests/elaborator/noun-phrase-defines.proof",
                 Some("is (a + b)/2, for a ∈ ℝ, b ∈ ℝ    (D1)".to_string()),
                 "is (a + b)/2, for a ∈ ℝ, b ≤ 3    (D1)".to_string(),
-            ),
+            )],
             "define D1: 'b ≤ 3' in its `for` part does not put b in a set or inside one, as its place there asks: `b ∈ <set>` or `b ⊆ <set>`",
         ),
         // A symbol given by recursion has one value at each index, read
@@ -109,32 +109,32 @@ pub(super) fn cases() -> Vec<Case> {
         // define for it is refused.
         case(
             "a symbol cited by a define that does not give it",
-            front_end(
+            vec![edit(
                 "tests/elaborator/symbol-defines.proof",
                 Some("1.  f† = (the function g on ℝ with g(x) = f(x + 1) − f(x))\n    D1".to_string()),
                 "1.  f† = (the function g on ℝ with g(x) = f(x + 1) − f(x))\n    D2".to_string(),
-            ),
+            )],
             "step 1 claims something that def:shift does not conclude",
         ),
         // A symbol's mark is a token of its own: two defines writing one
         // mark are refused, since the symbols would read two ways.
         case(
             "two symbols with one mark",
-            front_end(
+            vec![edit(
                 "tests/elaborator/symbol-defines.proof",
                 Some("define shift: f‡⁽ʰ⁾ is".to_string()),
                 "define shift: f†⁽ʰ⁾ is".to_string(),
-            ),
+            )],
             "define D2: its mark † is a token of notation tests/elaborator/symbol-defines/difference, `_†`, so `f†⁽ʰ⁾` would read two ways",
         ),
         // A use of a phrase naming a value has its `for` conditions said.
         case(
             "a noun phrase used where a for condition is not said",
-            front_end(
+            vec![edit(
                 "tests/elaborator/noun-phrase-defines.proof",
                 Some("  note        A value named in words is the value its define gives.\n  let x ∈ ℝ    (H1)".to_string()),
                 "  note        A value named in words is the value its define gives.\n  let x ∈ ℂ    (H1)".to_string(),
-            ),
+            )],
             "nothing says x ∈ ℝ, which step 2 puts where its notation asks one",
         ),
         case(

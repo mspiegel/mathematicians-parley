@@ -1174,7 +1174,12 @@ impl<'a> Elaborator<'a> {
         if !recorded.meeting.drops_identity() {
             // The equation alone makes the claim as it stands; the sides are
             // one term put either way round, so the congruence runs from the
-            // claim's left side.
+            // claim's left side. Where a phrase written out makes the two
+            // sides one term, as `2·(the average of x and y)` and
+            // `2·((x + y)/2)` are, the claim is that term's identity.
+            if left == right {
+                return Ok(Some(pf!(self.b; scope, left, "eqidd")));
+            }
             return Ok(
                 match self.congruence(
                     &self.to_term(&left),
@@ -1184,8 +1189,8 @@ impl<'a> Elaborator<'a> {
                     Some(step),
                     &substitution_leaf(),
                 )? {
-                    Built(p) if left != right => Some(p),
-                    _ => None,
+                    Built(p) => Some(p),
+                    Declined(_) => None,
                 },
             );
         }

@@ -32,8 +32,8 @@ use crate::matching::{substitute_apart_by, Binding, Defined, Definitions, FxInde
 use crate::metamath::state;
 use crate::metamath::Kind;
 use crate::notations::{
-    AND, APPLICATION, APPLICATION_TO_SEVERAL, BICONDITIONAL, MEMBERSHIP, NUMERAL,
-    SUBGROUP,
+    AND, APPLICATION, APPLICATION_TO_SEVERAL, BICONDITIONAL, EQUALITY, MEMBERSHIP,
+    NUMERAL, SUBGROUP,
 };
 use crate::outcome::Checked;
 use crate::rules::NUMERALS;
@@ -429,15 +429,19 @@ impl<'a> Elaborator<'a> {
     }
 
     /// What each phrase a define gives means, read off the definition record
-    /// the define stands for, whose statement is the phrase, `↔` and the
-    /// meaning: the phrase's notation, the letters in its slots, and the
-    /// meaning (`corpus::phrases`).
+    /// the define stands for, whose one statement is the phrase, `↔` or `=`
+    /// and the meaning: the phrase's notation, the letters in its slots, and
+    /// the meaning (`corpus::phrases`). A phrase naming a value is written
+    /// out as a statement's is, so `the average of x and y` is
+    /// `( ( x + y ) / 2 )` in set.mm. A symbol given by recursion states one
+    /// equation for each rule, and is no phrase written out.
     fn phrase_meanings(&self) -> FxIndexMap<NotationId, PhraseMeaning> {
         let mut out = FxIndexMap::default();
-        let made = self
-            .records
-            .iter()
-            .filter(|r| r.phrase.is_some() && r.kind == RecordKind::Definition);
+        let made = self.records.iter().filter(|r| {
+            r.phrase.is_some()
+                && r.kind == RecordKind::Definition
+                && r.conclusions.len() == 1
+        });
         for r in made {
             for written in r.stated() {
                 let Ok(sentence) = written.formula() else {
@@ -449,7 +453,8 @@ impl<'a> Elaborator<'a> {
                 let [phrase, meaning] = read.children() else {
                     continue;
                 };
-                if read.notation() != BICONDITIONAL
+                if !matches!(read.notation(), BICONDITIONAL | EQUALITY)
+                    || phrase.is_name()
                     || !phrase.children().iter().all(Node::is_name)
                 {
                     continue;

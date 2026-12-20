@@ -222,14 +222,6 @@ fn in_sines(old: &str, new: &str) -> Vec<Edit> {
 /// build, which reads every `.proof` file, never finds it.
 const FRONT_END: &[(&str, &str)] = &[
     (
-        "tests/elaborator/noun-phrase-defines.proof",
-        include_str!("front_end/noun-phrase-defines.page"),
-    ),
-    (
-        "tests/elaborator/symbol-defines.proof",
-        include_str!("front_end/symbol-defines.page"),
-    ),
-    (
         "tests/elaborator/symbol-recursion.proof",
         include_str!("front_end/symbol-recursion.page"),
     ),
@@ -244,10 +236,6 @@ const FRONT_END: &[(&str, &str)] = &[
     (
         "tests/elaborator/let-be-the.proof",
         include_str!("front_end/let-be-the.page"),
-    ),
-    (
-        "tests/elaborator/define-ranges.proof",
-        include_str!("front_end/define-ranges.page"),
     ),
 ];
 

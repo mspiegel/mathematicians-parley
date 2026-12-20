@@ -197,6 +197,11 @@ impl Writer<'_> {
                 return r;
             }
         }
+        // An equation between two maps, as a phrase naming a function
+        // written out makes one.
+        if let Some(r) = self.map_equation(node) {
+            return r;
+        }
         // What a map between sets is, f : A → B or f : A → B is one-to-one.
         if let Some(r) = self.map_claim(node) {
             return r;
