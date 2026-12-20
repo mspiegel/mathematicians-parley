@@ -26,9 +26,11 @@ use crate::formula::page::Written;
 use crate::formula::{Node, Sorts};
 use crate::matching::{alike_top, Context};
 use crate::notations::{
-    COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION, EQUALITY, IMPLICATION, LOGICAL_NOT,
+    BICONDITIONAL, COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION, EQUALITY, IMPLICATION,
+    LOGICAL_NOT,
 };
 use crate::outcome::Built;
+use crate::rules;
 use crate::sorts::{unlabel, Env};
 
 /// Two points a line says differ, and the step whose claim says it, where a
@@ -229,7 +231,17 @@ pub fn check_record_angles(
             .flat_map(|(nodes, _)| nodes.iter().flat_map(|n| apart(n, &ids)))
             .collect();
         let mut places = assumed;
-        places.extend(r.conclusions.iter().map(|(t, n)| (read(t, *n), *n)));
+        places.extend(r.conclusions.iter().map(|(t, n)| {
+            let nodes = read(t, *n);
+            // A define's record states its pattern beside its meaning; the
+            // pattern is what it defines, not a use, so only the meaning is
+            // held to the rule.
+            let nodes = match r.phrase {
+                Some(_) => nodes.into_iter().map(meaning_side).collect(),
+                None => nodes,
+            };
+            (nodes, *n)
+        }));
         for (nodes, line) in places {
             let mut earlier = Vec::new();
             let mut told: Vec<Node> = Vec::new();
@@ -277,6 +289,17 @@ pub fn check_record_angles(
     }
 }
 
+/// The meaning of a define's statement, `pattern ↔ meaning` or `pattern =
+/// meaning`: its right side.
+fn meaning_side(node: Node) -> Node {
+    let n = node.notation();
+    if (n == BICONDITIONAL || n == EQUALITY) && node.children().len() == 2 {
+        node.children()[1].clone()
+    } else {
+        node
+    }
+}
+
 /// The notations this check reads, by the names their records give.
 struct Ids {
     angle: NotationId,
@@ -292,7 +315,7 @@ impl Ids {
     fn new() -> Ids {
         Ids {
             line: NotationId::of("line"),
-            on_line: NotationId::of("on-line"),
+            on_line: NotationId::of(rules::ON_LINE_PHRASE),
             angle: NotationId::of("angle"),
             triangle: NotationId::of("forms-a-triangle"),
             between: NotationId::of("between"),

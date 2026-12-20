@@ -289,15 +289,6 @@ definition between
               the same line. The readable layer cannot state it, as for
               def:stdlib/geometry/collinear, so the record states nothing.
 
-definition on-line
-  let P be a point                                                    (H1)
-  let A be a point                                                    (H2)
-  let B be a point                                                    (H3)
-  assume A ≠ B                                                        (H4)
-  then        P is on line AB ↔ A, B, P are collinear
-  metamath-proof biid
-  lean-proof  LeanBridges.Geometry.mem_line_iff_collinear A B P h1
-
 definition line
   let P be a point                                                    (H1)
   let A be a point                                                    (H2)
@@ -307,7 +298,7 @@ definition line
   metamath-proof metamath-bridges/postulates/glinel
   note        The line through A and B as a set, for a statement that
               speaks of the line itself. A ≠ B where it is a line.
-  lean-proof  Iff.rfl
+  lean-proof  LeanBridges.Geometry.mem_line_iff_collinear A B P h1
 
 definition ray
   let P be a point                                                    (H1)
@@ -1174,7 +1165,7 @@ mundane theorem ray-on-line
   metamath-proof metamath-bridges/postulates/grayline
   metamath-hypotheses none, none, none, H5
   note        A ray lies on its line.
-  lean-proof  ⟨h2.1, h2.2.1⟩
+  lean-proof  (LeanBridges.Geometry.mem_line_iff_im A B P h1).mpr h2.2.1
 
 mundane theorem same-not-opposite
   let A be a point                                                    (H1)
@@ -1404,7 +1395,7 @@ mundane theorem same-side-off-line
   metamath-proof metamath-bridges/postulates/gsameoffab, metamath-bridges/postulates/gsameoffp, metamath-bridges/postulates/gsameoffq
   metamath-hypotheses gsameoffab: none, none, none, none, H5; gsameoffp: none, none, none, none, H5; gsameoffq: none, none, none, none, H5
   note        One target to a sentence.
-  lean-proof  by rintro rfl; simp at h1 ; fun h => by rw [h.2, zero_mul] at h1; exact lt_irrefl 0 h1 ; fun h => by rw [h.2, mul_zero] at h1; exact lt_irrefl 0 h1
+  lean-proof  by rintro rfl; simp at h1 ; fun h => by rw [(LeanBridges.Geometry.mem_line_iff_im A B P (fun e => by subst e; simp at h1)).mp h, zero_mul] at h1; exact lt_irrefl 0 h1 ; fun h => by rw [(LeanBridges.Geometry.mem_line_iff_im A B Q (fun e => by subst e; simp at h1)).mp h, mul_zero] at h1; exact lt_irrefl 0 h1
 
 mundane theorem opposite-sides-off-line
   let A be a point                                                    (H1)
@@ -1416,7 +1407,7 @@ mundane theorem opposite-sides-off-line
   metamath-proof metamath-bridges/postulates/goppoffab, metamath-bridges/postulates/goppoffp, metamath-bridges/postulates/goppoffq
   metamath-hypotheses goppoffab: none, none, none, none, H5; goppoffp: none, none, none, none, H5; goppoffq: none, none, none, none, H5
   note        One target to a sentence.
-  lean-proof  by rintro rfl; simp at h1 ; fun h => by rw [h.2, zero_mul] at h1; exact lt_irrefl 0 h1 ; fun h => by rw [h.2, mul_zero] at h1; exact lt_irrefl 0 h1
+  lean-proof  by rintro rfl; simp at h1 ; fun h => by rw [(LeanBridges.Geometry.mem_line_iff_im A B P (fun e => by subst e; simp at h1)).mp h, zero_mul] at h1; exact lt_irrefl 0 h1 ; fun h => by rw [(LeanBridges.Geometry.mem_line_iff_im A B Q (fun e => by subst e; simp at h1)).mp h, mul_zero] at h1; exact lt_irrefl 0 h1
 
 mundane theorem on-line-ends
   let A be a point                                                    (H1)
@@ -1426,7 +1417,7 @@ mundane theorem on-line-ends
   metamath-proof metamath-bridges/postulates/gonends1, metamath-bridges/postulates/gonends2
   metamath-hypotheses gonends1: none, none; gonends2: none, none
   note        One target to a sentence.
-  lean-proof  ⟨h1, by simp⟩ ; ⟨h1, by simp [div_self (sub_ne_zero.mpr h1.symm)]⟩
+  lean-proof  (LeanBridges.Geometry.mem_line_iff_im A B A h1).mpr (by simp) ; (LeanBridges.Geometry.mem_line_iff_im A B B h1).mpr (by simp [div_self (sub_ne_zero.mpr h1.symm)])
 
 mundane theorem triangle-not-on-line
   let P be a point                                                    (H1)
@@ -1436,7 +1427,7 @@ mundane theorem triangle-not-on-line
   then        not (P is on line QR)
   metamath-proof metamath-bridges/postulates/gtrinot
   metamath-hypotheses none, none, none, H4
-  lean-proof  fun h => h1.2.2.2 ((LeanBridges.Geometry.collinear_rot_231 P Q R).mpr ((LeanBridges.Geometry.mem_line_iff_collinear Q R P h1.2.1).mp h))
+  lean-proof  fun h => h1.2.2.2 ((LeanBridges.Geometry.collinear_rot_231 P Q R).mpr h)
 
 mundane theorem triangle-extension
   let P be a point                                                    (H1)
@@ -1462,7 +1453,7 @@ mundane theorem off-line-apart
   metamath-proof metamath-bridges/postulates/goffapart1, metamath-bridges/postulates/goffapart2
   metamath-hypotheses goffapart1: none, none, none, H5; goffapart2: none, none, none, H5
   note        One target to a sentence.
-  lean-proof  fun h => h2 (by rw [h]; exact ⟨h1, by simp⟩) ; fun h => h2 (by rw [h]; exact ⟨h1, by simp [div_self (sub_ne_zero.mpr h1.symm)]⟩)
+  lean-proof  fun h => h2 (by rw [h]; exact (LeanBridges.Geometry.mem_line_iff_im A B A h1).mpr (by simp)) ; fun h => h2 (by rw [h]; exact (LeanBridges.Geometry.mem_line_iff_im A B B h1).mpr (by simp [div_self (sub_ne_zero.mpr h1.symm)]))
 
 mundane theorem on-off-apart
   let A be a point                                                    (H1)
@@ -1565,7 +1556,7 @@ mundane theorem off-line-swap
   then        not (P is on line RQ)
   metamath-proof metamath-bridges/postulates/goffswap
   metamath-hypotheses none, none, none, H6
-  lean-proof  fun h => h3 ((LeanBridges.Geometry.mem_line_iff_collinear R P Q h1).mpr ((LeanBridges.Geometry.collinear_swap_23 R Q P).mp ((LeanBridges.Geometry.mem_line_iff_collinear R Q P h2).mp h)))
+  lean-proof  fun h => h3 ((LeanBridges.Geometry.collinear_swap_23 R Q P).mp h)
 
 theorem vertical-angles
   let A be a point                                                    (H1)

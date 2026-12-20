@@ -1,3 +1,5 @@
+import definition         stdlib/geometry/on-line
+
 theorem a-part-restated-under-for-all
   note        X ⊆ B and X ∈ 𝒫B are one fact spelt two ways, here under
               "for all".

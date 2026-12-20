@@ -64,12 +64,12 @@ theorem apollonius (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : Sbtw ℝ B M C
   -- 1. mun:between-ends-apart R := M, S := B, T := C, from H5
   have s1 : B ≠ C := by exact (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := M) (S := B) (T := C) hH5)
   -- 2. mun:on-line-ends A := B, B := C, from 1
-  have s2a : B ∈ LeanBridges.Geometry.line B C := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := B) (B := C) s1)
-  have s2b : C ∈ LeanBridges.Geometry.line B C := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := B) (B := C) s1)
+  have s2a : Collinear ℝ {B, C, B} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := B) (B := C) s1)
+  have s2b : Collinear ℝ {B, C, C} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := B) (B := C) s1)
   -- 3. mun:between-collinear R := M, S := B, T := C, from H5
   have s3 : Collinear ℝ {C, M, B} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := M) (S := B) (T := C) hH5)
-  -- 4. def:on-line P := M, A := B, B := C, from 1, 3
-  have s4 : M ∈ LeanBridges.Geometry.line B C := ((Parley.Items.Stdlib.Geometry.def_on_line (A := B) (B := C) (P := M) s1)).mpr (by (have h := s3; rw [LeanBridges.Geometry.collinear_rot_312 C M B] at h; exact h) : Collinear ℝ {B, C, M})
+  -- 4. def:on-line P := M, A := B, B := C, from 3
+  have s4 : Collinear ℝ {B, C, M} := (by (have h := s3; rw [LeanBridges.Geometry.collinear_rot_312 C M B] at h; exact h) : Collinear ℝ {B, C, M})
   -- 5. def:line P := B, A := B, B := C, from 1, 2
   have s5 : B ∈ LeanBridges.Geometry.line B C := ((Parley.Items.Stdlib.Geometry.def_line (P := B) (A := B) (B := C) s1)).mpr s2a
   -- 6. def:line P := C, A := B, B := C, from 1, 2
@@ -113,7 +113,7 @@ theorem apollonius (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : Sbtw ℝ B M C
   -- 17. mun:square-zero x := f(B) − 2·f(M) + f(C), from 5, 6, 7, 8, 16
   have s17 : f B - 2 * f M + f C = 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_zero (x := f B - 2 * f M + f C) s16)
   -- 18. proof
-  have s18 : ∀ X ∈ (Set.univ : Set ℂ), X ∈ LeanBridges.Geometry.line B C → dist X B ^ 2 + dist X C ^ 2 = 2 * dist X M ^ 2 + 2 * dist B M ^ 2 := by
+  have s18 : ∀ X ∈ (Set.univ : Set ℂ), Collinear ℝ {B, C, X} → dist X B ^ 2 + dist X C ^ 2 = 2 * dist X M ^ 2 + 2 * dist B M ^ 2 := by
     intro X hK1
     intro hA1
     -- 18.1. def:line P := X, A := B, B := C, from A1, 1
@@ -143,7 +143,7 @@ theorem apollonius (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : Sbtw ℝ B M C
       _ = 2 * dist X M ^ 2 + 2 * (f B - f M) ^ 2 := congrArg (fun t : ℝ => 2 * t + 2 * (f B - f M) ^ 2) s18_7.symm
       _ = 2 * dist X M ^ 2 + 2 * dist B M ^ 2 := congrArg (fun t : ℝ => 2 * dist X M ^ 2 + 2 * t) s12.symm
   -- 19. axi:excluded-middle P := A is on line BC
-  have s19 : A ∈ LeanBridges.Geometry.line B C ∨ ¬ A ∈ LeanBridges.Geometry.line B C := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := A ∈ LeanBridges.Geometry.line B C))
+  have s19 : Collinear ℝ {B, C, A} ∨ ¬ Collinear ℝ {B, C, A} := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := Collinear ℝ {B, C, A}))
   -- 20. cases, from 19
   rcases s19 with hC1 | hC2
   · skip
@@ -155,7 +155,7 @@ theorem apollonius (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : Sbtw ℝ B M C
     -- 20.3. obtain H, S: mun:foot P := A, Q := B, R := C, from 20.2
     obtain ⟨H, s20_3a, S, s20_3b, ⟨⟨⟨⟨⟨s20_3c, s20_3d⟩, s20_3e⟩, s20_3f⟩, s20_3g⟩, s20_3h⟩⟩ := (Parley.Stdlib.Geometry.Foot.foot (P := A) (Q := B) (R := C) s20_2)
     -- 20.4. proof
-    have s20_4 : ∀ X ∈ (Set.univ : Set ℂ), X ∈ LeanBridges.Geometry.line B C → dist A X ^ 2 = dist A H ^ 2 + dist H X ^ 2 := by
+    have s20_4 : ∀ X ∈ (Set.univ : Set ℂ), Collinear ℝ {B, C, X} → dist A X ^ 2 = dist A H ^ 2 + dist H X ^ 2 := by
       intro X hK2
       intro hA2
       -- 20.4.1. axi:excluded-middle P := X = H
@@ -170,9 +170,9 @@ theorem apollonius (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : Sbtw ℝ B M C
           _ = dist A H ^ 2 + dist H X ^ 2 := by linear_combination (-dist H X) * s20_4_2_1
       · skip
         -- 20.4.2.3. mun:on-line-other A := B, B := C, X := H, Y := S, Z := X, from A2, 1, 20.3
-        have s20_4_2_3 : X ∈ LeanBridges.Geometry.line H S := by exact (Parley.Stdlib.Geometry.OnLineOther.on_line_other (A := B) (B := C) (X := H) (Y := S) (Z := X) s1 (Ne.symm s20_3e) s20_3c s20_3d hA2)
+        have s20_4_2_3 : Collinear ℝ {H, S, X} := by exact (Parley.Stdlib.Geometry.OnLineOther.on_line_other (A := B) (B := C) (X := H) (Y := S) (Z := X) s1 (Ne.symm s20_3e) s20_3c s20_3d hA2)
         -- 20.4.2.4. mun:off-line-other A := B, B := C, X := H, Y := X, O := A, from A2, C2, C4, 1, 20.3
-        have s20_4_2_4 : ¬ A ∈ LeanBridges.Geometry.line H X := by exact (Parley.Stdlib.Geometry.OffLineOther.off_line_other (A := B) (B := C) (X := H) (Y := X) (O := A) s1 (Ne.symm hC4) s20_3c hA2 hC2)
+        have s20_4_2_4 : ¬ Collinear ℝ {H, X, A} := by exact (Parley.Stdlib.Geometry.OffLineOther.off_line_other (A := B) (B := C) (X := H) (Y := X) (O := A) s1 (Ne.symm hC4) s20_3c hA2 hC2)
         -- 20.4.2.5. mun:triangle-off-line P := A, Q := H, R := X, from C4, 20.4.2.4
         have s20_4_2_5 : LeanBridges.Geometry.Triangle A H X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := A) (Q := H) (R := X) (Ne.symm hC4) s20_4_2_4)
         -- 20.4.2.6. mun:right-angle-along P := A, T := X, from 20.3, 20.4.2.3, 20.4.2.5

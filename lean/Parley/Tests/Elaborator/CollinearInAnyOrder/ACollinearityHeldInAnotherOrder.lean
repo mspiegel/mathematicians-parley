@@ -33,8 +33,8 @@ public section
 namespace Parley.Tests.Elaborator.CollinearInAnyOrder.ACollinearityHeldInAnotherOrder
 
 theorem a_collinearity_held_in_another_order (P : ℂ) (A : ℂ) (B : ℂ) (hH4 : Collinear ℝ {B, P, A}) (hH5 : A ≠ B) :
-    P ∈ LeanBridges.Geometry.line A B := by
-  -- 1. def:on-line, from H4, H5
-  exact ((Parley.Items.Stdlib.Geometry.def_on_line (A := A) (B := B) (P := P) hH5)).mpr (by (have h := hH4; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at h; exact h) : Collinear ℝ {A, B, P})
+    Collinear ℝ {A, B, P} := by
+  -- 1. def:on-line, from H4
+  exact (by (have h := hH4; rw [LeanBridges.Geometry.collinear_rot_312 B P A] at h; exact h) : Collinear ℝ {A, B, P})
 
 end Parley.Tests.Elaborator.CollinearInAnyOrder.ACollinearityHeldInAnotherOrder

@@ -13,7 +13,7 @@ theorem a-collinearity-held-in-another-order
   then P is on line AB
 
 1.  P is on line AB
-    def:on-line, from H4, H5
+    def:on-line, from H4
 
 theorem the-middle-point-in-the-middle
   note        between-collinear concludes T, R, S are collinear, and the

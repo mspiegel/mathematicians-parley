@@ -139,7 +139,10 @@ struct OtherForms {
 /// read by the grammar.
 fn other_forms(g: &Grammar) -> OtherForms {
     let mut read = Vec::new();
-    for family in rules::OTHER_FORMS {
+    let readable = rules::OTHER_FORMS
+        .iter()
+        .filter(|family| family.phrase.is_none_or(|p| g.phrases.contains(p)));
+    for family in readable {
         let mut sorts = Sorts::new();
         for rules::FormLetter { name, sort } in family.letters {
             sorts.insert((*name).into(), Sort::of(sort));

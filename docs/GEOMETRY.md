@@ -178,8 +178,9 @@ is one of the vertices and the angle there is 90°, whichever V is;
 last, which is how a proof names it. No sort holds triangles, so a statement
 about every triangle quantifies over its three points.
 
-**Lines, midpoints and circles are said of points.** `P is on line AB`,
-said of A ≠ B, is `A, B, P are collinear` with the point first. Line AA is
+**Lines, midpoints and circles are said of points.** `P is on line AB` is
+a define in `corpus/stdlib/geometry.proof`, `A, B, P are collinear` with
+the point first, and `line AB` is the set of those points. Line AA is
 no line, so a line is written only where its two points are said apart,
 as an angle's are (`SYNTAX.md`, Formulas): a record that names one has it
 said by its hypotheses, and a theorem by its lines. `line AB ⊥ line CD` says A ≠ B,

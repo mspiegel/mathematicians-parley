@@ -44,9 +44,9 @@ theorem exterior_angle_greater_other (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (hH
   -- 2. obtain E: mun:segment-extension B := C, r := |AC|, from H5, 1
   obtain ⟨E, s2a, ⟨s2b, s2c⟩⟩ := (Parley.Items.Stdlib.Geometry.mun_segment_extension (A := A) (B := C) (r := dist A C) hH5.2.2.1 s1)
   -- 3. calculation
-  have r229_1 : LeanBridges.Geometry.Triangle B C E := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := B) (Q := C) (R := A) (S := E) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) s2b)
+  have r233_1 : LeanBridges.Geometry.Triangle B C E := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := B) (Q := C) (R := A) (S := E) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) s2b)
   calc EuclideanGeometry.angle A C D = EuclideanGeometry.angle D C A := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := D) (Q := C) (R := A) (Ne.symm hH7.2.1) hH7.1 (Ne.symm hH7.2.2.1)).symm
-    _ = EuclideanGeometry.angle B C E := by exact (Parley.Stdlib.Geometry.VerticalAngles.vertical_angles (A := B) (B := E) (C := D) (D := A) (O := C) hH6 (by (have h := s2b; rw [sbtw_comm (x := A) (y := C) (z := E)] at h; exact h) : Sbtw ℝ E C A) r229_1 (by (have h := hH7; rw [LeanBridges.Geometry.triangle_swap_13 A C D] at h; exact h) : LeanBridges.Geometry.Triangle D C A)).symm
-    _ > EuclideanGeometry.angle A B C := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreater.exterior_angle_greater (A := B) (B := A) (C := C) (D := E) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_12 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B A C) s2b r229_1)
+    _ = EuclideanGeometry.angle B C E := by exact (Parley.Stdlib.Geometry.VerticalAngles.vertical_angles (A := B) (B := E) (C := D) (D := A) (O := C) hH6 (by (have h := s2b; rw [sbtw_comm (x := A) (y := C) (z := E)] at h; exact h) : Sbtw ℝ E C A) r233_1 (by (have h := hH7; rw [LeanBridges.Geometry.triangle_swap_13 A C D] at h; exact h) : LeanBridges.Geometry.Triangle D C A)).symm
+    _ > EuclideanGeometry.angle A B C := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreater.exterior_angle_greater (A := B) (B := A) (C := C) (D := E) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_12 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B A C) s2b r233_1)
 
 end Parley.Stdlib.Geometry.ExteriorAngleGreaterOther

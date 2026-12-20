@@ -43,13 +43,13 @@ public section
 namespace Parley.Stdlib.Geometry.RayPoint
 
 theorem ray_point (A : ℂ) (B : ℂ) (C : ℂ) (r : ℝ) (hH5 : LeanBridges.Geometry.Triangle A B C) (hH6 : r > 0) :
-    (∃ X ∈ (Set.univ : Set ℂ), (X ∈ LeanBridges.Geometry.line A B ∧ 0 < Complex.im ((X - A) / (C - A)) * Complex.im ((B - A) / (C - A))) ∧ dist A X = r) := by
+    (∃ X ∈ (Set.univ : Set ℂ), (Collinear ℝ {A, B, X} ∧ 0 < Complex.im ((X - A) / (C - A)) * Complex.im ((B - A) / (C - A))) ∧ dist A X = r) := by
   -- 1. mun:triangle-not-on-line P := B, Q := A, R := C, from H5
-  have s1 : ¬ B ∈ LeanBridges.Geometry.line A C := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := B) (Q := A) (R := C) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_12 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B A C))
+  have s1 : ¬ Collinear ℝ {A, C, B} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := B) (Q := A) (R := C) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_12 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B A C))
   -- 2. mun:on-line-ends B := C, from H5
-  have s2 : A ∈ LeanBridges.Geometry.line A C := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := A) (B := C) hH5.2.2.1)
+  have s2 : Collinear ℝ {A, C, A} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := A) (B := C) hH5.2.2.1)
   -- 3. mun:on-line-ends, from H5
-  have s3 : B ∈ LeanBridges.Geometry.line A B := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := A) (B := B) hH5.1)
+  have s3 : Collinear ℝ {A, B, B} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := A) (B := B) hH5.1)
   -- 4. axi:trichotomy x := r − |AB|
   have s4 : (r - dist A B < 0 ∨ r - dist A B = 0) ∨ 0 < r - dist A B := by exact (Parley.Items.Stdlib.Numbers.axi_trichotomy (x := r - dist A B))
   -- 5. cases, from 4
@@ -63,8 +63,8 @@ theorem ray_point (A : ℂ) (B : ℂ) (C : ℂ) (r : ℝ) (hH5 : LeanBridges.Geo
     have s5_3 : 0 < Complex.im ((X - A) / (C - A)) * Complex.im ((B - A) / (C - A)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := A) (B := C) (P := B) (Q := A) (X := X) hH5.2.2.1 s2 s1 (by (have h := s5_2b; rw [sbtw_comm (x := A) (y := X) (z := B)] at h; exact h) : Sbtw ℝ B X A))
     -- 5.4. mun:between-collinear R := X, S := A, T := B, from 5.2
     have s5_4 : Collinear ℝ {B, X, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := X) (S := A) (T := B) s5_2b)
-    -- 5.5. def:on-line P := X, from H5, 5.4
-    have s5_5 : X ∈ LeanBridges.Geometry.line A B := ((Parley.Items.Stdlib.Geometry.def_on_line (A := A) (B := B) (P := X) hH5.1)).mpr (by (have h := s5_4; rw [LeanBridges.Geometry.collinear_rot_312 B X A] at h; exact h) : Collinear ℝ {A, B, X})
+    -- 5.5. D4 P := X, from 5.4
+    have s5_5 : Collinear ℝ {A, B, X} := (by (have h := s5_4; rw [LeanBridges.Geometry.collinear_rot_312 B X A] at h; exact h) : Collinear ℝ {A, B, X})
     -- 5.6. exhibit, from 5.2, 5.3, 5.5
     exact ⟨X, Set.mem_univ _, ⟨⟨s5_5, s5_3⟩, s5_2c⟩⟩
   · skip
@@ -92,8 +92,8 @@ theorem ray_point (A : ℂ) (B : ℂ) (C : ℂ) (r : ℝ) (hH5 : LeanBridges.Geo
     have s5_16 : dist A X = r := by linear_combination s5_14c + (-1) * s5_15
     -- 5.17. mun:between-collinear R := B, S := A, T := X, from 5.14
     have s5_17 : Collinear ℝ {X, B, A} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := B) (S := A) (T := X) s5_14b)
-    -- 5.18. def:on-line P := X, from H5, 5.17
-    have s5_18 : X ∈ LeanBridges.Geometry.line A B := ((Parley.Items.Stdlib.Geometry.def_on_line (A := A) (B := B) (P := X) hH5.1)).mpr (by (have h := s5_17; rw [LeanBridges.Geometry.collinear_swap_13 X B A] at h; exact h) : Collinear ℝ {A, B, X})
+    -- 5.18. D4 P := X, from 5.17
+    have s5_18 : Collinear ℝ {A, B, X} := (by (have h := s5_17; rw [LeanBridges.Geometry.collinear_swap_13 X B A] at h; exact h) : Collinear ℝ {A, B, X})
     -- 5.19. mun:segment-beyond-off-line B := C, P := X, Q := A, X := B, from H5, 1, 2, 5.14
     have s5_19 : 0 < Complex.im ((X - A) / (C - A)) * Complex.im ((B - A) / (C - A)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_beyond_off_line (A := A) (B := C) (P := X) (Q := A) (X := B) hH5.2.2.1 s2 s1 (by (have h := s5_14b; rw [sbtw_comm (x := A) (y := B) (z := X)] at h; exact h) : Sbtw ℝ X B A))
     -- 5.20. exhibit, from 5.16, 5.18, 5.19

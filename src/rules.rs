@@ -1021,7 +1021,15 @@ pub struct OtherForms {
     /// where the record notes the other form there (`Row::OtherForm`), and
     /// by the forms' own lemmas at the top of a fact.
     pub both_ways: &'static str,
+    /// The notation of the phrase define the forms are written in, where
+    /// one is: the family is read only by a grammar that holds the phrase,
+    /// since without it no line can write the forms.
+    pub phrase: Option<&'static str>,
 }
+
+/// The notation `define on-line` in `corpus/stdlib/geometry.proof` makes,
+/// "P is on line AB", by the name a phrase define's notation takes.
+pub const ON_LINE_PHRASE: &str = "stdlib/geometry/on-line";
 
 /// A letter a family of other forms is written in, and its sort.
 #[derive(Debug)]
@@ -1034,6 +1042,7 @@ pub struct FormLetter {
 /// A part of a set is a member of its power set, and the other way round.
 pub const PARTS: OtherForms = OtherForms {
     both_ways: "elpwg",
+    phrase: None,
     letters: &[
         FormLetter {
             name: "x",
@@ -1066,6 +1075,7 @@ pub const PARTS: OtherForms = OtherForms {
 /// round, and so is a point not on it (`def:stdlib/geometry/line`).
 pub const ON_LINE: OtherForms = OtherForms {
     both_ways: "glinel",
+    phrase: Some(ON_LINE_PHRASE),
     letters: &[
         FormLetter {
             name: "P",

@@ -19,7 +19,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Set.Defs
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -53,7 +55,7 @@ theorem chord_midpoint_right_angle (A : ℂ) (B : ℂ) (M : ℂ) (O : ℂ) (hH5 
   have s3a : A ≠ M := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := M) (S := A) (T := B) s1a)
   have s3b : B ≠ M := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_2 (R := M) (S := A) (T := B) s1a)
   -- 4. contradiction
-  have s4 : ¬ O ∈ LeanBridges.Geometry.line A B := by
+  have s4 : ¬ Collinear ℝ {A, B, O} := by
     intro hS
     -- 4.1. mun:on-line-cases P := O, Q := A, R := B, from S, 2
     have s4_1 : (((O = A ∨ Sbtw ℝ A O B) ∨ O = B) ∨ Sbtw ℝ A B O) ∨ Sbtw ℝ O A B := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_cases (P := O) (Q := A) (R := B) s2 hS)

@@ -17,6 +17,8 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
+public import Mathlib.Data.Set.Defs
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -62,7 +64,7 @@ theorem triangle_equality_between (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : P ≠ Q) 
       exact row1
     exact absurd s3_3 (by norm_num)
   -- 4. contradiction
-  have s4 : Q ∈ LeanBridges.Geometry.line P R := by
+  have s4 : Collinear ℝ {P, R, Q} := by
     by_contra hS
     -- 4.1. mun:triangle-off-line P := Q, Q := P, from S, 3
     have s4_1 : LeanBridges.Geometry.Triangle Q P R := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := Q) (Q := P) (R := R) s3 hS)

@@ -80,14 +80,14 @@ theorem thirty_sixty_ninety (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.Geo
   have s12 : EuclideanGeometry.angle A B C = (60 : ℝ) * Real.pi / 180 := by linear_combination ((-32400) / ((180) * (180))) * hH6 + ((-32400) / ((180) * (180))) * s5 + ((32400) / ((180) * (180))) * s11
   -- 13. mun:between-collinear R := C, S := B, T := D, from 2
   have s13 : Collinear ℝ {D, C, B} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := C) (S := B) (T := D) s2b)
-  -- 14. def:on-line P := D, A := B, B := C, from H4, 13
-  have s14 : D ∈ LeanBridges.Geometry.line B C := ((Parley.Items.Stdlib.Geometry.def_on_line (A := B) (B := C) (P := D) hH4.2.1)).mpr (by (have h := s13; rw [LeanBridges.Geometry.collinear_swap_13 D C B] at h; exact h) : Collinear ℝ {B, C, D})
+  -- 14. def:on-line P := D, A := B, B := C, from 13
+  have s14 : Collinear ℝ {B, C, D} := (by (have h := s13; rw [LeanBridges.Geometry.collinear_swap_13 D C B] at h; exact h) : Collinear ℝ {B, C, D})
   -- 15. mun:between-ends-apart R := C, S := B, T := D, from 2
   have s15 : B ≠ D := by exact (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := C) (S := B) (T := D) s2b)
   -- 16. mun:triangle-not-on-line P := A, Q := B, R := C, from H4
-  have s16 : ¬ A ∈ LeanBridges.Geometry.line B C := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := A) (Q := B) (R := C) hH4)
+  have s16 : ¬ Collinear ℝ {B, C, A} := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := A) (Q := B) (R := C) hH4)
   -- 17. mun:off-line-along A := B, B := C, X := D, P := A, from H4, 14, 15, 16
-  have s17 : ¬ A ∈ LeanBridges.Geometry.line B D := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := B) (B := C) (X := D) (P := A) hH4.2.1 s14 (Ne.symm s15) s16)
+  have s17 : ¬ Collinear ℝ {B, D, A} := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := B) (B := C) (X := D) (P := A) hH4.2.1 s14 (Ne.symm s15) s16)
   -- 18. mun:triangle-off-line P := A, Q := B, R := D, from 15, 17
   have s18 : LeanBridges.Geometry.Triangle A B D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := A) (Q := B) (R := D) s15 s17)
   -- 19. mun:angle-addition A := B, B := D, C := A, M := C, from H4, 2, 18

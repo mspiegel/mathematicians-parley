@@ -91,7 +91,7 @@ theorem intersecting-chords-by-angles
     mun:between-collinear R := P, S := A, T := B, from H7
 
 17. P is on line AB
-    def:on-line, from 1, 16
+    def:on-line, from 16
 
 18. A is on line AC
     mun:on-line-ends B := C, from 2
@@ -106,7 +106,7 @@ theorem intersecting-chords-by-angles
     mun:between-collinear R := P, S := C, T := D, from H8
 
 22. P is on line DC
-    def:on-line A := D, B := C, from 13, 21
+    def:on-line A := D, B := C, from 21
 
 23. D is on line DB
     mun:on-line-ends A := D, from 13

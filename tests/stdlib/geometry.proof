@@ -278,7 +278,7 @@ theorem on-line
   then A, B, P are collinear
 
 1.  A, B, P are collinear
-    def:geometry-on-line, from H4, H5
+    def:geometry-on-line, from H4
 
 theorem perpendicular-by-right-angle
   let P be a point                                                    (H1)

@@ -584,8 +584,9 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
 - A line `line AB`, and `P is on line AB` or `P is not on line AB`, is
   written only where A ≠ B is said, in the same places and the same ways
   as an angle's points: line AA is no line (`GEOMETRY.md`).
-- Five notations write a negation inside themselves: `≠`, `∉`, "is not odd",
-  "is not on line" and "there is no … with …". Each record says which of its patterns is the
+- Three notations write a negation inside themselves, `≠`, `∉` and "there
+  is no … with …", and so does every phrase a define gives, as "is not odd"
+  and "is not on line". Each record, the one a define makes included, says which of its patterns is the
   negation of which, so the folded spelling and the "not" spelling are one
   formula and the page writes whichever reads better.
 - "there is x ∈ S with ..." is written for ∃, and "there is no x ∈ S with

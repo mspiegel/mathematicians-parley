@@ -7,11 +7,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use indexmap::IndexMap;
-use parley::corpus::{parse_database, Record};
+use parley::corpus::{corpus, parse_database, Record};
 use parley::formula::{page, Grammar, Node, Sort, Sorts};
 use parley::matching::{
     alike_how, standard, standardized, Context, Rewrite, Rewritten, Tree,
 };
+use parley::source::Disk;
 
 fn records() -> Vec<Record> {
     let file = "corpus/db/notation.records";
@@ -185,7 +186,10 @@ fn a_part_of_a_set_is_read_as_a_member_of_its_power_set() {
 
 #[test]
 fn a_point_on_a_line_is_read_as_a_member_of_it() {
-    let records = records();
+    // "P is on line QR" is the notation `define on-line` makes, so the
+    // records are the whole corpus's, the defines' included.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let records = corpus(&Disk::new(root)).expect("the corpus reads").records;
     let g = Grammar::load(&records).expect("the grammar loads");
     let ctx = Context::new(&g, &records);
     let none = IndexMap::new();

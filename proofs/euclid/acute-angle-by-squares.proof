@@ -11,6 +11,7 @@ import mundane theorem    stdlib/geometry/angle-symmetric
 import mundane theorem    stdlib/geometry/right-angle-triangle
 import mundane theorem    stdlib/geometry/segment-addition
 import axiom              stdlib/geometry/distance-positive
+import definition         stdlib/geometry/on-line
 import mundane theorem    stdlib/numbers/product-positive
 import axiom              stdlib/reasoning/excluded-middle
 import mundane theorem    stdlib/reasoning/modus-ponens

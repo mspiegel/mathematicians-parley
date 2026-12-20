@@ -764,8 +764,10 @@ and collinear is `Collinear ℝ {A, B, C}`. A triangle is
 `LeanBridges.Geometry.Triangle P Q R`: its points apart and not collinear.
 Same side, opposite sides, parallel and perpendicular are the page's
 formulas in the imaginary or real part of a quotient of differences.
-`line AB` and `ray AB` are sets in `corpus/lean-bridges/Geometry.lean`,
-empty when A = B, since a line through one point is no line. x° is
+`line AB` and `ray AB` are sets in `corpus/lean-bridges/Geometry.lean`.
+`line AB` is the points collinear with A and B, so a point on line AB is
+a member of it by definition; the page writes a line only where A ≠ B is
+said, so what `line AA` is is never asked. `ray AB` is empty when A = B. x° is
 `x * Real.pi / 180`.
 
 The notations that stand in no order (|AB| and |BA|, a triangle or a

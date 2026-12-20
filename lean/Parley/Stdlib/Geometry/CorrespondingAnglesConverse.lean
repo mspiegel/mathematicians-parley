@@ -51,23 +51,23 @@ theorem corresponding_angles_converse (P : ℂ) (X : ℂ) (Q : ℂ) (Y : ℂ) (R
   have s1b : Q ≠ X := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_2 (R := X) (S := P) (T := Q) hH6)
   -- 2. mun:same-side-off-line A := P, B := Q, P := Y, Q := R, from H7
   have s2a : P ≠ Q := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_1 (A := P) (B := Q) (P := Y) (Q := R) hH7)
-  have s2b : ¬ Y ∈ LeanBridges.Geometry.line P Q := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := P) (B := Q) (P := Y) (Q := R) hH7)
-  have s2c : ¬ R ∈ LeanBridges.Geometry.line P Q := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_3 (A := P) (B := Q) (P := Y) (Q := R) hH7)
+  have s2b : ¬ Collinear ℝ {P, Q, Y} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := P) (B := Q) (P := Y) (Q := R) hH7)
+  have s2c : ¬ Collinear ℝ {P, Q, R} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_3 (A := P) (B := Q) (P := Y) (Q := R) hH7)
   -- 3. mun:between-collinear R := X, S := P, T := Q, from H6
   have s3 : Collinear ℝ {Q, X, P} := by exact (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := X) (S := P) (T := Q) hH6)
-  -- 4. def:on-line P := X, A := P, B := Q, from 2, 3
-  have s4 : X ∈ LeanBridges.Geometry.line P Q := ((Parley.Items.Stdlib.Geometry.def_on_line (A := P) (B := Q) (P := X) s2a)).mpr (by (have h := s3; rw [LeanBridges.Geometry.collinear_rot_312 Q X P] at h; exact h) : Collinear ℝ {P, Q, X})
+  -- 4. D4 P := X, A := P, B := Q, from 3
+  have s4 : Collinear ℝ {P, Q, X} := (by (have h := s3; rw [LeanBridges.Geometry.collinear_rot_312 Q X P] at h; exact h) : Collinear ℝ {P, Q, X})
   -- 5. mun:on-line-ends A := P, B := Q, from 2
-  have s5a : P ∈ LeanBridges.Geometry.line P Q := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := P) (B := Q) s2a)
-  have s5b : Q ∈ LeanBridges.Geometry.line P Q := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := P) (B := Q) s2a)
+  have s5a : Collinear ℝ {P, Q, P} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := P) (B := Q) s2a)
+  have s5b : Collinear ℝ {P, Q, Q} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := P) (B := Q) s2a)
   -- 6. mun:on-line-ends A := X, B := Q, from 1
-  have s6a : X ∈ LeanBridges.Geometry.line X Q := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := X) (B := Q) (Ne.symm s1b))
-  have s6b : Q ∈ LeanBridges.Geometry.line X Q := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := X) (B := Q) (Ne.symm s1b))
+  have s6a : Collinear ℝ {X, Q, X} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := X) (B := Q) (Ne.symm s1b))
+  have s6b : Collinear ℝ {X, Q, Q} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := X) (B := Q) (Ne.symm s1b))
   -- 7. mun:same-side-of-line A := P, B := Q, C := X, D := Q, P := Y, Q := R, from H7, 1, 2, 4, 5
   have s7 : 0 < Complex.im ((Y - X) / (Q - X)) * Complex.im ((R - X) / (Q - X)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := P) (B := Q) (C := X) (D := Q) (P := Y) (Q := R) s2a (Ne.symm s1b) s4 s5b hH7)
   -- 8. mun:same-side-off-line A := X, B := Q, P := Y, Q := R, from 7
-  have s8a : ¬ Y ∈ LeanBridges.Geometry.line X Q := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := X) (B := Q) (P := Y) (Q := R) s7)
-  have s8b : ¬ R ∈ LeanBridges.Geometry.line X Q := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_3 (A := X) (B := Q) (P := Y) (Q := R) s7)
+  have s8a : ¬ Collinear ℝ {X, Q, Y} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_2 (A := X) (B := Q) (P := Y) (Q := R) s7)
+  have s8b : ¬ Collinear ℝ {X, Q, R} := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_3 (A := X) (B := Q) (P := Y) (Q := R) s7)
   -- 9. mun:triangle-off-line P := Y, Q := P, R := Q, from 2
   have s9 : LeanBridges.Geometry.Triangle Y P Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := Y) (Q := P) (R := Q) s2a s2b)
   -- 10. axi:distance-positive P := Y, Q := X, from H9
@@ -79,17 +79,17 @@ theorem corresponding_angles_converse (P : ℂ) (X : ℂ) (Q : ℂ) (Y : ℂ) (R
   -- 13. mun:segment-across-line A := X, B := Q, P := Y, Q := W, M := X, from 1, 6, 8, 11
   have s13 : Complex.im ((Y - X) / (Q - X)) * Complex.im ((W - X) / (Q - X)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_segment_across_line (A := X) (B := Q) (M := X) (P := Y) (Q := W) (Ne.symm s1b) s6a s8a s11b)
   -- 14. mun:opposite-sides-off-line A := X, B := Q, P := Y, Q := W, from 13
-  have s14 : ¬ W ∈ LeanBridges.Geometry.line X Q := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_3 (A := X) (B := Q) (P := Y) (Q := W) s13)
+  have s14 : ¬ Collinear ℝ {X, Q, W} := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_3 (A := X) (B := Q) (P := Y) (Q := W) s13)
   -- 15. calculation
-  have r4255_1 : LeanBridges.Geometry.Triangle Y P X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := Y) (Q := P) (R := Q) (S := X) s9 hH6)
-  have r4255_2 : R ≠ X := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := X) (B := Q) (P := R) (Ne.symm s1b) s8b)
-  have r4255_3 : R ≠ P := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := P) (B := Q) (P := R) s2a s2c)
-  have r4255_4 : LeanBridges.Geometry.Triangle W X Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := W) (Q := X) (R := Q) (Ne.symm s1b) s14)
+  have r4259_1 : LeanBridges.Geometry.Triangle Y P X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := Y) (Q := P) (R := Q) (S := X) s9 hH6)
+  have r4259_2 : R ≠ X := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := X) (B := Q) (P := R) (Ne.symm s1b) s8b)
+  have r4259_3 : R ≠ P := by exact (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := P) (B := Q) (P := R) s2a s2c)
+  have r4259_4 : LeanBridges.Geometry.Triangle W X Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := W) (Q := X) (R := Q) (Ne.symm s1b) s14)
   have s15 : EuclideanGeometry.angle W X Q = EuclideanGeometry.angle X Q R := by
-    calc EuclideanGeometry.angle W X Q = EuclideanGeometry.angle Y X P := by exact (Parley.Stdlib.Geometry.VerticalAngles.vertical_angles (A := Y) (B := P) (C := W) (D := Q) (O := X) s11b hH6 (by (have h := r4255_1; rw [LeanBridges.Geometry.triangle_swap_23 Y P X] at h; exact h) : LeanBridges.Geometry.Triangle Y X P) r4255_4).symm
-      _ = EuclideanGeometry.angle P X Y := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := P) (Q := X) (R := Y) r4255_1.2.1 r4255_1.2.2.1 (Ne.symm r4255_1.1)).symm
+    calc EuclideanGeometry.angle W X Q = EuclideanGeometry.angle Y X P := by exact (Parley.Stdlib.Geometry.VerticalAngles.vertical_angles (A := Y) (B := P) (C := W) (D := Q) (O := X) s11b hH6 (by (have h := r4259_1; rw [LeanBridges.Geometry.triangle_swap_23 Y P X] at h; exact h) : LeanBridges.Geometry.Triangle Y X P) r4259_4).symm
+      _ = EuclideanGeometry.angle P X Y := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := P) (Q := X) (R := Y) r4259_1.2.1 r4259_1.2.2.1 (Ne.symm r4259_1.1)).symm
       _ = EuclideanGeometry.angle P Q R := hH8
-      _ = EuclideanGeometry.angle X Q R := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := Q) (Q := P) (R := R) (S := X) (by (have h := hH6; rw [sbtw_comm (x := P) (y := X) (z := Q)] at h; exact h) : Sbtw ℝ Q X P) (Ne.symm s12) r4255_2 r4255_3).symm
+      _ = EuclideanGeometry.angle X Q R := by exact (Parley.Items.Stdlib.Geometry.mun_angle_along_segment (P := Q) (Q := P) (R := R) (S := X) (by (have h := hH6; rw [sbtw_comm (x := P) (y := X) (z := Q)] at h; exact h) : Sbtw ℝ Q X P) (Ne.symm s12) r4259_2 r4259_3).symm
   -- 16. mun:same-opposite-opposite A := X, B := Q, P := R, Q := Y, R := W, from 7, 13
   have s16 : Complex.im ((R - X) / (Q - X)) * Complex.im ((W - X) / (Q - X)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_opposite_opposite (A := X) (B := Q) (P := R) (Q := Y) (R := W) (by (have h := s7; rw [mul_comm (Complex.im ((Y - X) / (Q - X))) (Complex.im ((R - X) / (Q - X)))] at h; exact h) : 0 < Complex.im ((R - X) / (Q - X)) * Complex.im ((Y - X) / (Q - X))) s13)
   -- 17. mun:triangle-off-line P := R, Q := X, R := Q, from 1, 8
@@ -101,12 +101,12 @@ theorem corresponding_angles_converse (P : ℂ) (X : ℂ) (Q : ℂ) (Y : ℂ) (R
   -- 20. mun:between-apart R := X, S := Y, T := W, from 11
   have s20a : Y ≠ X := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := X) (S := Y) (T := W) s11b)
   have s20b : W ≠ X := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_2 (R := X) (S := Y) (T := W) s11b)
-  -- 21. def:on-line P := Y, A := X, B := W, from 19, 20
-  have s21 : Y ∈ LeanBridges.Geometry.line X W := ((Parley.Items.Stdlib.Geometry.def_on_line (A := X) (B := W) (P := Y) (Ne.symm s20b))).mpr (by (have h := s19; rw [LeanBridges.Geometry.collinear_swap_12 W X Y] at h; exact h) : Collinear ℝ {X, W, Y})
+  -- 21. D4 P := Y, A := X, B := W, from 19
+  have s21 : Collinear ℝ {X, W, Y} := (by (have h := s19; rw [LeanBridges.Geometry.collinear_swap_12 W X Y] at h; exact h) : Collinear ℝ {X, W, Y})
   -- 22. mun:parallel-along A := X, B := W, C := Q, D := R, E := Y, from 18, 20, 21
   have s22 : Complex.im ((Y - X) / (Q - R)) = 0 := by exact (Parley.Items.Stdlib.Geometry.mun_parallel_along (A := X) (B := W) (C := Q) (D := R) (E := Y) s18 (Ne.symm s20b) s21 s20a)
   -- 23. mun:on-line-ends A := X, B := Y, from H9
-  have s23 : Y ∈ LeanBridges.Geometry.line X Y := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := X) (B := Y) hH9)
+  have s23 : Collinear ℝ {X, Y, Y} := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := X) (B := Y) hH9)
   -- 24. mun:parallel-along A := X, B := Y, C := R, D := Q, E := Y, from 20, 22, 23
   exact (Parley.Items.Stdlib.Geometry.mun_parallel_along (A := X) (B := Y) (C := R) (D := Q) (E := Y) s22 (Ne.symm s20a) s23 s20a)
 

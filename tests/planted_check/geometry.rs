@@ -66,6 +66,15 @@ pub(super) fn cases() -> Vec<Case> {
             "the statement of line-turned writes line AB, and nothing where it is written says A ≠ B: a line is written only where its two points are said to differ",
         ),
         case(
+            "write a point on a line in a statement whose hypotheses leave the line's two points unsaid apart",
+            vec![edit(
+                "tests/elaborator/collinear-in-any-order.proof",
+                Some("  assume A ≠ B                                                        (H5)\n  then P is on line AB\n".to_string()),
+                "  then P is on line AB\n".to_string(),
+            )],
+            "the statement of a-collinearity-held-in-another-order writes P is on line AB, and nothing where it is written says A ≠ B: a line is written only where its two points are said to differ",
+        ),
+        case(
             "write a line in a library item whose hypotheses leave its two points unsaid apart",
             vec![edit(
                 "corpus/stdlib/geometry.records",

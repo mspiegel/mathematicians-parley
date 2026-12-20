@@ -47,14 +47,14 @@ theorem area_turned (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geometry.Tr
     1 / 2 * (dist Q R * dist P R) * abs (Real.sin (Complex.arg ((P - R) / (Q - R)))) = 1 / 2 * (dist R Q * dist P Q) * abs (Real.sin (Complex.arg ((P - Q) / (R - Q)))) := by
   -- 1. obtain H, S: mun:foot, from H4
   obtain ⟨H, s1a, S, s1b, ⟨⟨⟨⟨⟨s1c, s1d⟩, s1e⟩, s1f⟩, s1g⟩, s1h⟩⟩ := (Parley.Stdlib.Geometry.Foot.foot (P := P) (Q := Q) (R := R) hH4)
-  -- 2. def:on-line P := H, A := Q, B := R, from H4, 1
-  have s2 : Collinear ℝ {Q, R, H} := by exact ((Parley.Items.Stdlib.Geometry.def_on_line (A := Q) (B := R) (P := H) hH4.2.1)).mp s1c
-  -- 3. def:on-line P := H, A := R, B := Q, from H4, 2
-  have s3 : H ∈ LeanBridges.Geometry.line R Q := ((Parley.Items.Stdlib.Geometry.def_on_line (A := R) (B := Q) (P := H) (Ne.symm hH4.2.1))).mpr (by (have h := s2; rw [LeanBridges.Geometry.collinear_swap_12 Q R H] at h; exact h) : Collinear ℝ {R, Q, H})
-  -- 4. def:on-line P := S, A := Q, B := R, from H4, 1
-  have s4 : Collinear ℝ {Q, R, S} := by exact ((Parley.Items.Stdlib.Geometry.def_on_line (A := Q) (B := R) (P := S) hH4.2.1)).mp s1d
-  -- 5. def:on-line P := S, A := R, B := Q, from H4, 4
-  have s5 : S ∈ LeanBridges.Geometry.line R Q := ((Parley.Items.Stdlib.Geometry.def_on_line (A := R) (B := Q) (P := S) (Ne.symm hH4.2.1))).mpr (by (have h := s4; rw [LeanBridges.Geometry.collinear_swap_12 Q R S] at h; exact h) : Collinear ℝ {R, Q, S})
+  -- 2. D4 P := H, A := Q, B := R, from 1
+  have s2 : Collinear ℝ {Q, R, H} := s1c
+  -- 3. D4 P := H, A := R, B := Q, from 2
+  have s3 : Collinear ℝ {R, Q, H} := (by (have h := s2; rw [LeanBridges.Geometry.collinear_swap_12 Q R H] at h; exact h) : Collinear ℝ {R, Q, H})
+  -- 4. D4 P := S, A := Q, B := R, from 1
+  have s4 : Collinear ℝ {Q, R, S} := s1d
+  -- 5. D4 P := S, A := R, B := Q, from 4
+  have s5 : Collinear ℝ {R, Q, S} := (by (have h := s4; rw [LeanBridges.Geometry.collinear_swap_12 Q R S] at h; exact h) : Collinear ℝ {R, Q, S})
   -- 6. calculation
   calc 1 / 2 * (dist Q R * dist P R) * abs (Real.sin (Complex.arg ((P - R) / (Q - R)))) = 1 / 2 * dist Q R * dist P H := by exact (Parley.Stdlib.Geometry.HeightArea.height_area (P := P) (Q := Q) (R := R) (H := H) (S := S) hH4 s1c s1d s1e s1f s1g s1h)
     _ = 1 / 2 * dist R Q * dist P H := by
