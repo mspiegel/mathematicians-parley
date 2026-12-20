@@ -66,19 +66,6 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 2.2 cites 2.1 more than once",
         ),
-        case(
-            "cite one line twice in a requires line's list",
-            vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some(
-                    "    requires b − a ≠ 0: weakening, from 1\n    requires f(a) ∈ ℝ: from H4, 2\n    requires f(b) ∈ ℝ: from H4, 3\n    requires a ∈ [a, b]: from 2\n    requires b ∈ [a, b]: from 3\n\n22."
-                        .to_string(),
-                ),
-                "    requires b − a ≠ 0: weakening, from 1\n    requires f(a) ∈ ℝ: from H4, H4, 2\n    requires f(b) ∈ ℝ: from H4, 3\n    requires a ∈ [a, b]: from 2\n    requires b ∈ [a, b]: from 3\n\n22."
-                    .to_string(),
-            )],
-            "cites H4 more than once",
-        ),
         // Labels come first and then lines, each in order.
         case(
             "cite a list out of order",
@@ -97,13 +84,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "algebra, from 1, H9, H10\n".to_string(),
             )],
             "from H9, H10, 1",
-        ),
-        case(
-            "cite a line inside a block that has closed",
-            vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("    16.2.  c < b\n           inequalities, from 12, 16.1".to_string()), "    16.2.  c < b\n           inequalities, from 12, 16.1.1".to_string()),
-            ],
-            "inside a block that has closed",
         ),
         // A define written in one case is no define of the next.
         case(
@@ -145,13 +125,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "assume B and C are on opposite sides of line AG (C4)".to_string(),
             )],
             "this case of step 23 has no steps, and its assumption does not say it is the claim; write its steps, or end the line `, which is the claim`",
-        ),
-        case(
-            "cite a line that comes after the step",
-            vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("    16.2.  c < b\n           inequalities, from 12, 16.1".to_string()), "    16.2.  c < b\n           inequalities, from 12, 16.3".to_string()),
-            ],
-            "step 16.2 cites line 16.3, which comes after it",
         ),
         case(
             "cite a line that does not exist",
@@ -362,20 +335,6 @@ pub(super) fn cases() -> Vec<Case> {
                 String::new(),
             )],
             "step 1.4 ends the step part of step 1, which owes ∏(y ∈ Y ∪ {a}) 1 = 1",
-        ),
-        case(
-            "say a case is the claim when it is not",
-            vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("assume f(c) = 0, which is the claim".to_string()), "assume f(c) = 1, which is the claim".to_string()),
-            ],
-            "case C2 says it is the claim of step 16, and it is not",
-        ),
-        case(
-            "say a case with steps is the claim",
-            vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("assume 0 < f(c)                                                   (C3)".to_string()), "assume 0 < f(c), which is the claim                               (C3)".to_string()),
-            ],
-            "case C3 is the claim and has steps of its own",
         ),
         case(
             "say a line is the claim outside any cases block",
@@ -639,15 +598,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "  by          both directions\n\n1.  A ⊆ A\n    mun:subset-reflexive X := A\n\ndirection\n".to_string(),
             )],
             "step 1 stands outside the theorem's block; under `by` every step is in one of its parts",
-        ),
-        case(
-            "an induction hypothesis naming a step of a theorem proved by induction",
-            vec![edit(
-                "proofs/wiedijk/liouville-number.proof",
-                Some("assume the theorem is true for j, the induction hypothesis            (IH)".to_string()),
-                "assume step 1 is true for j, the induction hypothesis                 (IH)".to_string(),
-            )],
-            "the theorem has no step 1; its induction hypothesis says `assume the theorem is true for j, the induction hypothesis`",
         ),
         case(
             "a theorem proved by contradiction whose block ends on no contradiction",

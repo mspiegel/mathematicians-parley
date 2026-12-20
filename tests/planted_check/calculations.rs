@@ -452,16 +452,6 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "which no line it restates says",
         ),
-        // A substitution's equation is part of the line it names.
-        case(
-            "substitute an equation from a line that does not say it",
-            vec![edit(
-                "tests/notations/integrals.proof",
-                Some("    substitute F(1) = 1² (line 9) into line 6\n".to_string()),
-                "    substitute F(1) = 1² (line 10) into line 6\n".to_string(),
-            )],
-            "step 11 takes F(1) = 1² from 10, which does not say it",
-        ),
         // A substitution puts one side for the other and reorders nothing.
         case(
             "substitute into a line, claiming its product the other way round",
@@ -471,15 +461,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "4.  c = d·q\n    substitute r = 0 (line 3) into line 1".to_string(),
             )],
             "step 4 claims c = d · q, which putting one side of r = 0 for the other does not make",
-        ),
-        case(
-            "substitute with no line, claiming more than the equation puts in",
-            vec![edit(
-                "proofs/wiedijk/liouville.proof",
-                Some("10. |qᴺ|·|F(p/q)| = qᴺ·|F(p/q)|\n".to_string()),
-                "10. |q^N|·|F(p/q)| = q^(N + 1)·|F(p/q)|\n".to_string(),
-            )],
-            "step 10 claims |q^N| · |F(p / q)| = q^(N + 1) · |F(p / q)|, which putting one side of |q^N| = q^N for the other does not make",
         ),
         // A requires line whose reason is `substitute` is checked as the step
         // it would be. H16, ∠QHS = 90°, has no line XY for an equation of
@@ -514,23 +495,6 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/angle-sum.proof", Some("      substitute line 2\n".to_string()), "      substitute ∠DBA = ∠BAC (line 2), ∠EBC = ∠BCA (line 3)\n".to_string()),
             ],
             "matches no production",
-        ),
-        // Line 15 of intermediate-value still binds δ once c′ and ε are given,
-        // so a value naming δ would be caught by it.
-        case(
-            "substitute a term that captures a bound variable",
-            vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("           instantiate c′ := c, ε := −f(c) in line 15, from H4, 13, 16.3".to_string()), "           instantiate c′ := c, ε := −f(δ) in line 15, from H4, 13, 16.3".to_string()),
-            ],
-            "may not capture",
-        ),
-        // The same, with a comma inside the value: the pair is read whole.
-        case(
-            "substitute a term with a comma that captures a bound variable",
-            vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("           instantiate c′ := c, ε := −f(c) in line 15, from H4, 13, 16.3".to_string()), "           instantiate c′ := c, ε := −f(c)·|[δ, c]| in line 15, from H4, 13, 16.3".to_string()),
-            ],
-            "may not capture",
         ),
         // A calculation's link cites the line that says it, and a line saying
         // a(0) = M does not say what substituting it inside a gcd gives.

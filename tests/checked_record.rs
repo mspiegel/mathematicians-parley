@@ -40,7 +40,7 @@ use parley::source::Disk;
 mod record;
 
 /// The theorems whose records are kept, by full name.
-const KEPT: [&str; 34] = [
+const KEPT: [&str; 33] = [
     "proofs/setmm/floor-below-non-integer/floor-below-non-integer",
     "proofs/setmm/limit-unique/limit-unique",
     "proofs/setmm/remainder-bounds/remainder-nonnegative",
@@ -63,7 +63,6 @@ const KEPT: [&str; 34] = [
     "proofs/wiedijk/ballot/prefix-unchanged",
     "tests/elaborator/a-for-all-line-read-in-a-block/a-for-all-line-joined-in-a-block",
     "tests/elaborator/a-value-put-in-its-domain-by-a-line-read-in-a-block/a-value-put-in-its-domain-by-a-line-read-in-a-block",
-    "proofs/wiedijk/intermediate-value/intermediate-value",
     "proofs/setmm/function-into-empty/function-into-empty",
     "tests/elaborator/matrix-algebra/matrix-algebra-an-identity",
     "tests/elaborator/matrix-algebra/matrix-algebra-multiplied-on-the-left",

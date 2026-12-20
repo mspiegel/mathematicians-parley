@@ -397,14 +397,6 @@ theorem mun_min_real (x : ℝ) (y : ℝ) :
     True :=
   trivial
 
-theorem mun_min_le_1 (x : ℝ) (y : ℝ) :
-    min x y ≤ x :=
-  min_le_left x y
-
-theorem mun_min_le_2 (x : ℝ) (y : ℝ) :
-    min x y ≤ y :=
-  min_le_right x y
-
 theorem mun_lt_min (z : ℝ) (x : ℝ) (y : ℝ) :
     z < min x y ↔ z < x ∧ z < y :=
   lt_min_iff

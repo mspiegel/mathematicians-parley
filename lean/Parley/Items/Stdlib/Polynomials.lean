@@ -37,8 +37,6 @@ public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Algebra.Ring.Rat
 public import Mathlib.Analysis.CStarAlgebra.Classes
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Analysis.Normed.Field.Basic
@@ -82,11 +80,6 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Ring.Common
 public import Mathlib.Tactic.TypeStar
-public import Mathlib.Topology.ContinuousOn
-public import Mathlib.Topology.Defs.Basic
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
 
 /-! Written from corpus/stdlib/polynomials.records by parley build lean. -/
 
@@ -141,21 +134,5 @@ theorem mun_integer_polynomial_real (F : ℂ → ℂ) (h1 : F ∈ LeanBridges.Po
 theorem thm_roots_isolated (F : ℂ → ℂ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (N : ℤ) (h2 : 0 < N) (h3 : (LeanBridges.Polynomials.degree F : ℤ) = N) (α : ℝ) (h5 : F (α : ℂ) = 0) :
     ∃ δ : ℝ, δ > 0 ∧ (∀ r : ℝ, abs (α - r) ≤ δ ∧ F (r : ℂ) = 0 → r = α) :=
   LeanBridges.Polynomials.roots_isolated F h1 (by rw [← h3] at h2; exact_mod_cast h2) α
-
-theorem thm_polynomial_on_the_reals_1 (F : ℂ → ℂ) (f : ℝ → ℝ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (h2 : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ)) :
-    ContinuousOn f (Set.univ : Set ℝ) :=
-  (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).1.continuousOn
-
-theorem thm_polynomial_on_the_reals_2 (F : ℂ → ℂ) (f : ℝ → ℝ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (h2 : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ)) :
-    ∀ x ∈ (Set.univ : Set ℝ), DifferentiableAt ℝ f x :=
-  fun x _ => (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).2.1 x
-
-theorem thm_polynomial_on_the_reals_3 (F : ℂ → ℂ) (f : ℝ → ℝ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (h2 : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ)) :
-    True :=
-  trivial
-
-theorem thm_polynomial_on_the_reals_4 (F : ℂ → ℂ) (f : ℝ → ℝ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (h2 : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ)) :
-    ContinuousOn (deriv f) (Set.univ : Set ℝ) :=
-  (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).2.2.continuousOn
 
 end Parley.Items.Stdlib.Polynomials

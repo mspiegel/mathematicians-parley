@@ -114,27 +114,6 @@ theorem integer_polynomial_at_a_fraction (F : ℂ → ℂ) (h1 : F ∈ integerPo
   field_simp
   rw [mul_assoc (_ * _), ← pow_add, Nat.sub_add_cancel hi]
 
-/-- A function on the reals that agrees with an integer polynomial is a
-polynomial over ℝ. -/
-theorem real_polynomial (F : ℂ → ℂ) (h1 : F ∈ integerPolynomials) (f : ℝ → ℝ)
-    (h2 : ∀ x : ℝ, (f x : ℂ) = F x) : ∃ Q : Polynomial ℝ, f = fun x => Q.eval x := by
-  obtain ⟨P, hP⟩ := h1
-  refine ⟨P.map (Int.castRingHom ℝ), funext fun x => ?_⟩
-  apply Complex.ofReal_injective
-  rw [h2 x, hP, aeval_real]
-
-/-- `thm:stdlib/polynomials/polynomial-on-the-reals`, its sentences
-together: f, a polynomial over ℝ, is continuous and differentiable, and so
-is continuous its derivative, the derivative polynomial's function. -/
-theorem polynomial_on_the_reals (F : ℂ → ℂ) (h1 : F ∈ integerPolynomials) (f : ℝ → ℝ)
-    (h2 : ∀ x : ℝ, (f x : ℂ) = F x) :
-    Continuous f ∧ Differentiable ℝ f ∧ Continuous (deriv f) := by
-  obtain ⟨Q, rfl⟩ := real_polynomial F h1 f h2
-  refine ⟨Q.continuous, Q.differentiable, ?_⟩
-  have : deriv (fun x => Q.eval x) = fun x => (derivative Q).eval x :=
-    funext fun _ => Q.deriv
-  rw [this]; exact (derivative Q).continuous
-
 /-- `thm:stdlib/polynomials/roots-isolated`: a polynomial of positive
 degree has finitely many roots, so one root has a neighbourhood with no
 other. -/

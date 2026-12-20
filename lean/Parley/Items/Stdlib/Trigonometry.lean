@@ -8,28 +8,15 @@ public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Group.Semigroup
 public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Algebra.GroupWithZero.Defs
-public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Algebra.Order.Floor.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Algebra.Ring.Nat
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Calculus.FDeriv.Congr
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Trigonometric
-public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Analysis.InnerProductSpace.Defs
-public import Mathlib.Analysis.Normed.Field.Basic
-public import Mathlib.Analysis.Normed.Group.Defs
-public import Mathlib.Analysis.Normed.Group.Real
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.Normed.Ring.Basic
-public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
@@ -40,8 +27,6 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Defs.LinearOrder
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.Basic
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.Linarith.Lemmas
 public import Mathlib.Tactic.NormNum.Basic
@@ -54,13 +39,6 @@ public import Mathlib.Tactic.NormNum.Result
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Ring.Common
-public import Mathlib.Tactic.SetNotationForOrder
-public import Mathlib.Topology.ContinuousOn
-public import Mathlib.Topology.Defs.Basic
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.Neighborhoods
-public import Mathlib.Topology.UniformSpace.Defs
 
 /-! Written from corpus/stdlib/trigonometry.records by parley build lean. -/
 
@@ -183,17 +161,5 @@ theorem mun_arctan_values_2 :
 theorem mun_arctan_real (x : ℝ) :
     True :=
   by (simp_all; done)
-
-theorem thm_continuous_arctan (g : ℝ → ℝ) (D : Set ℝ) (h1 : D ⊆ (Set.univ : Set ℝ)) (h2 : ∀ x ∈ D, g x = Real.arctan x) :
-    ContinuousOn g D :=
-  Real.continuous_arctan.continuousOn.congr (fun x hx => h2 x hx)
-
-theorem thm_derivative_arctan_1 (g : ℝ → ℝ) (D : Set ℝ) (U : Set ℝ) (h1 : D ⊆ (Set.univ : Set ℝ)) (h2 : U ⊆ D) (h3 : IsOpen U) (h4 : ∀ x ∈ D, g x = Real.arctan x) :
-    ∀ x ∈ U, D ∈ nhds x ∧ DifferentiableAt ℝ g x :=
-  fun x hx => ⟨Filter.mem_of_superset (h3.mem_nhds hx) h2, (Real.differentiable_arctan x).congr_of_eventuallyEq (Filter.eventually_of_mem (Filter.mem_of_superset (h3.mem_nhds hx) h2) (fun y hy => h4 y hy))⟩
-
-theorem thm_derivative_arctan_2 (g : ℝ → ℝ) (D : Set ℝ) (U : Set ℝ) (h1 : D ⊆ (Set.univ : Set ℝ)) (h2 : U ⊆ D) (h3 : IsOpen U) (h4 : ∀ x ∈ D, g x = Real.arctan x) :
-    ∀ x ∈ U, (deriv g) x = 1 / (1 + x ^ 2) :=
-  fun x hx => by rw [Filter.EventuallyEq.deriv_eq (Filter.eventually_of_mem (Filter.mem_of_superset (h3.mem_nhds hx) h2) (fun y hy => h4 y hy)), Real.deriv_arctan]
 
 end Parley.Items.Stdlib.Trigonometry

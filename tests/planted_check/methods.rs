@@ -476,13 +476,6 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "says it contradicts 5.4, and neither is the other negated",
         ),
-        case(
-            "give a method that combines letters for a fact of numerals alone",
-            vec![
-                edit("proofs/hammack/sign-has-no-limit.proof", Some("    requires 0 < 1: arithmetic\n".to_string()), "    requires 0 < 1: inequalities\n".to_string()),
-            ],
-            "gives inequalities for 0 < 1, which arithmetic can work out",
-        ),
         // A closed claim with a square root that real arithmetic decides
         // cites it, as one of numerals alone cites arithmetic.
         case(

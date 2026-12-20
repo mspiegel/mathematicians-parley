@@ -7,11 +7,10 @@ use crate::formula::node::ByShape;
 use crate::formula::{page, Sort};
 use crate::matching;
 use crate::notations::{
-    BICONDITIONAL, BIJECTION, COMMA_CONJUNCTION, CONDITIONAL, CONTINUOUS, DEFINED_AT,
-    DERIVATIVE, DIFFERENTIABLE, DISJUNCTION, EQUAL_CHAIN, EXISTS, FOR_ALL_SETS,
-    FUNCTIONS_FROM, FUNCTION_LIMIT, FUNCTION_ON, FUNCTION_TYPE, HOLDS_OF, IMPLICATION,
-    INCIDENT, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO, MAP, NTH_DERIVATIVE, OPEN,
-    PAIR, PERMUTATIONS, POWER, POWERSET, SINGLETON, SUBSET, TENDS_TO, THERE_IS_SOME,
+    BICONDITIONAL, BIJECTION, COMMA_CONJUNCTION, CONDITIONAL, DISJUNCTION, EQUAL_CHAIN,
+    EXISTS, FOR_ALL_SETS, FUNCTIONS_FROM, FUNCTION_ON, FUNCTION_TYPE, HOLDS_OF,
+    IMPLICATION, INCIDENT, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO, MAP, PAIR,
+    PERMUTATIONS, POWER, POWERSET, SINGLETON, SUBSET, TENDS_TO, THERE_IS_SOME,
 };
 
 impl Writer<'_> {
@@ -66,77 +65,6 @@ impl Writer<'_> {
             (JOINS, [a, u, w]) => return self.joins(a, u, w),
             (INCIDENT, [x, a]) => return self.incident(x, a),
             _ => {}
-        }
-        if node.notation() == FUNCTION_LIMIT {
-            return self.function_limit(node);
-        }
-        if node.notation() == CONTINUOUS {
-            return self.continuous(node, "ContinuousOn");
-        }
-        if node.notation() == DIFFERENTIABLE {
-            return self.differentiable(node);
-        }
-        // D is open: `IsOpen D`, of a set of reals.
-        if let (OPEN, [set]) = (node.notation(), node.children()) {
-            return self.numbers_at(set, Num::Real).map(|s| {
-                Printed::applied(
-                    "IsOpen",
-                    super::super::doc::Source::Mathlib,
-                    vec![s],
-                    LeanType::Prop,
-                )
-            });
-        }
-        // g is defined at c, g the k-th derivative of a function of reals:
-        // c in where set.mm takes that derivative to be defined,
-        // `c ∈ LeanBridges.Calculus.derivDomain k f`, k of f^(k), 1 of f′,
-        // 0 of f itself.
-        if let (DEFINED_AT, [g, c]) = (node.notation(), node.children()) {
-            let (base, order) = match (g.notation(), g.children()) {
-                (NTH_DERIVATIVE, [f, n]) => (f, self.number(n, Num::Nat)),
-                (DERIVATIVE, [f]) => (
-                    f,
-                    Route::Built(Printed::numeral("1", LeanType::Num(Num::Nat))),
-                ),
-                _ => (
-                    g,
-                    Route::Built(Printed::numeral("0", LeanType::Num(Num::Nat))),
-                ),
-            };
-            if !matches!(
-                self.function_type(base),
-                Route::Built(FunctionTypes {
-                    from: Num::Real,
-                    to: Num::Real
-                })
-            ) {
-                return Route::no(format!(
-                    "{} is defined at a point, of no function from ℝ to ℝ",
-                    self.grammar.print(g)
-                ));
-            }
-            let real = LeanType::Num(Num::Real);
-            return match (
-                order,
-                self.function_printed(base),
-                self.number_fixed(c, Num::Real),
-            ) {
-                (Route::Built(k), Route::Built(f), Route::Built(point)) => relation_of(
-                    "∈",
-                    point,
-                    Printed::applied(
-                        "LeanBridges.Calculus.derivDomain",
-                        super::super::doc::Source::Bridge(
-                            super::super::doc::bridges::BridgeModule::Calculus,
-                        ),
-                        vec![k, f],
-                        LeanType::Set(Box::new(real)),
-                    ),
-                ),
-                (Route::Declined(d), _, _)
-                | (_, Route::Declined(d), _)
-                | (_, _, Route::Declined(d)) => Route::Declined(d),
-            };
         }
         // X exists: X is one of ZF's sets, `LeanBridges.ZF.IsSet X`, of a
         // set of things or of integers, each of which the bridge makes a

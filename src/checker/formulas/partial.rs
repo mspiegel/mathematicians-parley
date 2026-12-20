@@ -19,11 +19,11 @@ use crate::formula::page;
 use crate::matching::Defined;
 use crate::methods::membership::{self as members, Facts, Range, Summed};
 use crate::notations::{
-    APPLICATION, AT_MOST, CLOSED_INTERVAL, CONDITIONAL, DERIVATIVE, EMPTY_SET,
-    EQUALITY, FUNCTION_LIMIT, IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS,
-    LOGICAL_NOT, MAP, MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS, NATURALS0,
-    NTH_DERIVATIVE, OPEN_INTERVAL, PERMUTATIONS, REAL_POWER, SERIES, SINGLETON,
-    SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS, UNION, WITHOUT,
+    APPLICATION, AT_MOST, CLOSED_INTERVAL, CONDITIONAL, EMPTY_SET, EQUALITY,
+    IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS, LOGICAL_NOT, MAP,
+    MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS, NATURALS0, OPEN_INTERVAL, PERMUTATIONS,
+    REAL_POWER, SERIES, SINGLETON, SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME,
+    UNARY_MINUS, UNION, WITHOUT,
 };
 use crate::sorts;
 use crate::targets::{shape_part, ShapeWord};
@@ -460,21 +460,10 @@ fn applied<'n, 't>(
 
 /// Each operation in `node` and below, asked where it stands.
 fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
-    // Whether a limit, a series, a derivative or an integral exists is a
-    // theorem about a whole function, not a fact about inputs, and nothing
-    // inside one is asked; a map's rule is a function's, asked with its
-    // domain as a define's is.
-    if [
-        FUNCTION_LIMIT,
-        SERIES,
-        DERIVATIVE,
-        NTH_DERIVATIVE,
-        INTEGRAL,
-        TENDS_TO,
-        MAP,
-    ]
-    .contains(&node.notation())
-    {
+    // Whether a series or an integral exists is a theorem about a whole
+    // function, not a fact about inputs, and nothing inside one is asked; a
+    // map's rule is a function's, asked with its domain as a define's is.
+    if [SERIES, INTEGRAL, TENDS_TO, MAP].contains(&node.notation()) {
         return;
     }
     if place.valued.iter().any(|t| reading.known.alike(t, node)) {

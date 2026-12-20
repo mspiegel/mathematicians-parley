@@ -38,14 +38,3 @@ theorem a-raised-bracketed-exponent-of-a-number
 
 1.  x⁽ⁿ⁾ = xⁿ
     algebra
-
-theorem a-raised-nth-derivative
-  note        f⁽ⁿ⁾(c), f a function, is f^(n)(c).
-  let f : ℝ → ℝ    (H1)
-  let n ∈ ℕ    (H2)
-  let c ∈ ℝ    (H3)
-  assume f^(n)(c) = 0    (H4)
-  then f⁽ⁿ⁾(c) = 0
-
-1.  f⁽ⁿ⁾(c) = 0
-    restate H4

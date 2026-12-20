@@ -223,25 +223,3 @@ mundane theorem arctan-real
   then        arctan(x) ∈ ℝ
   metamath-proof atanrecl
   lean-proof  by (simp_all; done)
-
-theorem continuous-arctan
-  let D ⊆ ℝ                                                           (H1)
-  let g : D → ℝ                                                       (H2)
-  assume for all x ∈ D, g(x) = arctan(x)                              (H3)
-  then        g is continuous on D
-  metamath-proof metamath-bridges/calculus/gcncfatanres
-  lean-proof  Real.continuous_arctan.continuousOn.congr (fun x hx => h2 x hx)
-
-theorem derivative-arctan
-  let D ⊆ ℝ                                                           (H1)
-  let U ⊆ D                                                           (H2)
-  assume U is open                                                    (H3)
-  let g : D → ℝ                                                       (H4)
-  assume for all x ∈ D, g(x) = arctan(x)                              (H5)
-  then        g is differentiable on U.
-              For all x ∈ U, g′(x) = 1/(1 + x²).
-  metamath-proof metamath-bridges/calculus/gdvatan, metamath-bridges/calculus/gdvatanv with D := D
-  note        set.mm's dvatan is taken on the complex domain where arctan
-              is differentiable, which holds ℝ (ressatans); the page asks
-              it of a function on a set of reals, as derivative-square does.
-  lean-proof  fun x hx => ⟨Filter.mem_of_superset (h3.mem_nhds hx) h2, (Real.differentiable_arctan x).congr_of_eventuallyEq (Filter.eventually_of_mem (Filter.mem_of_superset (h3.mem_nhds hx) h2) (fun y hy => h4 y hy))⟩ ; fun x hx => by rw [Filter.EventuallyEq.deriv_eq (Filter.eventually_of_mem (Filter.mem_of_superset (h3.mem_nhds hx) h2) (fun y hy => h4 y hy)), Real.deriv_arctan]

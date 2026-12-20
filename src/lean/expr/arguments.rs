@@ -3,9 +3,9 @@
 use super::*;
 use crate::citing;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMPOSITION, DERIVATIVE,
-    INTEGRAL, INVERSE, MAP, MAP_OF_SEVERAL, NTH_DERIVATIVE, POLYNOMIAL_DEGREE, POWER,
-    SUM_OVER_CONDITION, SUPREMUM, UNARY_MINUS,
+    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMPOSITION, INTEGRAL,
+    INVERSE, MAP, MAP_OF_SEVERAL, POLYNOMIAL_DEGREE, POWER, SUM_OVER_CONDITION,
+    SUPREMUM, UNARY_MINUS,
 };
 
 impl Writer<'_> {
@@ -162,8 +162,7 @@ impl Writer<'_> {
             || (node.notation() == APPLICATION
                 && node.children().first().is_some_and(|f| {
                     self.inverse_of_function(f).is_some()
-                        || ((matches!(f.notation(), COMPOSITION | DERIVATIVE | NTH_DERIVATIVE)
-                            || MapRule::of(f).is_some())
+                        || ((f.notation() == COMPOSITION || MapRule::of(f).is_some())
                             && self.function_type(f).built().is_some())
                         || (f.is_name()
                             && self.library_function(node).is_none()
@@ -415,25 +414,6 @@ impl Writer<'_> {
                 }
             };
         }
-        // f′ of a function of reals into ℝ, Mathlib's `deriv f`, is one too,
-        // and so is f^(n), `iteratedDeriv`.
-        if let (DERIVATIVE, [g]) | (NTH_DERIVATIVE, [g, _]) =
-            (f.notation(), f.children())
-        {
-            return match self.function_type(g) {
-                Route::Built(FunctionTypes {
-                    from: Num::Real,
-                    to: Num::Real,
-                }) => Route::Built(FunctionTypes {
-                    from: Num::Real,
-                    to: Num::Real,
-                }),
-                Route::Built(_) => {
-                    Route::no("a derivative of a function not from ℝ to ℝ")
-                }
-                Route::Declined(d) => Route::Declined(d),
-            };
-        }
         let [g, inner] = f.children() else {
             return Route::no("a function that is no letter or composite");
         };
@@ -475,7 +455,7 @@ impl Writer<'_> {
     }
 
     /// A function as Lean writes it, a citation's value as well: a letter,
-    /// a map `(fun y : ℝ => y + 1)`, `(g ∘ f)`, `(deriv f)` or the inverse
+    /// a map `(fun y : ℝ => y + 1)`, `(g ∘ f)` or the inverse
     /// of a map on its domain, each but a letter in brackets. Declined
     /// where a map's rule is no number Lean writes.
     pub fn function_printed(&self, f: &Node) -> Route<Printed> {
@@ -528,50 +508,6 @@ impl Writer<'_> {
                 ty,
             };
             return Route::Built(paren(inverse));
-        }
-        // f^(n), the n-th derivative: Mathlib's `iteratedDeriv` at the
-        // order as a natural number, n.toNat of an integer letter of ℕ₀.
-        if let (NTH_DERIVATIVE, [g, n]) = (f.notation(), f.children()) {
-            let (inner, order) =
-                match (self.function_printed(g), self.number(n, Num::Nat)) {
-                    (Route::Built(p), Route::Built(k)) => (p, k),
-                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                        return Route::Declined(d)
-                    }
-                };
-            let ty = inner.ty.clone();
-            return Route::Built(paren(Printed {
-                kind: super::super::doc::TermKind::App {
-                    head: Box::new(Printed::head(
-                        "iteratedDeriv",
-                        super::super::doc::Source::Mathlib,
-                    )),
-                    args: vec![
-                        super::super::doc::Arg::Explicit(order),
-                        super::super::doc::Arg::Explicit(inner),
-                    ],
-                    explicit: false,
-                },
-                ty,
-            }));
-        }
-        if let (DERIVATIVE, [g]) = (f.notation(), f.children()) {
-            let inner = match self.function_printed(g) {
-                Route::Built(p) => p,
-                declined => return declined,
-            };
-            let ty = inner.ty.clone();
-            return Route::Built(paren(Printed {
-                kind: super::super::doc::TermKind::App {
-                    head: Box::new(Printed::head(
-                        "deriv",
-                        super::super::doc::Source::Mathlib,
-                    )),
-                    args: vec![super::super::doc::Arg::Explicit(inner)],
-                    explicit: false,
-                },
-                ty,
-            }));
         }
         match f.children() {
             [g, inner] => {

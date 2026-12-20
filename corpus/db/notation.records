@@ -1467,44 +1467,6 @@ notation image
               f(X) is f applied to one thing, and M(C) beside f[C] in
               Schröder–Bernstein would be the two meanings side by side.
 
-notation derivative
-  pattern     _′
-  sort        function from number to number → function from number to number
-  reads       the derivative of
-  metamath-syntax cdv over ℝ
-  metamath-builds cr _1 cdv co
-  note        f′ is the derivative of f, set.mm's ( RR _D F ), and f′(x) is it
-              applied to x. A prime is part of a name to the lexer, so c′ and
-              P′ are names; the parser reads f′ as this notation where nothing
-              declares f′ and f is a function, and f′′ as the derivative of f′.
-              Declaring f′ beside a function f is a defect, since a reader
-              would take it for the derivative.
-
-notation nth-derivative
-  pattern     _^(_)
-  sort        function from number to number, number → function from number to number
-  level       power
-  reads       the derivative of the order
-  metamath-syntax cdvn over ℝ
-  metamath-builds _2 cr _1 cdvn co cfv
-  note        f^(n) is the n-th derivative of f, set.mm's ( ( RR Dn F ) ` N ):
-              f^(0) is f, f^(1) is f′, and f^(k + 1) is the derivative of
-              f^(k). The stem's sort decides, as for f′: where f is a number,
-              f^(n) is a power, and a function to a power without the
-              parentheses, f^n, is refused.
-
-notation defined-at
-  pattern     _ is defined at _
-  sort        function from number to number, number → formula
-  level       predicate
-  reads       is defined at
-  metamath-syntax membership of the domain, cdm
-  metamath-builds _2 _1 cdm wcel
-  note        f^(n) is defined at c: the n-th derivative of f has a value at
-              c, so f has derivatives up to the n-th near c. Said of any
-              function, it is that c lies in its domain, which is what
-              taylth asks of the n-th derivative.
-
 notation holds-of
   pattern     _(_)
   sort        property of α, α → formula
@@ -2254,64 +2216,6 @@ notation exists
               stdlib/sets say which collections exist; a proof that does not
               cite them does not write that a set built from sets exists
               (`READERS.md`).
-
-notation continuous
-  pattern     _ is continuous on _
-  sort        function from number to number, set of number → formula
-  level       predicate
-  reads       is continuous on
-  metamath-syntax ccncf, of f restricted to the set, cres
-  metamath-builds _1 _2 cres _2 cr ccncf co wcel
-  note        set.mm has no predicate for continuity at all: `-cn->` takes a
-              domain and a codomain and gives the set of continuous functions
-              between them, so continuity is membership of that set. The
-              codomain is the operand no hole fills. The readable pattern
-              names only the domain because `def:stdlib/calculus/continuous-on` takes
-              `f : D → ℝ` as its hypothesis, so the codomain is ℝ wherever
-              this pattern may be written. It is said of f restricted to the
-              set, as a textbook means it: f on (a, b) is continuous on
-              [c, x] inside it, though its domain is not [c, x]. Where the set
-              is f's whole domain the restriction is f (`fnresdm`).
-
-notation function-limit
-  pattern     _ tends to _ at _
-  sort        function from number to number, number, number → formula
-  level       predicate
-  reads       tends to, at
-  metamath-syntax climc, as membership of the set of limits
-  metamath-builds _2 _1 _3 climc co wcel
-  note        The limit of a function at a point, said of a function with a
-              name, as continuity is: "f tends to L at c". set.mm's limCC
-              gives the set of limits of F at c, which is empty or holds one,
-              so the limit is a member of it. An expression is given a name
-              by a define first. def:stdlib/calculus/limit-at says what it
-              means in ε and δ.
-
-notation differentiable
-  pattern     _ is differentiable on _
-  sort        function from number to number, set of number → formula
-  level       predicate
-  reads       is differentiable on
-  metamath-syntax the domain of the derivative, cdm of cdv over ℝ
-  metamath-builds _2 cr _1 cdv co cdm wss
-  note        set.mm has no predicate for this either. The target says the
-              derivative of f is defined at every point of the set, as a
-              textbook means it: x² is differentiable on (0, 1) though it is
-              differentiable everywhere. mvth and rolle ask the derivative be
-              defined on exactly the open interval, which for f on [a, b]
-              follows, since no derivative is taken at an end (gdvdmicc).
-
-notation open
-  pattern     _ is open
-  sort        set of number → formula
-  level       predicate
-  reads       is open
-  metamath-syntax the open sets of the real line, topGen ran (,)
-  metamath-builds _1 cioo crn ctg cfv wcel
-  note        U is open when every point of it has an open interval about it
-              inside U, which is what being in the topology the open intervals
-              generate says. A line is differentiable on an open set inside its
-              domain and not at an end of a closed interval.
 
 notation collinear
   pattern     _, _, _ are collinear

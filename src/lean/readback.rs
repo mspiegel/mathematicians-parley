@@ -17,10 +17,10 @@ use super::expr::Writer;
 use crate::formula::Node;
 use crate::notations::{
     COMPLEX_MATRICES, COMPLEX_VECTORS, CONDITIONAL, COSET, DIVIDED, DOT_PRODUCT,
-    FOR_ALL, FUNCTION_LIMIT, FUNCTION_TYPE, GROUP_OPERATION, IMPLICATION,
-    MATRIX_DIFFERENCE, MATRIX_NEGATION, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SUM,
-    MEMBERSHIP, MINUS, ONE_BY_ONE_PRODUCT, PLUS, POWER, REAL_MATRICES, REAL_POWER,
-    REAL_VECTORS, THERE_IS, TIMES, UNARY_MINUS,
+    FOR_ALL, FUNCTION_TYPE, GROUP_OPERATION, IMPLICATION, MATRIX_DIFFERENCE,
+    MATRIX_NEGATION, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SUM, MEMBERSHIP, MINUS,
+    ONE_BY_ONE_PRODUCT, PLUS, POWER, REAL_MATRICES, REAL_POWER, REAL_VECTORS, THERE_IS,
+    TIMES, UNARY_MINUS,
 };
 use crate::outcome::Route;
 
@@ -107,11 +107,6 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
                 return;
             }
         }
-    }
-    // f tends to L at c is written with c twice, the point and the point
-    // left out of the domain: `nhdsWithin c (D \ {c})`.
-    if let (FUNCTION_LIMIT, [_, _, at]) = (node.notation(), node.children()) {
-        count(writer, at, out);
     }
     let spelling = node.spelling();
     // A sum, a difference, a product and a power of matrices are Lean's

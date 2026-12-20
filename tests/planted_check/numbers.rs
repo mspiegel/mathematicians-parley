@@ -7,15 +7,6 @@ pub(super) fn cases() -> Vec<Case> {
         // Every partial operation a line writes shows its condition by a
         // line the line names (`SYNTAX.md`): a quotient its divisor not 0,
         // a logarithm its argument positive.
-        case(
-            "a step dividing by b − a with nothing saying b − a ≠ 0",
-            vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    algebra, from D1, 24\n    requires b − a ≠ 0: weakening, from 1\n".to_string()),
-                "    algebra, from D1, 24\n".to_string(),
-            )],
-            "which asks b − a ≠ 0, and nothing it cites or requires says so",
-        ),
         // Numerals settle a condition only in plain arithmetic: one asked
         // of a square root, √5 ≠ 0, needs a line.
         case(
@@ -98,18 +89,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "              requires x² + 1 > 0: inequalities, from 3\n".to_string(),
             )],
             "a requires line of the theorem names a line inside the step's own block, and so says only `from` the lines that say it",
-        ),
-        // Only a `proof` step proving a "for all" by its `let` generalises
-        // what its block proves: a contradiction's block rests on its
-        // supposition.
-        case(
-            "a contradiction step naming a line of its own block",
-            vec![edit(
-                "proofs/wiedijk/lhopital.proof",
-                Some("          contradiction\n          suppose u ∈ (v, u)".to_string()),
-                "          contradiction\n          requires u < u: from 4.3.1\n          suppose u ∈ (v, u)".to_string(),
-            )],
-            "a requires line of step 4.3 names a line inside the step's own block, which only a `proof` step proving a \"for all\" by its `let` may do",
         ),
         // What the block proves at its `let` is what its own steps say; a
         // line inside one of their blocks holds only in that block's case.
@@ -612,28 +591,6 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "nothing says L(p) ∈ ℝ, which this step needs; transitivity takes a membership from a requires line",
         ),
-        // A divisor nothing says is not zero is named as the page writes it.
-        case(
-            "divide by a term no line says is not zero",
-            vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    algebra, from D1, 24\n    requires b − a ≠ 0: weakening, from 1\n".to_string()),
-                "    algebra, from D1, 24\n".to_string(),
-            )],
-            "nothing says b − a ≠ 0, which this step needs to divide by it",
-        ),
-        // `membership` builds from what the line cites: f(a) is real because
-        // a is in f's domain [a, b], which line 2 says and no introducing
-        // line says once. H3 says a < b, nothing of where a lies.
-        case(
-            "membership from a line that says nothing of the atom",
-            vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    membership, from H4, 1, 2, 3\n".to_string()),
-                "    membership, from H3, H4, 1, 3\n".to_string(),
-            )],
-            "the reason under let D1 does not show (f(a) − f(b))/(b − a) ∈ ℝ",
-        ),
         // Line 4 says s(x) ∈ ℕ₀ of every x ∈ ℚ and is read at the step's
         // member; line 2 says something else of every pair of naturals, and
         // nothing read at a member of anything gives s(x) ∈ ℕ₀.
@@ -657,19 +614,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "                  requires Σ(k = 0 to n) 1/T(k) ∈ ℝ: mun:sum-real a := 0, b := n, from 3\n\n    5.3.".to_string(),
             )],
             "the requires line Σ(k = 0 to n) 1/T(k) ∈ ℝ of step 5.2.10 cites mun:sum-real, which asks that every term 1 / T(k) is in ℝ",
-        ),
-        // A requires line citing a sum's item is read as a step citing it,
-        // on a step citing no item itself: step 2.8 is a calculation, and a
-        // line saying the sum of (−1)^j/(2j + 1) is real asks that term at
-        // every point, which only line 1 says.
-        case(
-            "a requires line on a method step citing a sum's item whose terms nothing says",
-            vec![edit(
-                "proofs/wiedijk/leibniz.proof",
-                Some("          requires for all j ∈ ℕ₀, (−1)ʲ/(2j + 1) ∈ ℝ: from 1\n          requires 2(n + 1) + 1".to_string()),
-                "          requires Σ(j = 0 to n) (−1)^j/(2j + 1) ∈ ℝ: mun:sum-real a := 0, b := n\n          requires 2(n + 1) + 1".to_string(),
-            )],
-            "of step 2.8 cites mun:sum-real, which asks that every term",
         ),
         // A function the proof defines has its type said by a line the step
         // names, as any function's is: t is defined by D1, and its type is
@@ -716,17 +660,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "requires b(k) ∈ ℝ: from H3".to_string(),
             )],
             "from H3 does not reach b(k) ∈ ℝ",
-        ),
-        // f(x) ∈ ℝ is H4's to say, and a step that needs it names H4: a
-        // function's type is cited for its values, outside a sum's terms.
-        case(
-            "a function's value from a type the step does not name",
-            vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    requires f(x) ∈ ℝ: from H4\n".to_string()),
-                String::new(),
-            )],
-            "is not built from what step 9 cites",
         ),
         // A membership a cited equation would carry names the part of the
         // equation's other side that nothing says, not the term itself.

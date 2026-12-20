@@ -305,17 +305,6 @@ fn cases() -> Vec<Case> {
             "the build cannot yet prove this, which the checker accepts: absid, which stdlib/numbers/abs names, does not give",
         )
         .at("proofs/wiedijk/triangle-inequality.proof", "2.6.  |x| = −x"),
-        // Each part of what the claim asks of the witness is one of the
-        // metamath-proof's lemmas, and a part none of them reaches is the
-        // metamath-proof failing, not something to take as stated.
-        case(
-            "leave out the lemma saying the supremum is least",
-            "proofs/wiedijk/intermediate-value/intermediate-value",
-            "corpus/stdlib/calculus.records",
-            "  metamath-proof suprcl, suprub, suprleub with c := sup S\n  metamath-hypotheses suprleub: H1, H2, H3, premise; suprub: H1, H2, H3, premise\n",
-            "  metamath-proof suprcl, suprub with c := sup S\n  metamath-hypotheses suprub: H1, H2, H3, premise\n",
-            "axi:stdlib/calculus/completeness's metamath-proof names suprcl, suprub, and none of them reaches what step 8 obtains",
-        ),
         // A metamath-proof is where the claim lands, and a variable bound to
         // the wrong name makes it land somewhere else. That is reported, not
         // assumed: with the size bound to the set, the lemma asks that the

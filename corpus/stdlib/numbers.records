@@ -543,7 +543,7 @@ definition min
   reads       the smaller of
   note        set.mm has no minimum of its own, so this definition states
               nothing but what min(x, y) builds; what the page needs of it
-              is min-real, min-le and lt-min, from ifcl, min1, min2 and ltmin.
+              is min-real and lt-min, from ifcl and ltmin.
   metamath-proof none
   lean-proof  none
 
@@ -563,13 +563,6 @@ mundane theorem min-real
   then        min(x, y) ∈ ℝ
   metamath-proof ifcl
   lean-proof  trivial
-
-mundane theorem min-le
-  let x ∈ ℝ                                                           (H1)
-  let y ∈ ℝ                                                           (H2)
-  then        min(x, y) ≤ x. min(x, y) ≤ y.
-  metamath-proof min1, min2
-  lean-proof  min_le_left x y ; min_le_right x y
 
 mundane theorem lt-min
   let z ∈ ℝ                                                           (H1)

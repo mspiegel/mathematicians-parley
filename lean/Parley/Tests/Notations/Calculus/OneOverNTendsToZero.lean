@@ -51,12 +51,12 @@ theorem one_over_n_tends_to_zero :
       intro n hK2
       intro hA2
       -- 1.2.1. mun:reciprocal-order x := N, y := n, from A2
-      have r244_1 : N > 0 := by linarith only [s1_1a]
-      have r244_2 : n > 0 := by linarith only [hK2]
-      have s1_2_1 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r244_1) (y := (n : ℚ)) (by exact_mod_cast r244_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
+      have r98_1 : N > 0 := by linarith only [s1_1a]
+      have r98_2 : n > 0 := by linarith only [hK2]
+      have s1_2_1 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r98_1) (y := (n : ℚ)) (by exact_mod_cast r98_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
       -- 1.2.2. mun:reciprocal-positive x := n
-      have r249_1 : n > 0 := by linarith only [hK2]
-      have s1_2_2 : 1 / (n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ)) (by exact_mod_cast r249_1))
+      have r103_1 : n > 0 := by linarith only [hK2]
+      have s1_2_2 : 1 / (n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ)) (by exact_mod_cast r103_1))
       -- 1.2.3. inequalities
       have s1_2_3 : 0 - ε < 0 := by linarith only [hA1]
       -- 1.2.4. transitivity, from 1.2.3, 1.2.2

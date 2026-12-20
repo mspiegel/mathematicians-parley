@@ -127,17 +127,6 @@ pub(super) fn cases() -> Vec<Case> {
             ),
             "define D2: its mark † is a token of notation tests/elaborator/symbol-defines/difference, `_†`, so `f†⁽ʰ⁾` would read two ways",
         ),
-        // A symbol a define gives may not take a pattern the database
-        // already gives a meaning: a define never overrides another.
-        case(
-            "a symbol define writing the database's derivative",
-            front_end(
-                "tests/elaborator/noun-phrase-defines.proof",
-                Some("         = x + y                         algebra\n".to_string()),
-                "         = x + y                         algebra\n\ndefine difference: f′ is the function g on ℝ with g(x) = f(x + 1) − f(x),\n       for f a function from reals to reals    (D4)\n       reads the forward difference of f\n".to_string(),
-            ),
-            "define D4: its phrase is written `_′` as notation derivative is",
-        ),
         // A use of a phrase naming a value has its `for` conditions said.
         case(
             "a noun phrase used where a for condition is not said",
@@ -168,50 +157,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "    let A = Σ(k = 1 to n) a(k)², a natural number                     (D1)".to_string(),
             )],
             "the requires line of step 5.10 says A > 0, which the step's other lines already say",
-        ),
-        // A definition with no metamath-proof concludes only what its record
-        // says, and a step claiming something else of it is refused.
-        case(
-            "unfold a definition with no metamath-proof into what it does not say",
-            vec![edit(
-                "proofs/wiedijk/intermediate-value.proof",
-                Some("10. For all s ∈ S, s ≤ c.".to_string()),
-                "10. For all s ∈ S, s < c.".to_string(),
-            )],
-            "step 10 claims something that def:upper-bound does not conclude",
-        ),
-        // Continuity unfolds into what its definition says: with δ where ε
-        // belongs, or with δ ≥ 0 where the definition says δ > 0, it is not
-        // what the definition concludes.
-        case(
-            "unfold continuity into what it does not say",
-            vec![edit(
-                "proofs/wiedijk/intermediate-value.proof",
-                Some("|f(x) − f(c′)| < ε for all x".to_string()),
-                "|f(x) − f(c′)| < δ for all x".to_string(),
-            )],
-            "step 15 claims something that def:continuous-on does not conclude",
-        ),
-        case(
-            "unfold continuity with a weaker bound than it gives",
-            vec![edit(
-                "proofs/wiedijk/intermediate-value.proof",
-                Some("there exists δ > 0 such that".to_string()),
-                "there exists δ ≥ 0 such that".to_string(),
-            )],
-            "step 15 claims something that def:continuous-on does not conclude",
-        ),
-        // g(a) is the rule at a only where a is in g's domain [a, b]. That
-        // is no number system, so no introducing line says it once, and
-        // line 2, which does, is not named.
-        case(
-            "read a defined function at a value nothing puts in its domain",
-            vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    D2, from 2\n".to_string()),
-                "    D2\n".to_string(),
-            )],
-            "step 18 cites D2 at a, so it needs a ∈ [a, b], and nothing it cites or requires says it",
         ),
         // A cited line read through a define is the define's rule at the
         // argument the line writes, and holds only where that argument is in
@@ -274,18 +219,6 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "proofs/zz/let-stated-over.proof:21  the reason under let D2 cites thm:above, whose statement applies the define D1 at k − 1 and is written out, so it needs k − 1 ∈ ℕ₀, and nothing it cites or requires says it",
         ),
-        // a ∈ S because S is the points of [a, b] where f is below zero; the
-        // item speaks of a set written by its condition, and without the
-        // define S is only a name.
-        case(
-            "membership in a defined set without citing its define",
-            vec![edit(
-                "proofs/wiedijk/intermediate-value.proof",
-                Some("u := a, from D1, H6, 1".to_string()),
-                "u := a, from H6, 1".to_string(),
-            )],
-            "step 2 claims something that def:set-builder does not conclude",
-        ),
         // Outside the theorems no `let` introduces a letter, so a define
         // there writes only its arguments and what is given above it.
         case(
@@ -296,17 +229,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "define T(k) := k + 1, for k ∈ {1, …, N}                              (D1)\n       reads one more than k\n\ntheorem planted-file-define\n  then 1 = 1\n\n1.  1 = 1\n    arithmetic\n".to_string(),
             )],
             "define D1 writes N, which neither its arguments nor an import or a define above it gives",
-        ),
-        // What says f is continuous is H5. Without it cited, the step unfolds
-        // a continuity nothing it names says.
-        case(
-            "unfold continuity without the line saying f is continuous",
-            vec![edit(
-                "proofs/wiedijk/intermediate-value.proof",
-                Some("    def:continuous-on, from H5".to_string()),
-                "    def:continuous-on".to_string(),
-            )],
-            "step 15 claims something that def:continuous-on does not conclude",
         ),
         // A step citing a define by cases takes the case from a line it cites.
         // Here the only line cited says x ∈ A, which is h's domain and no case.
@@ -544,17 +466,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "theorem writes-in-a-row\n  let n ∈ ℤ                                                           (H1)\n  then n + 1 = n + 1\n\nlet g(k) = k + 1, for k ∈ ℕ                                          (D1)\n       reads one more than k\n\n1.  n + 1 = n + 1\n    algebra\n\n2.  n + 1 = n + 1\n    substitute\n      n + 1 = n + 1                      1\n      n + 1 = g(n) − g(n) + n + 1        algebra\n      n + 1 = n + 1                      algebra\n".to_string(),
             )],
             "step 2 writes D1 at n, so it needs n ∈ ℕ, and nothing it cites or requires says it",
-        ),
-        // g is a map on [a, b], and step 16's claim writes g(a) without
-        // citing the define: a ∈ [a, b] is still asked.
-        case(
-            "a step writing a map's define at a value, without citing it",
-            vec![edit(
-                "proofs/wiedijk/liouville.proof",
-                Some("    requires a ∈ [a, b]: from 14\n".to_string()),
-                String::new(),
-            )],
-            "step 16 reads a map at a value, which asks for a ∈ [a, b], and nothing the step names says it",
         ),
         case(
             "a let's requires line no condition of its rule asks for",
@@ -958,31 +869,6 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "its `where` part says what W is, which its meaning already says",
         ),
-        // The type the citation binds is asked of a line, and one giving
-        // another define's type, or another type, does not give it.
-        case(
-            "give the type of a define the citation does not bind",
-            vec![
-                edit("proofs/wiedijk/mean-value.proof", Some("requires g : [a, b] → ℝ: from 8".to_string()), "requires F : [a, b] → ℝ: from 10".to_string()),
-            ],
-            "cites thm:continuous-linear, which asks for g : [a, b] → ℝ, and nothing it cites or requires says it",
-        ),
-        case(
-            "give a bound define a type other than the item asks",
-            vec![
-                edit("proofs/wiedijk/mean-value.proof", Some("requires g : [a, b] → ℝ: from 8".to_string()), "requires g : ℕ → ℝ: from 8".to_string()),
-            ],
-            "from 8 does not reach g : ℕ → ℝ, which this line claims it supplies",
-        ),
-        // A define naming a map gives a function on the map's domain, and a
-        // line saying its values gives its type there only beside it.
-        case(
-            "give a map's type by its values without its define",
-            vec![
-                edit("proofs/wiedijk/liouville.proof", Some("obtain c: thm:mean-value f := g, from H6, 4, 6, 12".to_string()), "obtain c: thm:mean-value f := g, from H6, 4, 5, 12".to_string()),
-            ],
-            "a line saying the values gives it only with D1, which makes g a function on [a, b], cited too",
-        ),
         // A define used for what it is has its argument in its domain: c(j, y)
         // is defined for y ∈ V, which no line introduces y in.
         case(
@@ -999,15 +885,6 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/reals-uncountable.proof", Some("          D3\n          requires n − 1 ∈ ℕ₀: from 16.1\n".to_string()), "          D3\n".to_string()),
             ],
             "step 16.2 cites D3 at n − 1 + 1, so it needs n − 1 ∈ ℕ₀, and nothing it cites or requires says it",
-        ),
-        // A define's name is not a letter introduced in a number system:
-        // that x₁ is real rests on min-real, and abs-difference-lt asks it.
-        case(
-            "leave out a define's membership where an item asks it",
-            vec![
-                edit("proofs/wiedijk/intermediate-value.proof", Some("    let x₁ = min(b, c + δ/2), a real number                            (D2)\n           mun:min-real x := b, y := c + δ/2\n".to_string()), "    let x₁ = min(b, c + δ/2)                                           (D2)\n".to_string()),
-            ],
-            "step 16.19 cites mun:abs-difference-lt, which asks for",
         ),
         // A step citing a define is the define at its values: one equation,
         // or that its name is a function on a set.
@@ -1060,18 +937,6 @@ pub(super) fn cases() -> Vec<Case> {
                 "theorem planted\n  let x ∈ ℝ    (H1)\n  then x = x\n\nlet m = 2·x, a natural number    (D1)\n    membership\n    reads twice x\n\n1.  x = x\n    algebra\n".to_string(),
             )],
             "the reason under let D1 does not show 2·x ∈ ℕ",
-        ),
-        // g(x) is real because of what g is, and a step that uses what a
-        // define says cites it (`SYNTAX.md`). Without the define g stays a
-        // name, and nothing the step cites says g(x) is real.
-        case(
-            "membership of a defined function's value without citing its define",
-            vec![edit(
-                "proofs/wiedijk/mean-value.proof",
-                Some("    membership, from D2\n".to_string()),
-                "    membership\n".to_string(),
-            )],
-            "is not built from what step 7 cites",
         ),
         // The statement is read before the proof, so a name only the proof
         // defines is no name there.
@@ -1127,18 +992,6 @@ pub(super) fn cases() -> Vec<Case> {
                 String::new(),
             )],
             "a requires line says it, as for all k ∈ {1, …, 1}, F(k) ∈ ℝ, from a line saying the values on a set holding {1, …, 1}",
-        ),
-        // On the define's own domain, a line saying the values gives the
-        // type only with the define that makes f a function there: line 2
-        // says f(x) ∈ ℝ on ℝ, and D1 that f has no input outside ℝ.
-        case(
-            "a defined function's type from its values without its define",
-            vec![edit(
-                "proofs/wiedijk/liouville.proof",
-                Some("x := t, from 3, 4, 9".to_string()),
-                "x := t, from 2, 4, 9".to_string(),
-            )],
-            "step 12 cites mun:derivative-real-on, which asks for f : ℝ → ℝ; a line saying the values gives it only with D1, which makes f a function on ℝ, cited too",
         ),
         // A cited recursion is the citing proof's only with the same names in
         // the same order: the state is a pair in that order, and another

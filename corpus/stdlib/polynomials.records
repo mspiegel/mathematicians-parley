@@ -168,16 +168,3 @@ theorem roots-isolated
   note        A polynomial other than 0 has finitely many roots, so the
               others lie some distance from α.
   lean-proof  LeanBridges.Polynomials.roots_isolated F h1 (by rw [← h3] at h2; exact_mod_cast h2) α
-
-theorem polynomial-on-the-reals
-  let F : ℂ → ℂ                                                       (H1)
-  assume F is a polynomial with integer coefficients                  (H2)
-  let f : ℝ → ℝ                                                       (H3)
-  assume for all x ∈ ℝ, f(x) = F(x)                                   (H4)
-  then        f is continuous on ℝ. f is differentiable on ℝ.
-              f′ : ℝ → ℝ. f′ is continuous on ℝ.
-  metamath-proof metamath-bridges/polynomials/gplyrecn, metamath-bridges/polynomials/gplyredv, metamath-bridges/polynomials/gplyredvf, metamath-bridges/polynomials/gplyredvcn
-  metamath-hypotheses gplyrecn: H2, H3, H4; gplyredv: H2, H3, H4; gplyredvcn: H2, H3, H4; gplyredvf: H2, H3, H4
-  note        F on the real line: continuous, differentiable everywhere, and
-              its derivative is a polynomial too, so continuous.
-  lean-proof  (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).1.continuousOn ; fun x _ => (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).2.1 x ; trivial ; (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).2.2.continuousOn

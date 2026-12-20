@@ -232,21 +232,6 @@ fn spelling(said: &Printed, written: &Printed) -> Spelling {
     if numerals_cast && step.iter().any(|n| numeral_sum(n, true)) {
         add_facts(&mut at_step, &["one_add_one_eq_two"]);
     }
-    // A differentiability on all of ℝ the step writes with what the whole
-    // type says about each point, `Set.univ ∈ nhds x`, and the item without
-    // it: that holds of every point (`Filter.univ_mem`), and the step's
-    // quantifier over `Set.univ` is read over the type, as the item's is.
-    if whole_about_a_point(written) && !whole_about_a_point(said) {
-        add_facts(
-            &mut at_step,
-            &[
-                "Filter.univ_mem",
-                "true_and",
-                "Set.mem_univ",
-                "true_implies",
-            ],
-        );
-    }
     add_facts(&mut at_step, &over_type);
     let item_ranges = item.iter().any(|n| member_of_range(n, "Set.Icc"));
     if item_ranges && step.iter().any(|n| member_of_range(n, "Finset.Icc")) {
@@ -326,19 +311,6 @@ fn is_const(term: &Printed, name: &str) -> bool {
 /// Whether the term is the whole type as a set, `(Set.univ : Set ℝ)`.
 fn is_universe(term: &Printed) -> bool {
     is_const(term, "Set.univ")
-}
-
-/// Whether the statement says the whole type is about a point, `Set.univ ∈
-/// nhds x`, which a differentiability over a domain says of a domain that is
-/// all of its type, and which holds of every point (`Filter.univ_mem`).
-pub fn whole_about_a_point(term: &Printed) -> bool {
-    term.walk().iter().any(|n| {
-        matches!(&n.kind, TermKind::Infix { op, lhs, rhs }
-            if op.symbol == "∈"
-                && is_universe(lhs)
-                && matches!(&innermost(rhs).kind,
-                    TermKind::App { head, .. } if is_const(head, "nhds")))
-    })
 }
 
 /// Whether a guard says its letter is in the whole type, `x ∈ Set.univ`.
