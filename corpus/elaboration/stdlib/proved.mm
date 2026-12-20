@@ -2570,6 +2570,31 @@ $d g V $.
 $}
 
 ${
+$( Reasoning: the value a description names. $)
+$d x y $.
+$d x A $.
+$d y A $.
+$d x V $.
+$d y V $.
+$d x ph $.
+$d x th $.
+$d y ps $.
+
+  ${
+    griota.1 $e |- ( ph -> V e. A ) $.
+    griota.2 $e |- ( ph -> ch ) $.
+    griota.3 $e |- ( ph -> A. y e. A ( th -> y = V ) ) $.
+    griota.4 $e |- ( x = V -> ( ps <-> ch ) ) $.
+    griota.5 $e |- ( x = y -> ( ps <-> th ) ) $.
+  griota $p |- ( ph -> ( iota_ x e. A ps ) = V ) $=
+    ( cv wcel wa wceq wi wral eqeq1 imbi12d cbvralvw sylibr rsp syl imp
+    biimprd com12 adantr impbid riota5 )
+    ABEGHIAENZGOZPBULHQZAUMBUNRZAUOEGSZUMUORADFNZHQZRZFGSUPKUOUSEFGULUQQBDUNURMULUQHTUAUBUCUOEGUDUEUFAUNBRZUMACUTJUNCBUNBCLUGUHUEUIUJUK $.
+  $}
+
+$}
+
+${
 $( Induction: over the parts of a finite set, a member at a time, and a
    product over a set with one member more. $)
 $d w x y z $.

@@ -22,6 +22,7 @@ public import Parley.Items.Proofs.Wiedijk.PerfectNumbers
 public import Parley.Items.Proofs.Wiedijk.PrimeFactorisation
 public import Parley.Items.Proofs.Wiedijk.PythagoreanTriples
 public import Parley.Items.Proofs.Wiedijk.Ramsey
+public import Parley.Items.Tests.Elaborator.ADefineSpeakingOfADomain
 public import Parley.Items.Tests.Elaborator.APhraseDefined
 public import Parley.Items.Tests.Elaborator.APhraseOfFourSlots
 public import Parley.Items.Tests.Elaborator.APhraseOfThreeSlots
@@ -29,7 +30,10 @@ public import Parley.Items.Tests.Elaborator.APhraseWhoseSlotsCommute
 public import Parley.Items.Tests.Elaborator.APhraseWithAWherePart
 public import Parley.Items.Tests.Elaborator.APhraseWithAnd
 public import Parley.Items.Tests.Elaborator.APhraseWithSlotsSideBySide
+public import Parley.Items.Tests.Elaborator.DefineRanges
 public import Parley.Items.Tests.Elaborator.IsAndVerbPhrases
+public import Parley.Items.Tests.Elaborator.NounPhraseDefines
+public import Parley.Items.Tests.Elaborator.SymbolDefines
 public import Parley.Stdlib.Calculus.LimitAtMost
 public import Parley.Stdlib.Calculus.LimitAtLeast
 public import Parley.Stdlib.Calculus.FirstTermsBounded
@@ -845,6 +849,7 @@ public import Parley.Tests.Elaborator.ADefinePutIntoALine.ADefinePutIntoALine
 public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.TermsOverK
 public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.ADefineStepOverB
 public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.ADefineRowOverT
+public import Parley.Tests.Elaborator.ADefineSpeakingOfADomain.AFunctionDefinedAboveAPoint
 public import Parley.Tests.Elaborator.ADefineWhoseBodyTheReadingRewrites.ADefineWhoseBodyTheReadingRewrites
 public import Parley.Tests.Elaborator.ADirectionEndingOnAProofBlock.ADirectionEndingOnAProofBlock
 public import Parley.Tests.Elaborator.ADividesFoldWithItsWitness.ADividesFoldWithItsWitness
@@ -1158,6 +1163,7 @@ public import Parley.Tests.Elaborator.Combinations.AMultiplierOfTwoTerms
 public import Parley.Tests.Elaborator.Combinations.ACitedEquationThatDivides
 public import Parley.Tests.Elaborator.Combinations.OneMultipliedOneAdded
 public import Parley.Tests.Elaborator.ConstantLeftOver.OneEquationAndAConstant
+public import Parley.Tests.Elaborator.DefineRanges.ADefineWithARange
 public import Parley.Tests.Elaborator.DegreesSaidOnce.ADegreeInAnOrder
 public import Parley.Tests.Elaborator.DegreesSaidOnce.ADegreeInAnEquation
 public import Parley.Tests.Elaborator.DegreesSaidOnce.ADegreeOfALetter
@@ -1201,6 +1207,9 @@ public import Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.A
 public import Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.ARecursionOfTwoIndicesAProofLets
 public import Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.TwoSequencesAProofLets
 public import Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.ARecursionWithAParameterOverTheNaturals
+public import Parley.Tests.Elaborator.FunctionsEqual.TwoMapsOnOneSet
+public import Parley.Tests.Elaborator.FunctionsEqual.TwoFunctionsOnASetOfReals
+public import Parley.Tests.Elaborator.FunctionsEqual.TwoFunctionsOnTheReals
 public import Parley.Tests.Elaborator.IdentityElements.AlgebraRow.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.AlgebraRow.Control
 public import Parley.Tests.Elaborator.IdentityElements.ArithmeticLink.Dropped
@@ -1290,6 +1299,7 @@ public import Parley.Tests.Elaborator.LargeArithmetic.TwentyThreeFactorsAsAFract
 public import Parley.Tests.Elaborator.LargeArithmetic.RemainderOfAPower
 public import Parley.Tests.Elaborator.LargeArithmetic.RemainderOfASmallNumber
 public import Parley.Tests.Elaborator.LargeArithmetic.TwoSentencesByArithmetic
+public import Parley.Tests.Elaborator.LetBeThe.AValueNamedInWords
 public import Parley.Tests.Elaborator.LetterI.ObtainedI
 public import Parley.Tests.Elaborator.LetterI.FixedI
 public import Parley.Tests.Elaborator.ListedNumerals.ASizeHoldingFive
@@ -1321,6 +1331,9 @@ public import Parley.Tests.Elaborator.MatrixMembership.AMinorAmongMatrices
 public import Parley.Tests.Elaborator.ModOnTheReals.OneModAReal
 public import Parley.Tests.Elaborator.ModOnTheReals.TheFractionalPart
 public import Parley.Tests.Elaborator.Notations.AMemberOfANonemptySet
+public import Parley.Tests.Elaborator.NounPhraseDefines.AFunctionNamedInWords
+public import Parley.Tests.Elaborator.NounPhraseDefines.TheAverageOfTwoEqualNumbers
+public import Parley.Tests.Elaborator.NounPhraseDefines.AValueNamedByLetBeThe
 public import Parley.Tests.Elaborator.OneSentenceOfADisequalityRecord.TheSecondEndApart
 public import Parley.Tests.Elaborator.OneSentenceOfADisequalityRecord.TheFirstEndApart
 public import Parley.Tests.Elaborator.OneSentenceOfADisequalityRecord.TheSecondEndApartTurned
@@ -1614,6 +1627,8 @@ public import Parley.Tests.Elaborator.SubstituteRows.SubstituteRowsChangingASum
 public import Parley.Tests.Elaborator.SumLetterInScope.ShiftedPositive
 public import Parley.Tests.Elaborator.SumLetterInScope.SumUnderAHypothesisOverItsLetter
 public import Parley.Tests.Elaborator.SumLetterInScope.TermwiseUnderAHypothesisOverItsLetter
+public import Parley.Tests.Elaborator.SymbolDefines.AMarkedSymbolDefined
+public import Parley.Tests.Elaborator.SymbolDefines.AMarkedSymbolWithAnIndex
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.AContradictionEndingInCases
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.ADefineInsideACase
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.AnObtainThroughTheSecondSentence
@@ -1629,6 +1644,9 @@ public import Parley.Tests.Elaborator.TextbookExerciseShapes.AnExponentWithoutIt
 public import Parley.Tests.Elaborator.TextbookExerciseShapes.ASubstitutionBackThroughAName
 public import Parley.Tests.Elaborator.TextbookExerciseShapes.ADefineJoinedUnderALimit
 public import Parley.Tests.Elaborator.TextbookExerciseShapes.ADefinedFunctionUnderASum
+public import Parley.Tests.Elaborator.TheDomainOfAFunction.TheDomainOfAFunctionFromItsType
+public import Parley.Tests.Elaborator.TheDomainOfAFunction.APointOfTheDomain
+public import Parley.Tests.Elaborator.TheOneSuchThat.TheOneSuchThatNamed
 public import Parley.Tests.Elaborator.ThreeNames.ThreeNames
 public import Parley.Tests.Elaborator.Transitivity.AChainGoingUp
 public import Parley.Tests.Elaborator.Transitivity.AChainGoingDown

@@ -5,7 +5,7 @@ use crate::citing;
 use crate::notations::{
     APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMPOSITION, INTEGRAL,
     INVERSE, MAP, MAP_OF_SEVERAL, POLYNOMIAL_DEGREE, POWER, SUM_OVER_CONDITION,
-    SUPREMUM, UNARY_MINUS,
+    SUPREMUM, THE_ONE_SUCH_THAT, UNARY_MINUS,
 };
 
 impl Writer<'_> {
@@ -148,6 +148,11 @@ impl Writer<'_> {
         if self.counts(node) {
             return false;
         }
+        // The one member of a set of numbers a property holds of is a
+        // number, whatever sort the reading left it.
+        if let (THE_ONE_SUCH_THAT, [_, set, _]) = (node.notation(), node.children()) {
+            return matches!(self.set_members(set), Some(Members::Numbers(_)));
+        }
         // A point is a complex number.
         node.sort().is("number")
             || node.sort().is("point")
@@ -233,6 +238,14 @@ impl Writer<'_> {
         // count is.
         if degree_of(node).is_some() {
             return Route::Built(Num::Int);
+        }
+        // The one member of a set of numbers a property holds of is a
+        // number of the set's type (`description`).
+        if let (THE_ONE_SUCH_THAT, [_, set, _]) = (node.notation(), node.children()) {
+            return match self.set_members(set) {
+                Some(Members::Numbers(n)) => Route::Built(n.max(Num::Int)),
+                _ => Route::no("the one member of a set of no numbers"),
+            };
         }
         // A least upper bound is a number of its set's type (`supremum`).
         if let Some(set) = supremum_of(node) {
@@ -538,42 +551,6 @@ impl Writer<'_> {
                 Route::no("a function named by no letter, map, inverse or composition")
             }
         }
-    }
-
-    /// An equation between two maps, each over a number system Lean's type
-    /// holds whole, `(fun x : ℝ => f (x + h)) = (fun y : ℝ => f (y + h))`:
-    /// there a map is the Lean function, so the two are equal as maps
-    /// exactly where they are as Lean functions. None for any other
-    /// formula; declined where a side does not print, or the two print in
-    /// different types.
-    pub fn map_equation(&self, node: &Node) -> Option<Route<Printed>> {
-        let [left, right] = node.children() else {
-            return None;
-        };
-        if node.notation() != EQUALITY {
-            return None;
-        }
-        let over_a_type =
-            |side: &Node| MapRule::of(side).is_some_and(|m| super::whole_type(m.set));
-        if !over_a_type(left) || !over_a_type(right) {
-            return None;
-        }
-        let (left, right) =
-            match (self.function_printed(left), self.function_printed(right)) {
-                (Route::Built(l), Route::Built(r)) => (l, r),
-                (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                    return Some(Route::Declined(d))
-                }
-            };
-        if left.ty != right.ty {
-            return Some(Route::no("an equation between maps of different types"));
-        }
-        Some(Route::Built(Printed::infix(
-            super::super::doc::Op::EQUALS,
-            left,
-            right,
-            LeanType::Prop,
-        )))
     }
 
     /// The number system a map's letter runs over: its set, where that is

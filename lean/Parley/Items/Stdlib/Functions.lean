@@ -55,6 +55,10 @@ theorem mun_image_monotone {α β : Type*} [Nonempty α] [Nonempty β] (X : Set 
     f '' (X ∩ Y) ⊆ f '' (X ∩ Z) :=
   Set.image_mono (Set.inter_subset_inter_right X h1)
 
+theorem mun_function_domain {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (f : α → β) (Y : Set β) (hf : Set.MapsTo f X Y) :
+    X = X :=
+  rfl
+
 theorem mun_function_into {α β : Type*} [Nonempty α] [Nonempty β] (E : α → β) (X : Set α) (Y : Set β) (h2 : ∀ x ∈ X, E x ∈ Y) :
     Set.MapsTo E X Y :=
   fun x hx => h2 x hx

@@ -20,11 +20,12 @@ pub enum BridgeModule {
     Matrices,
     Geometry,
     ZF,
+    Reasoning,
 }
 
 impl BridgeModule {
     /// Every module, in no order Lean reads.
-    pub const ALL: [BridgeModule; 16] = [
+    pub const ALL: [BridgeModule; 17] = [
         BridgeModule::PowerTactics,
         BridgeModule::Logarithms,
         BridgeModule::Counting,
@@ -41,6 +42,7 @@ impl BridgeModule {
         BridgeModule::Matrices,
         BridgeModule::Geometry,
         BridgeModule::ZF,
+        BridgeModule::Reasoning,
     ];
 
     /// The module's name, as a file imports it and as its namespace
@@ -63,6 +65,7 @@ impl BridgeModule {
             BridgeModule::Matrices => "Matrices",
             BridgeModule::Geometry => "Geometry",
             BridgeModule::ZF => "ZF",
+            BridgeModule::Reasoning => "Reasoning",
         }
     }
 

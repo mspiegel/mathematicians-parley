@@ -197,9 +197,9 @@ impl Writer<'_> {
                 return r;
             }
         }
-        // An equation between two maps, as a phrase naming a function
-        // written out makes one.
-        if let Some(r) = self.map_equation(node) {
+        // f = g between functions, maps included, as a phrase naming a
+        // function written out makes one: one domain, and agreement on it.
+        if let Some(r) = self.function_equality(node) {
             return r;
         }
         // What a map between sets is, f : A → B or f : A → B is one-to-one.

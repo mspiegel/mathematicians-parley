@@ -220,24 +220,10 @@ fn in_sines(old: &str, new: &str) -> Vec<Edit> {
 /// the checker only, planted at the place it names, and moves into the
 /// corpus once both backends build it. The text is kept as `.page` so the
 /// build, which reads every `.proof` file, never finds it.
-const FRONT_END: &[(&str, &str)] = &[
-    (
-        "tests/elaborator/symbol-recursion.proof",
-        include_str!("front_end/symbol-recursion.page"),
-    ),
-    (
-        "tests/elaborator/the-domain-of-a-function.proof",
-        include_str!("front_end/the-domain-of-a-function.page"),
-    ),
-    (
-        "tests/elaborator/the-one-such-that.proof",
-        include_str!("front_end/the-one-such-that.page"),
-    ),
-    (
-        "tests/elaborator/let-be-the.proof",
-        include_str!("front_end/let-be-the.page"),
-    ),
-];
+const FRONT_END: &[(&str, &str)] = &[(
+    "tests/elaborator/symbol-recursion.proof",
+    include_str!("front_end/symbol-recursion.page"),
+)];
 
 /// The calculus defines and Taylor's statement as the library will write
 /// them, checked by the checker alone against the database as it stands. It

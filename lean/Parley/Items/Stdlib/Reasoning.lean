@@ -1,7 +1,11 @@
 module
 
+public import Reasoning
 public import Mathlib.Basic.Logic.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Set.Defs
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.Eq
 
 /-! Written from corpus/stdlib/reasoning.records by parley build lean. -/
 
@@ -64,5 +68,9 @@ theorem mun_iff_from_right (P : Prop) (Q : Prop) (h1 : P ↔ Q) (h2 : Q) :
 theorem mun_iff_not_from_right (P : Prop) (Q : Prop) (h1 : P ↔ Q) (h2 : ¬ Q) :
     ¬ P :=
   by exact fun hp => h2 (h1.mp hp)
+
+theorem thm_the_one (P : ℝ → Prop) (v : ℝ) (h2 : P v) (h3 : ∀ y : ℝ, P y → y = v) :
+    LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun x => P x) = v :=
+  LeanBridges.Reasoning.the_one Set.univ P v (Set.mem_univ v) h2 (fun y _ => h3 y)
 
 end Parley.Items.Stdlib.Reasoning

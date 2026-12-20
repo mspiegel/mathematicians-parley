@@ -28,13 +28,13 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Binds, Node, Sort, Sorts, Whole};
 use crate::notations::{
     ABSOLUTE_VALUE, ADDITIVE, APPLICATION, BICONDITIONAL, CARDINALITY,
-    COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION, DISJUNCTION, DIVIDED, EMPTY_SET,
-    EQUALITY, FINITE, FLOOR, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE, IMPLICATION,
-    INCIDENT, INTEGER_RANGE, INTEGRAL, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO,
-    LOGICAL_NOT, MEMBERSHIP, MULTIPLICATIVE, NAME, NUMBER_SYSTEMS, NUMERAL, ONE_TO_ONE,
-    ONE_TO_ONE_ONTO, ONTO, ORDER, PERMUTATIONS, POWER, POWERSET, PRODUCT, PRODUCT_OVER,
-    SET_OPERATIONS, SINGLETON, SUBSET, SUM, SUM_OVER, THERE_ARE, THERE_ARE_TWO,
-    THERE_IS, UNARY_MINUS,
+    COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION, DISJUNCTION, DIVIDED, DOMAIN,
+    EMPTY_SET, EQUALITY, FINITE, FLOOR, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE,
+    IMPLICATION, INCIDENT, INTEGER_RANGE, INTEGRAL, JOINS, LISTED_FOUR, LISTED_THREE,
+    LISTED_TWO, LOGICAL_NOT, MEMBERSHIP, MULTIPLICATIVE, NAME, NUMBER_SYSTEMS, NUMERAL,
+    ONE_TO_ONE, ONE_TO_ONE_ONTO, ONTO, ORDER, PERMUTATIONS, POWER, POWERSET, PRODUCT,
+    PRODUCT_OVER, SET_OPERATIONS, SINGLETON, SUBSET, SUM, SUM_OVER, THERE_ARE,
+    THERE_ARE_TWO, THERE_IS, UNARY_MINUS,
 };
 use crate::notations::{
     ADJUGATE, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT,
@@ -869,6 +869,68 @@ fn shaped_letters(said: &[Want]) -> Vec<ShapedLetter> {
         .collect()
 }
 
+/// A phrase's function of numbers that no line types, the f of `where f is
+/// a function from numbers to numbers`, with the numbers it is given.
+struct UntypedFunction {
+    name: String,
+    num: Num,
+}
+
+/// The set a define's function takes for its domain where no line types
+/// it, `(D_f : Set ℝ)` beside `(f : ℝ → ℝ)`: the Lean function is total,
+/// and the meaning speaks of the points f is defined at.
+struct DomainSet {
+    /// The function's letter on the page.
+    function: String,
+    /// The set's Lean name.
+    name: String,
+    ty: LetterType,
+}
+
+/// A set of its own for each function no line types that the item's
+/// sentences take the domain of, `x ∈ the domain of f`, held as that
+/// function's domain in `w`, so that `the domain of f` is the set. Its name
+/// is `D_` and the function's, primed until no letter of the item has it.
+fn domain_sets(
+    w: &mut Writer,
+    untyped: &[UntypedFunction],
+    said: &[&Node],
+    free: &[FreeLetter],
+) -> Vec<DomainSet> {
+    let mut out: Vec<DomainSet> = Vec::new();
+    for f in untyped {
+        let named = said.iter().flat_map(|n| n.walk()).any(|n| {
+            n.notation() == DOMAIN
+                && n.children()
+                    .first()
+                    .is_some_and(|g| g.is_name() && *g.text() == *f.name)
+        });
+        if !named {
+            continue;
+        }
+        let taken = |name: &str| {
+            free.iter().any(|l| super::names::letter(&l.name) == name)
+                || w.letters.keys().any(|l| super::names::letter(l) == name)
+                || out.iter().any(|d| d.name == name)
+        };
+        let mut name = format!("D_{}", super::names::letter(&f.name));
+        while taken(&name) {
+            name.push('\'');
+        }
+        let ty = LetterType::Set(super::expr::Members::Numbers(f.num));
+        w.domains.insert(
+            f.name.clone(),
+            super::expr::Printed::letter(name.clone(), ty.lean_type()),
+        );
+        out.push(DomainSet {
+            function: f.name.clone(),
+            name,
+            ty,
+        });
+    }
+    out
+}
+
 pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<Item> {
     let full = format!("{}/{}", record.module(), record.name);
     let Some(Some(groups)) = checked.library.groups.get(&full) else {
@@ -1057,11 +1119,13 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             // A phrase's function of numbers no line types, the a of its
             // `where a is a function from numbers to numbers`: of reals
             // where the item orders numbers, as its sets of numbers are, and
-            // of complex numbers where it does not.
+            // of complex numbers where it does not. One whose values nothing
+            // sorts, the f of `x ∈ the domain of f` alone, gives numbers of
+            // that type too.
             let of_function = |s: &Sort| {
                 matches!(s.full(), Some(Whole::Function(from, to))
                     if matches!(**from, Whole::Number)
-                        && matches!(**to, Whole::Number))
+                        && matches!(**to, Whole::Number | Whole::Open))
             };
             let typed_by_line = |name: &str| {
                 functions.iter().chain(said.iter().copied()).any(|n| {
@@ -1069,6 +1133,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                         && n.children().first().is_some_and(|f| *f.text() == *name)
                 })
             };
+            let mut untyped: Vec<UntypedFunction> = Vec::new();
             for f in free.iter().filter(|_| record.phrase.is_some()) {
                 let sorted = sorts.and_then(|s| s.get(f.name.as_str()));
                 if w.letters.contains_key(&f.name)
@@ -1084,7 +1149,12 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 let ty = LetterType::function(num, num);
                 w.letters.insert(f.name.clone(), ty.clone());
                 sets.push((f.name.clone(), ty));
+                untyped.push(UntypedFunction {
+                    name: f.name.clone(),
+                    num,
+                });
             }
+            let domain_sets = domain_sets(&mut w, &untyped, &said, &free);
             let listed = |n: &Node| {
                 matches!(
                     n.notation(),
@@ -1301,6 +1371,14 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     ty: ty.clone(),
                     general,
                 });
+                for d in domain_sets.iter().filter(|d| d.function == *name) {
+                    statements.push(Binder::Letter {
+                        name: d.name.clone(),
+                        page: d.name.clone(),
+                        ty: d.ty.clone(),
+                        general: false,
+                    });
+                }
             }
             // A graph the item lets is the function sending each edge to its
             // ends, after its vertices and edges, which it is a graph on

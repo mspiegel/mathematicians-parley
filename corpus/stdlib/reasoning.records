@@ -157,7 +157,8 @@ theorem the-one
   assume P(v)                                                         (H3)
   assume for all y ∈ ℝ, if P(y) then y = v                            (H4)
   then        (the x ∈ ℝ such that P(x)) = v
-  metamath-proof not yet implemented
-  lean-proof  not yet implemented
+  metamath-proof metamath-bridges/reasoning/griota
+  metamath-hypotheses H2, H3, H4, none, none
+  lean-proof  LeanBridges.Reasoning.the_one Set.univ P v (Set.mem_univ v) h2 (fun y _ => h3 y)
   note        A value given by what it alone satisfies is the value that
               satisfies it: v does, and nothing else in ℝ does.

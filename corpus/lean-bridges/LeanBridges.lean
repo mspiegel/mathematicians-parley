@@ -17,6 +17,7 @@ public import Matrices
 public import Geometry
 public import Polynomials
 public import ZF
+public import Reasoning
 
 /-!
 # The bridges a generated proof uses

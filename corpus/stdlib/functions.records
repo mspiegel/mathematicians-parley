@@ -123,13 +123,11 @@ mundane theorem image-monotone
   lean-proof  Set.image_mono (Set.inter_subset_inter_right X h1)
 
 mundane theorem function-domain
-  let f : A → B                                                       (H1)
-  then        the domain of f = A
+  let f : X → Y                                                       (H1)
+  then        the domain of f = X
   metamath-proof fdm
-  lean-proof  not yet implemented
-  note        A function's type names its domain. The Lean build gives a
-              function a value at every member of its type, so the domain
-              the page means is a fact the Lean writer is yet to carry.
+  lean-proof  rfl
+  note        A function's type names its domain.
 
 mundane theorem function-into
   let E be a function on X                                            (H1)

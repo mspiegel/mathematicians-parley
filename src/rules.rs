@@ -267,6 +267,7 @@ pub const LETTER_PLACE: &[(&str, usize)] = &[
     ("wral", 1),
     ("wrex", 1),
     ("crab", 1),
+    ("crio", 1),
     ("cmpt", 0),
     ("csu", 2),
     ("cprod", 2),
@@ -285,6 +286,7 @@ pub const CLASS_BOUND: &[(&str, &str)] = &[
     // renamed (`class_alpha`).
     ("cmpo", "cbvmpov"),
     ("crab", "cbvrabv"),
+    ("crio", "cbvriotavw"),
     ("csu", "cbvsumv"),
     ("cprod", "cbvprodv"),
     ("ciun", "cbviunv"),

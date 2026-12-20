@@ -157,4 +157,6 @@ notations! {
     MATRIX_NEGATION = 125, "matrix-negation";
     MATRIX_OVER_NUMBER = 126, "matrix-over-number";
     ZERO_VECTOR = 127, "zero-vector";
+    DOMAIN = 128, "domain";
+    THE_ONE_SUCH_THAT = 129, "the-one-such-that";
 }

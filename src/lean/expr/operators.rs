@@ -4,7 +4,7 @@ use super::*;
 use crate::citing;
 use crate::notations::{
     APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, CONDITIONAL, IMPLICATION,
-    INTEGRAL, MINUS,
+    INTEGRAL, MINUS, THE_ONE_SUCH_THAT,
 };
 
 impl Writer<'_> {
@@ -399,6 +399,17 @@ impl Writer<'_> {
                     own,
                     at,
                 ),
+                Route::Declined(d) => Route::Declined(d),
+            };
+        }
+        // The one member of a set of numbers a property holds of, a number
+        // of the set's type.
+        if let (THE_ONE_SUCH_THAT, [_, set, _]) = (node.notation(), node.children()) {
+            let Some(Members::Numbers(own)) = self.set_members(set) else {
+                return Route::no("the one member of a set of no numbers");
+            };
+            return match self.description(node) {
+                Route::Built(t) => self.raise(t, own, at),
                 Route::Declined(d) => Route::Declined(d),
             };
         }

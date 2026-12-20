@@ -1,0 +1,34 @@
+theorem two-maps-on-one-set
+  note        f = g between two maps says they have one domain and agree
+              at each point of it.
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → B                                                       (H3)
+  let g : A → B                                                       (H4)
+  assume f = g                                                        (H5)
+  then g = f
+
+1.  g = f
+    restate H5
+
+theorem two-functions-on-a-set-of-reals
+  note        Of functions between sets of numbers the same: one domain,
+              and one value at each of its points.
+  let I ⊆ ℝ                                                           (H1)
+  let f : I → ℝ                                                       (H2)
+  let g : I → ℝ                                                       (H3)
+  assume f = g                                                        (H4)
+  then g = f
+
+1.  g = f
+    restate H4
+
+theorem two-functions-on-the-reals
+  note        Of functions on the whole of ℝ, the domain is all of it.
+  let f : ℝ → ℝ                                                       (H1)
+  let g : ℝ → ℝ                                                       (H2)
+  assume f = g                                                        (H3)
+  then g = f
+
+1.  g = f
+    restate H3
