@@ -431,6 +431,40 @@ struct SlotBinder {
     /// The numbers of the function's companion domain set, `(D_f : Set
     /// ℝ)`, where the slot has one (`domain_sets`).
     domain: Option<Num>,
+    /// The page's ℕ or ℕ₀ its `for` part puts it in, where it does: the
+    /// slot is an integer, with its order beside it, `0 ≤ n`, as a
+    /// theorem's letter of either is (`Writer::introduce`).
+    whole: Option<super::expr::System>,
+}
+
+/// A slot of a phrase's define its `for` part puts in ℕ or ℕ₀
+/// (`SlotBinder::whole`).
+struct WholeSlot {
+    name: String,
+    system: super::expr::System,
+}
+
+impl WholeSlot {
+    /// The slot's order beside its integer, `(hn : 0 ≤ n)`, as a theorem's
+    /// `let n ∈ ℕ₀` states it (`statement::binders`). No line of the record
+    /// states it: the `for` part is no hypothesis the groups ask.
+    fn order_fact(&self) -> Route<Binder> {
+        let Some(order) = self.system.order() else {
+            return Route::no("an order of a slot in no whole numbers");
+        };
+        let name = super::names::letter(&self.name);
+        let int = super::doc::LeanType::Num(Num::Int);
+        super::expr::relation_of(
+            order,
+            super::expr::Printed::numeral("0", int.clone()),
+            super::expr::Printed::letter(name.clone(), int),
+        )
+        .map(|says| Binder::Fact {
+            name: format!("h{name}"),
+            says,
+            at: None,
+        })
+    }
 }
 
 /// The Lean binder a slot of a phrase's define takes, from what the record
@@ -442,7 +476,8 @@ struct SlotBinder {
 /// - a function of numbers its sorts make it, typed as `numbers` is, the
 ///   f of `x ∈ the domain of f` alone, whose values nothing sorts, as well;
 /// - a number its `for` part puts in ℤ, ℚ, ℝ or ℂ, `h ∈ ℝ`, of that type,
-///   which holds the membership whole (`whole_type`).
+///   which holds the membership whole (`whole_type`); one it puts in ℕ or
+///   ℕ₀, `n ∈ ℕ₀`, an integer with its order beside it.
 ///
 /// A function's Lean type is total, so one whose domain the item's
 /// sentences take, `the domain of f`, has a set of the numbers it takes
@@ -469,6 +504,7 @@ fn slot_binder(said: &SlotSaid<'_>, slot: &str) -> Option<SlotBinder> {
     let function = |from: Num, to: Num| SlotBinder {
         ty: LetterType::function(from, to),
         domain: domain_named.then_some(from),
+        whole: None,
     };
     let kind = said.record.slot_kinds.iter().find(|k| k.slot == slot);
     if let Some(SlotKind {
@@ -491,21 +527,20 @@ fn slot_binder(said: &SlotSaid<'_>, slot: &str) -> Option<SlotBinder> {
         return Some(function(numbers, numbers));
     }
     let set = said.sets.and_then(|s| s.get(slot))?;
-    match super::expr::system_of(set)? {
-        super::expr::System::Type(n) => Some(SlotBinder {
-            ty: LetterType::Number(n),
-            domain: None,
-        }),
-        _ => None,
-    }
+    let system = super::expr::system_of(set)?;
+    Some(SlotBinder {
+        ty: LetterType::Number(super::expr::letter_type(system)),
+        domain: None,
+        whole: system.order().map(|_| system),
+    })
 }
 
 /// The Lean type of slot `slot` of the phrase define whose record is
 /// `record`, its sentences `said`, as an item of it types the slot
 /// (`slot_binder`): what a define's other Lean declarations, a symbol's
 /// function among them, take the slot as. None where the record says
-/// nothing of it, or where the slot has a companion domain set, which such
-/// a declaration does not take.
+/// nothing of it, or where the slot has a companion domain set or an
+/// order beside it, which such a declaration does not take.
 pub fn slot_type(
     checked: &CheckedCorpus,
     record: &Record,
@@ -531,10 +566,12 @@ pub fn slot_type(
         ordered,
     };
     match slot_binder(&said_of, slot)? {
-        SlotBinder { ty, domain: None } => Some(ty),
         SlotBinder {
-            domain: Some(_), ..
-        } => None,
+            ty,
+            domain: None,
+            whole: None,
+        } => Some(ty),
+        SlotBinder { .. } => None,
     }
 }
 
@@ -1249,6 +1286,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 })
             };
             let mut untyped: Vec<UntypedFunction> = Vec::new();
+            let mut whole_slots: Vec<WholeSlot> = Vec::new();
             for f in free.iter().filter(|_| record.phrase.is_some()) {
                 if w.letters.contains_key(&f.name) || typed_by_line(&f.name) {
                     continue;
@@ -1264,6 +1302,13 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     continue;
                 };
                 w.letters.insert(f.name.clone(), binder.ty.clone());
+                if let Some(system) = binder.whole {
+                    w.introduce(&f.name, system);
+                    whole_slots.push(WholeSlot {
+                        name: f.name.clone(),
+                        system,
+                    });
+                }
                 sets.push((f.name.clone(), binder.ty));
                 if let Some(num) = binder.domain {
                     untyped.push(UntypedFunction {
@@ -1489,6 +1534,12 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     ty: ty.clone(),
                     general,
                 });
+                for s in whole_slots.iter().filter(|s| s.name == *name) {
+                    match s.order_fact() {
+                        Route::Built(fact) => statements.push(fact),
+                        Route::Declined(d) => return Route::Declined(d),
+                    }
+                }
                 for d in domain_sets.iter().filter(|d| d.function == *name) {
                     statements.push(Binder::Letter {
                         name: d.name.clone(),

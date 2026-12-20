@@ -1327,9 +1327,22 @@ impl<'a> Proof<'a> {
     }
 
     /// The type of the term a substitution puts for, where it is no number:
-    /// a set, by what it holds, or a member of one, a group's element among
-    /// them. None for a number, and for a term the writer has no type for.
+    /// a function, a letter's by its type and a symbol given by recursion's
+    /// by the function in its slot (`Writer::function_printed`); a set, by
+    /// what it holds; or a member of one, a group's element among them.
+    /// None for a number, and for a term the writer has no type for.
     pub(super) fn member_letter(&self, was: &Node) -> Option<LetterType> {
+        let function = match self.writer.symbol_applied(was) {
+            Some((slot, _)) => slot,
+            None => was,
+        };
+        if function.is_name() {
+            if let Some(ty @ (LetterType::Function { .. } | LetterType::Map { .. })) =
+                self.writer.letters.get(function.text().as_str())
+            {
+                return Some(ty.clone());
+            }
+        }
         if self.writer.is_number(was) {
             return None;
         }
