@@ -433,6 +433,42 @@ impl Elaborator<'_> {
             .next())
     }
 
+    /// A symbol a define gives by recursion, `f♯⁽ᵏ⁾`, where the term is the
+    /// value at an index of the function made for it with some term in its
+    /// slot (`symbol_function`): the page writes the symbol, not the
+    /// function, which no notation reads. None for any other term.
+    fn symbol_at(
+        &self,
+        term: &Term,
+        bound: &IndexMap<String, BoundAs>,
+    ) -> Checked<Option<Node>> {
+        let ([index, function], Some("cfv")) = (term.children(), term.label()) else {
+            return Ok(None);
+        };
+        let function = self.rpn(function);
+        let Some(key) = self
+            .symbol_functions
+            .iter()
+            .find_map(|(key, made)| (*made == function).then_some(key))
+        else {
+            return Ok(None);
+        };
+        let Some(notation) = self.g.notations.iter().find(|n| n.name == key.notation)
+        else {
+            return Ok(None);
+        };
+        let slot = self.page_node_under(&self.to_term(&key.slot), bound, None)?;
+        let index = self.page_node_under(index, bound, None)?;
+        let (Some(slot), Some(index)) = (slot, index) else {
+            return Ok(None);
+        };
+        Ok(Some(Node::of(
+            notation.spelling(),
+            Sort::none(),
+            vec![slot, index],
+        )))
+    }
+
     /// The readings of a term `page_node_under` tries, as many as `asked`
     /// says, in the order they are tried. A binder's domain is read every
     /// way it reads, since one kernel set may be two on the page: `cc` is ℂ
@@ -477,6 +513,9 @@ impl Elaborator<'_> {
         }
         if let Some(digits) = numeral(term) {
             return Ok(vec![Node::numeral(&digits)]);
+        }
+        if let Some(symbol) = self.symbol_at(term, bound)? {
+            return Ok(vec![symbol]);
         }
         // Every pattern that builds a term of this shape, the one saying most
         // of it first: ∠PQR is an absolute value too, and reads as an angle.

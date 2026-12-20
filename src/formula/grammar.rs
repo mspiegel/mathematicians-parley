@@ -807,12 +807,13 @@ fn read(
         // Where every reading stopped inside a word cut into letters, since
         // no notation writes it, the word is named rather than the pattern
         // that tried its letters: `average` in "the average of x and y",
-        // read as far as `the a` of "the n × n identity matrix".
+        // read as far as `the a` of "the n × n identity matrix". A word only
+        // a phrase out of scope writes is named the same way.
         let stuck_in = p
             .stopped
             .as_ref()
             .and_then(|(at, _)| tokens.get(*at))
-            .filter(|t| t.kind != TokenKind::Word)
+            .filter(|t| t.kind != TokenKind::Word || !p.writes_in_scope(&t.text))
             .and_then(|t| word_at(text, t.at));
         let why = match stuck_in {
             Some(word) => format!(
@@ -1746,6 +1747,15 @@ impl<'a> Parser<'a> {
                 .all(|(j, lit)| self.t.get(self.i + j).is_some_and(|t| t.text == *lit))
     }
 
+    /// Whether a notation in scope writes the word `word`: a phrase whose
+    /// file is not defined or imported here writes nothing.
+    fn writes_in_scope(&self, word: &str) -> bool {
+        self.g.notations.iter().any(|n| {
+            (!n.phrase || self.sorts.phrase_in_scope(&n.name))
+                && n.parts.iter().any(|part| part.literal() == Some(word))
+        })
+    }
+
     fn here(&self) -> Option<&'a Token> {
         self.t.get(self.i)
     }
@@ -1922,6 +1932,7 @@ impl<'a> Parser<'a> {
                 .iter()
                 .filter(|n| {
                     n.parts.first().and_then(Part::literal) == Some(tok.text.as_str())
+                        && (!n.phrase || self.sorts.phrase_in_scope(&n.name))
                 })
                 .collect();
             if !opening.is_empty() {
@@ -1960,6 +1971,8 @@ impl<'a> Parser<'a> {
         // index, the 5 of ⁵√x.
         let raised = tok.kind == TokenKind::Raised;
         // Kept inline, as `extend`'s are: few notations open with one token.
+        // A phrase a define gives opens a term only where its file defines
+        // it or imports it, as one a hole opens does (`extend`).
         let cands: SmallVec<[&Notation; 8]> = g
             .notations
             .iter()
@@ -1969,7 +1982,9 @@ impl<'a> Parser<'a> {
                 } else {
                     n.parts.first().and_then(Part::literal) == Some(tok.text.as_str())
                 };
-                opens && !(introduced && n.shadowed)
+                opens
+                    && !(introduced && n.shadowed)
+                    && (!n.phrase || self.sorts.phrase_in_scope(&n.name))
             })
             .collect();
         if tok.kind == TokenKind::Name {
