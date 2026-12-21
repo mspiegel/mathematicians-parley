@@ -2427,19 +2427,30 @@ impl<'a> Proof<'a> {
                 first.cite
             ));
         };
-        // The row above as Lean has it, its name and statement: the cited
-        // line's one sentence, then each row as it is written.
-        let mut above_cited: Option<super::super::algebra::Cited> =
-            match self.trees.get(first.cite.trim()).map(Vec::as_slice) {
-                Some([one]) => Some(one.cited()),
-                Some(several) => {
-                    let parts = several.iter().map(LineSentence::cited).collect();
-                    self.row_of_sentences(&first.formula, parts, writer)
-                }
-                None => None,
-            };
-        let mut haves = Vec::new();
         let ends = self.rec.substitute_ends.get(&just.line);
+        // The row above as Lean has it, its name and statement: the cited
+        // line's sentence or the part of one the record finds the first row
+        // stands as (`RowEnds::first`), or the line's one sentence, then
+        // each row as it is written.
+        let first_at = ends
+            .and_then(|e| e.first.as_ref())
+            .filter(|at| at.sentence.is_some() || at.part.is_some());
+        let mut above_cited: Option<super::super::algebra::Cited> = match (
+            self.trees.get(first.cite.trim()).map(Vec::as_slice),
+            first_at,
+        ) {
+            (Some(_), Some(at)) => match self.line_part(at) {
+                Route::Built(c) => Some(c),
+                Route::Declined(d) => return Route::Declined(d),
+            },
+            (Some([one]), None) => Some(one.cited()),
+            (Some(several), None) => {
+                let parts = several.iter().map(LineSentence::cited).collect();
+                self.row_of_sentences(&first.formula, parts, writer)
+            }
+            (None, _) => None,
+        };
+        let mut haves = Vec::new();
         // A first row written the other way round from its line is the line
         // turned (`RowEnds::first_met`), and the rows go on from that.
         let first_turns = ends
@@ -2454,7 +2465,10 @@ impl<'a> Proof<'a> {
                 Route::Built(p) => p,
                 Route::Declined(d) => return Route::Declined(d),
             };
-            let line = super::super::tactics::hyp(&above);
+            let line = match &above_cited {
+                Some(c) => c.proof.clone(),
+                None => return Route::no("a first row turned, of several sentences"),
+            };
             let Some(proof) =
                 super::reasons::turned_as_met(line, &says, &start, first_turns)
             else {

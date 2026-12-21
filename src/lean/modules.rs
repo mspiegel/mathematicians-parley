@@ -93,7 +93,7 @@ fn read_line(line: &str) -> Result<(Lookup, Answer), String> {
     let (Some(kind), Some(key)) = (field("kind"), field("key")) else {
         return Err("a line with no kind and key".to_string());
     };
-    let Some(lookup) = Lookup::of(kind, key) else {
+    let Some(lookup) = Lookup::of(kind, key, field("imported")) else {
         return Err(format!("a lookup of the kind {kind}"));
     };
     let answer = match (v.get("modules").and_then(|m| m.as_array()), field("error")) {
@@ -111,6 +111,9 @@ fn read_line(line: &str) -> Result<(Lookup, Answer), String> {
 /// A lookup as one line, for the table or for the script to read.
 fn line_of(lookup: &Lookup, answer: Option<&Answer>) -> String {
     let mut v = serde_json::json!({ "kind": lookup.kind(), "key": lookup.key() });
+    if let Some(imported) = lookup.imported() {
+        v["imported"] = serde_json::json!(imported);
+    }
     match answer {
         Some(Answer::Modules(m)) => v["modules"] = serde_json::json!(m),
         Some(Answer::Unread(e)) => v["error"] = serde_json::json!(e),

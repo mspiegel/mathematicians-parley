@@ -22,7 +22,19 @@ pub enum Lookup {
     Tactic(String),
     /// Declarations as Lean text, elaborated for the constants their
     /// proofs use: a module of records' own proofs.
-    Command(String),
+    Command(Declarations),
+}
+
+/// Declarations Lean is asked the modules of, and the text of the
+/// generated modules they import, elaborated before them and not asked of,
+/// so that a statement naming an item of another module reads: the Taylor
+/// polynomial's define writes the n-th derivative of stdlib/derivatives.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Declarations {
+    /// The imported modules' text, each in its namespace, a module after
+    /// those it imports; None where it imports none.
+    pub imported: Option<String>,
+    pub text: String,
 }
 
 impl Lookup {
@@ -39,21 +51,31 @@ impl Lookup {
     /// The constant's name, or the sample.
     pub fn key(&self) -> &str {
         match self {
-            Lookup::Const(k)
-            | Lookup::Term(k)
-            | Lookup::Tactic(k)
-            | Lookup::Command(k) => k,
+            Lookup::Const(k) | Lookup::Term(k) | Lookup::Tactic(k) => k,
+            Lookup::Command(d) => &d.text,
         }
     }
 
-    /// The lookup of a kind and a key as the script writes them; None for a
-    /// kind it does not read.
-    pub fn of(kind: &str, key: &str) -> Option<Lookup> {
+    /// The text of the generated modules a command imports, elaborated
+    /// before it; None where it imports none, and for any other lookup.
+    pub fn imported(&self) -> Option<&str> {
+        match self {
+            Lookup::Command(d) => d.imported.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// The lookup of a kind, a key and the text it imports as the script
+    /// writes them; None for a kind it does not read.
+    pub fn of(kind: &str, key: &str, imported: Option<&str>) -> Option<Lookup> {
         match kind {
             "const" => Some(Lookup::Const(key.to_string())),
             "term" => Some(Lookup::Term(key.to_string())),
             "tactic" => Some(Lookup::Tactic(key.to_string())),
-            "command" => Some(Lookup::Command(key.to_string())),
+            "command" => Some(Lookup::Command(Declarations {
+                imported: imported.map(str::to_string),
+                text: key.to_string(),
+            })),
             _ => None,
         }
     }
@@ -300,7 +322,10 @@ impl Declaration {
             }
         }
         if self.called == Called::Lemma {
-            out.insert(Lookup::Command(LEMMA_SAMPLE.to_string()));
+            out.insert(Lookup::Command(Declarations {
+                imported: None,
+                text: LEMMA_SAMPLE.to_string(),
+            }));
         }
         out
     }

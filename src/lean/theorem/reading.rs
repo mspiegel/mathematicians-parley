@@ -382,23 +382,19 @@ impl<'a> Proof<'a> {
     /// each says is given back by its name, for the functions the step's
     /// claim narrows. A step's are `kept` as lines in scope from there; a
     /// let's hold of the let alone, and no later step finds them.
+    /// `claimed` is the claim's first sentence, whose leading "for all"
+    /// binds letters its requires lines may speak of.
+    #[allow(clippy::too_many_arguments)]
     fn requires_haves(
         &mut self,
         i: usize,
         step: &Step,
+        claimed: Option<Node>,
         named_at: usize,
         kept: bool,
         depth: usize,
         spot: &Spot,
     ) -> Route<Vec<(String, Printed)>> {
-        // The claim's first sentence as the page reads it, whose leading
-        // "for all" binds letters its requires lines may speak of.
-        let claimed = step
-            .claim
-            .sentences()
-            .first()
-            .and_then(|s| self.rec.page.get(s))
-            .cloned();
         let mut narrows: Vec<(String, Printed)> = Vec::new();
         for (k, r) in step.requires.iter().enumerate() {
             let node = match self.tree(&r.fact) {
@@ -508,6 +504,15 @@ impl<'a> Proof<'a> {
         Route::Built(narrows)
     }
 
+    /// The first sentence of a step's claim as the page reads it.
+    fn claim_read(&self, step: &Step) -> Option<Node> {
+        step.claim
+            .sentences()
+            .first()
+            .and_then(|s| self.rec.page.get(s))
+            .cloned()
+    }
+
     /// The requires lines of define `d`, each a `have` above the let: read
     /// as the step the let would be, standing where the step below it
     /// stands, as the checker reads them (`lines_read_as_steps`). They show the
@@ -527,9 +532,20 @@ impl<'a> Proof<'a> {
         let Some(step) = line.as_step(after, &self.thm.names) else {
             return Route::no("a let that names no one term");
         };
+        // The let read as a step says its rule of every member of its
+        // argument's set, h(x) = 1/g(x) for all x ∈ [a, b], a sentence the
+        // record keeps no reading of: made from the let's own parts as the
+        // checker read them (`define_restated`).
+        let claimed = match corpus::define_parts(&line.text) {
+            Route::Built(DefineParts::One(def)) if !def.params.is_empty() => {
+                self.define_restated(&def.name).map(|e| e.said)
+            }
+            _ => None,
+        };
+        let at = line.line;
         let was = self.step_now.replace(Some(i));
         let made =
-            self.requires_haves(i, &step, line.line, false, depth, &Spot::Statement);
+            self.requires_haves(i, &step, claimed, at, false, depth, &Spot::Statement);
         self.step_now.set(was);
         made.map(|_| ())
     }
@@ -556,9 +572,11 @@ impl<'a> Proof<'a> {
                 );
             };
             let was = self.step_now.replace(Some(i));
+            let claimed = self.claim_read(&step);
             let made = self.requires_haves(
                 i,
                 &step,
+                claimed,
                 step.just.line,
                 false,
                 depth,
@@ -636,7 +654,9 @@ impl<'a> Proof<'a> {
         // A requires line is the step's, and the citation on one reads the
         // step's requires lines above it by the step's names.
         self.step_now.set(Some(i));
-        let narrows = match self.requires_haves(i, step, step.line, true, depth, &spot)
+        let claimed = self.claim_read(step);
+        let narrows = match self
+            .requires_haves(i, step, claimed, step.line, true, depth, &spot)
         {
             Route::Built(n) => n,
             Route::Declined(d) => return Route::Declined(d),

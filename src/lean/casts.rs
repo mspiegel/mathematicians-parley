@@ -852,9 +852,12 @@ pub fn norm_cast_form(term: &Term) -> Term {
                 return norm_cast_form(&natural);
             }
         }
+        // A norm of reals cast up, or of their sums, differences, products
+        // and quotients, which `norm_cast` gathers into one cast first:
+        // `‖(x : ℂ) - (a : ℂ)‖` as `|x - a|`.
         TermKind::Enclosed {
             open: "‖", inner, ..
-        } if matches!(inner.kind, TermKind::Cast { .. }) => {
+        } if of_casts(inner) => {
             return absolute(norm_cast_form(inner));
         }
         // `abs x` and `|x|` are one function written two ways.
@@ -903,6 +906,23 @@ pub fn as_natural(term: &Term) -> Option<Term> {
             Some(Term::infix(*op, as_natural(lhs)?, (**rhs).clone(), nat))
         }
         _ => None,
+    }
+}
+
+/// Whether `term` is a cast, or a sum, difference, product, quotient or
+/// negation of casts and numerals with at least one cast: a term
+/// `norm_cast` writes as one cast of the operation done before it.
+fn of_casts(term: &Term) -> bool {
+    match &term.kind {
+        TermKind::Cast { .. } => true,
+        TermKind::Paren(inner) | TermKind::Neg(inner) => of_casts(inner),
+        TermKind::Infix { op, lhs, rhs }
+            if matches!(op.symbol, "+" | "-" | "*" | "/") =>
+        {
+            let part = |t: &Term| of_casts(t) || numeral(t);
+            part(lhs) && part(rhs) && (of_casts(lhs) || of_casts(rhs))
+        }
+        _ => false,
     }
 }
 
