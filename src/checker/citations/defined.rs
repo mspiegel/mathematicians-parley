@@ -919,11 +919,11 @@ pub(super) fn theorem_reasons(thm: &Theorem, known: &Known) -> Vec<StepReason> {
                 reason: step.clone(),
             });
         }
-        for req in step
-            .requires
-            .iter()
-            .chain(&proof::chain_reasons(&step.just, &thm.path))
-        {
+        for req in step.requires.iter().chain(&proof::chain_reasons(
+            &step.just,
+            &thm.path,
+            known.rows_met(),
+        )) {
             if let Ok(by) = &req.by {
                 out.push(StepReason {
                     step: step.clone(),
@@ -1289,11 +1289,11 @@ fn read_out_unplaced(
     if asking == Reasons::StepAndRequires {
         reasons.push((step.clone(), cited(step, library, known)));
     }
-    for req in step
-        .requires
-        .iter()
-        .chain(&proof::chain_reasons(&step.just, &thm.path))
-    {
+    for req in step.requires.iter().chain(&proof::chain_reasons(
+        &step.just,
+        &thm.path,
+        known.rows_met(),
+    )) {
         if let Ok(by) = &req.by {
             let read = cited_requires(step, req, library, known);
             reasons.push((proof::reason_as_step(step, req, by), read));

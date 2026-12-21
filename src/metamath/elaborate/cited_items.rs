@@ -1226,7 +1226,8 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         lines: &Lines,
     ) -> Checked<Route<Proof>> {
-        let Some(Ok(rows)) = substitute_rows(&step.just, &self.thm.path) else {
+        let rows = substitute_rows(&step.just, &self.thm.path, &self.checked.rows_met);
+        let Some(Ok(rows)) = rows else {
             return Err(self.unreached(step.line, "rows that do not cut"));
         };
         let Some(first) = rows.first() else {

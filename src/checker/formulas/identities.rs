@@ -216,7 +216,7 @@ impl IdentitiesRead {
         self.ask(&whole, step.just.line, read, known, library);
         self.ask_obtained(step, obtained, known, library);
         self.ask_ended(thm, step, known, library);
-        let carried = row_reasons(step, &thm.path);
+        let carried = row_reasons(step, &thm.path, known.rows_met());
         let reasons = step
             .requires
             .iter()
@@ -766,7 +766,7 @@ fn rows_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
             }
         }
     }
-    if let Some(Ok(rows)) = substitute_rows(&step.just, &thm.path) {
+    if let Some(Ok(rows)) = substitute_rows(&step.just, &thm.path, known.rows_met()) {
         let trees: Vec<Option<Node>> = rows.iter().map(|r| read(&r.formula)).collect();
         let mut drops: Vec<Vec<DroppedAt>> = vec![Vec::new(); rows.len()];
         for i in 1..rows.len() {

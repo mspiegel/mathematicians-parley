@@ -958,34 +958,50 @@ pub(super) fn terms_unsaid(
     };
     for unsaid in unsaid_terms(thm, step, library, known) {
         let TermUnsaid {
+            asked,
+            domain_open,
             letter,
             term,
             domain,
             codomain,
             fixed,
         } = unsaid;
-        let why = match fixed {
-            true => "no line the step names says so",
-            false => "it is no number by what the page says once",
-        };
-        report.say(
-            &thm.path,
-            line,
-            format!(
-                "{what} cites {item}, which asks that every term {} is in {}, and {why}; cite a line saying for all {letter} ∈ {}, {} ∈ {}",
-                known.print(&term),
-                known.print(&codomain),
-                known.print(&domain),
-                known.print(&term),
-                known.print(&codomain),
-            ),
+        let (term, domain, codomain) = (
+            known.print(&term),
+            known.print(&domain),
+            known.print(&codomain),
         );
+        // A domain the citation gives no value is the item's own letter, of
+        // which no line of the page can say anything: what is missing is a
+        // value for it, which a claim fitting what the item concludes gives.
+        let said = match (domain_open, fixed) {
+            (true, _) => format!(
+                "{what} cites {item}, which asks {}, and the citation gives {domain} no value",
+                known.print(&asked)
+            ),
+            (false, fixed) => {
+                let why = match fixed {
+                    true => "no line the step names says so",
+                    false => "it is no number by what the page says once",
+                };
+                format!(
+                    "{what} cites {item}, which asks that every term {term} is in {codomain}, and {why}; cite a line saying for all {letter} ∈ {domain}, {term} ∈ {codomain}"
+                )
+            }
+        };
+        report.say(&thm.path, line, said);
     }
 }
 
 /// A sum item's term no line the citation names says at every point
 /// (`terms_unsaid`).
 pub(super) struct TermUnsaid {
+    /// The type the item asks, at the citation's values: `f : X → ℝ`.
+    pub(super) asked: Node,
+    /// Whether the type's domain is the item's own letter, which the
+    /// citation gives no value: X of `f : X → ℝ` where the step's claim
+    /// fits nothing the item concludes.
+    pub(super) domain_open: bool,
     /// The type's letter, k of `k ↦ 1/k`.
     pub(super) letter: String,
     pub(super) term: Node,
@@ -1064,6 +1080,8 @@ pub(super) fn unsaid_terms(
             continue;
         }
         out.push(TermUnsaid {
+            asked: t.asked.clone(),
+            domain_open: open_codomain(domain, &t.open),
             letter: letter.to_string(),
             term: term.clone(),
             domain: domain.clone(),

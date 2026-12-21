@@ -86,8 +86,8 @@ pub use self::repeated::{
 };
 pub use self::substitutes::{
     check_obtained, check_obtained_claims, check_substitutes, obtained_parts,
-    row_substitutions, sentence_substitutions, substitute_cases, substitute_values,
-    substitutions,
+    row_substitutions, rows_met, sentence_substitutions, substitute_cases,
+    substitute_values, substitutions,
 };
 use self::suppliers::*;
 pub use self::suppliers::{

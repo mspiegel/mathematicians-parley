@@ -915,7 +915,7 @@ pub fn requires_cited(
     for step in &thm.steps {
         // A chain line's own reason is read as a requires line's is
         // (`ChainLine::reason`), resting on every requires line of its step.
-        let reasons = chain_reasons(&step.just, &thm.path);
+        let reasons = chain_reasons(&step.just, &thm.path, known.rows_met());
         for req in step.requires.iter().chain(&reasons) {
             if let Some(read) = cited_requires(step, req, library, known) {
                 out.insert(req.line, read);
@@ -2145,7 +2145,7 @@ fn defines_checked_facts(
             .map(|p| p.facts.clone())
             .unwrap_or_default();
     }
-    let rows = chain_reasons(&step.just, &known.thm.path);
+    let rows = chain_reasons(&step.just, &known.thm.path, known.rows_met());
     let Some(row) = rows.iter().find(|r| r.line == line) else {
         return Vec::new();
     };

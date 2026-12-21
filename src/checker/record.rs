@@ -21,6 +21,7 @@ use crate::citing::things::ThingTypes;
 use crate::citing::{
     Concluded, Group, HypothesisAt, Implication, Introduced, SaidOnceFact, Want,
 };
+use crate::corpus::proof::RowsMet;
 use crate::corpus::{DefineLine, HeadArgument, Recursion, Step, StepPlace, Theorem};
 use crate::formula::grammar::Grammar;
 use crate::formula::node::ByShape;
@@ -850,6 +851,11 @@ pub struct CheckedTheorem {
     /// line it cites, and how its last row meets the step's claim, by the
     /// line of the step's justification (`formulas::substitute_row_ends`).
     pub substitute_ends: IndexMap<usize, RowEnds>,
+    /// How far out each row of a `substitute` step reads the change it
+    /// makes to the row above: the term whose sides are its reason's
+    /// equation's (`formulas::rows_met`). A backend reads the rows with it
+    /// (`proof::substitute_rows`).
+    pub rows_met: RowsMet,
     /// Each term a step puts where a notation asks a number system, a of
     /// a ≡ b (mod n) in ℤ, with how the step shows it is in that system
     /// (`formulas::check_place_systems`), by the step's index: so that a

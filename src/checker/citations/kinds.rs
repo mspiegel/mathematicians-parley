@@ -258,7 +258,7 @@ pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
     // A row giving a reason of its own holds every requires line of its
     // step, as one below holds those above it: x·(Σ t(k)) + y·(Σ t(k)) by
     // `algebra` rests on `requires Σ t(k) ∈ ℝ`.
-    let rows = row_reasons(step, step.claim.path());
+    let rows = row_reasons(step, step.claim.path(), known.rows_met());
     step.requires
         .iter()
         .skip_while(|r| r.line != req.line)

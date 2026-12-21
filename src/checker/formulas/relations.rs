@@ -147,7 +147,7 @@ pub fn combinations(thm: &Theorem, known: &Known, library: &Library) -> Combinat
     // A requires line of a let or an `assume` is one of the step it would
     // be, and a row is a step's alone.
     for step in thm.steps.iter().chain(&carried) {
-        let rows = row_reasons(thm, step);
+        let rows = row_reasons(thm, step, known);
         let claims = step
             .requires
             .iter()
@@ -168,11 +168,12 @@ pub fn combinations(thm: &Theorem, known: &Known, library: &Library) -> Combinat
 
 /// The reasons of a step's calculation rows and substitution rows, each
 /// read as the requires line it is (`ChainLine::reason`).
-fn row_reasons(thm: &Theorem, step: &Step) -> Vec<Requires> {
-    let substituted: Vec<Requires> = match substitute_rows(&step.just, &thm.path) {
-        Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
-        _ => Vec::new(),
-    };
+fn row_reasons(thm: &Theorem, step: &Step, known: &Known) -> Vec<Requires> {
+    let substituted: Vec<Requires> =
+        match substitute_rows(&step.just, &thm.path, known.rows_met()) {
+            Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
+            _ => Vec::new(),
+        };
     chain_links(&step.just, &thm.path)
         .into_iter()
         .filter_map(|link| link.line.reason)
@@ -730,7 +731,7 @@ pub fn cleared(
         }
         // A calculation's rows and a substitution's, each by the line its
         // reason is on.
-        let rows = row_reasons(thm, step);
+        let rows = row_reasons(thm, step, known);
         let claims = step
             .requires
             .iter()
@@ -2668,7 +2669,7 @@ pub fn substitute_row_ends(
         if !just.head.is(Method::Substitute) || just.equation.is_some() {
             continue;
         }
-        let Some(Ok(rows)) = substitute_rows(just, &thm.path) else {
+        let Some(Ok(rows)) = substitute_rows(just, &thm.path, known.rows_met()) else {
             continue;
         };
         let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
@@ -2739,7 +2740,7 @@ pub fn check_substitute_rows(report: &mut Report, thm: &Theorem, known: &Known) 
             );
             continue;
         }
-        let rows = match substitute_rows(just, &thm.path) {
+        let rows = match substitute_rows(just, &thm.path, known.rows_met()) {
             None => continue,
             Some(Err(p)) => {
                 report.say(&p.path, p.line, p.message);

@@ -1190,7 +1190,7 @@ pub fn held_by_lines(
         // A calculation's rows and a substitution's, each by the line its
         // reason is on, read as the requires line it is.
         let substituted: Vec<Requires> =
-            match proof::substitute_rows(&step.just, &thm.path) {
+            match proof::substitute_rows(&step.just, &thm.path, known.rows_met()) {
                 Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
                 _ => Vec::new(),
             };
@@ -1267,7 +1267,7 @@ pub fn commuted_by_lines(
         // A calculation's rows and a substitution's, each by the line its
         // reason is on, the change a substitution's row makes its claim.
         let substituted: Vec<Requires> =
-            match proof::substitute_rows(&step.just, &thm.path) {
+            match proof::substitute_rows(&step.just, &thm.path, known.rows_met()) {
                 Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
                 _ => Vec::new(),
             };
