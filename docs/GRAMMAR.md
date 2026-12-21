@@ -1302,7 +1302,6 @@ Blocks): a contradiction block takes none, and a `proof` block no `by proof`.
                | `substitute` ( `line` <number> | <label> )
                | `instantiate` <instantiation> <target> [ `,` <from> ]
                | <prefix> <cited> [ <instantiation> ] [ `,` <from> ]
-               | <label> `,` <from>                -- a define's label, as a step cites it
 ```
 
 A line whose relation is `≡` says its modulus, `≡ 1·10 (mod 3)`, and no other
@@ -1318,8 +1317,7 @@ line. A parser should not rely on that. Read it by its words instead:
 
 - The citation starts at the first word after the relation that opens a
   reason: `algebra`, `arithmetic`, `real arithmetic`, `substitute`,
-  `instantiate`, a cited item such as `def:divides`, or a define's label
-  followed by a comma, as in `D4, from 4`.
+  `instantiate`, or a cited item such as `def:divides`.
 - Where no word opens a reason, the citation is the last word, a step
   number or a label.
 - So a line ending `real arithmetic` cites that method, and its term does
