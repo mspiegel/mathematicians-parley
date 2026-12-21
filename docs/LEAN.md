@@ -379,10 +379,13 @@ Lean's ℕ starts at 0 where the page's starts at 1.
   `f(n) = ((−1)^n·(2n − 1) + 1)/4` with n ∈ ℕ is written in ℚ.
 - A power whose exponent is no natural number, `x^(−1)`, is Lean's integer
   power, taken in ℚ at least.
-- A power whose exponent the page says once is in ℕ₀, `2^n` of n ∈ ℕ, is the
-  natural power `2 ^ n.toNat`. Any other integer exponent, `2^(n − 1)`, gives
-  the integer power, even after a line says the exponent is in ℕ₀, so that
-  every line writes one term one way.
+- A power whose exponent is at least 0 by the statement, or by a line of the
+  outermost proof, is the natural power: `2^n` of n ∈ ℕ is `2 ^ n.toNat`, and
+  in `derivative-power`, where line 9 says n − 1 ∈ ℕ₀, `x^(n − 1)` is
+  `x ^ (n - 1).toNat`. That form holds on every line of the theorem. A line
+  inside a block does not choose it: a case of a proof by cases may say
+  m ∈ ℕ₀ where another says −m ∈ ℕ₀. Any other integer exponent gives the
+  integer power, so that every line writes one term one way.
 
   A step may write a power one way while what it reads writes it the other.
   What it reads is an item it cites as written or forward, a line it
