@@ -10,7 +10,7 @@
 //! precedence the parser uses; a child between two tokens never is.
 
 use super::grammar::Grammar;
-use super::node::Node;
+use super::node::{Node, Sort};
 use super::notation::{binds_tighter, Notation, Part, Tighter, RAISED_HOLE};
 use super::notation_id::Spelling;
 use super::token::raised;
@@ -61,6 +61,13 @@ impl Grammar {
         if let Some((n, parts)) = self.joined_set(node) {
             return self.fill(n, &parts);
         }
+        if self.plain(node).is_none() {
+            if let Some(n) = self.placed_by(node.spelling()).filter(|n| {
+                n.places.as_ref().map(Vec::len) == Some(node.children().len())
+            }) {
+                return self.fill(n, &with_letter_left_out(n, node));
+            }
+        }
         match self.plain(node) {
             Some(n) => self.fill(n, node.children()),
             None => {
@@ -107,6 +114,19 @@ impl Grammar {
                 && n.joins.is_none()
                 && n.wrap.is_none()
                 && n.fill.is_none()
+        })
+    }
+
+    /// The pattern of this record and literal that writes more holes than
+    /// the node it builds holds, and adds no other rule, where the notation
+    /// has no plain one: `lim(_ → _) _(_) = _`, whose bound letter, written
+    /// twice, is no part of the node (`places`).
+    pub fn placed_by(&self, spelling: Spelling) -> Option<&Notation> {
+        let literal = spelling.text();
+        self.notations.iter().find(|n| {
+            n.record_id == spelling.notation
+                && *n.literal == *literal
+                && leaves_holes_out(n)
         })
     }
 
@@ -281,6 +301,44 @@ fn joins_a_set(n: &Notation) -> bool {
         && n.bounds.is_none()
         && n.wrap.is_none()
         && n.fill.is_none()
+}
+
+/// Whether a pattern writes holes the node it builds does not hold, and adds
+/// no other rule (`Grammar::placed_by`).
+fn leaves_holes_out(n: &Notation) -> bool {
+    n.places.as_ref().is_some_and(|p| p.len() < holes(n))
+        && n.folds.is_none()
+        && n.nests.is_none()
+        && n.bounds.is_none()
+        && n.joins.is_none()
+        && n.wrap.is_none()
+        && n.fill.is_none()
+}
+
+/// The letters a pattern's left-out holes may be written with, in the order
+/// they are tried: the first the node writes nowhere.
+const LEFT_OUT_LETTERS: [&str; 8] = ["x", "t", "s", "u", "v", "w", "y", "z"];
+
+/// What fills each hole `n` writes, for a node that holds only those its
+/// `places` name: each of the node's children in its place, and each hole
+/// the node leaves out one letter, the first the node writes nowhere so that
+/// the text is plain to a reader. The parser reads those holes as one name
+/// and drops them, so whatever letter they hold, even one the node writes,
+/// the text reads back as the node.
+fn with_letter_left_out(n: &Notation, node: &Node) -> Vec<Node> {
+    let places = n.places.as_deref().unwrap_or_default();
+    let written = node.names();
+    let letter = LEFT_OUT_LETTERS
+        .iter()
+        .find(|l| !written.contains(**l))
+        .copied()
+        .unwrap_or(LEFT_OUT_LETTERS[0]);
+    (1..=holes(n))
+        .map(|hole| match places.iter().position(|p| *p == hole) {
+            Some(i) => node.children()[i].clone(),
+            None => Node::name(Sort::none(), letter),
+        })
+        .collect()
 }
 
 fn holes(n: &Notation) -> usize {
