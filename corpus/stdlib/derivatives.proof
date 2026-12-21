@@ -39,6 +39,10 @@ import mundane theorem    stdlib/functions/function-value
 import mundane theorem    stdlib/limits/bounded-times-small
 import definition         stdlib/continuity/continuous-at
 import theorem            stdlib/continuity/continuous-at-epsilon
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/calculus/open
+import axiom              stdlib/reasoning/excluded-middle
+import mundane theorem    stdlib/sets/subset-self
 import theorem            stdlib/continuity/product-close
 import theorem            stdlib/numbers/triangle-inequality
 import mundane theorem    stdlib/functions/function-sum-value
@@ -2230,3 +2234,229 @@ theorem derivative-finite-sum
 
 6.  h has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·c^k at c
     instantiate m := n, p := h in line 5, from H3, H4, H9
+
+theorem continuous-extension
+  note        f extended to c by its limit there: F is continuous at c,
+              since it tends to its value, and at every other point b, since
+              f is differentiable at b, so continuous there, and F agrees
+              with f on an interval about b.
+  ε, δ range over ℝ
+  let U ⊆ ℝ                                                           (H1)
+  assume U is open                                                    (H2)
+  let c ∈ U                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let f : U ∖ {c} → ℝ                                                 (H5)
+  let F : U → ℝ                                                       (H6)
+  assume for all x ∈ U ∖ {c}, F(x) = f(x)                             (H7)
+  assume F(c) = L                                                     (H8)
+  assume f is differentiable on U ∖ {c}                               (H9)
+  assume lim(x → c) f(x) = L                                          (H10)
+  then F is continuous on U
+
+1.  U ⊆ U
+    mun:subset-self
+
+2.  U ⊆ the domain of F
+    substitute
+      U ⊆ U                      1
+      U ⊆ the domain of F        mun:function-domain f := F, from H6
+
+3.  For all b ∈ U, for all ε > 0, there exists δ > 0 such that |F(x) − F(b)| < ε for all x ∈ U with |x − b| < δ.
+    proof
+    let b ∈ U                                                         (K1)
+
+    3.1.  b ∈ ℝ
+          mun:in-subset, from H1, K1
+
+    3.2.  b = c or not b = c
+          axi:excluded-middle P := b = c
+
+    3.3.  For all ε > 0, there exists δ > 0 such that |F(x) − F(b)| < ε for all x ∈ U with |x − b| < δ.
+          cases, from 3.2
+
+          case
+          assume b = c                                                (C1)
+
+          3.3.1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+                  def:limit a := c, from H10
+
+          3.3.2.  For all ε > 0, there exists δ > 0 such that |F(x) − F(c)| < ε for all x ∈ U with |x − c| < δ.
+                  proof
+                  let ε ∈ ℝ                                           (K2)
+                  assume ε > 0                                        (K3)
+
+                  3.3.2.1.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+                            instantiate ε := ε in line 3.3.1, from K3
+
+                  3.3.2.2.  p ∈ ℝ. p > 0. (c − p, c + p) ∖ {c} ⊆ the domain of f. |f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < p.
+                            obtain p from line 3.3.2.1
+
+                  3.3.2.3.  |f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < p
+                            restate 3.3.2.2
+
+                  3.3.2.4.  |F(x) − F(c)| < ε for all x ∈ U with |x − c| < p
+                            proof
+                            let x ∈ U                                 (K4)
+                            assume |x − c| < p                        (K5)
+
+                            3.3.2.4.1.  x ∈ ℝ
+                                        mun:in-subset, from H1, K4
+
+                            3.3.2.4.2.  x = c or not x = c
+                                        axi:excluded-middle P := x = c
+
+                            3.3.2.4.3.  |F(x) − F(c)| < ε
+                                        cases, from 3.3.2.4.2
+
+                                        case
+                                        assume x = c                  (C2)
+
+                                        3.3.2.4.3.1.  F(x) − F(c) = 0
+                                                      calculation
+                                                        F(x) − F(c) = F(c) − F(c)    substitute C2
+                                                                    = 0              algebra
+                                                      requires F(c) ∈ ℝ: from H3, H6
+
+                                        3.3.2.4.3.2.  |F(x) − F(c)| = 0
+                                                      calculation
+                                                        |F(x) − F(c)| = |0|    substitute line 3.3.2.4.3.1
+                                                                      = 0      mun:abs-zero
+
+                                        3.3.2.4.3.3.  |F(x) − F(c)| < ε
+                                                      transitivity, from 3.3.2.4.3.2, K3
+
+                                        case
+                                        assume not x = c              (C3)
+
+                                        3.3.2.4.3.4.  x − c ≠ 0
+                                                      algebra, from C3, 3.3.2.4.1
+                                                      requires c ∈ ℝ: mun:in-subset, from H1, H3
+
+                                        3.3.2.4.3.5.  0 < |x − c|
+                                                      mun:abs-positive x := x − c, from 3.3.2.4.1, 3.3.2.4.3.4
+                                                      requires c ∈ ℝ: mun:in-subset, from H1, H3
+
+                                        3.3.2.4.3.6.  |f(x) − L| < ε
+                                                      instantiate x := x in line 3.3.2.3, from K5, 3.3.2.4.1, 3.3.2.4.3.5
+
+                                        3.3.2.4.3.7.  x ∈ U ∖ {c}
+                                                      mun:remove-member u := x, Y := U, a := c, from C3, K4
+
+                                        3.3.2.4.3.8.  F(x) = f(x)
+                                                      instantiate x := x in H7, from 3.3.2.4.3.7
+
+                                        3.3.2.4.3.9.  |F(x) − L| < ε
+                                                      substitute f(x) = F(x) (line 3.3.2.4.3.8) into line 3.3.2.4.3.6
+
+                                        3.3.2.4.3.10. |F(x) − F(c)| < ε
+                                                      substitute L = F(c) (H8) into line 3.3.2.4.3.9
+
+                  3.3.2.5.  There exists δ > 0 such that |F(x) − F(c)| < ε for all x ∈ U with |x − c| < δ.
+                            exhibit, from 3.3.2.2, 3.3.2.4
+
+          3.3.3.  For all ε > 0, there exists δ > 0 such that |F(x) − F(b)| < ε for all x ∈ U with |x − b| < δ.
+                  substitute
+                    For all ε > 0, there exists δ > 0 such that |F(x) − F(c)| < ε for all x ∈ U with |x − c| < δ.      3.3.2
+                    For all ε > 0, there exists δ > 0 such that |F(x) − F(b)| < ε for all x ∈ U with |x − b| < δ.      substitute C1
+
+          case
+          assume not b = c                                            (C4)
+
+          3.3.4.  b ∈ U ∖ {c}
+                  mun:remove-member u := b, Y := U, a := c, from C4, K1
+
+          3.3.5.  For all y ∈ U ∖ {c}, f is differentiable at y.
+                  D3, from H9
+
+          3.3.6.  f is differentiable at b
+                  instantiate y := b in line 3.3.5, from 3.3.4
+
+          3.3.7.  There exists M ∈ ℝ such that f has derivative M at b.
+                  D2, from 3.3.6
+
+          3.3.8.  M ∈ ℝ. f has derivative M at b.
+                  obtain M from line 3.3.7
+
+          3.3.9.  U ∖ {c} ⊆ U
+                  mun:difference-subset
+
+          3.3.10. U ∖ {c} ⊆ ℝ
+                  mun:subset-transitive, from H1, 3.3.9
+
+          3.3.11. For all ε > 0, there exists δ > 0 such that (b − δ, b + δ) ⊆ the domain of f, and (|(f(x) − f(b))/(x − b) − M| < ε for all x ∈ ℝ with 0 < |x − b| < δ).
+                  D1, from 3.3.8
+
+          3.3.12. There exists δ > 0 such that (b − δ, b + δ) ⊆ the domain of f, and (|(f(x) − f(b))/(x − b) − M| < 1 for all x ∈ ℝ with 0 < |x − b| < δ).
+                  instantiate ε := 1 in line 3.3.11
+                  requires 1 > 0: arithmetic
+
+          3.3.13. s ∈ ℝ. s > 0. (b − s, b + s) ⊆ the domain of f. |(f(x) − f(b))/(x − b) − M| < 1 for all x ∈ ℝ with 0 < |x − b| < s.
+                  obtain s from line 3.3.12
+
+          3.3.14. (b − s, b + s) ⊆ U ∖ {c}
+                  substitute
+                    (b − s, b + s) ⊆ the domain of f      3.3.13
+                    (b − s, b + s) ⊆ U ∖ {c}              mun:function-domain, from H5
+
+          3.3.15. f is continuous at b
+                  thm:differentiable-continuous D := U ∖ {c}, c := b, L := M, from H5, 3.1, 3.3.8, 3.3.10
+
+          3.3.16. For all ε > 0, there exists δ > 0 such that |f(x) − f(b)| < ε for all x ∈ U ∖ {c} with |x − b| < δ.
+                  thm:continuous-at-epsilon D := U ∖ {c}, c := b, from H5, 3.1, 3.3.10, 3.3.15
+
+          3.3.17. F(b) = f(b)
+                  instantiate x := b in H7, from 3.3.4
+
+          3.3.18. For all ε > 0, there exists δ > 0 such that |F(x) − F(b)| < ε for all x ∈ U with |x − b| < δ.
+                  proof
+                  let ε ∈ ℝ                                           (K6)
+                  assume ε > 0                                        (K7)
+
+                  3.3.18.1. There exists δ > 0 such that |f(x) − f(b)| < ε for all x ∈ U ∖ {c} with |x − b| < δ.
+                            instantiate ε := ε in line 3.3.16, from K7
+
+                  3.3.18.2. p ∈ ℝ. p > 0. |f(x) − f(b)| < ε for all x ∈ U ∖ {c} with |x − b| < p.
+                            obtain p from line 3.3.18.1
+
+                  let m = min(p, s), a real number                    (D6)
+                      mun:min-real x := p, y := s
+                      reads the smaller of p and s
+
+                  3.3.18.3. 0 < m
+                            mun:lt-min z := 0, x := p, y := s, from D6, 3.3.13, 3.3.18.2
+
+                  3.3.18.4. |F(x) − F(b)| < ε for all x ∈ U with |x − b| < m
+                            proof
+                            let x ∈ U                                 (K8)
+                            assume |x − b| < m                        (K9)
+
+                            3.3.18.4.1. x ∈ ℝ
+                                        mun:in-subset, from H1, K8
+
+                            3.3.18.4.2. |x − b| < p. |x − b| < s.
+                                        mun:lt-min z := |x − b|, x := p, y := s, from D6, K9
+                                        requires |x − b| ∈ ℝ: mun:abs-real x := x − b, from 3.1, 3.3.18.4.1
+
+                            3.3.18.4.3. x ∈ (b − s, b + s)
+                                        mun:interval-member a := b, δ := s, from 3.1, 3.3.18.4.1, 3.3.18.4.2
+
+                            3.3.18.4.4. x ∈ U ∖ {c}
+                                        mun:in-subset, from 3.3.14, 3.3.18.4.3
+
+                            3.3.18.4.5. |f(x) − f(b)| < ε
+                                        instantiate x := x in line 3.3.18.2, from 3.3.18.4.2, 3.3.18.4.4
+
+                            3.3.18.4.6. F(x) = f(x)
+                                        instantiate x := x in H7, from 3.3.18.4.4
+
+                            3.3.18.4.7. |F(x) − f(b)| < ε
+                                        substitute f(x) = F(x) (line 3.3.18.4.6) into line 3.3.18.4.5
+
+                            3.3.18.4.8. |F(x) − F(b)| < ε
+                                        substitute f(b) = F(b) (line 3.3.17) into line 3.3.18.4.7
+
+                  3.3.18.5. There exists δ > 0 such that |F(x) − F(b)| < ε for all x ∈ U with |x − b| < δ.
+                            exhibit, from 3.3.18.3, 3.3.18.4
+
+4.  F is continuous on U
+    def:continuous-on f := F, D := U, from 2, 3

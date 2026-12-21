@@ -298,3 +298,18 @@ theorem derivative-finite-sum
   then        h has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·c^k at c
   metamath-proof stdlib/derivatives/derivative-finite-sum
   lean-proof  stdlib/derivatives/derivative-finite-sum
+
+theorem continuous-extension
+  let U ⊆ ℝ                                                           (H1)
+  assume U is open                                                    (H2)
+  let c ∈ U                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let f : U ∖ {c} → ℝ                                                 (H5)
+  let F : U → ℝ                                                       (H6)
+  assume for all x ∈ U ∖ {c}, F(x) = f(x)                             (H7)
+  assume F(c) = L                                                     (H8)
+  assume f is differentiable on U ∖ {c}                               (H9)
+  assume lim(x → c) f(x) = L                                          (H10)
+  then        F is continuous on U
+  metamath-proof stdlib/derivatives/continuous-extension
+  lean-proof  stdlib/derivatives/continuous-extension
