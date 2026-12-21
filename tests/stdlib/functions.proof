@@ -20,6 +20,14 @@ import mundane theorem    stdlib/functions/function-minus-number-value as functi
 import mundane theorem    stdlib/functions/function-minus-number-domain as functions-function-minus-number-domain
 import mundane theorem    stdlib/functions/number-minus-function-value as functions-number-minus-function-value
 import mundane theorem    stdlib/functions/number-minus-function-domain as functions-number-minus-function-domain
+import mundane theorem    stdlib/functions/function-sum-type as functions-function-sum-type
+import mundane theorem    stdlib/functions/function-difference-type as functions-function-difference-type
+import mundane theorem    stdlib/functions/function-product-type as functions-function-product-type
+import mundane theorem    stdlib/functions/number-times-function-type as functions-number-times-function-type
+import mundane theorem    stdlib/functions/function-plus-number-type as functions-function-plus-number-type
+import mundane theorem    stdlib/functions/number-plus-function-type as functions-number-plus-function-type
+import mundane theorem    stdlib/functions/function-minus-number-type as functions-function-minus-number-type
+import mundane theorem    stdlib/functions/number-minus-function-type as functions-number-minus-function-type
 import mundane theorem    stdlib/functions/function-by-rule-domain as functions-function-by-rule-domain
 
 theorem composition-function
@@ -249,6 +257,82 @@ theorem number-minus-function-domain
 
 1.  the domain of c − f = the domain of f
     mun:functions-number-minus-function-domain
+
+theorem function-sum-type
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  then f + g : D ∩ E → ℝ
+
+1.  f + g : D ∩ E → ℝ
+    mun:functions-function-sum-type, from H1, H2
+
+theorem function-difference-type
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  then f − g : D ∩ E → ℝ
+
+1.  f − g : D ∩ E → ℝ
+    mun:functions-function-difference-type, from H1, H2
+
+theorem function-product-type
+  note        Two functions on one set: their product is a function on
+              that set's common part with itself.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  then f·g : D ∩ D → ℝ
+
+1.  f·g : D ∩ D → ℝ
+    mun:functions-function-product-type, from H1
+
+theorem number-times-function-type
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then c·f : D → ℝ
+
+1.  c·f : D → ℝ
+    mun:functions-number-times-function-type, from H1
+
+theorem function-plus-number-type
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then f + c : D → ℝ
+
+1.  f + c : D → ℝ
+    mun:functions-function-plus-number-type, from H1
+
+theorem number-plus-function-type
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then c + f : D → ℝ
+
+1.  c + f : D → ℝ
+    mun:functions-number-plus-function-type, from H1
+
+theorem function-minus-number-type
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then f − c : D → ℝ
+
+1.  f − c : D → ℝ
+    mun:functions-function-minus-number-type, from H1
+
+theorem number-minus-function-type
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then c − f : D → ℝ
+
+1.  c − f : D → ℝ
+    mun:functions-number-minus-function-type, from H1
 
 theorem function-by-rule-domain
   let A be a set                                                      (H1)

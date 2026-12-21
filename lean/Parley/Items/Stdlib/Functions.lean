@@ -130,6 +130,38 @@ theorem mun_number_minus_function_domain {α : Type*} [Nonempty α] (X : Set α)
     X = X :=
   rfl
 
+theorem mun_function_sum_on {α : Type*} [Nonempty α] (f : α → ℝ) (g : α → ℝ) (X : Set α) (Y : Set α) :
+    True :=
+  trivial
+
+theorem mun_function_difference_on {α : Type*} [Nonempty α] (f : α → ℝ) (g : α → ℝ) (X : Set α) (Y : Set α) :
+    True :=
+  trivial
+
+theorem mun_function_product_on {α : Type*} [Nonempty α] (f : α → ℝ) (g : α → ℝ) (X : Set α) (Y : Set α) :
+    True :=
+  trivial
+
+theorem mun_number_times_function_on {α : Type*} [Nonempty α] (f : α → ℝ) (X : Set α) (c : ℝ) :
+    True :=
+  trivial
+
+theorem mun_function_plus_number_on {α : Type*} [Nonempty α] (f : α → ℝ) (X : Set α) (c : ℝ) :
+    True :=
+  trivial
+
+theorem mun_number_plus_function_on {α : Type*} [Nonempty α] (f : α → ℝ) (X : Set α) (c : ℝ) :
+    True :=
+  trivial
+
+theorem mun_function_minus_number_on {α : Type*} [Nonempty α] (f : α → ℝ) (X : Set α) (c : ℝ) :
+    True :=
+  trivial
+
+theorem mun_number_minus_function_on {α : Type*} [Nonempty α] (f : α → ℝ) (X : Set α) (c : ℝ) :
+    True :=
+  trivial
+
 theorem mun_function_into {α β : Type*} [Nonempty α] [Nonempty β] (E : α → β) (X : Set α) (Y : Set β) (h2 : ∀ x ∈ X, E x ∈ Y) :
     Set.MapsTo E X Y :=
   fun x hx => h2 x hx

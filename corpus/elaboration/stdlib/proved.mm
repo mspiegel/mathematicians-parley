@@ -5339,5 +5339,19 @@ $( Functions combined at each point: values and domains of oF, of two
     wfn simp3 fnconstg syl simp1 inidm offn fndmd eqtrd eqtr4d )
     AEFZAGDHZBGFZIZDDJZBKZLZCMZNZJZAUOUNUTDAUPLZURNZJAUNUSVBUNUQVADURUNUOAUPUNAGDUKULUMOZPZQRSUNAVBUNAACADVAEEUNAGDVCTUNUMVAAUAUKULUMUBABGUCUDUKULUMUEZVEAUFUGUHUIVDUJ $.
 
+  gofn $p |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> ( F oF R G ) Fn ( A i^i B ) ) $=
+    ( wcel wa cr wf cin simpr simpld ffnd simprd simpl eqid offn )
+    AFHZBGHZIZAJDKZBJEKZIZIZABCABLZDEFGUFAJDUFUCUDUBUEMZNOUFBJEUFUCUDUHPOUFTUAUBUEQZNUFTUAUIPUGRS $.
+
+  gofcfn1 $p |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( ( dom F X. { D } ) oF R F ) Fn A ) $=
+    ( wcel cr wf w3a cdm csn cxp cof co wfn simp3 fnconstg syl simp2 ffnd
+    simp1 inidm offn fdmd xpeq1d oveq1d fneq1d mpbird )
+    AEFZAGDHZBGFZIZDJZBKZLZDCMZNZAOAUNLZDUPNZAOULAACAURDEEULUKURAOUIUJUKPABGQRULAGDUIUJUKSZTUIUJUKUAZVAAUBUCULAUQUSULUOURDUPULUMAUNULAGDUTUDUEUFUGUH $.
+
+  gofcfn2 $p |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( F oF R ( dom F X. { D } ) ) Fn A ) $=
+    ( wcel cr wf w3a cdm csn cxp cof co wfn simp2 ffnd simp3 fnconstg syl
+    simp1 inidm offn fdmd xpeq1d oveq2d fneq1d mpbird )
+    AEFZAGDHZBGFZIZDDJZBKZLZCMZNZAODAUNLZUPNZAOULAACADUREEULAGDUIUJUKPZQULUKURAOUIUJUKRABGSTUIUJUKUAZVAAUBUCULAUQUSULUOURDUPULUMAUNULAGDUTUDUEUFUGUH $.
+
 $}
 

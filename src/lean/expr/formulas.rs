@@ -108,24 +108,19 @@ impl Writer<'_> {
         // f is a function on a set: a Lean function is one on every set of
         // the type it takes, its values off the set none of the page's. Of
         // numbers, a set of numbers it takes; of things, a set of things. A
-        // map is a function on the domain it writes.
+        // map is a function on the domain it writes. Functions combined at
+        // each point, f + g, are Mathlib's function of the whole type, one
+        // on a set each function they combine takes.
         if let (FUNCTION_ON, [f, set]) = (node.notation(), node.children()) {
             if let (MAP, [_, domain, _]) = (f.notation(), f.children()) {
                 if domain.by_shape() == set.by_shape() {
                     return Route::Built(Printed::truth());
                 }
             }
-            let takes =
-                match (self.letters.get(f.text().as_str()), self.set_members(set)) {
-                    (
-                        Some(ty @ LetterType::Function { .. }),
-                        Some(Members::Numbers(n)),
-                    ) => ty.of_one().is_some_and(|t| n <= t.from),
-                    (Some(ty @ LetterType::Map { .. }), Some(m)) => {
-                        ty.map_of_one().is_some_and(|t| t.from == m)
-                    }
-                    _ => false,
-                };
+            let takes = match Pointwise::of(f) {
+                Some(p) => p.functions().iter().all(|g| self.letter_takes(g, set)),
+                None => self.letter_takes(f, set),
+            };
             return match takes {
                 true => Route::Built(Printed::truth()),
                 false => Route::no(format!(
@@ -347,6 +342,21 @@ impl Writer<'_> {
                     Route::Declined(d) => Route::Declined(d),
                 }
             }
+        }
+    }
+
+    /// Whether the function letter `f` takes every member of `set`: of
+    /// numbers, a set of numbers no wider than its type takes; of things, a
+    /// set of the things it takes (`FUNCTION_ON`).
+    fn letter_takes(&self, f: &Node, set: &Node) -> bool {
+        match (self.letters.get(f.text().as_str()), self.set_members(set)) {
+            (Some(ty @ LetterType::Function { .. }), Some(Members::Numbers(n))) => {
+                ty.of_one().is_some_and(|t| n <= t.from)
+            }
+            (Some(ty @ LetterType::Map { .. }), Some(m)) => {
+                ty.map_of_one().is_some_and(|t| t.from == m)
+            }
+            _ => false,
         }
     }
 
