@@ -43,7 +43,11 @@ impl<'a> Elaborator<'a> {
         let Some(label) = given.label().map(str::to_string) else {
             return Ok(None);
         };
-        if let Some((same_lemma, cross)) = lookup(rules::BOUND, &label) {
+        let by_parts = rules::binder(&label)
+            .filter(|b| b.renamed_by_parts)
+            .and_then(|b| rules::walked(b.label));
+        if let Some(walked) = by_parts {
+            let (same_lemma, cross) = (walked.body_lemma, walked.letter_lemma);
             let (body, variable, other, renamed, over);
             if given.children().len() == 3 {
                 body = given.children()[0].clone();
@@ -400,10 +404,10 @@ impl<'a> Elaborator<'a> {
             });
             // What a binder binds is the set variable it takes as an
             // operand, wherever the binder puts it.
-            let binder = node.label().is_some_and(|l| {
-                lookup(rules::BOUND, l).is_some()
-                    || lookup(rules::CLASS_BOUND, l).is_some()
-            });
+            let binder = node
+                .label()
+                .and_then(rules::binder)
+                .is_some_and(|b| b.renamed_by_parts || b.class);
             for (at, kid) in node.children().iter().enumerate() {
                 let other = theirs.as_ref().map(|t| t.children()[at].clone());
                 rest.push((kid.clone(), other.clone()));

@@ -255,111 +255,242 @@ pub fn renamed(label: &str, slot: usize) -> Option<&'static str> {
         .map(|(_, _, lemma)| *lemma)
 }
 
-// One binder: the lemma that changes what it binds over, and the one that
-// changes the name it binds. Both closed, and the `w` on the second is
-// set.mm's version that does not lean on ax-13.
-pub const BOUND: &[(&str, (&str, &str))] = &[
-    ("wrex", ("rexbii", "cbvrexvw")),
-    ("wral", ("ralbii", "cbvralvw")),
-    ("wal", ("albii", "cbvalvw")),
-];
-
-/// A binder as a renaming of every letter a term binds meets it
-/// (`Elaborator::letters_renamed`): where its letter, the set its letter
-/// runs over and its body stand among its parts as set.mm orders them, and
-/// the closed lemmas changing each.
+/// A constructor that binds a letter, and what the elaborator knows of it:
+/// where its parts stand among its parts as set.mm orders them, the closed
+/// lemmas changing each, and which of the ways of renaming or walking a
+/// bound letter take it. None of the lemmas leans on ax-13; the `w` on a
+/// letter lemma's name is set.mm's version that does not.
 pub struct Binder {
     pub label: &'static str,
-    pub letter: usize,
+    /// Where its letter stands; None for a binder the table places no
+    /// letter of.
+    pub letter: Option<usize>,
+    /// Where the set its letter runs over stands, for a binder the renaming
+    /// of every letter a term binds walks (`walked`) over a set.
     pub domain: Option<usize>,
-    pub body: usize,
-    /// Changes the letter, given the bodies tied at x = y.
+    /// Where its body stands, for a binder the renaming of every letter a
+    /// term binds walks (`walked`); None for one it does not.
+    pub body: Option<usize>,
+    /// Changes the letter, given the bodies tied at x = y. A map of two
+    /// arguments, a matrix a define writes entry by entry, is renamed in
+    /// both its letters at once through the rule with the first renamed
+    /// (`class_alpha`).
     pub letter_lemma: &'static str,
-    /// Changes the body, the letter kept.
-    pub body_lemma: &'static str,
+    /// Changes the body, the letter kept, for a binder the renaming walks.
+    pub body_lemma: Option<&'static str>,
     /// Changes the set the letter runs over: none for a description, whose
     /// lemma set.mm keeps in a mathbox.
     pub domain_lemma: Option<&'static str>,
+    /// Whether two formulas it builds are renamed one into the other part
+    /// by part (`renaming`): the body by `body_lemma`, then the letter by
+    /// `letter_lemma`. A change carried under it keeps its letter apart
+    /// from the scope, and a definition whose right side it heads takes
+    /// the letter it binds.
+    pub renamed_by_parts: bool,
+    /// Whether two of it over other letters, with bodies that differ
+    /// otherwise too, are both moved to one letter nothing holds and walked
+    /// there (`over_spare_letter`), at `letter`.
+    pub over_spare_letter: bool,
+    /// Whether it builds a class, two of which differing in the letter
+    /// they bind are one by `letter_lemma` (`class_renamed`). A map in a
+    /// theorem the subsets proof cites binds `o` where the define it is
+    /// compared with binds `l`, and those are one class; so are a defined
+    /// sum's rule over `i` and the same sum a line writes over `j`.
+    pub class: bool,
 }
 
 pub const BINDERS: &[Binder] = &[
     Binder {
         label: "wral",
-        letter: 1,
+        letter: Some(1),
         domain: Some(2),
-        body: 0,
+        body: Some(0),
         letter_lemma: "cbvralvw",
-        body_lemma: "ralbii",
+        body_lemma: Some("ralbii"),
         domain_lemma: Some("raleqi"),
+        renamed_by_parts: true,
+        over_spare_letter: true,
+        class: false,
     },
     Binder {
         label: "wrex",
-        letter: 1,
+        letter: Some(1),
         domain: Some(2),
-        body: 0,
+        body: Some(0),
         letter_lemma: "cbvrexvw",
-        body_lemma: "rexbii",
+        body_lemma: Some("rexbii"),
         domain_lemma: Some("rexeqi"),
+        renamed_by_parts: true,
+        over_spare_letter: true,
+        class: false,
     },
     Binder {
         label: "wal",
-        letter: 1,
+        letter: Some(1),
         domain: None,
-        body: 0,
+        body: Some(0),
         letter_lemma: "cbvalvw",
-        body_lemma: "albii",
+        body_lemma: Some("albii"),
         domain_lemma: None,
+        renamed_by_parts: true,
+        over_spare_letter: false,
+        class: false,
     },
     Binder {
         label: "wex",
-        letter: 1,
+        letter: Some(1),
         domain: None,
-        body: 0,
+        body: Some(0),
         letter_lemma: "cbvexvw",
-        body_lemma: "exbii",
+        body_lemma: Some("exbii"),
         domain_lemma: None,
+        renamed_by_parts: false,
+        over_spare_letter: false,
+        class: false,
     },
     Binder {
         label: "crab",
-        letter: 1,
+        letter: Some(1),
         domain: Some(2),
-        body: 0,
+        body: Some(0),
         letter_lemma: "cbvrabv",
-        body_lemma: "rabbii",
+        body_lemma: Some("rabbii"),
         domain_lemma: Some("rabeqi"),
+        renamed_by_parts: false,
+        over_spare_letter: true,
+        class: true,
     },
     Binder {
         label: "crio",
-        letter: 1,
+        letter: Some(1),
         domain: Some(2),
-        body: 0,
+        body: Some(0),
         letter_lemma: "cbvriotavw",
-        body_lemma: "riotabiia",
+        body_lemma: Some("riotabiia"),
         domain_lemma: None,
+        renamed_by_parts: false,
+        over_spare_letter: true,
+        class: true,
     },
     Binder {
         label: "cmpt",
-        letter: 0,
+        letter: Some(0),
         domain: Some(1),
-        body: 2,
+        body: Some(2),
         letter_lemma: "cbvmptv",
-        body_lemma: "mpteq2ia",
+        body_lemma: Some("mpteq2ia"),
         domain_lemma: Some("mpteq1i"),
+        renamed_by_parts: false,
+        over_spare_letter: true,
+        class: true,
     },
     Binder {
         label: "csu",
-        letter: 2,
+        letter: Some(2),
         domain: Some(0),
-        body: 1,
+        body: Some(1),
         letter_lemma: "cbvsumv",
-        body_lemma: "sumeq2i",
+        body_lemma: Some("sumeq2i"),
         domain_lemma: Some("sumeq1i"),
+        renamed_by_parts: false,
+        over_spare_letter: true,
+        class: true,
+    },
+    Binder {
+        label: "cmpo",
+        letter: None,
+        domain: None,
+        body: None,
+        letter_lemma: "cbvmpov",
+        body_lemma: None,
+        domain_lemma: None,
+        renamed_by_parts: false,
+        over_spare_letter: false,
+        class: true,
+    },
+    Binder {
+        label: "cprod",
+        letter: Some(2),
+        domain: None,
+        body: None,
+        letter_lemma: "cbvprodv",
+        body_lemma: None,
+        domain_lemma: None,
+        renamed_by_parts: false,
+        over_spare_letter: true,
+        class: true,
+    },
+    Binder {
+        label: "ciun",
+        letter: None,
+        domain: None,
+        body: None,
+        letter_lemma: "cbviunv",
+        body_lemma: None,
+        domain_lemma: None,
+        renamed_by_parts: false,
+        over_spare_letter: false,
+        class: true,
+    },
+    Binder {
+        label: "ciin",
+        letter: None,
+        domain: None,
+        body: None,
+        letter_lemma: "cbviinv",
+        body_lemma: None,
+        domain_lemma: None,
+        renamed_by_parts: false,
+        over_spare_letter: false,
+        class: true,
+    },
+    Binder {
+        label: "cdit",
+        letter: Some(0),
+        domain: None,
+        body: None,
+        letter_lemma: "cbvditgv",
+        body_lemma: None,
+        domain_lemma: None,
+        renamed_by_parts: false,
+        over_spare_letter: true,
+        class: true,
     },
 ];
 
 /// The binder `label` builds, where `BINDERS` has it.
 pub fn binder(label: &str) -> Option<&'static Binder> {
     BINDERS.iter().find(|b| b.label == label)
+}
+
+/// A binder as a renaming of every letter a term binds meets it
+/// (`Elaborator::letters_renamed`), one whose letter, body and body lemma
+/// `BINDERS` holds: where its letter, the set its letter runs over and its
+/// body stand, and the closed lemmas changing each.
+#[derive(Clone, Copy)]
+pub struct Walked {
+    pub label: &'static str,
+    pub letter: usize,
+    pub domain: Option<usize>,
+    pub body: usize,
+    pub letter_lemma: &'static str,
+    pub body_lemma: &'static str,
+    pub domain_lemma: Option<&'static str>,
+}
+
+/// The binder `label` builds, where the renaming of every letter a term
+/// binds walks it (`Walked`).
+pub fn walked(label: &str) -> Option<Walked> {
+    let b = binder(label)?;
+    Some(Walked {
+        label: b.label,
+        letter: b.letter?,
+        domain: b.domain,
+        body: b.body?,
+        letter_lemma: b.letter_lemma,
+        body_lemma: b.body_lemma?,
+        domain_lemma: b.domain_lemma,
+    })
 }
 
 // A conditional class carried across a change in any one of its parts,
@@ -370,41 +501,9 @@ pub const IF_LIFT: &[(&str, usize, &str)] = &[
     ("cif", 2, "ifbieq12i"),
 ];
 
-// Where each binder holds the letter it binds, among its parts as set.mm
-// orders them.
-pub const LETTER_PLACE: &[(&str, usize)] = &[
-    ("wral", 1),
-    ("wrex", 1),
-    ("crab", 1),
-    ("crio", 1),
-    ("cmpt", 0),
-    ("csu", 2),
-    ("cprod", 2),
-    ("cdit", 0),
-];
-
-// A class that binds a name, and the lemma that changes the name; its
-// hypothesis says how the two bodies agree at x = y. None leans on ax-13. A
-// map in a theorem the subsets proof cites binds `o` where the define it is
-// compared with binds `l`, and those are one class; so are a defined sum's
-// rule over `i` and the same sum a line writes over `j`.
-pub const CLASS_BOUND: &[(&str, &str)] = &[
-    ("cmpt", "cbvmptv"),
-    // A map of two arguments, a matrix a define writes entry by entry,
-    // renamed in both its letters at once through the rule with the first
-    // renamed (`class_alpha`).
-    ("cmpo", "cbvmpov"),
-    ("crab", "cbvrabv"),
-    ("crio", "cbvriotavw"),
-    ("csu", "cbvsumv"),
-    ("cprod", "cbvprodv"),
-    ("ciun", "cbviunv"),
-    ("ciin", "cbviinv"),
-    ("cdit", "cbvditgv"),
-];
-
-// And the lemma that changes what such a class says of each member, its
-// letter kept, closed: where one binder sits inside another, the inner is
+// The lemma that changes what a class binding a letter (`Binder::class`)
+// says of each member, its letter kept, closed: where one binder sits
+// inside another, the inner is
 // renamed first and carried up through the outer by this, and the outer
 // renamed after.
 pub const CLASS_BODY: &[(&str, &str)] = &[
@@ -1972,15 +2071,17 @@ pub fn every_label() -> Vec<TableEntry> {
         put("ADDING", &[row.closed, row.deduction]);
     }
     put("ARITHMETIC", &ARITHMETIC);
-    for (k, (a, b)) in BOUND {
-        put("BOUND", &[k, a, b]);
+    for b in BINDERS {
+        let lemmas: Vec<&'static str> = [b.body_lemma, b.domain_lemma]
+            .into_iter()
+            .flatten()
+            .collect();
+        put("BINDERS", &[b.label, b.letter_lemma]);
+        put("BINDERS", &lemmas);
     }
     put("CARRIERS", CARRIERS);
     for (k, v) in CLASS_BODY {
         put("CLASS_BODY", &[k, v]);
-    }
-    for (k, v) in CLASS_BOUND {
-        put("CLASS_BOUND", &[k, v]);
     }
     for (k, _, v) in CLASS_LIFT {
         put("CLASS_LIFT", &[k, v]);
@@ -2158,6 +2259,25 @@ mod tests {
         System::R,
         System::C,
     ];
+
+    #[test]
+    fn each_binder_has_what_its_ways_of_renaming_read() {
+        for b in BINDERS {
+            assert_eq!(binder(b.label).map(|r| r.label), Some(b.label));
+            if b.renamed_by_parts {
+                assert!(walked(b.label).is_some(), "{} renamed by parts", b.label);
+            }
+            if b.over_spare_letter {
+                assert!(b.letter.is_some(), "{} walked over a spare letter", b.label);
+            }
+            assert_eq!(b.body.is_some(), b.body_lemma.is_some(), "{}", b.label);
+            assert!(
+                b.domain_lemma.is_none() || b.domain.is_some(),
+                "{}",
+                b.label
+            );
+        }
+    }
 
     #[test]
     fn a_system_is_within_another_where_the_table_carries_it_there() {

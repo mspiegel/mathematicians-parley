@@ -2301,15 +2301,18 @@ impl<'a> Elaborator<'a> {
     }
 
     /// A closed proof that two classes differing in the letter they bind are
-    /// one (`one = other`), by the lemma `rules::CLASS_BOUND` names for the
-    /// binder; else None.
+    /// one (`one = other`), by the letter lemma `rules::BINDERS` names for
+    /// the binder of a class (`Binder::class`); else None.
     pub(super) fn class_renamed(
         &mut self,
         one: &Term,
         other: &Term,
     ) -> Checked<Option<Proof>> {
         let lemma = if one.variable().is_none() && other.label() == one.label() {
-            one.label().and_then(|l| lookup(rules::CLASS_BOUND, l))
+            one.label()
+                .and_then(rules::binder)
+                .filter(|b| b.class)
+                .map(|b| b.letter_lemma)
         } else {
             None
         };

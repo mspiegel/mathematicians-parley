@@ -17,21 +17,22 @@ struct Shown {
     proof: Proof,
 }
 
-/// Whether a binder `rules::BINDERS` has stands anywhere in `term`.
+/// Whether a binder the renaming walks (`rules::walked`) stands anywhere in
+/// `term`.
 fn binds_any(term: &Term) -> bool {
     if term.variable().is_some() {
         return false;
     }
-    term.label().and_then(rules::binder).is_some()
+    term.label().and_then(rules::walked).is_some()
         || term.children().iter().any(binds_any)
 }
 
-/// How many binders `rules::BINDERS` has stand in `term`.
+/// How many binders the renaming walks (`rules::walked`) stand in `term`.
 fn binders_in(term: &Term) -> usize {
     if term.variable().is_some() {
         return 0;
     }
-    let here = usize::from(term.label().and_then(rules::binder).is_some());
+    let here = usize::from(term.label().and_then(rules::walked).is_some());
     here + term.children().iter().map(binders_in).sum::<usize>()
 }
 
@@ -126,7 +127,7 @@ impl<'a> Elaborator<'a> {
     /// A closed proof that two classes built by one binder over one letter
     /// are one, where their bodies and the sets their letter runs over differ
     /// in the letters they bind inside alone: each part that differs is
-    /// carried by the binder's own lemma for it (`rules::Binder`), a class
+    /// carried by the binder's own lemma for it (`rules::Walked`), a class
     /// part by `class_alpha` and a claim by `renaming`. The renaming lemmas
     /// hold their two letters apart, so one letter over both is not theirs.
     /// {c ∈ ℝ : ∀x ∈ ℝ, φ(x)} is so {c ∈ ℝ : ∀o ∈ ℝ, φ(o)}.
@@ -135,7 +136,7 @@ impl<'a> Elaborator<'a> {
         one: &Term,
         other: &Term,
     ) -> Checked<Route<Proof>> {
-        let Some(b) = one.label().and_then(rules::binder) else {
+        let Some(b) = one.label().and_then(rules::walked) else {
             return Ok(Route::no("a class built by no binder the table has"));
         };
         let mut here = one.clone();
@@ -212,7 +213,7 @@ impl<'a> Elaborator<'a> {
         let Some(label) = term.label().map(str::to_string) else {
             return Ok(Route::no("a binder in a term with no head"));
         };
-        let binder = rules::binder(&label);
+        let binder = rules::walked(&label);
         let twin = twin.filter(|t| {
             t.label() == term.label() && t.children().len() == term.children().len()
         });
@@ -402,7 +403,7 @@ impl<'a> Elaborator<'a> {
 
 /// The parts of a binder a renaming moves before its letter: its body,
 /// then the set its letter runs over.
-fn parts_before_letter(b: &rules::Binder) -> Vec<usize> {
+fn parts_before_letter(b: rules::Walked) -> Vec<usize> {
     let mut places = vec![b.body];
     places.extend(b.domain);
     places

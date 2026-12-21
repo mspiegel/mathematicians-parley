@@ -192,7 +192,8 @@ impl<'a> Elaborator<'a> {
         // are both moved to one letter nothing holds and walked there; two
         // that differ in their letters alone are a renaming, which the leaf
         // takes.
-        if let Some(place) = lookup(rules::LETTER_PLACE, &label) {
+        let spare = rules::binder(&label).filter(|b| b.over_spare_letter);
+        if let Some(place) = spare.and_then(|b| b.letter) {
             let letters =
                 |t: &Rpn| t.alone().filter(|n| self.is_setvar(&self.float_of(n)));
             if g[place] != w[place]
@@ -575,7 +576,7 @@ impl<'a> Elaborator<'a> {
         };
         // The lemmas that carry a change under a binder keep its letter
         // apart from the scope.
-        if lookup(rules::BOUND, &label).is_some()
+        if rules::binder(&label).is_some_and(|b| b.renamed_by_parts)
             && g.len() >= 2
             && g[1].alone().is_some_and(|n| scope.has(n))
         {

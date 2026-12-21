@@ -243,7 +243,7 @@ impl<'a> Elaborator<'a> {
         let right = &reads.children()[1];
         let mut held = right
             .label()
-            .filter(|l| lookup(rules::BOUND, l).is_some())
+            .filter(|l| rules::binder(l).is_some_and(|b| b.renamed_by_parts))
             .and_then(|_| right.children().get(1))
             .and_then(|v| v.variable().map(String::from));
         if let Some(h) = &held {

@@ -183,10 +183,10 @@ impl<'a> Elaborator<'a> {
         if label == "cmpo" {
             return self.map_of_several_renamed(one, other);
         }
-        if lookup(rules::CLASS_BOUND, &label).is_some() {
+        if rules::binder(&label).is_some_and(|b| b.class) {
             // The renaming lemmas hold their two letters apart, so they are
             // asked only where the letters differ.
-            let letters = match rules::binder(&label) {
+            let letters = match rules::walked(&label) {
                 Some(b) => {
                     self.rpn(&one.children()[b.letter])
                         != self.rpn(&other.children()[b.letter])
