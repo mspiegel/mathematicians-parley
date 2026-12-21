@@ -349,9 +349,52 @@ pub struct Grammar {
     notation_sorts: OnceCell<Arc<NotationSorts>>,
     binders: OnceCell<Arc<IndexMap<NotationId, Binds, FxBuildHasher>>>,
     binder_sides: OnceCell<Arc<BinderSides>>,
+    /// Where each notation stands in `notations`, by what printing a node
+    /// asks of it (`NotationIndex`).
+    index: NotationIndex,
     /// The digest of the records it was built from (`Grammar::load`), by
     /// which what it read is kept for a later grammar of the same records.
     digest: String,
+}
+
+/// The places in `Grammar::notations` of the notations, by what printing a
+/// node asks of them, built once with the grammar: printing asks of every
+/// node, and each list keeps the notations' order, so the first one found
+/// in a list is the first found in them all.
+struct NotationIndex {
+    /// By the spelling each writes (`Notation::spelling`).
+    by_spelling: IndexMap<Spelling, Vec<usize>, FxBuildHasher>,
+    /// By the record that declares each (`Notation::record_id`).
+    by_record: IndexMap<NotationId, Vec<usize>, FxBuildHasher>,
+    /// Those of no level opening on a hole, as f(x) does, which read their
+    /// operand as the last name before their tokens.
+    opening_on_a_hole: Vec<usize>,
+}
+
+impl NotationIndex {
+    fn of(notations: &[Notation]) -> NotationIndex {
+        let mut by_spelling: IndexMap<Spelling, Vec<usize>, FxBuildHasher> =
+            IndexMap::default();
+        let mut by_record: IndexMap<NotationId, Vec<usize>, FxBuildHasher> =
+            IndexMap::default();
+        for (at, n) in notations.iter().enumerate() {
+            by_spelling.entry(n.spelling()).or_default().push(at);
+            by_record.entry(n.record_id).or_default().push(at);
+        }
+        let opening_on_a_hole = notations
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| {
+                n.level.is_empty() && n.parts.first().is_some_and(Part::is_hole)
+            })
+            .map(|(at, _)| at)
+            .collect();
+        NotationIndex {
+            by_spelling,
+            by_record,
+            opening_on_a_hole,
+        }
+    }
 }
 
 thread_local! {
@@ -435,8 +478,10 @@ impl Grammar {
             .collect();
         let identities = matching::identities(&notations, records);
         let turned = matching::turned(&notations, records);
+        let index = NotationIndex::of(&notations);
         Ok(Grammar {
             digest,
+            index,
             identities,
             turned,
             notations,
@@ -454,6 +499,38 @@ impl Grammar {
             binders: OnceCell::new(),
             binder_sides: OnceCell::new(),
         })
+    }
+
+    /// The notations that write this spelling, in their order.
+    pub(super) fn writing(
+        &self,
+        spelling: Spelling,
+    ) -> impl Iterator<Item = &Notation> + Clone {
+        self.indexed(self.index.by_spelling.get(&spelling))
+    }
+
+    /// The notations this record declares, in their order.
+    pub(super) fn of_record(
+        &self,
+        record: NotationId,
+    ) -> impl Iterator<Item = &Notation> + Clone {
+        self.indexed(self.index.by_record.get(&record))
+    }
+
+    /// The notations of no level opening on a hole, in their order
+    /// (`NotationIndex::opening_on_a_hole`).
+    pub(super) fn opening_on_a_hole(&self) -> impl Iterator<Item = &Notation> + Clone {
+        self.indexed(Some(&self.index.opening_on_a_hole))
+    }
+
+    fn indexed<'g>(
+        &'g self,
+        places: Option<&'g Vec<usize>>,
+    ) -> impl Iterator<Item = &'g Notation> + Clone {
+        places
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .map(|&at| &self.notations[at])
     }
 
     /// Which notations bind, and the places of what they bind and of what it
