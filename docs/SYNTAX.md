@@ -871,7 +871,11 @@ of
     - of a product, a quotient or a power to a numeral, 0 included, whose
       parts are each shown by this same rule, and for "not zero" a
       negation too. `x·2`, `−x` and `x⁰` are not zero where a line says
-      `x ≠ 0` or `x > 0`.
+      `x ≠ 0` or `x > 0`;
+    - of t where a line says `0 < |t|` or `|t| > 0`, and of |t| where a
+      line says `t ≠ 0` or `t > 0`, since |t| > 0 exactly when t ≠ 0. In
+      "if 0 < |x − c| < δ then |(f(x) − f(c))/(x − c) − L| < ε" the
+      condition shows x − c ≠ 0.
 
   Nothing else is worked out: `1 + x² > 0` and `(a − c)² + (b − d)² ≥ 0`
   are each a line. A theorem's own hypotheses and its `then` line are not
