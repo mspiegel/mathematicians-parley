@@ -129,8 +129,9 @@ pub struct Declaration {
 }
 
 /// A function of a Lean file chosen, not computed: `noncomputable def
-/// repeatedShift (f : ℝ → ℝ) : ℤ → ℝ → ℝ := Classical.choose …`, a symbol
-/// a define gives by recursion (`theorem::symbols`).
+/// repeatedShift (f : ℝ → ℝ) (D_f : Set ℝ) : ℤ → (ℝ → ℝ) × Set ℝ :=
+/// Classical.choose …`, a symbol a define gives by recursion, at each index
+/// the function and its domain (`theorem::symbols`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FunctionDef {
     pub name: String,

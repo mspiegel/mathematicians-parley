@@ -1972,7 +1972,7 @@ fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
     let said = words[..cut].join(" ");
     let said = said.strip_suffix(',').unwrap_or(&said);
     let mut rules: Vec<SymbolRule> = Vec::new();
-    let mut stem: Option<(String, Option<char>)> = None;
+    let mut stem: Option<SymbolWord> = None;
     for rule in for_pieces(said) {
         let read = rule.split_once(" = ").and_then(|(head, value)| {
             let symbol = symbol_head(str::trim(head))?;
@@ -1984,11 +1984,15 @@ fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
                 repr(&rule)
             ));
         };
-        if stem.get_or_insert_with(|| symbol.clone()) != &symbol {
+        if stem
+            .as_ref()
+            .is_some_and(|first| !first.same_symbol(&symbol))
+        {
             return Route::no(format!(
                 "define {name}: its rules' heads write more than one symbol"
             ));
         }
+        stem.get_or_insert(symbol);
         rules.push(SymbolRule {
             head: str::trim(head).to_string(),
             value: str::trim(value).to_string(),
@@ -1998,7 +2002,7 @@ fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
     let index = for_pieces(&fors)
         .get(1)
         .and_then(|p| p.split_whitespace().next().map(String::from));
-    let (Some((slot, mark)), Some(index)) = (stem, index) else {
+    let (Some(SymbolWord { slot, mark, .. }), Some(index)) = (stem, index) else {
         return Route::no(format!(
             "define {name}: its `for` part gives the function and then the index, `, for f a function from reals to reals, k ∈ ℕ₀`"
         ));
@@ -2093,12 +2097,19 @@ fn is_mark(c: char) -> bool {
         && lowered_run(&c.to_string()).is_none()
 }
 
-/// The letter a rule's head marks and the mark it writes, f and † of
-/// `f†⁽ᵏ⁺¹⁾`: a symbol with an index, which is read as a tree with the
-/// rule. None for any other word.
-fn symbol_head(w: &str) -> Option<(String, Option<char>)> {
-    let said = symbol_word(w)?;
-    said.index.is_some().then_some((said.slot, said.mark))
+/// A rule's head cut as a symbol, f, † and k+1 of `f†⁽ᵏ⁺¹⁾`: a symbol with
+/// an index, which is read as a tree with the rule. None for any other
+/// word.
+fn symbol_head(w: &str) -> Option<SymbolWord> {
+    symbol_word(w).filter(|said| said.index.is_some())
+}
+
+impl SymbolWord {
+    /// Whether two heads write one symbol, the same letter and mark, at
+    /// whatever index.
+    fn same_symbol(&self, other: &SymbolWord) -> bool {
+        self.slot == other.slot && self.mark == other.mark
+    }
 }
 
 /// A word read as a symbol a define may give, `f′`, `f†`, `f⁽ᵏ⁾` or
