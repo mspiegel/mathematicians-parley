@@ -91,7 +91,8 @@ bridged on set.mm's side, and a proof reads as a mathematician writes it.
      `fvmptd3`), so a function a `define` introduced is evaluated where it
      is applied;
    - letters bound under other names are one claim by a renaming, and one
-     class by `rules.CLASS_BOUND` (`cbvmptv`, `cbvrabv`, `cbvsumv`,
+     class by the letter lemma `rules::BINDERS` gives a binder of a class
+     (`cbvmptv`, `cbvrabv`, `cbvsumv`,
      `cbvprodv`).
 
    The walk proves it at the smallest places the two differ. A lemma whose
@@ -458,7 +459,7 @@ that may itself say "for all Y ∈ K", binding the same letter. So:
   claim's (`renaming_apart`), so no letter is caught on the way; a renamed
   part is carried up through each constructor above it by the closed lemma
   for that place (`rules::RENAMED`, `rules::PREDICATE_LIFT`), and a class
-  renamed by the lemma for its binder (`rules::CLASS_BOUND`). A part that is
+  renamed by the letter lemma `rules::BINDERS` gives its binder. A part that is
   the same in both terms and holds none of the letters bound above it is
   left as it stands on both sides (`letters_fresh`): in `Σ(k = 0 to n)
   f⁽ᵏ⁾(c)` against the same sum over p, the frecs term of f's derivatives is

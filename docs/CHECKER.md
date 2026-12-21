@@ -798,6 +798,11 @@ out at that step.
   inequalities or transitivity reason reads the two as one term. Lean first
   takes the lines it cites and its goal to one order, by exact rewrites with
   the swap lemmas.
+- `rows_commuted`: for each `inequalities` row after the first, and each
+  one-manipulation requires line, the notations written both ways round in
+  it and the row above, or the relation the requires line is made of: |AB|
+  above and |BA| below (`formulas::rows_commuted`). Metamath reads it to put
+  each such pair in one order before the manipulation.
 - `read_at`: each "for all" a line a step may cite says that the step reads
   at the letter of a `let` of the header or of a block around it, with
   that letter, by the step's index:
