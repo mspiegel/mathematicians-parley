@@ -271,3 +271,16 @@ theorem derivative-product-by-rule
   then        h has derivative L·g(c) + f(c)·M at c
   metamath-proof stdlib/derivatives/derivative-product-by-rule
   lean-proof  stdlib/derivatives/derivative-product-by-rule
+
+theorem derivative-power
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let n ∈ ℕ                                                           (H3)
+  let c ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume (c − r, c + r) ⊆ D                                           (H7)
+  assume for all x ∈ D, h(x) = x^n                                    (H8)
+  then        h has derivative n·c^(n − 1) at c
+  metamath-proof stdlib/derivatives/derivative-power
+  lean-proof  stdlib/derivatives/derivative-power
