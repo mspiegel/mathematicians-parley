@@ -1,6 +1,7 @@
 import theorem            stdlib/derivatives/fermat
 import theorem            stdlib/derivatives/fermat-minimum
 import theorem            stdlib/derivatives/rolle
+import theorem            stdlib/derivatives/mean-value
 import definition         stdlib/derivatives/has-derivative
 import definition         stdlib/derivatives/differentiable-on
 import definition         stdlib/continuity/continuous-on
@@ -41,3 +42,23 @@ theorem a-derivative-at-a-minimum
 
 1.  M = 0
     thm:fermat-minimum D := A, f := u, c := t, L := M, r := 1, from H1, H3, H5, H6
+
+theorem a-chord-has-a-parallel-tangent
+  let p ∈ ℝ                                                           (H1)
+  let q ∈ ℝ                                                           (H2)
+  assume p < q                                                        (H3)
+  let u : [p, q] → ℝ                                                  (H4)
+  assume u is continuous on [p, q]                                    (H5)
+  assume u is differentiable on (p, q)                                (H6)
+  then there is t ∈ (p, q) with u has derivative (u(q) − u(p))/(q − p) at t
+
+1.  q − p ≠ 0
+    inequalities
+      p < q          H3
+      0 < q − p      adding −p
+      q − p > 0      restate
+      q − p ≠ 0      weakening
+
+2.  There is t ∈ (p, q) with u has derivative (u(q) − u(p))/(q − p) at t.
+    thm:mean-value a := p, b := q, f := u, from H3, H5, H6
+    requires q − p ≠ 0: from 1

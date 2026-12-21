@@ -24,6 +24,8 @@ import mundane theorem    stdlib/calculus/interval-real
 import definition         stdlib/continuity/continuous-on
 import theorem            stdlib/continuity/extreme-value
 import theorem            stdlib/continuity/extreme-value-minimum
+import theorem            stdlib/continuity/product-close
+import mundane theorem    stdlib/numbers/abs-real
 
 define has-derivative: f has derivative L at c means
        for all ε > 0, there exists δ > 0 such that if 0 < |x − c| < δ then |(f(x) − f(c))/(x − c) − L| < ε.
@@ -1154,3 +1156,376 @@ theorem rolle
 
 3.  There is ξ ∈ (a, b) with f has derivative 0 at ξ.
     thm:rolle-on-part D := [a, b], from H3, H5, H6, H7, 1, 2
+
+mundane theorem continuous-plus-linear
+  note        Take δ for f with ε/2, and from product-close at m and c a
+              radius keeping m·x within ε/2 of m·c; within the smaller of the
+              two, g moves by less than ε.
+  ε, δ, η range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let m ∈ ℝ                                                           (H4)
+  assume for all x ∈ D, g(x) = f(x) + m·x                             (H5)
+  assume f is continuous on D                                         (H6)
+  then g is continuous on D
+
+1.  D ⊆ D
+    mun:subset-self X := D
+
+2.  D ⊆ the domain of g
+    substitute
+      D ⊆ D                          1
+      D ⊆ the domain of g            mun:function-domain, from H3
+
+3.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+    def:continuous-on, from H6
+
+4.  m − m = 0
+    algebra
+
+5.  |m − m| = 0
+    calculation
+      |m − m| = |0|    substitute line 4
+              = 0      mun:abs-zero
+
+6.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ D with |x − c| < δ.
+    proof
+    let c ∈ D                                                         (K1)
+    let ε ∈ ℝ                                                         (K2)
+    assume ε > 0                                                      (K3)
+
+    6.1.  c ∈ ℝ
+          mun:in-subset, from H1, K1
+
+    6.2.  ε/2 > 0
+          inequalities
+            ε > 0              K3
+            ε/2 > 0            multiplying by 1/2
+
+    6.3.  There exists η > 0 such that for all u, v ∈ ℝ, if |u − m| < η and |v − c| < η then |u·v − m·c| < ε/2.
+          thm:product-close a := m, b := c, ε := ε/2, from 6.1, 6.2
+
+    6.4.  r ∈ ℝ. r > 0. For all u, v ∈ ℝ, if |u − m| < r and |v − c| < r then |u·v − m·c| < ε/2.
+          obtain r from line 6.3
+
+    6.5.  For all u, v ∈ ℝ, if |u − m| < r and |v − c| < r then |u·v − m·c| < ε/2.
+          restate 6.4
+
+    6.6.  |m − m| < r
+          transitivity, from 5, 6.4
+
+    6.7.  There exists δ > 0 such that |f(x) − f(c)| < ε/2 for all x ∈ D with |x − c| < δ.
+          instantiate ε := ε/2 in line 3, from K1, 6.2
+
+    6.8.  p ∈ ℝ. p > 0. |f(x) − f(c)| < ε/2 for all x ∈ D with |x − c| < p.
+          obtain p from line 6.7
+
+    let s = min(p, r), a real number                                  (D6)
+        mun:min-real x := p, y := r
+        reads the smaller of p and r
+
+    6.9.  0 < s
+          mun:lt-min z := 0, x := p, y := r, from D6, 6.4, 6.8
+
+    6.10. |g(x) − g(c)| < ε for all x ∈ D with |x − c| < s
+          proof
+          let x ∈ D                                                   (K4)
+          assume |x − c| < s                                          (K5)
+
+          6.10.1. x ∈ ℝ
+                  mun:in-subset, from H1, K4
+
+          6.10.2. |x − c| < p. |x − c| < r.
+                  mun:lt-min z := |x − c|, x := p, y := r, from D6, K5
+                  requires |x − c| ∈ ℝ: mun:abs-real x := x − c, from 6.1, 6.10.1
+
+          6.10.3. |f(x) − f(c)| < ε/2
+                  instantiate x := x in line 6.8, from K4, 6.10.2
+
+          6.10.4. |m·x − m·c| < ε/2
+                  instantiate u := m, v := x in line 6.5, from 6.6, 6.10.1, 6.10.2
+
+          6.10.5. f(c) − ε/2 < f(x) and f(x) < f(c) + ε/2
+                  mun:abs-difference-lt x := f(x), c := f(c), δ := ε/2, from 6.10.3
+                  requires f(x) ∈ ℝ: from H2, K4
+                  requires f(c) ∈ ℝ: from H2, K1
+
+          6.10.6. m·c − ε/2 < m·x and m·x < m·c + ε/2
+                  mun:abs-difference-lt x := m·x, c := m·c, δ := ε/2, from 6.1, 6.10.1, 6.10.4
+
+          6.10.7. f(c) + m·c − ε < f(x) + m·x
+                  inequalities, from 6.10.5, 6.10.6
+                  requires f(x) ∈ ℝ: from H2, K4
+                  requires f(c) ∈ ℝ: from H2, K1
+                  requires x ∈ ℝ: from 6.10.1
+                  requires c ∈ ℝ: from 6.1
+
+          6.10.8. f(x) + m·x < f(c) + m·c + ε
+                  inequalities, from 6.10.5, 6.10.6
+                  requires f(x) ∈ ℝ: from H2, K4
+                  requires f(c) ∈ ℝ: from H2, K1
+                  requires x ∈ ℝ: from 6.10.1
+                  requires c ∈ ℝ: from 6.1
+
+          6.10.9. f(c) + m·c − ε < f(x) + m·x and f(x) + m·x < f(c) + m·c + ε
+                  join 6.10.7, 6.10.8
+
+          6.10.10. |f(x) + m·x − (f(c) + m·c)| < ε
+                   mun:abs-difference-lt x := f(x) + m·x, c := f(c) + m·c, δ := ε, from 6.10.9
+                   requires f(x) + m·x ∈ ℝ: membership, from H2, K4, 6.10.1
+                   requires f(c) + m·c ∈ ℝ: membership, from H2, K1, 6.1
+
+          6.10.11. g(x) = f(x) + m·x
+                   instantiate x := x in H5, from K4
+
+          6.10.12. g(c) = f(c) + m·c
+                   instantiate x := c in H5, from K1
+
+          6.10.13. |g(x) − g(c)| < ε
+                   substitute
+                     |f(x) + m·x − (f(c) + m·c)| < ε      6.10.10
+                     |g(x) − (f(c) + m·c)| < ε            substitute line 6.10.11
+                     |g(x) − g(c)| < ε                    substitute line 6.10.12
+
+    6.11. There exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ D with |x − c| < δ.
+          exhibit, from 6.9, 6.10
+
+7.  g is continuous on D
+    def:continuous-on f := g, from 2, 6
+
+mundane theorem derivative-plus-linear
+  note        Adding m·x to f adds m to each quotient, so the quotients of g
+              come as close to K + m as those of f come to K.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let c ∈ D                                                           (H4)
+  let K ∈ ℝ                                                           (H5)
+  let m ∈ ℝ                                                           (H6)
+  assume for all x ∈ D, g(x) = f(x) + m·x                             (H7)
+  assume f has derivative K at c                                      (H8)
+  then g has derivative K + m at c
+
+1.  c ∈ ℝ
+    mun:in-subset, from H1, H4
+
+2.  the domain of f = D
+    mun:function-domain, from H2
+
+3.  the domain of g = D
+    mun:function-domain, from H3
+
+4.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − K| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    D1, from H8
+
+5.  g(c) = f(c) + m·c
+    instantiate x := c in H7, from H4
+
+6.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of g, and (|(g(x) − g(c))/(x − c) − (K + m)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (K2)
+
+    6.1.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − K| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+          instantiate ε := ε in line 4, from K2
+
+    6.2.  p ∈ ℝ. p > 0. (c − p, c + p) ⊆ the domain of f. |(f(x) − f(c))/(x − c) − K| < ε for all x ∈ ℝ with 0 < |x − c| < p.
+          obtain p from line 6.1
+
+    6.3.  (c − p, c + p) ⊆ the domain of g
+          substitute
+            (c − p, c + p) ⊆ the domain of f      6.2
+            (c − p, c + p) ⊆ D                    substitute line 2
+            (c − p, c + p) ⊆ the domain of g      substitute line 3
+
+    6.4.  |(g(x) − g(c))/(x − c) − (K + m)| < ε for all x ∈ ℝ with 0 < |x − c| < p
+          proof
+          let x ∈ ℝ                                                   (K3)
+          assume 0 < |x − c| < p                                      (K4)
+
+          6.4.1.  |(f(x) − f(c))/(x − c) − K| < ε
+                  instantiate x := x in line 6.2, from K4
+
+          6.4.2.  c − p < x and x < c + p
+                  mun:abs-difference-lt δ := p, from K4, 1
+
+          6.4.3.  x ∈ (c − p, c + p)
+                  def:open-interval a := c − p, b := c + p, from 6.4.2
+                  requires c − p ∈ ℝ: membership, from 1
+                  requires c + p ∈ ℝ: membership, from 1
+
+          6.4.4.  x ∈ the domain of f
+                  mun:in-subset, from 6.2, 6.4.3
+
+          6.4.5.  x ∈ D
+                  substitute
+                    x ∈ the domain of f      6.4.4
+                    x ∈ D                    substitute line 2
+
+          6.4.6.  g(x) = f(x) + m·x
+                  instantiate x := x in H7, from 6.4.5
+
+          6.4.7.  x − c ≠ 0
+                  mun:abs-positive x := x − c, from K4, 1
+
+          6.4.8.  (g(x) − g(c))/(x − c) − (K + m) = (f(x) − f(c))/(x − c) − K
+                  calculation
+                    (g(x) − g(c))/(x − c) − (K + m) = (f(x) + m·x − g(c))/(x − c) − (K + m)               substitute line 6.4.6
+                                                    = (f(x) + m·x − (f(c) + m·c))/(x − c) − (K + m)       substitute line 5
+                                                    = (f(x) − f(c))/(x − c) − K                           algebra
+                  requires f(x) ∈ ℝ: from H2, 6.4.5
+                  requires f(c) ∈ ℝ: from H2, H4
+                  requires c ∈ ℝ: from 1
+                  requires x − c ≠ 0: from 6.4.7
+
+          6.4.9.  |(g(x) − g(c))/(x − c) − (K + m)| < ε
+                  calculation
+                    |(g(x) − g(c))/(x − c) − (K + m)| = |(f(x) − f(c))/(x − c) − K|      substitute line 6.4.8
+                                                      < ε                                6.4.1
+                  requires x − c ≠ 0: from 6.4.7
+
+    6.5.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of g, and (|(g(x) − g(c))/(x − c) − (K + m)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+          exhibit, from 6.2, 6.3, 6.4
+
+7.  g has derivative K + m at c
+    D1 f := g, L := K + m, from 6
+
+theorem mean-value
+  note        The mean value theorem. With m the slope of the chord,
+              F(x) = f(x) + (−m)·x takes one value at a and at b, so Rolle's
+              theorem gives a ξ inside where F has derivative 0; f is
+              F + m·x, so f has derivative m there.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a < b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  assume f is differentiable on (a, b)                                (H6)
+  then there is ξ ∈ (a, b) with f has derivative (f(b) − f(a))/(b − a) at ξ
+
+1.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+2.  a ≤ b
+    inequalities
+      a < b          H3
+      a ≤ b          weakening
+
+3.  a ∈ [a, b]
+    def:interval x := a
+    requires a ≤ a: inequalities
+    requires a ≤ b: from 2
+
+4.  b ∈ [a, b]
+    def:interval x := b
+    requires a ≤ b: from 2
+    requires b ≤ b: inequalities
+
+5.  b − a ≠ 0
+    inequalities
+      a < b          H3
+      0 < b − a      adding −a
+      b − a > 0      restate
+      b − a ≠ 0      weakening
+
+let m = (f(b) − f(a))/(b − a), a real number                          (D6)
+    membership, from H4, 3, 4, 5
+    reads the slope of the chord from (a, f(a)) to (b, f(b))
+
+let F(x) = f(x) + (−m)·x, for x ∈ [a, b]                              (D7)
+    reads f with the chord's slope taken off
+
+6.  For all x ∈ [a, b], F(x) ∈ ℝ.
+    membership, from D7
+    requires f(x) ∈ ℝ: from H4
+
+7.  F : [a, b] → ℝ
+    mun:function-into, from 6
+    requires F is a function on [a, b]: from D7
+
+8.  For all x ∈ [a, b], F(x) = f(x) + (−m)·x.
+    D7
+
+9.  F is continuous on [a, b]
+    mun:continuous-plus-linear D := [a, b], g := F, m := −m, from H5, 1, 7, 8
+
+10. F(a) = f(a) + (−m)·a
+    D7, from 3
+
+11. F(b) = f(b) + (−m)·b
+    D7, from 4
+
+12. F(a) = F(b)
+    calculation
+      F(a) = f(a) + (−m)·a      10
+           = f(b) + (−m)·b      algebra, from D6, 5
+           = F(b)               11
+    requires f(a) ∈ ℝ: from H4, 3
+    requires f(b) ∈ ℝ: from H4, 4
+    requires a ∈ [a, b]: from 3
+    requires b ∈ [a, b]: from 4
+
+13. (a, b) ⊆ [a, b]
+    mun:open-within-closed
+
+14. For all c ∈ (a, b), f is differentiable at c.
+    D3 U := (a, b), from H6
+
+15. For all c ∈ (a, b), F is differentiable at c.
+    proof
+    let c ∈ (a, b)                                                    (K1)
+
+    15.1. c ∈ [a, b]
+          mun:in-subset, from K1, 13
+
+    15.2. f is differentiable at c
+          instantiate c := c in line 14, from K1
+
+    15.3. There exists L ∈ ℝ such that f has derivative L at c.
+          D2, from 15.2
+
+    15.4. L ∈ ℝ. f has derivative L at c.
+          obtain L from line 15.3
+
+    15.5. F has derivative L + (−m) at c
+          mun:derivative-plus-linear D := [a, b], g := F, K := L, m := −m, from 1, 7, 8, 15.1, 15.4
+
+    15.6. F is differentiable at c
+          D2 f := F, from 15.5
+
+16. F is differentiable on (a, b)
+    D3 f := F, U := (a, b), from 15
+
+17. ξ ∈ (a, b). F has derivative 0 at ξ.
+    obtain ξ: thm:rolle f := F, from H3, 9, 12, 16
+    requires F : [a, b] → ℝ: from 7
+
+18. ξ ∈ [a, b]
+    mun:in-subset, from 13, 17
+
+19. For all x ∈ [a, b], f(x) = F(x) + m·x.
+    proof
+    let x ∈ [a, b]                                                    (K2)
+
+    19.1. F(x) = f(x) + (−m)·x
+          D7, from K2
+
+    19.2. f(x) = F(x) + m·x
+          algebra, from 19.1
+          requires f(x) ∈ ℝ: from H4, K2
+
+20. f has derivative 0 + m at ξ
+    mun:derivative-plus-linear D := [a, b], f := F, g := f, c := ξ, K := 0, from H4, 1, 7, 17, 18, 19
+
+21. f has derivative (f(b) − f(a))/(b − a) at ξ
+    substitute
+      f has derivative 0 + m at ξ                       20
+      f has derivative (f(b) − f(a))/(b − a) at ξ       substitute D6
+    requires b − a ≠ 0: from 5
+    requires (f(b) − f(a))/(b − a) ∈ ℝ: membership, from H4, 3, 4, 5
+
+22. There is ξ ∈ (a, b) with f has derivative (f(b) − f(a))/(b − a) at ξ.
+    exhibit, from 17, 21
+    requires b − a ≠ 0: from 5
