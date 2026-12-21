@@ -191,3 +191,65 @@ theorem mean-value
   then        there is ξ ∈ (a, b) with f has derivative (f(b) − f(a))/(b − a) at ξ
   metamath-proof stdlib/derivatives/mean-value
   lean-proof  stdlib/derivatives/mean-value
+
+mundane theorem continuous-combination
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let p ∈ ℝ                                                           (H5)
+  let q ∈ ℝ                                                           (H6)
+  assume for all x ∈ D, h(x) = p·f(x) − q·g(x)                        (H7)
+  let E ⊆ D                                                           (H8)
+  assume f is continuous on E                                         (H9)
+  assume g is continuous on E                                         (H10)
+  then        h is continuous on E
+  metamath-proof stdlib/derivatives/continuous-combination
+  lean-proof  stdlib/derivatives/continuous-combination
+
+mundane theorem derivative-combination
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let c ∈ D                                                           (H5)
+  let p ∈ ℝ                                                           (H6)
+  let q ∈ ℝ                                                           (H7)
+  let L ∈ ℝ                                                           (H8)
+  let M ∈ ℝ                                                           (H9)
+  assume for all x ∈ D, h(x) = p·f(x) − q·g(x)                        (H10)
+  assume f has derivative L at c                                      (H11)
+  assume g has derivative M at c                                      (H12)
+  then        h has derivative p·L − q·M at c
+  metamath-proof stdlib/derivatives/derivative-combination
+  lean-proof  stdlib/derivatives/derivative-combination
+
+mundane theorem derivative-values-ordered
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let M ∈ ℝ                                                           (H5)
+  assume f has derivative L at c                                      (H6)
+  assume f has derivative M at c                                      (H7)
+  then        L ≤ M
+  metamath-proof stdlib/derivatives/derivative-values-ordered
+  lean-proof  stdlib/derivatives/derivative-values-ordered
+
+theorem cauchy-mean-value
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a < b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  let g : D → ℝ                                                       (H7)
+  assume f is continuous on [a, b]                                    (H8)
+  assume g is continuous on [a, b]                                    (H9)
+  let F : (a, b) → ℝ                                                  (H10)
+  let G : (a, b) → ℝ                                                  (H11)
+  assume for all x ∈ (a, b), f has derivative F(x) at x               (H12)
+  assume for all x ∈ (a, b), g has derivative G(x) at x               (H13)
+  then        there is ξ ∈ (a, b) with (f(b) − f(a))·G(ξ) = (g(b) − g(a))·F(ξ)
+  metamath-proof stdlib/derivatives/cauchy-mean-value
+  lean-proof  stdlib/derivatives/cauchy-mean-value

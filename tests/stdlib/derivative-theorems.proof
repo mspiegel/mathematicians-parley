@@ -2,6 +2,7 @@ import theorem            stdlib/derivatives/fermat
 import theorem            stdlib/derivatives/fermat-minimum
 import theorem            stdlib/derivatives/rolle
 import theorem            stdlib/derivatives/mean-value
+import theorem            stdlib/derivatives/cauchy-mean-value
 import definition         stdlib/derivatives/has-derivative
 import definition         stdlib/derivatives/differentiable-on
 import definition         stdlib/continuity/continuous-on
@@ -107,3 +108,22 @@ theorem a-chord-has-a-parallel-tangent
 2.  There is t ∈ (p, q) with u has derivative (u(q) − u(p))/(q − p) at t.
     thm:mean-value a := p, b := q, f := u, from H3, H5, H6
     requires q − p ≠ 0: from 1
+
+theorem a-curve-has-a-tangent-parallel-to-its-chord
+  let A ⊆ ℝ                                                           (H1)
+  let p ∈ ℝ                                                           (H2)
+  let q ∈ ℝ                                                           (H3)
+  assume p < q                                                        (H4)
+  assume [p, q] ⊆ A                                                   (H5)
+  let u : A → ℝ                                                       (H6)
+  let v : A → ℝ                                                       (H7)
+  assume u is continuous on [p, q]                                    (H8)
+  assume v is continuous on [p, q]                                    (H9)
+  let U : (p, q) → ℝ                                                  (H10)
+  let V : (p, q) → ℝ                                                  (H11)
+  assume for all y ∈ (p, q), u has derivative U(y) at y               (H12)
+  assume for all y ∈ (p, q), v has derivative V(y) at y               (H13)
+  then there is t ∈ (p, q) with (u(q) − u(p))·V(t) = (v(q) − v(p))·U(t)
+
+1.  There is t ∈ (p, q) with (u(q) − u(p))·V(t) = (v(q) − v(p))·U(t).
+    thm:cauchy-mean-value D := A, a := p, b := q, f := u, g := v, F := U, G := V, from H1, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13

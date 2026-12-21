@@ -1529,3 +1529,731 @@ let F(x) = f(x) + (−m)·x, for x ∈ [a, b]                              (D7)
 22. There is ξ ∈ (a, b) with f has derivative (f(b) − f(a))/(b − a) at ξ.
     exhibit, from 17, 21
     requires b − a ≠ 0: from 5
+
+mundane theorem continuous-combination
+  note        product-close at p and f(c) gives a bound r on how far f(x)
+              may move for p·f(x) to stay within ε/2 of p·f(c), and at q and
+              g(c) a bound t; continuity of f and g gives a δ for each, and
+              within the smaller h moves by less than ε.
+  ε, δ, η range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let p ∈ ℝ                                                           (H5)
+  let q ∈ ℝ                                                           (H6)
+  assume for all x ∈ D, h(x) = p·f(x) − q·g(x)                        (H7)
+  let E ⊆ D                                                           (H8)
+  assume f is continuous on E                                         (H9)
+  assume g is continuous on E                                         (H10)
+  then h is continuous on E
+
+1.  E ⊆ D
+    restate H8
+
+2.  E ⊆ the domain of h
+    substitute
+      E ⊆ D                          1
+      E ⊆ the domain of h            mun:function-domain, from H4
+
+3.  For all c ∈ E, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ E with |x − c| < δ.
+    def:continuous-on D := E, from H9
+
+4.  For all c ∈ E, for all ε > 0, there exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ E with |x − c| < δ.
+    def:continuous-on f := g, D := E, from H10
+
+5.  p − p = 0
+    algebra
+
+6.  |p − p| = 0
+    calculation
+      |p − p| = |0|    substitute line 5
+              = 0      mun:abs-zero
+
+7.  q − q = 0
+    algebra
+
+8.  |q − q| = 0
+    calculation
+      |q − q| = |0|    substitute line 7
+              = 0      mun:abs-zero
+
+9.  For all c ∈ E, for all ε > 0, there exists δ > 0 such that |h(x) − h(c)| < ε for all x ∈ E with |x − c| < δ.
+    proof
+    let c ∈ E                                                         (K1)
+    let ε ∈ ℝ                                                         (K2)
+    assume ε > 0                                                      (K3)
+
+    9.1.  c ∈ D
+          mun:in-subset, from H8, K1
+
+    9.2.  c ∈ ℝ
+          mun:in-subset, from H1, 9.1
+
+    9.3.  ε/2 > 0
+          inequalities
+            ε > 0              K3
+            ε/2 > 0            multiplying by 1/2
+
+    9.4.  There exists η > 0 such that for all u, v ∈ ℝ, if |u − p| < η and |v − f(c)| < η then |u·v − p·f(c)| < ε/2.
+          thm:product-close a := p, b := f(c), ε := ε/2, from 9.3
+          requires f(c) ∈ ℝ: from H2, 9.1
+
+    9.5.  r ∈ ℝ. r > 0. For all u, v ∈ ℝ, if |u − p| < r and |v − f(c)| < r then |u·v − p·f(c)| < ε/2.
+          obtain r from line 9.4
+
+    9.6.  There exists η > 0 such that for all u, v ∈ ℝ, if |u − q| < η and |v − g(c)| < η then |u·v − q·g(c)| < ε/2.
+          thm:product-close a := q, b := g(c), ε := ε/2, from 9.3
+          requires g(c) ∈ ℝ: from H3, 9.1
+
+    9.7.  t ∈ ℝ. t > 0. For all u, v ∈ ℝ, if |u − q| < t and |v − g(c)| < t then |u·v − q·g(c)| < ε/2.
+          obtain t from line 9.6
+
+    9.8.  For all u, v ∈ ℝ, if |u − p| < r and |v − f(c)| < r then |u·v − p·f(c)| < ε/2.
+          restate 9.5
+
+    9.9.  For all u, v ∈ ℝ, if |u − q| < t and |v − g(c)| < t then |u·v − q·g(c)| < ε/2.
+          restate 9.7
+
+    9.10. |p − p| < r
+          transitivity, from 6, 9.5
+
+    9.11. |q − q| < t
+          transitivity, from 8, 9.7
+
+    9.12. There exists δ > 0 such that |f(x) − f(c)| < r for all x ∈ E with |x − c| < δ.
+          instantiate ε := r in line 3, from K1, 9.5
+
+    9.13. d ∈ ℝ. d > 0. |f(x) − f(c)| < r for all x ∈ E with |x − c| < d.
+          obtain d from line 9.12
+
+    9.14. There exists δ > 0 such that |g(x) − g(c)| < t for all x ∈ E with |x − c| < δ.
+          instantiate ε := t in line 4, from K1, 9.7
+
+    9.15. e ∈ ℝ. e > 0. |g(x) − g(c)| < t for all x ∈ E with |x − c| < e.
+          obtain e from line 9.14
+
+    let s = min(d, e), a real number                                  (D6)
+        mun:min-real x := d, y := e
+        reads the smaller of d and e
+
+    9.16. 0 < s
+          mun:lt-min z := 0, x := d, y := e, from D6, 9.13, 9.15
+
+    9.17. |h(x) − h(c)| < ε for all x ∈ E with |x − c| < s
+          proof
+          let x ∈ E                                                   (K4)
+          assume |x − c| < s                                          (K5)
+
+          9.17.1. x ∈ D
+                  mun:in-subset, from H8, K4
+
+          9.17.2. x ∈ ℝ
+                  mun:in-subset, from H1, 9.17.1
+
+          9.17.3. |x − c| < d. |x − c| < e.
+                  mun:lt-min z := |x − c|, x := d, y := e, from D6, K5
+                  requires |x − c| ∈ ℝ: mun:abs-real x := x − c, from 9.2, 9.17.2
+
+          9.17.4. |f(x) − f(c)| < r
+                  instantiate x := x in line 9.13, from K4, 9.17.3
+
+          9.17.5. |g(x) − g(c)| < t
+                  instantiate x := x in line 9.15, from K4, 9.17.3
+
+          9.17.6. |p·f(x) − p·f(c)| < ε/2
+                  instantiate u := p, v := f(x) in line 9.8, from 9.10, 9.17.4
+                  requires f(x) ∈ ℝ: from H2, 9.17.1
+
+          9.17.7. |q·g(x) − q·g(c)| < ε/2
+                  instantiate u := q, v := g(x) in line 9.9, from 9.11, 9.17.5
+                  requires g(x) ∈ ℝ: from H3, 9.17.1
+
+          9.17.8. p·f(c) − ε/2 < p·f(x) and p·f(x) < p·f(c) + ε/2
+                  mun:abs-difference-lt x := p·f(x), c := p·f(c), δ := ε/2, from 9.17.6
+                  requires f(x) ∈ ℝ: from H2, 9.17.1
+                  requires f(c) ∈ ℝ: from H2, 9.1
+
+          9.17.9. q·g(c) − ε/2 < q·g(x) and q·g(x) < q·g(c) + ε/2
+                  mun:abs-difference-lt x := q·g(x), c := q·g(c), δ := ε/2, from 9.17.7
+                  requires g(x) ∈ ℝ: from H3, 9.17.1
+                  requires g(c) ∈ ℝ: from H3, 9.1
+
+          9.17.10. −q·g(c) − ε/2 < −q·g(x)
+                  inequalities
+                    q·g(x) < q·g(c) + ε/2          9.17.9
+                    −q·g(c) − ε/2 < −q·g(x)        adding −q·g(x) − q·g(c) − ε/2
+                  requires g(x) ∈ ℝ: from H3, 9.17.1
+                  requires g(c) ∈ ℝ: from H3, 9.1
+
+          9.17.11. −q·g(x) < −q·g(c) + ε/2
+                   inequalities
+                     q·g(c) − ε/2 < q·g(x)         9.17.9
+                     −q·g(x) < −q·g(c) + ε/2       adding −q·g(x) − q·g(c) + ε/2
+                   requires g(x) ∈ ℝ: from H3, 9.17.1
+                   requires g(c) ∈ ℝ: from H3, 9.1
+
+          9.17.12. p·f(c) − q·g(c) − ε < p·f(x) − q·g(x)
+                   inequalities, from 9.17.8, 9.17.10
+                   requires f(x) ∈ ℝ: from H2, 9.17.1
+                   requires f(c) ∈ ℝ: from H2, 9.1
+                   requires g(x) ∈ ℝ: from H3, 9.17.1
+                   requires g(c) ∈ ℝ: from H3, 9.1
+
+          9.17.13. p·f(x) − q·g(x) < p·f(c) − q·g(c) + ε
+                   inequalities, from 9.17.8, 9.17.11
+                   requires f(x) ∈ ℝ: from H2, 9.17.1
+                   requires f(c) ∈ ℝ: from H2, 9.1
+                   requires g(x) ∈ ℝ: from H3, 9.17.1
+                   requires g(c) ∈ ℝ: from H3, 9.1
+
+          9.17.14. p·f(c) − q·g(c) − ε < p·f(x) − q·g(x) and p·f(x) − q·g(x) < p·f(c) − q·g(c) + ε
+                   join 9.17.12, 9.17.13
+
+          9.17.15. |p·f(x) − q·g(x) − (p·f(c) − q·g(c))| < ε
+                   mun:abs-difference-lt x := p·f(x) − q·g(x), c := p·f(c) − q·g(c), δ := ε, from 9.17.14
+                   requires p·f(x) − q·g(x) ∈ ℝ: membership, from H2, H3, 9.17.1
+                   requires p·f(c) − q·g(c) ∈ ℝ: membership, from H2, H3, 9.1
+
+          9.17.16. h(x) = p·f(x) − q·g(x)
+                   instantiate x := x in H7, from 9.17.1
+
+          9.17.17. h(c) = p·f(c) − q·g(c)
+                   instantiate x := c in H7, from 9.1
+
+          9.17.18. |h(x) − h(c)| < ε
+                   substitute
+                     |p·f(x) − q·g(x) − (p·f(c) − q·g(c))| < ε      9.17.15
+                     |h(x) − (p·f(c) − q·g(c))| < ε                 substitute line 9.17.16
+                     |h(x) − h(c)| < ε                              substitute line 9.17.17
+
+    9.18. There exists δ > 0 such that |h(x) − h(c)| < ε for all x ∈ E with |x − c| < δ.
+          exhibit, from 9.16, 9.17
+
+10. h is continuous on E
+    def:continuous-on f := h, D := E, from 2, 9
+
+mundane theorem derivative-combination
+  note        The quotient of h is p times f's less q times g's. product-close
+              gives how near f's quotient must come to L for p times it to
+              come within ε/2 of p·L, and likewise for g at q and M; within
+              the smaller of the δ these call for, h's quotient is within ε
+              of p·L − q·M.
+  ε, δ, η range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let c ∈ D                                                           (H5)
+  let p ∈ ℝ                                                           (H6)
+  let q ∈ ℝ                                                           (H7)
+  let L ∈ ℝ                                                           (H8)
+  let M ∈ ℝ                                                           (H9)
+  assume for all x ∈ D, h(x) = p·f(x) − q·g(x)                        (H10)
+  assume f has derivative L at c                                      (H11)
+  assume g has derivative M at c                                      (H12)
+  then h has derivative p·L − q·M at c
+
+1.  c ∈ ℝ
+    mun:in-subset, from H1, H5
+
+2.  the domain of f = D
+    mun:function-domain, from H2
+
+3.  the domain of h = D
+    mun:function-domain, from H4
+
+4.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    D1, from H11
+
+5.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of g, and (|(g(x) − g(c))/(x − c) − M| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    D1 f := g, L := M, from H12
+
+6.  h(c) = p·f(c) − q·g(c)
+    instantiate x := c in H10, from H5
+
+7.  p − p = 0
+    algebra
+
+8.  |p − p| = 0
+    calculation
+      |p − p| = |0|    substitute line 7
+              = 0      mun:abs-zero
+
+9.  q − q = 0
+    algebra
+
+10. |q − q| = 0
+    calculation
+      |q − q| = |0|    substitute line 9
+              = 0      mun:abs-zero
+
+11. For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − (p·L − q·M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (K2)
+
+    11.1. ε/2 > 0
+          inequalities
+            ε > 0              K2
+            ε/2 > 0            multiplying by 1/2
+
+    11.2. There exists η > 0 such that for all u, v ∈ ℝ, if |u − p| < η and |v − L| < η then |u·v − p·L| < ε/2.
+          thm:product-close a := p, b := L, ε := ε/2, from 11.1
+
+    11.3. r ∈ ℝ. r > 0. For all u, v ∈ ℝ, if |u − p| < r and |v − L| < r then |u·v − p·L| < ε/2.
+          obtain r from line 11.2
+
+    11.4. There exists η > 0 such that for all u, v ∈ ℝ, if |u − q| < η and |v − M| < η then |u·v − q·M| < ε/2.
+          thm:product-close a := q, b := M, ε := ε/2, from 11.1
+
+    11.5. t ∈ ℝ. t > 0. For all u, v ∈ ℝ, if |u − q| < t and |v − M| < t then |u·v − q·M| < ε/2.
+          obtain t from line 11.4
+
+    11.6. For all u, v ∈ ℝ, if |u − p| < r and |v − L| < r then |u·v − p·L| < ε/2.
+          restate 11.3
+
+    11.7. For all u, v ∈ ℝ, if |u − q| < t and |v − M| < t then |u·v − q·M| < ε/2.
+          restate 11.5
+
+    11.8. |p − p| < r
+          transitivity, from 8, 11.3
+
+    11.9. |q − q| < t
+          transitivity, from 10, 11.5
+
+    11.10. There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < r for all x ∈ ℝ with 0 < |x − c| < δ).
+           instantiate ε := r in line 4, from 11.3
+
+    11.11. d ∈ ℝ. d > 0. (c − d, c + d) ⊆ the domain of f. |(f(x) − f(c))/(x − c) − L| < r for all x ∈ ℝ with 0 < |x − c| < d.
+           obtain d from line 11.10
+
+    11.12. There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of g, and (|(g(x) − g(c))/(x − c) − M| < t for all x ∈ ℝ with 0 < |x − c| < δ).
+           instantiate ε := t in line 5, from 11.5
+
+    11.13. e ∈ ℝ. e > 0. (c − e, c + e) ⊆ the domain of g. |(g(x) − g(c))/(x − c) − M| < t for all x ∈ ℝ with 0 < |x − c| < e.
+           obtain e from line 11.12
+
+    let s = min(d, e), a real number                                  (D6)
+        mun:min-real x := d, y := e
+        reads the smaller of d and e
+
+    11.14. 0 < s
+           mun:lt-min z := 0, x := d, y := e, from D6, 11.11, 11.13
+
+    11.15. For all y ∈ (c − s, c + s), y ∈ (c − d, c + d).
+           proof
+           let y ∈ (c − s, c + s)                                     (K3)
+
+           11.15.1. y ∈ ℝ. c − s < y. y < c + s.
+                    def:open-interval a := c − s, b := c + s, from K3
+                    requires c − s ∈ ℝ: membership, from 1
+                    requires c + s ∈ ℝ: membership, from 1
+
+           11.15.2. |y − c| < s
+                    mun:abs-difference-lt x := y, δ := s, from 1, 11.15.1
+
+           11.15.3. |y − c| < d. |y − c| < e.
+                    mun:lt-min z := |y − c|, x := d, y := e, from D6, 11.15.2
+                    requires |y − c| ∈ ℝ: mun:abs-real x := y − c, from 1
+
+           11.15.4. c − d < y and y < c + d
+                    mun:abs-difference-lt x := y, δ := d, from 1, 11.15.3
+
+           11.15.5. y ∈ (c − d, c + d)
+                    def:open-interval a := c − d, b := c + d, from 11.15.4
+                    requires c − d ∈ ℝ: membership, from 1
+                    requires c + d ∈ ℝ: membership, from 1
+
+    11.16. (c − s, c + s) ⊆ (c − d, c + d)
+           def:subset, from 11.15
+
+    11.17. (c − d, c + d) ⊆ the domain of h
+           substitute
+             (c − d, c + d) ⊆ the domain of f      11.11
+             (c − d, c + d) ⊆ D                    substitute line 2
+             (c − d, c + d) ⊆ the domain of h      substitute line 3
+
+    11.18. (c − s, c + s) ⊆ the domain of h
+           mun:subset-transitive, from 11.16, 11.17
+
+    11.19. |(h(x) − h(c))/(x − c) − (p·L − q·M)| < ε for all x ∈ ℝ with 0 < |x − c| < s
+           proof
+           let x ∈ ℝ                                                  (K4)
+           assume 0 < |x − c| < s                                     (K5)
+
+           11.19.1. |x − c| < d. |x − c| < e.
+                    mun:lt-min z := |x − c|, x := d, y := e, from D6, K5
+                    requires |x − c| ∈ ℝ: mun:abs-real x := x − c, from 1
+
+           11.19.2. 0 < |x − c| < d
+                    join K5, 11.19.1
+
+           11.19.3. 0 < |x − c| < e
+                    join K5, 11.19.1
+
+           11.19.4. c − d < x and x < c + d
+                    mun:abs-difference-lt δ := d, from 1, 11.19.1
+
+           11.19.5. x ∈ (c − d, c + d)
+                    def:open-interval a := c − d, b := c + d, from 11.19.4
+                    requires c − d ∈ ℝ: membership, from 1
+                    requires c + d ∈ ℝ: membership, from 1
+
+           11.19.6. x ∈ the domain of f
+                    mun:in-subset, from 11.11, 11.19.5
+
+           11.19.7. x ∈ D
+                    substitute
+                      x ∈ the domain of f      11.19.6
+                      x ∈ D                    substitute line 2
+
+           11.19.8. x − c ≠ 0
+                    mun:abs-positive x := x − c, from K5, 1
+
+           11.19.9. |(f(x) − f(c))/(x − c) − L| < r
+                    instantiate x := x in line 11.11, from 11.19.2
+
+           11.19.10. |(g(x) − g(c))/(x − c) − M| < t
+                     instantiate x := x in line 11.13, from 11.19.3
+
+           11.19.11. |p·((f(x) − f(c))/(x − c)) − p·L| < ε/2
+                     instantiate u := p, v := (f(x) − f(c))/(x − c) in line 11.6, from 11.8, 11.19.9
+                     requires (f(x) − f(c))/(x − c) ∈ ℝ: membership, from H2, H5, 1, 11.19.7, 11.19.8
+                     requires x − c ≠ 0: from 11.19.8
+
+           11.19.12. |q·((g(x) − g(c))/(x − c)) − q·M| < ε/2
+                     instantiate u := q, v := (g(x) − g(c))/(x − c) in line 11.7, from 11.9, 11.19.10
+                     requires (g(x) − g(c))/(x − c) ∈ ℝ: membership, from H3, H5, 1, 11.19.7, 11.19.8
+                     requires x − c ≠ 0: from 11.19.8
+
+           11.19.13. p·L − ε/2 < p·((f(x) − f(c))/(x − c)) and p·((f(x) − f(c))/(x − c)) < p·L + ε/2
+                     mun:abs-difference-lt x := p·((f(x) − f(c))/(x − c)), c := p·L, δ := ε/2, from 11.19.11
+                     requires (f(x) − f(c))/(x − c) ∈ ℝ: membership, from H2, H5, 1, 11.19.7, 11.19.8
+                     requires x − c ≠ 0: from 11.19.8
+
+           11.19.14. q·M − ε/2 < q·((g(x) − g(c))/(x − c)) and q·((g(x) − g(c))/(x − c)) < q·M + ε/2
+                     mun:abs-difference-lt x := q·((g(x) − g(c))/(x − c)), c := q·M, δ := ε/2, from 11.19.12
+                     requires (g(x) − g(c))/(x − c) ∈ ℝ: membership, from H3, H5, 1, 11.19.7, 11.19.8
+                     requires x − c ≠ 0: from 11.19.8
+
+           11.19.15. −q·M − ε/2 < −q·((g(x) − g(c))/(x − c))
+                     inequalities
+                       q·((g(x) − g(c))/(x − c)) < q·M + ε/2          11.19.14
+                       −q·M − ε/2 < −q·((g(x) − g(c))/(x − c))        adding −q·((g(x) − g(c))/(x − c)) − q·M − ε/2
+                     requires g(x) ∈ ℝ: from H3, 11.19.7
+                     requires g(c) ∈ ℝ: from H3, H5
+                     requires c ∈ ℝ: from 1
+                     requires x − c ≠ 0: from 11.19.8
+
+           11.19.16. −q·((g(x) − g(c))/(x − c)) < −q·M + ε/2
+                     inequalities
+                       q·M − ε/2 < q·((g(x) − g(c))/(x − c))          11.19.14
+                       −q·((g(x) − g(c))/(x − c)) < −q·M + ε/2        adding −q·((g(x) − g(c))/(x − c)) − q·M + ε/2
+                     requires g(x) ∈ ℝ: from H3, 11.19.7
+                     requires g(c) ∈ ℝ: from H3, H5
+                     requires c ∈ ℝ: from 1
+                     requires x − c ≠ 0: from 11.19.8
+
+           11.19.17. p·L − q·M − ε < p·((f(x) − f(c))/(x − c)) − q·((g(x) − g(c))/(x − c))
+                     inequalities, from 11.19.13, 11.19.15
+                     requires f(x) ∈ ℝ: from H2, 11.19.7
+                     requires f(c) ∈ ℝ: from H2, H5
+                     requires g(x) ∈ ℝ: from H3, 11.19.7
+                     requires g(c) ∈ ℝ: from H3, H5
+                     requires c ∈ ℝ: from 1
+                     requires x − c ≠ 0: from 11.19.8
+
+           11.19.18. p·((f(x) − f(c))/(x − c)) − q·((g(x) − g(c))/(x − c)) < p·L − q·M + ε
+                     inequalities, from 11.19.13, 11.19.16
+                     requires f(x) ∈ ℝ: from H2, 11.19.7
+                     requires f(c) ∈ ℝ: from H2, H5
+                     requires g(x) ∈ ℝ: from H3, 11.19.7
+                     requires g(c) ∈ ℝ: from H3, H5
+                     requires c ∈ ℝ: from 1
+                     requires x − c ≠ 0: from 11.19.8
+
+           11.19.19. p·L − q·M − ε < p·((f(x) − f(c))/(x − c)) − q·((g(x) − g(c))/(x − c)) and p·((f(x) − f(c))/(x − c)) − q·((g(x) − g(c))/(x − c)) < p·L − q·M + ε
+                     join 11.19.17, 11.19.18
+
+           11.19.20. |p·((f(x) − f(c))/(x − c)) − q·((g(x) − g(c))/(x − c)) − (p·L − q·M)| < ε
+                     mun:abs-difference-lt x := p·((f(x) − f(c))/(x − c)) − q·((g(x) − g(c))/(x − c)), c := p·L − q·M, δ := ε, from 11.19.19
+                     requires p·((f(x) − f(c))/(x − c)) − q·((g(x) − g(c))/(x − c)) ∈ ℝ: membership, from H2, H3, H5, 1, 11.19.7, 11.19.8
+                     requires x − c ≠ 0: from 11.19.8
+
+           11.19.21. h(x) = p·f(x) − q·g(x)
+                     instantiate x := x in H10, from 11.19.7
+
+           11.19.22. (h(x) − h(c))/(x − c) = p·((f(x) − f(c))/(x − c)) − q·((g(x) − g(c))/(x − c))
+                     calculation
+                       (h(x) − h(c))/(x − c) = (p·f(x) − q·g(x) − h(c))/(x − c)                        substitute line 11.19.21
+                                             = (p·f(x) − q·g(x) − (p·f(c) − q·g(c)))/(x − c)           substitute line 6
+                                             = p·((f(x) − f(c))/(x − c)) − q·((g(x) − g(c))/(x − c))   algebra
+                     requires f(x) ∈ ℝ: from H2, 11.19.7
+                     requires g(x) ∈ ℝ: from H3, 11.19.7
+                     requires f(c) ∈ ℝ: from H2, H5
+                     requires g(c) ∈ ℝ: from H3, H5
+                     requires c ∈ ℝ: from 1
+                     requires x − c ≠ 0: from 11.19.8
+
+           11.19.23. |(h(x) − h(c))/(x − c) − (p·L − q·M)| < ε
+                     calculation
+                       |(h(x) − h(c))/(x − c) − (p·L − q·M)| = |p·((f(x) − f(c))/(x − c)) − q·((g(x) − g(c))/(x − c)) − (p·L − q·M)|    substitute line 11.19.22
+                                                             < ε                                                                     11.19.20
+                     requires x − c ≠ 0: from 11.19.8
+
+    11.20. There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − (p·L − q·M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+           exhibit, from 11.14, 11.18, 11.19
+
+12. h has derivative p·L − q·M at c
+    D1 f := h, L := p·L − q·M, from 11
+
+mundane theorem derivative-values-ordered
+  note        Were M below L, the quotients near c would come within
+              (L − M)/2 of both L and M, and no number is that near both.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let M ∈ ℝ                                                           (H5)
+  assume f has derivative L at c                                      (H6)
+  assume f has derivative M at c                                      (H7)
+  then L ≤ M
+
+1.  c ∈ ℝ
+    mun:in-subset, from H1, H3
+
+2.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − M| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    D1 L := M, from H7
+
+3.  L ≤ M
+    contradiction
+    suppose not L ≤ M                                                 (S)
+
+    3.1.  M < L
+          inequalities, from S
+
+    3.2.  0 < (L − M)/2
+          inequalities
+            M < L                  3.1
+            0 < L − M              adding −M
+            0 < (L − M)/2          multiplying by 1/2
+
+    3.3.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − M| < (L − M)/2 for all x ∈ ℝ with 0 < |x − c| < δ).
+          instantiate ε := (L − M)/2 in line 2, from 3.2
+
+    3.4.  p ∈ ℝ. p > 0. (c − p, c + p) ⊆ the domain of f. |(f(x) − f(c))/(x − c) − M| < (L − M)/2 for all x ∈ ℝ with 0 < |x − c| < p.
+          obtain p from line 3.3
+
+    3.5.  x₁ ∈ D. 0 < |x₁ − c| < p. c < x₁. |(f(x₁) − f(c))/(x₁ − c) − L| < (L − M)/2.
+          obtain x₁: mun:derivative-quotient-right e := (L − M)/2, r := p, from H1, H6, 1, 3.2, 3.4
+
+    3.6.  x₁ ∈ ℝ
+          mun:in-subset, from H1, 3.5
+
+    3.7.  x₁ − c ≠ 0
+          mun:abs-positive x := x₁ − c, from 1, 3.5, 3.6
+
+    3.8.  |(f(x₁) − f(c))/(x₁ − c) − M| < (L − M)/2
+          instantiate x := x₁ in line 3.4, from 3.5, 3.6
+
+    3.9.  L − (L − M)/2 < (f(x₁) − f(c))/(x₁ − c) and (f(x₁) − f(c))/(x₁ − c) < L + (L − M)/2
+          mun:abs-difference-lt x := (f(x₁) − f(c))/(x₁ − c), c := L, δ := (L − M)/2, from 3.5
+          requires f(x₁) ∈ ℝ: from H2, 3.5
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₁ ∈ ℝ: from 3.6
+          requires c ∈ ℝ: from 1
+
+    3.10. M − (L − M)/2 < (f(x₁) − f(c))/(x₁ − c) and (f(x₁) − f(c))/(x₁ − c) < M + (L − M)/2
+          mun:abs-difference-lt x := (f(x₁) − f(c))/(x₁ − c), c := M, δ := (L − M)/2, from 3.8
+          requires f(x₁) ∈ ℝ: from H2, 3.5
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₁ ∈ ℝ: from 3.6
+          requires c ∈ ℝ: from 1
+          requires x₁ − c ≠ 0: from 3.7
+
+    3.11. (f(x₁) − f(c))/(x₁ − c) < L − (L − M)/2
+          inequalities, from 3.7, 3.10
+          requires f(x₁) ∈ ℝ: from H2, 3.5
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₁ ∈ ℝ: from 3.6
+          requires c ∈ ℝ: from 1
+
+    3.12. L − (L − M)/2 < L − (L − M)/2
+          transitivity, from 3.9, 3.11
+          requires f(x₁) ∈ ℝ: from H2, 3.5
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₁ ∈ ℝ: from 3.6
+          requires c ∈ ℝ: from 1
+          requires x₁ − c ≠ 0: from 3.7
+
+    3.13. not L − (L − M)/2 < L − (L − M)/2
+          inequalities, contradicting 3.12
+
+theorem cauchy-mean-value
+  note        Cauchy's mean value theorem: the chord of the curve (g, f) from
+              a to b is parallel to its tangent somewhere between. Here F
+              and G give the derivatives of f and g inside (a, b).
+              h = (f(b) − f(a))·g − (g(b) − g(a))·f takes one value at a and
+              at b, so Rolle's theorem gives a ξ inside where h has
+              derivative 0, and its derivative there is also
+              (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ).
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a < b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  let g : D → ℝ                                                       (H7)
+  assume f is continuous on [a, b]                                    (H8)
+  assume g is continuous on [a, b]                                    (H9)
+  let F : (a, b) → ℝ                                                  (H10)
+  let G : (a, b) → ℝ                                                  (H11)
+  assume for all x ∈ (a, b), f has derivative F(x) at x               (H12)
+  assume for all x ∈ (a, b), g has derivative G(x) at x               (H13)
+  then there is ξ ∈ (a, b) with (f(b) − f(a))·G(ξ) = (g(b) − g(a))·F(ξ)
+
+1.  a ≤ b
+    inequalities
+      a < b          H4
+      a ≤ b          weakening
+
+2.  a ∈ [a, b]
+    def:interval x := a
+    requires a ≤ a: inequalities
+    requires a ≤ b: from 1
+
+3.  b ∈ [a, b]
+    def:interval x := b
+    requires a ≤ b: from 1
+    requires b ≤ b: inequalities
+
+4.  a ∈ D
+    mun:in-subset, from H5, 2
+
+5.  b ∈ D
+    mun:in-subset, from H5, 3
+
+6.  (a, b) ⊆ [a, b]
+    mun:open-within-closed
+
+let h(x) = (f(b) − f(a))·g(x) − (g(b) − g(a))·f(x), for x ∈ D       (D6)
+    reads g scaled by the rise of f, less f scaled by the rise of g
+
+7.  For all x ∈ D, h(x) ∈ ℝ.
+    membership, from D6
+    requires f(x) ∈ ℝ: from H6
+    requires g(x) ∈ ℝ: from H7
+    requires f(a) ∈ ℝ: from H6, 4
+    requires f(b) ∈ ℝ: from H6, 5
+    requires g(a) ∈ ℝ: from H7, 4
+    requires g(b) ∈ ℝ: from H7, 5
+
+8.  h : D → ℝ
+    mun:function-into, from 7
+    requires h is a function on D: from D6
+
+9.  For all x ∈ D, h(x) = (f(b) − f(a))·g(x) − (g(b) − g(a))·f(x).
+    D6
+
+10. h is continuous on [a, b]
+    mun:continuous-combination E := [a, b], f := g, g := f, p := f(b) − f(a), q := g(b) − g(a), from H1, H5, H6, H7, H8, H9, 8, 9
+    requires f(b) − f(a) ∈ ℝ: membership, from H6, 4, 5
+    requires g(b) − g(a) ∈ ℝ: membership, from H7, 4, 5
+
+11. h(a) = (f(b) − f(a))·g(a) − (g(b) − g(a))·f(a)
+    D6, from 4
+
+12. h(b) = (f(b) − f(a))·g(b) − (g(b) − g(a))·f(b)
+    D6, from 5
+
+13. h(a) = h(b)
+    calculation
+      h(a) = (f(b) − f(a))·g(a) − (g(b) − g(a))·f(a)      11
+           = (f(b) − f(a))·g(b) − (g(b) − g(a))·f(b)      algebra
+           = h(b)                                         12
+    requires f(a) ∈ ℝ: from H6, 4
+    requires f(b) ∈ ℝ: from H6, 5
+    requires g(a) ∈ ℝ: from H7, 4
+    requires g(b) ∈ ℝ: from H7, 5
+    requires a ∈ D: from 4
+    requires b ∈ D: from 5
+
+14. For all x ∈ (a, b), h has derivative (f(b) − f(a))·G(x) − (g(b) − g(a))·F(x) at x.
+    proof
+    let x ∈ (a, b)                                                    (K1)
+
+    14.1. x ∈ [a, b]
+          mun:in-subset, from K1, 6
+
+    14.2. x ∈ D
+          mun:in-subset, from H5, 14.1
+
+    14.3. f has derivative F(x) at x
+          instantiate x := x in H12, from K1
+
+    14.4. g has derivative G(x) at x
+          instantiate x := x in H13, from K1
+
+    14.5. h has derivative (f(b) − f(a))·G(x) − (g(b) − g(a))·F(x) at x
+          mun:derivative-combination f := g, g := f, c := x, p := f(b) − f(a), q := g(b) − g(a), L := G(x), M := F(x), from H1, H6, H7, 8, 9, 14.2, 14.3, 14.4
+          requires f(b) − f(a) ∈ ℝ: membership, from H6, 4, 5
+          requires g(b) − g(a) ∈ ℝ: membership, from H7, 4, 5
+          requires F(x) ∈ ℝ: from H10, K1
+          requires G(x) ∈ ℝ: from H11, K1
+
+15. For all x ∈ (a, b), h is differentiable at x.
+    proof
+    let x ∈ (a, b)                                                    (K2)
+
+    15.1. h has derivative (f(b) − f(a))·G(x) − (g(b) − g(a))·F(x) at x
+          instantiate x := x in line 14, from K2
+
+    15.2. h is differentiable at x
+          D2 f := h, c := x, from 15.1
+          requires (f(b) − f(a))·G(x) − (g(b) − g(a))·F(x) ∈ ℝ: membership, from H6, H7, H10, H11, K2, 4, 5
+
+16. h is differentiable on (a, b)
+    D3 f := h, U := (a, b), from 15
+
+17. ξ ∈ (a, b). h has derivative 0 at ξ.
+    obtain ξ: thm:rolle-on-part f := h, from H1, H4, H5, 8, 10, 13, 16
+
+18. h has derivative (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ) at ξ
+    instantiate x := ξ in line 14, from 17
+
+19. ξ ∈ [a, b]
+    mun:in-subset, from 6, 17
+
+20. ξ ∈ D
+    mun:in-subset, from H5, 19
+
+21. 0 ≤ (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ)
+    mun:derivative-values-ordered f := h, c := ξ, L := 0, M := (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ), from H1, 8, 17, 18, 20
+    requires (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ) ∈ ℝ: membership, from H6, H7, H10, H11, 4, 5, 17
+
+22. (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ) ≤ 0
+    mun:derivative-values-ordered f := h, c := ξ, L := (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ), M := 0, from H1, 8, 17, 18, 20
+    requires (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ) ∈ ℝ: membership, from H6, H7, H10, H11, 4, 5, 17
+
+23. (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ) = 0
+    antisymmetry, from 21, 22
+    requires f(a) ∈ ℝ: from H6, 4
+    requires f(b) ∈ ℝ: from H6, 5
+    requires g(a) ∈ ℝ: from H7, 4
+    requires g(b) ∈ ℝ: from H7, 5
+    requires F(ξ) ∈ ℝ: from H10, 17
+    requires G(ξ) ∈ ℝ: from H11, 17
+
+24. (f(b) − f(a))·G(ξ) = (g(b) − g(a))·F(ξ)
+    algebra, from 23
+    requires f(a) ∈ ℝ: from H6, 4
+    requires f(b) ∈ ℝ: from H6, 5
+    requires g(a) ∈ ℝ: from H7, 4
+    requires g(b) ∈ ℝ: from H7, 5
+    requires F(ξ) ∈ ℝ: from H10, 17
+    requires G(ξ) ∈ ℝ: from H11, 17
+
+25. There is ξ ∈ (a, b) with (f(b) − f(a))·G(ξ) = (g(b) − g(a))·F(ξ).
+    exhibit, from 17, 24
