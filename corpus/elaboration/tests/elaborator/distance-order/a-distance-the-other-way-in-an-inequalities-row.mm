@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.distance-order.a-distance-the-other-way-in-an-inequalities-row $p |- ( ( ( A e. CC /\ B e. CC ) /\ ( abs ` ( A - B ) ) < 3 ) -> ( abs ` ( B - A ) ) <_ 3 ) $=
-    ( cc wcel wa cmin co cabs cfv c3 clt wbr cle simpl id syl simpr subcld abscld cr 3re a1i abssubd eqcomd breq1d mpbid ltled ) ACDZBCDZEZABFGZHIZJKLZEZULJMLBAFGZHIZJMLUNULJUNUKUNABUNUJUHUJUMNZUJUHUHUHUINZUHOZPZPZUNUJUIUQUHUIQZPZRSJTDUNUAUBUNUPJKLZUMUNUMVDUJUMQUNULUPJKUNUPULUNBAVCVAUCZUDZUEUFUNUPULJKVEUEUFUGUNULUPJMVFUEUF $.
+    ( cc wcel wa cmin co cabs cfv c3 clt wbr simpl simpr syl id subcld abscld cr 3re a1i abssubd eqcomd breq1d mpbid ltled ) ACDZBCDZEZABFGZHIZJKLZEZBAFGZHIZJUMUNUMBAUMUIUHUIULMZUGUHNZOZUMUIUGUPUIUGUGUGUHMZUGPZOZOZQRJSDUMTUAUMULUOJKLUIULNUMUKUOJKUMUOUKUMBAURVBUBUCUDUEUF $.
 $}

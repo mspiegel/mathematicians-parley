@@ -170,32 +170,33 @@ impl<'a> Elaborator<'a> {
             read: LinesRead {
                 letter: letter.clone(),
                 bare: false,
+                ordered: false,
                 respelt: None,
             },
         };
         // A distance's two points stand in no order, and the methods read a
-        // term's atoms as they are spelt: every such pair is put in order.
+        // term's atoms as they are spelt: where a pair is written both ways
+        // round, every such pair is put in order.
         let mut said = vec![term.clone()];
         said.extend(cited.iter().map(|l| l.claim.clone()));
-        let mut out_of_order = false;
+        let wholes: Vec<Term> = said.iter().map(|s| self.to_term(s)).collect();
+        let out_of_order = self.pairs_written_both_ways(&wholes);
         let mut maps_applied = false;
-        for s in &said {
-            let whole = self.to_term(s);
-            let ordered = self.pairs_in_order(&whole);
-            out_of_order = out_of_order || self.rpn(&ordered) != *s;
-            let read = self.page_maps_read(&whole);
+        for (s, whole) in said.iter().zip(&wholes) {
+            let read = self.page_maps_read(whole);
             maps_applied = maps_applied || self.rpn(&read) != *s;
         }
         let names = self.recorded_defines();
         if names.is_empty() && !out_of_order && !maps_applied {
             return Ok(Built(as_written));
         }
-        let out = self.written_out(&claim, &names, letter.as_deref());
+        let out = self.written_out(&claim, &names, letter.as_deref(), out_of_order);
         let term_out = self.rpn(&out);
         let (facts_out, lines_out) = (facts.copy(), lines.copy());
         for (r, line) in labels.into_iter().zip(&cited) {
             let said = self.to_term(&line.claim);
-            let written = self.written_out(&said, &names, letter.as_deref());
+            let written =
+                self.written_out(&said, &names, letter.as_deref(), out_of_order);
             let out_rpn = self.rpn(&written);
             if out_rpn == line.claim {
                 continue;
@@ -222,6 +223,7 @@ impl<'a> Elaborator<'a> {
             read: LinesRead {
                 letter,
                 bare: false,
+                ordered: out_of_order,
                 respelt: None,
             },
         }))
@@ -317,7 +319,7 @@ impl<'a> Elaborator<'a> {
     /// theirs are.
     pub(super) fn read_alike(&mut self, term: &Term, read: &LinesRead) -> Term {
         let names = self.recorded_defines();
-        let out = self.written_out(term, &names, read.letter.as_deref());
+        let out = self.written_out(term, &names, read.letter.as_deref(), read.ordered);
         let out = match &read.respelt {
             Some(respelt) => self.as_paired(&out, &respelt.pairs),
             None => out,
@@ -330,12 +332,14 @@ impl<'a> Elaborator<'a> {
 
     /// A term as `names_written_out` reads it: with the defined names
     /// `names` written out, its sums over `letter` where it writes one out
-    /// and a letter is given, and its pairs in no order put in order.
+    /// and a letter is given, and its pairs in no order put in order where
+    /// `ordered` says.
     pub(super) fn written_out(
         &mut self,
         term: &Term,
         names: &[String],
         letter: Option<&str>,
+        ordered: bool,
     ) -> Term {
         let out = self.defines_out(term, names);
         let out = self.page_maps_read(&out);
@@ -343,7 +347,10 @@ impl<'a> Elaborator<'a> {
             Some(letter) if !names.is_empty() => self.sums_over(&out, letter),
             _ => out,
         };
-        self.pairs_in_order(&read)
+        match ordered {
+            true => self.pairs_in_order(&read),
+            false => read,
+        }
     }
 
     /// `membership`: a term in a number system because its parts are, down

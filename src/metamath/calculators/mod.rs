@@ -342,6 +342,9 @@ struct LinesRead {
     letter: Option<String>,
     /// Whether identity elements are dropped (`without_identities`).
     bare: bool,
+    /// Whether every pair in no order is put in order, as it is where the
+    /// step writes one both ways round (`pairs_written_both_ways`).
+    ordered: bool,
     /// The record's pairs each term of which is written as its pair's
     /// first, where the step writes one apart (`equals_written_out`).
     respelt: Option<Respelt>,

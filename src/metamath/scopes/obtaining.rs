@@ -1247,9 +1247,36 @@ impl<'a> Elaborator<'a> {
             let Some(after) = d.as_step(after, &self.thm.names) else {
                 continue;
             };
+            let after = self.without_member_lines(after)?;
             known = self.supplied(Some(&after), scope, &known)?;
         }
         Ok(known)
+    }
+
+    /// A let read as a step, `for all x ∈ D, g(x) = rule`, with only the
+    /// requires lines a step citing it has where it stands: a line speaking
+    /// of the let's own letter says it of every member, and is proved so
+    /// where the let stands (`required_of_every_member`). Where the citing
+    /// step writes a letter of that name, the letter is its own, a block's
+    /// `let x ∈ D ∖ {c}` beside `let q(x) = …, for x ∈ D ∖ {c}`, and the
+    /// let's line is not said of it.
+    fn without_member_lines(&mut self, step: Step) -> Checked<Step> {
+        let Some(binder) = self.binder_of(&step)? else {
+            return Ok(step);
+        };
+        let letter = binder.letter.text().to_string();
+        let binders = self.g.binders();
+        let mut kept = Vec::new();
+        for r in &step.requires {
+            let fact = self.read_one(&r.fact)?;
+            if !free_names(&fact, &binders).contains(&letter) {
+                kept.push(r.clone());
+            }
+        }
+        Ok(Step {
+            requires: kept,
+            ..step
+        })
     }
 
     /// What a let saying a kind of number says of its name, `m ∈ ℕ`: the
