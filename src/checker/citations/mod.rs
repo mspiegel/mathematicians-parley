@@ -90,7 +90,9 @@ pub use self::substitutes::{
     substitutions,
 };
 use self::suppliers::*;
-pub use self::suppliers::{bound_there, check_conclusion, check_hypotheses, searched};
+pub use self::suppliers::{
+    bound_there, check_conclusion, check_hypotheses, map_domains_unsaid, searched,
+};
 pub use self::within::check_requires_within;
 
 mod cited_facts;

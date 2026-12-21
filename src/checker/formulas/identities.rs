@@ -259,8 +259,9 @@ impl IdentitiesRead {
 /// Whether `step`, read as `restate` of the lines it cites with no
 /// requires line, meets them by dropping an identity element whose
 /// leftover nothing says once is a number, so that the walk would refuse
-/// it (`identities_read`). Such a step is written with a method that takes
-/// a requires line.
+/// it (`identities_read`), or by reading a map at a value nothing it names
+/// says is in the map's domain (`citations::map_domains_unsaid`). Such a
+/// step is written with a method that takes a requires line.
 pub fn restate_refused(step: &Step, known: &Known, library: &Library) -> bool {
     let mut as_restate = step.clone();
     as_restate.just.head = Head::Method(Method::Restate);
@@ -268,6 +269,9 @@ pub fn restate_refused(step: &Step, known: &Known, library: &Library) -> bool {
     let Some(restated) = citations::restated_by(&as_restate, known, library) else {
         return false;
     };
+    if !citations::map_domains_unsaid(&as_restate, known, library).is_empty() {
+        return true;
+    }
     let line = step.just.line;
     let meetings = Meetings {
         instantiated: IndexMap::new(),

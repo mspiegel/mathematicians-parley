@@ -848,16 +848,25 @@ pub fn check_hypotheses(
                 ),
             );
         }
+        // A restate carries no requires line (`SYNTAX.md`, `restate`), so it
+        // reads a map at a value only where the line it names, or the page
+        // once, says the value is in the domain; a step that needs a line
+        // saying so is an algebra step.
+        let restates = step.just.head.is(Method::Restate);
         for asked in map_domains_unsaid(step, known, library) {
-            report.say(
-                &thm.path,
-                step.just.line,
-                format!(
+            let said = match restates {
+                true => format!(
+                    "{} reads a map at a value, which asks for {}, and nothing the step names says it; a restate carries no requires line, so it is an algebra step, with a requires line saying it",
+                    step.called(),
+                    known.print(&asked)
+                ),
+                false => format!(
                     "{} reads a map at a value, which asks for {}, and nothing the step names says it; a requires line says it",
                     step.called(),
                     known.print(&asked)
                 ),
-            );
+            };
+            report.say(&thm.path, step.just.line, said);
         }
         for asked in map_types_unsaid(step, known, library) {
             report.say(
@@ -880,11 +889,7 @@ pub fn check_hypotheses(
 /// a binder around it binds is said of every member, and asks nothing of
 /// one. Each membership asked and not among the step's facts, those the
 /// page says once included.
-pub(super) fn map_domains_unsaid(
-    step: &Step,
-    known: &Known,
-    library: &Library,
-) -> Vec<Node> {
+pub fn map_domains_unsaid(step: &Step, known: &Known, library: &Library) -> Vec<Node> {
     let MapsAsked { member, asked } = maps_asked(step, known, library);
     if asked.is_empty() {
         return Vec::new();

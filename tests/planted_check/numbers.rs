@@ -605,7 +605,17 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("  assume (the map sending y ∈ ℝ to y + 1)(x) = 3    (H2)\n".to_string()),
                 "  assume (the map sending y ∈ ℕ to y + 1)(x) = 3    (H2)\n".to_string(),
             )],
-            "step 1 reads a map at a value, which asks for x ∈ ℕ",
+            "step 1 reads a map at a value, which asks for x ∈ ℕ, and nothing the step names says it; a restate carries no requires line, so it is an algebra step, with a requires line saying it",
+        ),
+        // A step that takes a requires line is told to write one.
+        case(
+            "a map read by algebra at a value its domain is not said to hold",
+            vec![edit(
+                "tests/elaborator/a-map-read-by-algebra.proof",
+                None,
+                "theorem a-map-read-by-algebra\n  let x ∈ ℝ    (H1)\n  assume (the map sending y ∈ ℕ to y + 1)(x) = 3    (H2)\n  then x + 1 = 3\n\n1.  x + 1 = 3\n    algebra, from H2\n".to_string(),
+            )],
+            "step 1 reads a map at a value, which asks for x ∈ ℕ, and nothing the step names says it; a requires line says it",
         ),
         // A map given for a function letter has the type the item's let asks
         // where a line says it: what it sends each member to is the step's
