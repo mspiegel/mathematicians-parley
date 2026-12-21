@@ -1,6 +1,13 @@
 import theorem            stdlib/continuity/continuous-at-epsilon
 import theorem            stdlib/continuity/continuous-constant
 import theorem            stdlib/continuity/continuous-sum
+import theorem            stdlib/continuity/continuous-difference
+import theorem            stdlib/continuity/continuous-identity
+import mundane theorem    stdlib/continuity/abs-product-lt
+import theorem            stdlib/continuity/product-close
+import theorem            stdlib/continuity/continuous-product
+import theorem            stdlib/continuity/continuous-scaled
+import theorem            stdlib/continuity/continuous-linear
 import definition         stdlib/continuity/continuous-at
 import definition         stdlib/continuity/continuous-on
 
@@ -32,3 +39,67 @@ theorem a-sum-is-continuous
 
 1.  u + v is continuous on A
     thm:continuous-sum D := A, f := u, g := v, from H1, H4, H5
+
+theorem a-difference-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let v : A → ℝ                                                       (H3)
+  assume u is continuous on A                                         (H4)
+  assume v is continuous on A                                         (H5)
+  then u − v is continuous on A
+
+1.  u − v is continuous on A
+    thm:continuous-difference D := A, f := u, g := v, from H1, H4, H5
+
+theorem the-identity-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  then (the function k on A with k(y) = y) is continuous on A
+
+1.  (the function k on A with k(y) = y) is continuous on A
+    thm:continuous-identity D := A, from H1
+
+theorem a-small-times-a-bounded
+  let y ∈ ℝ                                                           (H1)
+  let z ∈ ℝ                                                           (H2)
+  assume |y| < 3                                                      (H3)
+  assume |z| < 2                                                      (H4)
+  then |y·z| < 3·2
+
+1.  |y·z| < 3·2
+    mun:abs-product-lt C := y, u := z, K := 3, d := 2, from H3, H4
+
+theorem products-close-to-a-product
+  η ranges over ℝ
+  let p ∈ ℝ                                                           (H1)
+  let q ∈ ℝ                                                           (H2)
+  then there exists η > 0 such that for all s, t ∈ ℝ, if |s − p| < η and |t − q| < η then |s·t − p·q| < 1
+
+1.  There exists η > 0 such that for all s, t ∈ ℝ, if |s − p| < η and |t − q| < η then |s·t − p·q| < 1.
+    thm:product-close a := p, b := q, ε := 1
+
+theorem a-product-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let v : A → ℝ                                                       (H3)
+  assume u is continuous on A                                         (H4)
+  assume v is continuous on A                                         (H5)
+  then u·v is continuous on A
+
+1.  u·v is continuous on A
+    thm:continuous-product D := A, f := u, g := v, from H1, H4, H5
+
+theorem a-multiple-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  assume u is continuous on A                                         (H3)
+  then 5·u is continuous on A
+
+1.  5·u is continuous on A
+    thm:continuous-scaled D := A, f := u, k := 5, from H1, H3
+
+theorem a-line-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  then (the function k on A with k(y) = 2·y + 3) is continuous on A
+
+1.  (the function k on A with k(y) = 2·y + 3) is continuous on A
+    thm:continuous-linear D := A, m := 2, b := 3, from H1

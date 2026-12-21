@@ -1,0 +1,11 @@
+$( tests/stdlib/continuity/a-small-times-a-bounded, elaborated from tests/stdlib/continuity.proof by parley build.
+   Nothing here is assumed.
+   Checked against a set.mm of 51,256 assertions, sha256
+   0d7fb3e59afff60f4cec2287cbb616bf651bbfbf2356a611a43a5c98b5e0462d. $)
+
+$[ stdlib/continuity/abs-product-lt.mm $]
+
+${
+  tests.stdlib.continuity.a-small-times-a-bounded $p |- ( ( ( ( A e. RR /\ B e. RR ) /\ ( abs ` A ) < 3 ) /\ ( abs ` B ) < 2 ) -> ( abs ` ( A x. B ) ) < ( 3 x. 2 ) ) $=
+    ( cr wcel wa cabs cfv c3 clt wbr c2 cc0 cmul co simpl id syl simpr jca 3re a1i 2re cmin 3pos eqidd oveq12d c1 caddc cneg cc wceq 3cn mulridi eqcomd ax-1cn mulcld eqeltrd 0cn negsub syl2anc mulm1 oveq2d eqtrd negcld mulrid oveq1d mul01 addrid eqtr4d breqtrrd 0re posdifd mpbird stdlib.continuity.abs-product-lt ) ACDZBCDZEZAFGZHIJZEZBFGZKIJZEZVQHCDZEZKCDZEZLHIJZEZVSEZWBEABMNFGHKMNIJWCWJWBWCWIVSWCWGWHWCWEWFWCVQWDWCVOVPWCVTVOVTWBOZVTVQVOVQVSOZVQVOVOVOVPOVOPQQQWCVTVPWKVTVQVPWLVOVPRQQSWDWCTUAZSWFWCUBUASWCWHLHLUCNZIJWCLHWNIWHWCUDUAWCWNWNHWCHHLLUCWCHUEZWCLUEZUFWCWNHUGMNZHWCWNWQLUHNZWQWCWNHLUIZUHNZWRWCWTWNWCHUJDZLUJDZWTWNUKWCHWQUJWCWQHWQHUKZWCHULUMZUAZUNZWCHUGXAWCULUAZUGUJDZWCUOUAZUPZUQWCLLUJWPXBWCURUAZUQZHLUSUTUNWCHWQWSLUHXFWCWSUGUIZUGMNZLMNZLWCWSXMLMNZXOWCWSXPXPWCXPWSWCXBXPWSUKXLLVAQUNWCLLXMMWPVBVCWCXMXNLMWCXNXMWCXMUJDXNXMUKWCUGXIVDZXMVEQUNVFVCWCXNUJDXOLUKWCXMUGXQXIUPXNVGQVCUFVCWCWQUJDWRWQUKXJWQVHQVCXFVIVCVJWCLHWCLLCWPLCDWCVKUAUQWCHHCWOWMUQVLVMSWCVTVSWKVQVSRQSVTWBRSABHKVNQ $.
+$}

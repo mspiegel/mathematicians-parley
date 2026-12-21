@@ -48,3 +48,69 @@ theorem continuous-sum
   then        f + g is continuous on D
   metamath-proof stdlib/continuity/continuous-sum
   lean-proof  stdlib/continuity/continuous-sum
+
+theorem continuous-difference
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume f is continuous on D                                         (H4)
+  assume g is continuous on D                                         (H5)
+  then        f − g is continuous on D
+  metamath-proof stdlib/continuity/continuous-difference
+  lean-proof  stdlib/continuity/continuous-difference
+
+theorem continuous-identity
+  let D ⊆ ℝ                                                           (H1)
+  then        (the function h on D with h(x) = x) is continuous on D
+  metamath-proof stdlib/continuity/continuous-identity
+  lean-proof  stdlib/continuity/continuous-identity
+
+mundane theorem abs-product-lt
+  let C ∈ ℝ                                                           (H1)
+  let u ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  let d ∈ ℝ                                                           (H4)
+  assume K > 0                                                        (H5)
+  assume |C| < K                                                      (H6)
+  assume |u| < d                                                      (H7)
+  then        |C·u| < K·d
+  metamath-proof stdlib/continuity/abs-product-lt
+  lean-proof  stdlib/continuity/abs-product-lt
+
+theorem product-close
+  η ranges over ℝ
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let ε ∈ ℝ                                                           (H3)
+  assume ε > 0                                                        (H4)
+  then        there exists η > 0 such that for all u, v ∈ ℝ, if |u − a| < η
+              and |v − b| < η then |u·v − a·b| < ε
+  metamath-proof stdlib/continuity/product-close
+  lean-proof  stdlib/continuity/product-close
+
+theorem continuous-product
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume f is continuous on D                                         (H4)
+  assume g is continuous on D                                         (H5)
+  then        f·g is continuous on D
+  metamath-proof stdlib/continuity/continuous-product
+  lean-proof  stdlib/continuity/continuous-product
+
+theorem continuous-scaled
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℝ                                                           (H3)
+  assume f is continuous on D                                         (H4)
+  then        k·f is continuous on D
+  metamath-proof stdlib/continuity/continuous-scaled
+  lean-proof  stdlib/continuity/continuous-scaled
+
+theorem continuous-linear
+  let D ⊆ ℝ                                                           (H1)
+  let m ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  then        (the function h on D with h(x) = m·x + b) is continuous on D
+  metamath-proof stdlib/continuity/continuous-linear
+  lean-proof  stdlib/continuity/continuous-linear
