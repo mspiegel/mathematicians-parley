@@ -66,12 +66,12 @@ theorem derivative_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set
     -- 8. substitute
     have s8 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-      have row1 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ t)) c1 s6b
+      have row1 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := by exact s6b
       exact row1
     -- 9. substitute
     have s9 : (Set.Ioo (c - q) (c + q) : Set ℝ) ⊆ E := by
       have c1 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-      have row1 : (Set.Ioo (c - q) (c + q) : Set ℝ) ⊆ E := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - q) (c + q) : Set ℝ) ⊆ t)) c1 s7b
+      have row1 : (Set.Ioo (c - q) (c + q) : Set ℝ) ⊆ E := by exact s7b
       exact row1
     set m : ℝ := min p q with hD6
     -- 10. mun:lt-min z := 0, x := p, y := q, from D6, 6, 7
@@ -84,11 +84,11 @@ theorem derivative_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set
     -- 12. substitute
     have s12 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-      have row1 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ t ∩ E)) c1 s11
+      have row1 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact s11
       have c2 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-      have row2 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ t)) c2 row1
+      have row2 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact row1
       have c3 : D ∩ E = D ∩ E := by exact (Parley.Items.Stdlib.Functions.mun_function_sum_domain (X := D) (f := f) (Y := E) (g := g)).symm
-      have row3 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ t)) c3 row2
+      have row3 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact row2
       exact row3
     -- 13. mun:derivative-point-in-domain, from H1, H8
     have s13 : c ∈ D := by exact (Parley.Stdlib.Derivatives.DerivativePointInDomain.derivative_point_in_domain (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (c := c) (L := L) hH8)
@@ -127,10 +127,10 @@ theorem derivative_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set
       -- 17.10. algebra, from 17.5
       have s17_10 : (f x + g x - (f c + g c)) / (x - c) - (L + M) = (f x - f c) / (x - c) - L + ((g x - g c) / (x - c) - M) := by have hz1 : x - c ≠ 0 := s17_5; field
       -- 17.11. inequalities, from 17.6, 17.7
-      have r861_1 : x - c ≠ 0 := by exact s17_5
+      have r859_1 : x - c ≠ 0 := by exact s17_5
       have s17_11 : abs ((f x - f c) / (x - c) - L) + abs ((g x - g c) / (x - c) - M) < ε / 2 + ε / 2 := by linarith only [s17_6, s17_7]
       -- 17.12. calculation
-      have r867_3 : x - c ≠ 0 := by exact s17_5
+      have r865_3 : x - c ≠ 0 := by exact s17_5
       calc abs (((f + g) x - (f + g) c) / (x - c) - (L + M)) = abs ((f x + g x - (f + g) c) / (x - c) - (L + M)) := congrArg (fun t : ℝ => abs ((t - (f + g) c) / (x - c) - (L + M))) s17_8
         _ = abs ((f x + g x - (f c + g c)) / (x - c) - (L + M)) := congrArg (fun t : ℝ => abs ((f x + g x - t) / (x - c) - (L + M))) s17_9
         _ = abs ((f x - f c) / (x - c) - L + ((g x - g c) / (x - c) - M)) := congrArg (fun t : ℝ => abs t) s17_10

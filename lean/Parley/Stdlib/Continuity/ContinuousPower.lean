@@ -61,8 +61,8 @@ theorem continuous_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (n : �
   have s5 : D ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := D))
   -- 6. substitute
   have s6 : D ⊆ D := by
-    have c1 : D = D := congrArg (fun t : Set ℝ => t) s4.symm
-    have row1 : D ⊆ D := Eq.subst (motive := (fun t : Set ℝ => D ⊆ t)) c1 s5
+    have c1 : D = D := rfl
+    have row1 : D ⊆ D := by exact s5
     exact row1
   -- 7. induction on k starting at 0
   have s7 : ∀ k : ℤ, 0 ≤ k → (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - c) < δ → abs (x ^ k.toNat - c ^ k.toNat) < ε))) := by

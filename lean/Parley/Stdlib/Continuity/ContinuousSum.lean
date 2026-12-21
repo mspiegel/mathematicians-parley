@@ -48,8 +48,8 @@ theorem continuous_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ
   -- 5. calculation
   have s5 : D ∩ D = D := by
     calc D ∩ D = D ∩ D := by exact (Parley.Items.Stdlib.Functions.mun_function_sum_domain (X := D) (f := f) (Y := D) (g := g))
-      _ = D ∩ D := congrArg (fun t : Set ℝ => t ∩ D) s1
-      _ = D ∩ D := congrArg (fun t : Set ℝ => D ∩ t) s2
+      _ = D ∩ D := rfl
+      _ = D ∩ D := rfl
       _ = D := s4
   -- 6. substitute
   have s6 : D ⊆ D ∩ D := by

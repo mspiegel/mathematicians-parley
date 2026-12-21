@@ -57,18 +57,18 @@ theorem derivative_sum_by_rule (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
     -- 5. substitute
     have s5 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := by
       have c1 : D ∩ D = D ∩ D := by exact (Parley.Items.Stdlib.Functions.mun_function_sum_domain (X := D) (f := f) (Y := D) (g := g))
-      have row1 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D ∩ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ t)) c1 s4b
+      have row1 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D ∩ D := by exact s4b
       have c2 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-      have row2 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D ∩ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ t ∩ D)) c2 row1
+      have row2 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D ∩ D := by exact row1
       have c3 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-      have row3 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D ∩ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D ∩ t)) c3 row2
+      have row3 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D ∩ D := by exact row2
       have c4 : D ∩ D = D := by exact (Parley.Items.Stdlib.Sets.mun_intersection_self (Y := D))
       have row4 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ t)) c4 row3
       exact row4
     -- 6. substitute
     have s6 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := h) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-      have row1 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ t)) c1 s5
+      have row1 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := by exact s5
       exact row1
     -- 7. mun:derivative-point-in-domain, from H1, H9
     have s7 : c ∈ D := by exact (Parley.Stdlib.Derivatives.DerivativePointInDomain.derivative_point_in_domain (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (c := c) (L := L) hH9)
@@ -97,7 +97,7 @@ theorem derivative_sum_by_rule (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
       -- 11.6. instantiate x := x in line 10, from A2
       have s11_6 : abs (((f + g) x - (f + g) c) / (x - c) - (L + M)) < ε := by exact (s10 x hA2)
       -- 11.7. substitute
-      have r1702_1 : x - c ≠ 0 := by exact s11_3
+      have r1700_1 : x - c ≠ 0 := by exact s11_3
       have c1 : (f + g) x = f x + g x := congrArg (fun t : ℝ => t) s11_4
       have row1 : abs ((f x + g x - (f + g) c) / (x - c) - (L + M)) < ε := Eq.subst (motive := (fun t : ℝ => abs ((t - (f + g) c) / (x - c) - (L + M)) < ε)) c1 s11_6
       have c2 : f x + g x = h x := congrArg (fun t : ℝ => t) s11_5.symm

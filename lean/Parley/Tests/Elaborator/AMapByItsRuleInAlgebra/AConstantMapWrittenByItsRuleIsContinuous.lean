@@ -46,8 +46,8 @@ theorem a_constant_map_written_by_its_rule_is_continuous (D : Set ℝ) (hH1 : D 
   have s4 : D ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := D))
   -- 5. substitute
   have s5 : D ⊆ D := by
-    have c1 : D = D := congrArg (fun t : Set ℝ => t) s3.symm
-    have row1 : D ⊆ D := Eq.subst (motive := (fun t : Set ℝ => D ⊆ t)) c1 s4
+    have c1 : D = D := rfl
+    have row1 : D ⊆ D := by exact s4
     exact row1
   -- 6. algebra
   have s6 : C - C = 0 := by ring1

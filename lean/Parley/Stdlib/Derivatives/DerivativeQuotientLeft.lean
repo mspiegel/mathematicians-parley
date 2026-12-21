@@ -59,11 +59,11 @@ theorem derivative_quotient_left (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)
     simp only [hD7] at ⊢
     ring1
   -- 8. calculation
-  have r2606_1 : 0 ≤ m / 2 := by linarith only [s5]
+  have r2604_1 : 0 ≤ m / 2 := by linarith only [s5]
   have s8 : abs (x₁ - c) = m / 2 := by
     calc abs (x₁ - c) = abs (-(m / 2)) := congrArg (fun t : ℝ => abs t) s7
       _ = abs (m / 2) := by exact (Parley.Items.Stdlib.Numbers.mun_abs_negative (x := m / 2))
-      _ = m / 2 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := m / 2)) r2606_1
+      _ = m / 2 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := m / 2)) r2604_1
   -- 9. transitivity, from 5, 8
   have s9 : 0 < abs (x₁ - c) := by exact LT.lt.trans_eq s5 s8.symm
   -- 10. transitivity, from 8, 6
@@ -80,7 +80,7 @@ theorem derivative_quotient_left (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)
   -- 15. substitute
   have s15 : x₁ ∈ D := by
     have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-    have row1 : x₁ ∈ D := Eq.subst (motive := (fun t : Set ℝ => x₁ ∈ t)) c1 s14
+    have row1 : x₁ ∈ D := by exact s14
     exact row1
   -- 16. instantiate x := x₁ in line 3, from 9, 11
   have s16 : abs ((f x₁ - f c) / (x₁ - c) - L) < e := by exact (s3c x₁ ⟨s9, s11a⟩)

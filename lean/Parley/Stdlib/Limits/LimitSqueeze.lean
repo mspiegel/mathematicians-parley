@@ -57,7 +57,7 @@ theorem limit_squeeze (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ 
     -- 7. substitute
     have s7 : (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-      have row1 : (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ t)) c1 s5b
+      have row1 : (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := by exact s5b
       exact row1
     -- 8. restate 5
     have s8 : ∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < p → abs (g x - L) < ε := by exact s5c
@@ -77,7 +77,7 @@ theorem limit_squeeze (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ 
     -- 13. substitute
     have s13 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-      have row1 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ t)) c1 s12
+      have row1 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := by exact s12
       exact row1
     -- 14. proof
     have s14 : ∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < m → abs (f x - L) < ε := by

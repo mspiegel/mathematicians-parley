@@ -91,7 +91,7 @@ theorem limit_order (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
   -- 19. substitute
   have s19 : x₁ ∈ D := by
     have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-    have row1 : x₁ ∈ D := Eq.subst (motive := (fun t : Set ℝ => x₁ ∈ t)) c1 s18
+    have row1 : x₁ ∈ D := by exact s18
     exact row1
   -- 20. instantiate x := x₁ in line 7, from 14, 16
   have s20 : abs (f x₁ - L) < (M - L) / 3 := by exact (s7c x₁ ⟨s14, s16a⟩)

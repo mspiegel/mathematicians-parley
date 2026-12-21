@@ -73,7 +73,7 @@ theorem limit_at_most (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ 
   -- 11. substitute
   have s11 : x₁ ∈ D := by
     have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-    have row1 : x₁ ∈ D := Eq.subst (motive := (fun t : Set ℝ => x₁ ∈ t)) c1 s10
+    have row1 : x₁ ∈ D := by exact s10
     exact row1
   -- 12. restate 5
   have s12 : ∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < p → abs (f x - L) < L - B := by exact s5c

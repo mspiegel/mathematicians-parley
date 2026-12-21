@@ -51,8 +51,8 @@ theorem continuous_linear (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (m : 
   have s5 : D ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := D))
   -- 6. substitute
   have s6 : D ⊆ D := by
-    have c1 : D = D := congrArg (fun t : Set ℝ => t) s4.symm
-    have row1 : D ⊆ D := Eq.subst (motive := (fun t : Set ℝ => D ⊆ t)) c1 s5
+    have c1 : D = D := rfl
+    have row1 : D ⊆ D := by exact s5
     exact row1
   -- 7. algebra
   have s7 : m - m = 0 := by ring1

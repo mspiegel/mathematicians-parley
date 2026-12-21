@@ -55,7 +55,7 @@ theorem continuous_extension (U : Set ℝ) (hH1 : U ⊆ (Set.univ : Set ℝ)) (h
   -- 2. substitute
   have s2 : U ⊆ U := by
     have c1 : U = U := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := U) (f := F) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-    have row1 : U ⊆ U := Eq.subst (motive := (fun t : Set ℝ => U ⊆ t)) c1 s1
+    have row1 : U ⊆ U := by exact s1
     exact row1
   -- 3. proof
   have s3 : ∀ b ∈ U, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ U, abs (x - b) < δ → abs (F x - F b) < ε)) := by
@@ -139,14 +139,14 @@ theorem continuous_extension (U : Set ℝ) (hH1 : U ⊆ (Set.univ : Set ℝ)) (h
       -- 3.3.11. D1, from 3.3.8
       have s3_3_11 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (b - δ) (b + δ) : Set ℝ) ⊆ U \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - b) ∧ abs (x - b) < δ → abs ((f x - f b) / (x - b) - M) < ε)) := s3_3_8
       -- 3.3.12. instantiate ε := 1 in line 3.3.11
-      have r2400_1 : (1 : ℤ) > 0 := by norm_num
+      have r2398_1 : (1 : ℤ) > 0 := by norm_num
       have s3_3_12 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (b - δ) (b + δ) : Set ℝ) ⊆ U \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - b) ∧ abs (x - b) < δ → abs ((f x - f b) / (x - b) - M) < 1) := by exact (s3_3_11 (1 : ℝ) (by norm_num))
       -- 3.3.13. obtain s from line 3.3.12
       obtain ⟨s, ⟨⟨s3_3_13a, s3_3_13b⟩, s3_3_13c⟩⟩ := s3_3_12
       -- 3.3.14. substitute
       have s3_3_14 : (Set.Ioo (b - s) (b + s) : Set ℝ) ⊆ U \ ({c} : Set ℝ) := by
         have c1 : U \ ({c} : Set ℝ) = U \ ({c} : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := U \ ({c} : Set ℝ)) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-        have row1 : (Set.Ioo (b - s) (b + s) : Set ℝ) ⊆ U \ ({c} : Set ℝ) := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (b - s) (b + s) : Set ℝ) ⊆ t)) c1 s3_3_13b
+        have row1 : (Set.Ioo (b - s) (b + s) : Set ℝ) ⊆ U \ ({c} : Set ℝ) := by exact s3_3_13b
         exact row1
       -- 3.3.15. thm:differentiable-continuous D := U ∖ {c}, c := b, L := M, from H5, 3.1, 3.3.8, 3.3.10
       have s3_3_15 : b ∈ U \ ({c} : Set ℝ) ∧ (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (b - δ) (b + δ) : Set ℝ) \ ({b} : Set ℝ) ⊆ U \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - b) ∧ abs (x - b) < δ → abs (f x - f b) < ε))) := by exact (Parley.Stdlib.Derivatives.DifferentiableContinuous.differentiable_continuous (D := U \ ({c} : Set ℝ)) s3_3_10 (f := f) (Set.mapsTo_univ _ _) (c := b) (L := M) s3_3_8)

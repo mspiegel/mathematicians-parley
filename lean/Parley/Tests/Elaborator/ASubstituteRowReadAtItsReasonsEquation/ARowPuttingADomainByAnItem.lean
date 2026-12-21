@@ -28,7 +28,7 @@ theorem a_row_putting_a_domain_by_an_item (P : Set ℝ) (D : Set ℝ) (hH1 : D �
     P ⊆ D := by
   -- 1. substitute
   have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_number_times_function_domain (X := D) (f := f) (c := c)).symm
-  have row1 : P ⊆ D := Eq.subst (motive := (fun t : Set ℝ => P ⊆ t)) c1 hH5
+  have row1 : P ⊆ D := by exact hH5
   exact row1
 
 end Parley.Tests.Elaborator.ASubstituteRowReadAtItsReasonsEquation.ARowPuttingADomainByAnItem

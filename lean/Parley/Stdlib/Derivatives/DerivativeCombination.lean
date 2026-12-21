@@ -119,10 +119,10 @@ theorem derivative_combination (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
     have s11_16 : (Set.Ioo (c - s) (c + s) : Set ℝ) ⊆ (Set.Ioo (c - d) (c + d) : Set ℝ) := ((Parley.Items.Stdlib.Sets.def_subset (X := (Set.Ioo (c - s) (c + s) : Set ℝ)) (Y := (Set.Ioo (c - d) (c + d) : Set ℝ)))).mpr s11_15
     -- 11.17. substitute
     have s11_17 : (Set.Ioo (c - d) (c + d) : Set ℝ) ⊆ D := by
-      have c1 : D = D := congrArg (fun u : Set ℝ => u) s2
-      have row1 : (Set.Ioo (c - d) (c + d) : Set ℝ) ⊆ D := Eq.subst (motive := (fun u : Set ℝ => (Set.Ioo (c - d) (c + d) : Set ℝ) ⊆ u)) c1 s11_11b
-      have c2 : D = D := congrArg (fun u : Set ℝ => u) s3.symm
-      have row2 : (Set.Ioo (c - d) (c + d) : Set ℝ) ⊆ D := Eq.subst (motive := (fun u : Set ℝ => (Set.Ioo (c - d) (c + d) : Set ℝ) ⊆ u)) c2 row1
+      have c1 : D = D := rfl
+      have row1 : (Set.Ioo (c - d) (c + d) : Set ℝ) ⊆ D := by exact s11_11b
+      have c2 : D = D := rfl
+      have row2 : (Set.Ioo (c - d) (c + d) : Set ℝ) ⊆ D := by exact row1
       exact row2
     -- 11.18. mun:subset-transitive, from 11.16, 11.17
     have s11_18 : (Set.Ioo (c - s) (c + s) : Set ℝ) ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := (Set.Ioo (c - s) (c + s) : Set ℝ)) (Y := (Set.Ioo (c - d) (c + d) : Set ℝ)) (Z := D) s11_16 s11_17)
@@ -145,8 +145,8 @@ theorem derivative_combination (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
       have s11_19_6 : x ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (c - d) (c + d) : Set ℝ)) (Y := D) (u := x) s11_11b s11_19_5)
       -- 11.19.7. substitute
       have s11_19_7 : x ∈ D := by
-        have c1 : D = D := congrArg (fun u : Set ℝ => u) s2
-        have row1 : x ∈ D := Eq.subst (motive := (fun u : Set ℝ => x ∈ u)) c1 s11_19_6
+        have c1 : D = D := rfl
+        have row1 : x ∈ D := by exact s11_19_6
         exact row1
       -- 11.19.8. mun:abs-positive x := x − c, from K5, 1
       have s11_19_8 : x - c ≠ 0 := by
@@ -157,44 +157,44 @@ theorem derivative_combination (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
       -- 11.19.10. instantiate x := x in line 11.13, from 11.19.3
       have s11_19_10 : abs ((g x - g c) / (x - c) - M) < t := by exact (s11_13c x s11_19_3)
       -- 11.19.11. instantiate u := p, v := (f(x) − f(c))/(x − c) in line 11.6, from 11.8, 11.19.9
-      have r4340_2 : x - c ≠ 0 := by exact s11_19_8
+      have r4338_2 : x - c ≠ 0 := by exact s11_19_8
       have s11_19_11 : abs (p * ((f x - f c) / (x - c)) - p * L) < ε / 2 := by exact (s11_6 p ((f x - f c) / (x - c)) ⟨s11_8, s11_19_9⟩)
       -- 11.19.12. instantiate u := q, v := (g(x) − g(c))/(x − c) in line 11.7, from 11.9, 11.19.10
-      have r4345_2 : x - c ≠ 0 := by exact s11_19_8
+      have r4343_2 : x - c ≠ 0 := by exact s11_19_8
       have s11_19_12 : abs (q * ((g x - g c) / (x - c)) - q * M) < ε / 2 := by exact (s11_7 q ((g x - g c) / (x - c)) ⟨s11_9, s11_19_10⟩)
       -- 11.19.13. mun:abs-difference-lt x := p·((f(x) − f(c))/(x − c)), c := p·L, δ := ε/2, from 11.19.11
-      have r4350_2 : x - c ≠ 0 := by exact s11_19_8
+      have r4348_2 : x - c ≠ 0 := by exact s11_19_8
       have s11_19_13 : p * L - ε / 2 < p * ((f x - f c) / (x - c)) ∧ p * ((f x - f c) / (x - c)) < p * L + ε / 2 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := p * ((f x - f c) / (x - c))) (c := p * L) (δ := ε / 2))).mp s11_19_11).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := p * ((f x - f c) / (x - c))) (c := p * L) (δ := ε / 2))).mp s11_19_11).2⟩
       -- 11.19.14. mun:abs-difference-lt x := q·((g(x) − g(c))/(x − c)), c := q·M, δ := ε/2, from 11.19.12
-      have r4355_2 : x - c ≠ 0 := by exact s11_19_8
+      have r4353_2 : x - c ≠ 0 := by exact s11_19_8
       have s11_19_14 : q * M - ε / 2 < q * ((g x - g c) / (x - c)) ∧ q * ((g x - g c) / (x - c)) < q * M + ε / 2 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := q * ((g x - g c) / (x - c))) (c := q * M) (δ := ε / 2))).mp s11_19_12).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := q * ((g x - g c) / (x - c))) (c := q * M) (δ := ε / 2))).mp s11_19_12).2⟩
       -- 11.19.15. inequalities
-      have r4360_4 : x - c ≠ 0 := by exact s11_19_8
+      have r4358_4 : x - c ≠ 0 := by exact s11_19_8
       have s11_19_15 : -(q * M) - ε / 2 < -(q * ((g x - g c) / (x - c))) := by linarith only [s11_19_14.2]
       -- 11.19.16. inequalities
-      have r4369_4 : x - c ≠ 0 := by exact s11_19_8
+      have r4367_4 : x - c ≠ 0 := by exact s11_19_8
       have s11_19_16 : -(q * ((g x - g c) / (x - c))) < -(q * M) + ε / 2 := by linarith only [s11_19_14.1]
       -- 11.19.17. inequalities, from 11.19.13, 11.19.15
-      have r4378_6 : x - c ≠ 0 := by exact s11_19_8
+      have r4376_6 : x - c ≠ 0 := by exact s11_19_8
       have s11_19_17 : p * L - q * M - ε < p * ((f x - f c) / (x - c)) - q * ((g x - g c) / (x - c)) := by linarith only [s11_19_13.1, s11_19_15]
       -- 11.19.18. inequalities, from 11.19.13, 11.19.16
-      have r4387_6 : x - c ≠ 0 := by exact s11_19_8
+      have r4385_6 : x - c ≠ 0 := by exact s11_19_8
       have s11_19_18 : p * ((f x - f c) / (x - c)) - q * ((g x - g c) / (x - c)) < p * L - q * M + ε := by linarith only [s11_19_13.2, s11_19_16]
       -- 11.19.19. join 11.19.17, 11.19.18
       have s11_19_19 : p * L - q * M - ε < p * ((f x - f c) / (x - c)) - q * ((g x - g c) / (x - c)) ∧ p * ((f x - f c) / (x - c)) - q * ((g x - g c) / (x - c)) < p * L - q * M + ε := ⟨s11_19_17, s11_19_18⟩
       -- 11.19.20. mun:abs-difference-lt x := p·((f(x) − f(c))/(x − c)) − q·((g(x) − g(c))/(x − c)), c := p·L − q·M, δ := ε, from 11.19.19
-      have r4399_2 : x - c ≠ 0 := by exact s11_19_8
+      have r4397_2 : x - c ≠ 0 := by exact s11_19_8
       have s11_19_20 : abs (p * ((f x - f c) / (x - c)) - q * ((g x - g c) / (x - c)) - (p * L - q * M)) < ε := ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := p * ((f x - f c) / (x - c)) - q * ((g x - g c) / (x - c))) (c := p * L - q * M) (δ := ε))).mpr ⟨s11_19_19.1, s11_19_19.2⟩
       -- 11.19.21. instantiate x := x in H10, from 11.19.7
       have s11_19_21 : h x = p * f x - q * g x := by exact (hH10 x s11_19_7)
       -- 11.19.22. calculation
-      have r4407_6 : x - c ≠ 0 := by exact s11_19_8
+      have r4405_6 : x - c ≠ 0 := by exact s11_19_8
       have s11_19_22 : (h x - h c) / (x - c) = p * ((f x - f c) / (x - c)) - q * ((g x - g c) / (x - c)) := by
         calc (h x - h c) / (x - c) = (p * f x - q * g x - h c) / (x - c) := congrArg (fun u : ℝ => (u - h c) / (x - c)) s11_19_21
           _ = (p * f x - q * g x - (p * f c - q * g c)) / (x - c) := congrArg (fun u : ℝ => (p * f x - q * g x - u) / (x - c)) s6
-          _ = p * ((f x - f c) / (x - c)) - q * ((g x - g c) / (x - c)) := by have hz1 : x - c ≠ 0 := r4407_6; field
+          _ = p * ((f x - f c) / (x - c)) - q * ((g x - g c) / (x - c)) := by have hz1 : x - c ≠ 0 := r4405_6; field
       -- 11.19.23. calculation
-      have r4419_1 : x - c ≠ 0 := by exact s11_19_8
+      have r4417_1 : x - c ≠ 0 := by exact s11_19_8
       calc abs ((h x - h c) / (x - c) - (p * L - q * M)) = abs (p * ((f x - f c) / (x - c)) - q * ((g x - g c) / (x - c)) - (p * L - q * M)) := congrArg (fun u : ℝ => abs (u - (p * L - q * M))) s11_19_22
         _ < ε := s11_19_20
     -- 11.20. exhibit, from 11.14, 11.18, 11.19

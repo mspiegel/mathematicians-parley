@@ -35,6 +35,7 @@ public import Parley.Items.Tests.Elaborator.APhraseWhoseSlotsCommute
 public import Parley.Items.Tests.Elaborator.APhraseWithAWherePart
 public import Parley.Items.Tests.Elaborator.APhraseWithAnd
 public import Parley.Items.Tests.Elaborator.APhraseWithSlotsSideBySide
+public import Parley.Items.Tests.Elaborator.ASymbolDefineReadAtAPoint
 public import Parley.Items.Tests.Elaborator.CalculusTarget
 public import Parley.Items.Tests.Elaborator.DefineRanges
 public import Parley.Items.Tests.Elaborator.IsAndVerbPhrases
@@ -72,6 +73,8 @@ public import Parley.Stdlib.Counting.CardBijection
 public import Parley.Stdlib.Derivatives.DerivativePointInDomain
 public import Parley.Stdlib.Derivatives.DerivativeAsLimit
 public import Parley.Stdlib.Derivatives.DerivativeUnique
+public import Parley.Stdlib.Derivatives.DerivativeValue
+public import Parley.Stdlib.Derivatives.DerivativeReal
 public import Parley.Stdlib.Derivatives.NextDerivative
 public import Parley.Stdlib.Derivatives.IntervalCentre
 public import Parley.Stdlib.Derivatives.IntervalMember
@@ -105,6 +108,7 @@ public import Parley.Stdlib.Derivatives.DerivativePlusLinear
 public import Parley.Stdlib.Derivatives.MeanValue
 public import Parley.Stdlib.Derivatives.ContinuousCombination
 public import Parley.Stdlib.Derivatives.DerivativeCombination
+public import Parley.Stdlib.Derivatives.CauchyMeanValue
 public import Parley.Stdlib.Divisibility.LeastCombinationDivides
 public import Parley.Stdlib.Divisibility.Bezout
 public import Parley.Stdlib.Divisibility.CoprimeDivides
@@ -1106,6 +1110,7 @@ public import Parley.Tests.Elaborator.ASumOverACompoundOfADefinedFunction.ASumOf
 public import Parley.Tests.Elaborator.ASumOverACompoundOfADefinedFunction.ASumOfARecursion
 public import Parley.Tests.Elaborator.ASuppositionWrittenOtherwise.AClaimDenyingItsSuppositionWrittenOtherwise
 public import Parley.Tests.Elaborator.ASuppositionWrittenOtherwise.ASuppositionDenyingItsClaimWrittenOtherwise
+public import Parley.Tests.Elaborator.ASymbolDefineReadAtAPoint.ASymbolDefineReadAtAPoint
 public import Parley.Tests.Elaborator.ASymbolRecursionOverASetBuilder.ASymbolRecursionOverASetBuilder
 public import Parley.Tests.Elaborator.ASymbolRecursionRenamedThroughout.ASymbolRecursionRenamedThroughout
 public import Parley.Tests.Elaborator.ATelescopingSumReadUpward.ATelescopingSumReadUpward
@@ -2032,8 +2037,11 @@ public import Parley.Tests.Stdlib.DerivativeTheorems.ALevelChordHasAFlatTangent
 public import Parley.Tests.Stdlib.DerivativeTheorems.ADerivativeAtAMaximum
 public import Parley.Tests.Stdlib.DerivativeTheorems.ADerivativeAtAMinimum
 public import Parley.Tests.Stdlib.DerivativeTheorems.AChordHasAParallelTangent
+public import Parley.Tests.Stdlib.DerivativeTheorems.ACurveHasATangentParallelToItsChord
 public import Parley.Tests.Stdlib.Derivatives.ALineHasItsSlope
 public import Parley.Tests.Stdlib.Derivatives.ALineIsDifferentiable
+public import Parley.Tests.Stdlib.Derivatives.TheDerivativeOfALineAtAPoint
+public import Parley.Tests.Stdlib.Derivatives.ADifferentiableFunctionHasARealDerivative
 public import Parley.Tests.Stdlib.Derivatives.TheDerivativeOfTheSecondDerivative
 public import Parley.Tests.Stdlib.Divisibility.OddNotEven
 public import Parley.Tests.Stdlib.Divisibility.EvenProductFactor

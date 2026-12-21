@@ -69,7 +69,7 @@ theorem limit_local (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set �
     -- 10. substitute
     have s10 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ E := by
       have c1 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-      have row1 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ E := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ t)) c1 s9
+      have row1 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ E := by exact s9
       exact row1
     -- 11. proof
     have s11 : ∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < m → abs (g x - L) < ε := by

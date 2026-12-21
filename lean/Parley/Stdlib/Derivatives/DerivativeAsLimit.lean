@@ -66,9 +66,9 @@ theorem derivative_as_limit (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f 
       -- 3.2.3. mun:difference-shrinks, from 3.2.2
       have s3_2_3 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ D \ ({c} : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_difference_shrinks (X := D) (Y := (Set.Ioo (c - δ) (c + δ) : Set ℝ)) (Z := ({c} : Set ℝ)) s3_2_2b)
       -- 3.2.4. substitute the domain of f = D (line 2) into line 3.2.3
-      have s3_2_4 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ D \ ({c} : Set ℝ) := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ t \ ({c} : Set ℝ))) s2 s3_2_3
+      have s3_2_4 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ D \ ({c} : Set ℝ) := by exact s3_2_3
       -- 3.2.5. substitute the domain of q = D ∖ {c} (line 1) into line 3.2.4
-      have s3_2_5 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ D \ ({c} : Set ℝ) := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ t)) s1.symm s3_2_4
+      have s3_2_5 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ D \ ({c} : Set ℝ) := by exact s3_2_4
       -- 3.2.6. restate 3.2.2
       have s3_2_6 : ∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε := by exact s3_2_2c
       -- 3.2.7. proof
@@ -110,7 +110,7 @@ theorem derivative_as_limit (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f 
       -- 3.5.2. obtain δ from line 3.5.1
       obtain ⟨δ, ⟨⟨s3_5_2a, s3_5_2b⟩, s3_5_2c⟩⟩ := s3_5_1
       -- 3.5.3. substitute the domain of q = D ∖ {c} (line 1) into line 3.5.2
-      have s3_5_3 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ D \ ({c} : Set ℝ) := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ t)) s1 s3_5_2b
+      have s3_5_3 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ D \ ({c} : Set ℝ) := by exact s3_5_2b
       -- 3.5.4. mun:difference-subset
       have s3_5_4 : D \ ({c} : Set ℝ) ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := D) (Y := ({c} : Set ℝ)))
       -- 3.5.5. mun:subset-transitive, from 3.5.3, 3.5.4
@@ -131,8 +131,8 @@ theorem derivative_as_limit (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f 
       have s3_5_12 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D := by
         have c1 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ∪ ({c} : Set ℝ) = (Set.Ioo (c - δ) (c + δ) : Set ℝ) := congrArg (fun t : Set ℝ => t) s3_5_11
         have row1 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => t ⊆ D)) c1 s3_5_7
-        have c2 : D = D := congrArg (fun t : Set ℝ => t) s2.symm
-        have row2 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ t)) c2 row1
+        have c2 : D = D := rfl
+        have row2 : (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D := by exact row1
         exact row2
       -- 3.5.13. restate 3.5.2
       have s3_5_13 : ∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (q x - L) < ε := by exact s3_5_2c

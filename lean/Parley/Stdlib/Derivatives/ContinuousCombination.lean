@@ -44,7 +44,7 @@ theorem continuous_combination (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
   -- 2. substitute
   have s2 : E ⊆ D := by
     have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := h) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-    have row1 : E ⊆ D := Eq.subst (motive := (fun t : Set ℝ => E ⊆ t)) c1 s1
+    have row1 : E ⊆ D := by exact s1
     exact row1
   -- 3. def:continuous-on D := E, from H9
   have s3 : ∀ c ∈ E, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ E, abs (x - c) < δ → abs (f x - f c) < ε)) := hH9.2

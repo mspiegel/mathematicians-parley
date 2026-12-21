@@ -55,7 +55,7 @@ theorem derivative_point_in_domain (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set �
   have s7 : c ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (c - δ) (c + δ) : Set ℝ)) (Y := D) (u := c) s3b s6)
   -- 8. substitute
   have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-  have row1 : c ∈ D := Eq.subst (motive := (fun t : Set ℝ => c ∈ t)) c1 s7
+  have row1 : c ∈ D := by exact s7
   exact row1
 
 end Parley.Stdlib.Derivatives.DerivativePointInDomain

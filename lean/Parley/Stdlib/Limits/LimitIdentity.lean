@@ -52,7 +52,7 @@ theorem limit_identity (A : Set ℝ) (hH1 : A ⊆ (Set.univ : Set ℝ)) (f : ℝ
     -- 3. substitute
     have s3 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ A := by
       have c1 : A = A := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := A) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-      have row1 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ A := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ t)) c1 s2
+      have row1 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ A := by exact s2
       exact row1
     -- 4. proof
     have s4 : ∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < m → abs (f x - a) < ε := by

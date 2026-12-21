@@ -44,11 +44,11 @@ theorem continuous_scaled (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : 
   -- 3. calculation
   have s3 : D = D := by
     calc D = D := by exact (Parley.Items.Stdlib.Functions.mun_number_times_function_domain (X := D) (f := f) (c := k))
-      _ = D := congrArg (fun t : Set ℝ => t) s1
+      _ = D := rfl
   -- 4. substitute
   have s4 : D ⊆ D := by
-    have c1 : D = D := congrArg (fun t : Set ℝ => t) s3.symm
-    have row1 : D ⊆ D := Eq.subst (motive := (fun t : Set ℝ => D ⊆ t)) c1 s2
+    have c1 : D = D := rfl
+    have row1 : D ⊆ D := by exact s2
     exact row1
   -- 5. D2, from H4
   have s5 : ∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - c) < δ → abs (f x - f c) < ε)) := hH4.2

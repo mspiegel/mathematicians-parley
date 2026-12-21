@@ -30,6 +30,6 @@ theorem a_point_of_the_domain (I : Set ℝ) (hH1 : I ⊆ (Set.univ : Set ℝ)) (
   -- 1. mun:function-domain, from H2
   have s1 : I = I := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := I) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
   -- 2. substitute the domain of f = I (line 1) into H3
-  exact Eq.subst (motive := (fun t : Set ℝ => c ∈ t)) s1 hH3
+  exact hH3
 
 end Parley.Tests.Elaborator.TheDomainOfAFunction.APointOfTheDomain

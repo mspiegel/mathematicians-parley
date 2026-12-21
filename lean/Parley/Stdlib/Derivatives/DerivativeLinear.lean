@@ -48,7 +48,7 @@ theorem derivative_linear (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : 
     -- 1. substitute
     have s1 : (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ D := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := h) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-      have row1 : (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ t)) c1 hH8
+      have row1 : (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ D := by exact hH8
       exact row1
     -- 2. mun:interval-centre a := c, δ := r, from H7
     have s2 : c ∈ (Set.Ioo (c - r) (c + r) : Set ℝ) := by exact (Parley.Stdlib.Derivatives.IntervalCentre.interval_centre (a := c) (δ := r) hH7)
@@ -73,7 +73,7 @@ theorem derivative_linear (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : 
       -- 5.5. algebra, from 5.4
       have s5_5 : (m * x + b - (m * c + b)) / (x - c) - m = 0 := by have hz1 : x - c ≠ 0 := s5_4; field
       -- 5.6. calculation
-      have r635_1 : x - c ≠ 0 := by exact s5_4
+      have r633_1 : x - c ≠ 0 := by exact s5_4
       calc abs ((h x - h c) / (x - c) - m) = abs ((m * x + b - h c) / (x - c) - m) := congrArg (fun t : ℝ => abs ((t - h c) / (x - c) - m)) s5_3
         _ = abs ((m * x + b - (m * c + b)) / (x - c) - m) := congrArg (fun t : ℝ => abs ((m * x + b - t) / (x - c) - m)) s4
         _ = abs 0 := congrArg (fun t : ℝ => abs t) s5_5

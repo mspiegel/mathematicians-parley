@@ -50,7 +50,7 @@ theorem derivative_zero_where_constant (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Se
   -- 2. substitute
   have s2 : (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ D := by
     have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-    have row1 : (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ t)) c1 hH6
+    have row1 : (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ D := by exact hH6
     exact row1
   set L : ℤ := (0 : ℤ) with hD6
   -- 3. proof
@@ -72,19 +72,19 @@ theorem derivative_zero_where_constant (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Se
         have hI : x - c ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (c : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hK4.1))
         exact hI
       -- 3.1.5. calculation
-      have r2994_3 : x - c ≠ 0 := by exact s3_1_4
+      have r2992_3 : x - c ≠ 0 := by exact s3_1_4
       have s3_1_5 : (f x - f c) / (x - c) = 0 := by
         calc (f x - f c) / (x - c) = (f c - f c) / (x - c) := congrArg (fun t : ℝ => (t - f c) / (x - c)) s3_1_3
-          _ = 0 := by have hz1 : x - c ≠ 0 := r2994_3; field
+          _ = 0 := by have hz1 : x - c ≠ 0 := r2992_3; field
       -- 3.1.6. calculation
-      have r3002_1 : x - c ≠ 0 := by exact s3_1_4
+      have r3000_1 : x - c ≠ 0 := by exact s3_1_4
       have s3_1_6 : abs ((f x - f c) / (x - c) - (L : ℝ)) = 0 := by
         calc abs ((f x - f c) / (x - c) - (L : ℝ)) = abs (0 - (L : ℝ)) := congrArg (fun t : ℝ => abs (t - (L : ℝ))) s3_1_5
           _ = abs (0 - 0) := by (have h := congrArg (fun t : ℤ => abs (0 - t)) hD6; push_cast at h ⊢; exact_mod_cast h)
           _ = abs 0 := by norm_num
           _ = 0 := by exact_mod_cast Parley.Items.Stdlib.Numbers.mun_abs_zero
       -- 3.1.7. transitivity, from 3.1.6, K2
-      have r3010_1 : x - c ≠ 0 := by exact s3_1_4
+      have r3008_1 : x - c ≠ 0 := by exact s3_1_4
       exact Eq.trans_lt s3_1_6 hK2
     -- 3.2. exhibit, from H5, 2, 3.1
     exact ⟨r, ⟨⟨hH5, s2⟩, s3_1⟩⟩

@@ -59,10 +59,10 @@ theorem derivative_plus_linear (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
     obtain ⟨p, ⟨⟨s6_2a, s6_2b⟩, s6_2c⟩⟩ := s6_1
     -- 6.3. substitute
     have s6_3 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := by
-      have c1 : D = D := congrArg (fun t : Set ℝ => t) s2
-      have row1 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ t)) c1 s6_2b
-      have c2 : D = D := congrArg (fun t : Set ℝ => t) s3.symm
-      have row2 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ t)) c2 row1
+      have c1 : D = D := rfl
+      have row1 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := by exact s6_2b
+      have c2 : D = D := rfl
+      have row2 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := by exact row1
       exact row2
     -- 6.4. proof
     have s6_4 : ∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < p → abs ((g x - g c) / (x - c) - (K + m)) < ε := by
@@ -78,8 +78,8 @@ theorem derivative_plus_linear (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
       have s6_4_4 : x ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (c - p) (c + p) : Set ℝ)) (Y := D) (u := x) s6_2b s6_4_3)
       -- 6.4.5. substitute
       have s6_4_5 : x ∈ D := by
-        have c1 : D = D := congrArg (fun t : Set ℝ => t) s2
-        have row1 : x ∈ D := Eq.subst (motive := (fun t : Set ℝ => x ∈ t)) c1 s6_4_4
+        have c1 : D = D := rfl
+        have row1 : x ∈ D := by exact s6_4_4
         exact row1
       -- 6.4.6. instantiate x := x in H7, from 6.4.5
       have s6_4_6 : g x = f x + m * x := by exact (hH7 x s6_4_5)
@@ -88,13 +88,13 @@ theorem derivative_plus_linear (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
         have hI : x - c ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (c : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hK4.1))
         exact hI
       -- 6.4.8. calculation
-      have r3793_4 : x - c ≠ 0 := by exact s6_4_7
+      have r3791_4 : x - c ≠ 0 := by exact s6_4_7
       have s6_4_8 : (g x - g c) / (x - c) - (K + m) = (f x - f c) / (x - c) - K := by
         calc (g x - g c) / (x - c) - (K + m) = (f x + m * x - g c) / (x - c) - (K + m) := congrArg (fun t : ℝ => (t - g c) / (x - c) - (K + m)) s6_4_6
           _ = (f x + m * x - (f c + m * c)) / (x - c) - (K + m) := congrArg (fun t : ℝ => (f x + m * x - t) / (x - c) - (K + m)) s5
-          _ = (f x - f c) / (x - c) - K := by have hz1 : x - c ≠ 0 := r3793_4; field
+          _ = (f x - f c) / (x - c) - K := by have hz1 : x - c ≠ 0 := r3791_4; field
       -- 6.4.9. calculation
-      have r3803_1 : x - c ≠ 0 := by exact s6_4_7
+      have r3801_1 : x - c ≠ 0 := by exact s6_4_7
       calc abs ((g x - g c) / (x - c) - (K + m)) = abs ((f x - f c) / (x - c) - K) := congrArg (fun t : ℝ => abs t) s6_4_8
         _ < ε := s6_4_1
     -- 6.5. exhibit, from 6.2, 6.3, 6.4

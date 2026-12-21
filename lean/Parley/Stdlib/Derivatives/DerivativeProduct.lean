@@ -95,7 +95,7 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
     -- 18. instantiate ε := t in line 16, from 10
     have s18 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < t) := by exact (s16 t s10a)
     -- 19. instantiate ε := ε/(2·B) in line 17, from 8
-    have r1387_1 : 2 * B ≠ 0 := ne_of_gt (by linarith only [s7])
+    have r1385_1 : 2 * B ≠ 0 := ne_of_gt (by linarith only [s7])
     have s19 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ E) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - M) < ε / (2 * B)) := by exact (s17 (ε / (2 * B)) s8)
     -- 20. obtain p from line 18
     obtain ⟨p, ⟨⟨s20a, s20b⟩, s20c⟩⟩ := s18
@@ -104,12 +104,12 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
     -- 22. substitute
     have s22 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-      have row1 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := Eq.subst (motive := (fun u : Set ℝ => (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ u)) c1 s20b
+      have row1 : (Set.Ioo (c - p) (c + p) : Set ℝ) ⊆ D := by exact s20b
       exact row1
     -- 23. substitute
     have s23 : (Set.Ioo (c - q) (c + q) : Set ℝ) ⊆ E := by
       have c1 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-      have row1 : (Set.Ioo (c - q) (c + q) : Set ℝ) ⊆ E := Eq.subst (motive := (fun u : Set ℝ => (Set.Ioo (c - q) (c + q) : Set ℝ) ⊆ u)) c1 s21b
+      have row1 : (Set.Ioo (c - q) (c + q) : Set ℝ) ⊆ E := by exact s21b
       exact row1
     set n : ℝ := min p q with hD7
     -- 24. mun:lt-min z := 0, x := p, y := q, from D7, 20, 21
@@ -130,11 +130,11 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
     -- 28. substitute
     have s28 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-      have row1 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := Eq.subst (motive := (fun u : Set ℝ => (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ u ∩ E)) c1 s27
+      have row1 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact s27
       have c2 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-      have row2 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := Eq.subst (motive := (fun u : Set ℝ => (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ u)) c2 row1
+      have row2 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact row1
       have c3 : D ∩ E = D ∩ E := by exact (Parley.Items.Stdlib.Functions.mun_function_product_domain (X := D) (f := f) (Y := E) (g := g)).symm
-      have row3 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := Eq.subst (motive := (fun u : Set ℝ => (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ u)) c3 row2
+      have row3 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact row2
       exact row3
     -- 29. restate 20
     have s29 : ∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < p → abs ((f x - f c) / (x - c) - L) < t := by exact s20c
@@ -166,18 +166,18 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
       -- 32.7. instantiate x := x in line 29, from A2, 32.2
       have s32_7 : abs ((f x - f c) / (x - c) - L) < t := by exact (s29 x ⟨hA2.1, s32_2a⟩)
       -- 32.8. instantiate x := x in line 30, from A2, 32.2
-      have r1469_1 : 2 * B ≠ 0 := ne_of_gt (by linarith only [s7])
+      have r1467_1 : 2 * B ≠ 0 := ne_of_gt (by linarith only [s7])
       have s32_8 : abs ((g x - g c) / (x - c) - M) < ε / (2 * B) := by exact (s30 x ⟨hA2.1, s32_2b⟩)
       -- 32.9. instantiate x := x in line 31, from 32.1, 32.5
       have s32_9 : abs (g x - g c) < t := by exact (s31 x s32_5b s32_1b)
       -- 32.10. instantiate u := (f(x) − f(c))/(x − c), v := g(x) in line 11, from H3, H4, 1, 32.5, 32.6, 32.7, 32.9
       have s32_10 : abs ((f x - f c) / (x - c) * g x - L * g c) < ε / 2 := by exact (s11 ((f x - f c) / (x - c)) (g x) ⟨s32_7, s32_9⟩)
       -- 32.11. calculation
-      have r1479_3 : x - c ≠ 0 := by exact s32_6
-      have r1479_4 : B ≠ 0 := ne_of_gt (by linarith only [s4])
+      have r1477_3 : x - c ≠ 0 := by exact s32_6
+      have r1477_4 : B ≠ 0 := ne_of_gt (by linarith only [s4])
       have s32_11 : abs (f c * ((g x - g c) / (x - c) - M)) < ε / 2 := by
         calc abs (f c * ((g x - g c) / (x - c) - M)) < B * (ε / (2 * B)) := by exact (Parley.Stdlib.Limits.BoundedTimesSmall.bounded_times_small (C := f c) (u := (g x - g c) / (x - c) - M) (K := B) (d := ε / (2 * B)) s4 s5 s32_8)
-          _ = ε / 2 := by have hz1 : B ≠ 0 := r1479_4; have hz2 : x - c ≠ 0 := r1479_3; field
+          _ = ε / 2 := by have hz1 : B ≠ 0 := r1477_4; have hz2 : x - c ≠ 0 := r1477_3; field
       -- 32.12. mun:function-product-value, from H3, H4, 32.5
       have s32_12 : (f * g) x = f x * g x := by exact (Parley.Items.Stdlib.Functions.mun_function_product_value (f := f) (g := g) (X := D) (Y := E) (x := x) s32_5a s32_5b)
       -- 32.13. mun:function-product-value x := c, from H3, H4, 1, 2
@@ -185,10 +185,10 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
       -- 32.14. algebra, from 32.6
       have s32_14 : (f x * g x - f c * g c) / (x - c) - (L * g c + f c * M) = (f x - f c) / (x - c) * g x - L * g c + f c * ((g x - g c) / (x - c) - M) := by have hz1 : x - c ≠ 0 := s32_6; field
       -- 32.15. inequalities, from 32.10, 32.11
-      have r1501_1 : x - c ≠ 0 := by exact s32_6
+      have r1499_1 : x - c ≠ 0 := by exact s32_6
       have s32_15 : abs ((f x - f c) / (x - c) * g x - L * g c) + abs (f c * ((g x - g c) / (x - c) - M)) < ε / 2 + ε / 2 := by linarith only [s32_10, s32_11]
       -- 32.16. calculation
-      have r1507_1 : x - c ≠ 0 := by exact s32_6
+      have r1505_1 : x - c ≠ 0 := by exact s32_6
       calc abs (((f * g) x - (f * g) c) / (x - c) - (L * g c + f c * M)) = abs ((f x * g x - (f * g) c) / (x - c) - (L * g c + f c * M)) := congrArg (fun u : ℝ => abs ((u - (f * g) c) / (x - c) - (L * g c + f c * M))) s32_12
         _ = abs ((f x * g x - f c * g c) / (x - c) - (L * g c + f c * M)) := congrArg (fun u : ℝ => abs ((f x * g x - u) / (x - c) - (L * g c + f c * M))) s32_13
         _ = abs ((f x - f c) / (x - c) * g x - L * g c + f c * ((g x - g c) / (x - c) - M)) := congrArg (fun u : ℝ => abs u) s32_14

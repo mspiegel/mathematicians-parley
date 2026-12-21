@@ -52,8 +52,8 @@ theorem continuous_at_from_on (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
   have s7 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
   -- 8. substitute
   have s8 : c ∈ D := by
-    have c1 : D = D := congrArg (fun t : Set ℝ => t) s7.symm
-    have row1 : c ∈ D := Eq.subst (motive := (fun t : Set ℝ => c ∈ t)) c1 s5
+    have c1 : D = D := rfl
+    have row1 : c ∈ D := by exact s5
     exact row1
   -- 9. proof
   have s9 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (f x - f c) < ε)) := by
@@ -90,8 +90,8 @@ theorem continuous_at_from_on (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
       -- 9.4.8. mun:in-subset, from H3, 9.4.7
       have s9_4_8 : t ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := U) (Y := D) (u := t) hH3 s9_4_7)
       -- 9.4.9. substitute
-      have c1 : D = D := congrArg (fun u : Set ℝ => u) s7.symm
-      have row1 : t ∈ D := Eq.subst (motive := (fun u : Set ℝ => t ∈ u)) c1 s9_4_8
+      have c1 : D = D := rfl
+      have row1 : t ∈ D := by exact s9_4_8
       exact row1
     -- 9.5. def:subset, from 9.4
     have s9_5 : (Set.Ioo (c - m) (c + m) : Set ℝ) \ ({c} : Set ℝ) ⊆ D := ((Parley.Items.Stdlib.Sets.def_subset (X := (Set.Ioo (c - m) (c + m) : Set ℝ) \ ({c} : Set ℝ)) (Y := D))).mpr s9_4

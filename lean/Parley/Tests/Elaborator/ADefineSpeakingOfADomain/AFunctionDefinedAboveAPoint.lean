@@ -32,7 +32,7 @@ theorem a_function_defined_above_a_point (I : Set ℝ) (hH1 : I ⊆ (Set.univ : 
   -- 1. substitute
   have s1 : c + 1 ∈ I := by
     have c1 : I = I := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := I) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-    have row1 : c + 1 ∈ I := Eq.subst (motive := (fun t : Set ℝ => c + 1 ∈ t)) c1 hH4
+    have row1 : c + 1 ∈ I := by exact hH4
     exact row1
   -- 2. inequalities
   have s2 : c + 1 > c := by linarith

@@ -40,8 +40,8 @@ theorem continuous_number_minus (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ))
   have s2 : D ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := D))
   -- 3. substitute
   have s3 : D ⊆ D := by
-    have c1 : D = D := congrArg (fun t : Set ℝ => t) s1.symm
-    have row1 : D ⊆ D := Eq.subst (motive := (fun t : Set ℝ => D ⊆ t)) c1 s2
+    have c1 : D = D := rfl
+    have row1 : D ⊆ D := by exact s2
     exact row1
   -- 4. D2, from H5
   have s4 : ∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - c) < δ → abs (f x - f c) < ε)) := hH5.2

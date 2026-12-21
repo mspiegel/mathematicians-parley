@@ -47,7 +47,7 @@ theorem continuous_at_epsilon (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
   -- 2. substitute
   have s2 : c ∈ D := by
     have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-    have row1 : c ∈ D := Eq.subst (motive := (fun t : Set ℝ => c ∈ t)) c1 s1a
+    have row1 : c ∈ D := by exact s1a
     exact row1
   -- 3. def:limit a := c, L := f(c), from 1
   have s3 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (f x - f c) < ε)) := s1b

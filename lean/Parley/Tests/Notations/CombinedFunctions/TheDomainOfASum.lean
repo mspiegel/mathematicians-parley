@@ -33,7 +33,7 @@ theorem the_domain_of_a_sum (I : Set ℝ) (hH1 : I ⊆ (Set.univ : Set ℝ)) (J 
   have s2 : J = J := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := J) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
   -- 3. calculation
   calc I ∩ J = I ∩ J := by exact (Parley.Items.Stdlib.Functions.mun_function_sum_domain (X := I) (f := f) (Y := J) (g := g))
-    _ = I ∩ J := congrArg (fun t : Set ℝ => t ∩ J) s1
-    _ = I ∩ J := congrArg (fun t : Set ℝ => I ∩ t) s2
+    _ = I ∩ J := rfl
+    _ = I ∩ J := rfl
 
 end Parley.Tests.Notations.CombinedFunctions.TheDomainOfASum

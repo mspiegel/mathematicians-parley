@@ -48,8 +48,8 @@ theorem continuous_difference (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
   -- 5. calculation
   have s5 : D ∩ D = D := by
     calc D ∩ D = D ∩ D := by exact (Parley.Items.Stdlib.Functions.mun_function_difference_domain (X := D) (f := f) (Y := D) (g := g))
-      _ = D ∩ D := congrArg (fun t : Set ℝ => t ∩ D) s1
-      _ = D ∩ D := congrArg (fun t : Set ℝ => D ∩ t) s2
+      _ = D ∩ D := rfl
+      _ = D ∩ D := rfl
       _ = D := s4
   -- 6. substitute
   have s6 : D ⊆ D ∩ D := by

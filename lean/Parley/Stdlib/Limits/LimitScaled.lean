@@ -72,7 +72,7 @@ theorem limit_scaled (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
     -- 9. substitute
     have s9 : (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_number_times_function_domain (X := D) (f := f) (c := c)).symm
-      have row1 : (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ t)) c1 s8
+      have row1 : (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := by exact s8
       exact row1
     -- 10. restate 7
     have s10 : ∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < p → abs (f x - L) < ε / d := by exact s7c
@@ -87,7 +87,7 @@ theorem limit_scaled (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
       -- 11.3. substitute
       have s11_3 : x ∈ D := by
         have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-        have row1 : x ∈ D := Eq.subst (motive := (fun t : Set ℝ => x ∈ t)) c1 s11_2
+        have row1 : x ∈ D := by exact s11_2
         exact row1
       -- 11.4. instantiate x := x in line 10, from A2
       have r597_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])

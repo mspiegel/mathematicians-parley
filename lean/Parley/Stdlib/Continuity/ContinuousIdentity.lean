@@ -42,8 +42,8 @@ theorem continuous_identity (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) :
   have s4 : D ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := D))
   -- 5. substitute
   have s5 : D ⊆ D := by
-    have c1 : D = D := congrArg (fun t : Set ℝ => t) s3.symm
-    have row1 : D ⊆ D := Eq.subst (motive := (fun t : Set ℝ => D ⊆ t)) c1 s4
+    have c1 : D = D := rfl
+    have row1 : D ⊆ D := by exact s4
     exact row1
   -- 6. proof
   have s6 : ∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - c) < δ → abs (x - c) < ε)) := by

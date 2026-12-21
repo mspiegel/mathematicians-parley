@@ -43,7 +43,7 @@ theorem limit_constant (A : Set ℝ) (hH1 : A ⊆ (Set.univ : Set ℝ)) (f : ℝ
     -- 1. substitute
     have s1 : (Set.Ioo (a - r) (a + r) : Set ℝ) \ ({a} : Set ℝ) ⊆ A := by
       have c1 : A = A := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := A) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-      have row1 : (Set.Ioo (a - r) (a + r) : Set ℝ) \ ({a} : Set ℝ) ⊆ A := Eq.subst (motive := (fun t : Set ℝ => (Set.Ioo (a - r) (a + r) : Set ℝ) \ ({a} : Set ℝ) ⊆ t)) c1 hH7
+      have row1 : (Set.Ioo (a - r) (a + r) : Set ℝ) \ ({a} : Set ℝ) ⊆ A := by exact hH7
       exact row1
     -- 2. proof
     have s2 : ∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < r → abs (f x - C) < ε := by

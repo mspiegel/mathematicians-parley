@@ -44,7 +44,7 @@ theorem continuous_plus_linear (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
   -- 2. substitute
   have s2 : D ⊆ D := by
     have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-    have row1 : D ⊆ D := Eq.subst (motive := (fun t : Set ℝ => D ⊆ t)) c1 s1
+    have row1 : D ⊆ D := by exact s1
     exact row1
   -- 3. def:continuous-on, from H6
   have s3 : ∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - c) < δ → abs (f x - f c) < ε)) := hH6.2
