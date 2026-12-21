@@ -23,7 +23,7 @@ use crate::corpus::{
     RecordKind, ScopeId, Theorem,
 };
 
-use crate::corpus::define::PhraseNames;
+use crate::corpus::define::{PhraseHole, PhraseNames};
 use crate::corpus::{phrases, skeleton};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{tokens, Written};
@@ -655,9 +655,13 @@ pub fn settle_phrases(records: &mut [Record], scopes: &[FileScope]) {
                 continue;
             };
             let sort = match p.said.names {
+                // A hole per letter its pattern writes, the letter a phrase
+                // binds in each of its holes.
                 PhraseNames::Statement => {
-                    let slots = infer::sort_lines_of_record(made, env, &p.said.slots());
-                    format!("{} → formula", slots.join(", "))
+                    let letters: Vec<&str> =
+                        p.said.holes().into_iter().map(PhraseHole::letter).collect();
+                    let holes = infer::sort_lines_of_record(made, env, &letters);
+                    format!("{} → formula", holes.join(", "))
                 }
                 PhraseNames::Value => {
                     infer::value_phrase_sort(made, env, &p.said.slots())

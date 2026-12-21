@@ -6,11 +6,11 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use parley::corpus::parse_database;
+use parley::corpus::{define_parts, parse_database, DefineParts};
 use parley::formula::page::{conjoined, Written};
 use parley::formula::symbol::Symbol;
 use parley::formula::{Grammar, Node, Sort, Sorts, Whole};
-use parley::outcome::Declined;
+use parley::outcome::{Built, Declined};
 
 fn grammar() -> Arc<Grammar> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("corpus/db/notation.records");
@@ -303,6 +303,29 @@ fn a_chain_turned_or_denied_is_refused() {
         "{}",
         equations.shape()
     );
+}
+
+/// A phrase binding a letter writes the letter in two holes of its pattern,
+/// and its node holds only its slots, so the letter drops out of what it
+/// says (`SYNTAX.md`, "A phrase may bind a letter"); its negation writes
+/// `≠` for its `=`.
+#[test]
+fn a_phrase_binding_a_letter_holds_only_its_slots() {
+    let text = "define limit: lim(x → a) f(x) = L means\n       f(a) = L,\n       where f is a function from numbers to numbers    (D1)";
+    let Built(DefineParts::Phrase(p)) = define_parts(text) else {
+        panic!("the define does not read as a phrase");
+    };
+    assert_eq!(p.pattern(), "lim(_ → _) _(_) = _");
+    assert_eq!(p.negated_pattern().as_deref(), Some("lim(_ → _) _(_) ≠ _"));
+    assert_eq!(p.slots(), vec!["a", "f", "L"]);
+    assert_eq!(p.places(), Some(vec![2, 3, 5]));
+    assert_eq!(p.written(), "lim(x → a) f(x) = L");
+    // A phrase binding no letter holds every hole it writes.
+    let worded = "define exceeds: x exceeds y means y < x    (D2)";
+    let Built(DefineParts::Phrase(p)) = define_parts(worded) else {
+        panic!("the define does not read as a phrase");
+    };
+    assert_eq!(p.places(), None);
 }
 
 /// A part of a set written in braces, a range {1, …, n}, is a set of

@@ -688,6 +688,17 @@ impl Signature {
         Signature { run, ..self }
     }
 
+    /// The signature of the node a pattern builds of its holes `places`,
+    /// counted from 1, where it leaves others out: `lim(_ → _) _(_) = _`
+    /// builds a node of holes 2, 3 and 5.
+    pub fn placed(&self, places: &[usize]) -> Signature {
+        let parts = places
+            .iter()
+            .filter_map(|p| self.parts.get(p.checked_sub(1)?).cloned())
+            .collect();
+        Signature::new(parts, self.result.clone())
+    }
+
     /// The holes and the result of a node whose run is written `times`
     /// more times than the pattern writes it, instantiated together
     /// (`fresh_for`).
@@ -1297,9 +1308,16 @@ impl NotationSorts {
             let Built(made) = signature(said) else {
                 continue;
             };
-            let made = Arc::new(made.repeating(n.repeat.as_ref().map(|r| r.run)));
+            let made = made.repeating(n.repeat.as_ref().map(|r| r.run));
             // A node is read by its notation's own field: a spelling that
-            // lays the holes out otherwise, x·c of c·x, does not say it.
+            // lays the holes out otherwise, x·c of c·x, does not say it. A
+            // pattern of its own notation that leaves holes out of its node,
+            // the bound letter of `lim(x → a) f(x) = L`, says the sorts of
+            // the holes the node holds.
+            let made = match (&n.places, n.record_id == key) {
+                (Some(places), true) => Arc::new(made.placed(places)),
+                _ => Arc::new(made),
+            };
             if n.record_id == key {
                 signatures.insert(key, made.clone());
             } else {

@@ -468,7 +468,10 @@ fn functions_placed(node: &Node, g: &Grammar, at: (&str, usize)) -> Checked<()> 
         // of {a}, which is a set of functions.
         let beside_functions = kids.iter().any(|k| holds_functions(k, g))
             || (n.notation() == SINGLETON && holds_functions(&n, g));
-        for (kid, hole) in kids.iter().zip(&notation.holes) {
+        for (child, kid) in kids.iter().enumerate() {
+            let Some(hole) = notation.node_hole(child) else {
+                continue;
+            };
             if hole != "any"
                 || kid.sort().name() != Some("function")
                 || beside_functions

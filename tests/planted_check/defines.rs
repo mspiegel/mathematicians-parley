@@ -2,8 +2,72 @@
 
 use super::*;
 
+/// The limit written as a phrase binding a letter, with theorems citing it.
+const LIMIT_FILE: &str = "tests/elaborator/limit-define.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
+        // A phrase binding a letter writes the letter once more, as the
+        // argument of the slot after the bracket, and nowhere else
+        // (`SYNTAX.md`, "A phrase may bind a letter").
+        case(
+            "a limit define applying its function to another letter",
+            vec![edit(
+                LIMIT_FILE,
+                Some("define limit: lim(x → a) f(x) = L means".to_string()),
+                "define limit: lim(x → a) f(y) = L means".to_string(),
+            )],
+            "define D1: 'f(y)' applies f to y, and the letter its phrase binds is x: the letter is written once more, as the argument of the slot after the bracket",
+        ),
+        case(
+            "a limit define binding a letter of its slots",
+            vec![edit(
+                LIMIT_FILE,
+                Some("define limit: lim(x → a) f(x) = L means".to_string()),
+                "define limit: lim(a → a) f(a) = L means".to_string(),
+            )],
+            "define D1: the letter a its phrase binds stands in a slot of it too",
+        ),
+        case(
+            "a limit define written another way after its bracket",
+            vec![edit(
+                LIMIT_FILE,
+                Some("define limit: lim(x → a) f(x) = L means".to_string()),
+                "define limit: lim(x → a) f(x) is L means".to_string(),
+            )],
+            "define D1: a phrase binding a letter is written as `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a slot closing the bracket, then a slot applied to the letter, `=` and a slot, and 'lim(x → a) f(x) is L' is not",
+        ),
+        // A use writes one letter in both places the phrase binds it.
+        case(
+            "a limit binding one letter and applying its function to another",
+            vec![edit(
+                LIMIT_FILE,
+                Some("assume lim(t → c) g(t) = M".to_string()),
+                "assume lim(t → c) g(x) = M".to_string(),
+            )],
+            "`lim(_ → _) _(_) = _` writes t and x where it names one letter twice",
+        ),
+        // What follows the bracket is a slot applied to the bound letter
+        // and nothing else, and the whole sentence is the statement: the
+        // limit alone is no term.
+        case(
+            "a limit of a term that is no function's letter",
+            vec![edit(
+                LIMIT_FILE,
+                Some("assume lim(x → c) g(x) ≠ M".to_string()),
+                "assume lim(x → 2) (x² + 3x) ≠ 10".to_string(),
+            )],
+            "'lim(x → 2) (x² + 3x) ≠ 10' ends early",
+        ),
+        case(
+            "a limit standing as a term",
+            vec![edit(
+                LIMIT_FILE,
+                Some("  then lim(s → c) g(s) = M".to_string()),
+                "  then lim(s → c) g(s) < M".to_string(),
+            )],
+            "tests/elaborator/limit-define/limit does not fit at '<' in 'lim(s → c) g(s) < M'",
+        ),
         // A step citing a theorem of its own file reads the defines that
         // theorem is stated over, those above it, and no other: D2 is
         // written below `above`, so `below` claims R(k) = k + 1 of a theorem

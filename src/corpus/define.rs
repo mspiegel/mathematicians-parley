@@ -396,6 +396,37 @@ pub enum Piece {
         slots: Vec<String>,
         after: String,
     },
+    /// The opening of a phrase that binds a letter: a word, a bracket, the
+    /// letter, an arrow and a slot closing the bracket, `lim(x → a)`. The
+    /// letter is no slot: what the phrase says does not hold it.
+    Binding {
+        word: String,
+        letter: String,
+        slot: String,
+    },
+    /// A slot applied to the letter a phrase binds, `f(x)`.
+    Applied {
+        slot: String,
+        letter: String,
+    },
+}
+
+/// One hole of a phrase's pattern, by the letter the define writes there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PhraseHole<'p> {
+    /// A slot, which the node the phrase builds holds.
+    Slot(&'p str),
+    /// The letter a phrase binds, which the node does not hold.
+    Bound(&'p str),
+}
+
+impl<'p> PhraseHole<'p> {
+    /// The letter the define writes in the hole.
+    pub fn letter(self) -> &'p str {
+        match self {
+            PhraseHole::Slot(letter) | PhraseHole::Bound(letter) => letter,
+        }
+    }
 }
 
 impl Piece {
@@ -405,15 +436,58 @@ impl Piece {
         matches!(self, Piece::Slot(_) | Piece::Run { .. })
     }
 
+    /// The holes the piece writes, in the order it writes them.
+    fn holes(&self) -> Vec<PhraseHole<'_>> {
+        match self {
+            Piece::Run { slots, .. } => {
+                slots.iter().map(|s| PhraseHole::Slot(s.as_str())).collect()
+            }
+            Piece::Slot(s) | Piece::Attached { slot: s, .. } => {
+                vec![PhraseHole::Slot(s.as_str())]
+            }
+            Piece::Marked { slot, index, .. } => iter::once(slot.as_str())
+                .chain(index.as_deref())
+                .map(PhraseHole::Slot)
+                .collect(),
+            Piece::Word(_) => Vec::new(),
+            Piece::Binding { letter, slot, .. } => {
+                vec![PhraseHole::Bound(letter), PhraseHole::Slot(slot)]
+            }
+            Piece::Applied { slot, letter } => {
+                vec![PhraseHole::Slot(slot), PhraseHole::Bound(letter)]
+            }
+        }
+    }
+
     /// The slots the piece holds, in the order it writes them.
     fn slots(&self) -> Vec<&str> {
+        self.holes()
+            .into_iter()
+            .filter_map(|hole| match hole {
+                PhraseHole::Slot(slot) => Some(slot),
+                PhraseHole::Bound(_) => None,
+            })
+            .collect()
+    }
+
+    /// The piece as a notation record's pattern writes it, each hole `_`.
+    fn pattern(&self) -> String {
         match self {
-            Piece::Run { slots, .. } => slots.iter().map(String::as_str).collect(),
-            Piece::Slot(s) | Piece::Attached { slot: s, .. } => vec![s.as_str()],
-            Piece::Marked { slot, index, .. } => {
-                iter::once(slot.as_str()).chain(index.as_deref()).collect()
-            }
-            Piece::Word(_) => Vec::new(),
+            Piece::Slot(_) => "_".to_string(),
+            Piece::Run {
+                before,
+                slots,
+                after,
+            } => format!("{before}{}{after}", "_".repeat(slots.len())),
+            Piece::Attached { word, .. } => format!("_-{word}"),
+            Piece::Word(w) => w.clone(),
+            Piece::Marked { mark, index, .. } => format!(
+                "_{}{}",
+                mark.map(String::from).unwrap_or_default(),
+                if index.is_some() { "^(_)" } else { "" }
+            ),
+            Piece::Binding { word, .. } => format!("{word}(_ → _)"),
+            Piece::Applied { .. } => "_(_)".to_string(),
         }
     }
 }
@@ -446,37 +520,61 @@ impl Phrase {
         (first != second).then_some(CommutingSlots { first, second })
     }
 
+    /// The holes of its pattern, in the order the pattern writes them: its
+    /// slots, and the letter a phrase binds where it binds one.
+    pub fn holes(&self) -> Vec<PhraseHole<'_>> {
+        self.pieces.iter().flat_map(Piece::holes).collect()
+    }
+
+    /// Which holes of its pattern, counted from 1, the node it builds holds,
+    /// in order, where it holds fewer than the pattern writes: `2 3 5` of
+    /// `lim(_ → _) _(_) = _`, whose bound letter, written twice, drops out.
+    /// None where the node holds every hole.
+    pub fn places(&self) -> Option<Vec<usize>> {
+        let holes = self.holes();
+        let kept: Vec<usize> = holes
+            .iter()
+            .enumerate()
+            .filter(|(_, hole)| matches!(hole, PhraseHole::Slot(_)))
+            .map(|(at, _)| at + 1)
+            .collect();
+        (kept.len() < holes.len()).then_some(kept)
+    }
+
+    /// Whether the phrase binds a letter, as `lim(x → a) f(x) = L` does.
+    fn binds_letter(&self) -> bool {
+        matches!(self.pieces.first(), Some(Piece::Binding { .. }))
+    }
+
     /// The pattern a notation record writes for it, `_ is a triangular
     /// number`, each slot a hole.
     pub fn pattern(&self) -> String {
         self.pieces
             .iter()
-            .map(|p| match p {
-                Piece::Slot(_) => "_".to_string(),
-                Piece::Run {
-                    before,
-                    slots,
-                    after,
-                } => format!("{before}{}{after}", "_".repeat(slots.len())),
-                Piece::Attached { word, .. } => format!("_-{word}"),
-                Piece::Word(w) => w.clone(),
-                Piece::Marked { mark, index, .. } => format!(
-                    "_{}{}",
-                    mark.map(String::from).unwrap_or_default(),
-                    if index.is_some() { "^(_)" } else { "" }
-                ),
-            })
+            .map(Piece::pattern)
             .collect::<Vec<_>>()
             .join(" ")
     }
 
     /// The pattern of its negation: "not" after a phrase's "is", `_ is not
     /// a triangular number`, or "does not" and the plain form in place of
-    /// its verb, `_ does not tend to _ at _`. None for a phrase naming a
-    /// value, which nothing negates.
+    /// its verb, `_ does not tend to _ at _`; of a phrase binding a letter,
+    /// `≠` in place of its `=`, `lim(_ → _) _(_) ≠ _`. None for a phrase
+    /// naming a value, which nothing negates.
     pub fn negated_pattern(&self) -> Option<String> {
         if self.names == PhraseNames::Value {
             return None;
+        }
+        if self.binds_letter() {
+            let denied: Vec<String> = self
+                .pieces
+                .iter()
+                .map(|p| match p {
+                    Piece::Word(w) if w == "=" => "≠".to_string(),
+                    other => other.pattern(),
+                })
+                .collect();
+            return Some(denied.join(" "));
         }
         let pattern = self.pattern();
         Some(match self.pieces.get(1) {
@@ -519,6 +617,10 @@ impl Phrase {
                     };
                     format!("{slot}{mark}{index}")
                 }
+                Piece::Binding { word, letter, slot } => {
+                    format!("{word}({letter} → {slot})")
+                }
+                Piece::Applied { slot, letter } => format!("{slot}({letter})"),
             })
             .collect::<Vec<_>>()
             .join(" ")
@@ -530,8 +632,13 @@ impl Phrase {
         self.pieces
             .iter()
             .filter_map(|p| match p {
-                Piece::Word(w) | Piece::Attached { word: w, .. } => Some(w.as_str()),
-                Piece::Slot(_) | Piece::Run { .. } | Piece::Marked { .. } => None,
+                Piece::Word(w)
+                | Piece::Attached { word: w, .. }
+                | Piece::Binding { word: w, .. } => Some(w.as_str()),
+                Piece::Slot(_)
+                | Piece::Run { .. }
+                | Piece::Marked { .. }
+                | Piece::Applied { .. } => None,
             })
             .collect()
     }
@@ -1425,11 +1532,46 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
     }
     let said = &words[..at];
     let phrase = said.join(" ");
-    let opening = opening_of(said);
-    let Some(opening) = opening else {
+    let pieces = if said.first().and_then(|w| binding_opening(w)).is_some() {
+        binding_pieces(name, &phrase, said)
+    } else {
+        worded_pieces(name, &phrase, said)
+    };
+    let pieces = match pieces {
+        Built(pieces) => pieces,
+        Declined(d) => return Declined(d),
+    };
+    let mut made = Phrase {
+        name: name.to_string(),
+        pieces,
+        meaning,
+        kinds: Vec::new(),
+        ranges: Vec::new(),
+        names: PhraseNames::Statement,
+        conditions: Vec::new(),
+        rules: Vec::new(),
+    };
+    let slots = made.slots();
+    if let Some(said) = kinds_said {
+        let where_part = match slot_kinds(name, said, &slots) {
+            Built(where_part) => where_part,
+            Declined(d) => return Declined(d),
+        };
+        made.kinds = where_part.kinds;
+        made.ranges = where_part.ranges;
+    }
+    Built(DefineParts::Phrase(made))
+}
+
+/// The pieces of a phrase that opens with a letter, `said` its words before
+/// `means`: the letter, then `is` and `a` or `an`, `is`, or a verb, then
+/// words, slots and attached slots. Or a decline saying what is wrong with
+/// it.
+fn worded_pieces(name: &str, phrase: &str, said: &[&str]) -> Route<Vec<Piece>> {
+    let Some(opening) = opening_of(said) else {
         return Route::no(format!(
-            "define {name}: {} is not a phrase of the form `<letter> is a …`, `<letter> is …` or `<letter> <verb> …`",
-            repr(&phrase)
+            "define {name}: {} is not a phrase of the form `<letter> is a …`, `<letter> is …`, `<letter> <verb> …` or `<word>(<letter> → <slot>) …`",
+            repr(phrase)
         ));
     };
     let mut pieces = vec![
@@ -1458,29 +1600,75 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
             said[first - 1]
         ));
     }
-    if let Declined(d) = slots_apart(name, &phrase, &pieces) {
-        return Declined(d);
+    match slots_apart(name, phrase, &pieces) {
+        Built(()) => Built(pieces),
+        Declined(d) => Declined(d),
     }
-    let mut made = Phrase {
-        name: name.to_string(),
-        pieces,
-        meaning,
-        kinds: Vec::new(),
-        ranges: Vec::new(),
-        names: PhraseNames::Statement,
-        conditions: Vec::new(),
-        rules: Vec::new(),
+}
+
+/// The word and the letter a phrase binding a letter opens with, `lim` and
+/// `x` of `lim(x`; None for any other word.
+fn binding_opening(w: &str) -> Option<(&str, &str)> {
+    let (word, letter) = w.split_once('(')?;
+    (is_phrase_word(word) && is_one_name(letter)).then_some((word, letter))
+}
+
+/// The pieces of a phrase that binds a letter, `said` its words before
+/// `means`: `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a
+/// slot closing the bracket, then a slot applied to the letter, `=` and a
+/// slot (`SYNTAX.md`, "A phrase may bind a letter"). The letter is written
+/// twice, as the function's letter of `the function P on A with P(x) = e`
+/// is, and is none of the slots. Or a decline saying what is wrong with it.
+fn binding_pieces(name: &str, phrase: &str, said: &[&str]) -> Route<Vec<Piece>> {
+    let shape = format!(
+        "define {name}: a phrase binding a letter is written as `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a slot closing the bracket, then a slot applied to the letter, `=` and a slot, and {} is not",
+        repr(phrase)
+    );
+    let [opening, arrow, closing, applied, equals, value] = said else {
+        return Route::no(shape);
     };
-    let slots = made.slots();
-    if let Some(said) = kinds_said {
-        let where_part = match slot_kinds(name, said, &slots) {
-            Built(where_part) => where_part,
-            Declined(d) => return Declined(d),
-        };
-        made.kinds = where_part.kinds;
-        made.ranges = where_part.ranges;
+    let read = binding_opening(opening).and_then(|(word, letter)| {
+        let slot = closing.strip_suffix(')').filter(|s| is_one_name(s))?;
+        let (function, argument) = applied.split_once('(')?;
+        let argument = argument.strip_suffix(')')?;
+        let fits = *arrow == "→"
+            && *equals == "="
+            && is_one_name(function)
+            && is_one_name(argument)
+            && is_one_name(value);
+        fits.then_some((word, letter, slot, function, argument))
+    });
+    let Some((word, letter, slot, function, argument)) = read else {
+        return Route::no(shape);
+    };
+    if argument != letter {
+        return Route::no(format!(
+            "define {name}: {} applies {function} to {argument}, and the letter its phrase binds is {letter}: the letter is written once more, as the argument of the slot after the bracket",
+            repr(applied)
+        ));
     }
-    Built(DefineParts::Phrase(made))
+    let pieces = vec![
+        Piece::Binding {
+            word: word.to_string(),
+            letter: letter.to_string(),
+            slot: slot.to_string(),
+        },
+        Piece::Applied {
+            slot: function.to_string(),
+            letter: letter.to_string(),
+        },
+        Piece::Word("=".to_string()),
+        Piece::Slot(value.to_string()),
+    ];
+    if pieces.iter().flat_map(Piece::slots).any(|s| s == letter) {
+        return Route::no(format!(
+            "define {name}: the letter {letter} its phrase binds stands in a slot of it too"
+        ));
+    }
+    match slots_apart(name, phrase, &pieces) {
+        Built(()) => Built(pieces),
+        Declined(d) => Declined(d),
+    }
 }
 
 /// Whether a phrase's slots stand apart: a word between any two, or `«…»`

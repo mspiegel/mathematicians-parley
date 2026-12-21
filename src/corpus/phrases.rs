@@ -12,7 +12,7 @@
 
 use indexmap::IndexMap;
 
-use super::define::{define_parts, DefineParts, Phrase, PhraseNames};
+use super::define::{define_parts, DefineParts, Phrase, PhraseHole, PhraseNames};
 use super::module_of;
 use super::proof::{DefineLine, FileScope, Hypothesis, Intro, Range, UnderDefine};
 use super::records::{Record, RecordKind};
@@ -56,10 +56,21 @@ pub fn notation_name(d: &DefineLine, said: &Phrase) -> String {
 
 /// The `sort` line of a phrase whose slots are left open, each a sort of
 /// its own: `α, β → formula`, past ω α25 and on (`sort_variable`). A phrase
-/// naming a value gives a sort of its own too, `α, β → γ`.
+/// naming a value gives a sort of its own too, `α, β → γ`. The letter a
+/// phrase binds takes one more, in each hole it is written in.
 pub fn open_sort(said: &Phrase) -> String {
     let count = said.slots().len();
-    let vars: Vec<String> = (0..count).map(sort_variable).collect();
+    let mut slot = 0;
+    let mut vars: Vec<String> = Vec::new();
+    for hole in said.holes() {
+        match hole {
+            PhraseHole::Slot(_) => {
+                vars.push(sort_variable(slot));
+                slot += 1;
+            }
+            PhraseHole::Bound(_) => vars.push(sort_variable(count)),
+        }
+    }
     let gives = match said.names {
         PhraseNames::Statement => "formula".to_string(),
         PhraseNames::Value => sort_variable(count),
@@ -96,6 +107,13 @@ pub fn notation_record(p: &PhraseDefine<'_>, sort: &str) -> Record {
         );
     }
     fields.insert("sort".to_string(), sort.to_string());
+    // The letter a phrase binds is written twice and held by neither
+    // node, as the function's letter of `the function P on A with P(x) =
+    // e` is not; the negation's holes stand where the phrase's do.
+    if let Some(places) = p.said.places() {
+        let places: Vec<String> = places.iter().map(usize::to_string).collect();
+        fields.insert("places".to_string(), places.join(" "));
+    }
     if let Some(level) = level(&p.said) {
         let levels: Vec<&str> = patterns.iter().map(|_| level).collect();
         fields.insert("level".to_string(), levels.join(", "));

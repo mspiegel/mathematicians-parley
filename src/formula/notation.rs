@@ -442,6 +442,18 @@ impl Notation {
         }
     }
 
+    /// The category of the hole that child `child` of the node this pattern
+    /// builds was read from: the hole `places` puts there, where the node
+    /// lays its holes out otherwise or leaves some out, as `lim(_ → _) _(_)
+    /// = _` holds holes 2, 3 and 5.
+    pub fn node_hole(&self, child: usize) -> Option<&str> {
+        let hole = match &self.places {
+            Some(places) => places.get(child)?.checked_sub(1)?,
+            None => child,
+        };
+        self.holes.get(hole).map(String::as_str)
+    }
+
     /// The literals that follow the first part (`literals_after`): the
     /// words that show the text writes this notation.
     pub fn following(&self) -> &[Symbol] {
