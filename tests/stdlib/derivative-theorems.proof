@@ -1,0 +1,129 @@
+import theorem            stdlib/derivatives/fermat
+import theorem            stdlib/derivatives/fermat-minimum
+import theorem            stdlib/derivatives/rolle
+import theorem            stdlib/derivatives/mean-value
+import theorem            stdlib/derivatives/cauchy-mean-value
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/continuity/continuous-at
+import definition         stdlib/derivatives/differentiable-at
+import theorem            stdlib/continuity/continuous-at-epsilon
+import mundane theorem    stdlib/sets/in-subset
+
+theorem a-flat-tangent-where-continuous-and-highest
+  ε, δ range over ℝ
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let U ⊆ A                                                           (H3)
+  let t ∈ U                                                           (H4)
+  assume u is continuous at t                                         (H5)
+  assume u is differentiable on U                                     (H6)
+  assume u(y) ≤ u(t) for all y ∈ A with |y − t| < 1                   (H7)
+  then u has derivative 0 at t and (for all ε > 0, there exists δ > 0 such that |u(y) − u(t)| < ε for all y ∈ A with |y − t| < δ)
+
+1.  t ∈ A
+    mun:in-subset, from H3, H4
+
+2.  For all c ∈ U, u is differentiable at c.
+    def:differentiable-on f := u, from H6
+
+3.  u is differentiable at t
+    instantiate c := t in line 2, from H4
+
+4.  There exists L ∈ ℝ such that u has derivative L at t.
+    def:differentiable-at f := u, c := t, from 3
+
+5.  M ∈ ℝ. u has derivative M at t.
+    obtain M from line 4
+
+6.  M = 0
+    thm:fermat D := A, f := u, c := t, L := M, r := 1, from H1, H7, 1, 5
+
+7.  u has derivative 0 at t
+    substitute M = 0 (line 6) into line 5
+
+8.  t ∈ ℝ
+    mun:in-subset, from H1, 1
+
+9.  For all ε > 0, there exists δ > 0 such that |u(y) − u(t)| < ε for all y ∈ A with |y − t| < δ.
+    thm:continuous-at-epsilon D := A, f := u, c := t, from H1, H5, 8
+
+10. u has derivative 0 at t and (for all ε > 0, there exists δ > 0 such that |u(y) − u(t)| < ε for all y ∈ A with |y − t| < δ)
+    join 7, 9
+
+theorem a-level-chord-has-a-flat-tangent
+  let p ∈ ℝ                                                           (H1)
+  let q ∈ ℝ                                                           (H2)
+  assume p < q                                                        (H3)
+  let u : [p, q] → ℝ                                                  (H4)
+  assume u is continuous on [p, q]                                    (H5)
+  assume u is differentiable on (p, q)                                (H6)
+  assume u(p) = u(q)                                                  (H7)
+  then there is t ∈ (p, q) with u has derivative 0 at t
+
+1.  There is t ∈ (p, q) with u has derivative 0 at t.
+    thm:rolle a := p, b := q, f := u, from H3, H5, H6, H7
+
+theorem a-derivative-at-a-maximum
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let t ∈ A                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume u(y) ≤ u(t) for all y ∈ A with |y − t| < 1                   (H5)
+  assume u has derivative M at t                                      (H6)
+  then M = 0
+
+1.  M = 0
+    thm:fermat D := A, f := u, c := t, L := M, r := 1, from H1, H3, H5, H6
+
+theorem a-derivative-at-a-minimum
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let t ∈ A                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume u(t) ≤ u(y) for all y ∈ A with |y − t| < 1                   (H5)
+  assume u has derivative M at t                                      (H6)
+  then M = 0
+
+1.  M = 0
+    thm:fermat-minimum D := A, f := u, c := t, L := M, r := 1, from H1, H3, H5, H6
+
+theorem a-chord-has-a-parallel-tangent
+  let p ∈ ℝ                                                           (H1)
+  let q ∈ ℝ                                                           (H2)
+  assume p < q                                                        (H3)
+  let u : [p, q] → ℝ                                                  (H4)
+  assume u is continuous on [p, q]                                    (H5)
+  assume u is differentiable on (p, q)                                (H6)
+  then there is t ∈ (p, q) with u has derivative (u(q) − u(p))/(q − p) at t
+
+1.  q − p ≠ 0
+    inequalities
+      p < q          H3
+      0 < q − p      adding −p
+      q − p > 0      restate
+      q − p ≠ 0      weakening
+
+2.  There is t ∈ (p, q) with u has derivative (u(q) − u(p))/(q − p) at t.
+    thm:mean-value a := p, b := q, f := u, from H3, H5, H6
+    requires q − p ≠ 0: from 1
+
+theorem a-curve-has-a-tangent-parallel-to-its-chord
+  let A ⊆ ℝ                                                           (H1)
+  let p ∈ ℝ                                                           (H2)
+  let q ∈ ℝ                                                           (H3)
+  assume p < q                                                        (H4)
+  assume [p, q] ⊆ A                                                   (H5)
+  let u : A → ℝ                                                       (H6)
+  let v : A → ℝ                                                       (H7)
+  assume u is continuous on [p, q]                                    (H8)
+  assume v is continuous on [p, q]                                    (H9)
+  let U : (p, q) → ℝ                                                  (H10)
+  let V : (p, q) → ℝ                                                  (H11)
+  assume for all y ∈ (p, q), u has derivative U(y) at y               (H12)
+  assume for all y ∈ (p, q), v has derivative V(y) at y               (H13)
+  then there is t ∈ (p, q) with (u(q) − u(p))·V(t) = (v(q) − v(p))·U(t)
+
+1.  There is t ∈ (p, q) with (u(q) − u(p))·V(t) = (v(q) − v(p))·U(t).
+    thm:cauchy-mean-value D := A, a := p, b := q, f := u, g := v, F := U, G := V, from H1, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13

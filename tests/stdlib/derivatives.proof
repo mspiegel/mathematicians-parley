@@ -1,0 +1,78 @@
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/nth-derivative
+import theorem            stdlib/derivatives/derivative-linear
+import theorem            stdlib/derivatives/derivative-value
+import theorem            stdlib/derivatives/derivative-real
+import theorem            stdlib/derivatives/next-derivative
+import theorem            stdlib/derivatives/derivative-power
+import mundane theorem    stdlib/sets/subset-self
+
+theorem a-line-has-its-slope
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume (c − 1, c + 1) ⊆ D                                           (H4)
+  assume for all x ∈ D, h(x) = 3·x + 1                                (H5)
+  then h has derivative 3 at c
+
+1.  h has derivative 3 at c
+    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H2, H4, H5
+
+theorem a-line-is-differentiable
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume (c − 1, c + 1) ⊆ D                                           (H4)
+  assume for all x ∈ D, h(x) = 3·x + 1                                (H5)
+  then h is differentiable at c
+
+1.  h has derivative 3 at c
+    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H2, H4, H5
+
+2.  h is differentiable at c
+    def:differentiable-at f := h, L := 3, from 1
+
+theorem the-derivative-of-a-line-at-a-point
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume (c − 1, c + 1) ⊆ D                                           (H4)
+  assume for all x ∈ D, h(x) = 3·x + 1                                (H5)
+  then c ∈ the domain of h′. h′(c) = 3.
+
+1.  h has derivative 3 at c
+    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H2, H4, H5
+
+2.  c ∈ the domain of h′. h′(c) = 3.
+    thm:derivative-value f := h, L := 3, from H1, H2, 1
+
+theorem a-differentiable-function-has-a-real-derivative
+  let g : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  assume g is differentiable at c                                     (H3)
+  then g′(c) ∈ ℝ. g has derivative g′(c) at c.
+
+1.  g′(c) ∈ ℝ. g has derivative g′(c) at c.
+    thm:derivative-real D := ℝ, f := g, from H3
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem the-derivative-of-the-second-derivative
+  let g : ℝ → ℝ                                                       (H1)
+  then (g⁽²⁾)′ = g⁽²⁺¹⁾
+
+1.  (g⁽²⁾)′ = g⁽²⁺¹⁾
+    thm:next-derivative D := ℝ, f := g, k := 2
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-cube-has-derivative-three-squares
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume (c − 1, c + 1) ⊆ D                                           (H4)
+  assume for all x ∈ D, h(x) = x^3                                    (H5)
+  then h has derivative 3·c^(3 − 1) at c
+
+1.  h has derivative 3·c^(3 − 1) at c
+    thm:derivative-power n := 3, r := 1, from H1, H2, H4, H5
