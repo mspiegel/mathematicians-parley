@@ -10,6 +10,13 @@ import mundane theorem    stdlib/limits/punctured-interval-distance
 import mundane theorem    stdlib/limits/punctured-interval-in-both
 import mundane theorem    stdlib/limits/punctured-interval-shrinks
 import mundane theorem    stdlib/limits/bounded-times-small
+import mundane theorem    stdlib/limits/punctured-interval-point
+import theorem            stdlib/limits/limit-constant
+import theorem            stdlib/limits/limit-identity
+import theorem            stdlib/limits/limit-local
+import theorem            stdlib/limits/limit-squeeze
+import theorem            stdlib/limits/limit-at-most
+import theorem            stdlib/limits/limit-at-least
 import mundane theorem    stdlib/sets/subset-self
 import definition         stdlib/numbers/min
 import mundane theorem    stdlib/limits/punctured-interval-member
@@ -150,4 +157,85 @@ theorem a-limit-of-a-product
 
 1.  lim(t → c) (u·v)(t) = K·N
     thm:limit-product D := ℝ, E := ℝ, f := u, g := v, a := c, L := K, M := N, from H6, H7
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-point-beside-two
+  then 0 < |2 + 1/2 − 2| < 1
+
+1.  0 < |2 + 1/2 − 2| < 1
+    mun:punctured-interval-point a := 2, m := 1
+
+theorem a-limit-of-a-constant
+  let u : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  assume for all t ∈ ℝ, u(t) = 5                                      (H3)
+  assume (c − 1, c + 1) ∖ {c} ⊆ ℝ                                     (H4)
+  then lim(t → c) u(t) = 5
+
+1.  lim(t → c) u(t) = 5
+    thm:limit-constant A := ℝ, f := u, a := c, C := 5, r := 1, from H3, H4
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-limit-of-the-identity
+  let u : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  assume for all t ∈ ℝ, u(t) = t                                      (H3)
+  assume (c − 1, c + 1) ∖ {c} ⊆ ℝ                                     (H4)
+  then lim(t → c) u(t) = c
+
+1.  lim(t → c) u(t) = c
+    thm:limit-identity A := ℝ, f := u, a := c, r := 1, from H3, H4
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-limit-of-an-agreeing-function
+  let u : ℝ → ℝ                                                       (H1)
+  let v : ℝ → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let K ∈ ℝ                                                           (H4)
+  assume (c − 1, c + 1) ∖ {c} ⊆ ℝ ∩ ℝ                                 (H5)
+  assume for all t ∈ (c − 1, c + 1) ∖ {c}, u(t) = v(t)                (H6)
+  assume lim(t → c) u(t) = K                                          (H7)
+  then lim(t → c) v(t) = K
+
+1.  lim(t → c) v(t) = K
+    thm:limit-local D := ℝ, E := ℝ, f := u, g := v, a := c, L := K, r := 1, from H5, H6, H7
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-squeezed-limit
+  let u : ℝ → ℝ                                                       (H1)
+  let v : ℝ → ℝ                                                       (H2)
+  let w : ℝ → ℝ                                                       (H3)
+  let c ∈ ℝ                                                           (H4)
+  let K ∈ ℝ                                                           (H5)
+  assume for all t ∈ ℝ with 0 < |t − c| < 1, v(t) ≤ u(t) ≤ w(t)       (H6)
+  assume lim(t → c) v(t) = K                                          (H7)
+  assume lim(t → c) w(t) = K                                          (H8)
+  then lim(t → c) u(t) = K
+
+1.  lim(t → c) u(t) = K
+    thm:limit-squeeze D := ℝ, f := u, g := v, h := w, a := c, L := K, r := 1, from H6, H7, H8
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-limit-below-a-bound
+  let u : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  assume u(t) ≤ 4 for all t ∈ ℝ with 0 < |t − c| < 1                  (H4)
+  assume lim(t → c) u(t) = K                                          (H5)
+  then K ≤ 4
+
+1.  K ≤ 4
+    thm:limit-at-most D := ℝ, f := u, a := c, L := K, B := 4, r := 1, from H4, H5
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-limit-above-a-bound
+  let u : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  assume 4 ≤ u(t) for all t ∈ ℝ with 0 < |t − c| < 1                  (H4)
+  assume lim(t → c) u(t) = K                                          (H5)
+  then 4 ≤ K
+
+1.  4 ≤ K
+    thm:limit-at-least D := ℝ, f := u, a := c, L := K, B := 4, r := 1, from H4, H5
     requires ℝ ⊆ ℝ: mun:subset-self
