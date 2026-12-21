@@ -19,7 +19,7 @@ use parley::checker::{
 };
 use parley::corpus::proof::{
     chain, chain_cited, parse_proof, rows, substitute_rows, Head, Intro, Method,
-    Requires, RowReason, StepNo, Theorem,
+    Requires, RowReason, RowsMet, StepNo, Theorem,
 };
 use parley::corpus::skeleton::{chain_reason, is_ref, label_at_end};
 use parley::corpus::{define_parts, naming_pieces, Corpus, DefineParts, Values};
@@ -204,7 +204,11 @@ fn reasons(thm: &Theorem) -> Vec<Reasoned> {
                     .map(Reasoned::of),
             );
         }
-        if let Some(Ok(rows)) = substitute_rows(&step.just, &thm.path) {
+        // Only each row's reason is read, which is the same wherever the
+        // checker reads the row's change.
+        if let Some(Ok(rows)) =
+            substitute_rows(&step.just, &thm.path, &RowsMet::default())
+        {
             out.extend(
                 rows.iter()
                     .filter_map(|r| r.reason.as_ref())
