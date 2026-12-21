@@ -79,8 +79,19 @@ impl<'a> Elaborator<'a> {
             };
             fresh.push(letter);
         }
-        let ours = take!(self.letters_fresh(one, &mut fresh.clone().into_iter())?);
-        let theirs = take!(self.letters_fresh(other, &mut fresh.into_iter())?);
+        let around = BTreeSet::new();
+        let ours = take!(self.letters_fresh(
+            one,
+            Some(other),
+            &around,
+            &mut fresh.clone().into_iter()
+        )?);
+        let theirs = take!(self.letters_fresh(
+            other,
+            Some(one),
+            &around,
+            &mut fresh.into_iter()
+        )?);
         let middle = self.rpn(&ours.to);
         if middle != self.rpn(&theirs.to) {
             return Ok(Route::no(
@@ -175,12 +186,24 @@ impl<'a> Elaborator<'a> {
     /// `term` with every letter a binder in it binds moved to the next of
     /// `fresh`, the binders inside a binder first and its own letter last,
     /// each move closed.
+    ///
+    /// `twin` is the part of the other term standing where `term` stands,
+    /// and `around` the letters the binders above it bind in either term. A
+    /// part the twin has as it stands, holding none of those letters, stays
+    /// as it is in both: no renaming above it reaches into it, and the
+    /// letters it goes to are ones nothing holds. A recursion's function
+    /// at a sum's index, frecs(T, D, G), is so left whole, whose G no lemma
+    /// carries a renamed part into.
     fn letters_fresh(
         &mut self,
         term: &Term,
+        twin: Option<&Term>,
+        around: &BTreeSet<Symbol>,
         fresh: &mut impl Iterator<Item = Term>,
     ) -> Checked<Route<Moved>> {
-        if !binds_any(term) {
+        let shared = twin.is_some_and(|t| self.rpn(t) == self.rpn(term))
+            && term.names().is_disjoint(around);
+        if shared || !binds_any(term) {
             return Ok(Built(Moved {
                 to: term.clone(),
                 proof: None,
@@ -190,6 +213,15 @@ impl<'a> Elaborator<'a> {
             return Ok(Route::no("a binder in a term with no head"));
         };
         let binder = rules::binder(&label);
+        let twin = twin.filter(|t| {
+            t.label() == term.label() && t.children().len() == term.children().len()
+        });
+        let mut inside = around.clone();
+        if let Some(b) = binder {
+            for t in [Some(term), twin].into_iter().flatten() {
+                inside.extend(t.children()[b.letter].variable_symbol());
+            }
+        }
         let mut here = term.clone();
         let mut proof: Option<Proof> = None;
         let places: Vec<usize> = match binder {
@@ -197,7 +229,12 @@ impl<'a> Elaborator<'a> {
             None => (0..term.children().len()).collect(),
         };
         for place in places {
-            let part = take!(self.letters_fresh(&here.children()[place], fresh)?);
+            let part = take!(self.letters_fresh(
+                &here.children()[place],
+                twin.map(|t| &t.children()[place]),
+                &inside,
+                fresh
+            )?);
             let Some(moved) = part.proof else {
                 continue;
             };

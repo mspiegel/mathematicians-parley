@@ -24,3 +24,13 @@ theorem taylor-statement
 
 1.  there exists ξ ∈ ℝ such that ((c < ξ and ξ < x) or (x < ξ and ξ < c)) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹
     restate H10
+
+theorem the-taylor-polynomial-by-its-definition
+  let f : ℝ → ℝ                                                       (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume c ∈ the domain of f⁽ⁿ⁾                                       (H4)
+  then the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+
+1.  the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+    D1
