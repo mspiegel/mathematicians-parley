@@ -35,7 +35,7 @@ public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Set
 public import Mathlib.Tactic.SetNotationForOrder
-public import Parley.Items.Tests.Elaborator.CalculusTarget
+public import Parley.Items.Stdlib.Derivatives
 
 /-! Written from tests/elaborator/calculus-target.proof by parley build lean. -/
 
@@ -43,9 +43,9 @@ public section
 
 namespace Parley.Tests.Elaborator.CalculusTarget.TaylorStatement
 
-theorem taylor_statement (I : Set ℝ) (hH1 : I ⊆ (Set.univ : Set ℝ)) (hH2 : I ⊆ (Set.univ : Set ℝ) ∧ (∀ x ∈ I, ∃ δ : ℝ, δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ I)) (f : ℝ → ℝ) (hH3 : Set.MapsTo f I (Set.univ : Set ℝ)) (n : ℤ) (hH4 : 0 ≤ n) (hH5 : ∀ c ∈ I, ∃ L : ℝ, ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Parley.Items.Tests.Elaborator.CalculusTarget.nthDerivative f I n).2) ∧ (∀ ε : ℝ, ε > 0 → (∃ a : ℝ, a > 0 ∧ (∀ b ∈ (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ), b ≠ c ∧ abs (b - c) < a → abs ((fun x : ℝ => ((Parley.Items.Tests.Elaborator.CalculusTarget.nthDerivative f I n).1 x - (Parley.Items.Tests.Elaborator.CalculusTarget.nthDerivative f I n).1 c) / (x - c)) b - L) < ε)))) (c : ℝ) (hH6 : c ∈ I) (x : ℝ) (hH7 : x ∈ I) (hH8 : x ≠ c) (hH10 : ∃ ξ : ℝ, (c < ξ ∧ ξ < x ∨ x < ξ ∧ ξ < c) ∧ f x = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Tests.Elaborator.CalculusTarget.nthDerivative f I k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) x + (Parley.Items.Tests.Elaborator.CalculusTarget.nthDerivative f I (n + 1)).1 ξ / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat) :
-    (∃ ξ : ℝ, (c < ξ ∧ ξ < x ∨ x < ξ ∧ ξ < c) ∧ f x = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Tests.Elaborator.CalculusTarget.nthDerivative f I k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) x + (Parley.Items.Tests.Elaborator.CalculusTarget.nthDerivative f I (n + 1)).1 ξ / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat) := by
-  set P : ℝ → ℝ := (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Tests.Elaborator.CalculusTarget.nthDerivative f I k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) with hH9
+theorem taylor_statement (I : Set ℝ) (hH1 : I ⊆ (Set.univ : Set ℝ)) (hH2 : I ⊆ (Set.univ : Set ℝ) ∧ (∀ x ∈ I, ∃ δ : ℝ, δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ I)) (f : ℝ → ℝ) (hH3 : Set.MapsTo f I (Set.univ : Set ℝ)) (n : ℤ) (hH4 : 0 ≤ n) (hH5 : ∀ c ∈ I, ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Parley.Items.Stdlib.Derivatives.nthDerivative f I n).2) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (((Parley.Items.Stdlib.Derivatives.nthDerivative f I n).1 x - (Parley.Items.Stdlib.Derivatives.nthDerivative f I n).1 c) / (x - c) - L) < ε))) (c : ℝ) (hH6 : c ∈ I) (x : ℝ) (hH7 : x ∈ I) (hH8 : x ≠ c) (hH10 : ∃ ξ : ℝ, (c < ξ ∧ ξ < x ∨ x < ξ ∧ ξ < c) ∧ f x = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f I k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) x + (Parley.Items.Stdlib.Derivatives.nthDerivative f I (n + 1)).1 ξ / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat) :
+    (∃ ξ : ℝ, (c < ξ ∧ ξ < x ∨ x < ξ ∧ ξ < c) ∧ f x = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f I k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) x + (Parley.Items.Stdlib.Derivatives.nthDerivative f I (n + 1)).1 ξ / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat) := by
+  set P : ℝ → ℝ := (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f I k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) with hH9
   -- 1. restate H10
   exact hH10
 

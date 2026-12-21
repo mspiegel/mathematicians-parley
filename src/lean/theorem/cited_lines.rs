@@ -2870,10 +2870,33 @@ impl<'a> Proof<'a> {
         if !forms::relation_types_agree(&says, wanted) {
             return Route::no("a line whose type is known on one side alone");
         }
-        match self.proof_meeting(proof, &says, wanted) {
-            Some(p) => Route::Built(p.term()),
-            None => Route::no("a line that does not meet it"),
+        if let Some(p) = self.proof_meeting(proof.clone(), &says, wanted) {
+            return Route::Built(p.term());
         }
+        // A line whose statement and the one wanted are alike as `norm_cast`
+        // leaves them, every cast of both one it moves
+        // (`casts::norm_cast_form`): the line `|x − a| > 0` beside a
+        // complex item's `‖(x : ℂ) - (a : ℂ)‖ > 0`, `exact_mod_cast`.
+        // An order written facing the other way is the line turned first.
+        let by_norm_cast = super::super::casts::norm_cast_moves_all(&says)
+            && super::super::casts::norm_cast_moves_all(wanted);
+        let turn = order_turn(&says, wanted);
+        let faced = turn.as_ref().map_or(says.clone(), |t| t.faced.clone());
+        let formed = super::super::doc::forms::alike_once_set(
+            &super::super::casts::norm_cast_form(&faced),
+            &super::super::casts::norm_cast_form(wanted),
+            &self.set_values(),
+        );
+        if !(by_norm_cast && formed) {
+            return Route::no("a line that does not meet it");
+        }
+        let proof = match turn {
+            Some(t) => turned_order(t.lemma, proof),
+            None => proof,
+        };
+        Route::Built(t::by_term(super::super::doc::Proof::By(t::exact_mod_cast(
+            proof,
+        ))))
     }
 
     /// `wanted` with each number the step names as an integer's `toNat`,

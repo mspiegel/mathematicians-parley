@@ -534,9 +534,10 @@ impl<'a> Proof<'a> {
 
     /// The define of `function`, its label and its equation said at every
     /// member of its domain, `for all x ∈ ℚ, g(x) = 2^|numer(x)|·…`, as a
-    /// tree, for `narrowed_function`. None for a function no define of the
-    /// theorem gives by one argument.
-    fn define_restated(&self, function: &str) -> Option<DefineEquation> {
+    /// tree, for `narrowed_function` and the let's requires lines
+    /// (`let_requires`). None for a function no define of the theorem gives
+    /// by one argument.
+    pub(super) fn define_restated(&self, function: &str) -> Option<DefineEquation> {
         let line = self.thm.defines.iter().find(|d| {
             matches!(corpus::define_parts(&d.text),
                 Route::Built(DefineParts::One(def)) if def.name == function)

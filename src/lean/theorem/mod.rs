@@ -812,7 +812,7 @@ struct Narrowing {
 }
 
 /// A define's equation said at every member of its domain, by the define's
-/// label, for `narrowed_function`.
+/// label, for `narrowed_function` and `let_requires`.
 struct DefineEquation {
     label: String,
     said: Node,
