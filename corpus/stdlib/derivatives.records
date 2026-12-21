@@ -515,18 +515,6 @@ mundane theorem derivative-combination
   metamath-proof stdlib/derivatives/derivative-combination
   lean-proof  stdlib/derivatives/derivative-combination
 
-mundane theorem derivative-values-ordered
-  let D ⊆ ℝ                                                           (H1)
-  let f : D → ℝ                                                       (H2)
-  let c ∈ D                                                           (H3)
-  let L ∈ ℝ                                                           (H4)
-  let M ∈ ℝ                                                           (H5)
-  assume f has derivative L at c                                      (H6)
-  assume f has derivative M at c                                      (H7)
-  then        L ≤ M
-  metamath-proof stdlib/derivatives/derivative-values-ordered
-  lean-proof  stdlib/derivatives/derivative-values-ordered
-
 theorem cauchy-mean-value
   let D ⊆ ℝ                                                           (H1)
   let a ∈ ℝ                                                           (H2)
