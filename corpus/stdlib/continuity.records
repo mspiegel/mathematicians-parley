@@ -157,9 +157,20 @@ theorem continuous-quotient
   let D ⊆ ℝ                                                           (H1)
   let f : D → ℝ                                                       (H2)
   let g : D → ℝ                                                       (H3)
-  assume f is continuous on D                                         (H4)
-  assume g is continuous on D                                         (H5)
-  assume for all x ∈ D, g(x) ≠ 0                                      (H6)
-  then        (the function h on D with h(x) = f(x)/g(x)) is continuous on D
+  let h : D → ℝ                                                       (H4)
+  assume f is continuous on D                                         (H5)
+  assume g is continuous on D                                         (H6)
+  assume for all x ∈ D, g(x) ≠ 0                                      (H7)
+  assume for all x ∈ D, h(x) = f(x)/g(x)                              (H8)
+  then        h is continuous on D
   metamath-proof stdlib/continuity/continuous-quotient
   lean-proof  stdlib/continuity/continuous-quotient
+
+theorem continuous-number-minus
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℝ                                                           (H3)
+  assume f is continuous on D                                         (H4)
+  then        k − f is continuous on D
+  metamath-proof stdlib/continuity/continuous-number-minus
+  lean-proof  stdlib/continuity/continuous-number-minus

@@ -19,6 +19,8 @@ import mundane theorem    stdlib/functions/function-product-domain
 import mundane theorem    stdlib/functions/function-product-value
 import mundane theorem    stdlib/functions/number-times-function-domain
 import mundane theorem    stdlib/functions/number-times-function-value
+import mundane theorem    stdlib/functions/number-minus-function-domain
+import mundane theorem    stdlib/functions/number-minus-function-value
 import mundane theorem    stdlib/numbers/abs-difference-lt
 import mundane theorem    stdlib/numbers/abs-real
 import definition         stdlib/numbers/min
@@ -1493,146 +1495,223 @@ theorem continuous-quotient
   let D ⊆ ℝ                                                           (H1)
   let f : D → ℝ                                                       (H2)
   let g : D → ℝ                                                       (H3)
-  assume f is continuous on D                                         (H4)
-  assume g is continuous on D                                         (H5)
-  assume for all x ∈ D, g(x) ≠ 0                                      (H6)
-  then (the function h on D with h(x) = f(x)/g(x)) is continuous on D
+  let h : D → ℝ                                                       (H4)
+  assume f is continuous on D                                         (H5)
+  assume g is continuous on D                                         (H6)
+  assume for all x ∈ D, g(x) ≠ 0                                      (H7)
+  assume for all x ∈ D, h(x) = f(x)/g(x)                              (H8)
+  then h is continuous on D
 
-1.  For all x ∈ D, f(x)/g(x) ∈ ℝ.
-    proof
-    requires g(x) ≠ 0: from H6
-    let x ∈ D                                                         (K1)
+1.  the domain of h = D
+    mun:function-domain, from H4
 
-    1.1.  f(x)/g(x) ∈ ℝ
-          mun:quotient-real x := f(x), y := g(x), from H6
-          requires f(x) ∈ ℝ: from H2, K1
-          requires g(x) ∈ ℝ: from H3, K1
-
-2.  (the function h on D with h(x) = f(x)/g(x)) : D → ℝ
-    mun:function-into, from 1
-
-3.  the domain of (the function h on D with h(x) = f(x)/g(x)) = D
-    mun:function-domain Y := ℝ, from 2
-
-4.  D ⊆ D
+2.  D ⊆ D
     mun:subset-self
 
-5.  D ⊆ the domain of (the function h on D with h(x) = f(x)/g(x))
+3.  D ⊆ the domain of h
     substitute
-      D ⊆ D                                                              4
-      D ⊆ the domain of (the function h on D with h(x) = f(x)/g(x))      substitute line 3
+      D ⊆ D                    2
+      D ⊆ the domain of h      substitute line 1
 
-6.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
-    D2, from H4
+4.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+    D2, from H5
 
-7.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ D with |x − c| < δ.
-    D2 f := g, from H5
+5.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ D with |x − c| < δ.
+    D2 f := g, from H6
 
-8.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < ε for all x ∈ D with |x − c| < δ.
+6.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |h(x) − h(c)| < ε for all x ∈ D with |x − c| < δ.
     proof
-    requires g(x) ≠ 0: from H6
-    requires g(c) ≠ 0: from H6
-    let c ∈ D                                                         (K2)
-    let ε ∈ ℝ                                                         (K3)
-    assume ε > 0                                                      (K4)
+    let c ∈ D                                                         (K1)
+    let ε ∈ ℝ                                                         (K2)
+    assume ε > 0                                                      (K3)
 
-    8.1.  g(c) ≠ 0
-          instantiate x := c in H6, from K2
+    6.1.  g(c) ≠ 0
+          instantiate x := c in H7, from K1
 
-    8.2.  There exists η > 0 such that for all u, v ∈ ℝ, if |u − f(c)| < η and |v − 1/g(c)| < η then |u·v − f(c)·(1/g(c))| < ε.
-          thm:product-close a := f(c), b := 1/g(c), from K4, 8.1
-          requires f(c) ∈ ℝ: from H2, K2
-          requires g(c) ∈ ℝ: from H3, K2
+    6.2.  There exists η > 0 such that for all u, v ∈ ℝ, if |u − f(c)| < η and |v − 1/g(c)| < η then |u·v − f(c)·(1/g(c))| < ε.
+          thm:product-close a := f(c), b := 1/g(c), from K3, 6.1
+          requires f(c) ∈ ℝ: from H2, K1
+          requires g(c) ∈ ℝ: from H3, K1
 
-    8.3.  r ∈ ℝ. r > 0. For all u, v ∈ ℝ, if |u − f(c)| < r and |v − 1/g(c)| < r then |u·v − f(c)·(1/g(c))| < ε.
-          obtain r from line 8.2
+    6.3.  r ∈ ℝ. r > 0. For all u, v ∈ ℝ, if |u − f(c)| < r and |v − 1/g(c)| < r then |u·v − f(c)·(1/g(c))| < ε.
+          obtain r from line 6.2
 
-    8.4.  For all u, v ∈ ℝ, if |u − f(c)| < r and |v − 1/g(c)| < r then |u·v − f(c)·(1/g(c))| < ε.
-          restate 8.3
+    6.4.  For all u, v ∈ ℝ, if |u − f(c)| < r and |v − 1/g(c)| < r then |u·v − f(c)·(1/g(c))| < ε.
+          restate 6.3
 
-    8.5.  There exists η > 0 such that for all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < η then |1/v − 1/g(c)| < r.
-          thm:reciprocal-close b := g(c), ε := r, from 8.1, 8.3
-          requires g(c) ∈ ℝ: from H3, K2
+    6.5.  There exists η > 0 such that for all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < η then |1/v − 1/g(c)| < r.
+          thm:reciprocal-close b := g(c), ε := r, from 6.1, 6.3
+          requires g(c) ∈ ℝ: from H3, K1
 
-    8.6.  w ∈ ℝ. w > 0. For all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < w then |1/v − 1/g(c)| < r.
-          obtain w from line 8.5
+    6.6.  w ∈ ℝ. w > 0. For all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < w then |1/v − 1/g(c)| < r.
+          obtain w from line 6.5
 
-    8.7.  For all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < w then |1/v − 1/g(c)| < r.
-          restate 8.6
+    6.7.  For all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < w then |1/v − 1/g(c)| < r.
+          restate 6.6
 
-    8.8.  There exists δ > 0 such that |f(x) − f(c)| < r for all x ∈ D with |x − c| < δ.
-          instantiate ε := r in line 6, from 8.3
+    6.8.  There exists δ > 0 such that |f(x) − f(c)| < r for all x ∈ D with |x − c| < δ.
+          instantiate ε := r in line 4, from 6.3
 
-    8.9.  There exists δ > 0 such that |g(x) − g(c)| < w for all x ∈ D with |x − c| < δ.
-          instantiate ε := w in line 7, from 8.6
+    6.9.  There exists δ > 0 such that |g(x) − g(c)| < w for all x ∈ D with |x − c| < δ.
+          instantiate ε := w in line 5, from 6.6
 
-    8.10. p ∈ ℝ. p > 0. |f(x) − f(c)| < r for all x ∈ D with |x − c| < p.
-          obtain p from line 8.8
+    6.10. p ∈ ℝ. p > 0. |f(x) − f(c)| < r for all x ∈ D with |x − c| < p.
+          obtain p from line 6.8
 
-    8.11. q ∈ ℝ. q > 0. |g(x) − g(c)| < w for all x ∈ D with |x − c| < q.
-          obtain q from line 8.9
+    6.11. q ∈ ℝ. q > 0. |g(x) − g(c)| < w for all x ∈ D with |x − c| < q.
+          obtain q from line 6.9
 
     let m = min(p, q), a real number                                  (D3)
         mun:min-real x := p, y := q
         reads the smaller of p and q
 
-    8.12. 0 < m
-          mun:lt-min z := 0, x := p, y := q, from D3, 8.10, 8.11
+    6.12. 0 < m
+          mun:lt-min z := 0, x := p, y := q, from D3, 6.10, 6.11
 
-    8.13. c ∈ ℝ
-          mun:in-subset, from H1, K2
+    6.13. c ∈ ℝ
+          mun:in-subset, from H1, K1
 
-    8.14. |f(x)/g(x) − f(c)/g(c)| < ε for all x ∈ D with |x − c| < m
+    6.14. |h(x) − h(c)| < ε for all x ∈ D with |x − c| < m
           proof
-          requires g(x) ≠ 0: from H6
-          requires g(c) ≠ 0: from 8.1
-          let x ∈ D                                                   (K5)
-          assume |x − c| < m                                          (K6)
+          let x ∈ D                                                   (K4)
+          assume |x − c| < m                                          (K5)
 
-          8.14.1.  x ∈ ℝ
-                   mun:in-subset, from H1, K5
+          6.14.1.  x ∈ ℝ
+                   mun:in-subset, from H1, K4
 
-          8.14.2.  |x − c| < p. |x − c| < q.
-                   mun:lt-min z := |x − c|, x := p, y := q, from D3, K6, 8.13, 8.14.1
+          6.14.2.  |x − c| < p. |x − c| < q.
+                   mun:lt-min z := |x − c|, x := p, y := q, from D3, K5, 6.13, 6.14.1
 
-          8.14.3.  |f(x) − f(c)| < r
-                   instantiate x := x in line 8.10, from K5, 8.14.2
+          6.14.3.  |f(x) − f(c)| < r
+                   instantiate x := x in line 6.10, from K4, 6.14.2
 
-          8.14.4.  |g(x) − g(c)| < w
-                   instantiate x := x in line 8.11, from K5, 8.14.2
+          6.14.4.  |g(x) − g(c)| < w
+                   instantiate x := x in line 6.11, from K4, 6.14.2
 
-          8.14.5.  g(x) ≠ 0
-                   instantiate x := x in H6, from K5
+          6.14.5.  g(x) ≠ 0
+                   instantiate x := x in H7, from K4
 
-          8.14.6.  |1/g(x) − 1/g(c)| < r
-                   instantiate v := g(x) in line 8.7, from 8.14.4, 8.14.5
-                   requires g(x) ∈ ℝ: from H3, K5
-                   requires g(c) ≠ 0: from 8.1
+          6.14.6.  |1/g(x) − 1/g(c)| < r
+                   instantiate v := g(x) in line 6.7, from 6.14.4, 6.14.5
+                   requires g(x) ∈ ℝ: from H3, K4
+                   requires g(c) ≠ 0: from 6.1
 
-          8.14.7.  |f(x)·(1/g(x)) − f(c)·(1/g(c))| < ε
-                   instantiate u := f(x), v := 1/g(x) in line 8.4, from 8.14.3, 8.14.5, 8.14.6
-                   requires f(x) ∈ ℝ: from H2, K5
-                   requires g(x) ∈ ℝ: from H3, K5
-                   requires g(c) ≠ 0: from 8.1
+          6.14.7.  |f(x)·(1/g(x)) − f(c)·(1/g(c))| < ε
+                   instantiate u := f(x), v := 1/g(x) in line 6.4, from 6.14.3, 6.14.5, 6.14.6
+                   requires f(x) ∈ ℝ: from H2, K4
+                   requires g(x) ∈ ℝ: from H3, K4
+                   requires g(c) ≠ 0: from 6.1
 
-          8.14.8.  f(x)·(1/g(x)) − f(c)·(1/g(c)) = f(x)/g(x) − f(c)/g(c)
-                   algebra, from 8.1, 8.14.5
-                   requires f(x) ∈ ℝ: from H2, K5
-                   requires g(x) ∈ ℝ: from H3, K5
-                   requires f(c) ∈ ℝ: from H2, K2
-                   requires g(c) ∈ ℝ: from H3, K2
+          6.14.8.  f(x)·(1/g(x)) − f(c)·(1/g(c)) = f(x)/g(x) − f(c)/g(c)
+                   algebra, from 6.1, 6.14.5
+                   requires f(x) ∈ ℝ: from H2, K4
+                   requires g(x) ∈ ℝ: from H3, K4
+                   requires f(c) ∈ ℝ: from H2, K1
+                   requires g(c) ∈ ℝ: from H3, K1
 
-          8.14.9.  |f(x)/g(x) − f(c)/g(c)| < ε
+          6.14.9.  |f(x)/g(x) − f(c)/g(c)| < ε
                    substitute
-                     |f(x)·(1/g(x)) − f(c)·(1/g(c))| < ε      8.14.7
-                     |f(x)/g(x) − f(c)/g(c)| < ε              substitute line 8.14.8
-                   requires g(x) ≠ 0: from 8.14.5
-                   requires g(c) ≠ 0: from 8.1
+                     |f(x)·(1/g(x)) − f(c)·(1/g(c))| < ε      6.14.7
+                     |f(x)/g(x) − f(c)/g(c)| < ε              substitute line 6.14.8
+                   requires g(x) ≠ 0: from 6.14.5
+                   requires g(c) ≠ 0: from 6.1
 
-    8.15. There exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < ε for all x ∈ D with |x − c| < δ.
-          exhibit, from 8.12, 8.14
-          requires g(x) ≠ 0: from H6
-          requires g(c) ≠ 0: from 8.1
+          6.14.10. h(x) = f(x)/g(x)
+                   instantiate x := x in H8, from K4
+                   requires g(x) ≠ 0: from 6.14.5
 
-9.  (the function h on D with h(x) = f(x)/g(x)) is continuous on D
-    D2 f := (the function h on D with h(x) = f(x)/g(x)), from 5, 8
+          6.14.11. h(c) = f(c)/g(c)
+                   instantiate x := c in H8, from K1
+                   requires g(c) ≠ 0: from 6.1
+
+          6.14.12. |h(x) − h(c)| < ε
+                   substitute
+                     |f(x)/g(x) − f(c)/g(c)| < ε      6.14.9
+                     |h(x) − f(c)/g(c)| < ε           substitute line 6.14.10
+                     |h(x) − h(c)| < ε                substitute line 6.14.11
+                   requires g(x) ≠ 0: from 6.14.5
+                   requires g(c) ≠ 0: from 6.1
+
+    6.15. There exists δ > 0 such that |h(x) − h(c)| < ε for all x ∈ D with |x − c| < δ.
+          exhibit, from 6.12, 6.14
+
+7.  h is continuous on D
+    D2 f := h, from 3, 6
+
+theorem continuous-number-minus
+  note        k − f moves from its value at c by as much as f does, turned
+              round, so f's δ will do.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℝ                                                           (H3)
+  assume f is continuous on D                                         (H4)
+  then k − f is continuous on D
+
+1.  the domain of f = D
+    mun:function-domain, from H2
+
+2.  D ⊆ D
+    mun:subset-self
+
+3.  the domain of k − f = D
+    calculation
+      the domain of k − f = the domain of f    mun:number-minus-function-domain
+                          = D                  substitute line 1
+
+4.  D ⊆ the domain of k − f
+    substitute
+      D ⊆ D                    2
+      D ⊆ the domain of k − f  substitute line 3
+
+5.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+    D2, from H4
+
+6.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |(k − f)(x) − (k − f)(c)| < ε for all x ∈ D with |x − c| < δ.
+    proof
+    let c ∈ D                                                         (K1)
+    let ε ∈ ℝ                                                         (K2)
+    assume ε > 0                                                      (K3)
+
+    6.1.  There exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+          instantiate ε := ε in line 5, from K3
+
+    6.2.  p ∈ ℝ. p > 0. |f(x) − f(c)| < ε for all x ∈ D with |x − c| < p.
+          obtain p from line 6.1
+
+    6.3.  |(k − f)(x) − (k − f)(c)| < ε for all x ∈ D with |x − c| < p
+          proof
+          let x ∈ D                                                   (K4)
+          assume |x − c| < p                                          (K5)
+
+          6.3.1.  |f(x) − f(c)| < ε
+                  instantiate x := x in line 6.2, from K4, K5
+
+          6.3.2.  (k − f)(x) = k − f(x)
+                  mun:number-minus-function-value c := k, from K4
+
+          6.3.3.  (k − f)(c) = k − f(c)
+                  mun:number-minus-function-value c := k, x := c, from K1
+
+          6.3.4.  k − f(x) − (k − f(c)) = −(f(x) − f(c))
+                  algebra
+                  requires f(x) ∈ ℝ: from H2, K4
+                  requires f(c) ∈ ℝ: from H2, K1
+
+          6.3.5.  |−(f(x) − f(c))| = |f(x) − f(c)|
+                  mun:abs-negative x := f(x) − f(c)
+                  requires f(x) − f(c) ∈ ℝ: membership, from H2, K1, K4
+
+          6.3.6.  |(k − f)(x) − (k − f)(c)| < ε
+                  calculation
+                    |(k − f)(x) − (k − f)(c)| = |k − f(x) − (k − f)(c)|       substitute line 6.3.2
+                                              = |k − f(x) − (k − f(c))|       substitute line 6.3.3
+                                              = |−(f(x) − f(c))|              substitute line 6.3.4
+                                              = |f(x) − f(c)|                 6.3.5
+                                              < ε                             6.3.1
+
+    6.4.  There exists δ > 0 such that |(k − f)(x) − (k − f)(c)| < ε for all x ∈ D with |x − c| < δ.
+          exhibit, from 6.2, 6.3
+
+7.  k − f is continuous on D
+    D2 f := k − f, from 4, 6
