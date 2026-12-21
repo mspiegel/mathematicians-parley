@@ -1,0 +1,21 @@
+# Standard library: continuity
+#
+# Continuity of a function of a real variable, at a point and on a set.
+# Both are defines of corpus/stdlib/continuity.proof, and have no record.
+#
+# One record per item. A record begins at column 0 with its kind, axiom,
+# theorem or definition, and its name; `mundane` before the kind marks an
+# item a proof takes for granted. A proof imports each item it cites,
+# `import <header> stdlib/continuity/<name>`, where the header is the
+# record's own before its name, as `theorem`. Format is described in
+# DATABASE.md.
+#
+# An item's statement is written in the theorem form of SYNTAX.md: let and
+# assume lines with labels, then a `then` line.
+#
+# Every item carries both:
+#   metamath-proof  how the Metamath build proves it: a set.mm label, the
+#                   full name of a Parley proof or of a bridge, `none` where
+#                   it has nothing to prove, or `not yet implemented`
+#   lean-proof      the same for the Lean build, a Mathlib proof in place of
+#                   a set.mm label

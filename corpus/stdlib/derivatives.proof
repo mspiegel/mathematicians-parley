@@ -1,0 +1,24 @@
+define has-derivative: f has derivative L at c means
+       for all ε > 0, there exists δ > 0 such that
+       (c − δ, c + δ) ⊆ the domain of f, and
+       (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ),
+       where f is a function from numbers to numbers, ε, δ range over ℝ    (D1)
+       reads the difference quotients of f at c are as close to L as wanted near c
+
+define differentiable-at: f is differentiable at c means
+       there exists L ∈ ℝ such that f has derivative L at c            (D2)
+       reads f has a derivative at c
+
+define differentiable-on: f is differentiable on U means
+       for all c ∈ U, f is differentiable at c                         (D3)
+       reads f has a derivative at each point of U
+
+define derivative: f′ is
+       the function g on {c ∈ ℝ : f is differentiable at c}
+       with g(c) = the L ∈ ℝ such that f has derivative L at c,
+       for f a function from reals to reals                            (D4)
+       reads the derivative of f
+
+define nth-derivative: f⁽⁰⁾ = f,
+       f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′,  for f a function from reals to reals, k ∈ ℕ₀    (D5)
+       reads the k-th derivative of f

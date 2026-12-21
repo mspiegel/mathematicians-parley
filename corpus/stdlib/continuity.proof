@@ -1,0 +1,12 @@
+import definition         stdlib/limits/limit
+
+define continuous-at: f is continuous at c means
+       c ∈ the domain of f and lim(x → c) f(x) = f(c),
+       where f is a function from numbers to numbers                   (D1)
+       reads f's values near c are near f(c)
+
+define continuous-on: f is continuous on D means
+       D ⊆ the domain of f and for all c ∈ D, for all ε > 0, there exists
+       δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ,
+       where f is a function from numbers to numbers, ε, δ range over ℝ    (D2)
+       reads f is continuous at each point of D, within D
