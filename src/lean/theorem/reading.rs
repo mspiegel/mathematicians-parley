@@ -29,7 +29,11 @@ use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
 
 impl<'a> Proof<'a> {
-    /// `intro a b` as a line of the proof at a depth of its blocks.
+    /// `intro a b` as a line of the proof at a depth of its blocks. None
+    /// where the goal the block opens (`opening_goal`) is `True` once the
+    /// `intro`s so far are taken off it: a "for all" whose body Lean's types
+    /// make true, `∀ k ∈ {0, …, N}, a(k)·x^k ∈ ℝ`, is stated as `True`,
+    /// and has no letter to take.
     pub(super) fn intro(
         &mut self,
         depth: usize,
@@ -37,6 +41,19 @@ impl<'a> Proof<'a> {
         page_line: usize,
         spot: &Spot,
     ) {
+        if let Some(open) = self.opening_goal.as_ref().filter(|o| o.depth == depth) {
+            let introduced: usize = self.lines[open.from..]
+                .iter()
+                .filter(|l| l.depth == open.depth)
+                .map(|l| match &l.tactic {
+                    Tactic::Intro(names) => names.len(),
+                    _ => 0,
+                })
+                .sum();
+            if goal_after_intros(&open.goal, introduced).is_some_and(|g| g.is_truth()) {
+                return;
+            }
+        }
         self.push_at(depth, Tactic::Intro(names), page_line, spot.clone());
     }
 

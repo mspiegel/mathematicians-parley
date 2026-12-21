@@ -748,13 +748,25 @@ impl<'a> Proof<'a> {
                 _ => None,
             }
         };
+        // Of a line whose statement relates no numbers at its top, a phrase
+        // written out as its meaning, `h has derivative ((n − 1) + 1)·c^(n −
+        // 1) at c` as "for all ε … |…| < ε": the type of the term the first
+        // place is a part of, ((n − 1) + 1)·c^(n − 1) in ℝ, where it is
+        // wider than the equation's.
+        let around_place = || {
+            let (_, up) = rec.put.places.first()?.split_last()?;
+            let parent = at_path(&rec.start, up)?;
+            self.writer.carrier(parent).built().filter(|n| *n > ty)
+        };
         let line_type = match under
             .as_ref()
             .and_then(super::super::doc::forms::relation_type)
         {
             Some(LeanType::Num(n)) => Some(n),
             _ if joined => relation_of_place(),
-            _ => member.and_then(|term| self.writer.carrier(&term).built()),
+            _ => member
+                .and_then(|term| self.writer.carrier(&term).built())
+                .or_else(around_place),
         };
         // Each place's type: the line's for one in its arithmetic,
         // its own for any other; places of one type take one motive.

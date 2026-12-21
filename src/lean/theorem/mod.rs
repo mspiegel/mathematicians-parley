@@ -27,6 +27,7 @@ use crate::checker::record::{
     Unfolded,
 };
 use crate::checker::{CheckedCorpus, CheckedTheorem};
+use crate::citing::bounds::SaidBounds;
 use crate::citing::Way;
 use crate::corpus::{Head, Intro, Justification, Method, Step, Theorem};
 use crate::formula::page::Written;
@@ -950,12 +951,29 @@ pub(super) fn statement_writer<'a>(
     writer.finite_from(&rec.said_finite);
     writer.finite_under = Rc::new(rec.finite_under.clone());
     writer.bounds = rec.statement_bounds.clone();
-    writer.whole_bounds = rec.statement_bounds.clone();
+    writer.whole_bounds = header_bounds(rec);
     writer.page_bounds = Rc::new(rec.page_bounds.clone());
     writer.part_bounds = Rc::new(rec.statement_part_bounds.clone());
     writer.sizes_read = Rc::new(sizes_read(rec));
     writer.meaning_ands = Rc::new(meaning_ands(rec, sources.ctx));
     writer
+}
+
+/// What the statement's hypotheses and the theorem's outermost steps bound
+/// below (`CheckedTheorem::statement_bounds`, `CheckedTheorem::bounds` at
+/// the last outermost step): `n − 1` of a step `n − 1 ∈ ℕ₀` beside the
+/// header's n ∈ ℕ. Each holds wherever its letters stand, so a power to
+/// such a term is written as a natural power throughout, before the line
+/// that shows it as after. A line inside a block is left out: what a case
+/// or a block's letter says, m ≥ 0 of the case m ≥ 0, holds in that block
+/// alone.
+fn header_bounds(rec: &CheckedTheorem) -> SaidBounds {
+    let mut out = rec.statement_bounds.clone();
+    let last = rec.places.iter().rposition(Option::is_none);
+    if let Some(at) = last.and_then(|i| rec.bounds.get(i)) {
+        out.terms.extend(at.terms.iter().cloned());
+    }
+    out
 }
 
 /// Each "and" of the record's page that the page did not write, by its

@@ -425,6 +425,39 @@ impl<'a> Proof<'a> {
                 &made, equation,
             )]));
         }
+        // Ends met with the claim with an identity element dropped, a chain
+        // reaching x^1 for the claim's x (`calculation_ends`): the chain
+        // named `h`, and met with the claim as any line is (`met_proof`),
+        // its identity laws by `simpa only`.
+        if let Some(met) = ends.filter(|m| m.drops_identity()) {
+            let (Some(first), Some(last)) = (printed.first(), printed.last()) else {
+                return Route::no("a calculation with no terms");
+            };
+            let Some(claim) = claim_now
+                .as_ref()
+                .and_then(|c| self.claim_as_stated(just.line, c))
+            else {
+                return Route::no("a calculation's claim the writer does not state");
+            };
+            let super::super::doc::TermKind::Infix { op, .. } = &claim.kind else {
+                return Route::no("a calculation's claim that is no relation");
+            };
+            let says = super::super::expr::Printed::infix(
+                *op,
+                first.clone(),
+                last.clone(),
+                super::super::doc::LeanType::Prop,
+            );
+            let Some(met) = self.met_proof(t::hyp("h"), &says, &claim, met) else {
+                return Route::no(
+                    "a calculation's ends met with an identity dropped otherwise than one tactic takes",
+                );
+            };
+            return Route::Built(super::super::doc::Proof::Block(vec![
+                t::name_h(&t::by_term(super::super::doc::Proof::Block(block))),
+                Tactic::Exact(met.term()),
+            ]));
+        }
         // An equation the chain runs the other way from, `2^1 − 1 = S(0)`
         // claimed of a chain from S(0) (`calculation_ends`, `turned`): the
         // goal turned by `symm`, and the chain as written. An order turned,

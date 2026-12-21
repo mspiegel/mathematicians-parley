@@ -2318,6 +2318,7 @@ impl<'a> Proof<'a> {
         if step.impossible {
             return Route::Built(Closing::Closed);
         }
+        let lean_goal = matches!(owed, Owing::Lean { .. });
         let (owes, owed_nodes) = match owed {
             Owing::Written(Some(owed)) => {
                 // Written where the part closes, in its last step's scope.
@@ -2497,7 +2498,17 @@ impl<'a> Proof<'a> {
                         Tactic::Exact(converted),
                     ]))));
                 }
-                return Route::Built(Closing::Last(name.clone()));
+                // A goal Lean made, an induction's motive at its start, is
+                // not the step's line where it casts a numeral up to ℝ, as
+                // the motive at 0 holds `((0 : ℤ) : ℝ)` where the page's
+                // base writes 0, and Lean does not take the one for the
+                // other: the parts below convert it.
+                let numeral_cast = lean_goal
+                    && super::super::doc::forms::casts_numeral_to_reals(owe)
+                    && !super::super::doc::forms::taken_as_is(says, owe, &values);
+                if !numeral_cast {
+                    return Route::Built(Closing::Last(name.clone()));
+                }
             }
         }
         let mut proofs = Vec::new();

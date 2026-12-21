@@ -418,7 +418,17 @@ impl Writer<'_> {
         // ℕ, where Lean wants a natural number: the integer it is, taken to
         // ℕ, which its fact 0 ≤ t brings back.
         if at == Num::Nat && !self.natural(node) && self.said_whole(node) {
-            return match self.number(node, Num::Int) {
+            // Numerals alone, 3 − 1, told they are integers, which Lean would
+            // compute in ℕ, where `toNat` is no field.
+            let told =
+                |t: Printed| match self.pinned(node) || node.notation() == NUMERAL {
+                    true => t,
+                    false => Printed::cast(
+                        super::super::tactics::bracket(t),
+                        super::super::doc::LeanType::Num(Num::Int),
+                    ),
+                };
+            return match self.number(node, Num::Int).map(told) {
                 Route::Built(t) => Route::Built(Printed::of(
                     super::super::doc::TermKind::ToNat(Box::new(t)),
                     super::super::doc::LeanType::Num(Num::Nat),

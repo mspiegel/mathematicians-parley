@@ -91,6 +91,8 @@ public import Parley.Stdlib.Derivatives.DerivativeProduct
 public import Parley.Stdlib.Derivatives.DerivativeLocal
 public import Parley.Stdlib.Derivatives.DerivativeSumByRule
 public import Parley.Stdlib.Derivatives.DerivativeProductByRule
+public import Parley.Stdlib.Derivatives.DerivativePower
+public import Parley.Stdlib.Derivatives.DerivativeFiniteSum
 public import Parley.Stdlib.Derivatives.ContinuousExtension
 public import Parley.Stdlib.Derivatives.DerivativeQuotientRight
 public import Parley.Stdlib.Derivatives.DerivativeQuotientLeft
@@ -2043,6 +2045,7 @@ public import Parley.Tests.Stdlib.Derivatives.ALineIsDifferentiable
 public import Parley.Tests.Stdlib.Derivatives.TheDerivativeOfALineAtAPoint
 public import Parley.Tests.Stdlib.Derivatives.ADifferentiableFunctionHasARealDerivative
 public import Parley.Tests.Stdlib.Derivatives.TheDerivativeOfTheSecondDerivative
+public import Parley.Tests.Stdlib.Derivatives.ACubeHasDerivativeThreeSquares
 public import Parley.Tests.Stdlib.Divisibility.OddNotEven
 public import Parley.Tests.Stdlib.Divisibility.EvenProductFactor
 public import Parley.Tests.Stdlib.Divisibility.PrimeDividesProduct

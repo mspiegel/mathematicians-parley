@@ -1586,20 +1586,39 @@ fn arithmetic_rules(symbol: &str) -> &'static [&'static str] {
     }
 }
 
+/// Whether Lean takes the one statement for the other as it is: alike but
+/// for type ascriptions, or once each letter a `set` names is read as its
+/// value, bound letters renamed.
+pub fn taken_as_is(given: &Term, line: &Term, values: &Values) -> bool {
+    if written_alike(given, line) {
+        return true;
+    }
+    let valued = |t: &Term| {
+        renamed_bound(&unfolded(&reduced(&with_values(t, values, 8))), &mut 0).untyped()
+    };
+    valued(given) == valued(line)
+}
+
+/// Whether the term casts a numeral up to ℝ or ℂ, `((0 : ℤ) : ℝ)`: a cast
+/// Lean does not work out when it compares two terms, as it works out
+/// `(0 : ℤ).toNat`, since the reals' operations are not unfolded.
+pub fn casts_numeral_to_reals(term: &Term) -> bool {
+    term.walk().iter().any(|n| match &n.kind {
+        TermKind::Cast { inner, to } => {
+            matches!(to, LeanType::Num(Num::Real | Num::Complex))
+                && matches!(&bare(inner).kind, TermKind::Numeral(_))
+                && inner.ty.as_ref() != Some(to)
+        }
+        _ => false,
+    })
+}
+
 /// Where the two differ only in how the writer placed their casts: the
 /// `set` equations to rewrite by first, and whether the one is in a
 /// narrower type than the other. None where they are written alike, or
 /// differ in more than casts.
 pub fn casts_differ(given: &Term, line: &Term, values: &Values) -> Option<CastsApart> {
-    if ascriptions_dropped(given) == ascriptions_dropped(line) {
-        return None;
-    }
-    // Alike once each letter a `set` names is read as its value, bound
-    // letters renamed: Lean takes the one for the other as it is.
-    let valued = |t: &Term| {
-        renamed_bound(&unfolded(&reduced(&with_values(t, values, 8))), &mut 0).untyped()
-    };
-    if valued(given) == valued(line) {
+    if taken_as_is(given, line, values) {
         return None;
     }
     let lift = relation_types_apart(given, line);

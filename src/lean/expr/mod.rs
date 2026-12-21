@@ -489,11 +489,11 @@ pub struct Writer<'a> {
     /// square root of a term at least 0 is Mathlib's real one
     /// (`Writer::principal_is_real`).
     pub bounds: SaidBounds,
-    /// What the theorem's hypotheses say terms are at least
-    /// (`CheckedTheorem::statement_bounds`), which hold in every step: what
-    /// says an exponent is a whole number (`said_whole`), so that a term is
-    /// spelt one way throughout the theorem. A fact a later line proves is
-    /// bridged at the step that uses it, and changes no spelling.
+    /// What any line of the theorem says terms of the header's letters
+    /// alone are at least (`theorem::header_bounds`), which hold in every
+    /// step: what says an exponent is a whole number (`said_whole`), so
+    /// that a term is spelt one way throughout the theorem, before the line
+    /// that shows it as after.
     pub whole_bounds: SaidBounds,
     /// What any line of the theorem says terms are at least
     /// (`CheckedTheorem::page_bounds`): a square root or real power of a
@@ -920,10 +920,11 @@ impl<'a> Writer<'a> {
         let letters = self.page_systems();
         let given = self.said_once_given();
         let nonzero = |d: &Node| membership::nonzero(d, &given);
-        // An integer by its letters and its build that a hypothesis of the
-        // theorem says is at least 0, `p − 1` beside `p ≥ 1`, as the check
-        // read the hypotheses (`whole_bounds`), is a whole number as surely
-        // as one its build makes so, in every step alike.
+        // An integer by its letters and its build that a line of the
+        // theorem says is at least 0, `p − 1` beside the hypothesis `p ≥ 1`
+        // or the step `n − 1 ∈ ℕ₀`, as the check read the lines
+        // (`whole_bounds`), is a whole number as surely as one its build
+        // makes so, in every step alike.
         let integer = |t: &Node| membership::holds(t, rules::System::Z, &given);
         let bounded = |t: &Node, s: rules::System| {
             let least = match s {
