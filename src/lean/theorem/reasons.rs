@@ -19,7 +19,7 @@ use crate::corpus::{skeleton, DefineParts};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::page;
-use crate::matching::Meeting;
+use crate::matching::{Meeting, Tree};
 use crate::methods::matrix_algebra;
 use crate::methods::pairs::Coordinate;
 use crate::notations::{
@@ -2561,8 +2561,10 @@ impl<'a> Proof<'a> {
             let proved = match (owe.is_truth(), proof, witness.or(counted)) {
                 (true, _, _) => Some(Proved::Term(trivial())),
                 (false, _, Some(made)) => Some(Proved::Term(made)),
+                // What the step says is the first tree of its meeting with
+                // what it owes (`CheckedTheorem::ends_met`).
                 (false, Some(proof), None) => {
-                    self.met_proof(proof.clone(), says, owe, met)
+                    self.met_proof(proof.clone(), says, owe, met, Tree::First)
                 }
                 (false, None, None) => None,
             };
@@ -2683,13 +2685,17 @@ impl<'a> Proof<'a> {
     /// the checker recorded (`Meeting`): turned round by `.symm`, its
     /// identity elements dropped by `simpa only`, and otherwise as it is,
     /// its casts moved where the writer placed them otherwise on the two.
-    /// None for parts paired out of order, which no one tactic takes.
+    /// `line_is` is which of the meeting's two trees the line is, as the
+    /// record holding the meeting says: a flip is rewritten from the way
+    /// that tree writes it. None for parts paired out of order, which no one
+    /// tactic takes.
     pub(super) fn met_proof(
         &self,
         proof: Printed,
         says: &Printed,
         wanted: &Printed,
         met: &Meeting,
+        line_is: Tree,
     ) -> Option<Proved> {
         // Parts of a notation that stand in no order, paired in another
         // order. Every such notation is written in one order, so a line and
@@ -2712,16 +2718,14 @@ impl<'a> Proof<'a> {
             // order, which is the whole turn; any other turn is an equation
             // with its sides exchanged, which the lemmas do not do.
             let root_flip = met.flips.iter().any(|f| f.at.is_empty());
-            let (line, says) = match met.turned && !root_flip {
-                true => (turned_proof(proof, says), forms::turned_statement(says)),
-                false => (proof, says.clone()),
+            let line = match met.turned && !root_flip {
+                true => turned_proof(proof, says),
+                false => proof,
             };
-            // The meeting's trees stand to the line either way round, by
-            // where it was recorded: the line's own writing decides.
             let rewrites = super::terms::flip_rewrites(
                 &self.writer,
                 &met.flips,
-                super::terms::Toward::Holding(&says),
+                super::terms::Toward::from_line(line_is),
             )?;
             return Some(Proved::Term(super::terms::rewritten_to(
                 line, rewrites, wanted,
@@ -2990,8 +2994,9 @@ impl<'a> Proof<'a> {
             ));
         };
         // The one met with what the other denies as the checker met them
-        // (`Contradicted::meeting`).
-        let positive = match self.met_proof(positive, &says, &denied, &c.meeting) {
+        // (`Contradicted::meeting`), the one met the second tree.
+        let positive = match self.met_proof(positive, &says, &denied, &c.meeting, Tree::Second)
+        {
             Some(Proved::Term(t)) => t,
             Some(other) => other.term(),
             None => {

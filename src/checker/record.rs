@@ -781,7 +781,8 @@ pub struct CheckedTheorem {
     pub link_places: IndexMap<usize, FirstAt>,
     /// How the line met each calculation link it does not state as written,
     /// as a restatement's (`Restated::Stated`): `F(0) + G(0) = G(1)` of `G(0 + 1) = F(0) +
-    /// G(0)`. By the link's line (`formulas::link_places`).
+    /// G(0)`, the link the first tree and the line the second. By the
+    /// link's line (`formulas::link_places`).
     pub link_meetings: IndexMap<usize, Meeting>,
     /// Which way each calculation link that cites a line faces what the line
     /// says, an equation of the line's turned round where the link writes
@@ -837,7 +838,8 @@ pub struct CheckedTheorem {
     pub cases_from: IndexMap<usize, Vec<CasesSplit>>,
     /// How each step that ends a block, a part of one or the proof meets
     /// what it owes, by the line of its justification: one meeting for each
-    /// part of its "and" in order (`formulas::ended_meetings`).
+    /// part of its "and" in order (`formulas::ended_meetings`), what the
+    /// step says the first tree and what it owes the second.
     pub ends_met: IndexMap<usize, Vec<Meeting>>,
     /// How the step ending the proof meets the conclusion as the statement
     /// means it, its defines written out as set.mm states it
@@ -862,6 +864,7 @@ pub struct CheckedTheorem {
     /// How each calculation's first and last terms meet the step's claim,
     /// by the line of its justification: permuted where a listed set's
     /// members stand in another order (`formulas::calculation_meetings`).
+    /// The claim is the first tree and the chain's ends the second.
     pub calculation_ends: IndexMap<usize, Meeting>,
     /// Where the first row of each `substitute` step with rows stands in the
     /// line it cites, and how its last row meets the step's claim, by the
@@ -1621,7 +1624,8 @@ pub struct Cited {
     /// notation that stand in no order taken in another order. Of the part
     /// the claim is, where it is one part of the sentence's "and"
     /// (`Concluded::part`, `within`); None where nothing of it meets the
-    /// claim's sentence.
+    /// claim's sentence. The item's sentence is the first tree and the
+    /// claim's the second (`MetTrees`).
     pub meetings: Vec<Option<Meeting>>,
     /// For each of `meetings`, the two trees it is a meeting of
     /// (`MetTrees`), which its places are counted in.
@@ -1803,7 +1807,8 @@ pub struct Contradicted {
     /// Which of the two says the other negated.
     pub negated: Negating,
     /// How what the negating one denies meets the other
-    /// (`Known::alike_how`).
+    /// (`Known::alike_how`): what it denies is the first tree, and the
+    /// other the second.
     pub meeting: Meeting,
 }
 
@@ -2824,16 +2829,18 @@ pub enum Restated {
     /// A line states it, a "for all" read at a block's letter or what a line
     /// implies among them, `k ≥ 1: from K` of K saying `k ∈ ℕ`; with how the
     /// line met it where not as written: turned, identity elements dropped,
-    /// bound letters renamed, `d = n` of `n = d·1`.
+    /// bound letters renamed, `d = n` of `n = d·1`. The fact is the first
+    /// tree of the meeting and the line the second.
     Stated {
         at: FirstAt,
         meeting: Option<Meeting>,
     },
     /// A requires line a line states under the claim's leading "for all",
     /// not alone: `g′(x) ≠ 0: from H11` of a claim "for all x ∈ D" and H11
-    /// "for all x ∈ D, g′(x) ≠ 0"; with how the line met it, and the part of
-    /// the line's own "for all" body the fact is, where it is one part of
-    /// several.
+    /// "for all x ∈ D, g′(x) ≠ 0"; with how the line met it, the fact under
+    /// the claim's binders the first tree and the line the second, and the
+    /// part of the line's own "for all" body the fact is, where it is one
+    /// part of several.
     UnderClaim {
         at: FirstAt,
         meeting: Option<Meeting>,

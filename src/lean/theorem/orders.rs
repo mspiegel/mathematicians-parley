@@ -1881,7 +1881,14 @@ impl<'a> Proof<'a> {
                     && !two_types)
                     || forms::casts_differ(&lean_says, &wanted, &values).is_some();
                 match lean_alike || met.drops_identity() {
-                    true => self.met_proof(proof.clone(), &says, &wanted, met),
+                    // The instance is the first tree (`Instantiated::met_trees`).
+                    true => self.met_proof(
+                        proof.clone(),
+                        &says,
+                        &wanted,
+                        met,
+                        matching::Tree::First,
+                    ),
                     false => None,
                 }
             }

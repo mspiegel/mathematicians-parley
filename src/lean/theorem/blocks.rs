@@ -338,13 +338,20 @@ impl<'a> Proof<'a> {
                 }
             }
             // As the record met the two where it met them otherwise than as
-            // written, and as Lean reads them otherwise.
+            // written, and as Lean reads them otherwise: the "there is"'s
+            // part is the second tree (`ObtainedPart::meeting`).
             let recorded = r
                 .met
                 .as_ref()
                 .filter(|m| m.turned || m.permuted || m.drops_identity());
             let direct = match recorded {
-                Some(m) => self.met_proof(from.clone(), &r.lean, &r.says, m),
+                Some(m) => self.met_proof(
+                    from.clone(),
+                    &r.lean,
+                    &r.says,
+                    m,
+                    matching::Tree::Second,
+                ),
                 None => self.proof_meeting(from.clone(), &r.lean, &r.says),
             };
             // A part turned that the two as they stand do not meet by: turned

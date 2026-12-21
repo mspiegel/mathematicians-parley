@@ -353,9 +353,9 @@ impl<'a> Proof<'a> {
                 && !super::terms::permuted_only_listed(&self.writer, m)
                 && super::terms::flips_turned(&self.writer, m)
         }) {
-            let (Some(first), Some(last)) = (printed.first(), printed.last()) else {
+            if printed.is_empty() {
                 return Route::no("a calculation with no terms");
-            };
+            }
             let Some(claim) = claim_now
                 .as_ref()
                 .and_then(|c| self.claim_as_stated(just.line, c))
@@ -364,15 +364,9 @@ impl<'a> Proof<'a> {
             };
             // The chain says its first term stands to its last as the claim
             // relates them.
-            let super::super::doc::TermKind::Infix { op, .. } = &claim.kind else {
+            if !matches!(claim.kind, super::super::doc::TermKind::Infix { .. }) {
                 return Route::no("a calculation's claim that is no relation");
-            };
-            let says = super::super::expr::Printed::infix(
-                *op,
-                first.clone(),
-                last.clone(),
-                super::super::doc::LeanType::Prop,
-            );
+            }
             if met.drops_identity() {
                 return Route::no(
                     "a calculation's ends met in another order, an identity dropped",
@@ -390,10 +384,12 @@ impl<'a> Proof<'a> {
                     )
                 }
             };
+            // The chain is the second tree of its meeting with the claim
+            // (`CheckedTheorem::calculation_ends`).
             let Some(rewrites) = super::terms::flip_rewrites(
                 &self.writer,
                 &met.flips,
-                super::terms::Toward::Holding(&says),
+                super::terms::Toward::FromSecond,
             ) else {
                 return Route::no(
                     "a calculation's ends met in an order no lemma turns",
@@ -448,7 +444,9 @@ impl<'a> Proof<'a> {
                 last.clone(),
                 super::super::doc::LeanType::Prop,
             );
-            let Some(met) = self.met_proof(t::hyp("h"), &says, &claim, met) else {
+            let Some(met) =
+                self.met_proof(t::hyp("h"), &says, &claim, met, matching::Tree::Second)
+            else {
                 return Route::no(
                     "a calculation's ends met with an identity dropped otherwise than one tactic takes",
                 );

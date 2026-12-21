@@ -13,7 +13,9 @@ use crate::checker::record::{CommutingMeaning, Narrowed, ReadWithout};
 use crate::citing::{conjuncts_in, part_at};
 use crate::formula::node::ByShape;
 use crate::formula::Whole;
-use crate::matching::{substitute_apart, Binding, Context, Dropped, Flip, Meeting};
+use crate::matching::{
+    substitute_apart, Binding, Context, Dropped, Flip, Meeting, Tree,
+};
 use crate::methods::terms::Targets;
 use crate::notations::{
     BICONDITIONAL, COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION, DISJUNCTION, EQUALITY,
@@ -750,27 +752,34 @@ pub(super) fn turning_rewrites(from: &Printed, to: &Printed) -> Vec<Printed> {
 
 /// Which of the two ways a flip's term is written a rewrite starts from.
 #[derive(Clone, Copy)]
-pub(super) enum Toward<'s> {
+pub(super) enum Toward {
     /// The way the first tree the checker met writes it, `Flip::term`.
     FromFirst,
     /// The way the second writes it, `Flip::turned`.
     FromSecond,
-    /// Whichever this statement holds, where the meeting's trees stand
-    /// either way round to the proof at hand.
-    Holding(&'s Printed),
+}
+
+impl Toward {
+    /// The way the statement rewritten holds each flip's term, where it is
+    /// the meeting's tree `line`, as the record holding the meeting says.
+    pub(super) fn from_line(line: Tree) -> Toward {
+        match line {
+            Tree::First => Toward::FromFirst,
+            Tree::Second => Toward::FromSecond,
+        }
+    }
 }
 
 /// The rewrites that take a statement across each flip the checker
 /// recorded (`matching::Flip`): of the two ways the flip's term is written,
 /// its own and its parts in the flip's order, the one `toward` names is
 /// rewritten to the other by an exact instance of the notation's swap
-/// lemma, `dist_comm C A` of `dist C A`. A flip whose term the statement
-/// `Toward::Holding` names holds in neither way gives none. None where a
-/// flip's notation has no lemma, or its term does not print.
+/// lemma, `dist_comm C A` of `dist C A`. None where a flip's notation has
+/// no lemma, or its term does not print.
 pub(super) fn flip_rewrites(
     writer: &super::super::expr::Writer,
     flips: &[Flip],
-    toward: Toward<'_>,
+    toward: Toward,
 ) -> Option<Vec<Printed>> {
     let applied = |lemma: &str, args: Vec<Arg>| Printed {
         kind: TermKind::App {
@@ -808,22 +817,6 @@ pub(super) fn flip_rewrites(
         let (node, idx): (Node, Vec<usize>) = match toward {
             Toward::FromFirst => (first, flip.order.clone()),
             Toward::FromSecond => (second, back()),
-            Toward::Holding(says) => {
-                let text = says.text();
-                let held = match writer.commuting.get(&flip.notation) {
-                    Some(said) => {
-                        first_held(writer, said, &first, &second, &text).built()?
-                    }
-                    None if text.contains(&print(&first)?.text()) => HeldWay::First,
-                    None if text.contains(&print(&second)?.text()) => HeldWay::Second,
-                    None => HeldWay::Neither,
-                };
-                match held {
-                    HeldWay::First => (first, flip.order.clone()),
-                    HeldWay::Second => (second, back()),
-                    HeldWay::Neither => continue,
-                }
-            }
         };
         if let Some(said) = writer.commuting.get(&flip.notation) {
             let rewrite = define_swap(writer, said, &node, &idx).built()?;
@@ -927,76 +920,6 @@ fn define_swap(
     };
     let trees = SwapTrees { first, second };
     swap_proof(writer, trees, &mut Vec::new(), &flips, &said.meeting.turns)
-}
-
-/// Which way of a flip a line holds (`first_held`).
-enum HeldWay {
-    /// Its first tree's way.
-    First,
-    /// Its second tree's way.
-    Second,
-    /// Neither, or the two ways write alike.
-    Neither,
-}
-
-/// Which way a line, as Lean writes it in `text`, holds a phrase define's
-/// flip. Each way is its meaning at what fills the slots, and the two are
-/// told apart by the first part, below their "and", "or", "not" and "if",
-/// that the two write differently: a part is written alone, and a whole
-/// "and" is not, its later parts being written knowing the earlier.
-/// Declined where a part is not written.
-fn first_held(
-    writer: &super::super::expr::Writer,
-    said: &CommutingMeaning,
-    first: &Node,
-    second: &Node,
-    text: &str,
-) -> Route<HeldWay> {
-    let first = meaning_at(writer, said, first);
-    let second = meaning_at(writer, said, second);
-    let (Some(first), Some(second)) = (&first, &second) else {
-        return Route::no("a phrase written with another number of slots");
-    };
-    let Some(parts) = differing_part(SwapTrees { first, second }) else {
-        return Built(HeldWay::Neither);
-    };
-    let first = match writer.formula(parts.first) {
-        Built(f) => f.text(),
-        Declined(d) => return Declined(d),
-    };
-    let second = match writer.formula(parts.second) {
-        Built(f) => f.text(),
-        Declined(d) => return Declined(d),
-    };
-    Built(match (text.contains(&first), text.contains(&second)) {
-        (true, _) => HeldWay::First,
-        (false, true) => HeldWay::Second,
-        (false, false) => HeldWay::Neither,
-    })
-}
-
-/// The first part of two meanings with the same connectives, below their
-/// "and", "or", "not" and "if", that differs between them.
-fn differing_part(trees: SwapTrees<'_>) -> Option<SwapTrees<'_>> {
-    let connective = matches!(
-        trees.first.notation(),
-        CONJUNCTION
-            | COMMA_CONJUNCTION
-            | DISJUNCTION
-            | LOGICAL_NOT
-            | BICONDITIONAL
-            | IMPLICATION
-            | CONDITIONAL
-    );
-    if !connective {
-        return (trees.first.shape() != trees.second.shape()).then_some(trees);
-    }
-    trees
-        .first
-        .children()
-        .iter()
-        .zip(trees.second.children())
-        .find_map(|(first, second)| differing_part(SwapTrees { first, second }))
 }
 
 /// A part of a meaning, and the part at the same place in the meaning with

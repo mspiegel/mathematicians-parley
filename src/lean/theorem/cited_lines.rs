@@ -17,7 +17,7 @@ use crate::checker::record::{
 use crate::citing::{claimed_member, filled, Implication, ReadAtMember};
 use crate::formula::node::Sort;
 use crate::formula::page;
-use crate::matching::{Binding, Meeting};
+use crate::matching::{Binding, Meeting, Tree};
 use crate::methods::membership::Shown;
 use crate::notations::{
     DISJUNCTION, EQUALS, FOR_ALL, INTEGER_RANGE, MEMBERSHIP, THERE_IS, THERE_IS_SOME,
@@ -191,9 +191,10 @@ impl<'a> Proof<'a> {
             return None;
         }
         // The line met otherwise than as written, as the record says:
-        // turned, identities dropped (`Restated::Stated`, `met_proof`).
+        // turned, identities dropped (`Restated::Stated`, `met_proof`), the
+        // line the second tree.
         let proved = match meeting {
-            Some(met) => self.met_proof(proof, &says, &claim, met),
+            Some(met) => self.met_proof(proof, &says, &claim, met, Tree::Second),
             None => self.proof_meeting(proof, &says, &claim),
         };
         proved.map(|p| super::super::doc::Proof::By(p.closer()))
@@ -1191,10 +1192,10 @@ impl<'a> Proof<'a> {
         };
         // An item the record met turned, or with identities dropped or a
         // listed set's members in another order, is met so; any other as
-        // it stands.
+        // it stands; the item's sentence is the first tree (`Cited::meetings`).
         let recorded = meeting.filter(|m| m.permuted || m.turned || m.drops_identity());
         let met = match recorded {
-            Some(m) => self.met_proof(read, written, claim, m),
+            Some(m) => self.met_proof(read, written, claim, m, Tree::First),
             None => self.proof_meeting(read, written, claim),
         }?;
         // Where the table does not say one tactic moves the casts, only two
@@ -1321,14 +1322,15 @@ impl<'a> Proof<'a> {
         if let (Some(claim), Some(says)) = (claim, says) {
             // The item met with the claim only with the parts of a notation
             // that stands in no order in another order (`Cited::meetings`,
-            // `Meeting::flips`): turned by the notation's lemmas.
+            // `Meeting::flips`): turned by the notation's lemmas, the item's
+            // sentence the first tree.
             if let Some(met) = meeting.filter(|m| {
                 !m.flips.is_empty()
                     && !m.drops_identity()
                     && super::terms::flips_turned(&self.writer, m)
             }) {
                 if let Some(Proved::Term(t)) =
-                    self.met_proof(term.clone(), says, claim, met)
+                    self.met_proof(term.clone(), says, claim, met, Tree::First)
                 {
                     return Route::Built(super::super::doc::Proof::Term(t));
                 }
@@ -1341,7 +1343,8 @@ impl<'a> Proof<'a> {
                 .filter(|m| m.turned || m.drops_identity())
                 .filter(|_| agree)
             {
-                return match self.met_proof(term.clone(), says, claim, met) {
+                return match self.met_proof(term.clone(), says, claim, met, Tree::First)
+                {
                     Some(p) => Route::Built(super::super::doc::Proof::Term(p.term())),
                     None => Route::no("an item met otherwise than one tactic takes"),
                 };
@@ -2631,9 +2634,12 @@ impl<'a> Proof<'a> {
     }
 
     /// The proof of `wanted` from `proof` of `says`, the line that supplies
-    /// it, met as the checker met them (`meeting`). An "and" whose parts
-    /// stand in different types, `1 + 1/(N : ℚ) ≠ 1 ∧ |1 + 1/(N : ℝ) − 1| <
-    /// p` for the same in ℝ, is met part by part.
+    /// it, met as the checker met them (`meeting`). Every record of a line
+    /// meeting what is asked of it holds the line as the second tree
+    /// (`Supplied::meeting`, `First::meeting`, `Condition::meeting`,
+    /// `CheckedTheorem::link_meetings`), and so does `meeting`. An "and"
+    /// whose parts stand in different types, `1 + 1/(N : ℚ) ≠ 1 ∧ |1 + 1/(N
+    /// : ℝ) − 1| < p` for the same in ℝ, is met part by part.
     pub(super) fn said_proof(
         &self,
         proof: Printed,
@@ -2701,7 +2707,7 @@ impl<'a> Proof<'a> {
                     super::super::doc::Proof::By(reordered(&proof, equation)),
                 ));
             }
-            return match self.met_proof(proof, &says, wanted, met) {
+            return match self.met_proof(proof, &says, wanted, met, Tree::Second) {
                 Some(p) => Route::Built(p.term()),
                 None => Route::no("a line met otherwise than one tactic takes"),
             };
