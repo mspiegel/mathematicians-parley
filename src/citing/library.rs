@@ -20,8 +20,8 @@ use crate::matching::{
 use crate::memo::Memo;
 use crate::methods::terms::{PhraseMeaning, Targets};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_SEVERAL, BICONDITIONAL, EQUALITY, EQUAL_CHAIN, IN, MAP,
-    MEMBERSHIP, NUMBER_SYSTEMS,
+    APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY, EQUAL_CHAIN, IN, MAP, MEMBERSHIP,
+    NUMBER_SYSTEMS,
 };
 use crate::regex;
 use crate::sorts::introduction::{Form, Introduction};
@@ -30,6 +30,7 @@ use crate::sorts::{sorts_of_statement, statement_definitions, Env};
 use super::supply::names_of;
 use crate::checker::record::ItemReading;
 use crate::checker::shapes::Shapes;
+use crate::checker::written;
 use crate::corpus::Item;
 use crate::rules::System;
 use crate::{matching, targets};
@@ -1105,8 +1106,8 @@ impl<'a> Library<'a> {
 }
 
 /// What each phrase a define gives means, read off the definition record
-/// the define stands for, whose statement is the phrase, `↔` and the
-/// meaning, as the build reads it (`Elaborator::phrase_meanings`). A
+/// the define stands for, whose statement is the phrase, `↔` or `=` and the
+/// meaning, as both backends write it out (`written::define_phrase`). A
 /// statement that does not read is reported where the records' sentences
 /// are read (`Library::item_readings`), and gives no meaning here.
 fn phrase_meanings(
@@ -1126,21 +1127,15 @@ fn phrase_meanings(
             let Ok(read) = sentence.read(g, sorts) else {
                 continue;
             };
-            let [phrase, meaning] = read.children() else {
-                continue;
-            };
-            if read.notation() != BICONDITIONAL
-                || !phrase.children().iter().all(Node::is_name)
-            {
-                continue;
+            if let Some((notation, phrase)) = written::define_phrase(r, &read) {
+                out.insert(
+                    notation,
+                    PhraseMeaning {
+                        slots: phrase.slots,
+                        meaning: phrase.meaning,
+                    },
+                );
             }
-            out.insert(
-                phrase.notation(),
-                PhraseMeaning {
-                    slots: phrase.children().iter().map(|c| c.text()).collect(),
-                    meaning: meaning.clone(),
-                },
-            );
         }
     }
     out
