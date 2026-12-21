@@ -42,7 +42,7 @@ use crate::{binds, pf, t, take};
 
 pub(in crate::metamath) use self::pieces::reorders;
 use self::pieces::*;
-pub use self::pieces::{as_class, binds_somewhere, bound_moved, conjuncts_of, sethood};
+pub use self::pieces::{as_class, binds_somewhere, conjuncts_of, sethood};
 pub(in crate::metamath) use self::standard::Reads;
 
 mod applying;

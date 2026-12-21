@@ -1643,6 +1643,7 @@ pub const SETHOOD: &[(&str, &str)] = &[
     ("cmpt", "mptexg"),
     ("cmpo", "mpoexga"),
     ("crab", "rabexg"),
+    ("crio", "riotaex"),
     ("c0", "0ex"),
     ("cv", "vex"),
     ("co", "ovex"),

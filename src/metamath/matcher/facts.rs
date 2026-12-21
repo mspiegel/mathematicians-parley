@@ -1170,7 +1170,10 @@ impl<'a> Elaborator<'a> {
         }
         // A map is a function on the domain it writes, said once
         // (`SYNTAX.md`, a map), where each value its rule gives is a set
-        // (`mptfng`), as a define's function is (`define_on`).
+        // (`mptfng`), as a define's function is (`define_on`). A domain
+        // written with its bound letters chosen otherwise, the map's own
+        // letter kept apart from the domain's (`bound_apart`), is the same
+        // set by renaming (`letters_renamed`).
         if label == Some("wfn") && kids.len() == 2 && kids[0].label() == Some("cmpt") {
             let map = &kids[0];
             let (letter, over, rule) = (
@@ -1178,21 +1181,38 @@ impl<'a> Elaborator<'a> {
                 self.rpn(&map.children()[1]),
                 self.rpn(&map.children()[2]),
             );
-            if over == self.rpn(&kids[1]) {
+            let set = self.rpn(&kids[1]);
+            let renamed = match over == set {
+                true => None,
+                false => self.letters_renamed(&map.children()[1], &kids[1])?.built(),
+            };
+            if over == set || renamed.is_some() {
                 let every = t!(t!(rule, "cvv", "wcel"), letter, over, "wral");
                 let sets =
                     take!(self.settle(&self.to_term(&every), scope, facts, depth)?);
                 let map_rpn = self.rpn(map);
+                let on_over = t!(map_rpn, over, "wfn");
                 let on = self.b.ap(
                     "mptfng",
                     &binds! {"F" => &map_rpn, "x" => &letter, "A" => &over, "B" => &rule},
                     &[&self.b.ap("eqid", &binds! {"A" => &map_rpn}, &[])],
                 );
-                return Ok(Built(self.b.ap(
+                let held = self.b.ap(
                     "sylib",
-                    &binds! {"ph" => scope, "ps" => &every, "ch" => &rpn},
+                    &binds! {"ph" => scope, "ps" => &every, "ch" => &on_over},
                     &[&sets, &on],
-                )));
+                );
+                let Some(renamed) = renamed else {
+                    return Ok(Built(held));
+                };
+                let across = self.b.ap(
+                    "fneq2i",
+                    &binds! {"F" => &map_rpn, "A" => &over, "B" => &set},
+                    &[&renamed],
+                );
+                return Ok(Built(
+                    pf!(self.b; scope, on_over, rpn, held, pf!(self.b; t!(on_over, rpn, "wb"), scope, across, "a1i"), "mpbid"),
+                ));
             }
         }
         // A define's name is a function on the domain the define gives it,

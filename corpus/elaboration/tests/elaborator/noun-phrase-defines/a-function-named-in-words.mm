@@ -6,9 +6,9 @@ $( tests/elaborator/noun-phrase-defines/a-function-named-in-words, elaborated fr
 $[ stdlib/definitions.mm $]
 
 ${
-  $d j k m x $.
-  $d A j k m x $.
-  $d B j k m x $.
+  $d k m x $.
+  $d A k m x $.
+  $d B k m x $.
   tests.elaborator.noun-phrase-defines.a-function-named-in-words $p |- ( ( A : RR --> RR /\ B e. RR ) -> ( x e. RR |-> ( A ` ( x + B ) ) ) = ( m e. RR |-> ( A ` ( m + B ) ) ) ) $=
-    ( cr wf wcel wa vk cv caddc co cfv cmpt wceq eqid a1i wb vj id oveq1d fveq2d cbvmptv eqeq1i eqeq2i bitri mpbid ) EEBFZCEGZHZIEIJZCKLZBMZNZUNOZAEAJZCKLZBMZNZDEDJZCKLZBMZNZOZUOUJUNPQUOVDRUJUOSESJZCKLZBMZNZVHOZVDUOVHUNOVIUNVHUNISEUMVGUKVEOZULVFBVJUKVECKVJTZUAZUBZUCZUDUNVHVHVNUEUFVIUSVHOVDVHUSVHSAEVGURVEUPOZVFUQBVOVEUPCKVOTUAUBUCUDVHVCUSSDEVGVBVEUTOZVFVABVPVEUTCKVPTUAUBUCUEUFUFQUG $.
+    ( cr wf wcel wa cv caddc co cfv cmpt wceq eqid a1i vk id oveq1d fveq2d cbvmptv eqtr4i eqtrd ) EEBFZCEGZHZAEAIZCJKZBLZMZUJDEDIZCJKZBLZMZUJUJNUFUJOPUJUNNUFUJQEQIZCJKZBLZMUNAQEUIUQUGUONZUHUPBURUGUOCJURRSTUADQEUMUQUKUONZULUPBUSUKUOCJUSRSTUAUBPUC $.
 $}

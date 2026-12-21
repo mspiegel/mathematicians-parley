@@ -1413,10 +1413,24 @@ impl<'a> Elaborator<'a> {
             return Ok(Some(self.carried(cite, facts, lines)));
         }
         let known = self.line_says(cite, scope, facts, lines)?;
-        Ok(known
+        if let Some((_, held)) =
+            known.entries().into_iter().find(|(said, _)| said == wanted)
+        {
+            return Ok(Some(held));
+        }
+        // What rests on the line alone: the membership of a letter an obtain
+        // on it gives, `L ∈ ℝ` of `L ∈ ℝ. f has derivative L at c.`, which the
+        // scope holds by the line's sort (`{line}∈`), as `supplied_proof`
+        // reads a line.
+        let sort = format!("{cite}∈");
+        Ok(facts
             .entries()
             .into_iter()
-            .find(|(said, _)| said == wanted)
+            .find(|(said, held)| {
+                said == wanted
+                    && !held.origin.is_empty()
+                    && held.origin.iter().all(|o| *o == cite || *o == sort)
+            })
             .map(|(_, held)| held))
     }
 

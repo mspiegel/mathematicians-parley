@@ -14,10 +14,11 @@ use indexmap::IndexMap;
 use regex::escape;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 use std::ptr;
 use std::rc::Rc;
 
-use super::matcher::{binds_somewhere, bound_moved};
+use super::matcher::binds_somewhere;
 use super::state::{Elaborator, PhraseMeaning, SPARE_VARS};
 use crate::checker::record::Cited;
 use crate::checker::shapes::{ShapeReading, Shapes, WrittenAt};
@@ -845,13 +846,14 @@ impl<'a> Elaborator<'a> {
     }
 
     /// A binder's `holes` with its own letter, where a hole outside its body
-    /// binds that letter again, moved there to a letter of its own: the
-    /// function g on {c ∈ ℝ : P(c)} with g(c) = e is the map of c over
-    /// {t ∈ ℝ : P(t)}. set.mm keeps a map's letter apart from its domain
-    /// (`fvmptd3`, `mptex`), and the domain's letter is bound there alone,
-    /// so the two say one set. The letter moved to is the theorem's for that
-    /// letter (`binder_var`), so the binder is written alike wherever it
-    /// stands.
+    /// binds that letter again, moved to a letter of its own, in the body
+    /// with it: the function g on {c ∈ ℝ : P(c)} with g(c) = e is the map
+    /// of t over {c ∈ ℝ : P(c)} with rule e at t. set.mm keeps a map's
+    /// letter apart from its domain (`fvmptd3`, `mptex`); the domain is
+    /// spelt as it is wherever the page writes it alone, the set a cited
+    /// item's A is given as, and the map's letter is bound in the map
+    /// alone. The letter moved to is the theorem's for that letter
+    /// (`binder_var`), so the binder is written alike wherever it stands.
     fn bound_apart(
         &mut self,
         node: &Node,
@@ -874,17 +876,20 @@ impl<'a> Elaborator<'a> {
             else {
                 continue;
             };
-            for j in 0..holes.len() {
-                if bound.contains(&j) || body.contains(&j) {
-                    continue;
-                }
-                let outside = self.to_term(&holes[j]);
-                if !binds_somewhere(&outside, &letter) {
-                    continue;
-                }
-                let name = format!("{}{APART}", node.children()[i].text());
-                let fresh = self.binder_var(&name)?;
-                let moved = bound_moved(&outside, &letter, &self.var_of(&fresh));
+            let rebound = (0..holes.len()).any(|j| {
+                !bound.contains(&j)
+                    && !body.contains(&j)
+                    && binds_somewhere(&self.to_term(&holes[j]), &letter)
+            });
+            if !rebound {
+                continue;
+            }
+            let name = format!("{}{APART}", node.children()[i].text());
+            let fresh = self.binder_var(&name)?;
+            let mut put = state::Binding::new();
+            put.insert(Symbol::of(&letter), self.var_of(&fresh));
+            for j in iter::once(i).chain(body.iter().copied()) {
+                let moved = self.to_term(&holes[j]).substitute(&put);
                 holes[j] = self.rpn(&moved);
             }
         }
