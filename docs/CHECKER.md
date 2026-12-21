@@ -53,6 +53,21 @@ out at that step.
   (`Meeting::flips`, `Meeting::turns`), read once for the corpus. Lean turns
   the phrase by it at what fills the slots; Metamath writes the phrase out
   and needs nothing more.
+- `slot_sets` (`LibraryReading`): for each phrase define, the set each
+  `for` condition puts a slot in, `h ∈ ℝ` or `n ∈ ℕ₀`, by the slot's
+  letter, read from the define's one reading (`phrase_readings`). The
+  record's groups leave out memberships of number systems, so Lean, which
+  types an item's slot by its set, reads them here. A `where` or `for`
+  part's `reals` is kept apart from `numbers` in the slot's kind
+  (`Thing::Reals`), both of sort number.
+- `symbol_recursions` (`LibraryReading`): for each define giving a symbol
+  by recursion at file level, `f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, by the symbol's
+  notation: the recursion, the set its index runs over, each rule's value,
+  and the calls each rule makes below its head, read once against its
+  definition record. Metamath builds the symbol's frecs function from it,
+  and Lean its items module's function of pairs. Which phrase defines a
+  backend writes out where they stand is the checker's to say
+  (`written::define_phrase`).
 - `outside`, `statement_definitions`: the definitions the theorem sees,
   written out, which the statement is read with. `statement_written` holds
   each formula of the page with the statement's term defines written out,
@@ -463,7 +478,10 @@ out at that step.
   with the value the claim gives it and what puts that in the domain. And
   it holds each call the rule makes, with where the call is below the head
   (`CallBelow`). Metamath takes the value by `frr2` at that rule. Lean
-  takes the rule's equation at those values.
+  takes the rule's equation at those values. A step citing a rule of a
+  symbol given by recursion is recorded the same way, with the symbol's
+  side of the claim in `define_sides`; a step that cites a symbol's rule
+  at an index or binding the checker cannot place is a problem.
 - `recursion_calls`: of each define by recursion, by its label, each rule's
   calls of the functions the define gives, in the order written, and the
   index at which each is below its rule's head (`formulas::recursion_calls`):

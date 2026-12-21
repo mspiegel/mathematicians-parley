@@ -757,15 +757,28 @@ statement is a defect where it is written, since there is nothing for the
 name to be equal to. A function's define does too: each of its values is a
 thing, so Q(x) = x < 1 is the same defect.
 
-A define of a phrase is the one whose meaning is a statement, and it names
-no thing: wherever its phrase stands the build reads the meaning, each slot
-put in its place, and the meaning's own bound letters kept apart from what
-is put there and from every name the proof holds, as the s of upper bound
-is where the file defines s(a) (`Elaborator::phrase_written_out`). So set.mm
-never sees the phrase. A message saying a term back says the phrase where
-the term is its meaning (`phrase_targets`). Its definition item's lemma is
-`biid`, as the database's definitions whose notation is the formula they
-define are.
+A define of a phrase names no thing: wherever its phrase stands the build
+reads the meaning, each slot put in its place, and the meaning's own bound
+letters kept apart from what is put there and from every name the proof
+holds, as the s of upper bound is where the file defines s(a)
+(`Elaborator::phrase_written_out`). A phrase naming a value is written out
+the same way as one naming a statement: `f′` is the map D8's meaning gives,
+with f in its place. So set.mm never sees the phrase. Each phrase's bound
+letters are kept apart from those of every phrase its meaning writes, at
+any depth (`phrase_letters`): the L of `the L ∈ ℝ such that f has
+derivative L at c` fills a slot of `has derivative`, and one variable for
+both would put L under that phrase's own δ. A message saying a term back
+says the phrase where the term is its meaning (`phrase_targets`). Its
+definition item's lemma is `biid` for a statement and `eqid` for a value,
+as the database's definitions whose notation is the formula they define
+are. Which phrases are written out is the checker's to say
+(`written::define_phrase`), so the two backends write the same ones.
+
+`the x ∈ A such that P` is set.mm's restricted description, `crio`.
+`the-one` is the bridge `griota` in `reasoning.bridge`: `riota5` given its
+uniqueness line through an implicit substitution, as `gcntsuc` takes one. A
+description is renamed in its bound letter by `cbvriotavw`, as a set builder
+is by `cbvrabv`.
 
 A define is not a sort: a step that uses what it says cites it (`SYNTAX.md`),
 and R1 refuses one that rests on a define it does not cite. The standard form
@@ -935,6 +948,18 @@ values are empty (`ndmfv`). A value by cases is a set where its cases are
 (`ifexd`). The define carries no claim about where its values lie: that
 every a(k) is a whole number is the proof's to show, and Euclid's shows it
 by induction.
+
+A define giving a symbol by recursion at file level, `f⁽⁰⁾ = f,
+f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, is built the same way, with the slot's function as a
+parameter: f⁽ᵏ⁾ is the frecs term at k, with the slot's term put in where
+the step writes it (`symbol_function`). The letters its values bind are kept
+apart in the function, and spelt back as the rules spell them where a step
+takes one (`mpoeq3ia`, `oveqi`). A recursion's function keeps its letters
+where a define's body is moved apart (`apart`) and where a map's rule is
+read (`rule_apart`), so it is one term wherever it stands. Its definition
+record has nothing left to prove: a step citing a rule takes it by `frr2`
+and `ovmpog`, as above, and a map is a set by `mptex`. A term written as
+the symbol's function is said back as the symbol (`symbol_at`).
 
 ## The closure methods
 

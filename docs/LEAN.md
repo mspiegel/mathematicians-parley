@@ -843,6 +843,59 @@ whose condition holds. Each call is below its head by `omega`, from the call
 the checker records (`recursion_calls`). Each rule's equation is read out of
 that step with `dite_eq_left` and `dite_eq_right`.
 
+## Phrase defines and the terms of analysis
+
+A phrase define is written out as its meaning wherever it stands, a phrase
+naming a value as well as a statement: `f′` and `the average of a and b`
+are their meanings in place, as `n is even` is. Its item states the phrase
+and its meaning, one formula on both sides, proved by `Iff.rfl` for a
+statement and `by rfl` for a value. The `rfl` tactic also takes an equation
+of functions on sets, by `SameFunction.refl`, so a value that is a function
+is proved the same way.
+
+An item types each slot from what its record says of it (`slot_binder`).
+`f a function from reals to reals` is `(f : ℝ → ℝ)`, and one from numbers to
+numbers is of ℝ where the item orders numbers and of ℂ where it does not. A
+number its `for` part puts in ℤ, ℚ, ℝ or ℂ is of that type
+(`LibraryReading::slot_sets`). One put in ℕ or ℕ₀ is an integer with its
+`0 < n` or `0 ≤ n` beside it, as a theorem's `let n ∈ ℕ₀` is. A function
+slot whose domain the item names has a set beside it,
+`(f : ℝ → ℝ) (D_f : Set ℝ)`. This arises only in a define's own item, since
+at a use f has a type.
+
+The domain of f is the set its type names: the domain the writer keeps for
+`f : I → ℝ`, a map's own set, `Set.univ` for a function on the whole of its
+type, and `D_f` in a define's item. So `function-domain` is `rfl`.
+
+`the x ∈ A such that P` is `LeanBridges.Reasoning.the A (fun x => P)`:
+Hilbert's choice of a member of A with P, of the type of A's members.
+`the-one` is `LeanBridges.Reasoning.the_one`. Neither is calculus: they are
+logic, in `corpus/lean-bridges/Reasoning.lean`.
+
+f = g between two functions is `LeanBridges.Functions.SameFunction f g A B`,
+with A and B their domains: `A = B ∧ Set.EqOn f g A`, since a Lean function
+is total. It is one predicate with its own `.symm`, `.trans` and `.refl`, so
+the writer turns and chains it as it does any equation. Where both domains
+are whole types it is plain `f = g`.
+
+A define giving a symbol by recursion whose values are functions,
+`f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, is one generated function in its file's items
+module. At each index it gives the pair of the function the symbol is there
+and that function's domain:
+`nthDerivative (f : ℝ → ℝ) (D_f : Set ℝ) : ℤ → (ℝ → ℝ) × Set ℝ`. A rule may
+speak of the domain of the symbol below it, so the domain is given by the
+same recursion. The function is `Classical.choose` of `nthDerivative_exists`,
+proved by `recursion_exists` over the pair type, with one lemma per rule,
+`nthDerivative_rule_i`, stating the pair equation. Each rule's value gives
+both halves: a map gives its own set, and the slot's letter gives the slot's
+domain. On a page, f⁽ᵏ⁾ is `(nthDerivative f D k).1` and the domain of f⁽ᵏ⁾
+is `(nthDerivative f D k).2`, at any index, with D the slot's domain where
+the symbol is written. A step citing a rule states an equation of functions,
+`SameFunction`: its domains are equal by the lemma's second halves, and its
+functions agree at each point by its first halves,
+`⟨congrArg Prod.snd h, fun t _ => congrFun (congrArg Prod.fst h) t⟩`. A file
+that writes the symbol imports its items module.
+
 ## Analysis
 
 √x, π, ln, exp, sin and cos are Mathlib's `Real.sqrt`, `Real.pi`, `Real.log`,
