@@ -18,7 +18,7 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.SetNotationForOrder
-public import Parley.Items.Tests.Elaborator.LimitDefine
+public import Parley.Items.Stdlib.Limits
 
 /-! Written from tests/elaborator/limit-define.proof by parley build lean. -/
 
@@ -28,7 +28,7 @@ namespace Parley.Tests.Elaborator.LimitDefine.ALimitFolded
 
 theorem a_limit_folded (g : ℝ → ℝ) (c : ℝ) (M : ℝ) (hH4 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ y : ℝ, 0 < abs (y - c) ∧ abs (y - c) < δ → abs (g y - M) < ε))) :
     (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (g x - M) < ε))) := by
-  -- 1. D1 f := g, a := c, L := M, from H4
+  -- 1. def:limit f := g, a := c, L := M, from H4
   exact hH4
 
 end Parley.Tests.Elaborator.LimitDefine.ALimitFolded
