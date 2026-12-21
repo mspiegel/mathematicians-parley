@@ -20,6 +20,15 @@
 #                   a set.mm label
 
 
+mundane theorem punctured-interval-member
+  let x ∈ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let δ ∈ ℝ                                                           (H3)
+  assume 0 < |x − a| < δ                                              (H4)
+  then        x ∈ (a − δ, a + δ) ∖ {a}
+  metamath-proof stdlib/limits/punctured-interval-member
+  lean-proof  stdlib/limits/punctured-interval-member
+
 theorem limit-order
   let D ⊆ ℝ                                                           (H1)
   let f : D → ℝ                                                       (H2)

@@ -2,6 +2,15 @@ import definition         stdlib/limits/limit
 import theorem            stdlib/limits/limit-order
 import theorem            stdlib/limits/limit-unique
 import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/limits/punctured-interval-member
+
+theorem a-point-near-two
+  let y ∈ ℝ                                                           (H1)
+  assume 0 < |y − 2| < 1                                              (H2)
+  then y ∈ (2 − 1, 2 + 1) ∖ {2}
+
+1.  y ∈ (2 − 1, 2 + 1) ∖ {2}
+    mun:punctured-interval-member x := y, a := 2, δ := 1, from H2
 
 theorem a-limit-not-above-another
   let g : ℝ → ℝ                                                       (H1)
