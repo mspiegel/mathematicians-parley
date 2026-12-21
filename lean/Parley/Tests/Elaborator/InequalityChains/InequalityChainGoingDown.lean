@@ -18,9 +18,9 @@ public section
 
 namespace Parley.Tests.Elaborator.InequalityChains.InequalityChainGoingDown
 
-theorem inequality_chain_going_down (x : ℝ) (hH2 : (x ≠ 0 ∧ 2 > x) ∧ x ≥ 1) :
+theorem inequality_chain_going_down (x : ℝ) (hH2 : x ≠ 0 ∧ 2 > x ∧ x ≥ 1) :
     ((x ≠ 0 ∧ 2 > x) ∧ x ≥ 1) := by
   -- 1. restate H2
-  exact hH2
+  exact ⟨⟨hH2.1, hH2.2.1⟩, hH2.2.2⟩
 
 end Parley.Tests.Elaborator.InequalityChains.InequalityChainGoingDown

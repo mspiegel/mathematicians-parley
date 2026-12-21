@@ -1206,24 +1206,33 @@ pub fn held_by_lines(
             }
         }
     }
-    // The reason under a define that says a kind, read as the requires line
-    // it is checked as, under the step after the define
-    // (`citations::check_kinds`, `Reason::under`).
+    // A let's requires lines, and the reason under a define that says a
+    // kind, each read as the requires line it is checked as: of the step the
+    // let would be, or under the step after the define with the let's
+    // requires lines above the reason (`citations::check_kinds`,
+    // `Reason::under`).
     for d in &thm.defines {
-        let Ok(Some(kinded)) = d.kinded(&thm.path, &known.env.g.members) else {
+        let Some(after) = thm.step_after(d.line) else {
             continue;
         };
-        let (Some(after), Some(reason)) = (thm.step_after(d.line), d.reason.as_ref())
-        else {
-            continue;
+        let under = match (d.kinded(&thm.path, &known.env.g.members), d.reason.as_ref())
+        {
+            (Ok(Some(kinded)), Some(reason)) => {
+                reason.under(d, after, kinded.shown.fact.clone())
+            }
+            (Ok(None), None) if !d.requires.is_empty() => {
+                match d.as_step(after, &thm.names) {
+                    Some(step) => step,
+                    None => continue,
+                }
+            }
+            _ => continue,
         };
-        let under = reason.under(d, after, kinded.shown.fact.clone());
-        let Some(req) = under.requires.last() else {
-            continue;
-        };
-        if let Ok(by) = &req.by {
-            let at = ClosureClaim::requires(&under, req);
-            out.insert(by.line, held_at(&at));
+        for req in &under.requires {
+            if let Ok(by) = &req.by {
+                let at = ClosureClaim::requires(&under, req);
+                out.insert(by.line, held_at(&at));
+            }
         }
     }
     out

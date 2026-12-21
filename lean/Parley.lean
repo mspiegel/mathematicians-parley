@@ -1,7 +1,7 @@
 module
 
 public import LeanBridges
-public import Parley.Items.Tests.Elaborator.CalculusTarget
+public import Parley.Items.Stdlib.Derivatives
 public import Parley.Items.Tests.Elaborator.SymbolRecursion
 public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Counting
@@ -18,6 +18,8 @@ public import Parley.Items.Stdlib.Reasoning
 public import Parley.Items.Stdlib.Sets
 public import Parley.Items.Stdlib.Sums
 public import Parley.Items.Stdlib.Trigonometry
+public import Parley.Items.Stdlib.Continuity
+public import Parley.Items.Stdlib.Limits
 public import Parley.Items.Proofs.Wiedijk.Ballot
 public import Parley.Items.Proofs.Wiedijk.ErdosSzekeres
 public import Parley.Items.Proofs.Wiedijk.PerfectNumbers
@@ -34,7 +36,6 @@ public import Parley.Items.Tests.Elaborator.APhraseWithAnd
 public import Parley.Items.Tests.Elaborator.APhraseWithSlotsSideBySide
 public import Parley.Items.Tests.Elaborator.DefineRanges
 public import Parley.Items.Tests.Elaborator.IsAndVerbPhrases
-public import Parley.Items.Tests.Elaborator.LimitDefine
 public import Parley.Items.Tests.Elaborator.NounPhraseDefines
 public import Parley.Items.Tests.Elaborator.SymbolDefines
 public import Parley.Stdlib.Calculus.LimitAtMost
@@ -44,6 +45,20 @@ public import Parley.Stdlib.Calculus.ConvergentAbsBounded
 public import Parley.Stdlib.Calculus.ConvergentBounded
 public import Parley.Stdlib.Calculus.IncreasingTerms
 public import Parley.Stdlib.Calculus.MonotoneLimit
+public import Parley.Stdlib.Continuity.ContinuousConstant
+public import Parley.Stdlib.Continuity.ContinuousSum
+public import Parley.Stdlib.Continuity.ContinuousDifference
+public import Parley.Stdlib.Continuity.ContinuousIdentity
+public import Parley.Stdlib.Continuity.AbsProductLt
+public import Parley.Stdlib.Continuity.ProductClose
+public import Parley.Stdlib.Continuity.ContinuousProduct
+public import Parley.Stdlib.Continuity.ContinuousScaled
+public import Parley.Stdlib.Continuity.ContinuousLinear
+public import Parley.Stdlib.Continuity.ContinuousOnPart
+public import Parley.Stdlib.Continuity.ContinuousAtFromOn
+public import Parley.Stdlib.Continuity.ContinuousPower
+public import Parley.Stdlib.Continuity.ContinuousNumberMinus
+public import Parley.Stdlib.Continuity.ContinuousBounded
 public import Parley.Stdlib.Counting.CardNonempty
 public import Parley.Stdlib.Counting.CardBijection
 public import Parley.Stdlib.Divisibility.LeastCombinationDivides
@@ -107,6 +122,10 @@ public import Parley.Stdlib.Geometry.CircleCentreApart
 public import Parley.Stdlib.Geometry.HalfTurn
 public import Parley.Stdlib.Geometry.AngleAtCentre
 public import Parley.Stdlib.Geometry.SameArcAngles
+public import Parley.Stdlib.Limits.PuncturedIntervalDistance
+public import Parley.Stdlib.Limits.PuncturedIntervalPoint
+public import Parley.Stdlib.Limits.BoundedTimesSmall
+public import Parley.Stdlib.Limits.LimitBoundedNear
 public import Parley.Stdlib.Matrices.DeterminantOfALinearMatrix
 public import Parley.Stdlib.Matrices.DeterminantOfALinearMatrixComplex
 public import Parley.Stdlib.Matrices.EntrywisePolynomial
@@ -840,6 +859,8 @@ public import Parley.Tests.Elaborator.ACongruenceReadEitherWay.ACalculationReadi
 public import Parley.Tests.Elaborator.ACongruenceReadEitherWay.ACongruenceClaimedTheOtherWayRound
 public import Parley.Tests.Elaborator.AConjunctOfACitedLine.AValueFromItsTypeAndAConjunct
 public import Parley.Tests.Elaborator.AConjunctOfACitedLine.AConditionFromAConjunct
+public import Parley.Tests.Elaborator.AConjunctionRegrouped.AConjunctionRegrouped
+public import Parley.Tests.Elaborator.AConjunctionRegrouped.AChainBesideAConjunctRegrouped
 public import Parley.Tests.Elaborator.ACountOverAnotherLetter.AtMostTwoPositive
 public import Parley.Tests.Elaborator.ACountOverAnotherLetter.CitedOverAnotherLetter
 public import Parley.Tests.Elaborator.ADefineAppliedInAHypothesis.AHypothesisSubstitutedInto
@@ -906,6 +927,8 @@ public import Parley.Tests.Elaborator.AMapAppliedAtAPoint.AMapAppliedAtAPoint
 public import Parley.Tests.Elaborator.AMapApplied.AMapAppliedIsItsRule
 public import Parley.Tests.Elaborator.AMapApplied.AValueAssumed
 public import Parley.Tests.Elaborator.AMapApplied.AFunctionLetterGivenAsAMap
+public import Parley.Tests.Elaborator.AMapByItsRuleInAlgebra.AConstantMapWrittenByItsRuleIsContinuous
+public import Parley.Tests.Elaborator.AMapValueInASubset.AMapValueInASubset
 public import Parley.Tests.Elaborator.AMapWrittenShort.AMapWrittenShortIsTheMap
 public import Parley.Tests.Elaborator.AMapWrittenShort.AMapWrittenShortReadAtAValue
 public import Parley.Tests.Elaborator.AMapWrittenShort.AMembershipBeforeNoArrow
@@ -961,6 +984,9 @@ public import Parley.Tests.Elaborator.AProductReindexedThroughADefine.AProductRe
 public import Parley.Tests.Elaborator.AProductReindexedThroughADefine.AValueThroughADefine
 public import Parley.Tests.Elaborator.AProofBlockEndingImpossible.NothingBelowOneIsTwo
 public import Parley.Tests.Elaborator.AQuotientDivisorSaidNotZero.AQuotientDivisorSaidNotZero
+public import Parley.Tests.Elaborator.AQuotientUnderAnInnerBinder.AQuotientUnderAnInnerForAll
+public import Parley.Tests.Elaborator.AQuotientUnderAnInnerBinder.AQuotientUnderAnInnerForAllRestated
+public import Parley.Tests.Elaborator.AQuotientUnderAnInnerBinder.AQuotientUnderAnInnerForAllAtEveryMember
 public import Parley.Tests.Elaborator.ARangeAFunctionIsTypedOver.ARangeAFunctionIsTypedOver
 public import Parley.Tests.Elaborator.ARangeAFunctionIsTypedOver.ARangeAFunctionIsTypedOverRequired
 public import Parley.Tests.Elaborator.ARangeLineGivesItsBounds.AMethodReadsARangeLinesBounds
@@ -1078,6 +1104,7 @@ public import Parley.Tests.Elaborator.AnInstanceAskingTheFewestConditions.AnInst
 public import Parley.Tests.Elaborator.AnInstanceSaidInSentencesOfAnd.AnInstanceSaidInSentencesOfAnd
 public import Parley.Tests.Elaborator.AnInstanceSpellingTheBoundLetter.AnInstanceSpellingTheBoundLetter
 public import Parley.Tests.Elaborator.AnInstanceWithoutItsZero.AnInstanceWithoutItsZero
+public import Parley.Tests.Elaborator.AnInstantiationBesideASubset.AnInstantiationBesideASubset
 public import Parley.Tests.Elaborator.AnIntersectionCounted.AnIntersectionCounted
 public import Parley.Tests.Elaborator.AnIntervalMemberIsCited.AnIntervalMemberIsCited
 public import Parley.Tests.Elaborator.AnIntervalMemberIsCited.AClosedIntervalMemberIsCited
@@ -1167,6 +1194,10 @@ public import Parley.Tests.Elaborator.Combinations.ATermWithAFraction
 public import Parley.Tests.Elaborator.Combinations.AMultiplierOfTwoTerms
 public import Parley.Tests.Elaborator.Combinations.ACitedEquationThatDivides
 public import Parley.Tests.Elaborator.Combinations.OneMultipliedOneAdded
+public import Parley.Tests.Elaborator.ConditionsShownThroughAbsoluteValues.ADivisorWhoseAbsoluteValueIsPositive
+public import Parley.Tests.Elaborator.ConditionsShownThroughAbsoluteValues.ADivisorUnderAChainItAssumes
+public import Parley.Tests.Elaborator.ConditionsShownThroughAbsoluteValues.ADivisorUnderItsOwnBinder
+public import Parley.Tests.Elaborator.ConditionsShownThroughAbsoluteValues.AnAbsoluteValueDividing
 public import Parley.Tests.Elaborator.ConstantLeftOver.OneEquationAndAConstant
 public import Parley.Tests.Elaborator.DefineRanges.ADefineWithARange
 public import Parley.Tests.Elaborator.DegreesSaidOnce.ADegreeInAnOrder
@@ -1886,6 +1917,20 @@ public import Parley.Tests.Stdlib.Calculus.ASeriesFromItsZerothTerm
 public import Parley.Tests.Stdlib.Calculus.AnIncreasingBoundedSequenceConverges
 public import Parley.Tests.Stdlib.Calculus.ALimitBelowALateBound
 public import Parley.Tests.Stdlib.Calculus.ALimitAboveALateBound
+public import Parley.Tests.Stdlib.Continuity.AConstantIsContinuous
+public import Parley.Tests.Stdlib.Continuity.ASumIsContinuous
+public import Parley.Tests.Stdlib.Continuity.ADifferenceIsContinuous
+public import Parley.Tests.Stdlib.Continuity.TheIdentityIsContinuous
+public import Parley.Tests.Stdlib.Continuity.ASmallTimesABounded
+public import Parley.Tests.Stdlib.Continuity.ProductsCloseToAProduct
+public import Parley.Tests.Stdlib.Continuity.AProductIsContinuous
+public import Parley.Tests.Stdlib.Continuity.AMultipleIsContinuous
+public import Parley.Tests.Stdlib.Continuity.ALineIsContinuous
+public import Parley.Tests.Stdlib.Continuity.ContinuousOnASmallerSet
+public import Parley.Tests.Stdlib.Continuity.ContinuousAtAPointOfAnOpenSet
+public import Parley.Tests.Stdlib.Continuity.ACubeIsContinuous
+public import Parley.Tests.Stdlib.Continuity.ANumberMinusIsContinuous
+public import Parley.Tests.Stdlib.Continuity.ContinuousOnZeroOneIsBounded
 public import Parley.Tests.Stdlib.Counting.Absorption
 public import Parley.Tests.Stdlib.Counting.BinomialOne
 public import Parley.Tests.Stdlib.Counting.BinomialAll
@@ -1947,6 +1992,8 @@ public import Parley.Tests.Stdlib.Functions.FunctionMinusNumberValue
 public import Parley.Tests.Stdlib.Functions.FunctionMinusNumberDomain
 public import Parley.Tests.Stdlib.Functions.NumberMinusFunctionValue
 public import Parley.Tests.Stdlib.Functions.NumberMinusFunctionDomain
+public import Parley.Tests.Stdlib.Functions.FunctionByRuleDomain
+public import Parley.Tests.Stdlib.Functions.FunctionByRuleDomainOfARule
 public import Parley.Tests.Stdlib.Geometry.Point
 public import Parley.Tests.Stdlib.Geometry.AngleReal
 public import Parley.Tests.Stdlib.Geometry.Isosceles
@@ -2047,6 +2094,10 @@ public import Parley.Tests.Stdlib.Geometry.ParallelUniqueness
 public import Parley.Tests.Stdlib.Geometry.Ruler
 public import Parley.Tests.Stdlib.Geometry.RulerPlacement
 public import Parley.Tests.Stdlib.Graphs.Walk
+public import Parley.Tests.Stdlib.Limits.APointOfAPuncturedIntervalIsNear
+public import Parley.Tests.Stdlib.Limits.ASmallProduct
+public import Parley.Tests.Stdlib.Limits.AFunctionBoundedNearItsLimit
+public import Parley.Tests.Stdlib.Limits.APointBesideTwo
 public import Parley.Tests.Stdlib.Logarithms.LnProduct
 public import Parley.Tests.Stdlib.Logarithms.LnQuotient
 public import Parley.Tests.Stdlib.Logarithms.LnPower

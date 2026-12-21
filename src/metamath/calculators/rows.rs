@@ -76,6 +76,41 @@ impl<'a> Elaborator<'a> {
         term.with_children(kids)
     }
 
+    /// A term with each map the page writes applied to a value read as its
+    /// rule at the value (`applied_body`), parts first, as the checker reads
+    /// a claim and its lines (`SYNTAX.md`, a map): (the function h on D with
+    /// h(x) = C)(x) is C. A function a name stands for is left as written.
+    fn page_maps_read(&mut self, term: &Term) -> Term {
+        if term.variable().is_some() || term.children().is_empty() {
+            return term.clone();
+        }
+        let kids: Vec<Term> = term
+            .children()
+            .iter()
+            .map(|c| self.page_maps_read(c))
+            .collect();
+        let parts = term.with_children(kids);
+        if !self.applies_page_map(&parts) {
+            return parts;
+        }
+        match self.applied_body(&parts) {
+            Some(body) => self.page_maps_read(&body),
+            None => parts,
+        }
+    }
+
+    /// Whether `term` applies a map written as one, `( x ` ( y ∈ D ↦ e ) )`
+    /// or `( a ( y ∈ A , z ∈ B ↦ e ) b )`, and not a name.
+    fn applies_page_map(&self, term: &Term) -> bool {
+        let written =
+            |f: &Term, map: &str| f.variable().is_none() && f.label() == Some(map);
+        match (term.label(), term.children()) {
+            (Some("cfv"), [_, f]) => written(f, "cmpt"),
+            (Some("co"), [_, _, f]) => written(f, "cmpo"),
+            _ => false,
+        }
+    }
+
     /// A term with each finite sum, one holding no sum of its own, written
     /// over `letter`: a sum a define names and the same sum a line writes
     /// are then one term, whatever letters the two were written over.
@@ -143,12 +178,16 @@ impl<'a> Elaborator<'a> {
         let mut said = vec![term.clone()];
         said.extend(cited.iter().map(|l| l.claim.clone()));
         let mut out_of_order = false;
+        let mut maps_applied = false;
         for s in &said {
-            let ordered = self.pairs_in_order(&self.to_term(s));
+            let whole = self.to_term(s);
+            let ordered = self.pairs_in_order(&whole);
             out_of_order = out_of_order || self.rpn(&ordered) != *s;
+            let read = self.page_maps_read(&whole);
+            maps_applied = maps_applied || self.rpn(&read) != *s;
         }
         let names = self.recorded_defines();
-        if names.is_empty() && !out_of_order {
+        if names.is_empty() && !out_of_order && !maps_applied {
             return Ok(Built(as_written));
         }
         let out = self.written_out(&claim, &names, letter.as_deref());
@@ -299,6 +338,7 @@ impl<'a> Elaborator<'a> {
         letter: Option<&str>,
     ) -> Term {
         let out = self.defines_out(term, names);
+        let out = self.page_maps_read(&out);
         let read = match letter {
             Some(letter) if !names.is_empty() => self.sums_over(&out, letter),
             _ => out,

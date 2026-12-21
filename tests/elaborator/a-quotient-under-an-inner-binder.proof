@@ -1,0 +1,53 @@
+theorem a-quotient-under-an-inner-for-all
+  note        The divisor g(x) holds the letter of the inner "for all x ∈ D
+              with …", and the step shows g(x) ≠ 0 by citing H4, which says
+              it of every member of D: H4 is read at the binder's letter.
+  δ ranges over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume for all x ∈ D, g(x) ≠ 0                                      (H4)
+  let c ∈ D                                                           (H5)
+  assume |f(x)/g(x) − f(c)/g(c)| < 1 for all x ∈ D with |x − c| < 1    (H6)
+  then there exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < 1 for all x ∈ D with |x − c| < δ
+
+1.  There exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < 1 for all x ∈ D with |x − c| < δ.
+    exhibit, from H4, H6
+
+theorem a-quotient-under-an-inner-for-all-restated
+  note        A restate says again what H6 says, whose quotients were asked
+              where H6 was written, so it asks nothing of them.
+  δ ranges over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume for all x ∈ D, g(x) ≠ 0                                      (H4)
+  let c ∈ D                                                           (H5)
+  assume there exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < 1 for all x ∈ D with |x − c| < δ    (H6)
+  then there exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < 1 for all x ∈ D with |x − c| < δ
+
+1.  There exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < 1 for all x ∈ D with |x − c| < δ.
+    restate H6
+
+theorem a-quotient-under-an-inner-for-all-at-every-member
+  note        As a-quotient-under-an-inner-for-all, said of every c ∈ D:
+              H4 is read at c, the claim's outer letter, and at x, the
+              inner binder's.
+  δ ranges over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume for all x ∈ D, g(x) ≠ 0                                      (H4)
+  assume for all c ∈ D, |f(x)/g(x) − f(c)/g(c)| < 1 for all x ∈ D with |x − c| < 1    (H5)
+  then for all c ∈ D, there exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < 1 for all x ∈ D with |x − c| < δ
+
+1.  For all c ∈ D, there exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < 1 for all x ∈ D with |x − c| < δ.
+    proof
+    requires for all x ∈ D, g(x) ≠ 0: from H4
+    let c ∈ D                                                         (K1)
+
+    1.1.  |f(x)/g(x) − f(c)/g(c)| < 1 for all x ∈ D with |x − c| < 1
+          instantiate c := c in H5, from H4, K1
+
+    1.2.  There exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < 1 for all x ∈ D with |x − c| < δ.
+          exhibit, from H4, 1.1

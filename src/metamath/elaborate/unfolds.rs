@@ -2444,7 +2444,7 @@ impl<'a> Elaborator<'a> {
             SuppliedBy::Through { carrier, member } => Ok(self
                 .through_proof(carrier, member, wanted, scope, facts)?
                 .and_then(Route::built)),
-            SuppliedBy::Bound { .. } => self.held(facts, wanted, scope),
+            SuppliedBy::Bound { .. } => self.bound_supplied(wanted, scope, facts),
             SuppliedBy::Identity(met) => self.identity_proof(wanted, met, scope, facts),
             SuppliedBy::Pointwise(rule) => {
                 self.rule_supplied(step, RuleHeld::Numbers(rule), wanted, scope, facts)
@@ -2954,6 +2954,34 @@ impl<'a> Elaborator<'a> {
         let held = facts.copy();
         self.know(&held, said.clone(), proof.clone());
         Ok(self.settle(&self.to_term(wanted), scope, &held, 3)?.built())
+    }
+
+    /// ( scope -> wanted ) for the membership a step's claim "for all t ∈ A,
+    /// …" gives its member (`SuppliedBy::Bound`), with each map applied in
+    /// it read as its rule at the value, as the checker reads the
+    /// hypothesis (`SYNTAX.md`, a map): (the map sending p ∈ D to p)(x) ∈ D
+    /// is x ∈ D, which the claim's binder holds. None where the binder's
+    /// membership is not in hand.
+    fn bound_supplied(
+        &mut self,
+        wanted: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let whole = self.to_term(wanted);
+        let read = self.maps_read(&whole);
+        let read_rpn = self.rpn(&read);
+        let Some(held) = self.held(facts, &read_rpn, scope)? else {
+            return Ok(None);
+        };
+        if read_rpn == *wanted {
+            return Ok(Some(held));
+        }
+        let across =
+            self.written_out_read(&read, &whole, Reads::Written, scope, facts)?;
+        Ok(across
+            .built()
+            .map(|alike| pf!(self.b; scope, read_rpn, wanted, held, alike, "mpbid")))
     }
 
     /// What the line `at` names says there, as the checker read it

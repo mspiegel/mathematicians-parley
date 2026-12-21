@@ -167,4 +167,8 @@ theorem def_least_upper_bound {K : Type*} [CommRing K] [IsDomain K] [LinearOrder
     (∀ s ∈ S, s ≤ c) ∧ (∀ u : K, (∀ s ∈ S, s ≤ u) → c ≤ u) ↔ (∀ s ∈ S, s ≤ c) ∧ (∀ u : K, (∀ s ∈ S, s ≤ u) → c ≤ u) :=
   Iff.rfl
 
+theorem def_open (U : Set ℝ) :
+    U ⊆ (Set.univ : Set ℝ) ∧ (∀ x ∈ U, ∃ δ : ℝ, δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ U) ↔ U ⊆ (Set.univ : Set ℝ) ∧ (∀ x ∈ U, ∃ δ : ℝ, δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ U) :=
+  Iff.rfl
+
 end Parley.Items.Stdlib.Calculus
