@@ -49,13 +49,13 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
   -- 1. inequalities
   have s1 : a ≤ b := by linarith only [hH4]
   -- 2. def:interval x := a
-  have r4454_1 : a ≤ a := by linarith
-  have r4454_2 : a ≤ b := by exact s1
-  have s2 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r4454_1⟩, r4454_2⟩
+  have r4458_1 : a ≤ a := by linarith
+  have r4458_2 : a ≤ b := by exact s1
+  have s2 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r4458_1⟩, r4458_2⟩
   -- 3. def:interval x := b
-  have r4459_1 : a ≤ b := by exact s1
-  have r4459_2 : b ≤ b := by linarith
-  have s3 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r4459_1⟩, r4459_2⟩
+  have r4463_1 : a ≤ b := by exact s1
+  have r4463_2 : b ≤ b := by linarith
+  have s3 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r4463_1⟩, r4463_2⟩
   -- 4. mun:in-subset, from H5, 2
   have s4 : a ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc a b : Set ℝ)) (Y := D) (u := a) hH5 s2)
   -- 5. mun:in-subset, from H5, 3
@@ -76,8 +76,8 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
   -- 12. D6, from 5
   have s12 : h b = (f b - f a) * g b - (g b - g a) * f b := by simp (disch := omega) only [hD6]
   -- 13. calculation
-  have r4503_5 : a ∈ D := by exact s4
-  have r4503_6 : b ∈ D := by exact s5
+  have r4507_5 : a ∈ D := by exact s4
+  have r4507_6 : b ∈ D := by exact s5
   have s13 : h a = h b := by
     calc h a = (f b - f a) * g a - (g b - g a) * f a := s11
       _ = (f b - f a) * g b - (g b - g a) * f b := by ring1

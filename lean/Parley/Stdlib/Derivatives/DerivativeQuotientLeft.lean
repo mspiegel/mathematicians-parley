@@ -59,11 +59,11 @@ theorem derivative_quotient_left (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)
     simp only [hD7] at ⊢
     ring1
   -- 8. calculation
-  have r2604_1 : 0 ≤ m / 2 := by linarith only [s5]
+  have r2608_1 : 0 ≤ m / 2 := by linarith only [s5]
   have s8 : abs (x₁ - c) = m / 2 := by
     calc abs (x₁ - c) = abs (-(m / 2)) := congrArg (fun t : ℝ => abs t) s7
       _ = abs (m / 2) := by exact (Parley.Items.Stdlib.Numbers.mun_abs_negative (x := m / 2))
-      _ = m / 2 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := m / 2)) r2604_1
+      _ = m / 2 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := m / 2)) r2608_1
   -- 9. transitivity, from 5, 8
   have s9 : 0 < abs (x₁ - c) := by exact LT.lt.trans_eq s5 s8.symm
   -- 10. transitivity, from 8, 6

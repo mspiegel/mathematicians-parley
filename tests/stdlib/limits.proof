@@ -64,25 +64,25 @@ theorem a-point-of-a-punctured-interval-is-near
     mun:punctured-interval-distance x := y, a := c, δ := 2, from H2
 
 theorem a-punctured-interval-in-two-sets
-  let S be a set                                                      (H1)
-  let T be a set                                                      (H2)
+  let S ⊆ ℝ                                                           (H1)
+  let T ⊆ ℝ                                                           (H2)
   let c ∈ ℝ                                                           (H3)
   assume (c − 1, c + 1) ∖ {c} ⊆ S                                     (H4)
   assume (c − 2, c + 2) ∖ {c} ⊆ T                                     (H5)
   then (c − min(1, 2), c + min(1, 2)) ∖ {c} ⊆ S ∩ T
 
 1.  (c − min(1, 2), c + min(1, 2)) ∖ {c} ⊆ S ∩ T
-    mun:punctured-interval-in-both D := S, E := T, a := c, p := 1, q := 2, from H4, H5
+    mun:punctured-interval-in-both D := S, E := T, a := c, p := 1, q := 2, from H1, H2, H4, H5
 
 theorem a-smaller-punctured-interval
-  let S be a set                                                      (H1)
+  let S ⊆ ℝ                                                           (H1)
   let c ∈ ℝ                                                           (H2)
   let w ∈ ℝ                                                           (H3)
   assume (c − 1, c + 1) ∖ {c} ⊆ S                                     (H4)
   then (c − min(1, w), c + min(1, w)) ∖ {c} ⊆ S
 
 1.  (c − min(1, w), c + min(1, w)) ∖ {c} ⊆ S
-    mun:punctured-interval-shrinks D := S, a := c, p := 1, q := w, from H4
+    mun:punctured-interval-shrinks D := S, a := c, p := 1, q := w, from H1, H4
 
 theorem a-limit-of-a-sum
   let u : ℝ → ℝ                                                       (H1)

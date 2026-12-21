@@ -19,6 +19,7 @@ use crate::checker::record::{CallBelow, DefineSide, RecursionStep};
 use crate::corpus::{ArgumentRole, HeadArgument, RecursionRule};
 use crate::metamath::recursion::{part_of, Lexical, Order, Recurrence};
 use crate::metamath::tables::Row;
+use crate::term::same;
 
 /// A term proved equal to another under the scope.
 struct Equal {
@@ -622,12 +623,22 @@ impl<'a> Elaborator<'a> {
     /// letters they bind alone (`letters_renamed`), by `mpoeq3ia`.
     fn step_respelt(&mut self, apart: &Rpn, written: &Rpn) -> Checked<Route<Proof>> {
         let (one, other) = (self.to_term(apart), self.to_term(written));
-        let ([x, y, a, b, c], [_, _, _, _, d]) = (one.children(), other.children())
+        let ([x, y, a, b, c], [x2, y2, a2, b2, d]) = (one.children(), other.children())
         else {
             return Err(
                 self.unreached(self.at, "a recursion's step that is no map of two")
             );
         };
+        let maps = one.label() == Some("cmpo") && other.label() == Some("cmpo");
+        let over_the_same = [(x, x2), (y, y2), (a, a2), (b, b2)]
+            .iter()
+            .all(|(p, q)| same(p, q));
+        if !maps || !over_the_same {
+            return Err(self.unreached(
+                self.at,
+                "a recursion's step spelt two ways over different letters or sets",
+            ));
+        }
         let inner = take!(self.letters_renamed(c, d)?);
         let (x, y, a, b, c, d) = (
             self.rpn(x),

@@ -24,9 +24,9 @@ public section
 
 namespace Parley.Tests.Stdlib.Limits.APuncturedIntervalInTwoSets
 
-theorem a_punctured_interval_in_two_sets (S : Set ℝ) (T : Set ℝ) (c : ℝ) (hH4 : (Set.Ioo (c - 1) (c + 1) : Set ℝ) \ ({c} : Set ℝ) ⊆ S) (hH5 : (Set.Ioo (c - 2) (c + 2) : Set ℝ) \ ({c} : Set ℝ) ⊆ T) :
+theorem a_punctured_interval_in_two_sets (S : Set ℝ) (hH1 : S ⊆ (Set.univ : Set ℝ)) (T : Set ℝ) (hH2 : T ⊆ (Set.univ : Set ℝ)) (c : ℝ) (hH4 : (Set.Ioo (c - 1) (c + 1) : Set ℝ) \ ({c} : Set ℝ) ⊆ S) (hH5 : (Set.Ioo (c - 2) (c + 2) : Set ℝ) \ ({c} : Set ℝ) ⊆ T) :
     (Set.Ioo (c - min 1 2) (c + min 1 2) : Set ℝ) \ ({c} : Set ℝ) ⊆ S ∩ T := by
-  -- 1. mun:punctured-interval-in-both D := S, E := T, a := c, p := 1, q := 2, from H4, H5
-  exact (Parley.Stdlib.Limits.PuncturedIntervalInBoth.punctured_interval_in_both (D := S) (E := T) (a := c) (p := (1 : ℝ)) (q := (2 : ℝ)) hH4 hH5)
+  -- 1. mun:punctured-interval-in-both D := S, E := T, a := c, p := 1, q := 2, from H1, H2, H4, H5
+  exact (Parley.Stdlib.Limits.PuncturedIntervalInBoth.punctured_interval_in_both (D := S) hH1 (E := T) hH2 (a := c) (p := (1 : ℝ)) (q := (2 : ℝ)) hH4 hH5)
 
 end Parley.Tests.Stdlib.Limits.APuncturedIntervalInTwoSets

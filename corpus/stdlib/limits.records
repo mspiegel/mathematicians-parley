@@ -38,8 +38,8 @@ mundane theorem punctured-interval-distance
   lean-proof  stdlib/limits/punctured-interval-distance
 
 mundane theorem punctured-interval-in-both
-  let D be a set                                                      (H1)
-  let E be a set                                                      (H2)
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
   let a ∈ ℝ                                                           (H3)
   let p ∈ ℝ                                                           (H4)
   let q ∈ ℝ                                                           (H5)
@@ -50,7 +50,7 @@ mundane theorem punctured-interval-in-both
   lean-proof  stdlib/limits/punctured-interval-in-both
 
 mundane theorem punctured-interval-shrinks
-  let D be a set                                                      (H1)
+  let D ⊆ ℝ                                                           (H1)
   let a ∈ ℝ                                                           (H2)
   let p ∈ ℝ                                                           (H3)
   let q ∈ ℝ                                                           (H4)

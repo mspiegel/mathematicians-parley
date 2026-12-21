@@ -117,86 +117,89 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
     set m : ℝ := min n w with hD8
     -- 25. mun:lt-min z := 0, x := n, y := w, from D8, 15, 24
     have s25 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := n) (y := w))).mpr ⟨s24, s15a⟩
-    -- 26. mun:interval-in-both a := c, from D7, 22, 23
+    -- 26. mun:interval-in-both a := c, from D7, H1, H2, 22, 23
     have s26 : (Set.Ioo (c - n) (c + n) : Set ℝ) ⊆ D ∩ E := by
       simp only [hD7] at ⊢
       push_cast at ⊢
-      (have h := (Parley.Stdlib.Derivatives.IntervalInBoth.interval_in_both (D := D) (E := E) (a := c) (p := p) (q := q) s22 s23); push_cast at h; exact h)
-    -- 27. mun:interval-shrinks D := D ∩ E, p := n, q := w, from D8, 26
-    have s27 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by
+      (have h := (Parley.Stdlib.Derivatives.IntervalInBoth.interval_in_both (D := D) hH1 (E := E) hH2 (a := c) (p := p) (q := q) s22 s23); push_cast at h; exact h)
+    -- 27. mun:subset-transitive X := D ∩ E, Y := D, Z := ℝ, from H1
+    have r1422_1 : D ∩ E ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_intersection_subset (Y := D) (Z := E))
+    have s27 : D ∩ E ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := D ∩ E) (Y := D) (Z := (Set.univ : Set ℝ)) r1422_1 hH1)
+    -- 28. mun:interval-shrinks D := D ∩ E, p := n, q := w, from D8, 26, 27
+    have s28 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by
       simp only [hD8] at ⊢
       push_cast at ⊢
-      (have h := (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := D ∩ E) (a := c) (p := n) (q := w) s26); push_cast at h; exact h)
-    -- 28. substitute
-    have s28 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by
+      (have h := (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := D ∩ E) s27 (a := c) (p := n) (q := w) s26); push_cast at h; exact h)
+    -- 29. substitute
+    have s29 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
-      have row1 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact s27
+      have row1 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact s28
       have c2 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
       have row2 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact row1
       have c3 : D ∩ E = D ∩ E := by exact (Parley.Items.Stdlib.Functions.mun_function_product_domain (X := D) (f := f) (Y := E) (g := g)).symm
       have row3 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact row2
       exact row3
-    -- 29. restate 20
-    have s29 : ∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < p → abs ((f x - f c) / (x - c) - L) < t := by exact s20c
-    -- 30. restate 21
-    have s30 : ∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < q → abs ((g x - g c) / (x - c) - M) < ε / (2 * B) := by exact s21c
-    -- 31. restate 15
-    have s31 : ∀ x ∈ E, abs (x - c) < w → abs (g x - g c) < t := by exact s15b
-    -- 32. proof
-    have s32 : ∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < m → abs (((f * g) x - (f * g) c) / (x - c) - (L * g c + f c * M)) < ε := by
+    -- 30. restate 20
+    have s30 : ∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < p → abs ((f x - f c) / (x - c) - L) < t := by exact s20c
+    -- 31. restate 21
+    have s31 : ∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < q → abs ((g x - g c) / (x - c) - M) < ε / (2 * B) := by exact s21c
+    -- 32. restate 15
+    have s32 : ∀ x ∈ E, abs (x - c) < w → abs (g x - g c) < t := by exact s15b
+    -- 33. proof
+    have s33 : ∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < m → abs (((f * g) x - (f * g) c) / (x - c) - (L * g c + f c * M)) < ε := by
       intro x
       intro hA2
-      -- 32.1. mun:lt-min z := |x − c|, x := n, y := w, from A2, D8
-      have s32_1a : abs (x - c) < n := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - c)) (x := n) (y := w))).mp hA2.2).1
-      have s32_1b : abs (x - c) < w := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - c)) (x := n) (y := w))).mp hA2.2).2
-      -- 32.2. mun:lt-min z := |x − c|, x := p, y := q, from D7, 32.1
-      have s32_2a : abs (x - c) < p := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - c)) (x := p) (y := q))).mp s32_1a).1
-      have s32_2b : abs (x - c) < q := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - c)) (x := p) (y := q))).mp s32_1a).2
-      -- 32.3. mun:interval-member a := c, δ := m, from A2
-      have s32_3 : x ∈ (Set.Ioo (c - m) (c + m) : Set ℝ) := by exact (Parley.Stdlib.Derivatives.IntervalMember.interval_member (x := x) (a := c) (δ := m) hA2.2)
-      -- 32.4. mun:in-subset, from 27, 32.3
-      have s32_4 : x ∈ D ∩ E := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (c - m) (c + m) : Set ℝ)) (Y := D ∩ E) (u := x) s27 s32_3)
-      -- 32.5. def:intersection, from 32.4
-      have s32_5a : x ∈ D := by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := D) (Z := E) (u := x))).mp s32_4).1
-      have s32_5b : x ∈ E := by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := D) (Z := E) (u := x))).mp s32_4).2
-      -- 32.6. mun:abs-positive x := x − c, from A2
-      have s32_6 : x - c ≠ 0 := by
+      -- 33.1. mun:lt-min z := |x − c|, x := n, y := w, from A2, D8
+      have s33_1a : abs (x - c) < n := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - c)) (x := n) (y := w))).mp hA2.2).1
+      have s33_1b : abs (x - c) < w := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - c)) (x := n) (y := w))).mp hA2.2).2
+      -- 33.2. mun:lt-min z := |x − c|, x := p, y := q, from D7, 33.1
+      have s33_2a : abs (x - c) < p := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - c)) (x := p) (y := q))).mp s33_1a).1
+      have s33_2b : abs (x - c) < q := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - c)) (x := p) (y := q))).mp s33_1a).2
+      -- 33.3. mun:interval-member a := c, δ := m, from A2
+      have s33_3 : x ∈ (Set.Ioo (c - m) (c + m) : Set ℝ) := by exact (Parley.Stdlib.Derivatives.IntervalMember.interval_member (x := x) (a := c) (δ := m) hA2.2)
+      -- 33.4. mun:in-subset, from 28, 33.3
+      have s33_4 : x ∈ D ∩ E := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (c - m) (c + m) : Set ℝ)) (Y := D ∩ E) (u := x) s28 s33_3)
+      -- 33.5. def:intersection, from 33.4
+      have s33_5a : x ∈ D := by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := D) (Z := E) (u := x))).mp s33_4).1
+      have s33_5b : x ∈ E := by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := D) (Z := E) (u := x))).mp s33_4).2
+      -- 33.6. mun:abs-positive x := x − c, from A2
+      have s33_6 : x - c ≠ 0 := by
         have hI : x - c ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (c : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hA2.1))
         exact hI
-      -- 32.7. instantiate x := x in line 29, from A2, 32.2
-      have s32_7 : abs ((f x - f c) / (x - c) - L) < t := by exact (s29 x ⟨hA2.1, s32_2a⟩)
-      -- 32.8. instantiate x := x in line 30, from A2, 32.2
-      have r1467_1 : 2 * B ≠ 0 := ne_of_gt (by linarith only [s7])
-      have s32_8 : abs ((g x - g c) / (x - c) - M) < ε / (2 * B) := by exact (s30 x ⟨hA2.1, s32_2b⟩)
-      -- 32.9. instantiate x := x in line 31, from 32.1, 32.5
-      have s32_9 : abs (g x - g c) < t := by exact (s31 x s32_5b s32_1b)
-      -- 32.10. instantiate u := (f(x) − f(c))/(x − c), v := g(x) in line 11, from H3, H4, 1, 32.5, 32.6, 32.7, 32.9
-      have s32_10 : abs ((f x - f c) / (x - c) * g x - L * g c) < ε / 2 := by exact (s11 ((f x - f c) / (x - c)) (g x) ⟨s32_7, s32_9⟩)
-      -- 32.11. calculation
-      have r1477_3 : x - c ≠ 0 := by exact s32_6
-      have r1477_4 : B ≠ 0 := ne_of_gt (by linarith only [s4])
-      have s32_11 : abs (f c * ((g x - g c) / (x - c) - M)) < ε / 2 := by
-        calc abs (f c * ((g x - g c) / (x - c) - M)) < B * (ε / (2 * B)) := by exact (Parley.Stdlib.Limits.BoundedTimesSmall.bounded_times_small (C := f c) (u := (g x - g c) / (x - c) - M) (K := B) (d := ε / (2 * B)) s4 s5 s32_8)
-          _ = ε / 2 := by have hz1 : B ≠ 0 := r1477_4; have hz2 : x - c ≠ 0 := r1477_3; field
-      -- 32.12. mun:function-product-value, from H3, H4, 32.5
-      have s32_12 : (f * g) x = f x * g x := by exact (Parley.Items.Stdlib.Functions.mun_function_product_value (f := f) (g := g) (X := D) (Y := E) (x := x) s32_5a s32_5b)
-      -- 32.13. mun:function-product-value x := c, from H3, H4, 1, 2
-      have s32_13 : (f * g) c = f c * g c := by exact (Parley.Items.Stdlib.Functions.mun_function_product_value (f := f) (g := g) (X := D) (Y := E) (x := c) s1 s2)
-      -- 32.14. algebra, from 32.6
-      have s32_14 : (f x * g x - f c * g c) / (x - c) - (L * g c + f c * M) = (f x - f c) / (x - c) * g x - L * g c + f c * ((g x - g c) / (x - c) - M) := by have hz1 : x - c ≠ 0 := s32_6; field
-      -- 32.15. inequalities, from 32.10, 32.11
-      have r1499_1 : x - c ≠ 0 := by exact s32_6
-      have s32_15 : abs ((f x - f c) / (x - c) * g x - L * g c) + abs (f c * ((g x - g c) / (x - c) - M)) < ε / 2 + ε / 2 := by linarith only [s32_10, s32_11]
-      -- 32.16. calculation
-      have r1505_1 : x - c ≠ 0 := by exact s32_6
-      calc abs (((f * g) x - (f * g) c) / (x - c) - (L * g c + f c * M)) = abs ((f x * g x - (f * g) c) / (x - c) - (L * g c + f c * M)) := congrArg (fun u : ℝ => abs ((u - (f * g) c) / (x - c) - (L * g c + f c * M))) s32_12
-        _ = abs ((f x * g x - f c * g c) / (x - c) - (L * g c + f c * M)) := congrArg (fun u : ℝ => abs ((f x * g x - u) / (x - c) - (L * g c + f c * M))) s32_13
-        _ = abs ((f x - f c) / (x - c) * g x - L * g c + f c * ((g x - g c) / (x - c) - M)) := congrArg (fun u : ℝ => abs u) s32_14
+      -- 33.7. instantiate x := x in line 30, from A2, 33.2
+      have s33_7 : abs ((f x - f c) / (x - c) - L) < t := by exact (s30 x ⟨hA2.1, s33_2a⟩)
+      -- 33.8. instantiate x := x in line 31, from A2, 33.2
+      have r1471_1 : 2 * B ≠ 0 := ne_of_gt (by linarith only [s7])
+      have s33_8 : abs ((g x - g c) / (x - c) - M) < ε / (2 * B) := by exact (s31 x ⟨hA2.1, s33_2b⟩)
+      -- 33.9. instantiate x := x in line 32, from 33.1, 33.5
+      have s33_9 : abs (g x - g c) < t := by exact (s32 x s33_5b s33_1b)
+      -- 33.10. instantiate u := (f(x) − f(c))/(x − c), v := g(x) in line 11, from H3, H4, 1, 33.5, 33.6, 33.7, 33.9
+      have s33_10 : abs ((f x - f c) / (x - c) * g x - L * g c) < ε / 2 := by exact (s11 ((f x - f c) / (x - c)) (g x) ⟨s33_7, s33_9⟩)
+      -- 33.11. calculation
+      have r1481_3 : x - c ≠ 0 := by exact s33_6
+      have r1481_4 : B ≠ 0 := ne_of_gt (by linarith only [s4])
+      have s33_11 : abs (f c * ((g x - g c) / (x - c) - M)) < ε / 2 := by
+        calc abs (f c * ((g x - g c) / (x - c) - M)) < B * (ε / (2 * B)) := by exact (Parley.Stdlib.Limits.BoundedTimesSmall.bounded_times_small (C := f c) (u := (g x - g c) / (x - c) - M) (K := B) (d := ε / (2 * B)) s4 s5 s33_8)
+          _ = ε / 2 := by have hz1 : B ≠ 0 := r1481_4; have hz2 : x - c ≠ 0 := r1481_3; field
+      -- 33.12. mun:function-product-value, from H3, H4, 33.5
+      have s33_12 : (f * g) x = f x * g x := by exact (Parley.Items.Stdlib.Functions.mun_function_product_value (f := f) (g := g) (X := D) (Y := E) (x := x) s33_5a s33_5b)
+      -- 33.13. mun:function-product-value x := c, from H3, H4, 1, 2
+      have s33_13 : (f * g) c = f c * g c := by exact (Parley.Items.Stdlib.Functions.mun_function_product_value (f := f) (g := g) (X := D) (Y := E) (x := c) s1 s2)
+      -- 33.14. algebra, from 33.6
+      have s33_14 : (f x * g x - f c * g c) / (x - c) - (L * g c + f c * M) = (f x - f c) / (x - c) * g x - L * g c + f c * ((g x - g c) / (x - c) - M) := by have hz1 : x - c ≠ 0 := s33_6; field
+      -- 33.15. inequalities, from 33.10, 33.11
+      have r1503_1 : x - c ≠ 0 := by exact s33_6
+      have s33_15 : abs ((f x - f c) / (x - c) * g x - L * g c) + abs (f c * ((g x - g c) / (x - c) - M)) < ε / 2 + ε / 2 := by linarith only [s33_10, s33_11]
+      -- 33.16. calculation
+      have r1509_1 : x - c ≠ 0 := by exact s33_6
+      calc abs (((f * g) x - (f * g) c) / (x - c) - (L * g c + f c * M)) = abs ((f x * g x - (f * g) c) / (x - c) - (L * g c + f c * M)) := congrArg (fun u : ℝ => abs ((u - (f * g) c) / (x - c) - (L * g c + f c * M))) s33_12
+        _ = abs ((f x * g x - f c * g c) / (x - c) - (L * g c + f c * M)) := congrArg (fun u : ℝ => abs ((f x * g x - u) / (x - c) - (L * g c + f c * M))) s33_13
+        _ = abs ((f x - f c) / (x - c) * g x - L * g c + f c * ((g x - g c) / (x - c) - M)) := congrArg (fun u : ℝ => abs u) s33_14
         _ ≤ abs ((f x - f c) / (x - c) * g x - L * g c) + abs (f c * ((g x - g c) / (x - c) - M)) := by exact (Parley.Items.Stdlib.Numbers.thm_triangle_inequality (a := (f x - f c) / (x - c) * g x - L * g c) (b := f c * ((g x - g c) / (x - c) - M)))
-        _ < ε / 2 + ε / 2 := s32_15
+        _ < ε / 2 + ε / 2 := s33_15
         _ = ε := by ring1
-    -- 33. exhibit, from 25, 28, 32
-    exact ⟨m, ⟨⟨s25, s28⟩, s32⟩⟩
+    -- 34. exhibit, from 25, 29, 33
+    exact ⟨m, ⟨⟨s25, s29⟩, s33⟩⟩
   -- the suffices line. D1 f := f·g, L := L·g(c) + f(c)·M, from G
   exact hG
 

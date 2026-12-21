@@ -655,7 +655,8 @@ impl<'a> Elaborator<'a> {
                 };
                 // A set no number system holds, D of x ∈ D, is put inside one
                 // by the fact the record names, D ⊆ ℝ, and the letter is a
-                // member of that system by it.
+                // member of that system by it; a named fact that does not
+                // put it there is a defect.
                 let inside = drop.bound_inside.iter().find(|i| i.letter == b.name);
                 let set = match (me.set_system(&set)?, inside) {
                     (None, Some(inside)) => {
@@ -666,8 +667,10 @@ impl<'a> Elaborator<'a> {
                             scope,
                             facts,
                         )? {
-                            Some(system) => system,
-                            None => set,
+                            Built(system) => system,
+                            Declined(why) => {
+                                return Err(why.into_problem(&me.thm.path, step.line))
+                            }
                         }
                     }
                     _ => set,
@@ -720,24 +723,28 @@ impl<'a> Elaborator<'a> {
         fact: &Node,
         scope: &Rpn,
         facts: &Facts,
-    ) -> Checked<Option<Rpn>> {
+    ) -> Checked<Route<Rpn>> {
         let said = self.term(fact)?;
         let Some(proof) = self.held(facts, &said, scope)? else {
-            return Ok(None);
+            return Ok(Route::no("the fact the record names is not in hand"));
         };
         let Some(inside) = self.subset_said(&said, &proof, scope) else {
-            return Ok(None);
+            return Ok(Route::no("the fact the record names is no subset"));
         };
         if inside.part != *set {
-            return Ok(None);
+            return Ok(Route::no(
+                "the fact the record names is of another set than the letter's",
+            ));
         }
         let Some(held) = self.held(facts, &t!(member, set, "wcel"), scope)? else {
-            return Ok(None);
+            return Ok(Route::no(
+                "the letter is not in hand as a member of its set",
+            ));
         };
         let big = inside.whole;
         let made = pf!(self.b; scope, set, big, member, inside.inside, held, "sseldd");
         self.know(facts, t!(member, big, "wcel"), made);
-        Ok(Some(big))
+        Ok(Built(big))
     }
 
     /// Each fact in hand that the reason on page line `line` reads with

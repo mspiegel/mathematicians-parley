@@ -69,11 +69,11 @@ theorem limit_squeeze (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ 
     set m : ℝ := min p n with hD3
     -- 11. mun:lt-min z := 0, x := p, y := n, from D3, 5, 10
     have s11 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := n))).mpr ⟨s5a, s10⟩
-    -- 12. mun:punctured-interval-shrinks q := n, from D3, 7
+    -- 12. mun:punctured-interval-shrinks q := n, from D3, H1, 7
     have s12 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := by
       simp only [hD3] at ⊢
       push_cast at ⊢
-      (have h := (Parley.Stdlib.Limits.PuncturedIntervalShrinks.punctured_interval_shrinks (D := D) (a := a) (p := p) (q := n) s7); push_cast at h; exact h)
+      (have h := (Parley.Stdlib.Limits.PuncturedIntervalShrinks.punctured_interval_shrinks (D := D) hH1 (a := a) (p := p) (q := n) s7); push_cast at h; exact h)
     -- 13. substitute
     have s13 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm

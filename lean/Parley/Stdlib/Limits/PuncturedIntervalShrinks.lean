@@ -29,7 +29,7 @@ public section
 
 namespace Parley.Stdlib.Limits.PuncturedIntervalShrinks
 
-theorem punctured_interval_shrinks (D : Set ℝ) (a : ℝ) (p : ℝ) (q : ℝ) (hH5 : (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ D) :
+theorem punctured_interval_shrinks (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : ℝ) (p : ℝ) (q : ℝ) (hH5 : (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ D) :
     (Set.Ioo (a - min p q) (a + min p q) : Set ℝ) \ ({a} : Set ℝ) ⊆ D := by
   -- the theorem. proof
   have hG : ∀ x ∈ (Set.Ioo (a - min p q) (a + min p q) : Set ℝ) \ ({a} : Set ℝ), x ∈ D := by

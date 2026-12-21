@@ -88,12 +88,12 @@ theorem differentiable_continuous (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ
     -- 10.2. mun:lt-min z := 0, x := p, y := ε/B, from D7, 5, 10.1
     have r1203_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
     have s10_2 : 0 < s := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := ε / B))).mpr ⟨s5a, s10_1⟩
-    -- 10.3. mun:interval-shrinks q := ε/B, from D7, 6
+    -- 10.3. mun:interval-shrinks q := ε/B, from D7, H1, 6
     have r1207_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
     have s10_3 : (Set.Ioo (c - s) (c + s) : Set ℝ) ⊆ D := by
       simp only [hD7] at ⊢
       push_cast at ⊢
-      (have h := (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := D) (a := c) (p := p) (q := ε / B) s6); push_cast at h; exact h)
+      (have h := (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := D) hH1 (a := c) (p := p) (q := ε / B) s6); push_cast at h; exact h)
     -- 10.4. mun:difference-subset
     have s10_4 : (Set.Ioo (c - s) (c + s) : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.Ioo (c - s) (c + s) : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := (Set.Ioo (c - s) (c + s) : Set ℝ)) (Y := ({c} : Set ℝ)))
     -- 10.5. mun:subset-transitive, from 10.3, 10.4

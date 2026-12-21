@@ -40,7 +40,8 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Binds, Grammar, Node, Side, Sort, Sorts, Whole};
 use crate::matching::{self, Defined, FxIndexMap};
 use crate::notations::{
-    COMPLEX_MATRICES, FOR_ALL, IDENTITY_MATRIX, NUMERAL, REAL_MATRICES, ZERO_MATRIX,
+    COMPLEX_MATRICES, EQUALITY, FOR_ALL, IDENTITY_MATRIX, NUMERAL, REAL_MATRICES,
+    ZERO_MATRIX,
 };
 use crate::outcome::{At, Built, Declined, Route};
 use crate::sorts::introduction::{Form, Introduction};
@@ -1793,10 +1794,15 @@ pub fn value_phrase_sort(record: &Record, env: Env, names: &[&str]) -> String {
     for stated in &record.conclusions {
         for sentence in stated.sentences() {
             let sorts = reader.sorts(&store);
+            // A sentence writing a phrase not settled yet may not read this
+            // time round, `f′` before `_′` takes a function: it says nothing
+            // of the value, and `settle_phrases` reads it again once the
+            // phrases it writes are settled. What still does not read is
+            // the define's check to report (`structure::check_phrases`).
             let Ok(Built(node)) = sentence.read_so_far(env.g, &sorts) else {
                 continue;
             };
-            if let [_, said] = node.children() {
+            if let (EQUALITY, [_, said]) = (node.notation(), node.children()) {
                 let at = stated.line().into();
                 value = reader.sort_of(said, at, &IndexMap::new(), &mut store);
             }

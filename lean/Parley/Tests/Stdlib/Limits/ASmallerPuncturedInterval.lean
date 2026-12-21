@@ -24,9 +24,9 @@ public section
 
 namespace Parley.Tests.Stdlib.Limits.ASmallerPuncturedInterval
 
-theorem a_smaller_punctured_interval (S : Set ℝ) (c : ℝ) (w : ℝ) (hH4 : (Set.Ioo (c - 1) (c + 1) : Set ℝ) \ ({c} : Set ℝ) ⊆ S) :
+theorem a_smaller_punctured_interval (S : Set ℝ) (hH1 : S ⊆ (Set.univ : Set ℝ)) (c : ℝ) (w : ℝ) (hH4 : (Set.Ioo (c - 1) (c + 1) : Set ℝ) \ ({c} : Set ℝ) ⊆ S) :
     (Set.Ioo (c - min 1 w) (c + min 1 w) : Set ℝ) \ ({c} : Set ℝ) ⊆ S := by
-  -- 1. mun:punctured-interval-shrinks D := S, a := c, p := 1, q := w, from H4
-  exact (Parley.Stdlib.Limits.PuncturedIntervalShrinks.punctured_interval_shrinks (D := S) (a := c) (p := (1 : ℝ)) (q := w) hH4)
+  -- 1. mun:punctured-interval-shrinks D := S, a := c, p := 1, q := w, from H1, H4
+  exact (Parley.Stdlib.Limits.PuncturedIntervalShrinks.punctured_interval_shrinks (D := S) hH1 (a := c) (p := (1 : ℝ)) (q := w) hH4)
 
 end Parley.Tests.Stdlib.Limits.ASmallerPuncturedInterval

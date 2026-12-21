@@ -76,11 +76,11 @@ theorem derivative_difference (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
     set m : ℝ := min p q with hD6
     -- 10. mun:lt-min z := 0, x := p, y := q, from D6, 6, 7
     have s10 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := q))).mpr ⟨s6a, s7a⟩
-    -- 11. mun:interval-in-both a := c, from D6, 8, 9
+    -- 11. mun:interval-in-both a := c, from D6, H1, H2, 8, 9
     have s11 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by
       simp only [hD6] at ⊢
       push_cast at ⊢
-      (have h := (Parley.Stdlib.Derivatives.IntervalInBoth.interval_in_both (D := D) (E := E) (a := c) (p := p) (q := q) s8 s9); push_cast at h; exact h)
+      (have h := (Parley.Stdlib.Derivatives.IntervalInBoth.interval_in_both (D := D) hH1 (E := E) hH2 (a := c) (p := p) (q := q) s8 s9); push_cast at h; exact h)
     -- 12. substitute
     have s12 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm

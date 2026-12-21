@@ -175,12 +175,17 @@ impl<'a> Elaborator<'a> {
             },
         };
         // A distance's two points stand in no order, and the methods read a
-        // term's atoms as they are spelt: where a pair is written both ways
-        // round, every such pair is put in order.
+        // term's atoms as they are spelt: where the checker found the
+        // reason's claim and lines to write a pair both ways round
+        // (`CheckedTheorem::commuted_by_lines`), every such pair is put in
+        // order.
         let mut said = vec![term.clone()];
         said.extend(cited.iter().map(|l| l.claim.clone()));
         let wholes: Vec<Term> = said.iter().map(|s| self.to_term(s)).collect();
-        let out_of_order = self.pairs_written_both_ways(&wholes);
+        let out_of_order = self
+            .reason_line
+            .and_then(|line| self.checked.commuted_by_lines.get(&line))
+            .is_some_and(|ns| !ns.is_empty());
         let mut maps_applied = false;
         for (s, whole) in said.iter().zip(&wholes) {
             let read = self.page_maps_read(whole);

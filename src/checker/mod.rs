@@ -457,8 +457,7 @@ fn library_reading(c: &Checking<'_>, records: &[Record]) -> LibraryReading {
         targets: c.library.targets.clone(),
         commuting: structure::commuting_meanings(
             records,
-            c.record_sorts,
-            c.env.g,
+            c.phrase_readings,
             &c.library.ctx,
         ),
         symbol_recursions: c.symbols.clone(),
@@ -2109,7 +2108,7 @@ pub struct Checking<'a> {
     /// (`structure::symbol_recursions`).
     symbols: &'a IndexMap<String, record::SymbolRecursion>,
     /// Each phrase define as read once (`structure::phrase_readings`).
-    phrase_readings: &'a IndexMap<(String, String), structure::PhraseReading>,
+    phrase_readings: &'a IndexMap<structure::PhraseKey, structure::PhraseReading>,
 }
 
 /// One proof file's text with an edit made, and the theorem in it the edit
@@ -3050,7 +3049,7 @@ fn prepared_in<T>(
             record_sorts,
             &phrase_readings,
         );
-        check_records(&mut report, records, env, record_sorts);
+        check_records(&mut report, records, env, record_sorts, &phrase_readings);
     }
     let defined = formulas::defined_words(&mut report, records, env, record_sorts);
     let operations = formulas::operations(records);
@@ -3185,6 +3184,7 @@ fn check_records(
     records: &[Record],
     env: Env<'_>,
     record_sorts: &IndexMap<usize, Sorts>,
+    phrase_readings: &IndexMap<structure::PhraseKey, structure::PhraseReading>,
 ) {
     for (i, r) in records
         .iter()
@@ -3199,14 +3199,13 @@ fn check_records(
             .collect();
         let parts = sorts::record_formulas(r);
         // A phrase define's range of a letter no quantifier of its meaning
-        // binds binds it, and no quantifier leans on it. A meaning that does
-        // not read is `check_phrases`'s to report.
-        let binding: Vec<Symbol> = r
-            .conclusions
-            .iter()
-            .filter_map(|c| c.range_bound_letters(env.g, &record_sorts[&i]).ok())
-            .flatten()
-            .collect();
+        // binds binds it, and no quantifier leans on it, as the define's
+        // reading found (`PhraseReading::range_bound`). A record no phrase
+        // define makes states no meaning, and its ranges bind nothing.
+        let binding: &[Symbol] = phrase_readings
+            .values()
+            .find(|p| p.record() == i)
+            .map_or(&[], |p| p.range_bound());
         let ranges: Vec<Range> = r
             .ranges
             .iter()

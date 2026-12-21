@@ -27,9 +27,9 @@ use crate::formula::token::{Token, TokenKind};
 use crate::formula::{holds, notation, Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::Defined;
 use crate::notations::{
-    EMPTY_SET, EXISTS, FINITE, FOR_ALL, FUNCTION_TYPE, IN, IS_A_POINT, IS_A_POLYNOMIAL,
-    MEMBERSHIP, NATURALS, NATURALS0, NUMBER_SYSTEMS, NUMERAL, PLUS, POWERSET, SUBGROUP,
-    SUBSET_OF, WITHOUT,
+    BICONDITIONAL, EMPTY_SET, EQUALITY, EXISTS, FINITE, FOR_ALL, FUNCTION_TYPE, IN,
+    IS_A_POINT, IS_A_POLYNOMIAL, MEMBERSHIP, NATURALS, NATURALS0, NUMBER_SYSTEMS,
+    NUMERAL, PLUS, POWERSET, SUBGROUP, SUBSET_OF, WITHOUT,
 };
 use crate::outcome::{Built, Declined};
 use crate::sorts::introduction::{Form, Introduction};
@@ -2437,6 +2437,24 @@ fn settles(sorts: &Sorts, slot: &str) -> bool {
         .is_some_and(|w| *w != Whole::Open)
 }
 
+/// Which phrase define a reading is of (`phrase_readings`): the file the
+/// define is in and its label.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct PhraseKey {
+    pub path: String,
+    pub label: String,
+}
+
+impl PhraseKey {
+    /// The key of the define a phrase line is.
+    fn of(d: &DefineLine) -> PhraseKey {
+        PhraseKey {
+            path: d.path.clone(),
+            label: d.label.clone(),
+        }
+    }
+}
+
 /// A phrase define as read once, which its check (`check_phrases`) and
 /// every reading built from it (`symbol_recursions`, the slot sets) take
 /// (`phrase_readings`).
@@ -2448,6 +2466,9 @@ pub struct PhraseReading {
     record: usize,
     /// Each statement of the record read, in order, or why it does not.
     trees: Vec<Result<Node, String>>,
+    /// The letters of its ranges no quantifier of its meaning binds
+    /// (`Written::range_bound_letters`), of every statement that reads.
+    range_bound: Vec<Symbol>,
     /// Its `for` conditions read.
     conditions: ConditionsRead,
 }
@@ -2468,6 +2489,12 @@ impl PhraseReading {
         &self.conditions.sets
     }
 
+    /// The letters of its ranges no quantifier of its meaning binds, which
+    /// are no range lines (`Written::range_bound_letters`).
+    pub fn range_bound(&self) -> &[Symbol] {
+        &self.range_bound
+    }
+
     /// The definition record, by its place among the records.
     pub fn record(&self) -> usize {
         self.record
@@ -2482,7 +2509,7 @@ pub fn phrase_readings(
     records: &[Record],
     record_sorts: &IndexMap<usize, Sorts>,
     env: crate::sorts::Env,
-) -> IndexMap<(String, String), PhraseReading> {
+) -> IndexMap<PhraseKey, PhraseReading> {
     let mut out = IndexMap::new();
     for scope in env.scopes {
         for d in &scope.phrases {
@@ -2501,22 +2528,29 @@ pub fn phrase_readings(
             let Some(sorts) = record_sorts.get(&at) else {
                 continue;
             };
-            let trees = records[at]
-                .stated()
-                .iter()
-                .map(|w| {
+            // A statement is read whole, and its meaning alone for the
+            // letters its ranges bind; either not reading is the
+            // statement's, which `check_phrases` reports.
+            let mut trees = Vec::new();
+            let mut range_bound = Vec::new();
+            for w in records[at].stated() {
+                let read =
                     w.formula()
                         .and_then(|s| s.read(env.g, sorts))
-                        .map_err(|problem| problem.message)
-                })
-                .collect();
+                        .and_then(|t| {
+                            range_bound.extend(w.range_bound_letters(env.g, sorts)?);
+                            Ok(t)
+                        });
+                trees.push(read.map_err(|problem| problem.message));
+            }
             let conditions = conditions_read(&p, d, env.g, sorts);
             out.insert(
-                (d.path.clone(), d.label.clone()),
+                PhraseKey::of(d),
                 PhraseReading {
                     phrase: p,
                     record: at,
                     trees,
+                    range_bound,
                     conditions,
                 },
             );
@@ -2537,7 +2571,7 @@ pub fn check_phrases(
     records: &[Record],
     env: crate::sorts::Env,
     record_sorts: &IndexMap<usize, Sorts>,
-    readings: &IndexMap<(String, String), PhraseReading>,
+    readings: &IndexMap<PhraseKey, PhraseReading>,
 ) {
     let binders = env.g.binders();
     for scope in env.scopes {
@@ -2601,7 +2635,7 @@ pub fn check_phrases(
                 );
                 continue;
             }
-            let Some(read) = readings.get(&(d.path.clone(), d.label.clone())) else {
+            let Some(read) = readings.get(&PhraseKey::of(d)) else {
                 continue;
             };
             let made = &records[read.record];
@@ -2623,7 +2657,12 @@ pub fn check_phrases(
             {
                 say(report, wrong.clone());
             }
-            let Some([_, meaning]) = trees.last().map(|r| r.children()) else {
+            // What the define states is its phrase `↔` its meaning, or `=`
+            // the value it names.
+            let stated = trees
+                .last()
+                .filter(|t| matches!(t.notation(), BICONDITIONAL | EQUALITY));
+            let Some([_, meaning]) = stated.map(|t| t.children()) else {
                 continue;
             };
             if let Some(commutes) =
@@ -2758,12 +2797,13 @@ pub fn swap_meeting(
 /// How each phrase define with a `commutes` line meets itself with its two
 /// slots swapped, by its notation's name (`LibraryReading::commuting`). The
 /// notation record a define makes names the two holes, and the definition
-/// record it makes states the phrase and its meaning; `check_phrases` has
-/// told any define whose swap fails, which is left out here.
+/// record it makes states the phrase and its meaning, as the define's one
+/// reading read it (`phrase_readings`); `check_phrases` has told any define
+/// whose statement does not read or whose swap fails, which is left out
+/// here.
 pub fn commuting_meanings(
     records: &[Record],
-    record_sorts: &IndexMap<usize, Sorts>,
-    g: &Grammar,
+    readings: &IndexMap<PhraseKey, PhraseReading>,
     ctx: &matching::Context,
 ) -> IndexMap<String, CommutingMeaning> {
     let mut out = IndexMap::new();
@@ -2775,23 +2815,15 @@ pub fn commuting_meanings(
         else {
             continue;
         };
-        let made = records.iter().enumerate().find(|(_, r)| {
+        let made = readings.values().find(|p| {
+            let r = &records[p.record];
             r.kind == RecordKind::Definition && r.path == n.path && r.phrase == n.phrase
         });
-        let Some((at, made)) = made else {
+        let Some(Ok(read)) = made.and_then(|p| p.trees.last()) else {
             continue;
         };
-        let Some(sorts) = record_sorts.get(&at) else {
-            continue;
-        };
-        let Some(Ok(read)) = made
-            .stated()
-            .last()
-            .map(|w| w.formula().and_then(|s| s.read(g, sorts)))
+        let (BICONDITIONAL, [phrase, meaning]) = (read.notation(), read.children())
         else {
-            continue;
-        };
-        let [phrase, meaning] = read.children() else {
             continue;
         };
         let (Some(a), Some(b)) = (phrase.children().get(i), phrase.children().get(j))
@@ -3084,13 +3116,13 @@ fn symbol_rules(
 /// rules are wrong is `check_phrases`'s to report, and is left out here.
 pub fn symbol_recursions(
     records: &[Record],
-    readings: &IndexMap<(String, String), PhraseReading>,
+    readings: &IndexMap<PhraseKey, PhraseReading>,
     env: crate::sorts::Env,
 ) -> IndexMap<String, SymbolRecursion> {
     let mut out = IndexMap::new();
     for scope in env.scopes {
         for d in &scope.phrases {
-            let Some(read) = readings.get(&(d.path.clone(), d.label.clone())) else {
+            let Some(read) = readings.get(&PhraseKey::of(d)) else {
                 continue;
             };
             let p = &read.phrase;

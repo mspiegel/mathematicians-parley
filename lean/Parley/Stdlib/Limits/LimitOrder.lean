@@ -73,10 +73,10 @@ theorem limit_order (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
     simp only [hD3] at ⊢
     ring1
   -- 13. calculation
-  have r1459_1 : 0 ≤ m / 2 := by linarith only [s10]
+  have r1463_1 : 0 ≤ m / 2 := by linarith only [s10]
   have s13 : abs (x₁ - a) = m / 2 := by
     calc abs (x₁ - a) = abs (m / 2) := congrArg (fun t : ℝ => abs t) s12
-      _ = m / 2 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := m / 2)) r1459_1
+      _ = m / 2 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := m / 2)) r1463_1
   -- 14. transitivity, from 10, 13
   have s14 : 0 < abs (x₁ - a) := by exact LT.lt.trans_eq s10 s13.symm
   -- 15. transitivity, from 13, 11
