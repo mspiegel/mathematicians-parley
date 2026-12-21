@@ -1,0 +1,16 @@
+define lifted: f⁂ is the function g on {c ∈ ℝ : c > 0} with g(c) = f(c) + 1,
+       for f a function from reals to reals    (D1)
+       reads f raised by one on the positive numbers
+
+define repeated-lift: f♮⁽⁰⁾ = f,
+       f♮⁽ᵏ⁺¹⁾ = (f♮⁽ᵏ⁾)⁂,  for f a function from reals to reals, k ∈ ℕ₀    (D2)
+       reads f lifted k times
+
+theorem a-symbol-recursion-over-a-set-builder
+  note        Each value the recursion gives is a map whose domain is a set-builder binding the map's own letter; Metamath writes the set-builder's letter apart, and the set-builder is a set by rabex.
+  let f : ℝ → ℝ                                                       (H1)
+  let k ∈ ℕ₀                                                          (H2)
+  then (f♮⁽ᵏ⁾)⁂ = f♮⁽ᵏ⁺¹⁾
+
+1.  (f♮⁽ᵏ⁾)⁂ = f♮⁽ᵏ⁺¹⁾
+    D2

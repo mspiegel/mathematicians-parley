@@ -42,7 +42,7 @@ use crate::{binds, pf, t, take};
 
 pub(in crate::metamath) use self::pieces::reorders;
 use self::pieces::*;
-pub use self::pieces::{as_class, conjuncts_of, sethood};
+pub use self::pieces::{as_class, binds_somewhere, bound_moved, conjuncts_of, sethood};
 pub(in crate::metamath) use self::standard::Reads;
 
 mod applying;
@@ -51,6 +51,7 @@ mod classes;
 mod closing;
 mod facts;
 mod lemmas;
+mod letters;
 mod pieces;
 mod renaming;
 mod rewriting;

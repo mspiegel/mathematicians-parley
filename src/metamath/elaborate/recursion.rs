@@ -619,7 +619,7 @@ impl<'a> Elaborator<'a> {
 
     /// |- G = G', a recursion's step spelt apart and as its rules spell it:
     /// one map over the same letters and sets, whose rules differ in the
-    /// letters they bind alone (`class_alpha`), by `mpoeq3ia`.
+    /// letters they bind alone (`letters_renamed`), by `mpoeq3ia`.
     fn step_respelt(&mut self, apart: &Rpn, written: &Rpn) -> Checked<Route<Proof>> {
         let (one, other) = (self.to_term(apart), self.to_term(written));
         let ([x, y, a, b, c], [_, _, _, _, d]) = (one.children(), other.children())
@@ -628,11 +628,7 @@ impl<'a> Elaborator<'a> {
                 self.unreached(self.at, "a recursion's step that is no map of two")
             );
         };
-        let Some(inner) = self.rules_respelt(c, d)? else {
-            return Ok(Route::no(
-                "a symbol's step whose rules are not one by renaming their letters",
-            ));
-        };
+        let inner = take!(self.letters_renamed(c, d)?);
         let (x, y, a, b, c, d) = (
             self.rpn(x),
             self.rpn(y),
@@ -647,58 +643,6 @@ impl<'a> Elaborator<'a> {
             "mpoeq3ia",
             &binds! {"x" => &x, "y" => &y, "A" => &a, "B" => &b, "C" => &c, "D" => &d},
             &[&inside],
-        )))
-    }
-
-    /// |- C = D, a recursion's rules as an if-chain, the same conditions
-    /// over values that differ in the letters they bind alone: each value
-    /// renamed (`class_alpha`) and carried up the chain by `ifeq1` and
-    /// `ifeq2`. None where they differ in more.
-    fn rules_respelt(&mut self, one: &Term, other: &Term) -> Checked<Option<Proof>> {
-        let (a, b) = (self.rpn(one), self.rpn(other));
-        if a == b {
-            return Ok(Some(self.b.ap("eqid", &binds! {"A" => &a}, &[])));
-        }
-        let (Some("cif"), Some("cif")) = (one.label(), other.label()) else {
-            return self.class_alpha(one, other);
-        };
-        let ([ph, x, y], [ps, x2, y2]) = (one.children(), other.children()) else {
-            return Ok(None);
-        };
-        if self.rpn(ph) != self.rpn(ps) {
-            return Ok(None);
-        }
-        let (Some(first), Some(second)) =
-            (self.rules_respelt(x, x2)?, self.rules_respelt(y, y2)?)
-        else {
-            return Ok(None);
-        };
-        let (ph, x, y, x2, y2) = (
-            self.rpn(ph),
-            self.rpn(x),
-            self.rpn(y),
-            self.rpn(x2),
-            self.rpn(y2),
-        );
-        let middle = t!(ph, x2, y, "cif");
-        let law = self.b.ap(
-            "ifeq1",
-            &binds! {"ph" => &ph, "A" => &x, "B" => &x2, "C" => &y},
-            &[],
-        );
-        let there =
-            pf!(self.b; t!(x, x2, "wceq"), t!(a, middle, "wceq"), first, law, "ax-mp");
-        let law = self.b.ap(
-            "ifeq2",
-            &binds! {"ph" => &ph, "A" => &y, "B" => &y2, "C" => &x2},
-            &[],
-        );
-        let rest =
-            pf!(self.b; t!(y, y2, "wceq"), t!(middle, b, "wceq"), second, law, "ax-mp");
-        Ok(Some(self.b.ap(
-            "eqtri",
-            &binds! {"A" => &a, "B" => &middle, "C" => &b},
-            &[&there, &rest],
         )))
     }
 

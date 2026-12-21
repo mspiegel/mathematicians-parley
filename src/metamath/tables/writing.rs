@@ -322,9 +322,16 @@ impl<'a> Elaborator<'a> {
                 &[&ordered, &made],
             )));
         }
-        // A set-builder's condition is carried the same way, under its
-        // letter's membership of the domain.
-        if label == "crab" && g[1] == w[1] && g[2] == w[2] && g[0] != w[0] {
+        // A set-builder's condition, or a description's, is carried the
+        // same way, under its letter's membership of the domain.
+        let described = match label.as_str() {
+            "crab" => Some("rabbidva"),
+            "crio" => Some("riotabidva"),
+            _ => None,
+        };
+        if let Some(lemma) =
+            described.filter(|_| g[1] == w[1] && g[2] == w[2] && g[0] != w[0])
+        {
             let kids = given.children();
             let (body, name, runs) = (&kids[0], g[1].clone(), g[2].clone());
             if name.alone().is_some_and(|n| scope.has(n)) {
@@ -342,7 +349,7 @@ impl<'a> Elaborator<'a> {
             })?;
             let made = take!(made);
             return Ok(Built(self.b.ap(
-                "rabbidva",
+                lemma,
                 &binds! {"ph" => scope, "ps" => self.rpn(body), "ch" => self.rpn(&other), "x" => &name, "A" => &runs},
                 &[&made],
             )));

@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ptr;
 use std::rc::Rc;
 
+use super::matcher::{binds_somewhere, bound_moved};
 use super::state::{Elaborator, PhraseMeaning, SPARE_VARS};
 use crate::checker::record::Cited;
 use crate::checker::shapes::{ShapeReading, Shapes, WrittenAt};
@@ -49,6 +50,11 @@ pub const CLASS_NAMES: [&str; 26] = [
     "cA", "cB", "cC", "cD", "cE", "cF", "cG", "cH", "cI", "cJ", "cK", "cL", "cM", "cN",
     "cO", "cP", "cQ", "cR", "cS", "cT", "cU", "cV", "cW", "cX", "cY", "cZ",
 ];
+
+/// What follows a binder's letter in the name its letter takes in a hole
+/// outside the binder's body (`Elaborator::bound_apart`): no page name ends
+/// so, as `·` is multiplication.
+const APART: &str = "·apart";
 
 /// Whether a hypothesis says a group has a subgroup: `H is a subgroup of G`.
 pub fn is_subgroup(said: &Node) -> bool {
@@ -822,6 +828,7 @@ impl<'a> Elaborator<'a> {
             }
             Ok(holes)
         })?;
+        let holes = self.bound_apart(node, &bound, holes)?;
         let mut pattern = self.shaped(node, &self.pattern(node)?)?;
         // A list longer than the pattern writes builds each further element
         // on what the ones before it built (`repeats`).
@@ -835,6 +842,53 @@ impl<'a> Elaborator<'a> {
             pattern = targets::repeated(&pattern, r, holes.len());
         }
         Ok(targets::fill(&pattern, &holes))
+    }
+
+    /// A binder's `holes` with its own letter, where a hole outside its body
+    /// binds that letter again, moved there to a letter of its own: the
+    /// function g on {c ∈ ℝ : P(c)} with g(c) = e is the map of c over
+    /// {t ∈ ℝ : P(t)}. set.mm keeps a map's letter apart from its domain
+    /// (`fvmptd3`, `mptex`), and the domain's letter is bound there alone,
+    /// so the two say one set. The letter moved to is the theorem's for that
+    /// letter (`binder_var`), so the binder is written alike wherever it
+    /// stands.
+    fn bound_apart(
+        &mut self,
+        node: &Node,
+        bound: &[usize],
+        mut holes: Vec<Rpn>,
+    ) -> Checked<Vec<Rpn>> {
+        let body = self
+            .binders
+            .get(&node.notation())
+            .map(|b| b.body_of(node))
+            .unwrap_or_default();
+        // A target's hole is no kernel term, and binds nothing.
+        let readable =
+            |rpn: &Rpn| !rpn.tokens().iter().any(|t| targets::is_hole(t.as_str()));
+        if !holes.iter().all(readable) {
+            return Ok(holes);
+        }
+        for &i in bound {
+            let Some(letter) = self.to_term(&holes[i]).variable().map(str::to_string)
+            else {
+                continue;
+            };
+            for j in 0..holes.len() {
+                if bound.contains(&j) || body.contains(&j) {
+                    continue;
+                }
+                let outside = self.to_term(&holes[j]);
+                if !binds_somewhere(&outside, &letter) {
+                    continue;
+                }
+                let name = format!("{}{APART}", node.children()[i].text());
+                let fresh = self.binder_var(&name)?;
+                let moved = bound_moved(&outside, &letter, &self.var_of(&fresh));
+                holes[j] = self.rpn(&moved);
+            }
+        }
+        Ok(holes)
     }
 
     /// `pattern` with each shape part it takes written in: `@rows1` as the

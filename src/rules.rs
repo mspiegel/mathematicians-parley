@@ -162,6 +162,9 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     // A supremum of a set spelt another way, as a define's argument read.
     ("csup", &[0], "supeq1d"),
     ("cmpt", &[1], "mpteq1d"),
+    // A map whose domain and rule change at once, as one written over the
+    // index a recursion's step names.
+    ("cmpt", &[1, 2], "mpteq12dv"),
     ("ciun", &[1], "iuneq1d"),
     // A function against the map its define names, and a rule by cases in
     // any of its three parts; given by name too.
@@ -259,6 +262,112 @@ pub const BOUND: &[(&str, (&str, &str))] = &[
     ("wrex", ("rexbii", "cbvrexvw")),
     ("wral", ("ralbii", "cbvralvw")),
     ("wal", ("albii", "cbvalvw")),
+];
+
+/// A binder as a renaming of every letter a term binds meets it
+/// (`Elaborator::letters_renamed`): where its letter, the set its letter
+/// runs over and its body stand among its parts as set.mm orders them, and
+/// the closed lemmas changing each.
+pub struct Binder {
+    pub label: &'static str,
+    pub letter: usize,
+    pub domain: Option<usize>,
+    pub body: usize,
+    /// Changes the letter, given the bodies tied at x = y.
+    pub letter_lemma: &'static str,
+    /// Changes the body, the letter kept.
+    pub body_lemma: &'static str,
+    /// Changes the set the letter runs over: none for a description, whose
+    /// lemma set.mm keeps in a mathbox.
+    pub domain_lemma: Option<&'static str>,
+}
+
+pub const BINDERS: &[Binder] = &[
+    Binder {
+        label: "wral",
+        letter: 1,
+        domain: Some(2),
+        body: 0,
+        letter_lemma: "cbvralvw",
+        body_lemma: "ralbii",
+        domain_lemma: Some("raleqi"),
+    },
+    Binder {
+        label: "wrex",
+        letter: 1,
+        domain: Some(2),
+        body: 0,
+        letter_lemma: "cbvrexvw",
+        body_lemma: "rexbii",
+        domain_lemma: Some("rexeqi"),
+    },
+    Binder {
+        label: "wal",
+        letter: 1,
+        domain: None,
+        body: 0,
+        letter_lemma: "cbvalvw",
+        body_lemma: "albii",
+        domain_lemma: None,
+    },
+    Binder {
+        label: "wex",
+        letter: 1,
+        domain: None,
+        body: 0,
+        letter_lemma: "cbvexvw",
+        body_lemma: "exbii",
+        domain_lemma: None,
+    },
+    Binder {
+        label: "crab",
+        letter: 1,
+        domain: Some(2),
+        body: 0,
+        letter_lemma: "cbvrabv",
+        body_lemma: "rabbii",
+        domain_lemma: Some("rabeqi"),
+    },
+    Binder {
+        label: "crio",
+        letter: 1,
+        domain: Some(2),
+        body: 0,
+        letter_lemma: "cbvriotavw",
+        body_lemma: "riotabiia",
+        domain_lemma: None,
+    },
+    Binder {
+        label: "cmpt",
+        letter: 0,
+        domain: Some(1),
+        body: 2,
+        letter_lemma: "cbvmptv",
+        body_lemma: "mpteq2ia",
+        domain_lemma: Some("mpteq1i"),
+    },
+    Binder {
+        label: "csu",
+        letter: 2,
+        domain: Some(0),
+        body: 1,
+        letter_lemma: "cbvsumv",
+        body_lemma: "sumeq2i",
+        domain_lemma: Some("sumeq1i"),
+    },
+];
+
+/// The binder `label` builds, where `BINDERS` has it.
+pub fn binder(label: &str) -> Option<&'static Binder> {
+    BINDERS.iter().find(|b| b.label == label)
+}
+
+// A conditional class carried across a change in any one of its parts,
+// closed: the parts left alone are given as themselves.
+pub const IF_LIFT: &[(&str, usize, &str)] = &[
+    ("cif", 0, "ifbieq12i"),
+    ("cif", 1, "ifbieq12i"),
+    ("cif", 2, "ifbieq12i"),
 ];
 
 // Where each binder holds the letter it binds, among its parts as set.mm
@@ -1586,6 +1695,10 @@ pub const CLOSED_SETHOOD: &[(&str, &str)] = &[
     // as `the function g on ℝ with g(x) = …`: `mptex` takes cmpt's x, A
     // and B in its order and asks A.
     ("cmpt", "mptex"),
+    // A set-builder is a set where the set it takes from is, the domain of
+    // a map a symbol's rule gives: `rabex` takes crab's φ, x and A in its
+    // order and asks A.
+    ("crab", "rabex"),
     // The number systems a recursion's arguments run over, and their
     // products, the set its points make (`Recurrence::domain`).
     ("cxp", "xpex"),
