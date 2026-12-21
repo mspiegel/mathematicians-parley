@@ -217,6 +217,94 @@ fn a_bound_letter_takes_its_sort_from_a_set_written_out() {
     }
 }
 
+/// The one formula `text` reads as, or what is said of it where it does
+/// not read.
+fn read_one(text: &str, g: &Grammar) -> Result<Node, String> {
+    Written::new(text, "front-end", 0)
+        .formula()
+        .and_then(|s| s.read(g, &Sorts::new()))
+        .map_err(|p| p.message)
+}
+
+/// A chain of inequalities is the inequalities between neighbours joined by
+/// `and` from the left, the tree of the conjunction written out
+/// (`GRAMMAR.md`, "A chain of inequalities"); in the last hole of an `and`
+/// it joins that `and`'s run, and a bracketed chain is closed.
+#[test]
+fn a_chain_of_inequalities_is_its_conjunction_written_out() {
+    let g = grammar();
+    for (chain, written) in [
+        ("0 < |x − a| < δ", "0 < |x − a| and |x − a| < δ"),
+        ("a ≤ x < b ≤ c", "a ≤ x and x < b and b ≤ c"),
+        (
+            "c > x ≥ 2·y + 1 > 0",
+            "c > x and x ≥ 2·y + 1 and 2·y + 1 > 0",
+        ),
+        ("P and 0 < x < 1", "P and 0 < x and x < 1"),
+        ("(0 < x < 1) and P", "(0 < x and x < 1) and P"),
+        ("0 < x < 1 and P", "0 < x and x < 1 and P"),
+        ("not (0 < x < 1)", "not (0 < x and x < 1)"),
+        ("for all x ∈ ℝ, 0 < x < 1", "for all x ∈ ℝ, 0 < x and x < 1"),
+        ("if 0 < x < 1 then x² < 1", "if 0 < x and x < 1 then x² < 1"),
+        (
+            "x² < ε for all x ∈ ℝ with 0 < x < δ",
+            "x² < ε for all x ∈ ℝ with (0 < x and x < δ)",
+        ),
+    ] {
+        let chained = read_one(chain, &g).unwrap();
+        let out = read_one(written, &g).unwrap();
+        assert_eq!(chained.shape(), out.shape(), "{chain} against {written}");
+    }
+    // The run the chain joins is the one written out, and not the chain
+    // whole beside what stands before it.
+    let joined = read_one("P and 0 < x < 1", &g).unwrap();
+    let whole = read_one("P and (0 < x and x < 1)", &g).unwrap();
+    assert_ne!(joined.shape(), whole.shape());
+}
+
+/// The middle term of a chain stands in both inequalities, read once from
+/// its one place in the sentence.
+#[test]
+fn a_chains_middle_term_is_read_from_its_one_place() {
+    let g = grammar();
+    let text = "0 < x + 1 < 2";
+    let chained = read_one(text, &g).unwrap();
+    let [first, second] = chained.children() else {
+        panic!("{text} is no conjunction: {}", chained.shape());
+    };
+    assert_eq!(first.written(text).as_deref(), Some("0 < x + 1"));
+    assert_eq!(second.written(text).as_deref(), Some("x + 1 < 2"));
+    assert_eq!(first.children()[1].span(), second.children()[0].span());
+    assert_eq!(chained.written(text).as_deref(), Some(text));
+}
+
+/// Signs going two ways, or an equation after an inequality, make no chain,
+/// and a chain under `not` takes brackets: each is told so in words of its
+/// own.
+#[test]
+fn a_chain_turned_or_denied_is_refused() {
+    let g = grammar();
+    let turned = "turns the chain: inequalities chain going one way";
+    for (text, said) in [
+        ("a < b > c", turned),
+        ("a ≤ b = c", turned),
+        ("a < b ≠ c", turned),
+        ("a ≥ b ≤ c", turned),
+        ("P and a < b > c", turned),
+        ("not 0 < x < 1", "under `not` it is written in brackets"),
+    ] {
+        let message = read_one(text, &g).expect_err(text);
+        assert!(message.contains(said), "{text}: {message}");
+    }
+    // A chain of equations is its own notation, untouched.
+    let equations = read_one("a = b = c", &g).unwrap();
+    assert!(
+        equations.shape().contains("equal-chain"),
+        "{}",
+        equations.shape()
+    );
+}
+
 /// A part of a set written in braces, a range {1, …, n}, is a set of
 /// numbers as surely as a set named by one letter: the letter a binder
 /// makes a part of it is a set, so `|d|` is d's size. So is a member of the

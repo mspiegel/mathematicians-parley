@@ -1263,6 +1263,8 @@ public import Parley.Tests.Elaborator.IdentityLeftOut.TwoWitnessesWithoutAZero
 public import Parley.Tests.Elaborator.ImpliedBounds.ANaturalAtLeastOneForAnItem
 public import Parley.Tests.Elaborator.InductionOverASet.AProductOfOnesByInduction
 public import Parley.Tests.Elaborator.InductionUnderACondition.WalkParityByInduction
+public import Parley.Tests.Elaborator.InequalityChains.InequalityChain
+public import Parley.Tests.Elaborator.InequalityChains.InequalityChainGoingDown
 public import Parley.Tests.Elaborator.InequalityRows.HalfwayAbove
 public import Parley.Tests.Elaborator.InequalityRows.ANegativeTurned
 public import Parley.Tests.Elaborator.InequalityRows.AnEquationReadAsAnOrder

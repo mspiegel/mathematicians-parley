@@ -16,11 +16,15 @@ use super::notation::{
     binds_tighter, compile_notations, compile_precedence, Binds, Instead, Nest,
     Notation, Part, Tighter, Wrap,
 };
-use super::notation_id::NotationId;
+use super::notation_id::{NotationId, Spelling};
+use super::page;
 use super::symbol::Symbol;
 use super::token::{lowered, tokenise, Lexing, Token, TokenKind};
 use crate::corpus::{Record, RecordKind};
 use crate::memo::{Frozen, Memo, Seeded};
+use crate::notations::{
+    AND, AT_LEAST, AT_MOST, EQUALITY, GREATER, LESS, LOGICAL_NOT, ORDER,
+};
 use crate::outcome::{Built, Checked, Decline, Declined, Problem, Route};
 use crate::sorts::infer::{function_sort, signature, NotationSorts};
 use crate::sorts::powers::ROOT_SIGN;
@@ -1685,6 +1689,41 @@ impl Refusal<'_> {
     }
 }
 
+/// What an order or equality sign after an inequality does with it
+/// (`Parser::chained`).
+enum Chained<'a> {
+    /// The sign goes the inequality's way: the chain goes on by `by`, the
+    /// order pattern the sign writes, from `middle`, the term the
+    /// inequality ends on.
+    On { middle: Node, by: &'a Notation },
+    /// The sign goes the other way, or is `=` or `≠`: the text says
+    /// nothing of the first term against the last.
+    Turned {
+        /// How the inequality is written.
+        last: Spelling,
+        /// The sign after it.
+        sign: Symbol,
+    },
+}
+
+/// Which way an inequality goes: `<` and `≤` up, `>` and `≥` down.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Way {
+    Up,
+    Down,
+}
+
+impl Way {
+    /// The way an order node written `spelling` goes; None for any other.
+    fn of(spelling: Spelling) -> Option<Way> {
+        match spelling {
+            LESS | AT_MOST => Some(Way::Up),
+            GREATER | AT_LEAST => Some(Way::Down),
+            _ => None,
+        }
+    }
+}
+
 /// Why the reading that got furthest stopped where it did
 /// (`Parser::stopped`).
 ///
@@ -2170,6 +2209,116 @@ impl<'a> Parser<'a> {
             .filter(|level| !level.is_empty())
     }
 
+    /// What the token `tok` after `left` does to the inequality `left` ends
+    /// on (`GRAMMAR.md`, "A chain of inequalities"): `left` an inequality
+    /// not in brackets, or a run of `and`s whose last conjunct is one, as
+    /// `P and 0 < x` is. None where `left` ends on no inequality, or `tok`
+    /// is no sign of order or equality.
+    fn chained(&self, left: &Node, tok: &Token) -> Option<Chained<'a>> {
+        let last = self.last_inequality(left)?;
+        let way = Way::of(last.spelling())?;
+        let sign = tok.text.as_str();
+        let written_by = |record: NotationId| {
+            self.g.notations.iter().find(|n| {
+                n.record_id == record
+                    && n.parts.get(1).and_then(Part::literal) == Some(sign)
+            })
+        };
+        if let Some(by) = written_by(ORDER) {
+            if Way::of(by.spelling()) == Some(way) {
+                let middle = last.children().get(1)?.clone();
+                return Some(Chained::On { middle, by });
+            }
+            return Some(Chained::Turned {
+                last: last.spelling(),
+                sign: tok.text,
+            });
+        }
+        written_by(EQUALITY).map(|_| Chained::Turned {
+            last: last.spelling(),
+            sign: tok.text,
+        })
+    }
+
+    /// The inequality `left` ends on: `left` itself, or the last conjunct
+    /// of a run of `and`s, neither in brackets, which closes it.
+    fn last_inequality<'n>(&self, left: &'n Node) -> Option<&'n Node> {
+        if left.grouped() {
+            return None;
+        }
+        if left.notation() == ORDER {
+            return Some(left);
+        }
+        let conjunction = self.conjunction()?;
+        let [_, last] = left.children() else {
+            return None;
+        };
+        (self.level_of(left) == Some(conjunction.level.as_str())
+            && !last.grouped()
+            && last.notation() == ORDER)
+            .then_some(last)
+    }
+
+    /// The notation of `and`, which a chain of inequalities builds.
+    fn conjunction(&self) -> Option<&'a Notation> {
+        self.g.notations.iter().find(|n| n.spelling() == AND)
+    }
+
+    /// The chain `left` and the order sign after it make, as `chained` read
+    /// them, where `outer` is the notation whose last hole `left` fills.
+    ///
+    /// The chain is the `and` of `left` and the inequality from its last
+    /// term on, so `a ≤ x < b ≤ c` goes on from the left as written-out
+    /// `and`s do. Read in the last hole of an `and`, it is left to that
+    /// `and`'s run, which takes it here again with the `and` before it, so
+    /// `P and 0 < x < 1` is the tree of `P and 0 < x and x < 1`. Under `not`
+    /// it is written in brackets, since `not 0 < x < 1` could deny the first
+    /// inequality or the chain.
+    fn chain(
+        &mut self,
+        left: &Node,
+        chained: Chained<'a>,
+        outer: Option<&Notation>,
+    ) -> Reading {
+        let at = self.i + 1;
+        let (middle, by) = match chained {
+            Chained::On { middle, by } => (middle, by),
+            Chained::Turned { last, sign } => {
+                let why = format!(
+                    "`{sign}` after `{}` turns the chain: inequalities chain going one way, `<` and `≤` together or `>` and `≥` together, and equations chain with `=` alone",
+                    last.text()
+                );
+                self.refuse_order(at, Refusal::Said(why));
+                return Ok(None);
+            }
+        };
+        let Some(conjunction) = self.conjunction() else {
+            return Ok(None);
+        };
+        if let Some(outer) = outer {
+            if outer.level == conjunction.level
+                && outer.assoc.as_deref() == Some("left")
+            {
+                return Ok(None);
+            }
+            if outer.record_id == LOGICAL_NOT {
+                let why = "a chain of inequalities is an `and`, and under `not` it is written in brackets, as `not (0 < x < 1)`";
+                self.refuse_order(at, Refusal::Said(why.to_string()));
+                return Ok(None);
+            }
+        }
+        let start = self.i;
+        let Some(link) = self.match_pattern(by, Some(&middle))? else {
+            self.i = start;
+            return Ok(None);
+        };
+        let joined = page::made(self.g, AND, vec![left.clone(), link.clone()]);
+        Ok(Some(match (left.span(), link.span()) {
+            (Some(from), Some(to)) => joined.spanned(from.from, to.to),
+            _ => joined,
+        }))
+    }
+
     /// Notations whose pattern opens with a hole, which `left` fills.
     fn extend(&mut self, left: &Node, outer: Option<&Notation>) -> Reading {
         let Some(tok) = self.peek().cloned() else {
@@ -2177,6 +2326,11 @@ impl<'a> Parser<'a> {
         };
         if tok.kind == TokenKind::Close {
             return Ok(None);
+        }
+        // An order sign after an inequality chains it, `0 < x ≤ 1`, and no
+        // notation takes an inequality before an order sign.
+        if let Some(chained) = self.chained(left, &tok) {
+            return self.chain(left, chained, outer);
         }
         let g = self.g;
         // Kept inline: this is asked after every term read, and a few

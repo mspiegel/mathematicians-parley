@@ -33,6 +33,39 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "the chain of equations x = y = z stands inside another formula, and a chain is a whole sentence",
         ),
+        // A chain of inequalities goes one way (`SYNTAX.md`, `GRAMMAR.md`
+        // "A chain of inequalities"): a sign going the other way, or an
+        // equation after an inequality, says nothing of the first term
+        // against the last, and is told so in words of its own.
+        case(
+            "a chain of inequalities turned",
+            vec![edit(
+                "tests/elaborator/inequality-chains.proof",
+                Some("assume 0 < x ≤ y < 1".to_string()),
+                "assume 0 < x ≤ y > 1".to_string(),
+            )],
+            "`>` after `≤` turns the chain: inequalities chain going one way, `<` and `≤` together or `>` and `≥` together, and equations chain with `=` alone",
+        ),
+        case(
+            "an equation after a chain of inequalities",
+            vec![edit(
+                "tests/elaborator/inequality-chains.proof",
+                Some("assume x ≠ 0 and 2 > x ≥ 1".to_string()),
+                "assume x ≠ 0 and 2 > x = 1".to_string(),
+            )],
+            "`=` after `>` turns the chain",
+        ),
+        // Under `not` a chain is written in brackets, since `not 0 < x < 1`
+        // could deny the first inequality or the chain.
+        case(
+            "a chain of inequalities under not",
+            vec![edit(
+                "tests/elaborator/inequality-chains.proof",
+                Some("assume x ≠ 0 and 2 > x ≥ 1".to_string()),
+                "assume x ≠ 0 and not 2 > x ≥ 1".to_string(),
+            )],
+            "a chain of inequalities is an `and`, and under `not` it is written in brackets, as `not (0 < x < 1)`",
+        ),
         // A define a file writes outside its theorems is read whether or not
         // a theorem uses it.
         case(
