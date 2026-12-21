@@ -7,6 +7,15 @@ import theorem            stdlib/derivatives/derivative-value
 import theorem            stdlib/derivatives/derivative-real
 import theorem            stdlib/derivatives/next-derivative
 import theorem            stdlib/derivatives/derivative-power
+import theorem            stdlib/derivatives/derivative-difference
+import theorem            stdlib/derivatives/derivative-scaled
+import theorem            stdlib/derivatives/derivative-local
+import theorem            stdlib/derivatives/derivative-finite-sum
+import theorem            stdlib/derivatives/continuous-extension
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/calculus/open
+import definition         stdlib/limits/limit
 import mundane theorem    stdlib/sets/subset-self
 
 theorem a-line-has-its-slope
@@ -76,3 +85,78 @@ theorem a-cube-has-derivative-three-squares
 
 1.  h has derivative 3·c^(3 − 1) at c
     thm:derivative-power n := 3, r := 1, from H1, H2, H4, H5
+
+theorem a-difference-has-the-difference-of-derivatives
+  let A ⊆ ℝ                                                           (H1)
+  let B ⊆ ℝ                                                           (H2)
+  let u : A → ℝ                                                       (H3)
+  let v : B → ℝ                                                       (H4)
+  let t ∈ ℝ                                                           (H5)
+  let p ∈ ℝ                                                           (H6)
+  let q ∈ ℝ                                                           (H7)
+  assume u has derivative p at t                                      (H8)
+  assume v has derivative q at t                                      (H9)
+  then u − v has derivative p − q at t
+
+1.  u − v has derivative p − q at t
+    thm:derivative-difference D := A, E := B, f := u, g := v, c := t, L := p, M := q, from H1, H2, H3, H4, H8, H9
+
+theorem a-multiple-has-the-multiple-of-the-derivative
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let t ∈ ℝ                                                           (H3)
+  let p ∈ ℝ                                                           (H4)
+  let s ∈ ℝ                                                           (H5)
+  assume u has derivative p at t                                      (H6)
+  then s·u has derivative s·p at t
+
+1.  s·u has derivative s·p at t
+    thm:derivative-scaled D := A, f := u, c := t, L := p, k := s, from H1, H2, H6
+
+theorem functions-agreeing-near-a-point-share-its-derivative
+  let A ⊆ ℝ                                                           (H1)
+  let B ⊆ ℝ                                                           (H2)
+  let u : A → ℝ                                                       (H3)
+  let v : B → ℝ                                                       (H4)
+  let t ∈ ℝ                                                           (H5)
+  let p ∈ ℝ                                                           (H6)
+  let ρ ∈ ℝ                                                           (H7)
+  assume ρ > 0                                                        (H8)
+  assume (t − ρ, t + ρ) ⊆ A ∩ B                                       (H9)
+  assume for all x ∈ (t − ρ, t + ρ), u(x) = v(x)                      (H10)
+  assume u has derivative p at t                                      (H11)
+  then v has derivative p at t
+
+1.  v has derivative p at t
+    thm:derivative-local D := A, E := B, f := u, g := v, c := t, L := p, r := ρ, from H1, H2, H3, H4, H8, H9, H10, H11
+
+theorem a-polynomial-has-its-term-by-term-derivative
+  let A ⊆ ℝ                                                           (H1)
+  let b : ℕ₀ → ℝ                                                      (H2)
+  let m ∈ ℕ₀                                                          (H3)
+  let u : A → ℝ                                                       (H4)
+  let t ∈ ℝ                                                           (H5)
+  let ρ ∈ ℝ                                                           (H6)
+  assume ρ > 0                                                        (H7)
+  assume (t − ρ, t + ρ) ⊆ A                                           (H8)
+  assume for all x ∈ A, u(x) = Σ(k = 0 to m + 1) b(k)·x^k            (H9)
+  then u has derivative Σ(k = 0 to m) (k + 1)·b(k + 1)·t^k at t
+
+1.  u has derivative Σ(k = 0 to m) (k + 1)·b(k + 1)·t^k at t
+    thm:derivative-finite-sum D := A, a := b, n := m, h := u, c := t, r := ρ, from H1, H2, H4, H7, H8, H9
+
+theorem a-function-filled-in-at-its-limit-is-continuous
+  let V ⊆ ℝ                                                           (H1)
+  assume V is open                                                    (H2)
+  let t ∈ V                                                           (H3)
+  let p ∈ ℝ                                                           (H4)
+  let u : V ∖ {t} → ℝ                                                 (H5)
+  let G : V → ℝ                                                       (H6)
+  assume for all x ∈ V ∖ {t}, G(x) = u(x)                             (H7)
+  assume G(t) = p                                                     (H8)
+  assume u is differentiable on V ∖ {t}                               (H9)
+  assume lim(x → t) u(x) = p                                          (H10)
+  then G is continuous on V
+
+1.  G is continuous on V
+    thm:continuous-extension U := V, c := t, L := p, f := u, F := G, from H1, H2, H3, H5, H6, H7, H8, H9, H10

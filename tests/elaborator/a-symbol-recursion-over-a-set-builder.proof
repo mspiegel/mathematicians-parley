@@ -14,3 +14,10 @@ theorem a-symbol-recursion-over-a-set-builder
 
 1.  (f♮⁽ᵏ⁾)⁂ = f♮⁽ᵏ⁺¹⁾
     D2
+
+theorem a-lift-by-its-definition
+  let f : ℝ → ℝ                                                       (H1)
+  then f⁂ = the function g on {c ∈ ℝ : c > 0} with g(c) = f(c) + 1
+
+1.  f⁂ = the function g on {c ∈ ℝ : c > 0} with g(c) = f(c) + 1
+    D1

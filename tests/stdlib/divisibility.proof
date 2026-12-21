@@ -26,6 +26,22 @@ import theorem            stdlib/divisibility/prime-divides-product as divisibil
 import mundane theorem    stdlib/divisibility/odd-not-even as divisibility-odd-not-even
 import theorem            stdlib/divisibility/prime-divides-power as divisibility-prime-divides-power
 
+theorem an-even-number-is-divisible-by-two
+  let n ∈ ℤ                                                           (H1)
+  assume n is even                                                    (H2)
+  then 2 divides n
+
+1.  2 divides n
+    def:even, from H2
+
+theorem an-odd-number-is-an-integer-two-does-not-divide
+  let n ∈ ℤ                                                           (H1)
+  assume n is odd                                                     (H2)
+  then n ∈ ℤ and not (2 divides n)
+
+1.  n ∈ ℤ and not (2 divides n)
+    def:odd, from H2
+
 theorem odd-not-even
   let n ∈ ℤ                                                           (H1)
   assume n is odd                                                     (H2)
