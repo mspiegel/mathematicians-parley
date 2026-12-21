@@ -225,3 +225,49 @@ theorem derivative-product
   then        f·g has derivative L·g(c) + f(c)·M at c
   metamath-proof stdlib/derivatives/derivative-product
   lean-proof  stdlib/derivatives/derivative-product
+
+theorem derivative-local
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let r ∈ ℝ                                                           (H7)
+  assume r > 0                                                        (H8)
+  assume (c − r, c + r) ⊆ D ∩ E                                       (H9)
+  assume for all x ∈ (c − r, c + r), f(x) = g(x)                      (H10)
+  assume f has derivative L at c                                      (H11)
+  then        g has derivative L at c
+  metamath-proof stdlib/derivatives/derivative-local
+  lean-proof  stdlib/derivatives/derivative-local
+
+theorem derivative-sum-by-rule
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume for all x ∈ D, h(x) = f(x) + g(x)                            (H8)
+  assume f has derivative L at c                                      (H9)
+  assume g has derivative M at c                                      (H10)
+  then        h has derivative L + M at c
+  metamath-proof stdlib/derivatives/derivative-sum-by-rule
+  lean-proof  stdlib/derivatives/derivative-sum-by-rule
+
+theorem derivative-product-by-rule
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume for all x ∈ D, h(x) = f(x)·g(x)                              (H8)
+  assume f has derivative L at c                                      (H9)
+  assume g has derivative M at c                                      (H10)
+  then        h has derivative L·g(c) + f(c)·M at c
+  metamath-proof stdlib/derivatives/derivative-product-by-rule
+  lean-proof  stdlib/derivatives/derivative-product-by-rule

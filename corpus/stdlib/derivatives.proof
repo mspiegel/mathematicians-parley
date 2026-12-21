@@ -16,6 +16,9 @@ import mundane theorem    stdlib/sets/union-subset
 import mundane theorem    stdlib/sets/remove-and-restore
 import definition         stdlib/sets/set-builder
 import definition         stdlib/sets/subset
+import mundane theorem    stdlib/sets/intersection-subset
+import mundane theorem    stdlib/sets/intersection-commutes
+import mundane theorem    stdlib/sets/intersection-self
 import definition         stdlib/sets/intersection
 import mundane theorem    stdlib/numbers/abs-difference-lt
 import mundane theorem    stdlib/numbers/abs-zero
@@ -1494,3 +1497,289 @@ let m = min(n, w), a real number                                      (D8)
 
 33. There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f·g, and (|((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
     exhibit, from 25, 28, 32
+
+theorem derivative-local
+  note        Where g agrees with f, including at c, g's difference quotient
+              is f's; take δ the smaller of r and the δ f has for ε.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let r ∈ ℝ                                                           (H7)
+  assume r > 0                                                        (H8)
+  assume (c − r, c + r) ⊆ D ∩ E                                       (H9)
+  assume for all x ∈ (c − r, c + r), f(x) = g(x)                      (H10)
+  assume f has derivative L at c                                      (H11)
+  then        g has derivative L at c
+  suffices    for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of g, and (|(g(x) − g(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ)    (G)
+              D1 f := g, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    D1, from H11
+
+2.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    instantiate ε := ε in line 1, from A1
+
+3.  p ∈ ℝ. p > 0. (c − p, c + p) ⊆ the domain of f. |(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < p.
+    obtain p from line 2
+
+4.  |(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < p
+    restate 3
+
+let m = min(r, p), a real number                                      (D6)
+    mun:min-real x := r, y := p
+    reads the smaller of r and p
+
+5.  0 < m
+    mun:lt-min z := 0, x := r, y := p, from D6, H8, 3
+
+6.  E ∩ D ⊆ E
+    mun:intersection-subset Y := E, Z := D
+
+7.  D ∩ E ⊆ E
+    substitute
+      E ∩ D ⊆ E          6
+      D ∩ E ⊆ E          mun:intersection-commutes
+
+8.  (c − r, c + r) ⊆ E
+    mun:subset-transitive, from H9, 7
+
+9.  (c − m, c + m) ⊆ E
+    mun:interval-shrinks D := E, p := r, q := p, from D6, 8
+
+10. (c − m, c + m) ⊆ the domain of g
+    substitute
+      (c − m, c + m) ⊆ E                    9
+      (c − m, c + m) ⊆ the domain of g      mun:function-domain f := g, from H4
+
+11. c ∈ (c − r, c + r)
+    mun:interval-centre a := c, δ := r, from H8
+
+12. f(c) = g(c)
+    instantiate x := c in H10, from 11
+
+13. |(g(x) − g(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < m
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − c| < m                                            (A2)
+
+    13.1.  |x − c| < r. |x − c| < p.
+           mun:lt-min z := |x − c|, x := r, y := p, from A2, D6
+
+    13.2.  x ∈ (c − r, c + r)
+           mun:interval-member a := c, δ := r, from 13.1
+
+    13.3.  f(x) = g(x)
+           instantiate x := x in H10, from 13.2
+
+    13.4.  x − c ≠ 0
+           mun:abs-positive x := x − c, from A2
+
+    13.5.  |(f(x) − f(c))/(x − c) − L| < ε
+           instantiate x := x in line 4, from A2, 13.1
+
+    13.6.  |(g(x) − f(c))/(x − c) − L| < ε
+           substitute f(x) = g(x) (line 13.3) into line 13.5
+           requires x − c ≠ 0: from 13.4
+
+    13.7.  |(g(x) − g(c))/(x − c) − L| < ε
+           substitute f(c) = g(c) (line 12) into line 13.6
+           requires x − c ≠ 0: from 13.4
+
+14. There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of g, and (|(g(x) − g(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    exhibit, from 5, 10, 13
+
+theorem derivative-sum-by-rule
+  note        h is f + g at every point of D, so its difference quotients
+              are those of f + g, whose derivative is L + M.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume for all x ∈ D, h(x) = f(x) + g(x)                            (H8)
+  assume f has derivative L at c                                      (H9)
+  assume g has derivative M at c                                      (H10)
+  then        h has derivative L + M at c
+  suffices    for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − (L + M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ)    (G)
+              D1 f := h, L := L + M, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  f + g has derivative L + M at c
+    thm:derivative-sum E := D, from H1, H9, H10
+
+2.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f + g, and (|((f + g)(x) − (f + g)(c))/(x − c) − (L + M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    D1 f := f + g, L := L + M, from 1
+
+3.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f + g, and (|((f + g)(x) − (f + g)(c))/(x − c) − (L + M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    instantiate ε := ε in line 2, from A1
+
+4.  p ∈ ℝ. p > 0. (c − p, c + p) ⊆ the domain of f + g. |((f + g)(x) − (f + g)(c))/(x − c) − (L + M)| < ε for all x ∈ ℝ with 0 < |x − c| < p.
+    obtain p from line 3
+
+5.  (c − p, c + p) ⊆ D
+    substitute
+      (c − p, c + p) ⊆ the domain of f + g                      4
+      (c − p, c + p) ⊆ (the domain of f) ∩ (the domain of g)    mun:function-sum-domain, from H2, H3
+      (c − p, c + p) ⊆ D ∩ (the domain of g)                    mun:function-domain, from H2
+      (c − p, c + p) ⊆ D ∩ D                                    mun:function-domain f := g, from H3
+      (c − p, c + p) ⊆ D                                        mun:intersection-self Y := D
+
+6.  (c − p, c + p) ⊆ the domain of h
+    substitute
+      (c − p, c + p) ⊆ D                    5
+      (c − p, c + p) ⊆ the domain of h      mun:function-domain f := h, from H4
+
+7.  c ∈ D
+    mun:derivative-point-in-domain, from H1, H9
+
+8.  (f + g)(c) = f(c) + g(c)
+    mun:function-sum-value x := c, from H2, H3, 7
+
+9.  h(c) = f(c) + g(c)
+    instantiate x := c in H8, from 7
+
+10. |((f + g)(x) − (f + g)(c))/(x − c) − (L + M)| < ε for all x ∈ ℝ with 0 < |x − c| < p
+    restate 4
+
+11. |(h(x) − h(c))/(x − c) − (L + M)| < ε for all x ∈ ℝ with 0 < |x − c| < p
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − c| < p                                            (A2)
+
+    11.1.  x ∈ (c − p, c + p)
+           mun:interval-member a := c, δ := p, from A2
+
+    11.2.  x ∈ D
+           mun:in-subset, from 5, 11.1
+
+    11.3.  x − c ≠ 0
+           mun:abs-positive x := x − c, from A2
+
+    11.4.  (f + g)(x) = f(x) + g(x)
+           mun:function-sum-value, from H2, H3, 11.2
+
+    11.5.  h(x) = f(x) + g(x)
+           instantiate x := x in H8, from 11.2
+
+    11.6.  |((f + g)(x) − (f + g)(c))/(x − c) − (L + M)| < ε
+           instantiate x := x in line 10, from A2
+
+    11.7.  |(h(x) − h(c))/(x − c) − (L + M)| < ε
+           substitute
+             |((f + g)(x) − (f + g)(c))/(x − c) − (L + M)| < ε      11.6
+             |((f(x) + g(x)) − (f + g)(c))/(x − c) − (L + M)| < ε   substitute line 11.4
+             |(h(x) − (f + g)(c))/(x − c) − (L + M)| < ε            substitute line 11.5
+             |(h(x) − (f(c) + g(c)))/(x − c) − (L + M)| < ε         substitute line 8
+             |(h(x) − h(c))/(x − c) − (L + M)| < ε                  substitute line 9
+           requires x − c ≠ 0: from 11.3
+
+12. There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − (L + M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    exhibit, from 4, 6, 11
+
+theorem derivative-product-by-rule
+  note        h is f·g at every point of D, so its difference quotients are
+              those of f·g, whose derivative is L·g(c) + f(c)·M.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  let h : D → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume for all x ∈ D, h(x) = f(x)·g(x)                              (H8)
+  assume f has derivative L at c                                      (H9)
+  assume g has derivative M at c                                      (H10)
+  then        h has derivative L·g(c) + f(c)·M at c
+  suffices    for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ)    (G)
+              D1 f := h, L := L·g(c) + f(c)·M, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  f·g has derivative L·g(c) + f(c)·M at c
+    thm:derivative-product E := D, from H1, H9, H10
+
+2.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f·g, and (|((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    D1 f := f·g, L := L·g(c) + f(c)·M, from 1
+
+3.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f·g, and (|((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    instantiate ε := ε in line 2, from A1
+
+4.  p ∈ ℝ. p > 0. (c − p, c + p) ⊆ the domain of f·g. |((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < p.
+    obtain p from line 3
+
+5.  (c − p, c + p) ⊆ D
+    substitute
+      (c − p, c + p) ⊆ the domain of f·g                        4
+      (c − p, c + p) ⊆ (the domain of f) ∩ (the domain of g)    mun:function-product-domain, from H2, H3
+      (c − p, c + p) ⊆ D ∩ (the domain of g)                    mun:function-domain, from H2
+      (c − p, c + p) ⊆ D ∩ D                                    mun:function-domain f := g, from H3
+      (c − p, c + p) ⊆ D                                        mun:intersection-self Y := D
+
+6.  (c − p, c + p) ⊆ the domain of h
+    substitute
+      (c − p, c + p) ⊆ D                    5
+      (c − p, c + p) ⊆ the domain of h      mun:function-domain f := h, from H4
+
+7.  c ∈ D
+    mun:derivative-point-in-domain, from H1, H9
+
+8.  (f·g)(c) = f(c)·g(c)
+    mun:function-product-value x := c, from H2, H3, 7
+
+9.  h(c) = f(c)·g(c)
+    instantiate x := c in H8, from 7
+
+10. |((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < p
+    restate 4
+
+11. |(h(x) − h(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < p
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − c| < p                                            (A2)
+
+    11.1.  x ∈ (c − p, c + p)
+           mun:interval-member a := c, δ := p, from A2
+
+    11.2.  x ∈ D
+           mun:in-subset, from 5, 11.1
+
+    11.3.  x − c ≠ 0
+           mun:abs-positive x := x − c, from A2
+
+    11.4.  (f·g)(x) = f(x)·g(x)
+           mun:function-product-value, from H2, H3, 11.2
+
+    11.5.  h(x) = f(x)·g(x)
+           instantiate x := x in H8, from 11.2
+
+    11.6.  |((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε
+           instantiate x := x in line 10, from A2
+
+    11.7.  |(h(x) − h(c))/(x − c) − (L·g(c) + f(c)·M)| < ε
+           substitute
+             |((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε      11.6
+             |(f(x)·g(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε     substitute line 11.4
+             |(h(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε          substitute line 11.5
+             |(h(x) − f(c)·g(c))/(x − c) − (L·g(c) + f(c)·M)| < ε         substitute line 8
+             |(h(x) − h(c))/(x − c) − (L·g(c) + f(c)·M)| < ε              substitute line 9
+           requires x − c ≠ 0: from 11.3
+
+12. There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    exhibit, from 4, 6, 11
