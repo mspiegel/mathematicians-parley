@@ -4,6 +4,22 @@ import mundane theorem    stdlib/functions/inverse-function as functions-inverse
 import mundane theorem    stdlib/functions/composition-function as functions-composition-function
 import mundane theorem    stdlib/functions/composition-value as functions-composition-value
 import mundane theorem    stdlib/functions/composition-one-to-one as functions-composition-one-to-one
+import mundane theorem    stdlib/functions/function-sum-value as functions-function-sum-value
+import mundane theorem    stdlib/functions/function-sum-domain as functions-function-sum-domain
+import mundane theorem    stdlib/functions/function-difference-value as functions-function-difference-value
+import mundane theorem    stdlib/functions/function-difference-domain as functions-function-difference-domain
+import mundane theorem    stdlib/functions/function-product-value as functions-function-product-value
+import mundane theorem    stdlib/functions/function-product-domain as functions-function-product-domain
+import mundane theorem    stdlib/functions/number-times-function-value as functions-number-times-function-value
+import mundane theorem    stdlib/functions/number-times-function-domain as functions-number-times-function-domain
+import mundane theorem    stdlib/functions/function-plus-number-value as functions-function-plus-number-value
+import mundane theorem    stdlib/functions/function-plus-number-domain as functions-function-plus-number-domain
+import mundane theorem    stdlib/functions/number-plus-function-value as functions-number-plus-function-value
+import mundane theorem    stdlib/functions/number-plus-function-domain as functions-number-plus-function-domain
+import mundane theorem    stdlib/functions/function-minus-number-value as functions-function-minus-number-value
+import mundane theorem    stdlib/functions/function-minus-number-domain as functions-function-minus-number-domain
+import mundane theorem    stdlib/functions/number-minus-function-value as functions-number-minus-function-value
+import mundane theorem    stdlib/functions/number-minus-function-domain as functions-number-minus-function-domain
 
 theorem composition-function
   let A be a set                                                      (H1)
@@ -71,3 +87,164 @@ theorem set-image
 
 1.  There is s ∈ Y with u = E(s).
     def:functions-set-image, from H5
+
+theorem function-sum-value
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → ℝ                                                       (H3)
+  let g : B → ℝ                                                       (H4)
+  let x ∈ A                                                           (H5)
+  assume x ∈ B                                                        (H6)
+  then (f + g)(x) = f(x) + g(x)
+
+1.  (f + g)(x) = f(x) + g(x)
+    mun:functions-function-sum-value, from H5, H6
+
+theorem function-sum-domain
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → ℝ                                                       (H3)
+  let g : B → ℝ                                                       (H4)
+  then the domain of f + g = (the domain of f) ∩ (the domain of g)
+
+1.  the domain of f + g = (the domain of f) ∩ (the domain of g)
+    mun:functions-function-sum-domain
+
+theorem function-difference-value
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → ℝ                                                       (H3)
+  let g : B → ℝ                                                       (H4)
+  let x ∈ A                                                           (H5)
+  assume x ∈ B                                                        (H6)
+  then (f − g)(x) = f(x) − g(x)
+
+1.  (f − g)(x) = f(x) − g(x)
+    mun:functions-function-difference-value, from H5, H6
+
+theorem function-difference-domain
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → ℝ                                                       (H3)
+  let g : B → ℝ                                                       (H4)
+  then the domain of f − g = (the domain of f) ∩ (the domain of g)
+
+1.  the domain of f − g = (the domain of f) ∩ (the domain of g)
+    mun:functions-function-difference-domain
+
+theorem function-product-value
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → ℝ                                                       (H3)
+  let g : B → ℝ                                                       (H4)
+  let x ∈ A                                                           (H5)
+  assume x ∈ B                                                        (H6)
+  then (f·g)(x) = f(x)·g(x)
+
+1.  (f·g)(x) = f(x)·g(x)
+    mun:functions-function-product-value, from H5, H6
+
+theorem function-product-domain
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → ℝ                                                       (H3)
+  let g : B → ℝ                                                       (H4)
+  then the domain of f·g = (the domain of f) ∩ (the domain of g)
+
+1.  the domain of f·g = (the domain of f) ∩ (the domain of g)
+    mun:functions-function-product-domain
+
+theorem number-times-function-value
+  let A be a set                                                      (H1)
+  let f : A → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let x ∈ A                                                           (H4)
+  then (c·f)(x) = c·f(x)
+
+1.  (c·f)(x) = c·f(x)
+    mun:functions-number-times-function-value, from H4
+
+theorem number-times-function-domain
+  let A be a set                                                      (H1)
+  let f : A → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then the domain of c·f = the domain of f
+
+1.  the domain of c·f = the domain of f
+    mun:functions-number-times-function-domain
+
+theorem function-plus-number-value
+  let A be a set                                                      (H1)
+  let f : A → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let x ∈ A                                                           (H4)
+  then (f + c)(x) = f(x) + c
+
+1.  (f + c)(x) = f(x) + c
+    mun:functions-function-plus-number-value, from H4
+
+theorem function-plus-number-domain
+  let A be a set                                                      (H1)
+  let f : A → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then the domain of f + c = the domain of f
+
+1.  the domain of f + c = the domain of f
+    mun:functions-function-plus-number-domain
+
+theorem number-plus-function-value
+  let A be a set                                                      (H1)
+  let f : A → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let x ∈ A                                                           (H4)
+  then (c + f)(x) = c + f(x)
+
+1.  (c + f)(x) = c + f(x)
+    mun:functions-number-plus-function-value, from H4
+
+theorem number-plus-function-domain
+  let A be a set                                                      (H1)
+  let f : A → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then the domain of c + f = the domain of f
+
+1.  the domain of c + f = the domain of f
+    mun:functions-number-plus-function-domain
+
+theorem function-minus-number-value
+  let A be a set                                                      (H1)
+  let f : A → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let x ∈ A                                                           (H4)
+  then (f − c)(x) = f(x) − c
+
+1.  (f − c)(x) = f(x) − c
+    mun:functions-function-minus-number-value, from H4
+
+theorem function-minus-number-domain
+  let A be a set                                                      (H1)
+  let f : A → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then the domain of f − c = the domain of f
+
+1.  the domain of f − c = the domain of f
+    mun:functions-function-minus-number-domain
+
+theorem number-minus-function-value
+  let A be a set                                                      (H1)
+  let f : A → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let x ∈ A                                                           (H4)
+  then (c − f)(x) = c − f(x)
+
+1.  (c − f)(x) = c − f(x)
+    mun:functions-number-minus-function-value, from H4
+
+theorem number-minus-function-domain
+  let A be a set                                                      (H1)
+  let f : A → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then the domain of c − f = the domain of f
+
+1.  the domain of c − f = the domain of f
+    mun:functions-number-minus-function-domain

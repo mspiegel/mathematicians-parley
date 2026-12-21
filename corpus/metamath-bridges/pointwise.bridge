@@ -1,0 +1,148 @@
+# Functions combined at each point, for `proved.mm`.
+#
+# The page's f + g is set.mm's ( F oF + G ), and a number C beside f is the
+# function on f's domain whose every value is C, ( dom F X. { C } ),
+# combined with f the same way (`notation function-sum` and the rest).
+# set.mm states the value and the domain of an `oF` in deduction form, with
+# each function on a named set: `ofval` and `offn` for two functions,
+# `ofc1` and `ofc2` for a constant on the left or the right. Each lemma here
+# states one of them closed, as an item of `stdlib/functions` says it, one
+# lemma for every operation, which R stands for:
+#
+# - the value of F oF R G at a point of both domains, for
+#   `mun:stdlib/functions/function-sum-value` and the difference and the
+#   product: `gofval`;
+# - its domain, the two domains' common part, for
+#   `mun:stdlib/functions/function-sum-domain` and the rest: `gofdm`, from
+#   `offn` and `fndmd`, each domain being the one its type names (`fdmd`);
+# - the value of a constant on the left, ( dom F X. { D } ) oF R F, for c·f,
+#   C + f and C − f: `gofcval1`, from `ofc1` once dom F is A (`fdmd`);
+# - the same with the constant on the right, for f + C and f − C:
+#   `gofcval2`, from `ofc2`;
+# - the domain of each, f's own: `gofcdm1` and `gofcdm2`, from `offn`, the
+#   constant being a function on A (`fnconstg`) and A ∩ A being A
+#   (`inidm`).
+
+$( Functions combined at each point: values and domains of oF, of two
+   functions and of a function and a constant. $)
+
+# ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) )
+#   -> ( ( F oF R G ) ` C ) = ( ( F ` C ) R ( G ` C ) ) )
+lemma gofval
+  |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> ( ( F oF R G ) ` C ) = ( ( F ` C ) R ( G ` C ) ) )
+  1 simp1 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> ( A e. V /\ B e. W ) )
+  2 simpld 1 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> A e. V )
+  3 simprd 1 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> B e. W )
+  4 simp2 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> ( F : A --> RR /\ G : B --> RR ) )
+  5 simpld 4 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> F : A --> RR )
+  6 simprd 4 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> G : B --> RR )
+  7 ffnd 5 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> F Fn A )
+  8 ffnd 6 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> G Fn B )
+  9 eqid |- ( A i^i B ) = ( A i^i B )
+  10 eqidd |- ( ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) /\ C e. A ) -> ( F ` C ) = ( F ` C ) )
+  11 eqidd |- ( ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) /\ C e. B ) -> ( G ` C ) = ( G ` C ) )
+  12 ofval 7 8 2 3 9 10 11 |- ( ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) /\ C e. ( A i^i B ) ) -> ( ( F oF R G ) ` C ) = ( ( F ` C ) R ( G ` C ) ) )
+  13 simp3 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> ( C e. A /\ C e. B ) )
+  14 elin |- ( C e. ( A i^i B ) <-> ( C e. A /\ C e. B ) )
+  15 sylibr 13 14 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> C e. ( A i^i B ) )
+  16 mpdan 15 12 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> ( ( F oF R G ) ` C ) = ( ( F ` C ) R ( G ` C ) ) )
+
+# ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) )
+#   -> dom ( F oF R G ) = ( dom F i^i dom G ) )
+lemma gofdm
+  |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> dom ( F oF R G ) = ( dom F i^i dom G ) )
+  1 simpl |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> ( A e. V /\ B e. W ) )
+  2 simpld 1 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> A e. V )
+  3 simprd 1 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> B e. W )
+  4 simpr |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> ( F : A --> RR /\ G : B --> RR ) )
+  5 simpld 4 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> F : A --> RR )
+  6 simprd 4 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> G : B --> RR )
+  7 ffnd 5 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> F Fn A )
+  8 ffnd 6 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> G Fn B )
+  9 eqid |- ( A i^i B ) = ( A i^i B )
+  10 offn 7 8 2 3 9 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> ( F oF R G ) Fn ( A i^i B ) )
+  11 fndmd 10 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> dom ( F oF R G ) = ( A i^i B ) )
+  12 fdmd 5 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> dom F = A )
+  13 fdmd 6 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> dom G = B )
+  14 ineq12d 12 13 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> ( dom F i^i dom G ) = ( A i^i B ) )
+  15 eqtr4d 11 14 |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> dom ( F oF R G ) = ( dom F i^i dom G ) )
+
+# ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) )
+#   -> ( ( ( dom F X. { D } ) oF R F ) ` C ) = ( D R ( F ` C ) ) )
+lemma gofcval1
+  |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( ( dom F X. { D } ) oF R F ) ` C ) = ( D R ( F ` C ) ) )
+  1 simpl |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( A e. V /\ F : A --> RR ) )
+  2 simpld 1 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> A e. V )
+  3 simprd 1 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> F : A --> RR )
+  4 simpr |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( D e. RR /\ C e. A ) )
+  5 simpld 4 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> D e. RR )
+  6 simprd 4 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> C e. A )
+  7 ffnd 3 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> F Fn A )
+  8 eqidd |- ( ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) /\ C e. A ) -> ( F ` C ) = ( F ` C ) )
+  9 ofc1 2 5 7 8 |- ( ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) /\ C e. A ) -> ( ( ( A X. { D } ) oF R F ) ` C ) = ( D R ( F ` C ) ) )
+  10 mpdan 6 9 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( ( A X. { D } ) oF R F ) ` C ) = ( D R ( F ` C ) ) )
+  11 fdmd 3 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> dom F = A )
+  12 xpeq1d 11 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( dom F X. { D } ) = ( A X. { D } ) )
+  13 oveq1d 12 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( dom F X. { D } ) oF R F ) = ( ( A X. { D } ) oF R F ) )
+  14 fveq1d 13 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( ( dom F X. { D } ) oF R F ) ` C ) = ( ( ( A X. { D } ) oF R F ) ` C ) )
+  15 eqtrd 14 10 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( ( dom F X. { D } ) oF R F ) ` C ) = ( D R ( F ` C ) ) )
+
+# ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) )
+#   -> ( ( F oF R ( dom F X. { D } ) ) ` C ) = ( ( F ` C ) R D ) )
+lemma gofcval2
+  |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( F oF R ( dom F X. { D } ) ) ` C ) = ( ( F ` C ) R D ) )
+  1 simpl |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( A e. V /\ F : A --> RR ) )
+  2 simpld 1 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> A e. V )
+  3 simprd 1 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> F : A --> RR )
+  4 simpr |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( D e. RR /\ C e. A ) )
+  5 simpld 4 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> D e. RR )
+  6 simprd 4 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> C e. A )
+  7 ffnd 3 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> F Fn A )
+  8 eqidd |- ( ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) /\ C e. A ) -> ( F ` C ) = ( F ` C ) )
+  9 ofc2 2 5 7 8 |- ( ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) /\ C e. A ) -> ( ( F oF R ( A X. { D } ) ) ` C ) = ( ( F ` C ) R D ) )
+  10 mpdan 6 9 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( F oF R ( A X. { D } ) ) ` C ) = ( ( F ` C ) R D ) )
+  11 fdmd 3 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> dom F = A )
+  12 xpeq1d 11 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( dom F X. { D } ) = ( A X. { D } ) )
+  13 oveq2d 12 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( F oF R ( dom F X. { D } ) ) = ( F oF R ( A X. { D } ) ) )
+  14 fveq1d 13 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( F oF R ( dom F X. { D } ) ) ` C ) = ( ( F oF R ( A X. { D } ) ) ` C ) )
+  15 eqtrd 14 10 |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( F oF R ( dom F X. { D } ) ) ` C ) = ( ( F ` C ) R D ) )
+
+# ( ( A e. V /\ F : A --> RR /\ D e. RR )
+#   -> dom ( ( dom F X. { D } ) oF R F ) = dom F )
+lemma gofcdm1
+  |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( ( dom F X. { D } ) oF R F ) = dom F )
+  1 simp1 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> A e. V )
+  2 simp2 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> F : A --> RR )
+  3 simp3 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> D e. RR )
+  4 fnconstg |- ( D e. RR -> ( A X. { D } ) Fn A )
+  5 syl 3 4 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( A X. { D } ) Fn A )
+  6 ffnd 2 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> F Fn A )
+  7 inidm |- ( A i^i A ) = A
+  8 offn 5 6 1 1 7 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( ( A X. { D } ) oF R F ) Fn A )
+  9 fndmd 8 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( ( A X. { D } ) oF R F ) = A )
+  10 fdmd 2 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom F = A )
+  11 xpeq1d 10 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( dom F X. { D } ) = ( A X. { D } ) )
+  12 oveq1d 11 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( ( dom F X. { D } ) oF R F ) = ( ( A X. { D } ) oF R F ) )
+  13 dmeqd 12 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( ( dom F X. { D } ) oF R F ) = dom ( ( A X. { D } ) oF R F ) )
+  14 eqtrd 13 9 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( ( dom F X. { D } ) oF R F ) = A )
+  15 eqtr4d 14 10 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( ( dom F X. { D } ) oF R F ) = dom F )
+
+# ( ( A e. V /\ F : A --> RR /\ D e. RR )
+#   -> dom ( F oF R ( dom F X. { D } ) ) = dom F )
+lemma gofcdm2
+  |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( F oF R ( dom F X. { D } ) ) = dom F )
+  1 simp1 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> A e. V )
+  2 simp2 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> F : A --> RR )
+  3 simp3 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> D e. RR )
+  4 fnconstg |- ( D e. RR -> ( A X. { D } ) Fn A )
+  5 syl 3 4 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( A X. { D } ) Fn A )
+  6 ffnd 2 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> F Fn A )
+  7 inidm |- ( A i^i A ) = A
+  8 offn 6 5 1 1 7 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( F oF R ( A X. { D } ) ) Fn A )
+  9 fndmd 8 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( F oF R ( A X. { D } ) ) = A )
+  10 fdmd 2 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom F = A )
+  11 xpeq1d 10 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( dom F X. { D } ) = ( A X. { D } ) )
+  12 oveq2d 11 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> ( F oF R ( dom F X. { D } ) ) = ( F oF R ( A X. { D } ) ) )
+  13 dmeqd 12 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( F oF R ( dom F X. { D } ) ) = dom ( F oF R ( A X. { D } ) ) )
+  14 eqtrd 13 9 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( F oF R ( dom F X. { D } ) ) = A )
+  15 eqtr4d 14 10 |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( F oF R ( dom F X. { D } ) ) = dom F )

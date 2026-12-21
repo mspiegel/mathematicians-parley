@@ -23,7 +23,9 @@ use super::token::{lowered, tokenise, Lexing, Token, TokenKind};
 use crate::corpus::{Record, RecordKind};
 use crate::memo::{Frozen, Memo, Seeded};
 use crate::notations::{
-    AND, AT_LEAST, AT_MOST, EQUALITY, GREATER, LESS, LOGICAL_NOT, ORDER,
+    AND, AT_LEAST, AT_MOST, EQUALITY, FUNCTION_DIFFERENCE, FUNCTION_MINUS_NUMBER,
+    FUNCTION_PLUS_NUMBER, FUNCTION_PRODUCT, FUNCTION_SUM, GREATER, LESS, LOGICAL_NOT,
+    NUMBER_MINUS_FUNCTION, NUMBER_PLUS_FUNCTION, NUMBER_TIMES_FUNCTION, ORDER,
 };
 use crate::outcome::{Built, Checked, Decline, Declined, Problem, Route};
 use crate::sorts::infer::{function_sort, signature, NotationSorts};
@@ -887,6 +889,76 @@ const DERIVATIVE_PATTERN: &str = "_′";
 /// function, since off any other it is a power's.
 const NTH_DERIVATIVE_PATTERN: &str = "_^(_)";
 
+/// The notations that combine functions at each point, `f + g` and `c·f`
+/// (`SYNTAX.md`, "Functions combine at each point").
+const POINTWISE: [NotationId; 8] = [
+    FUNCTION_SUM,
+    FUNCTION_DIFFERENCE,
+    FUNCTION_PRODUCT,
+    NUMBER_TIMES_FUNCTION,
+    FUNCTION_PLUS_NUMBER,
+    NUMBER_PLUS_FUNCTION,
+    FUNCTION_MINUS_NUMBER,
+    NUMBER_MINUS_FUNCTION,
+];
+
+/// Whether `n` combines functions at each point, so that a hole of it
+/// wanting a function takes only a term the lines say is one
+/// (`unsaid_function`).
+fn takes_said_functions(n: &Notation) -> bool {
+    POINTWISE.contains(&n.key_id)
+}
+
+/// Whether a term of `sort` is turned away from a hole of `n` wanting
+/// `want`, though `fits` lets a term of no known sort in: `f + g` adds
+/// functions where the lines give f and g as functions, and numbers
+/// otherwise (`SYNTAX.md`), so `x + y` of two letters nothing sorts is one
+/// sum of numbers and not four readings.
+fn unsaid_function(n: &Notation, want: &str, sort: &Sort) -> bool {
+    want == "function" && takes_said_functions(n) && !sort.is("function")
+}
+
+/// What to say where a function stands in a hole of the operation written
+/// `pattern` that wants a number, `what` being the function as the message
+/// names it and `letter` whether that is its letter (`SYNTAX.md`,
+/// "Functions combine at each point"). A power of a function may mean two
+/// things, a quotient is not read until a theorem needs it, and any other
+/// operation written between two terms is none of the ones that combine a
+/// function. None for a pattern that is no such operation.
+fn function_as_number(pattern: &str, what: &str, letter: bool) -> Option<String> {
+    if pattern == "_^_" || pattern == "_ⁿ" {
+        let square = match letter {
+            true => format!("{what}·{what}"),
+            false => "the function times itself".to_string(),
+        };
+        return Some(format!(
+            "{what} is a function, and a power of a function is not read: it may mean a power of each value, as f(x)², or the function applied again, as f(f(x)), and a reader cannot tell which; the square of the values is written {square}"
+        ));
+    }
+    if pattern == "_ / _" {
+        return Some(format!(
+            "{what} is a function, and a quotient with a function in it, as f/g, is not read until a theorem needs one"
+        ));
+    }
+    let between = pattern.len() > 4
+        && pattern.starts_with("_ ")
+        && pattern.ends_with(" _")
+        && !pattern[2..pattern.len() - 2].contains('_');
+    between.then(|| {
+        format!(
+            "{what} is a function, and `{pattern}` wants a number: functions combine at each point only as f + g, f − g and f·g, and a function and a number only as f + C, C + f, f − C, C − f and c·f"
+        )
+    })
+}
+
+/// What to say where a number stands after a function in a product,
+/// `f·c`: the number is written first.
+fn number_after_function(function: &str, number: &str) -> String {
+    format!(
+        "{function} is a function and {number} a number: a number times a function is written with the number first, {number}·{function}"
+    )
+}
+
 /// The words a pattern is first written with, after any hole it opens on:
 /// what a message names it by, since a pattern shares them with its variants.
 fn first_words(n: &Notation) -> String {
@@ -1676,6 +1748,13 @@ impl Refusal<'_> {
                     Some(letter) => letter.to_string(),
                     None => format!("what stands before `{pattern}`"),
                 };
+                if sort.is("function") && wants.contains(&"number") {
+                    if let Some(why) =
+                        function_as_number(pattern, &what, letter.is_some())
+                    {
+                        return why;
+                    }
+                }
                 let wanted: Vec<String> =
                     wants.iter().map(|w| describe_category(w)).collect();
                 format!(
@@ -2433,7 +2512,11 @@ impl<'a> Parser<'a> {
                 // The tokens after it are the pattern's own, so the text
                 // writes this notation and only the sort of what stands
                 // before it turns it away: say so, in case nothing reads.
-                if self.writes_run(n.following())
+                // A raised numeral after a function, f², writes a power of
+                // it as f^2 does.
+                let raised_after_function = left.sort().is("function")
+                    && matches!(n.parts.get(1), Some(Part::Raised));
+                if (self.writes_run(n.following()) || raised_after_function)
                     && !self.alike_takes(n, 0, left.sort())
                 {
                     let why = Refusal::Sort {
@@ -2442,8 +2525,15 @@ impl<'a> Parser<'a> {
                         pattern: &n.pattern,
                         wants: self.alike_wants(n, 0),
                     };
-                    self.refuse(self.i + n.following().len(), why);
+                    let past = match raised_after_function {
+                        true => 1,
+                        false => n.following().len(),
+                    };
+                    self.refuse(self.i + past, why);
                 }
+                continue;
+            }
+            if unsaid_function(n, want, left.sort()) {
                 continue;
             }
             // A pattern that ends in a token and declares no level is closed:
@@ -2799,7 +2889,7 @@ impl<'a> Parser<'a> {
         // A pattern may name fewer hole sorts than it has holes, which the
         // record check reports; here the extra holes simply go unchecked. A
         // hole read again takes the category of the hole it repeats.
-        for (i, span) in took.iter().enumerate() {
+        for i in 0..took.len() {
             let Some(want) = n.holes.get(n.hole_of(i, took.len())) else {
                 continue;
             };
@@ -2811,22 +2901,49 @@ impl<'a> Parser<'a> {
             }
             let kid = &kids[i];
             if !fits(want, kid.sort()) {
+                let what = |at: usize| match took.get(at) {
+                    _ if kids[at].is_name() => kids[at].text().to_string(),
+                    Some(Some(TokensTaken { from, to })) => {
+                        repr(&self.written(*from, *to))
+                    }
+                    _ => format!("what stands before `{}`", n.pattern),
+                };
+                // f·c: the function product of f and c, turned away for the
+                // number in its second hole.
+                if n.key_id == FUNCTION_PRODUCT && i == 1 && kid.sort().is("number") {
+                    let written = |at: usize| match took.get(at) {
+                        Some(Some(TokensTaken { from, to })) => {
+                            self.written(*from, *to)
+                        }
+                        _ => what(at),
+                    };
+                    let why = number_after_function(&written(0), &written(1));
+                    self.refuse(self.i, Refusal::Said(why.clone()));
+                    return self.no(|| why);
+                }
                 if self.alike_takes(n, n.hole_of(i, took.len()), kid.sort()) {
                     return Ok(None);
                 }
-                let what = match span {
-                    _ if kid.is_name() => kid.text().to_string(),
-                    Some(TokensTaken { from, to }) => repr(&self.written(*from, *to)),
-                    None => format!("what stands before `{}`", n.pattern),
+                let beside = match (want.as_str(), kid.sort().is("function")) {
+                    ("number", true) => {
+                        function_as_number(&n.pattern, &what(i), kid.is_name())
+                    }
+                    _ => None,
                 };
-                let why = format!(
-                    "{what} is {}, and `{}` wants {}",
-                    kid.sort().describe(),
-                    n.pattern,
-                    describe_category(want)
-                );
+                let why = beside.unwrap_or_else(|| {
+                    format!(
+                        "{} is {}, and `{}` wants {}",
+                        what(i),
+                        kid.sort().describe(),
+                        n.pattern,
+                        describe_category(want)
+                    )
+                });
                 self.refuse(self.i, Refusal::Said(why.clone()));
                 return self.no(|| why);
+            }
+            if unsaid_function(n, want, kid.sort()) {
+                return Ok(None);
             }
         }
         // A part the hole takes as any term is read as its sort calls for
@@ -3043,9 +3160,13 @@ impl<'a> Parser<'a> {
             }
         }
         // A matrix's sides, from what fills the holes: Aᵀ has A's columns
-        // for its rows, and A·x is a vector where x is one.
+        // for its rows, and A·x is a vector where x is one. Functions
+        // combined at each point are functions on what theirs take, so
+        // (f + g)(x) is a number.
         let yields = match yields.full() {
-            None if n.yields == "matrix" => self.sides(n, &kids).unwrap_or(yields),
+            None if n.yields == "matrix" || takes_said_functions(n) => {
+                self.sides(n, &kids).unwrap_or(yields)
+            }
             _ => yields,
         };
         let node = match self.one_by_one(n, &yields) {
@@ -3061,7 +3182,7 @@ impl<'a> Parser<'a> {
         Ok(Some(folded(n, node, begin, end)))
     }
 
-    /// The sort of the matrix a node of `n` makes of `kids`, its sides
+    /// The sort of the matrix or function a node of `n` makes of `kids`,
     /// settled by theirs (`Signature::settled`); None where the signature
     /// leaves it open, or the kids do not fit it, which `apply` weighs.
     fn sides(&self, n: &Notation, kids: &[Node]) -> Option<Sort> {

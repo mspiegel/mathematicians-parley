@@ -5301,3 +5301,39 @@ $d x y Z $.  $d x y O $.  $d j O $.
 
 $}
 
+${
+$( Functions combined at each point: values and domains of oF, of two
+   functions and of a function and a constant. $)
+
+  gofval $p |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) /\ ( C e. A /\ C e. B ) ) -> ( ( F oF R G ) ` C ) = ( ( F ` C ) R ( G ` C ) ) ) $=
+    ( wcel wa cr wf w3a cin cof co cfv wceq simp3 elin sylibr simp2 simpld
+    ffnd simprd simp1 eqid eqidd ofval mpdan )
+    AGIZBHIZJZAKELZBKFLZJZCAIZCBIZJZMZCABNZIZCEFDOPQCEQZCFQZDPRUTUSVBUMUPUSSCABTUAUTABVCVDDVAEFGHCUTAKEUTUNUOUMUPUSUBZUCUDUTBKFUTUNUOVEUEUDUTUKULUMUPUSUFZUCUTUKULVFUEVAUGUTUQJVCUHUTURJVDUHUIUJ $.
+
+  gofdm $p |- ( ( ( A e. V /\ B e. W ) /\ ( F : A --> RR /\ G : B --> RR ) ) -> dom ( F oF R G ) = ( dom F i^i dom G ) ) $=
+    ( wcel wa cr wf cof co cdm cin simpr simpld ffnd simprd simpl eqid offn
+    fndmd fdmd ineq12d eqtr4d )
+    AFHZBGHZIZAJDKZBJEKZIZIZDECLZMZNABOZDNZENZOUMUPUOUMABCUPDEFGUMAJDUMUJUKUIULPZQZRUMBJEUMUJUKUSSZRUMUGUHUIULTZQUMUGUHVBSUPUAUBUCUMUQAURBUMAJDUTUDUMBJEVAUDUEUF $.
+
+  gofcval1 $p |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( ( dom F X. { D } ) oF R F ) ` C ) = ( D R ( F ` C ) ) ) $=
+    ( wcel cr wf wa cdm csn cxp cof co cfv simpl simprd fdmd xpeq1d oveq1d
+    fveq1d wceq simpr simpld ffnd eqidd ofc1 mpdan eqtrd )
+    AFGZAHEIZJZCHGZBAGZJZJZBEKZCLZMZEDNZOZPBAUSMZEVAOZPZCBEPZDOZUQBVBVDUQUTVCEVAUQURAUSUQAHEUQUKULUMUPQZRZSTUAUBUQUOVEVGUCUQUNUOUMUPUDZRUQACVFDEFHBUQUKULVHUEUQUNUOVJUEUQAHEVIUFUQUOJVFUGUHUIUJ $.
+
+  gofcval2 $p |- ( ( ( A e. V /\ F : A --> RR ) /\ ( D e. RR /\ C e. A ) ) -> ( ( F oF R ( dom F X. { D } ) ) ` C ) = ( ( F ` C ) R D ) ) $=
+    ( wcel cr wf wa cdm csn cxp cof co cfv simpl simprd fdmd xpeq1d oveq2d
+    fveq1d wceq simpr simpld ffnd eqidd ofc2 mpdan eqtrd )
+    AFGZAHEIZJZCHGZBAGZJZJZBEEKZCLZMZDNZOZPBEAUSMZVAOZPZBEPZCDOZUQBVBVDUQUTVCEVAUQURAUSUQAHEUQUKULUMUPQZRZSTUAUBUQUOVEVGUCUQUNUOUMUPUDZRUQACVFDEFHBUQUKULVHUEUQUNUOVJUEUQAHEVIUFUQUOJVFUGUHUIUJ $.
+
+  gofcdm1 $p |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( ( dom F X. { D } ) oF R F ) = dom F ) $=
+    ( wcel cr wf w3a cdm csn cxp cof co simp2 fdmd xpeq1d oveq1d dmeqd wfn
+    simp3 fnconstg syl ffnd simp1 inidm offn fndmd eqtrd eqtr4d )
+    AEFZAGDHZBGFZIZDJZBKZLZDCMZNZJZAUOUNUTAUPLZDURNZJAUNUSVBUNUQVADURUNUOAUPUNAGDUKULUMOZPZQRSUNAVBUNAACAVADEEUNUMVAATUKULUMUAABGUBUCUNAGDVCUDUKULUMUEZVEAUFUGUHUIVDUJ $.
+
+  gofcdm2 $p |- ( ( A e. V /\ F : A --> RR /\ D e. RR ) -> dom ( F oF R ( dom F X. { D } ) ) = dom F ) $=
+    ( wcel cr wf w3a cdm csn cxp cof co simp2 fdmd xpeq1d oveq2d dmeqd ffnd
+    wfn simp3 fnconstg syl simp1 inidm offn fndmd eqtrd eqtr4d )
+    AEFZAGDHZBGFZIZDDJZBKZLZCMZNZJZAUOUNUTDAUPLZURNZJAUNUSVBUNUQVADURUNUOAUPUNAGDUKULUMOZPZQRSUNAVBUNAACADVAEEUNAGDVCTUNUMVAAUAUKULUMUBABGUCUDUKULUMUEZVEAUFUGUHUIVDUJ $.
+
+$}
+

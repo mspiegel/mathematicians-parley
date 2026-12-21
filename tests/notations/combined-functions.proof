@@ -1,0 +1,167 @@
+import mundane theorem    stdlib/functions/function-domain
+import mundane theorem    stdlib/functions/function-sum-value
+import mundane theorem    stdlib/functions/function-sum-domain
+import mundane theorem    stdlib/functions/function-difference-value
+import mundane theorem    stdlib/functions/function-difference-domain
+import mundane theorem    stdlib/functions/function-product-value
+import mundane theorem    stdlib/functions/function-product-domain
+import mundane theorem    stdlib/functions/number-times-function-value
+import mundane theorem    stdlib/functions/number-times-function-domain
+import mundane theorem    stdlib/functions/function-plus-number-value
+import mundane theorem    stdlib/functions/function-plus-number-domain
+import mundane theorem    stdlib/functions/number-plus-function-value
+import mundane theorem    stdlib/functions/number-plus-function-domain
+import mundane theorem    stdlib/functions/function-minus-number-value
+import mundane theorem    stdlib/functions/function-minus-number-domain
+import mundane theorem    stdlib/functions/number-minus-function-value
+import mundane theorem    stdlib/functions/number-minus-function-domain
+
+theorem a-sum-of-functions
+  note        f + g is the function whose value at x is f(x) + g(x), at a
+              point where both are defined.
+  let I ⊆ ℝ                                                           (H1)
+  let J ⊆ ℝ                                                           (H2)
+  let f : I → ℝ                                                       (H3)
+  let g : J → ℝ                                                       (H4)
+  let x ∈ I                                                           (H5)
+  assume x ∈ J                                                        (H6)
+  then (f + g)(x) = f(x) + g(x)
+
+1.  (f + g)(x) = f(x) + g(x)
+    mun:function-sum-value, from H5, H6
+
+theorem the-domain-of-a-sum
+  note        f + g is defined where f and g both are.
+  let I ⊆ ℝ                                                           (H1)
+  let J ⊆ ℝ                                                           (H2)
+  let f : I → ℝ                                                       (H3)
+  let g : J → ℝ                                                       (H4)
+  then the domain of f + g = I ∩ J
+
+1.  the domain of f = I
+    mun:function-domain, from H3
+
+2.  the domain of g = J
+    mun:function-domain, from H4
+
+3.  the domain of f + g = I ∩ J
+    calculation
+      the domain of f + g = (the domain of f) ∩ (the domain of g)    mun:function-sum-domain
+                          = I ∩ (the domain of g)                    substitute line 1
+                          = I ∩ J                                    substitute line 2
+
+theorem a-difference-and-a-product
+  note        f − g and f·g act at each point as f + g does.
+  let I ⊆ ℝ                                                           (H1)
+  let f : I → ℝ                                                       (H2)
+  let g : I → ℝ                                                       (H3)
+  let x ∈ I                                                           (H4)
+  then (f·g)(x) − (f − g)(x) = f(x)·g(x) − f(x) + g(x)
+
+1.  (f·g)(x) = f(x)·g(x)
+    mun:function-product-value, from H4
+
+2.  (f − g)(x) = f(x) − g(x)
+    mun:function-difference-value, from H4
+
+3.  (f·g)(x) − (f − g)(x) = f(x)·g(x) − f(x) + g(x)
+    calculation
+      (f·g)(x) − (f − g)(x) = f(x)·g(x) − (f − g)(x)       substitute line 1
+                            = f(x)·g(x) − (f(x) − g(x))    substitute line 2
+                            = f(x)·g(x) − f(x) + g(x)      algebra
+    requires f(x) ∈ ℝ: from H2, H4
+    requires g(x) ∈ ℝ: from H3, H4
+
+theorem the-domains-of-a-difference-and-a-product
+  note        f − g and f·g are defined where f and g both are.
+  let I ⊆ ℝ                                                           (H1)
+  let J ⊆ ℝ                                                           (H2)
+  let f : I → ℝ                                                       (H3)
+  let g : J → ℝ                                                       (H4)
+  then the domain of f − g = the domain of f·g
+
+1.  the domain of f − g = the domain of f·g
+    calculation
+      the domain of f − g = (the domain of f) ∩ (the domain of g)    mun:function-difference-domain
+                          = the domain of f·g                        mun:function-product-domain
+
+theorem a-number-times-a-function
+  note        A number beside a function acts at every point: 2·f and f + 1
+              take their values from f's.
+  let I ⊆ ℝ                                                           (H1)
+  let f : I → ℝ                                                       (H2)
+  let x ∈ I                                                           (H3)
+  then (2·f)(x) + (f + 1)(x) = 3·f(x) + 1
+
+1.  (2·f)(x) = 2·f(x)
+    mun:number-times-function-value, from H3
+
+2.  (f + 1)(x) = f(x) + 1
+    mun:function-plus-number-value, from H3
+
+3.  (2·f)(x) + (f + 1)(x) = 3·f(x) + 1
+    calculation
+      (2·f)(x) + (f + 1)(x) = 2·f(x) + (f + 1)(x)      substitute line 1
+                            = 2·f(x) + (f(x) + 1)      substitute line 2
+                            = 3·f(x) + 1               algebra
+    requires f(x) ∈ ℝ: from H2, H3
+
+theorem a-number-plus-or-minus-a-function
+  note        1 + f, f − 3 and 3 − f take their values from f's.
+  let I ⊆ ℝ                                                           (H1)
+  let f : I → ℝ                                                       (H2)
+  let x ∈ I                                                           (H3)
+  then (1 + f)(x) + (f − 3)(x) + (3 − f)(x) = f(x) + 1
+
+1.  (1 + f)(x) = 1 + f(x)
+    mun:number-plus-function-value, from H3
+
+2.  (f − 3)(x) = f(x) − 3
+    mun:function-minus-number-value, from H3
+
+3.  (3 − f)(x) = 3 − f(x)
+    mun:number-minus-function-value, from H3
+
+4.  (1 + f)(x) + (f − 3)(x) + (3 − f)(x) = f(x) + 1
+    calculation
+      (1 + f)(x) + (f − 3)(x) + (3 − f)(x) = 1 + f(x) + (f − 3)(x) + (3 − f)(x)      substitute line 1
+                                           = 1 + f(x) + (f(x) − 3) + (3 − f)(x)      substitute line 2
+                                           = 1 + f(x) + (f(x) − 3) + (3 − f(x))      substitute line 3
+                                           = f(x) + 1                                algebra
+    requires f(x) ∈ ℝ: from H2, H3
+
+theorem the-domain-beside-a-number
+  note        A number beside a function leaves its domain as it is.
+  let I ⊆ ℝ                                                           (H1)
+  let f : I → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then the domain of c·f = I
+
+1.  the domain of c·f = I
+    calculation
+      the domain of c·f = the domain of f    mun:number-times-function-domain
+                        = I                  mun:function-domain, from H2
+
+theorem the-domains-of-a-sum-with-a-number
+  note        f + c and c + f are both defined on f's domain.
+  let I ⊆ ℝ                                                           (H1)
+  let f : I → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then the domain of f + c = the domain of c + f
+
+1.  the domain of f + c = the domain of c + f
+    calculation
+      the domain of f + c = the domain of f        mun:function-plus-number-domain
+                          = the domain of c + f    mun:number-plus-function-domain
+
+theorem the-domains-of-a-difference-with-a-number
+  note        f − c and c − f are both defined on f's domain.
+  let I ⊆ ℝ                                                           (H1)
+  let f : I → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  then the domain of f − c = the domain of c − f
+
+1.  the domain of f − c = the domain of c − f
+    calculation
+      the domain of f − c = the domain of f        mun:function-minus-number-domain
+                          = the domain of c − f    mun:number-minus-function-domain

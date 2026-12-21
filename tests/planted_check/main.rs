@@ -28,6 +28,7 @@ use parley::threads::in_order_slots;
 mod calculations;
 mod citations;
 mod defines;
+mod functions;
 mod geometry;
 mod imports;
 mod library;
@@ -1048,6 +1049,7 @@ fn cases() -> Vec<Case> {
     all.extend(methods::cases());
     all.extend(numbers::cases());
     all.extend(matrices::cases());
+    all.extend(functions::cases());
     all.extend(geometry::cases());
     all
 }

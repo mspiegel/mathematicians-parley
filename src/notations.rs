@@ -159,4 +159,12 @@ notations! {
     ZERO_VECTOR = 127, "zero-vector";
     DOMAIN = 128, "domain";
     THE_ONE_SUCH_THAT = 129, "the-one-such-that";
+    FUNCTION_SUM = 130, "function-sum";
+    FUNCTION_DIFFERENCE = 131, "function-difference";
+    FUNCTION_PRODUCT = 132, "function-product";
+    NUMBER_TIMES_FUNCTION = 133, "number-times-function";
+    FUNCTION_PLUS_NUMBER = 134, "function-plus-number";
+    NUMBER_PLUS_FUNCTION = 135, "number-plus-function";
+    FUNCTION_MINUS_NUMBER = 136, "function-minus-number";
+    NUMBER_MINUS_FUNCTION = 137, "number-minus-function";
 }

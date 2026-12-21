@@ -259,9 +259,9 @@ precedence order
               "or" bind against each other, and no formula in the corpus mixes
               them. If one ever does, it writes a parenthesis.
 
-              `replacement` is "A with column i replaced by b": a sum or a
-              product fills its holes without brackets, and it fills a side
-              of an equation.
+              `replacement` is "A with column i replaced by b" and "the
+              domain of f + g": a sum or a product fills its holes without
+              brackets, and it fills a side of an equation.
 
 notation number-systems
   pattern     ℕ   ℕ₀   ℤ   ℚ   ℝ   ℂ
@@ -1447,6 +1447,7 @@ notation coset
 notation domain
   pattern     the domain of _
   sort        function from α to β → set of α
+  level       replacement
   reads       the domain of
   metamath-syntax cdm
   metamath-builds _1 cdm
@@ -1454,7 +1455,102 @@ notation domain
               define that speaks of f's points says `x ∈ the domain of f`,
               and names no letter for the set (`SYNTAX.md`).
               mun:stdlib/functions/function-domain says what it is where a
-              line gives f's type.
+              line gives f's type. It is at `replacement`, so a sum or a
+              product of functions fills its hole without brackets, `the
+              domain of f + g`, and it fills a side of an equation.
+
+notation function-sum
+  pattern     _ + _
+  sort        function from α to number, function from α to number → function from α to number
+  level       additive
+  assoc       left
+  reads       plus the function
+  metamath-syntax oF + of complex numbers, at each point
+  metamath-builds _1 _2 caddc cof co
+  note        f + g, the function whose value at x is f(x) + g(x), on the
+              points both are defined at, (the domain of f) ∩ (the domain
+              of g), as set.mm's `oF` takes it (`SYNTAX.md`, functions
+              combine at each point). Told apart from a sum of numbers by
+              what it joins: a side is a function only where the lines say
+              so (`grammar::takes_said_functions`).
+              mun:stdlib/functions/function-sum-value gives its value and
+              mun:stdlib/functions/function-sum-domain its domain.
+
+notation function-difference
+  pattern     _ − _
+  sort        function from α to number, function from α to number → function from α to number
+  level       additive
+  assoc       left
+  reads       minus the function
+  metamath-syntax oF − of complex numbers, at each point
+  metamath-builds _1 _2 cmin cof co
+  note        f − g, of value f(x) − g(x), as `function-sum` is.
+
+notation function-product
+  pattern     _ · _
+  sort        function from α to number, function from α to number → function from α to number
+  level       multiplicative
+  assoc       left
+  reads       times the function
+  metamath-syntax oF x. of complex numbers, at each point
+  metamath-builds _1 _2 cmul cof co
+  note        f·g, of value f(x)·g(x), as `function-sum` is. f·f is the
+              square of f's values: a power of a function, f^2, is not read,
+              since it may be f(x)² or f(f(x)).
+
+notation number-times-function
+  pattern     _ · _
+  sort        number, function from α to number → function from α to number
+  level       multiplicative
+  assoc       left
+  reads       times the function
+  metamath-syntax oF x. of the constant function of the number on the function's domain
+  metamath-builds _2 cdm _1 csn cxp _2 cmul cof co
+  note        c·f, of value c·f(x), on the domain of f: the function on f's
+              domain whose every value is c, times f at each point, as
+              `scalar-times-matrix` is built. The number is written first;
+              f·c is not read.
+
+notation function-plus-number
+  pattern     _ + _
+  sort        function from α to number, number → function from α to number
+  level       additive
+  assoc       left
+  reads       plus the number
+  metamath-syntax oF + of the constant function of the number on the function's domain
+  metamath-builds _1 _1 cdm _2 csn cxp caddc cof co
+  note        f + C, of value f(x) + C, on the domain of f, as
+              `number-times-function` is built.
+
+notation number-plus-function
+  pattern     _ + _
+  sort        number, function from α to number → function from α to number
+  level       additive
+  assoc       left
+  reads       plus the function
+  metamath-syntax oF + of the constant function of the number on the function's domain
+  metamath-builds _2 cdm _1 csn cxp _2 caddc cof co
+  note        C + f, of value C + f(x), on the domain of f.
+
+notation function-minus-number
+  pattern     _ − _
+  sort        function from α to number, number → function from α to number
+  level       additive
+  assoc       left
+  reads       minus the number
+  metamath-syntax oF − of the constant function of the number on the function's domain
+  metamath-builds _1 _1 cdm _2 csn cxp cmin cof co
+  note        f − C, of value f(x) − C, on the domain of f.
+
+notation number-minus-function
+  pattern     _ − _
+  sort        number, function from α to number → function from α to number
+  level       additive
+  assoc       left
+  reads       minus the function
+  metamath-syntax oF − of the constant function of the number on the function's domain
+  metamath-builds _2 cdm _1 csn cxp _2 cmin cof co
+  note        C − f, of value C − f(x), on the domain of f.
 
 notation image
   pattern     _[_]
