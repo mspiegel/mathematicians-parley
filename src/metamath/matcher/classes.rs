@@ -186,8 +186,16 @@ impl<'a> Elaborator<'a> {
         if lookup(rules::CLASS_BOUND, &label).is_some() {
             // The renaming lemmas hold their two letters apart, so they are
             // asked only where the letters differ.
-            let letters = label != "cmpt"
-                || self.rpn(&one.children()[0]) != self.rpn(&other.children()[0]);
+            let letters = match rules::binder(&label) {
+                Some(b) => {
+                    self.rpn(&one.children()[b.letter])
+                        != self.rpn(&other.children()[b.letter])
+                }
+                None => true,
+            };
+            if !letters && label != "cmpt" {
+                return Ok(self.parts_renamed_under_one_letter(one, other)?.built());
+            }
             if letters && (label == "cmpt" || label == "crab") {
                 if let Some(p) = self.renamed_over_a_domain_apart(one, other)? {
                     return Ok(Some(p));

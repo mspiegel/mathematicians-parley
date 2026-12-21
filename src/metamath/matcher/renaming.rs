@@ -12,6 +12,21 @@ struct ExistsLayer {
     domain: Rpn,
 }
 
+/// Two terms that differ in their bound letters, each binder inside them
+/// that binds one of the letters renamed moved to a spare letter, the same
+/// on both sides where the two binders stand in one place
+/// (`Elaborator::inner_moved_apart`).
+struct MovedApart {
+    given: Term,
+    want: Term,
+}
+
+/// The children of two terms, moved apart as `MovedApart` moves a term.
+struct MovedApartParts {
+    given: Vec<Term>,
+    want: Vec<Term>,
+}
+
 impl<'a> Elaborator<'a> {
     /// The two as one claim, spelt with different bound variables:
     /// `cbvrexvw` is set.mm saying those are one claim. Closed, and lifted
@@ -94,11 +109,12 @@ impl<'a> Elaborator<'a> {
             }
             // The cross lemma keeps the new letter apart from the old body
             // and the old letter apart from the new: a class inside that
-            // binds either is moved to a spare letter first, on its side,
-            // and the three renamings joined. A class inside binding the
-            // side's own letter again, the map of `∀x ∈ ℝ, ((x ∈ ℝ ↦ F(x))(x))
-            // ∈ ℝ`, is moved to a second spare letter, or once the bodies
-            // agree the new letter is bound in the old body.
+            // binds either is moved to a spare letter first, and the three
+            // renamings joined. A class inside binding the side's own letter
+            // again, the map of `∀x ∈ ℝ, ((x ∈ ℝ ↦ F(x))(x)) ∈ ℝ`, is moved
+            // too, or once the bodies agree the new letter is bound in the
+            // old body. Binders in one place of the two sides go to one
+            // spare (`inner_moved_apart`).
             let y = self.rpn(&renamed);
             let (Some(x_name), Some(y_name)) =
                 (variable.variable(), renamed.variable())
@@ -113,16 +129,11 @@ impl<'a> Elaborator<'a> {
                     .iter()
                     .any(|t| *t == x.to_string());
             if caught || binds_inside(given, &x_name) || binds_inside(want, &y_name) {
-                let Some(spare) = self.unheld(&[given, want]) else {
+                let letters = [Symbol::of(&x_name), Symbol::of(&y_name)];
+                let Some(apart) = self.inner_moved_apart(given, want, &letters) else {
                     return Ok(None);
                 };
-                let Some(again) = self.unheld(&[given, want, &spare]) else {
-                    return Ok(None);
-                };
-                let given_moved =
-                    inner_moved(&inner_moved(given, &y_name, &spare), &x_name, &again);
-                let want_moved =
-                    inner_moved(&inner_moved(want, &x_name, &spare), &y_name, &again);
+                let (given_moved, want_moved) = (apart.given, apart.want);
                 if self.rpn(&given_moved) == self.rpn(given)
                     && self.rpn(&want_moved) == self.rpn(want)
                 {
@@ -456,6 +467,116 @@ impl<'a> Elaborator<'a> {
         }
         let free = self.spare.iter().find(|v| !held.contains(*v))?;
         Some(self.var_of(free))
+    }
+
+    /// `given` and `want`, whose own binder is being renamed, with every
+    /// binder inside either that binds one of `letters` moved to a spare
+    /// letter. Two binders standing in one place of the two terms are moved
+    /// to one spare, whatever letters they bind: an inner binder may keep
+    /// its letter across the renaming (∀x, beside ∀t over a body holding
+    /// ∀x again) or be renamed with the outer one, and only the place says
+    /// which binder answers to which. None where too few letters are left.
+    fn inner_moved_apart(
+        &self,
+        given: &Term,
+        want: &Term,
+        letters: &[Symbol],
+    ) -> Option<MovedApart> {
+        let mut spares: IndexMap<(Symbol, Symbol), Term> = IndexMap::new();
+        let roots = [given, want];
+        let parts =
+            self.parts_moved_apart(given, want, letters, &roots, &mut spares)?;
+        Some(MovedApart {
+            given: given.with_children(parts.given),
+            want: want.with_children(parts.want),
+        })
+    }
+
+    /// The children of `given` and `want`, each moved apart
+    /// (`binders_moved_apart`); the two unchanged where their shapes part.
+    fn parts_moved_apart(
+        &self,
+        given: &Term,
+        want: &Term,
+        letters: &[Symbol],
+        roots: &[&Term],
+        spares: &mut IndexMap<(Symbol, Symbol), Term>,
+    ) -> Option<MovedApartParts> {
+        if given.children().len() != want.children().len() {
+            return Some(MovedApartParts {
+                given: given.children().to_vec(),
+                want: want.children().to_vec(),
+            });
+        }
+        let mut parts = MovedApartParts {
+            given: Vec::new(),
+            want: Vec::new(),
+        };
+        for (g, w) in given.children().iter().zip(want.children()) {
+            let moved = self.binders_moved_apart(g, w, letters, roots, spares)?;
+            parts.given.push(moved.given);
+            parts.want.push(moved.want);
+        }
+        Some(parts)
+    }
+
+    /// `given` and `want`, standing in one place of two terms, with the
+    /// binder each is moved to a spare where either binds one of `letters`,
+    /// and the binders inside moved the same way.
+    fn binders_moved_apart(
+        &self,
+        given: &Term,
+        want: &Term,
+        letters: &[Symbol],
+        roots: &[&Term],
+        spares: &mut IndexMap<(Symbol, Symbol), Term>,
+    ) -> Option<MovedApart> {
+        let unchanged = || MovedApart {
+            given: given.clone(),
+            want: want.clone(),
+        };
+        if given.variable().is_some()
+            || want.variable().is_some()
+            || given.label() != want.label()
+            || given.children().len() != want.children().len()
+        {
+            return Some(unchanged());
+        }
+        let bound = (given.label() != Some("cv"))
+            .then(|| {
+                given
+                    .children()
+                    .iter()
+                    .zip(want.children())
+                    .find_map(|(g, w)| {
+                        let (a, b) = (g.variable_symbol()?, w.variable_symbol()?);
+                        (letters.contains(&a) || letters.contains(&b)).then_some((a, b))
+                    })
+            })
+            .flatten();
+        let (given, want) = match bound {
+            Some(pair) => {
+                if !spares.contains_key(&pair) {
+                    let mut seen: Vec<&Term> = roots.to_vec();
+                    seen.extend(spares.values());
+                    let spare = self.unheld(&seen)?;
+                    spares.insert(pair, spare);
+                }
+                let spare = spares[&pair].clone();
+                let moved = |term: &Term, letter: Symbol| {
+                    let mut put = Binding::new();
+                    put.insert(letter, spare.clone());
+                    term.substitute(&put)
+                };
+                (moved(given, pair.0), moved(want, pair.1))
+            }
+            None => (given.clone(), want.clone()),
+        };
+        let parts = self.parts_moved_apart(&given, &want, letters, roots, spares)?;
+        Some(MovedApart {
+            given: given.with_children(parts.given),
+            want: want.with_children(parts.want),
+        })
     }
 
     /// Each of `letters` with a letter of its own from `unheld`: none that
