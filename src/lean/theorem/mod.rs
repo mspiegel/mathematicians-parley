@@ -938,12 +938,12 @@ pub(super) fn statement_writer<'a>(
     rec: &CheckedTheorem,
 ) -> Writer<'a> {
     let mut writer = Writer::new(
-        &sources.checked.grammar,
+        sources.grammar,
         sources.templates,
         sources.ctx,
         sources.targets,
-        &sources.checked.library.commuting,
-        &sources.checked.library.symbol_recursions,
+        &sources.library.commuting,
+        &sources.library.symbol_recursions,
     );
     writer.function_systems = Rc::new(rec.function_systems.clone());
     writer.things = Rc::new(rec.thing_types.clone());

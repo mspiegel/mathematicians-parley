@@ -71,7 +71,7 @@ impl<'a> Proof<'a> {
         fact: &Node,
     ) -> Route<super::super::doc::Proof> {
         let line = &self.thm.defines[d];
-        let members = &self.sources.checked.grammar.members;
+        let members = &self.sources.grammar.members;
         let kinded = match line.kinded(&self.thm.path, members) {
             Ok(Some(k)) => k,
             Ok(None) => return Route::no("a define of a kind with no reason"),
@@ -551,7 +551,7 @@ impl<'a> Proof<'a> {
         };
         let FunctionRead { domain, body } =
             self.function_read(line.line, &param.name).built()?;
-        let g = &self.sources.checked.grammar;
+        let g = &self.sources.grammar;
         let a_node =
             Node::name(domain.sort().held().unwrap_or_else(Sort::none), &param.name);
         let f_node = Node::name(Sort::of("function"), function);

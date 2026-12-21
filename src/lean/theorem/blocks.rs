@@ -188,7 +188,7 @@ impl<'a> Proof<'a> {
             let said = matching::substitute_apart_by(
                 said,
                 &renamed,
-                &self.sources.checked.grammar.binders(),
+                &self.sources.grammar.binders(),
             );
             // Counted at the citation's values, as the page writes the
             // sentences obtained: an "and" a phrase's meaning writes is

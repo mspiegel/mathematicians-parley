@@ -1968,11 +1968,8 @@ impl<'a> Proof<'a> {
         let at = &at;
         let put =
             Binding::from([(letter.text(), Node::name(letter.sort().clone(), at))]);
-        let read = matching::substitute_apart_by(
-            body,
-            &put,
-            &self.sources.checked.grammar.binders(),
-        );
+        let read =
+            matching::substitute_apart_by(body, &put, &self.sources.grammar.binders());
         // The guard is the `let` line that puts the letter in the set
         // (`ReadAt::opened_by`), `hK7`; None where Lean names no such line.
         let mut args =

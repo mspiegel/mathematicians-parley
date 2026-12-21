@@ -24,6 +24,7 @@ use indexmap::IndexMap;
 use super::{write_changed, Written};
 use crate::checker::CheckedCorpus;
 use crate::corpus::{cited_items, RecordKind};
+use crate::formula::Grammar;
 use crate::lean::casts;
 use crate::lean::doc::bridges::BridgeModule;
 use crate::lean::doc::file::{Binder, Command, DeclProof, Declarations, Lookup, Parts};
@@ -39,6 +40,7 @@ use crate::methods::terms::Targets;
 use crate::outcome::{Decline, Problem, Route};
 use crate::said::Said;
 use crate::source::Disk;
+use crate::threads;
 use crate::threads::threads;
 
 /// The Lean bridges, a library of their own in `corpus/lean-bridges/`,
@@ -429,7 +431,7 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
     // They come first in their module, since another item of the file may
     // write the symbol, as the Taylor polynomial's writes f⁽ᵏ⁾.
     for symbol in checked.library.symbol_recursions.values() {
-        let Some(record) = record_of(checked, &symbol.item) else {
+        let Some(record) = record_of(&checked.corpus.records, &symbol.item) else {
             made.declined(
                 symbol.item.clone(),
                 &Decline::new("a symbol whose define's record is not in the library"),
@@ -604,7 +606,9 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
             continue;
         }
         let sources = Sources {
-            checked,
+            grammar: &checked.grammar,
+            records: &checked.corpus.records,
+            library: &checked.library,
             templates: &templates,
             targets: &targets,
             items: &items,
@@ -670,16 +674,34 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
         .collect();
     // Each theorem's module, with the theorem and the modules it imports.
     let mut imported: IndexMap<String, (String, Vec<String>)> = IndexMap::new();
-    for (thm, rec) in theorems {
+    // Each theorem is written by itself from what is shared, so the
+    // theorems are written side by side and taken in their order, each
+    // thread with a grammar of the same records loaded for it.
+    let records = &checked.corpus.records;
+    let library = &checked.library;
+    let files = threads::in_order(
+        &theorems,
+        || Grammar::load(records),
+        |grammar, (thm, rec)| {
+            let grammar = match grammar {
+                Ok(grammar) => grammar,
+                Err(problem) => return Err(problem.clone()),
+            };
+            let sources = Sources {
+                grammar,
+                records,
+                library,
+                templates: &templates,
+                targets: &targets,
+                items: &items,
+                ctx: &ctx,
+            };
+            theorem(&sources, thm, rec)
+        },
+    );
+    for ((thm, _), file) in theorems.into_iter().zip(files) {
         let name = thm.qualified();
-        let sources = Sources {
-            checked,
-            templates: &templates,
-            targets: &targets,
-            items: &items,
-            ctx: &ctx,
-        };
-        let file = match theorem(&sources, thm, rec) {
+        let file = match file {
             Ok(Route::Built(f)) => f,
             Ok(Route::Declined(d)) => {
                 made.declined(name, &d);

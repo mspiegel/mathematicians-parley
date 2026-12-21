@@ -2909,7 +2909,7 @@ impl<'a> Proof<'a> {
         // written out as its meaning in the claim and in the lines alike, so
         // the claim is what the lines it cites say, in the claim's own
         // words, and the definition, whose two sides are one, adds nothing.
-        let phrase = super::super::items::record_of(self.sources.checked, &cited.item)
+        let phrase = super::super::items::record_of(self.sources.records, &cited.item)
             .filter(|r| r.phrase.is_some() && r.kind == RecordKind::Definition);
         if let Some(r) = phrase {
             // A phrase naming a value, written out, makes its definition the
@@ -2936,8 +2936,7 @@ impl<'a> Proof<'a> {
                 .get(k)
                 .is_some_and(|c| c.way == Way::AtAPoint);
             if at_a_point
-                || names_value(r, &self.sources.checked.library.groups)
-                    && met_as_written
+                || names_value(r, &self.sources.library.groups) && met_as_written
             {
                 let Some(stated) = self.claim_as_stated(reason.just.line, node) else {
                     return Route::no("a claim Lean states no form of");

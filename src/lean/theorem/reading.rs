@@ -1553,13 +1553,12 @@ impl<'a> Proof<'a> {
                     if !lean_whole {
                         continue;
                     }
-                    let Some(set) =
-                        page::made_as(&self.sources.checked.grammar, "ℤ", vec![])
+                    let Some(set) = page::made_as(self.sources.grammar, "ℤ", vec![])
                     else {
                         continue;
                     };
                     let node = page::made_as(
-                        &self.sources.checked.grammar,
+                        self.sources.grammar,
                         "_ ∈ _",
                         vec![shown.term.clone(), set],
                     );

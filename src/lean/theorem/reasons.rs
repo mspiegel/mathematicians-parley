@@ -1523,7 +1523,7 @@ impl<'a> Proof<'a> {
                 for d in &defines {
                     cited.retain(|c| c.proof != super::super::tactics::hyp(&d.proof));
                 }
-                let grammar = &self.sources.checked.grammar;
+                let grammar = &self.sources.grammar;
                 for d in defines.iter().rev() {
                     claim = self.put_define(&claim, d);
                     for c in &mut cited {

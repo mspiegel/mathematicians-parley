@@ -10,9 +10,11 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{CommutingMeaning, Narrowed, ReadWithout};
+use crate::checker::LibraryReading;
 use crate::citing::{conjuncts_in, part_at};
+use crate::corpus::Record;
 use crate::formula::node::ByShape;
-use crate::formula::Whole;
+use crate::formula::{Grammar, Whole};
 use crate::matching::{
     substitute_apart, Binding, Context, Dropped, Flip, Meeting, Tree,
 };
@@ -1284,7 +1286,14 @@ pub enum Spot {
 /// What writing a theorem reads: the corpus as checked, the notations and
 /// items in Lean, and the theorems of the corpus as items in Lean.
 pub struct Sources<'a> {
-    pub checked: &'a CheckedCorpus,
+    /// The grammar the corpus's records declare, the checker's or one of
+    /// the same records loaded for a thread of its own: a grammar is not
+    /// shared between threads.
+    pub grammar: &'a Grammar,
+    /// The corpus's records.
+    pub records: &'a [Record],
+    /// Every item a citation may name, as the checker read it.
+    pub library: &'a LibraryReading,
     pub templates: &'a Templates,
     /// What each notation is to the methods' decisions, which `algebra`
     /// asks for its multipliers.
