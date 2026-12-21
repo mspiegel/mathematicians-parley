@@ -83,7 +83,9 @@ impl<'a> Elaborator<'a> {
             }
         };
         Ok(match way {
-            citing::Way::AsWritten => Way::AsStated,
+            // Only an equation is read at a point, and a definition stated
+            // as an equation is cited by its lemma as it stands.
+            citing::Way::AsWritten | citing::Way::AtAPoint => Way::AsStated,
             citing::Way::Forward => Way::Unfolded,
             // Read backwards, a right side that is a "there is" the checker
             // shows at a witness it read (`Unfolding::Witnessed`) is

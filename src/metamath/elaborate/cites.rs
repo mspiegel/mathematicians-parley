@@ -466,6 +466,11 @@ impl<'a> Elaborator<'a> {
             (citing::Way::AsWritten, Some(Side::Right)) => LemmaSide::Right,
             (citing::Way::Forward, None) => LemmaSide::Right,
             (citing::Way::Backward, None) => LemmaSide::Left,
+            // A define's equation read at a point is its lemma whole, at
+            // the rule's value: `same` reads the map applied at the point
+            // as its rule there, from the line putting the point in the
+            // map's domain.
+            (citing::Way::AtAPoint, None) => LemmaSide::Whole,
             (_, Some(_)) => {
                 return Err(self.unreached(
                     step.line,
@@ -579,22 +584,29 @@ impl<'a> Elaborator<'a> {
             return Ok(());
         }
         let firsts = cited.firsts.get(k).map_or(&[][..], Vec::as_slice);
-        let whole = self.sentence_read(
-            step,
-            cited,
-            concluded.sentence,
-            citing::Way::AsWritten,
-            LemmaReading::default(),
-        )?;
-        let [a, b] = whole.children() else {
-            return Err(self.unreached(
-                step.line,
-                "the checker read a sentence through, which is no ↔ or if",
-            ));
-        };
         let premise = match concluded.way {
-            citing::Way::Backward => self.rpn(b),
-            _ => self.rpn(a),
+            citing::Way::AtAPoint => {
+                self.point_placed(step, cited, concluded.sentence)?
+            }
+            way => {
+                let whole = self.sentence_read(
+                    step,
+                    cited,
+                    concluded.sentence,
+                    citing::Way::AsWritten,
+                    LemmaReading::default(),
+                )?;
+                let [a, b] = whole.children() else {
+                    return Err(self.unreached(
+                        step.line,
+                        "the checker read a sentence through, which is no ↔ or if",
+                    ));
+                };
+                match way {
+                    citing::Way::Backward => self.rpn(b),
+                    _ => self.rpn(a),
+                }
+            }
         };
         // The step's requires lines, each proved from what its reason names,
         // as a recorded hypothesis is carried from them (`recorded_hypotheses`).

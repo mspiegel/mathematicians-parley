@@ -12,13 +12,13 @@
 pub use asked::{asked, asks_of, filled, Asked};
 pub use conclude::{
     claims_taken, concludes, identities_unsaid, link_unsaid, not_numbers, obtained,
-    obtains, substitution_unsaid, taken, taken_ways, witnesses_unsaid, Concluded,
-    FirstFact, Supplying, Taken,
+    obtains, points_unplaced, substitution_unsaid, taken, taken_ways, witnesses_unsaid,
+    Concluded, FirstFact, Supplying, Taken,
 };
 pub use library::{
     conjuncts, conjuncts_in, forward_side, part_at, readings, supplies, with_parts,
     Cite, Group, GroupLine, HypothesisAt, KindLine, Library, PartAt, PlaceSystems,
-    Proved, Want, Way,
+    Proved, Reading, Want, Way,
 };
 pub use once::{
     a_number, closed_interval, closed_nonzero, closed_sign, closed_value,

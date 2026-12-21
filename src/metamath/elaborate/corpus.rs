@@ -1090,13 +1090,29 @@ impl<'a> Elaborator<'a> {
         sentence: usize,
         way: Read,
     ) -> Checked<Node> {
+        self.reading_of(step, cited, sentence, way)
+            .map(|r| r.claimed)
+    }
+
+    /// Sentence `sentence` of the cited item, counted across its groups,
+    /// read `way` (`citing::readings`), in the item's letters: what it
+    /// claims, and what it asks first.
+    pub(in crate::metamath) fn reading_of(
+        &mut self,
+        step: &Step,
+        cited: &Cited,
+        sentence: usize,
+        way: Read,
+    ) -> Checked<citing::Reading> {
         let library = self.item_library();
         let found = library.groups(&cited.item).and_then(|groups| {
-            let said = groups.iter().flat_map(|g| g.gives.iter()).nth(sentence)?;
-            citing::readings(said, &library)
+            let (group, said) = groups
+                .iter()
+                .flat_map(|g| g.gives.iter().map(move |said| (g, said)))
+                .nth(sentence)?;
+            citing::readings(said, group, &library)
                 .into_iter()
                 .find(|r| r.way == way)
-                .map(|r| r.claimed)
         });
         found.ok_or_else(|| {
             self.unreached(
@@ -1154,6 +1170,29 @@ impl<'a> Elaborator<'a> {
         let binding: NodeBinding = cited.binding_with_written().into_iter().collect();
         let filled = filled(&node, &binding, &library.ctx);
         self.read_apart(step, &filled)
+    }
+
+    /// What a define's sentence read at a point asks first
+    /// (`citing::Way::AtAPoint`), the point a member of the map's domain, at
+    /// the citation's values.
+    pub(in crate::metamath) fn point_placed(
+        &mut self,
+        step: &Step,
+        cited: &Cited,
+        sentence: usize,
+    ) -> Checked<Rpn> {
+        let reading = self.reading_of(step, cited, sentence, Read::AtAPoint)?;
+        let [member] = reading.first.as_slice() else {
+            return Err(self.unreached(
+                step.line,
+                "the checker read a define at a point, which asks other than one membership",
+            ));
+        };
+        let library = self.item_library();
+        let binding: NodeBinding = cited.binding_with_written().into_iter().collect();
+        let filled = filled(member, &binding, &library.ctx);
+        let term = self.read_apart(step, &filled)?;
+        Ok(self.rpn(&term))
     }
 
     /// `filled`, an item's sentence or hypothesis at a citation's values, as

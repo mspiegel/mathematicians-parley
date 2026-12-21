@@ -434,6 +434,8 @@ struct Matched<'m> {
     candidate: &'m Node,
     /// What the reading of the conclusion asks first.
     first: &'m [Node],
+    /// Which way the conclusion is read.
+    way: Way,
     claim: &'m Node,
     found: Binding,
 }
@@ -452,7 +454,7 @@ fn each_match(
     for of in groups {
         let offer = Offer::of(of, library);
         for claim in offer.claims_read(&whole, &split) {
-            for (candidate, first) in &offer.candidates {
+            for ((candidate, first), &way) in offer.candidates.iter().zip(&offer.ways) {
                 let Some(found) = match_tree(
                     candidate,
                     claim,
@@ -467,6 +469,7 @@ fn each_match(
                     offer: &offer,
                     candidate,
                     first,
+                    way,
                     claim,
                     found,
                 });
@@ -529,6 +532,28 @@ pub fn witnesses_unsaid(
     })
 }
 
+/// The membership a claim a define's map gives at a point asks, where that
+/// is why no group takes it: each claim matched against each reading at a
+/// point the groups offer under the seed (`Way::AtAPoint`), and what that
+/// reading asks first at the match, `c ∈ {x ∈ ℝ : x > 0}` for `f♭(c) =
+/// f(c)/2`. Empty where no reading at a point is the claim.
+pub fn points_unplaced(
+    groups: &[Group],
+    claims: &[Node],
+    seed: &Binding,
+    library: &Cite,
+) -> Vec<Node> {
+    each_match(groups, claims, seed, library, &mut |at| {
+        if at.way != Way::AtAPoint {
+            return Vec::new();
+        }
+        at.first
+            .iter()
+            .map(|member| filled(member, &at.found, &library.ctx))
+            .collect()
+    })
+}
+
 /// A binding to match a claim under: one way of supplying what a reading
 /// asks first, and the facts that way took.
 struct Start {
@@ -579,7 +604,8 @@ fn supplied_first(
 /// groups, and what the item's letters stand for there.
 pub struct Taken {
     pub group: usize,
-    /// Only the letters free in the group's statement. The search also binds
+    /// Only the letters free in the group's statement, and the point a
+    /// reading at a point is taken at (`Group::given_letters`). The search also binds
     /// a letter a "there is" or a "for all" of the item binds itself, to the
     /// value that gave it, and that letter stands for nothing at the
     /// citation: the s of `there is s ∈ S` is still the conclusion's own s.
@@ -622,7 +648,7 @@ impl Taken {
         of: &Group,
         library: &Cite,
     ) -> Taken {
-        let free = of.free_names(&library.ctx.binders);
+        let free = of.given_letters(library);
         let mut bound = binding.clone();
         bound.retain(|name, _| !free.contains(name.as_str()));
         binding.retain(|name, _| free.contains(name.as_str()));
@@ -989,7 +1015,8 @@ struct Offer {
     need: Vec<Node>,
     /// The item's letters, which the claim and the facts bind.
     variables: BTreeSet<String>,
-    /// Of those, the ones free in the item's statements: a letter it binds,
+    /// Of those, the ones free in the item's statements, and the point of
+    /// each reading at a point (`Group::given_letters`): a letter it binds,
     /// a sum's index, is matched afresh wherever it is bound.
     free: BTreeSet<String>,
     /// Where a property or function the item binds is applied.
@@ -1007,7 +1034,7 @@ impl Offer {
         let mut sites = Sites::new();
         for (sentence, concl) in gives.iter().enumerate() {
             binding_sites(concl, &library.ctx, &[], &mut sites);
-            for reading in readings(concl, library) {
+            for reading in readings(concl, group, library) {
                 let first: Vec<Node> = reading
                     .first
                     .iter()
@@ -1035,8 +1062,9 @@ impl Offer {
         }
         let mut trees = gives.clone();
         trees.extend(group.asked().cloned());
-        let variables = group.letters(&trees);
-        let free = group.free_names(&library.ctx.binders);
+        let mut variables = group.letters(&trees);
+        variables.extend(group.points(library));
+        let free = group.given_letters(library);
         Offer {
             letter: concludes_letter(group),
             candidates,
@@ -1097,7 +1125,7 @@ pub fn obtained(
             for t in &asked {
                 binding_sites(t, &library.ctx, &[], &mut sites);
             }
-            for reading in readings(concl, library) {
+            for reading in readings(concl, of, library) {
                 let target = reading.claimed;
                 // The "there is" is the reading's target or a part of it, and
                 // may be a property the definition applies, which the line

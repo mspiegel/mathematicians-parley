@@ -403,13 +403,11 @@ theorem derivative-value
 5.  f′ = (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t)
     D4
 
-6.  f′(c) = (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t)(c)
-    substitute line 5
-    requires c ∈ {t ∈ ℝ : f is differentiable at t}: from 4
+6.  f′(c) = the y ∈ ℝ such that f has derivative y at c
+    D4, from 4
 
 7.  f′(c) = L
     transitivity, from 6, 2
-    requires c ∈ {t ∈ ℝ : f is differentiable at t}: from 4
 
 8.  the domain of (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t) = {t ∈ ℝ : f is differentiable at t}
     mun:function-by-rule-domain A := {t ∈ ℝ : f is differentiable at t}, E := (the map sending t ∈ {t ∈ ℝ : f is differentiable at t} to the y ∈ ℝ such that f has derivative y at t)

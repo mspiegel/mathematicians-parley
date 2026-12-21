@@ -688,6 +688,7 @@ pub(super) fn concluded_alone(
             gives: g.gives.clone(),
             functions: g.functions.clone(),
             identities: g.identities.clone(),
+            defines: g.defines,
         })
         .collect();
     taken(
@@ -1103,6 +1104,16 @@ pub fn check_conclusion(
                     &parts.cite(library),
                 )
             };
+            // A claim a define's map gives at a point no line it cites puts
+            // in the map's domain is told which membership.
+            let points = || {
+                points_unplaced(
+                    &groups,
+                    &parts.claims,
+                    &parts.seed,
+                    &parts.cite(library),
+                )
+            };
             let said = match unsaid.first() {
                 Some(left) => format!(
                     "{} drops an identity element from what {head} concludes, and nothing says {} is a number; a requires line says it",
@@ -1115,10 +1126,17 @@ pub fn check_conclusion(
                         step.called(),
                         known.print(member)
                     ),
-                    None => format!(
-                        "{} claims something that {head} does not conclude",
-                        step.called()
-                    ),
+                    None => match points().first() {
+                        Some(member) => format!(
+                            "{} reads the map {head} gives at a point, and nothing it cites says {}",
+                            step.called(),
+                            known.print(member)
+                        ),
+                        None => format!(
+                            "{} claims something that {head} does not conclude",
+                            step.called()
+                        ),
+                    },
                 },
             };
             report.say(&thm.path, just.line, said);

@@ -44,6 +44,9 @@ const THE: &str = "LeanBridges.Reasoning.the";
 /// f = g of functions on sets, one domain and one value at each point.
 const SAME_FUNCTION: &str = "LeanBridges.Functions.SameFunction";
 
+/// f = f on a set, the same function on the same domain.
+const SAME_FUNCTION_REFL: &str = "LeanBridges.Functions.SameFunction.refl";
+
 /// The functions from X to Y, in the bridges: functions on X itself.
 const FUNCTIONS_FROM: &str = "LeanBridges.Functions.functions_from";
 
@@ -68,6 +71,28 @@ pub(super) fn is_univ(set: &Printed) -> bool {
         _ => set,
     };
     matches!(&inner.kind, TermKind::Const(c) if c.name == "Set.univ")
+}
+
+/// The proof of an equation Lean states with one term on both sides,
+/// `stated`: `rfl`, and of two functions on a set, `SameFunction f f A A`
+/// (`Writer::function_equality`), the bridge's `SameFunction.refl f A`.
+pub(super) fn identity_proof(stated: &Printed) -> Printed {
+    if let TermKind::App { head, args, .. } = &stated.kind {
+        let same = matches!(&head.kind, TermKind::Const(c) if c.name == SAME_FUNCTION);
+        if let (
+            true,
+            [super::doc::Arg::Explicit(f), _, super::doc::Arg::Explicit(set), _],
+        ) = (same, args.as_slice())
+        {
+            return Printed::applied(
+                SAME_FUNCTION_REFL,
+                Source::Bridge(BridgeModule::Functions),
+                vec![f.clone(), set.clone()],
+                LeanType::Prop,
+            );
+        }
+    }
+    Printed::constant("rfl", Source::Core, LeanType::Prop)
 }
 
 /// `{x : T | body}`: the members of type `ty` the body holds of, `letter`

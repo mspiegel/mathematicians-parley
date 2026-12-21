@@ -203,6 +203,15 @@ pub(super) fn chain_citation(path: &str, line: &Line) -> Checked<Vec<String>> {
     if skeleton::is_ref(reason) {
         return Ok(vec![reason.to_string()]);
     }
+    if let Some(label) = skeleton::define_with_lines(reason) {
+        return Err(Problem::new(
+            path,
+            line.no,
+            format!(
+                "a chain line cites a define's label alone, with no `from`, and this one cites {label} with `from`: a define that needs lines to apply is a step of its own, which a chain line cites by number"
+            ),
+        ));
+    }
     if is_worked_out(reason) {
         return Ok(Vec::new());
     }

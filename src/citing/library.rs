@@ -11,15 +11,16 @@ use indexmap::IndexMap;
 
 use crate::corpus::{Intro, Record, RecordKind, Theorem};
 use crate::formula::notation_id::NotationId;
-use crate::formula::page::{chain_links, chain_pairs, Written};
+use crate::formula::page::{self, chain_links, chain_pairs, Written};
 use crate::formula::{Binds, Grammar, Node, Sorts};
 use crate::matching::{
-    expand, free_names, Context, Defined, Definitions, FxIndexMap, FxIndexSet, Unfolds,
+    expand, free_names, Binding, Context, Defined, Definitions, FxIndexMap, FxIndexSet,
+    Unfolds,
 };
 use crate::memo::Memo;
 use crate::methods::terms::{PhraseMeaning, Targets};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_SEVERAL, BICONDITIONAL, EQUALITY, EQUAL_CHAIN,
+    APPLICATION, APPLICATION_TO_SEVERAL, BICONDITIONAL, EQUALITY, EQUAL_CHAIN, IN, MAP,
     MEMBERSHIP, NUMBER_SYSTEMS,
 };
 use crate::regex;
@@ -94,12 +95,35 @@ pub struct Group {
     /// A letter there, `x·y = e` would be met by any line, or by none, with
     /// e put for x·y.
     pub identities: BTreeSet<String>,
+    /// Whether the item is the definition a define stands for, whose
+    /// sentence giving its name a map is read at a point of the map's
+    /// domain as well (`Way::AtAPoint`).
+    pub defines: bool,
 }
 
 impl Group {
     /// The facts it asks, read, in order.
     pub fn asked(&self) -> impl Iterator<Item = &Node> {
         self.wants.iter().map(|w| &w.tree)
+    }
+
+    /// The letters a citation of the group gives values: those free in
+    /// what it asks for and concludes (`free_names`), and the point each
+    /// of its readings at a point is taken at (`Reading::point`).
+    pub fn given_letters(&self, library: &Library) -> BTreeSet<String> {
+        let mut out = self.free_names(&library.ctx.binders);
+        out.extend(self.points(library));
+        out
+    }
+
+    /// The point each of the group's readings at a point is taken at, a
+    /// letter none of its sentences writes (`Way::AtAPoint`).
+    pub fn points(&self, library: &Library) -> BTreeSet<String> {
+        self.gives
+            .iter()
+            .flat_map(|said| readings(said, self, library))
+            .filter_map(|r| r.point)
+            .collect()
     }
 
     /// The letters free in what the group asks for and concludes: the
@@ -959,6 +983,7 @@ impl<'a> Library<'a> {
             gives,
             functions,
             identities: group_identities(&lines),
+            defines: false,
         };
         vec![group.bound_apart(&self.ctx.binders)]
     }
@@ -968,6 +993,7 @@ impl<'a> Library<'a> {
     fn read_record(&self, i: usize) -> Vec<Group> {
         let item = &self.records[i];
         let sorts = &self.record_sorts[&i];
+        let defines = item.kind == RecordKind::Definition && item.phrase.is_some();
         let mut out = Vec::new();
         for stated in &item.conclusions {
             let lines: Vec<(Intro, Written)> = item
@@ -989,6 +1015,7 @@ impl<'a> Library<'a> {
                 gives,
                 functions,
                 identities: group_identities(&lines),
+                defines,
             };
             out.push(group.bound_apart(&self.ctx.binders));
         }
@@ -998,6 +1025,7 @@ impl<'a> Library<'a> {
                 gives: Vec::new(),
                 functions: BTreeSet::new(),
                 identities: BTreeSet::new(),
+                defines,
             });
         }
         out
@@ -1321,6 +1349,9 @@ pub enum Way {
     Forward,
     /// "A ↔ B", with B stated first and A claimed.
     Backward,
+    /// A define's "X = (the map sending x ∈ S to e)", with a ∈ S stated
+    /// first and X(a) = e at a claimed (`at_a_point`).
+    AtAPoint,
 }
 
 /// One reading of a sentence of an item's conclusion.
@@ -1330,19 +1361,27 @@ pub struct Reading {
     /// What a fact must state first.
     pub first: Vec<Node>,
     pub way: Way,
+    /// The letter a reading at a point is taken at, which the citation
+    /// gives a value as it gives the item's own letters; None for any other
+    /// reading.
+    pub point: Option<String>,
 }
 
-/// Each reading of one sentence of an item's conclusion.
+/// Each reading of one sentence of an item's conclusion, a sentence of
+/// `group`.
 ///
 /// `SYNTAX.md` gives the moves: a sentence may be claimed as it stands;
 /// where it is "A ↔ B" and a fact states A the step may claim B, and the
 /// other way round; where it is "if A then B" and a fact states A the step
-/// may claim B.
-pub fn readings(node: &Node, library: &Library) -> Vec<Reading> {
+/// may claim B; and where a define gives its name a map, the step may claim
+/// the name applied at a point a fact puts in the map's domain is the map's
+/// rule there.
+pub fn readings(node: &Node, group: &Group, library: &Library) -> Vec<Reading> {
     let mut out = vec![Reading {
         claimed: node.clone(),
         first: Vec::new(),
         way: Way::AsWritten,
+        point: None,
     }];
     if let Some(right) = forward_side(node, &library.ctx) {
         let left = &node.children()[0];
@@ -1350,16 +1389,57 @@ pub fn readings(node: &Node, library: &Library) -> Vec<Reading> {
             claimed: right.clone(),
             first: vec![left.clone()],
             way: Way::Forward,
+            point: None,
         });
         if library.ctx.biconditionals.contains(&node.notation()) {
             out.push(Reading {
                 claimed: left.clone(),
                 first: vec![right.clone()],
                 way: Way::Backward,
+                point: None,
             });
         }
     }
+    if group.defines {
+        out.extend(at_a_point(node, library));
+    }
     out
+}
+
+/// A define's sentence "X = (the map sending x ∈ S to e)" read at a point
+/// a: a ∈ S stated first, and X(a) = e with a put for x claimed. In a step
+/// citing a define the name and its value are one formula, and a map
+/// applied at a member of its domain is its rule there (`SYNTAX.md`), so
+/// `f′(c) = the y ∈ ℝ such that f has derivative y at c` is what the
+/// derivative's define says at c, once a line puts c in the set f′ is on.
+/// The point is a letter the sentence does not write, so that the
+/// citation gives it a value as it gives the item's own letters. None for
+/// any other sentence, and for a map of several letters.
+fn at_a_point(node: &Node, library: &Library) -> Option<Reading> {
+    let (EQUALITY, [named, map]) = (node.notation(), node.children()) else {
+        return None;
+    };
+    let (MAP, [letter, domain, rule]) = (map.notation(), map.children()) else {
+        return None;
+    };
+    if !letter.is_name() {
+        return None;
+    }
+    let written = node.names();
+    let point = matching::fresh_letters()
+        .into_iter()
+        .find(|l| !written.contains(l))?;
+    let at = Node::name(letter.sort().clone(), &point);
+    let put: Binding = [(letter.text(), at.clone())].into_iter().collect();
+    let value = matching::substitute_apart(rule, &put, &library.ctx);
+    let g = library.env.g;
+    let applied = page::made_by_name(g, APPLICATION, vec![named.clone(), at.clone()]);
+    Some(Reading {
+        claimed: node.with_children(vec![applied, value]),
+        first: vec![page::made(g, IN, vec![at, domain.clone()])],
+        way: Way::AtAPoint,
+        point: Some(point),
+    })
 }
 
 /// What "if A then B" or "A ↔ B" gives once A is stated: B, the side a

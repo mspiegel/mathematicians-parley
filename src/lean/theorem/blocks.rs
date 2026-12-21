@@ -1637,6 +1637,12 @@ impl<'a> Proof<'a> {
                                 (f.is_name(), self.writer.function_between(from, to))
                             {
                                 self.writer.letters.insert(f.text().to_string(), ty);
+                                // Its domain is X, where a line speaks of
+                                // the domain of f (`record_domain`).
+                                super::super::statement::record_domain(
+                                    &mut self.writer,
+                                    node,
+                                );
                                 self.store(
                                     o.label.clone(),
                                     vec![LineSentence::only(

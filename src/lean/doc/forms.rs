@@ -1380,8 +1380,8 @@ pub fn bound_renamed(term: &Term) -> Term {
 
 /// The term with each letter a binder binds renamed in the order the
 /// binders stand, `∑ j ∈ s, f j` and `∑ k ∈ s, f k` alike: a quantifier's
-/// letter, and the letter a notation binds after its mark, `∑`, `∏`, `∫`,
-/// `∀`, `∃` or a set-builder's `{`.
+/// letter, the letters of a `fun`, and the letter a notation binds after
+/// its mark, `∑`, `∏`, `∫`, `∀`, `∃` or a set-builder's `{`.
 fn renamed_bound(term: &Term, next: &mut usize) -> Term {
     let fresh = |next: &mut usize| {
         *next += 1;
@@ -1444,6 +1444,28 @@ fn renamed_bound(term: &Term, next: &mut usize) -> Term {
                     letter: new,
                     letter_ty: letter_ty.clone(),
                     body,
+                },
+                ty: term.ty.clone(),
+            }
+        }
+        // A function whose letters Lean finds the types of, `fun y => …`,
+        // as a `fun y : ℝ => …` is: each letter in order.
+        TermKind::Lambda { letters, body } => {
+            let mut body = (**body).clone();
+            let mut renamed = Vec::with_capacity(letters.len());
+            for letter in letters {
+                let new = fresh(next);
+                let as_new = Term {
+                    kind: TermKind::Letter(new.clone()),
+                    ty: None,
+                };
+                body = substituted(&body, letter, &as_new);
+                renamed.push(new);
+            }
+            Term {
+                kind: TermKind::Lambda {
+                    letters: renamed,
+                    body: Box::new(renamed_bound(&body, next)),
                 },
                 ty: term.ty.clone(),
             }

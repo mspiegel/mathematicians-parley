@@ -2523,7 +2523,7 @@ impl<'a> Proof<'a> {
         let compared = match way {
             Way::AsWritten => Some(instance.statement.clone()),
             Way::Forward => consequent(&instance.statement),
-            Way::Backward => None,
+            Way::Backward | Way::AtAPoint => None,
         };
         // The claim as the step closes it: a function a cited define gives
         // written out at its argument (`put_define`), f(x) as F(x), as the
@@ -2544,7 +2544,7 @@ impl<'a> Proof<'a> {
                     Route::Declined(d) => return Route::Declined(d),
                 }
             }
-            Way::Backward => Vec::new(),
+            Way::Backward | Way::AtAPoint => Vec::new(),
         };
         let written = defines
             .iter()
@@ -2896,12 +2896,24 @@ impl<'a> Proof<'a> {
                     .as_written()
                 })
             });
-            if names_value(r, &self.sources.checked.library.groups) && met_as_written {
-                return Route::Built(doc::Proof::Term(Printed::constant(
-                    "rfl",
-                    Source::Core,
-                    LeanType::Prop,
-                )));
+            // Read at a point, the define's map applied there is its rule
+            // at the point by β-reduction, which `rfl` sees: Lean's function
+            // is the rule on its whole type, so the membership in the map's
+            // domain the step cites is not needed here (Metamath uses it).
+            let at_a_point = cited
+                .concluded
+                .get(k)
+                .is_some_and(|c| c.way == Way::AtAPoint);
+            if at_a_point
+                || names_value(r, &self.sources.checked.library.groups)
+                    && met_as_written
+            {
+                let Some(stated) = self.claim_as_stated(reason.just.line, node) else {
+                    return Route::no("a claim Lean states no form of");
+                };
+                return Route::Built(doc::Proof::Term(
+                    super::super::sets::identity_proof(&stated),
+                ));
             }
             return match self.phrase_proof(cited, k, node) {
                 Some(p) => Route::Built(doc::Proof::Term(p)),
@@ -2949,7 +2961,7 @@ impl<'a> Proof<'a> {
         let says = match concluded.way {
             Way::AsWritten => Some(statement.clone()),
             Way::Forward => consequent(&statement),
-            Way::Backward => None,
+            Way::Backward | Way::AtAPoint => None,
         };
         // The claim as Lean states it (`claim_as_stated`), and whether a line
         // states it so (`stated_form`).
@@ -2971,6 +2983,11 @@ impl<'a> Proof<'a> {
             },
             Way::Forward => {
                 return Route::no("a forward reading of a sentence that is no ↔ or if")
+            }
+            // Only a define's sentence is read at a point, and a define
+            // cited is closed above (`phrase_proof`).
+            Way::AtAPoint => {
+                return Route::no("a reading at a point of an item that is no define")
             }
             Way::Backward => {
                 // A function the header lets, V(N), rewritten in the goal by
@@ -3222,7 +3239,7 @@ impl<'a> Proof<'a> {
         // path through it.
         let given = match way {
             Way::AsWritten | Way::Forward => cited.given.get(k).cloned().flatten(),
-            Way::Backward => None,
+            Way::Backward | Way::AtAPoint => None,
         };
         let as_written = match (&given, &path) {
             (Some(given), Some(path)) => node_along(given, path, &self.writer),

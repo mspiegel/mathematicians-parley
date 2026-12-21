@@ -635,7 +635,9 @@ const CHAIN_REASONS: [&str; 4] = ["algebra", "arithmetic", "substitute", "instan
 /// calculation chains). It starts at the line's first word, after the
 /// first, that opens a reason a chain line gives: `algebra`, `arithmetic`,
 /// `real arithmetic`, `substitute`, `instantiate`, or an item's citation,
-/// `mun:x`. A line writing none of these gives a line or a label, its last
+/// `mun:x`, or a label with `from` after it, `D4, from 4`, which a chain
+/// line may not give (`define_with_lines`) and is cut whole so that it is
+/// told so. A line writing none of these gives a line or a label, its last
 /// word. None where it gives neither.
 pub fn chain_reason(text: &str) -> Option<&str> {
     let body = text.trim_end();
@@ -643,18 +645,32 @@ pub fn chain_reason(text: &str) -> Option<&str> {
         .split_whitespace()
         .map(|w| (offset(body, w), w))
         .collect();
-    for (i, &(at, word)) in words.iter().enumerate().skip(1) {
-        let word = word.trim_end_matches(',');
+    for (i, &(at, written)) in words.iter().enumerate().skip(1) {
+        let word = written.trim_end_matches(',');
         let next = words.get(i + 1).map(|(_, w)| w.trim_end_matches(','));
+        let with_lines =
+            is_label(word) && written.ends_with(',') && next == Some("from");
         let opens = CHAIN_REASONS.contains(&word)
             || (word == "real" && next == Some("arithmetic"))
-            || item_kind(word).is_some();
+            || item_kind(word).is_some()
+            || with_lines;
         if opens {
             return Some(&body[at..]);
         }
     }
     let &(at, last) = words.last()?;
     is_ref(last).then_some(&body[at..])
+}
+
+/// The label a chain line's or a row's reason cites with `from` after it,
+/// `D4` of `D4, from 4`: a define cited with the lines it applies by, which
+/// a chain line does not give (`SYNTAX.md`, calculation). None for any
+/// other reason.
+pub fn define_with_lines(reason: &str) -> Option<&str> {
+    let (label, rest) = reason.split_once(',')?;
+    let label = label.trim();
+    (is_label(label) && after_word(rest.trim_start(), "from").is_some())
+        .then_some(label)
 }
 
 /// A chain line's term and the modulus a `≡` line says after it, `1·10

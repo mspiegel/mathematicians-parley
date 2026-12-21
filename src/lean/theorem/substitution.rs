@@ -259,36 +259,75 @@ impl<'a> Proof<'a> {
     /// theorem's outside defines are written out, as Lean has both
     /// (`Substituted::put`). Put into a side of the claim, the two sides are
     /// one term once a phrase is written out, `2 * ((x + y) / 2)` of
-    /// `2·(the average of x and y)`, and the claim is its identity.
+    /// `2·(the average of x and y)`, and the claim is its identity. Put into
+    /// the row above, that row is the claim as Lean has both.
     fn put_at_no_place(
         &self,
         rec: &Substituted,
         line: usize,
         claim: &Node,
+        row: Option<&GivenEquation>,
     ) -> Route<super::super::doc::Proof> {
-        let at = match &rec.into {
-            SubstitutedInto::Line(at) => at,
-            SubstitutedInto::ClaimSide(_) => {
-                return Route::Built(doc::Proof::Term(Printed::constant(
-                    "rfl",
-                    doc::Source::Core,
-                    LeanType::Prop,
-                )));
-            }
-            _ => return Route::no("a putting at no place into no line"),
-        };
-        let ProofSays { proof, says } = match self.line_says(at) {
-            Route::Built(both) => both,
-            Route::Declined(d) => return Route::Declined(d),
-        };
         let Some(wanted) = self.claim_as_stated(line, claim) else {
             return Route::no("a claim Lean states no form of");
+        };
+        let ProofSays { proof, says } = match (&rec.into, row) {
+            (SubstitutedInto::Line(at), _) => match self.line_says(at) {
+                Route::Built(both) => both,
+                Route::Declined(d) => return Route::Declined(d),
+            },
+            (SubstitutedInto::ClaimSide(_), _) => {
+                return Route::Built(doc::Proof::Term(
+                    super::super::sets::identity_proof(&wanted),
+                ));
+            }
+            (
+                SubstitutedInto::RowAbove,
+                Some(GivenEquation {
+                    above:
+                        Some(super::super::algebra::Cited {
+                            proof,
+                            says: Some(says),
+                            ..
+                        }),
+                    ..
+                }),
+            ) => ProofSays {
+                proof: proof.clone(),
+                says: says.clone(),
+            },
+            _ => return Route::no("a putting at no place into no line"),
         };
         match self.proof_meeting(proof, &says, &wanted) {
             Some(proved) => Route::Built(doc::Proof::By(Tactic::Exact(proved.term()))),
             None => Route::no(
                 "a line put at no place that Lean states otherwise than the claim",
             ),
+        }
+    }
+
+    /// Whether Lean writes the two sides of `equation` as one term, apart at
+    /// most in the letters their binders bind: of two functions, each
+    /// function and its domain (`Writer::function_equality`).
+    fn one_term_in_lean(&self, equation: &Node) -> bool {
+        let (EQUALITY, [left, right]) = (equation.notation(), equation.children())
+        else {
+            return false;
+        };
+        if self.writer.function_equality(equation).is_some() {
+            let function = |side: &Node| self.writer.function_printed(side).built();
+            let domain = |side: &Node| self.writer.the_domain(side).built();
+            return written_alike(function(left), function(right))
+                && written_alike(domain(left), domain(right));
+        }
+        let Route::Built(written) = self.writer.formula(equation) else {
+            return false;
+        };
+        match &terms::bare_term(&written).kind {
+            TermKind::Infix { op, lhs, rhs } if op.symbol == "=" => {
+                written_alike(Some((**lhs).clone()), Some((**rhs).clone()))
+            }
+            _ => false,
         }
     }
 
@@ -380,8 +419,11 @@ impl<'a> Proof<'a> {
         };
         // Put at no place: the line is the claim once the theorem's outside
         // defines are written out, as Lean has both (`Substituted::put`).
-        if rec.put.places.is_empty() {
-            return self.put_at_no_place(rec, line, claim);
+        // So too an equation Lean writes as one term on both sides, f′ =
+        // (the map sending t ∈ S to E(t)) with f′ written out as its map:
+        // what it puts in is what stood there.
+        if rec.put.places.is_empty() || self.one_term_in_lean(&rec.equation) {
+            return self.put_at_no_place(rec, line, claim, row);
         }
         let [left, right] = rec.equation.children() else {
             return Route::no("a recorded equation of no two sides");
@@ -3076,5 +3118,16 @@ impl<'a> Proof<'a> {
             to,
             equation.clone(),
         ))
+    }
+}
+
+/// Whether two terms Lean writes are one, apart at most in the letters
+/// their binders bind (`forms::bound_renamed`); false where either is not
+/// written.
+fn written_alike(a: Option<Printed>, b: Option<Printed>) -> bool {
+    let alike = |t: &Printed| doc::forms::bound_renamed(terms::bare_term(t)).untyped();
+    match (a, b) {
+        (Some(a), Some(b)) => alike(&a) == alike(&b),
+        _ => false,
     }
 }

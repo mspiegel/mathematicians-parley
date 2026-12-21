@@ -1128,6 +1128,14 @@ impl Writer<'_> {
         let lean_type = ty.lean_type();
         let mut inner = self.with_letters(self.letters.clone());
         inner.letters.insert(letter.text().to_string(), ty);
+        // The set it maps from is its domain, where the body speaks of the
+        // domain of the letter, as a `let p : D → ℝ` gives its letter
+        // (`statement::record_domain`).
+        if let [domain, _] = set.children() {
+            if let Route::Built(d) = self.set_term(domain) {
+                inner.domains.insert(letter.text().to_string(), d);
+            }
+        }
         let body = match inner.formula(body) {
             Route::Built(b) => b,
             Route::Declined(d) => return Route::Declined(d),

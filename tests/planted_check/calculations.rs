@@ -634,6 +634,15 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "a calculation line cites one line or label, and this one cites D1, 1.2",
         ),
+        // A define that needs lines to apply is a step of its own, which
+        // the chain line cites by number (`SYNTAX.md`, calculation).
+        case(
+            "a chain line citing a define with from",
+            vec![
+                edit("tests/elaborator/a-cited-conclusion-without-its-zero.proof", Some("               = d(n) + 2      D0\n".to_string()), "               = d(n) + 2      D0, from H1\n".to_string()),
+            ],
+            "a chain line cites a define's label alone, with no `from`, and this one cites D0 with `from`",
+        ),
         case(
             "a chain that turns round",
             vec![

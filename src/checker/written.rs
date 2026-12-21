@@ -398,10 +398,12 @@ pub fn written_out(
     // defines out makes the start what the putting makes, s(t) < 10 of
     // `s(t) = (t + 1) mod 10` put into (t + 1) mod 10 < 10, the line is the
     // claim as written out, and there is no place to put at. One whose
-    // places are not found so is left out, as one never recorded. The two
-    // are written out with their bound letters apart from every name in
-    // either and in the equation, so a phrase's bound letter is the same in
-    // both.
+    // places are not found so is left out, as one never recorded. The two,
+    // and the equation's sides they are found by, are written out with their
+    // bound letters apart from every name in either and in the equation, so
+    // a phrase's bound letter is the same in all: f′(c) written out is a map
+    // binding L, which what the putting makes writes apart from a letter L
+    // beside it, and the side f′(c) is found there only written so too.
     let substitution_written = |s: &mut super::record::Substituted| -> bool {
         let [left, right] = s.equation.children() else {
             return false;
@@ -415,7 +417,7 @@ pub fn written_out(
         apart.extend(made.names());
         apart.extend(s.equation.names());
         let (start, made) = (out_apart(&s.start, &apart), out_apart(&made, &apart));
-        let (left, right) = (out(left), out(right));
+        let (left, right) = (out_apart(left, &apart), out_apart(right, &apart));
         let put = match matching::substitution_places(&start, &made, &left, &right) {
             Some(put) => put,
             None if matching::alike_top(&start, &made, ctx) => SubstitutionPlaces {
@@ -706,6 +708,7 @@ pub fn group_written(
         gives: group.gives.iter().map(out).collect(),
         functions: group.functions.clone(),
         identities: group.identities.clone(),
+        defines: group.defines,
     }
 }
 

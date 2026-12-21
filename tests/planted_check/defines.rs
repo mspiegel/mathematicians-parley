@@ -225,6 +225,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "define D2: its mark † is a token of notation tests/elaborator/symbol-defines/difference, `_†`, so `f†⁽ʰ⁾` would read two ways",
         ),
+        // A symbol a define gives a map, applied at a point, is the map's
+        // rule there only where a line puts the point in the map's domain.
+        case(
+            "a define's map read at a point no cited line puts in its domain",
+            vec![edit(
+                "tests/elaborator/a-symbol-define-read-at-a-point.proof",
+                Some("2.  f♭(c) = f(c)/2\n    D1, from 1".to_string()),
+                "2.  f♭(c) = f(c)/2\n    D1".to_string(),
+            )],
+            "step 2 reads the map def:halved gives at a point, and nothing it cites says c ∈ {x ∈ ℝ : x > 0}",
+        ),
         // A use of a phrase naming a value has its `for` conditions said.
         case(
             "a noun phrase used where a for condition is not said",

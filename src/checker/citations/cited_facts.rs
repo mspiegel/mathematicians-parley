@@ -224,11 +224,12 @@ pub fn obtained_there(
     Some(route.borrowed().map(|taken| {
         // An item saying "A ↔ there is …" gives the "there is", the
         // reading whose target it is, as the build obtains from it.
-        groups[taken.group]
+        let group = &groups[taken.group];
+        group
             .gives
             .iter()
             .map(|said| {
-                let there_is = readings(said, library)
+                let there_is = readings(said, group, library)
                     .into_iter()
                     .map(|r| r.claimed)
                     .find(|t| library.ctx.existences.contains(&t.notation()))
@@ -589,7 +590,7 @@ pub(super) fn facings(
         .enumerate()
         .map(|(k, c)| {
             let said = group.gives.get(c.sentence)?;
-            let read = readings(said, library)
+            let read = readings(said, group, library)
                 .into_iter()
                 .find(|r| r.way == c.way)?;
             let item = filled(&read.claimed, &taken.binding, &library.ctx);
@@ -686,7 +687,9 @@ pub(super) fn meetings(
     };
     for (k, c) in taken.concluded.iter().enumerate() {
         let read = group.gives.get(c.sentence).and_then(|said| {
-            readings(said, library).into_iter().find(|r| r.way == c.way)
+            readings(said, group, library)
+                .into_iter()
+                .find(|r| r.way == c.way)
         });
         out.given.push(
             read.as_ref()
@@ -799,7 +802,7 @@ pub(super) fn parts_within(
         .enumerate()
         .map(|(k, c)| {
             let said = group.gives.get(c.sentence)?;
-            let read = readings(said, library)
+            let read = readings(said, group, library)
                 .into_iter()
                 .find(|r| r.way == c.way)?;
             let part = match c.part {

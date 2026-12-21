@@ -545,14 +545,15 @@ pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> Fami
         for t in &trees {
             binding_sites(t, &library.ctx, &[], &mut sites);
         }
-        let variables = group.letters(&trees);
+        let mut variables = group.letters(&trees);
+        variables.extend(group.points(library));
         // What a function letter stands for is read where the item applies
         // it: its conclusions against what the step claims, and its
         // hypotheses against what the step cites, since an `obtain` claims
         // the witness and says nothing of the function.
         let mut pairs: Vec<(Node, &Node)> = Vec::new();
         for concl in gives {
-            for reading in readings(concl, library) {
+            for reading in readings(concl, group, library) {
                 for cand in conjuncts(&reading.claimed, library) {
                     for claim in &parts.claims {
                         pairs.push((cand.clone(), claim));

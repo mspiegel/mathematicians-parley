@@ -220,6 +220,7 @@ fn concluded_for(parts: &Parts, name: &str, library: &Library) -> Binding {
             gives: g.gives.clone(),
             functions: g.functions.clone(),
             identities: g.identities.clone(),
+            defines: g.defines,
         })
         .collect();
     let cite = parts.cite(library);
