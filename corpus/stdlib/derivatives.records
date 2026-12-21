@@ -284,3 +284,17 @@ theorem derivative-power
   then        h has derivative n·c^(n − 1) at c
   metamath-proof stdlib/derivatives/derivative-power
   lean-proof  stdlib/derivatives/derivative-power
+
+theorem derivative-finite-sum
+  let D ⊆ ℝ                                                           (H1)
+  let a : ℕ₀ → ℝ                                                      (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  let h : D → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let r ∈ ℝ                                                           (H6)
+  assume r > 0                                                        (H7)
+  assume (c − r, c + r) ⊆ D                                           (H8)
+  assume for all x ∈ D, h(x) = Σ(k = 0 to n + 1) a(k)·x^k            (H9)
+  then        h has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·c^k at c
+  metamath-proof stdlib/derivatives/derivative-finite-sum
+  lean-proof  stdlib/derivatives/derivative-finite-sum
