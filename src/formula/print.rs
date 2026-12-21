@@ -7,7 +7,9 @@
 //! written by the pattern its record declares for it, so `not (a = b)` comes
 //! out `a ≠ b`. A child at the edge of a pattern is bracketed where the
 //! parser would otherwise read it into a different tree, by the same
-//! precedence the parser uses; a child between two tokens never is.
+//! precedence the parser uses. A child between two tokens is bracketed only
+//! where the tokens after it would extend its last term, as the bracket of
+//! f(x) does in `lim(x → a) (f + g)(x) = L`.
 
 use super::grammar::Grammar;
 use super::node::{Node, Sort};
@@ -214,11 +216,44 @@ impl Grammar {
             } else {
                 None
             };
-            let bracket = edge.is_some_and(|e| self.brackets(n, child, e));
+            let bracket = match edge {
+                Some(e) => self.brackets(n, child, e),
+                None => {
+                    !repeats && self.taken_by_what_follows(child, &n.parts[i + 1..])
+                }
+            };
             out.push_str(&if bracket { format!("({text})") } else { text });
         }
         out.push_str(segments.last().copied().unwrap_or_default());
         out
+    }
+
+    /// Whether a child in a hole between two tokens needs brackets because
+    /// what the pattern writes after the hole would extend the child's last
+    /// term. A pattern of no level opening on a hole, as f(x) is, reads its
+    /// operand as the last name before its tokens, so where the tokens after
+    /// the hole are that pattern's, up to its next hole, the child is
+    /// bracketed: in `lim(x → a) _(x) = L` the functions f + g are written
+    /// (f + g), since f + g(x) reads g(x). `a ≡ _ (mod n)` writes `(mod`
+    /// after its hole, which no such pattern does.
+    fn taken_by_what_follows(&self, child: &Node, after: &[Part]) -> bool {
+        let opens_on_tokens = self.notations.iter().any(|m| {
+            m.level.is_empty()
+                && m.parts.first().is_some_and(Part::is_hole)
+                && same_tokens_to_a_hole(&m.parts[1..], after)
+        });
+        opens_on_tokens && self.ends_open(child)
+    }
+
+    /// Whether a child is written by a pattern ending in a hole, which a
+    /// token after it may extend.
+    fn ends_open(&self, child: &Node) -> bool {
+        !child.children().is_empty()
+            && self
+                .notations
+                .iter()
+                .find(|n| n.writes(child))
+                .is_some_and(|n| n.parts.last().is_some_and(Part::is_hole))
     }
 
     /// Whether a child at an edge of `outer` needs brackets, by the rules the
@@ -238,12 +273,7 @@ impl Grammar {
         // operand as the last name before its token, so a child ending in a
         // hole is bracketed to be the operand: (g ∘ f)(x), not g ∘ (f(x)).
         if outer.level.is_empty() {
-            let ends_open = self
-                .notations
-                .iter()
-                .find(|n| n.writes(child))
-                .is_some_and(|n| n.parts.last().is_some_and(|p| p.is_hole()));
-            return matches!(edge, Edge::Left) && ends_open;
+            return matches!(edge, Edge::Left) && self.ends_open(child);
         }
         let Some(inner) = self
             .plain(child)
@@ -321,24 +351,40 @@ const LEFT_OUT_LETTERS: [&str; 8] = ["x", "t", "s", "u", "v", "w", "y", "z"];
 
 /// What fills each hole `n` writes, for a node that holds only those its
 /// `places` name: each of the node's children in its place, and each hole
-/// the node leaves out one letter, the first the node writes nowhere so that
-/// the text is plain to a reader. The parser reads those holes as one name
-/// and drops them, so whatever letter they hold, even one the node writes,
-/// the text reads back as the node.
+/// the node leaves out one letter. That letter is the one the text wrote
+/// there (`Node::left_out`), and for a node no text wrote, the first the
+/// node writes nowhere, so that the text is plain to a reader. The parser
+/// reads those holes as one name and drops them, so whatever letter they
+/// hold, even one the node writes, the text reads back as the node.
 fn with_letter_left_out(n: &Notation, node: &Node) -> Vec<Node> {
     let places = n.places.as_deref().unwrap_or_default();
-    let written = node.names();
-    let letter = LEFT_OUT_LETTERS
-        .iter()
-        .find(|l| !written.contains(**l))
-        .copied()
-        .unwrap_or(LEFT_OUT_LETTERS[0]);
+    let letter = match node.left_out() {
+        Some(written) => written.as_str(),
+        None => {
+            let written = node.names();
+            LEFT_OUT_LETTERS
+                .iter()
+                .find(|l| !written.contains(**l))
+                .copied()
+                .unwrap_or(LEFT_OUT_LETTERS[0])
+        }
+    };
     (1..=holes(n))
         .map(|hole| match places.iter().position(|p| *p == hole) {
             Some(i) => node.children()[i].clone(),
             None => Node::name(Sort::none(), letter),
         })
         .collect()
+}
+
+/// Whether two runs of parts open on the same tokens, at least one, and
+/// each then comes to a hole.
+fn same_tokens_to_a_hole(a: &[Part], b: &[Part]) -> bool {
+    let run = a.iter().take_while(|p| p.literal().is_some()).count();
+    run > 0
+        && a.get(run).is_some_and(Part::is_hole)
+        && b.get(run).is_some_and(Part::is_hole)
+        && b.get(..run) == Some(&a[..run])
 }
 
 fn holes(n: &Notation) -> usize {

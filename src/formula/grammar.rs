@@ -3122,6 +3122,7 @@ impl<'a> Parser<'a> {
         // A then B". `places` counts holes as written, and names the joined
         // node by the first hole's number and the second by none.
         let mut gone: Option<usize> = None;
+        let mut left_out_letter: Option<Symbol> = None;
         if let Some(j) = &n.joins {
             let (first, then) = (&kids[j.first - 1], &kids[j.then - 1]);
             let joined = Node::of(
@@ -3162,6 +3163,7 @@ impl<'a> Parser<'a> {
                         )
                     });
                 }
+                left_out_letter = Some(first.text());
             }
             kids = places.iter().map(|p| kids[p - 1].clone()).collect();
         } else if let Some(gone) = gone {
@@ -3222,6 +3224,10 @@ impl<'a> Parser<'a> {
                 Node::of(number.spelling(), Sort::of(&number.yields), kids.into_vec())
             }
             None => Node::of(n.spelling(), yields, kids.into_vec()),
+        };
+        let node = match left_out_letter {
+            Some(letter) => node.with_left_out(letter),
+            None => node,
         };
         let node = match (begin, end) {
             (Some(from), Some(to)) => node.spanned(from, to),
