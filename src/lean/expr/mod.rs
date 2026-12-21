@@ -44,6 +44,7 @@ use crate::{citing, rules};
 pub use formulas::{pair_coordinates, pair_type};
 use indexmap::IndexSet;
 pub use matrices::{entries_of, letter_type_of, transposed, EntrywiseMap, SizeRead};
+pub use pointwise::Pointwise;
 
 mod arguments;
 mod formulas;
@@ -51,6 +52,7 @@ mod graphs;
 mod matrices;
 mod operators;
 mod permutations;
+mod pointwise;
 
 /// What a letter is in Lean.
 #[derive(Clone, Debug, PartialEq, Eq)]

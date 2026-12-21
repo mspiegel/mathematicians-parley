@@ -12,7 +12,7 @@ use super::doc::bridges::BridgeModule;
 use super::doc::{CountForm, LeanType, Source, TermKind};
 use super::expr::{
     letter_type, listed_set, relation_of, set_type, system_of, witnessed,
-    FunctionTypes, LetterType, MapTypes, Members, Printed, System, Writer,
+    FunctionTypes, LetterType, MapTypes, Members, Pointwise, Printed, System, Writer,
 };
 use super::templates::Num;
 use super::theorem::symbols;
@@ -932,6 +932,11 @@ impl Writer<'_> {
         if let (MAP, [_, set, _]) = (f.notation(), f.children()) {
             return self.set_members(set);
         }
+        // Functions combined at each point take what the first takes, as
+        // every function they combine does (`pointwise_applied`).
+        if let Some(p) = Pointwise::of(f) {
+            return self.taken_by(p.functions().first()?);
+        }
         // A symbol a define gives by recursion takes what the function in
         // its slot does.
         if let Some(applied) = self.symbol_applied(f) {
@@ -992,6 +997,38 @@ impl Writer<'_> {
     pub fn the_domain(&self, f: &Node) -> Route<Printed> {
         if let (MAP, [_, set, _]) = (f.notation(), f.children()) {
             return self.set_term(set);
+        }
+        // Functions combined at each point are defined where each function
+        // they combine is: `D ∩ E` of two, f's own beside a number.
+        if let Some(p) = Pointwise::of(f) {
+            return match p.functions().as_slice() {
+                [one] => self.the_domain(one),
+                [first, second] => {
+                    match (self.the_domain(first), self.the_domain(second)) {
+                        (Route::Built(d), Route::Built(e)) => {
+                            let Some(op) = super::doc::Op::of("∩") else {
+                                return Route::no("the set operation ∩");
+                            };
+                            let inside = |p: Printed| match p.prec() <= op.prec {
+                                true => super::tactics::bracket(p),
+                                false => p,
+                            };
+                            Route::Built(Printed {
+                                ty: d.ty.clone(),
+                                kind: TermKind::Infix {
+                                    op,
+                                    lhs: Box::new(inside(d)),
+                                    rhs: Box::new(inside(e)),
+                                },
+                            })
+                        }
+                        (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                            Route::Declined(d)
+                        }
+                    }
+                }
+                _ => Route::no("a combination at each point of no function"),
+            };
         }
         // A symbol a define gives by recursion: the second half of the pair
         // its define's function gives at its index (`symbol_pair`).
@@ -2116,6 +2153,9 @@ impl Writer<'_> {
         }
         if let Some(applied) = self.symbol_applied(f) {
             return self.is_function(applied.slot);
+        }
+        if let Some(p) = Pointwise::of(f) {
+            return p.functions().iter().all(|g| self.is_function(g));
         }
         f.is_name()
             && match self.letters.get(f.text().as_str()) {

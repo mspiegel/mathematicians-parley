@@ -13,9 +13,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formula::{Node, Sorts, Whole};
 use crate::notations::{
-    APPLICATION, BIJECTION, COMPOSITION, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE, IMAGE,
-    INCIDENT, INVERSE, JOINS, ONE_TO_ONE, ONE_TO_ONE_ONTO, ONTO, PAIR, PRODUCT_SET,
-    SET_BUILDER, SET_IMAGE, THERE_IS,
+    APPLICATION, BIJECTION, COMPOSITION, DOMAIN, FOR_ALL, FUNCTIONS_FROM,
+    FUNCTION_DIFFERENCE, FUNCTION_MINUS_NUMBER, FUNCTION_PLUS_NUMBER, FUNCTION_PRODUCT,
+    FUNCTION_SUM, FUNCTION_TYPE, IMAGE, INCIDENT, INVERSE, JOINS,
+    NUMBER_MINUS_FUNCTION, NUMBER_PLUS_FUNCTION, NUMBER_TIMES_FUNCTION, ONE_TO_ONE,
+    ONE_TO_ONE_ONTO, ONTO, PAIR, PRODUCT_SET, SET_BUILDER, SET_IMAGE, THERE_IS,
 };
 
 /// Whether the node is a letter the sorts make a map.
@@ -304,6 +306,8 @@ impl ThingTypes {
                     None => None,
                 }
             }
+            // The domain of a map holds what the map takes.
+            (DOMAIN, [f]) => self.sides(f, sorts).map(|MapSides { takes, .. }| takes),
             // A bijection from X to Y, or the maps from X to Y a "there is
             // f : X → Y" ranges over: X's things and Y's may be of two
             // types, as a map's sides are.
@@ -382,6 +386,23 @@ impl ThingTypes {
                 let MapSides { takes: mid2, gives } = self.sides(g, sorts)?;
                 self.join(Some(mid), Some(mid2));
                 Some(MapSides { takes, gives })
+            }
+            // f + g, f − g and f·g take what both take and give what both
+            // give, so the two are of one type each way.
+            (FUNCTION_SUM | FUNCTION_DIFFERENCE | FUNCTION_PRODUCT, [f, g]) => {
+                let one = self.sides(f, sorts)?;
+                let other = self.sides(g, sorts)?;
+                self.join(Some(one.takes.clone()), Some(other.takes));
+                self.join(Some(one.gives.clone()), Some(other.gives));
+                Some(one)
+            }
+            // A number beside a function, c·f or f + C: the function's sides.
+            (
+                NUMBER_TIMES_FUNCTION | NUMBER_PLUS_FUNCTION | NUMBER_MINUS_FUNCTION,
+                [_, f],
+            )
+            | (FUNCTION_PLUS_NUMBER | FUNCTION_MINUS_NUMBER, [f, _]) => {
+                self.sides(f, sorts)
             }
             _ => None,
         }

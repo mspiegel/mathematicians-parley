@@ -163,11 +163,12 @@ impl Writer<'_> {
                     Some(LetterType::Number(_))
                 ))
             // g⁻¹(y), (g ∘ f)(x) and a map applied, of functions of numbers,
-            // whose sort the checker leaves open, and f(i) of a function
-            // letter into numbers a quantifier binds.
+            // whose sort the checker leaves open, f(i) of a function letter
+            // into numbers a quantifier binds, and (f + g)(x).
             || (node.notation() == APPLICATION
                 && node.children().first().is_some_and(|f| {
-                    self.inverse_of_function(f).is_some()
+                    (Pointwise::of(f).is_some() && self.applied(node).built().is_some())
+                        || self.inverse_of_function(f).is_some()
                         || ((f.notation() == COMPOSITION
                             || MapRule::of(f).is_some()
                             || self.symbol_applied(f).is_some())
@@ -362,6 +363,17 @@ impl Writer<'_> {
         let Some(f) = node.children().first() else {
             return Route::no("an application of nothing");
         };
+        self.function_applied(f)
+    }
+
+    /// What the function `f` takes and gives, as `applied` asks it of the
+    /// function an application applies: a map letter's, a function's of
+    /// numbers, or what the functions a combination at each point combines
+    /// take and give (`pointwise_applied`).
+    pub(super) fn function_applied(&self, f: &Node) -> Route<Applied> {
+        if let Some(p) = Pointwise::of(f) {
+            return self.pointwise_applied(&p);
+        }
         if let Some(MapTypes {
             from,
             to: Members::Numbers(gives),
@@ -384,6 +396,20 @@ impl Writer<'_> {
     /// The types a function takes and gives: a function letter's, or a
     /// composite's, g ∘ f taking what f takes and giving what g gives.
     pub fn function_type(&self, f: &Node) -> Route<FunctionTypes> {
+        // Functions combined at each point, of numbers, take and give what
+        // they combine.
+        if let Some(p) = Pointwise::of(f) {
+            return match self.pointwise_applied(&p) {
+                Route::Built(Applied {
+                    takes: Members::Numbers(from),
+                    gives,
+                }) => Route::Built(FunctionTypes { from, to: gives }),
+                Route::Built(_) => {
+                    Route::no("functions of things combined at each point")
+                }
+                Route::Declined(d) => Route::Declined(d),
+            };
+        }
         // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`, is a function of the
         // type of the function in its slot.
         if let Some(applied) = self.symbol_applied(f) {
@@ -536,6 +562,10 @@ impl Writer<'_> {
     /// where a map's rule is no number Lean writes, and where the function
     /// is none of these.
     pub fn function_printed(&self, f: &Node) -> Route<Printed> {
+        // Functions combined at each point, `(f + g)` (`pointwise_printed`).
+        if let Some(p) = Pointwise::of(f) {
+            return self.pointwise_printed(&p);
+        }
         // A symbol a define gives by recursion, `f♯⁽ᵏ⁾`: the first half of
         // the pair the define's module gives, `(repeatedShift f D k).1`
         // (`symbol_pair`).
