@@ -15,6 +15,13 @@ import mundane theorem    stdlib/sets/singleton-subset
 import mundane theorem    stdlib/sets/union-subset
 import mundane theorem    stdlib/sets/remove-and-restore
 import definition         stdlib/sets/set-builder
+import definition         stdlib/sets/subset
+import definition         stdlib/sets/intersection
+import mundane theorem    stdlib/numbers/abs-difference-lt
+import mundane theorem    stdlib/numbers/abs-zero
+import definition         stdlib/numbers/min
+import mundane theorem    stdlib/numbers/min-real
+import mundane theorem    stdlib/numbers/lt-min
 import theorem            stdlib/reasoning/the-one
 
 define has-derivative: f has derivative L at c means
@@ -415,3 +422,272 @@ theorem next-derivative
 
 1.  (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
     D5
+
+mundane theorem interval-centre
+  note        The centre of an open interval of radius above 0 lies in it.
+  let a ∈ ℝ                                                           (H1)
+  let δ ∈ ℝ                                                           (H2)
+  assume δ > 0                                                        (H3)
+  then a ∈ (a − δ, a + δ)
+
+1.  a − δ < a
+    inequalities
+      δ > 0          H3
+      0 < δ          restate
+      a − δ < a      adding a − δ
+
+2.  a < a + δ
+    inequalities
+      δ > 0          H3
+      0 < δ          restate
+      a < a + δ      adding a
+
+3.  a ∈ (a − δ, a + δ)
+    def:open-interval a := a − δ, b := a + δ, x := a, from 1, 2
+
+mundane theorem interval-member
+  note        A point less than δ from a lies in the open interval of radius
+              δ about a.
+  let x ∈ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let δ ∈ ℝ                                                           (H3)
+  assume |x − a| < δ                                                  (H4)
+  then x ∈ (a − δ, a + δ)
+
+1.  a − δ < x and x < a + δ
+    mun:abs-difference-lt c := a, from H4
+
+2.  x ∈ (a − δ, a + δ)
+    def:open-interval a := a − δ, b := a + δ, from 1
+
+mundane theorem interval-in-both
+  note        A point less than the smaller of p and q from a is less than
+              each from a, so it lies in both intervals.
+  let D be a set                                                      (H1)
+  let E be a set                                                      (H2)
+  let a ∈ ℝ                                                           (H3)
+  let p ∈ ℝ                                                           (H4)
+  let q ∈ ℝ                                                           (H5)
+  assume (a − p, a + p) ⊆ D                                           (H6)
+  assume (a − q, a + q) ⊆ E                                           (H7)
+  then (a − min(p, q), a + min(p, q)) ⊆ D ∩ E
+  suffices    for all x ∈ (a − min(p, q), a + min(p, q)), x ∈ D ∩ E    (G)
+              def:subset, from G
+  by          proof
+
+let x ∈ (a − min(p, q), a + min(p, q))                                (K1)
+
+1.  a − min(p, q) < x and x < a + min(p, q)
+    def:open-interval a := a − min(p, q), b := a + min(p, q), from K1
+    requires min(p, q) ∈ ℝ: mun:min-real x := p, y := q
+
+2.  |x − a| < min(p, q)
+    mun:abs-difference-lt c := a, δ := min(p, q), from 1
+    requires min(p, q) ∈ ℝ: mun:min-real x := p, y := q
+
+3.  |x − a| < p. |x − a| < q.
+    mun:lt-min z := |x − a|, x := p, y := q, from 2
+
+4.  x ∈ (a − p, a + p)
+    mun:interval-member δ := p, from 3
+
+5.  x ∈ (a − q, a + q)
+    mun:interval-member δ := q, from 3
+
+6.  x ∈ D
+    mun:in-subset, from H6, 4
+
+7.  x ∈ E
+    mun:in-subset, from H7, 5
+
+8.  x ∈ D ∩ E
+    def:intersection, from 6, 7
+
+mundane theorem interval-shrinks
+  note        A point less than the smaller of p and q from a is less than p
+              from a, so it lies in the interval of radius p.
+  let D be a set                                                      (H1)
+  let a ∈ ℝ                                                           (H2)
+  let p ∈ ℝ                                                           (H3)
+  let q ∈ ℝ                                                           (H4)
+  assume (a − p, a + p) ⊆ D                                           (H5)
+  then (a − min(p, q), a + min(p, q)) ⊆ D
+  suffices    for all x ∈ (a − min(p, q), a + min(p, q)), x ∈ D    (G)
+              def:subset, from G
+  by          proof
+
+let x ∈ (a − min(p, q), a + min(p, q))                                (K1)
+
+1.  a − min(p, q) < x and x < a + min(p, q)
+    def:open-interval a := a − min(p, q), b := a + min(p, q), from K1
+    requires min(p, q) ∈ ℝ: mun:min-real x := p, y := q
+
+2.  |x − a| < min(p, q)
+    mun:abs-difference-lt c := a, δ := min(p, q), from 1
+    requires min(p, q) ∈ ℝ: mun:min-real x := p, y := q
+
+3.  |x − a| < p. |x − a| < q.
+    mun:lt-min z := |x − a|, x := p, y := q, from 2
+
+4.  x ∈ (a − p, a + p)
+    mun:interval-member δ := p, from 3
+
+5.  x ∈ D
+    mun:in-subset, from H5, 4
+
+theorem derivative-linear
+  note        The difference quotient of m·x + b at c is m at every x ≠ c,
+              so it differs from m by 0; δ = r keeps x in D.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let m ∈ ℝ                                                           (H3)
+  let b ∈ ℝ                                                           (H4)
+  let c ∈ ℝ                                                           (H5)
+  let r ∈ ℝ                                                           (H6)
+  assume r > 0                                                        (H7)
+  assume (c − r, c + r) ⊆ D                                           (H8)
+  assume for all x ∈ D, h(x) = m·x + b                                (H9)
+  then        h has derivative m at c
+  suffices    for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − m| < ε for all x ∈ ℝ with 0 < |x − c| < δ)    (G)
+              D1 f := h, L := m, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  (c − r, c + r) ⊆ the domain of h
+    substitute
+      (c − r, c + r) ⊆ D                    H8
+      (c − r, c + r) ⊆ the domain of h      mun:function-domain f := h, from H2
+
+2.  c ∈ (c − r, c + r)
+    mun:interval-centre a := c, δ := r, from H7
+
+3.  c ∈ D
+    mun:in-subset, from H8, 2
+
+4.  h(c) = m·c + b
+    instantiate x := c in H9, from 3
+
+5.  |(h(x) − h(c))/(x − c) − m| < ε for all x ∈ ℝ with 0 < |x − c| < r
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − c| < r                                            (A2)
+
+    5.1.  x ∈ (c − r, c + r)
+          mun:interval-member a := c, δ := r, from A2
+
+    5.2.  x ∈ D
+          mun:in-subset, from H8, 5.1
+
+    5.3.  h(x) = m·x + b
+          instantiate x := x in H9, from 5.2
+
+    5.4.  x − c ≠ 0
+          mun:abs-positive x := x − c, from A2
+
+    5.5.  ((m·x + b) − (m·c + b))/(x − c) − m = 0
+          algebra, from 5.4
+
+    5.6.  |(h(x) − h(c))/(x − c) − m| < ε
+          calculation
+            |(h(x) − h(c))/(x − c) − m| = |((m·x + b) − h(c))/(x − c) − m|            substitute line 5.3
+                                        = |((m·x + b) − (m·c + b))/(x − c) − m|      substitute line 4
+                                        = |0|                                        substitute line 5.5
+                                        = 0                                          mun:abs-zero
+                                        < ε                                          A1
+          requires x − c ≠ 0: from 5.4
+
+6.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − m| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    exhibit, from H7, 1, 5
+
+theorem derivative-identity
+  note        The difference quotient of x at c is 1 at every x ≠ c, so it
+              differs from 1 by 0; δ = r keeps x in D.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let r ∈ ℝ                                                           (H4)
+  assume r > 0                                                        (H5)
+  assume (c − r, c + r) ⊆ D                                           (H6)
+  assume for all x ∈ D, h(x) = x                                      (H7)
+  then        h has derivative 1 at c
+  suffices    for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − 1| < ε for all x ∈ ℝ with 0 < |x − c| < δ)    (G)
+              D1 f := h, L := 1, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  (c − r, c + r) ⊆ the domain of h
+    substitute
+      (c − r, c + r) ⊆ D                    H6
+      (c − r, c + r) ⊆ the domain of h      mun:function-domain f := h, from H2
+
+2.  c ∈ (c − r, c + r)
+    mun:interval-centre a := c, δ := r, from H5
+
+3.  c ∈ D
+    mun:in-subset, from H6, 2
+
+4.  h(c) = c
+    instantiate x := c in H7, from 3
+
+5.  |(h(x) − h(c))/(x − c) − 1| < ε for all x ∈ ℝ with 0 < |x − c| < r
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − c| < r                                            (A2)
+
+    5.1.  x ∈ (c − r, c + r)
+          mun:interval-member a := c, δ := r, from A2
+
+    5.2.  x ∈ D
+          mun:in-subset, from H6, 5.1
+
+    5.3.  h(x) = x
+          instantiate x := x in H7, from 5.2
+
+    5.4.  x − c ≠ 0
+          mun:abs-positive x := x − c, from A2
+
+    5.5.  (x − c)/(x − c) − 1 = 0
+          algebra, from 5.4
+
+    5.6.  |(h(x) − h(c))/(x − c) − 1| < ε
+          calculation
+            |(h(x) − h(c))/(x − c) − 1| = |(x − h(c))/(x − c) − 1|      substitute line 5.3
+                                        = |(x − c)/(x − c) − 1|         substitute line 4
+                                        = |0|                           substitute line 5.5
+                                        = 0                             mun:abs-zero
+                                        < ε                             A1
+          requires x − c ≠ 0: from 5.4
+
+6.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − 1| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    exhibit, from H5, 1, 5
+
+theorem derivative-constant
+  note        A constant C is 0·x + C, whose derivative is 0.
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let C ∈ ℝ                                                           (H3)
+  let c ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume (c − r, c + r) ⊆ D                                           (H7)
+  assume for all x ∈ D, h(x) = C                                      (H8)
+  then h has derivative 0 at c
+
+1.  For all x ∈ D, h(x) = 0·x + C.
+    proof
+    let x ∈ D                                                         (K1)
+
+    1.1.  x ∈ ℝ
+          mun:in-subset, from H1, K1
+
+    1.2.  h(x) = 0·x + C
+          algebra, from H8, 1.1
+
+2.  h has derivative 0 at c
+    thm:derivative-linear m := 0, b := C, from H1, H2, H6, H7, 1

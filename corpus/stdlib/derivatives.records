@@ -84,3 +84,81 @@ theorem next-derivative
   then        (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
   metamath-proof stdlib/derivatives/next-derivative
   lean-proof  stdlib/derivatives/next-derivative
+
+mundane theorem interval-centre
+  let a ∈ ℝ                                                           (H1)
+  let δ ∈ ℝ                                                           (H2)
+  assume δ > 0                                                        (H3)
+  then        a ∈ (a − δ, a + δ)
+  metamath-proof stdlib/derivatives/interval-centre
+  lean-proof  stdlib/derivatives/interval-centre
+
+mundane theorem interval-member
+  let x ∈ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let δ ∈ ℝ                                                           (H3)
+  assume |x − a| < δ                                                  (H4)
+  then        x ∈ (a − δ, a + δ)
+  metamath-proof stdlib/derivatives/interval-member
+  lean-proof  stdlib/derivatives/interval-member
+
+mundane theorem interval-in-both
+  let D be a set                                                      (H1)
+  let E be a set                                                      (H2)
+  let a ∈ ℝ                                                           (H3)
+  let p ∈ ℝ                                                           (H4)
+  let q ∈ ℝ                                                           (H5)
+  assume (a − p, a + p) ⊆ D                                           (H6)
+  assume (a − q, a + q) ⊆ E                                           (H7)
+  then        (a − min(p, q), a + min(p, q)) ⊆ D ∩ E
+  metamath-proof stdlib/derivatives/interval-in-both
+  lean-proof  stdlib/derivatives/interval-in-both
+
+mundane theorem interval-shrinks
+  let D be a set                                                      (H1)
+  let a ∈ ℝ                                                           (H2)
+  let p ∈ ℝ                                                           (H3)
+  let q ∈ ℝ                                                           (H4)
+  assume (a − p, a + p) ⊆ D                                           (H5)
+  then        (a − min(p, q), a + min(p, q)) ⊆ D
+  metamath-proof stdlib/derivatives/interval-shrinks
+  lean-proof  stdlib/derivatives/interval-shrinks
+
+theorem derivative-linear
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let m ∈ ℝ                                                           (H3)
+  let b ∈ ℝ                                                           (H4)
+  let c ∈ ℝ                                                           (H5)
+  let r ∈ ℝ                                                           (H6)
+  assume r > 0                                                        (H7)
+  assume (c − r, c + r) ⊆ D                                           (H8)
+  assume for all x ∈ D, h(x) = m·x + b                                (H9)
+  then        h has derivative m at c
+  metamath-proof stdlib/derivatives/derivative-linear
+  lean-proof  stdlib/derivatives/derivative-linear
+
+theorem derivative-identity
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let r ∈ ℝ                                                           (H4)
+  assume r > 0                                                        (H5)
+  assume (c − r, c + r) ⊆ D                                           (H6)
+  assume for all x ∈ D, h(x) = x                                      (H7)
+  then        h has derivative 1 at c
+  metamath-proof stdlib/derivatives/derivative-identity
+  lean-proof  stdlib/derivatives/derivative-identity
+
+theorem derivative-constant
+  let D ⊆ ℝ                                                           (H1)
+  let h : D → ℝ                                                       (H2)
+  let C ∈ ℝ                                                           (H3)
+  let c ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume (c − r, c + r) ⊆ D                                           (H7)
+  assume for all x ∈ D, h(x) = C                                      (H8)
+  then        h has derivative 0 at c
+  metamath-proof stdlib/derivatives/derivative-constant
+  lean-proof  stdlib/derivatives/derivative-constant
