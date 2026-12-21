@@ -874,6 +874,16 @@ two letters equal to the rule at the two values, is proved one letter at a
 time and joined by `sylan9eq`. A value that spells a letter the rule binds is
 not read, since it would be captured. The map is a set by `mpoexga`.
 
+**Functions combined at each point are set.mm's `∘f`.** The page's f + g is
+`( F ∘f + G )`, and likewise for f − g and f·g. A number C beside f is the
+function on f's domain whose every value is C, `( dom F × { C } )`, combined
+with f the same way. So c·f is `( ( dom F × { c } ) ∘f · F )`. The
+library's value, domain and type items for each form are lemmas in
+`pointwise.bridge`, each one of set.mm's deduction-form facts stated closed:
+`ofval` for the value at a point of both domains, `offn` for the domain, the
+common part of the two, and that the result is a function on it, and `ofc1`
+and `ofc2` for a constant on the left or the right.
+
 A define with a parameter also says what its function is on: `let t(c) =
 g·c, for c ∈ H` cited for `t is a function on H` is read as the map being a
 function on its domain, which it is where each value its rule gives is a set

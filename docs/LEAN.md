@@ -608,6 +608,15 @@ since `qify` and `rify` would rewrite the condition under its binder. Where a
 set is not shown finite by these, a relation that computes with its count is
 not written.
 
+**Functions combined at each point are Mathlib's operations on functions.**
+f + g, f − g and f·g are `f + g`, `f - g` and `f * g` on the whole type, and
+a number beside a function is the constant function combined with it so:
+c·f is `(fun _ : ℝ => (c : ℝ)) * f`. The value at x is then `f x + g x` by
+definition. The domain is the common part of the two domains the writer
+keeps for f and g, or f's own beside a number. A sentence that the
+combination is a function on a set S is true where each function it
+combines takes S.
+
 ## Matrices
 
 **A matrix is a Mathlib `Matrix` indexed by the page's own numbers,
