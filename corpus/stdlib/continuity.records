@@ -169,8 +169,51 @@ theorem continuous-quotient
 theorem continuous-number-minus
   let D ⊆ ℝ                                                           (H1)
   let f : D → ℝ                                                       (H2)
-  let k ∈ ℝ                                                           (H3)
-  assume f is continuous on D                                         (H4)
-  then        k − f is continuous on D
+  let g : D → ℝ                                                       (H3)
+  let k ∈ ℝ                                                           (H4)
+  assume f is continuous on D                                         (H5)
+  assume for all x ∈ D, g(x) = k − f(x)                               (H6)
+  then        g is continuous on D
   metamath-proof stdlib/continuity/continuous-number-minus
   lean-proof  stdlib/continuity/continuous-number-minus
+
+theorem continuous-reciprocal
+  let D ⊆ ℝ                                                           (H1)
+  let g : D → ℝ                                                       (H2)
+  let h : D → ℝ                                                       (H3)
+  assume g is continuous on D                                         (H4)
+  assume for all x ∈ D, g(x) ≠ 0                                      (H5)
+  assume for all x ∈ D, h(x) = 1/g(x)                                 (H6)
+  then        h is continuous on D
+  metamath-proof stdlib/continuity/continuous-reciprocal
+  lean-proof  stdlib/continuity/continuous-reciprocal
+
+theorem continuous-bounded
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then        there exists B ∈ ℝ such that for all x ∈ [a, b], f(x) ≤ B
+  metamath-proof stdlib/continuity/continuous-bounded
+  lean-proof  stdlib/continuity/continuous-bounded
+
+theorem extreme-value
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then        there exists c ∈ [a, b] such that for all x ∈ [a, b], f(x) ≤ f(c)
+  metamath-proof stdlib/continuity/extreme-value
+  lean-proof  stdlib/continuity/extreme-value
+
+theorem extreme-value-minimum
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then        there exists c ∈ [a, b] such that for all x ∈ [a, b], f(c) ≤ f(x)
+  metamath-proof stdlib/continuity/extreme-value-minimum
+  lean-proof  stdlib/continuity/extreme-value-minimum

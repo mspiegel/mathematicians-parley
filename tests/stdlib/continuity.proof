@@ -14,6 +14,10 @@ import theorem            stdlib/continuity/continuous-power
 import theorem            stdlib/continuity/reciprocal-close
 import theorem            stdlib/continuity/continuous-quotient
 import theorem            stdlib/continuity/continuous-number-minus
+import theorem            stdlib/continuity/continuous-reciprocal
+import theorem            stdlib/continuity/continuous-bounded
+import theorem            stdlib/continuity/extreme-value
+import theorem            stdlib/continuity/extreme-value-minimum
 import definition         stdlib/continuity/continuous-at
 import definition         stdlib/continuity/continuous-on
 import definition         stdlib/calculus/open
@@ -164,8 +168,46 @@ theorem a-quotient-is-continuous
 theorem a-number-minus-is-continuous
   let A ⊆ ℝ                                                           (H1)
   let u : A → ℝ                                                       (H2)
-  assume u is continuous on A                                         (H3)
-  then 4 − u is continuous on A
+  let v : A → ℝ                                                       (H3)
+  assume u is continuous on A                                         (H4)
+  assume for all y ∈ A, v(y) = 4 − u(y)                               (H5)
+  then v is continuous on A
 
-1.  4 − u is continuous on A
-    thm:continuous-number-minus D := A, f := u, k := 4, from H1, H3
+1.  v is continuous on A
+    thm:continuous-number-minus D := A, f := u, g := v, k := 4, from H1, H4, H5
+
+theorem a-reciprocal-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let w : A → ℝ                                                       (H3)
+  assume u is continuous on A                                         (H4)
+  assume for all y ∈ A, u(y) ≠ 0                                      (H5)
+  assume for all y ∈ A, w(y) = 1/u(y)                                 (H6)
+  then w is continuous on A
+
+1.  w is continuous on A
+    thm:continuous-reciprocal D := A, g := u, h := w, from H1, H4, H5, H6
+
+theorem continuous-on-zero-one-is-bounded
+  let u : [0, 1] → ℝ                                                  (H1)
+  assume u is continuous on [0, 1]                                    (H2)
+  then there exists B ∈ ℝ such that for all y ∈ [0, 1], u(y) ≤ B
+
+1.  There exists B ∈ ℝ such that for all y ∈ [0, 1], u(y) ≤ B.
+    thm:continuous-bounded a := 0, b := 1, f := u, from H2
+
+theorem continuous-on-zero-one-has-a-largest-value
+  let u : [0, 1] → ℝ                                                  (H1)
+  assume u is continuous on [0, 1]                                    (H2)
+  then there exists t ∈ [0, 1] such that for all y ∈ [0, 1], u(y) ≤ u(t)
+
+1.  There exists t ∈ [0, 1] such that for all y ∈ [0, 1], u(y) ≤ u(t).
+    thm:extreme-value a := 0, b := 1, f := u, from H2
+
+theorem continuous-on-zero-one-has-a-smallest-value
+  let u : [0, 1] → ℝ                                                  (H1)
+  assume u is continuous on [0, 1]                                    (H2)
+  then there exists t ∈ [0, 1] such that for all y ∈ [0, 1], u(t) ≤ u(y)
+
+1.  There exists t ∈ [0, 1] such that for all y ∈ [0, 1], u(t) ≤ u(y).
+    thm:extreme-value-minimum a := 0, b := 1, f := u, from H2

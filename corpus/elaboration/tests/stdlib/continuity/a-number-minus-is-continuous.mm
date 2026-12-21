@@ -6,9 +6,10 @@ $( tests/stdlib/continuity/a-number-minus-is-continuous, elaborated from tests/s
 $[ stdlib/continuity/continuous-number-minus.mm $]
 
 ${
-  $d c k m x $.
-  $d A c k m x $.
-  $d B c k m x $.
-  tests.stdlib.continuity.a-number-minus-is-continuous $p |- ( ( ( A e. ~P RR /\ B : A --> RR ) /\ ( A C_ dom B /\ A. c e. A A. k e. RR ( 0 < k -> E. m e. RR ( 0 < m /\ A. x e. A ( ( abs ` ( x - c ) ) < m -> ( abs ` ( ( B ` x ) - ( B ` c ) ) ) < k ) ) ) ) ) -> ( A C_ dom ( ( dom B X. { 4 } ) oF - B ) /\ A. c e. A A. k e. RR ( 0 < k -> E. m e. RR ( 0 < m /\ A. x e. A ( ( abs ` ( x - c ) ) < m -> ( abs ` ( ( ( ( dom B X. { 4 } ) oF - B ) ` x ) - ( ( ( dom B X. { 4 } ) oF - B ) ` c ) ) ) < k ) ) ) ) ) $=
-    ( cr cpw wcel wf wa cdm wss cc0 cv clt wbr cmin co cabs cfv wi wral wrex c4 csn cxp cof simpl id syl simpr jca 4re a1i stdlib.continuity.continuous-number-minus ) BGHZIZBGCJZKZBCLZMZNDOZPQZNEOZPQZAOZFOZRSZTUAZVEPQZVGCUAZVHCUAZRSZTUAZVCPQZUBZABUCZKZEGUDZUBZDGUCZFBUCZKZKZUTUEGIZKZWDKBVAUEUFZUGZCRUHZSZLMVDVFVKVGWKUAVHWKUARSTUAVCPQUBABUCKEGUDUBDGUCFBUCKWEWGWDWEUTWFWEURUSWEUTURUTWDUIZUTURURURUSUIURUJUKUKWEUTUSWLURUSULUKUMWFWEUNUOUMUTWDULUMABCUEDEFUPUK $.
+  $d c j k m p x y $.
+  $d A c j k m p x y $.
+  $d B c j k m p x y $.
+  $d C c j k m p x y $.
+  tests.stdlib.continuity.a-number-minus-is-continuous $p |- ( ( ( ( ( A e. ~P RR /\ B : A --> RR ) /\ C : A --> RR ) /\ ( A C_ dom B /\ A. c e. A A. k e. RR ( 0 < k -> E. m e. RR ( 0 < m /\ A. x e. A ( ( abs ` ( x - c ) ) < m -> ( abs ` ( ( B ` x ) - ( B ` c ) ) ) < k ) ) ) ) ) /\ A. y e. A ( C ` y ) = ( 4 - ( B ` y ) ) ) -> ( A C_ dom C /\ A. c e. A A. k e. RR ( 0 < k -> E. m e. RR ( 0 < m /\ A. x e. A ( ( abs ` ( x - c ) ) < m -> ( abs ` ( ( C ` x ) - ( C ` c ) ) ) < k ) ) ) ) ) $=
+    ( cr cpw wcel wf wa cdm wss cc0 cv clt wbr cmin co cabs cfv wi wral wrex c4 wceq vj simpl id syl simpr jca 4re a1i wb vp fveq2d oveq2d eqeq12d cbvralvw bitri mpbid stdlib.continuity.continuous-number-minus ) CIJZKZCIDLZMZCIELZMZCDNZOZPFQZRSZPGQZRSZAQZHQZTUAZUBUCZVPRSZVRDUCZVSDUCZTUAZUBUCZVNRSZUDZACUEZMZGIUFZUDZFIUEZHCUEZMZMZBQZEUCZUGWQDUCZTUAZUHZBCUEZMZVKUGIKZMZWOMZUIQZEUCZUGXGDUCZTUAZUHZUICUEZMCENOVOVQWBVREUCVSEUCTUAUBUCVNRSUDACUEMGIUFUDFIUEHCUEMXCXFXLXCXEWOXCVKXDXCVIVJXCVGVHXCWPVGWPXBUJZWPVKVGVKWOUJZVKVIVGVIVJUJZVIVGVGVGVHUJVGUKULULULULXCWPVHXMWPVKVHXNVKVIVHXOVGVHUMULULULUNXCWPVJXMWPVKVJXNVIVJUMULULUNXDXCUOUPUNXCWPWOXMVKWOUMULUNXCXBXLWPXBUMXBXLUQXCXBURQZEUCZUGXPDUCZTUAZUHZURCUEXLXAXTBURCWQXPUHZWRXQWTXSYAWQXPEYAUKZUSYAWSXRUGTYAWQXPDYBUSUTVAVBXTXKURUICXPXGUHZXQXHXSXJYCXPXGEYCUKZUSYCXRXIUGTYCXPXGDYDUSUTVAVBVCUPVDUNACDEUGUIFGHVEUL $.
 $}

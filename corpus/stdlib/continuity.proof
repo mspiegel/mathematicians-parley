@@ -19,8 +19,6 @@ import mundane theorem    stdlib/functions/function-product-domain
 import mundane theorem    stdlib/functions/function-product-value
 import mundane theorem    stdlib/functions/number-times-function-domain
 import mundane theorem    stdlib/functions/number-times-function-value
-import mundane theorem    stdlib/functions/number-minus-function-domain
-import mundane theorem    stdlib/functions/number-minus-function-value
 import mundane theorem    stdlib/numbers/abs-difference-lt
 import mundane theorem    stdlib/numbers/abs-real
 import definition         stdlib/numbers/min
@@ -38,6 +36,20 @@ import mundane theorem    stdlib/numbers/product-positive
 import mundane theorem    stdlib/numbers/abs-negative
 import mundane theorem    stdlib/numbers/abs-quotient
 import axiom              stdlib/reasoning/excluded-middle
+import axiom              stdlib/calculus/completeness
+import definition         stdlib/calculus/interval
+import mundane theorem    stdlib/calculus/interval-real
+import definition         stdlib/calculus/upper-bound
+import definition         stdlib/calculus/least-upper-bound
+import definition         stdlib/sets/set-builder
+import mundane theorem    stdlib/sets/set-builder-subset
+import definition         stdlib/numbers/max
+import mundane theorem    stdlib/numbers/max-real
+import mundane theorem    stdlib/numbers/le-max
+import mundane theorem    stdlib/numbers/abs-bounds
+import mundane theorem    stdlib/numbers/multiply-le
+import mundane theorem    stdlib/numbers/divide-le
+import mundane theorem    stdlib/numbers/reciprocal-positive
 
 define continuous-at: f is continuous at c means
        c ∈ the domain of f and lim(x → c) f(x) = f(c),
@@ -1639,79 +1651,887 @@ theorem continuous-quotient
     D2 f := h, from 3, 6
 
 theorem continuous-number-minus
-  note        k − f moves from its value at c by as much as f does, turned
+  note        g moves from its value at c by as much as f does, turned
               round, so f's δ will do.
   ε, δ range over ℝ
   let D ⊆ ℝ                                                           (H1)
   let f : D → ℝ                                                       (H2)
-  let k ∈ ℝ                                                           (H3)
-  assume f is continuous on D                                         (H4)
-  then k − f is continuous on D
+  let g : D → ℝ                                                       (H3)
+  let k ∈ ℝ                                                           (H4)
+  assume f is continuous on D                                         (H5)
+  assume for all x ∈ D, g(x) = k − f(x)                               (H6)
+  then g is continuous on D
 
-1.  the domain of f = D
-    mun:function-domain, from H2
+1.  the domain of g = D
+    mun:function-domain, from H3
 
 2.  D ⊆ D
     mun:subset-self
 
-3.  the domain of k − f = D
-    calculation
-      the domain of k − f = the domain of f    mun:number-minus-function-domain
-                          = D                  substitute line 1
-
-4.  D ⊆ the domain of k − f
+3.  D ⊆ the domain of g
     substitute
       D ⊆ D                    2
-      D ⊆ the domain of k − f  substitute line 3
+      D ⊆ the domain of g      substitute line 1
 
-5.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
-    D2, from H4
+4.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+    D2, from H5
 
-6.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |(k − f)(x) − (k − f)(c)| < ε for all x ∈ D with |x − c| < δ.
+5.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ D with |x − c| < δ.
     proof
     let c ∈ D                                                         (K1)
     let ε ∈ ℝ                                                         (K2)
     assume ε > 0                                                      (K3)
 
-    6.1.  There exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
-          instantiate ε := ε in line 5, from K3
+    5.1.  There exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+          instantiate ε := ε in line 4, from K3
 
-    6.2.  p ∈ ℝ. p > 0. |f(x) − f(c)| < ε for all x ∈ D with |x − c| < p.
-          obtain p from line 6.1
+    5.2.  p ∈ ℝ. p > 0. |f(x) − f(c)| < ε for all x ∈ D with |x − c| < p.
+          obtain p from line 5.1
 
-    6.3.  |(k − f)(x) − (k − f)(c)| < ε for all x ∈ D with |x − c| < p
+    5.3.  |g(x) − g(c)| < ε for all x ∈ D with |x − c| < p
           proof
           let x ∈ D                                                   (K4)
           assume |x − c| < p                                          (K5)
 
-          6.3.1.  |f(x) − f(c)| < ε
-                  instantiate x := x in line 6.2, from K4, K5
+          5.3.1.  |f(x) − f(c)| < ε
+                  instantiate x := x in line 5.2, from K4, K5
 
-          6.3.2.  (k − f)(x) = k − f(x)
-                  mun:number-minus-function-value c := k, from K4
+          5.3.2.  g(x) = k − f(x)
+                  instantiate x := x in H6, from K4
 
-          6.3.3.  (k − f)(c) = k − f(c)
-                  mun:number-minus-function-value c := k, x := c, from K1
+          5.3.3.  g(c) = k − f(c)
+                  instantiate x := c in H6, from K1
 
-          6.3.4.  k − f(x) − (k − f(c)) = −(f(x) − f(c))
+          5.3.4.  k − f(x) − (k − f(c)) = −(f(x) − f(c))
                   algebra
                   requires f(x) ∈ ℝ: from H2, K4
                   requires f(c) ∈ ℝ: from H2, K1
 
-          6.3.5.  |−(f(x) − f(c))| = |f(x) − f(c)|
+          5.3.5.  |−(f(x) − f(c))| = |f(x) − f(c)|
                   mun:abs-negative x := f(x) − f(c)
                   requires f(x) − f(c) ∈ ℝ: membership, from H2, K1, K4
 
-          6.3.6.  |(k − f)(x) − (k − f)(c)| < ε
+          5.3.6.  |g(x) − g(c)| < ε
                   calculation
-                    |(k − f)(x) − (k − f)(c)| = |k − f(x) − (k − f)(c)|       substitute line 6.3.2
-                                              = |k − f(x) − (k − f(c))|       substitute line 6.3.3
-                                              = |−(f(x) − f(c))|              substitute line 6.3.4
-                                              = |f(x) − f(c)|                 6.3.5
-                                              < ε                             6.3.1
+                    |g(x) − g(c)| = |k − f(x) − g(c)|           substitute line 5.3.2
+                                  = |k − f(x) − (k − f(c))|     substitute line 5.3.3
+                                  = |−(f(x) − f(c))|            substitute line 5.3.4
+                                  = |f(x) − f(c)|               5.3.5
+                                  < ε                           5.3.1
 
-    6.4.  There exists δ > 0 such that |(k − f)(x) − (k − f)(c)| < ε for all x ∈ D with |x − c| < δ.
-          exhibit, from 6.2, 6.3
+    5.4.  There exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ D with |x − c| < δ.
+          exhibit, from 5.2, 5.3
 
-7.  k − f is continuous on D
-    D2 f := k − f, from 4, 6
+6.  g is continuous on D
+    D2 f := g, from 3, 5
+
+theorem continuous-reciprocal
+  note        reciprocal-close at g(c) gives an η that keeps 1/g(x) within
+              ε of 1/g(c); g's δ for that η will do.
+  ε, δ, η range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let g : D → ℝ                                                       (H2)
+  let h : D → ℝ                                                       (H3)
+  assume g is continuous on D                                         (H4)
+  assume for all x ∈ D, g(x) ≠ 0                                      (H5)
+  assume for all x ∈ D, h(x) = 1/g(x)                                 (H6)
+  then h is continuous on D
+
+1.  the domain of h = D
+    mun:function-domain, from H3
+
+2.  D ⊆ D
+    mun:subset-self
+
+3.  D ⊆ the domain of h
+    substitute
+      D ⊆ D                    2
+      D ⊆ the domain of h      substitute line 1
+
+4.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ D with |x − c| < δ.
+    D2 f := g, from H4
+
+5.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |h(x) − h(c)| < ε for all x ∈ D with |x − c| < δ.
+    proof
+    let c ∈ D                                                         (K1)
+    let ε ∈ ℝ                                                         (K2)
+    assume ε > 0                                                      (K3)
+
+    5.1.  g(c) ≠ 0
+          instantiate x := c in H5, from K1
+
+    5.2.  There exists η > 0 such that for all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < η then |1/v − 1/g(c)| < ε.
+          thm:reciprocal-close b := g(c), from K3, 5.1
+          requires g(c) ∈ ℝ: from H2, K1
+
+    5.3.  w ∈ ℝ. w > 0. For all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < w then |1/v − 1/g(c)| < ε.
+          obtain w from line 5.2
+
+    5.4.  For all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < w then |1/v − 1/g(c)| < ε.
+          restate 5.3
+
+    5.5.  There exists δ > 0 such that |g(x) − g(c)| < w for all x ∈ D with |x − c| < δ.
+          instantiate ε := w in line 4, from 5.3
+
+    5.6.  p ∈ ℝ. p > 0. |g(x) − g(c)| < w for all x ∈ D with |x − c| < p.
+          obtain p from line 5.5
+
+    5.7.  |h(x) − h(c)| < ε for all x ∈ D with |x − c| < p
+          proof
+          let x ∈ D                                                   (K4)
+          assume |x − c| < p                                          (K5)
+
+          5.7.1.  |g(x) − g(c)| < w
+                  instantiate x := x in line 5.6, from K4, K5
+
+          5.7.2.  g(x) ≠ 0
+                  instantiate x := x in H5, from K4
+
+          5.7.3.  |1/g(x) − 1/g(c)| < ε
+                  instantiate v := g(x) in line 5.4, from 5.7.1, 5.7.2
+                  requires g(x) ∈ ℝ: from H2, K4
+                  requires g(c) ≠ 0: from 5.1
+
+          5.7.4.  h(x) = 1/g(x)
+                  instantiate x := x in H6, from K4
+                  requires g(x) ≠ 0: from 5.7.2
+
+          5.7.5.  h(c) = 1/g(c)
+                  instantiate x := c in H6, from K1
+                  requires g(c) ≠ 0: from 5.1
+
+          5.7.6.  |h(x) − h(c)| < ε
+                  substitute
+                    |1/g(x) − 1/g(c)| < ε      5.7.3
+                    |h(x) − 1/g(c)| < ε        substitute line 5.7.4
+                    |h(x) − h(c)| < ε          substitute line 5.7.5
+                  requires g(x) ≠ 0: from 5.7.2
+                  requires g(c) ≠ 0: from 5.1
+
+    5.8.  There exists δ > 0 such that |h(x) − h(c)| < ε for all x ∈ D with |x − c| < δ.
+          exhibit, from 5.6, 5.7
+
+6.  h is continuous on D
+    D2 f := h, from 3, 5
+
+theorem continuous-bounded
+  note        Let c be the least upper bound of the points t of [a, b] such
+              that f is bounded above on [a, t]. Near c, f stays below
+              f(c) + 1; some t in the set lies within d of c, so f is
+              bounded on [a, c + d/2]. Were c + d/2 at most b it would be in
+              the set and above c, so b is below c + d/2 and f is bounded
+              on all of [a, b].
+  ε, δ range over ℝ
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then there exists B ∈ ℝ such that for all x ∈ [a, b], f(x) ≤ B
+
+let S = {t ∈ [a, b] : there exists B ∈ ℝ such that for all x ∈ [a, b], if x ≤ t then f(x) ≤ B}    (D3)
+    reads the points t of the interval such that f is bounded above on [a, t]
+
+1.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+2.  a ∈ [a, b]
+    def:interval x := a, from H3
+    requires a ≤ a: inequalities
+
+3.  For all x ∈ [a, b], if x ≤ a then f(x) ≤ f(a).
+    proof
+    let x ∈ [a, b]                                                    (K1)
+    assume x ≤ a                                                      (K2)
+
+    3.1.  a ≤ x
+          def:interval, from K1
+
+    3.2.  x = a
+          antisymmetry, from K2, 3.1
+
+    3.3.  f(a) ≤ f(a)
+          inequalities
+          requires f(a) ∈ ℝ: from H4, 2
+
+    3.4.  f(x) ≤ f(a)
+          substitute x = a (line 3.2) into line 3.3
+
+4.  There exists B ∈ ℝ such that for all x ∈ [a, b], if x ≤ a then f(x) ≤ B.
+    exhibit, from 3
+    requires f(a) ∈ ℝ: from H4, 2
+
+5.  a ∈ S
+    def:set-builder u := a, from D3, 2, 4
+
+6.  S ⊆ [a, b]
+    mun:set-builder-subset, from D3
+
+7.  S ⊆ ℝ
+    mun:subset-transitive X := S, Y := [a, b], Z := ℝ, from 1, 6
+
+8.  For all s ∈ S, s ≤ b.
+    proof
+    let s ∈ S                                                         (K3)
+
+    8.1.  s ∈ [a, b]
+          def:set-builder, from D3, K3
+
+    8.2.  s ≤ b
+          def:interval, from 8.1
+
+9.  b is an upper bound of S
+    def:upper-bound, from 8
+
+10. c ∈ ℝ. c is a least upper bound of S.
+    obtain c: axi:completeness, from 5, 7, 9
+
+11. c is an upper bound of S.
+    For all u ∈ ℝ, if u is an upper bound of S then c ≤ u.
+    def:least-upper-bound, from 10
+
+12. For all s ∈ S, s ≤ c.
+    def:upper-bound, from 11
+
+13. a ≤ c
+    instantiate s := a in line 12, from 5
+
+14. c ≤ b
+    instantiate u := b in line 11, from 9
+
+15. c ∈ [a, b]
+    def:interval x := c, from 13, 14
+
+16. For all y ∈ [a, b], for all ε > 0, there exists δ > 0 such that |f(x) − f(y)| < ε for all x ∈ [a, b] with |x − y| < δ.
+    D2 D := [a, b], from H5
+
+17. There exists δ > 0 such that |f(x) − f(c)| < 1 for all x ∈ [a, b] with |x − c| < δ.
+    instantiate y := c, ε := 1 in line 16, from 15
+    requires 1 > 0: arithmetic
+
+18. d ∈ ℝ. d > 0. |f(x) − f(c)| < 1 for all x ∈ [a, b] with |x − c| < d.
+    obtain d from line 17
+
+19. c − d < c
+    inequalities
+      d > 0          18
+      −d < 0         multiplying by −1
+      c − d < c      adding c
+
+20. There is s ∈ S with c − d < s.
+    contradiction
+    suppose there is no s ∈ S with c − d < s                          (S1)
+
+    20.1. For all s ∈ S, s ≤ c − d.
+          proof
+          let s ∈ S                                                   (K4)
+          by          contradiction
+          suppose not s ≤ c − d                                       (S2)
+
+          20.1.1. s ∈ ℝ
+                  mun:in-subset, from K4, 7
+
+          20.1.2. c − d < s
+                  inequalities, from S2, 20.1.1
+
+          20.1.3. There is s ∈ S with c − d < s.
+                  exhibit, from K4, 20.1.2, contradicting S1
+
+    20.2. c − d is an upper bound of S
+          def:upper-bound, from 20.1
+
+    20.3. c ≤ c − d
+          instantiate u := c − d in line 11, from 20.2
+
+    20.4. not c ≤ c − d
+          inequalities, from 19, contradicting 20.3
+
+21. s ∈ S. c − d < s.
+    obtain s from line 20
+
+22. There exists B ∈ ℝ such that for all x ∈ [a, b], if x ≤ s then f(x) ≤ B.
+    def:set-builder, from D3, 21
+
+23. e ∈ ℝ. For all x ∈ [a, b], if x ≤ s then f(x) ≤ e.
+    obtain e from line 22
+
+24. f(c) ∈ ℝ
+    membership, from H4, 15
+
+let M = max(e, f(c) + 1), a real number                               (D4)
+    mun:max-real x := e, y := f(c) + 1, from 24
+    reads the larger of e and f(c) + 1
+
+25. e ≤ M. f(c) + 1 ≤ M.
+    mun:le-max x := e, y := f(c) + 1, from D4, 24
+
+26. d/2 > 0
+    mun:quotient-positive x := d, y := 2, from 18
+
+27. c < c + d/2
+    inequalities
+      d/2 > 0            26
+      c + d/2 > c        adding c
+      c < c + d/2        restate
+
+28. c + d/2 < c + d
+    inequalities
+      d/2 > 0            26
+      d > d/2            adding d/2
+      c + d > c + d/2    adding c
+      c + d/2 < c + d    restate
+
+29. For all x ∈ [a, b], if x ≤ c + d/2 then f(x) ≤ M.
+    proof
+    let x ∈ [a, b]                                                    (K5)
+    assume x ≤ c + d/2                                                (K6)
+
+    29.1. x ≤ s or not x ≤ s
+          axi:excluded-middle
+
+    29.2. f(x) ≤ M
+          cases, from 29.1
+
+          case
+          assume x ≤ s                                                (C1)
+
+          29.2.1. f(x) ≤ e
+                  instantiate x := x in line 23, from C1, K5
+
+          29.2.2. f(x) ≤ M
+                  transitivity, from 29.2.1, 25
+                  requires f(x) ∈ ℝ: from H4, K5
+
+          case
+          assume not x ≤ s                                            (C2)
+
+          29.2.3. s < x
+                  inequalities, from C2
+                  requires s ∈ ℝ: mun:in-subset, from 7, 21
+
+          29.2.4. c − d < x
+                  transitivity, from 21, 29.2.3
+                  requires s ∈ ℝ: mun:in-subset, from 7, 21
+
+          29.2.5. x < c + d
+                  transitivity, from K6, 28
+
+          29.2.6. |x − c| < d
+                  mun:abs-difference-lt δ := d, from 29.2.4, 29.2.5
+
+          29.2.7. |f(x) − f(c)| < 1
+                  instantiate x := x in line 18, from K5, 29.2.6
+
+          29.2.8. f(x) − f(c) ≤ |f(x) − f(c)|
+                  mun:abs-bounds x := f(x) − f(c)
+                  requires f(x) − f(c) ∈ ℝ: membership, from H4, K5, 15
+
+          29.2.9. f(x) − f(c) < 1
+                  transitivity, from 29.2.7, 29.2.8
+                  requires f(x) ∈ ℝ: from H4, K5
+                  requires f(c) ∈ ℝ: from 24
+
+          29.2.10. f(x) < f(c) + 1
+                   inequalities
+                     f(x) − f(c) < 1      29.2.9
+                     f(x) < f(c) + 1      adding f(c)
+                   requires f(x) ∈ ℝ: from H4, K5
+                   requires f(c) ∈ ℝ: from 24
+
+          29.2.11. f(x) < M
+                   transitivity, from 25, 29.2.10
+                   requires f(x) ∈ ℝ: from H4, K5
+                   requires f(c) ∈ ℝ: from 24
+
+          29.2.12. f(x) ≤ M
+                   inequalities
+                     f(x) < M      29.2.11
+                     f(x) ≤ M      weakening
+                   requires f(x) ∈ ℝ: from H4, K5
+
+30. b < c + d/2
+    contradiction
+    suppose not b < c + d/2                                           (S3)
+
+    30.1. c + d/2 ≤ b
+          inequalities, from S3
+
+    30.2. a < c + d/2
+          transitivity, from 13, 27
+
+    30.3. a ≤ c + d/2
+          inequalities
+            a < c + d/2      30.2
+            a ≤ c + d/2      weakening
+
+    30.4. c + d/2 ∈ [a, b]
+          def:interval x := c + d/2, from 30.1, 30.3
+
+    30.5. There exists B ∈ ℝ such that for all x ∈ [a, b], if x ≤ c + d/2 then f(x) ≤ B.
+          exhibit, from 29
+
+    30.6. c + d/2 ∈ S
+          def:set-builder u := c + d/2, from D3, 30.4, 30.5
+
+    30.7. c + d/2 ≤ c
+          instantiate s := c + d/2 in line 12, from 30.6
+
+    30.8. not c + d/2 ≤ c
+          inequalities, from 27, contradicting 30.7
+
+31. For all x ∈ [a, b], f(x) ≤ M.
+    proof
+    let x ∈ [a, b]                                                    (K7)
+
+    31.1. x ≤ b
+          def:interval, from K7
+
+    31.2. x < c + d/2
+          transitivity, from 31.1, 30
+
+    31.3. x ≤ c + d/2
+          inequalities
+            x < c + d/2      31.2
+            x ≤ c + d/2      weakening
+
+    31.4. f(x) ≤ M
+          instantiate x := x in line 29, from K7, 31.3
+
+32. There exists B ∈ ℝ such that for all x ∈ [a, b], f(x) ≤ B.
+    exhibit, from 31
+
+theorem extreme-value
+  note        Let M be the least upper bound of the values of f. Were M no
+              value, M − f would be continuous and never 0, so 1/(M − f)
+              would be continuous and bounded above by some K > 0; then f
+              would stay at most M − 1/K, a smaller upper bound than M.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then there exists c ∈ [a, b] such that for all x ∈ [a, b], f(x) ≤ f(c)
+
+let T = {y ∈ ℝ : there exists x ∈ [a, b] such that y = f(x)}         (D3)
+    reads the values of f
+
+1.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+2.  a ∈ [a, b]
+    def:interval x := a, from H3
+    requires a ≤ a: inequalities
+
+3.  B ∈ ℝ. For all x ∈ [a, b], f(x) ≤ B.
+    obtain B: thm:continuous-bounded, from H3, H5
+
+4.  There exists x ∈ [a, b] such that f(a) = f(x).
+    exhibit, from 2
+
+5.  f(a) ∈ T
+    def:set-builder u := f(a), from D3, 4
+    requires f(a) ∈ ℝ: from H4, 2
+
+6.  T ⊆ ℝ
+    mun:set-builder-subset, from D3
+
+7.  For all y ∈ T, y ≤ B.
+    proof
+    let y ∈ T                                                         (K1)
+
+    7.1.  There exists x ∈ [a, b] such that y = f(x).
+          def:set-builder, from D3, K1
+
+    7.2.  z ∈ [a, b]. y = f(z).
+          obtain z from line 7.1
+
+    7.3.  f(z) ≤ B
+          instantiate x := z in line 3, from 7.2
+
+    7.4.  y ≤ B
+          transitivity, from 7.2, 7.3
+          requires f(z) ∈ ℝ: from H4, 7.2
+
+8.  B is an upper bound of T
+    def:upper-bound, from 7
+
+9.  M ∈ ℝ. M is a least upper bound of T.
+    obtain M: axi:completeness, from 5, 6, 8
+
+10. M is an upper bound of T.
+    For all u ∈ ℝ, if u is an upper bound of T then M ≤ u.
+    def:least-upper-bound, from 9
+
+11. For all y ∈ T, y ≤ M.
+    def:upper-bound, from 10
+
+12. For all x ∈ [a, b], f(x) ≤ M.
+    proof
+    let x ∈ [a, b]                                                    (K2)
+
+    12.1. There exists z ∈ [a, b] such that f(x) = f(z).
+          exhibit, from K2
+
+    12.2. f(x) ∈ T
+          def:set-builder u := f(x), from D3, 12.1
+          requires f(x) ∈ ℝ: from H4, K2
+
+    12.3. f(x) ≤ M
+          instantiate y := f(x) in line 11, from 12.2
+
+13. There is c ∈ [a, b] with f(c) = M.
+    contradiction
+    suppose there is no c ∈ [a, b] with f(c) = M                       (S1)
+
+    13.1. For all x ∈ [a, b], f(x) < M.
+          proof
+          let x ∈ [a, b]                                              (K3)
+          by          contradiction
+          suppose not f(x) < M                                        (S2)
+
+          13.1.1. M ≤ f(x)
+                  inequalities, from S2
+                  requires f(x) ∈ ℝ: from H4, K3
+
+          13.1.2. f(x) ≤ M
+                  instantiate x := x in line 12, from K3
+
+          13.1.3. f(x) = M
+                  antisymmetry, from 13.1.1, 13.1.2
+                  requires f(x) ∈ ℝ: from H4, K3
+
+          13.1.4. There is c ∈ [a, b] with f(c) = M.
+                  exhibit, from K3, 13.1.3, contradicting S1
+
+    let g(x) = M − f(x), for x ∈ [a, b]                               (D4)
+        reads how far f is below M at x
+
+    13.2. For all x ∈ [a, b], g(x) = M − f(x).
+          proof
+          let x ∈ [a, b]                                              (K4)
+
+          13.2.1. g(x) = M − f(x)
+                  D4, from K4
+
+    13.3. For all x ∈ [a, b], g(x) ∈ ℝ.
+          membership, from D4
+          requires f(x) ∈ ℝ: from H4
+
+    13.4. g : [a, b] → ℝ
+          mun:function-into, from 13.3
+          requires g is a function on [a, b]: from D4
+
+    13.5. g is continuous on [a, b]
+          thm:continuous-number-minus D := [a, b], k := M, from H5, 1, 13.2
+          requires g : [a, b] → ℝ: from 13.4
+
+    13.6. For all x ∈ [a, b], g(x) > 0.
+          proof
+          let x ∈ [a, b]                                              (K5)
+
+          13.6.1. f(x) < M
+                  instantiate x := x in line 13.1, from K5
+
+          13.6.2. M − f(x) > 0
+                  inequalities
+                    f(x) < M            13.6.1
+                    0 < M − f(x)        adding −f(x)
+                    M − f(x) > 0        restate
+                  requires f(x) ∈ ℝ: from H4, K5
+
+          13.6.3. g(x) = M − f(x)
+                  D4, from K5
+
+          13.6.4. g(x) > 0
+                  substitute
+                    M − f(x) > 0        13.6.2
+                    g(x) > 0            substitute line 13.6.3
+
+    13.7. For all x ∈ [a, b], g(x) ≠ 0.
+          proof
+          let x ∈ [a, b]                                              (K6)
+
+          13.7.1. g(x) > 0
+                  instantiate x := x in line 13.6, from K6
+
+          13.7.2. g(x) ≠ 0
+                  inequalities
+                    g(x) > 0        13.7.1
+                    g(x) ≠ 0        weakening
+                  requires g(x) ∈ ℝ: from K6, 13.4
+
+    let h(x) = 1/g(x), for x ∈ [a, b]                                 (D5)
+        requires g(x) ≠ 0: from 13.7
+        reads the reciprocal of how far f is below M at x
+
+    13.8. For all x ∈ [a, b], h(x) = 1/g(x).
+          proof
+          requires g(x) ≠ 0: from 13.7
+          let x ∈ [a, b]                                              (K7)
+
+          13.8.1. g(x) ≠ 0
+                  instantiate x := x in line 13.7, from K7
+
+          13.8.2. h(x) = 1/g(x)
+                  D5, from K7
+                  requires g(x) ≠ 0: from 13.8.1
+
+    13.9. For all x ∈ [a, b], h(x) ∈ ℝ.
+          membership, from D5
+          requires g(x) ∈ ℝ: from 13.4
+          requires g(x) ≠ 0: from 13.7
+
+    13.10. h : [a, b] → ℝ
+           mun:function-into, from 13.9
+           requires h is a function on [a, b]: from D5
+
+    13.11. h is continuous on [a, b]
+           thm:continuous-reciprocal D := [a, b], from 1, 13.5, 13.7, 13.8
+           requires g : [a, b] → ℝ: from 13.4
+           requires h : [a, b] → ℝ: from 13.10
+
+    13.12. K ∈ ℝ. For all x ∈ [a, b], h(x) ≤ K.
+           obtain K: thm:continuous-bounded f := h, from H3, 13.11
+           requires h : [a, b] → ℝ: from 13.10
+
+    13.13. g(a) > 0
+           instantiate x := a in line 13.6, from 2
+
+    13.14. g(a) ≠ 0
+           inequalities
+             g(a) > 0        13.13
+             g(a) ≠ 0        weakening
+           requires a ∈ [a, b]: from 2
+           requires g(a) ∈ ℝ: from 2, 13.4
+
+    13.15. h(a) = 1/g(a)
+           D5, from 2
+           requires g(a) ≠ 0: from 13.14
+
+    13.16. 1/g(a) > 0
+           mun:reciprocal-positive x := g(a), from 13.13
+           requires a ∈ [a, b]: from 2
+           requires g(a) ∈ ℝ: from 2, 13.4
+
+    13.17. h(a) > 0
+           substitute
+             1/g(a) > 0      13.16
+             h(a) > 0        substitute line 13.15
+           requires a ∈ [a, b]: from 2
+           requires g(a) ≠ 0: from 13.14
+
+    13.18. h(a) ≤ K
+           instantiate x := a in line 13.12, from 2
+
+    13.19. 0 < K
+           transitivity, from 13.17, 13.18
+           requires h(a) ∈ ℝ: from 2, 13.10
+
+    13.20. K ≠ 0
+           inequalities
+             0 < K           13.19
+             K > 0           restate
+             K ≠ 0           weakening
+
+    13.21. 1/K > 0
+           mun:reciprocal-positive x := K, from 13.19
+
+    13.22. For all x ∈ [a, b], f(x) ≤ M − 1/K.
+           proof
+           requires K ≠ 0: from 13.20
+           let x ∈ [a, b]                                             (K8)
+
+           13.22.1.  g(x) > 0
+                     instantiate x := x in line 13.6, from K8
+
+           13.22.2.  g(x) ≠ 0
+                     instantiate x := x in line 13.7, from K8
+
+           13.22.3.  h(x) ≤ K
+                     instantiate x := x in line 13.12, from K8
+
+           13.22.4.  h(x) = 1/g(x)
+                     D5, from K8
+                     requires g(x) ≠ 0: from 13.22.2
+
+           13.22.5.  1/g(x) ≤ K
+                     substitute
+                       h(x) ≤ K          13.22.3
+                       1/g(x) ≤ K        substitute line 13.22.4
+                     requires g(x) ≠ 0: from 13.22.2
+
+           13.22.6.  g(x)·(1/g(x)) ≤ g(x)·K
+                     mun:multiply-le x := 1/g(x), y := K, c := g(x), from 13.22.1, 13.22.5
+                     requires g(x) ∈ ℝ: from K8, 13.4
+
+           13.22.7.  g(x)·(1/g(x)) = 1
+                     algebra, from 13.22.2
+                     requires g(x) ∈ ℝ: from K8, 13.4
+
+           13.22.8.  1 ≤ g(x)·K
+                     substitute
+                       g(x)·(1/g(x)) ≤ g(x)·K      13.22.6
+                       1 ≤ g(x)·K                  substitute line 13.22.7
+                     requires g(x) ≠ 0: from 13.22.2
+
+           13.22.9.  1/K ≤ g(x)·K/K
+                     mun:divide-le x := 1, y := g(x)·K, c := K, from 13.19, 13.22.8
+                     requires g(x) ∈ ℝ: from K8, 13.4
+
+           13.22.10. g(x)·K/K = g(x)
+                     algebra, from 13.20
+                     requires g(x) ∈ ℝ: from K8, 13.4
+
+           13.22.11. 1/K ≤ g(x)
+                     substitute
+                       1/K ≤ g(x)·K/K      13.22.9
+                       1/K ≤ g(x)          substitute line 13.22.10
+                     requires K ≠ 0: from 13.20
+
+           13.22.12. g(x) = M − f(x)
+                     D4, from K8
+
+           13.22.13. 1/K ≤ M − f(x)
+                     substitute
+                       1/K ≤ g(x)          13.22.11
+                       1/K ≤ M − f(x)      substitute line 13.22.12
+                     requires K ≠ 0: from 13.20
+
+           13.22.14. f(x) ≤ M − 1/K
+                     inequalities
+                       1/K ≤ M − f(x)          13.22.13
+                       1/K + f(x) ≤ M          adding f(x)
+                       f(x) ≤ M − 1/K          adding −1/K
+                     requires f(x) ∈ ℝ: from H4, K8
+                     requires K ≠ 0: from 13.20
+
+    13.23. For all y ∈ T, y ≤ M − 1/K.
+           proof
+           requires K ≠ 0: from 13.20
+           let y ∈ T                                                  (K9)
+
+           13.23.1.  There exists x ∈ [a, b] such that y = f(x).
+                     def:set-builder, from D3, K9
+
+           13.23.2.  z ∈ [a, b]. y = f(z).
+                     obtain z from line 13.23.1
+
+           13.23.3.  f(z) ≤ M − 1/K
+                     instantiate x := z in line 13.22, from 13.23.2
+                     requires K ≠ 0: from 13.20
+
+           13.23.4.  y ≤ M − 1/K
+                     transitivity, from 13.23.2, 13.23.3
+                     requires f(z) ∈ ℝ: from H4, 13.23.2
+                     requires K ≠ 0: from 13.20
+
+    13.24. M − 1/K is an upper bound of T
+           def:upper-bound, from 13.23
+           requires K ≠ 0: from 13.20
+
+    13.25. M ≤ M − 1/K
+           instantiate u := M − 1/K in line 10, from 13.24
+           requires K ≠ 0: from 13.20
+
+    13.26. M − 1/K < M
+           inequalities
+             1/K > 0             13.21
+             −1/K < 0            multiplying by −1
+             M − 1/K < M         adding M
+           requires K ≠ 0: from 13.20
+
+    13.27. not M ≤ M − 1/K
+           inequalities, from 13.26, contradicting 13.25
+           requires K ≠ 0: from 13.20
+
+14. c ∈ [a, b]. f(c) = M.
+    obtain c from line 13
+
+15. For all x ∈ [a, b], f(x) ≤ f(c).
+    proof
+    let x ∈ [a, b]                                                    (K10)
+
+    15.1. f(x) ≤ M
+          instantiate x := x in line 12, from K10
+
+    15.2. f(x) ≤ f(c)
+          substitute
+            f(x) ≤ M          15.1
+            f(x) ≤ f(c)       substitute line 14
+
+16. There exists c ∈ [a, b] such that for all x ∈ [a, b], f(x) ≤ f(c).
+    exhibit, from 14, 15
+
+theorem extreme-value-minimum
+  note        −f is continuous, so it attains its maximum; where it does, f
+              attains its minimum.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then there exists c ∈ [a, b] such that for all x ∈ [a, b], f(c) ≤ f(x)
+
+1.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+let g(x) = −f(x), for x ∈ [a, b]                                      (D3)
+    reads f with each value's sign changed
+
+2.  For all x ∈ [a, b], g(x) = 0 − f(x).
+    proof
+    let x ∈ [a, b]                                                    (K1)
+
+    2.1.  g(x) = −f(x)
+          D3, from K1
+
+    2.2.  g(x) = 0 − f(x)
+          calculation
+            g(x) = −f(x)        2.1
+                 = 0 − f(x)     algebra
+          requires f(x) ∈ ℝ: from H4, K1
+
+3.  For all x ∈ [a, b], g(x) ∈ ℝ.
+    membership, from D3
+    requires f(x) ∈ ℝ: from H4
+
+4.  g : [a, b] → ℝ
+    mun:function-into, from 3
+    requires g is a function on [a, b]: from D3
+
+5.  g is continuous on [a, b]
+    thm:continuous-number-minus D := [a, b], k := 0, from H5, 1, 2
+    requires g : [a, b] → ℝ: from 4
+
+6.  c ∈ [a, b]. For all x ∈ [a, b], g(x) ≤ g(c).
+    obtain c: thm:extreme-value f := g, from H3, 5
+    requires g : [a, b] → ℝ: from 4
+
+7.  For all x ∈ [a, b], f(c) ≤ f(x).
+    proof
+    let x ∈ [a, b]                                                    (K2)
+
+    7.1.  g(x) ≤ g(c)
+          instantiate x := x in line 6, from K2
+
+    7.2.  g(x) = −f(x)
+          D3, from K2
+
+    7.3.  g(c) = −f(c)
+          D3, from 6
+
+    7.4.  −f(x) ≤ −f(c)
+          substitute
+            g(x) ≤ g(c)          7.1
+            −f(x) ≤ g(c)         substitute line 7.2
+            −f(x) ≤ −f(c)        substitute line 7.3
+
+    7.5.  f(c) ≤ f(x)
+          inequalities
+            −f(x) ≤ −f(c)        7.4
+            f(c) ≤ f(x)          adding f(x) + f(c)
+          requires f(x) ∈ ℝ: from H4, K2
+          requires f(c) ∈ ℝ: from H4, 6
+
+8.  There exists c ∈ [a, b] such that for all x ∈ [a, b], f(c) ≤ f(x).
+    exhibit, from 6, 7
