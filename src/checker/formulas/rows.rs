@@ -1347,6 +1347,22 @@ fn held_at_with(
     {
         member_of(bound, set, &mut held.letters, &mut held.ranged);
     }
+    // The member a claim said of every member gives, and what it implies,
+    // speak of the claim's own letter: no line the reason holds says them,
+    // so none is handed back as a fact the reason took.
+    let at_member: Vec<Node> = held
+        .stated
+        .iter()
+        .zip(&held.stated_in)
+        .filter(|(_, source)| matches!(source, Some(StatedIn::Member)))
+        .flat_map(|(member, _)| {
+            iter::once(member.clone()).chain(implied_facts(
+                member,
+                known.env,
+                &known.sorts,
+            ))
+        })
+        .collect();
     let given = held.given(targets, known);
     // Each part as it stands is held by the facts as the check reads them,
     // without identity elements (`BaredFacts`): x ∈ {0 + 1, …, n} puts x in
@@ -1381,7 +1397,12 @@ fn held_at_with(
             else {
                 continue;
             };
-            hand_back(at, known, &bared.used(&shown));
+            let used: Vec<methods_membership::UsedBare> = bared
+                .used(&shown)
+                .into_iter()
+                .filter(|u| !at_member.iter().any(|m| m.spelt_alike(&u.fact)))
+                .collect();
+            hand_back(at, known, &used);
             // A stated line is placed where the page states it: the fact
             // the check read it from.
             let stated_at = match &shown {

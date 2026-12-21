@@ -1412,6 +1412,14 @@ impl<'a> Elaborator<'a> {
         if line.claim == *wanted {
             return Ok(Some(self.carried(cite, facts, lines)));
         }
+        // The row may spell the letters the line binds otherwise: ε of the
+        // line's "for all ε > 0" read under the row's scope as another
+        // setvar.
+        let claim = line.claim.clone();
+        let held = self.carried(cite, facts, lines);
+        if let Some(renamed) = self.renamed_across(&claim, held, wanted, scope)? {
+            return Ok(Some(renamed));
+        }
         let known = self.line_says(cite, scope, facts, lines)?;
         if let Some((_, held)) =
             known.entries().into_iter().find(|(said, _)| said == wanted)
