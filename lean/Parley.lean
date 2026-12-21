@@ -40,6 +40,7 @@ public import Parley.Items.Tests.Elaborator.CalculusTarget
 public import Parley.Items.Tests.Elaborator.DefineRanges
 public import Parley.Items.Tests.Elaborator.IsAndVerbPhrases
 public import Parley.Items.Tests.Elaborator.NounPhraseDefines
+public import Parley.Items.Tests.Elaborator.SumLetterAtASymbolRecursion
 public import Parley.Items.Tests.Elaborator.SymbolDefines
 public import Parley.Stdlib.Calculus.LimitAtMost
 public import Parley.Stdlib.Calculus.LimitAtLeast
@@ -1043,6 +1044,8 @@ public import Parley.Tests.Elaborator.APhraseOfThreeSlots.ARootHasANaturalPower
 public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.NearOrBetweenEitherWay
 public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.AsFarEitherWay
 public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.NearOrBetweenCitedEitherWay
+public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.NearOrBetweenByItsDefinition
+public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.AsFarByItsDefinition
 public import Parley.Tests.Elaborator.APhraseWithAWherePart.ACliqueIsLarge
 public import Parley.Tests.Elaborator.APhraseWithAWherePart.ARisingRunIsLong
 public import Parley.Tests.Elaborator.APhraseWithAnd.ACommonDivisorDividesTheFirst
@@ -1114,6 +1117,7 @@ public import Parley.Tests.Elaborator.ASuppositionWrittenOtherwise.AClaimDenying
 public import Parley.Tests.Elaborator.ASuppositionWrittenOtherwise.ASuppositionDenyingItsClaimWrittenOtherwise
 public import Parley.Tests.Elaborator.ASymbolDefineReadAtAPoint.ASymbolDefineReadAtAPoint
 public import Parley.Tests.Elaborator.ASymbolRecursionOverASetBuilder.ASymbolRecursionOverASetBuilder
+public import Parley.Tests.Elaborator.ASymbolRecursionOverASetBuilder.ALiftByItsDefinition
 public import Parley.Tests.Elaborator.ASymbolRecursionRenamedThroughout.ASymbolRecursionRenamedThroughout
 public import Parley.Tests.Elaborator.ATelescopingSumReadUpward.ATelescopingSumReadUpward
 public import Parley.Tests.Elaborator.ATelescopingSumReadUpward.ATelescopingSumOfBernoulliValues
@@ -1218,6 +1222,7 @@ public import Parley.Tests.Elaborator.BoundsFromCited.AnEquationFromADifferenceW
 public import Parley.Tests.Elaborator.BoundsFromCited.PositiveFromANaturalWithABoundUncited
 public import Parley.Tests.Elaborator.ByName.ValuesByName
 public import Parley.Tests.Elaborator.CalculusTarget.TaylorStatement
+public import Parley.Tests.Elaborator.CalculusTarget.TheTaylorPolynomialByItsDefinition
 public import Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AConditionHeldTurned
 public import Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AConditionDeniedTurned
 public import Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AProofDefineConditionHeldTurned
@@ -1749,6 +1754,9 @@ public import Parley.Tests.Elaborator.SizesEqualByAlgebra.AProductOfSizesSpeltAp
 public import Parley.Tests.Elaborator.SubstituteRows.SubstituteRows
 public import Parley.Tests.Elaborator.SubstituteRows.SubstituteRowsFromALine
 public import Parley.Tests.Elaborator.SubstituteRows.SubstituteRowsChangingASum
+public import Parley.Tests.Elaborator.SumLetterAtASymbolRecursion.TheDerivedSumByItsDefinition
+public import Parley.Tests.Elaborator.SumLetterAtASymbolRecursion.TheDerivedMapByItsDefinition
+public import Parley.Tests.Elaborator.SumLetterAtASymbolRecursion.ThePowersMapByItsDefinition
 public import Parley.Tests.Elaborator.SumLetterInScope.ShiftedPositive
 public import Parley.Tests.Elaborator.SumLetterInScope.SumUnderAHypothesisOverItsLetter
 public import Parley.Tests.Elaborator.SumLetterInScope.TermwiseUnderAHypothesisOverItsLetter
@@ -2046,6 +2054,13 @@ public import Parley.Tests.Stdlib.Derivatives.TheDerivativeOfALineAtAPoint
 public import Parley.Tests.Stdlib.Derivatives.ADifferentiableFunctionHasARealDerivative
 public import Parley.Tests.Stdlib.Derivatives.TheDerivativeOfTheSecondDerivative
 public import Parley.Tests.Stdlib.Derivatives.ACubeHasDerivativeThreeSquares
+public import Parley.Tests.Stdlib.Derivatives.ADifferenceHasTheDifferenceOfDerivatives
+public import Parley.Tests.Stdlib.Derivatives.AMultipleHasTheMultipleOfTheDerivative
+public import Parley.Tests.Stdlib.Derivatives.FunctionsAgreeingNearAPointShareItsDerivative
+public import Parley.Tests.Stdlib.Derivatives.APolynomialHasItsTermByTermDerivative
+public import Parley.Tests.Stdlib.Derivatives.AFunctionFilledInAtItsLimitIsContinuous
+public import Parley.Tests.Stdlib.Divisibility.AnEvenNumberIsDivisibleByTwo
+public import Parley.Tests.Stdlib.Divisibility.AnOddNumberIsAnIntegerTwoDoesNotDivide
 public import Parley.Tests.Stdlib.Divisibility.OddNotEven
 public import Parley.Tests.Stdlib.Divisibility.EvenProductFactor
 public import Parley.Tests.Stdlib.Divisibility.PrimeDividesProduct
