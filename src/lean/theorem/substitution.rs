@@ -1968,11 +1968,8 @@ impl<'a> Proof<'a> {
         let at = &at;
         let put =
             Binding::from([(letter.text(), Node::name(letter.sort().clone(), at))]);
-        let read = matching::substitute_apart_by(
-            body,
-            &put,
-            &self.sources.checked.grammar.binders(),
-        );
+        let read =
+            matching::substitute_apart_by(body, &put, &self.sources.grammar.binders());
         // The guard is the `let` line that puts the letter in the set
         // (`ReadAt::opened_by`), `hK7`; None where Lean names no such line.
         let mut args =
@@ -2886,13 +2883,13 @@ impl<'a> Proof<'a> {
     /// is such a term or an integer letter, so that the bridge's `mod` is
     /// the integers' `%` (`mod_int_cast`). A remainder inside a term put as
     /// its number is gone.
-    pub(super) fn remainder_of_integers(&self, node: &Node, terms: &[String]) -> bool {
-        let print = |n: &Node| self.writer.grammar.print(n);
-        if terms.contains(&print(node)) {
+    pub(super) fn remainder_of_integers(&self, node: &Node, terms: &[Node]) -> bool {
+        let named = |n: &Node| terms.iter().any(|t| t.spelt_alike(n));
+        if named(node) {
             return false;
         }
         let integer = |c: &Node| {
-            terms.contains(&print(c))
+            named(c)
                 || (c.children().is_empty()
                     && self.writer.letters.contains_key(&*c.text())
                     && matches!(
@@ -2919,7 +2916,7 @@ impl<'a> Proof<'a> {
         giving: &[String],
         rules: &[NumberRule],
     ) -> Vec<Tactic> {
-        let terms: Vec<String> = rules.iter().map(|r| r.term.clone()).collect();
+        let terms: Vec<Node> = rules.iter().map(|r| r.term.clone()).collect();
         let mut out = Vec::new();
         for place in self.hypotheses_of(refs) {
             let Location::Hypothesis(name) = &place.at else {

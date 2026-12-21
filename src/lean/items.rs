@@ -1013,10 +1013,8 @@ pub fn items_module_of(module: &str) -> String {
 }
 
 /// The record of an item, by its full name.
-pub fn record_of<'c>(checked: &'c CheckedCorpus, full: &str) -> Option<&'c Record> {
-    checked
-        .corpus
-        .records
+pub fn record_of<'c>(records: &'c [Record], full: &str) -> Option<&'c Record> {
+    records
         .iter()
         .find(|r| format!("{}/{}", r.module(), r.name) == full)
 }

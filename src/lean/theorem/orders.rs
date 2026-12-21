@@ -1227,11 +1227,8 @@ impl<'a> Proof<'a> {
             .zip(args)
             .map(|(p, a)| (Symbol::of(&p.name), (*a).clone()))
             .collect();
-        let rule = matching::substitute_apart_by(
-            body,
-            &put,
-            &self.sources.checked.grammar.binders(),
-        );
+        let rule =
+            matching::substitute_apart_by(body, &put, &self.sources.grammar.binders());
         Some(page::made(
             self.writer.grammar,
             EQUALS,
@@ -1674,7 +1671,6 @@ impl<'a> Proof<'a> {
                         let printed = super::super::tactics::bracket(line.chosen(ty));
                         self.note_said_used(SaidUsed {
                             line,
-                            term: self.writer.grammar.print(&value),
                             value: value.clone(),
                         });
                         Route::Built(printed)
@@ -2411,7 +2407,7 @@ impl<'a> Proof<'a> {
                     return matching::substitute_apart_by(
                         &d.value,
                         &put,
-                        &self.sources.checked.grammar.binders(),
+                        &self.sources.grammar.binders(),
                     );
                 }
             }

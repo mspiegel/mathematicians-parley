@@ -1127,9 +1127,7 @@ pub(super) fn recursion_arithmetic(
                 let reading = header_reading(writer, d, &one, rec).built();
                 let (inside, rest): (Vec<Node>, Vec<Node>) =
                     values.into_iter().partition(|n| {
-                        reading.as_ref().is_some_and(|r| {
-                            writer.grammar.print(&r.body) == writer.grammar.print(n)
-                        })
+                        reading.as_ref().is_some_and(|r| r.body.spelt_alike(n))
                     });
                 let mut counts = super::super::readback::page_arithmetic(writer, &rest);
                 if let Some(r) = &reading {

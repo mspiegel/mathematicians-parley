@@ -1920,7 +1920,7 @@ impl<'a> Proof<'a> {
             .node
             .walk()
             .into_iter()
-            .find(|n| self.writer.grammar.print(n) == named.term)?;
+            .find(|n| n.spelt_alike(&named.term))?;
         let mut plain = self.writer.with_letters(self.writer.letters.clone());
         plain.integers.retain(|i| i.proof.untyped() != h.untyped());
         let at = plain.carrier(&node).built()?;
@@ -3214,7 +3214,7 @@ impl<'a> Proof<'a> {
     /// Lean write it.
     pub(super) fn kind_fact(&self, d: usize) -> Route<(Node, Printed)> {
         let line = &self.thm.defines[d];
-        let members = &self.sources.checked.grammar.members;
+        let members = &self.sources.grammar.members;
         let kinded = match line.kinded(&self.thm.path, members) {
             Ok(Some(k)) => k,
             Ok(None) => return Route::no("a define of a kind with no reason"),

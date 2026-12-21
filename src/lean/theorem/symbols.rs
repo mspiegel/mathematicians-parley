@@ -340,7 +340,7 @@ fn symbol_typed(
     };
     // The slot is typed as an item of the define types it (`slot_binder`),
     // and the symbol gives functions of that type.
-    let Some(record) = items::record_of(checked, &symbol.item) else {
+    let Some(record) = items::record_of(&checked.corpus.records, &symbol.item) else {
         return Route::no("a symbol whose define's record is not in the library");
     };
     let slot_type = match items::slot_type(checked, record, &symbol.slot) {

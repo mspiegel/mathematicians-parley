@@ -679,11 +679,10 @@ fn integer_read_without(
         return Route::Built(());
     };
     let line = super::tactics::hyp(&h.name);
-    let written = writer.grammar.print(term);
     let Some(named) = writer
         .integers
         .iter()
-        .find(|i| i.term == written && i.proof.text() == line.text())
+        .find(|i| i.term.spelt_alike(term) && i.proof.text() == line.text())
     else {
         return Route::Built(());
     };
@@ -703,9 +702,8 @@ fn integer_read_without(
         says,
         super::doc::Proof::By(super::tactics::simpa_only(dropped.lemmas, line)),
     ));
-    let term = writer.grammar.print(read_term);
     writer.integers.push(super::expr::SaidInteger {
-        term,
+        term: read_term.clone(),
         proof,
         ty,
         value: None,
@@ -784,18 +782,16 @@ struct WitnessLetter {
 /// it says is in ℤ or ℚ.
 struct SaidUsed {
     line: SaidLine,
-    /// The term as the page prints it.
-    term: String,
     /// The term, which the cited lines are put in terms of the number at
     /// where the claim does not have it (`line_number_rules`).
     value: Node,
 }
 
 /// A rewrite that puts a named number for its term, `← Classical.choose_spec
-/// h`, with the term as the page prints it and as Lean writes it where the
+/// h`, with the term as the page's tree and as Lean writes it where the
 /// rewrite finds it.
 struct NumberRule {
-    term: String,
+    term: Node,
     /// None where the writer cannot write the term, and the rewrite is put
     /// in the goal alone.
     lean: Option<Printed>,
@@ -938,12 +934,12 @@ pub(super) fn statement_writer<'a>(
     rec: &CheckedTheorem,
 ) -> Writer<'a> {
     let mut writer = Writer::new(
-        &sources.checked.grammar,
+        sources.grammar,
         sources.templates,
         sources.ctx,
         sources.targets,
-        &sources.checked.library.commuting,
-        &sources.checked.library.symbol_recursions,
+        &sources.library.commuting,
+        &sources.library.symbol_recursions,
     );
     writer.function_systems = Rc::new(rec.function_systems.clone());
     writer.things = Rc::new(rec.thing_types.clone());

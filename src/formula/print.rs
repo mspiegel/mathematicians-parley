@@ -27,7 +27,7 @@ impl Grammar {
         // A negation its record spells as one pattern: `a ≠ b`.
         if node.notation() == LOGICAL_NOT && node.children().len() == 1 {
             let inner = &node.children()[0];
-            if let Some(n) = self.notations.iter().find(|n| {
+            if let Some(n) = self.writing(inner.spelling()).find(|n| {
                 n.folds.is_some()
                     && n.writes(inner)
                     && holes(n) == inner.children().len()
@@ -37,7 +37,7 @@ impl Grammar {
         }
         // A set the page names in words and never writes, filled by the
         // spelling that names it: `q ∈ polynomials` is `q is a polynomial`.
-        for n in &self.notations {
+        for n in self.writing(node.spelling()) {
             let Some(f) = &n.fill else { continue };
             let at = f.hole.saturating_sub(1);
             let named = node.children().get(at).is_some_and(|c| {
@@ -85,7 +85,7 @@ impl Grammar {
     /// the set taken apart into the two it was joined from. None where no
     /// spelling joins a set the node holds.
     fn joined_set(&self, node: &Node) -> Option<(&Notation, Vec<Node>)> {
-        self.notations.iter().find_map(|n| {
+        self.writing(node.spelling()).find_map(|n| {
             let j = n.joins.as_ref()?;
             let at = j.first - 1;
             let set = node.children().get(at)?;
@@ -107,9 +107,8 @@ impl Grammar {
     /// where it has one: what each hole takes and what it yields.
     pub fn written_by(&self, spelling: Spelling) -> Option<&Notation> {
         let literal = spelling.text();
-        self.notations.iter().find(|n| {
-            n.record_id == spelling.notation
-                && *n.literal == *literal
+        self.of_record(spelling.notation).find(|n| {
+            *n.literal == *literal
                 && n.places.is_none()
                 && n.nests.is_none()
                 && n.bounds.is_none()
@@ -125,11 +124,8 @@ impl Grammar {
     /// twice, is no part of the node (`places`).
     pub fn placed_by(&self, spelling: Spelling) -> Option<&Notation> {
         let literal = spelling.text();
-        self.notations.iter().find(|n| {
-            n.record_id == spelling.notation
-                && *n.literal == *literal
-                && leaves_holes_out(n)
-        })
+        self.of_record(spelling.notation)
+            .find(|n| *n.literal == *literal && leaves_holes_out(n))
     }
 
     /// The pattern of this record and literal that joins two neighbouring
@@ -137,9 +133,8 @@ impl Grammar {
     /// with _`, where it has one.
     pub fn joined_by(&self, spelling: Spelling) -> Option<&Notation> {
         let literal = spelling.text();
-        self.notations.iter().find(|n| {
-            n.record_id == spelling.notation && *n.literal == *literal && joins_a_set(n)
-        })
+        self.of_record(spelling.notation)
+            .find(|n| *n.literal == *literal && joins_a_set(n))
     }
 
     /// The pattern a node is written by: its own notation's, with its
@@ -175,7 +170,8 @@ impl Grammar {
                         .as_ref()
                         .is_some_and(|r| r.run.extra(node.children().len()).is_some()))
         };
-        let mut written = self.notations.iter().filter(plain_parts);
+        // Each pattern `spelt` takes writes the node's spelling.
+        let mut written = self.writing(node.spelling()).filter(plain_parts);
         let raising = written.clone().find(|n| raised_numerals(n));
         raising.or_else(|| written.find(|n| !n.parts.contains(&Part::Raised)))
     }
@@ -237,11 +233,9 @@ impl Grammar {
     /// (f + g), since f + g(x) reads g(x). `a ≡ _ (mod n)` writes `(mod`
     /// after its hole, which no such pattern does.
     fn taken_by_what_follows(&self, child: &Node, after: &[Part]) -> bool {
-        let opens_on_tokens = self.notations.iter().any(|m| {
-            m.level.is_empty()
-                && m.parts.first().is_some_and(Part::is_hole)
-                && same_tokens_to_a_hole(&m.parts[1..], after)
-        });
+        let opens_on_tokens = self
+            .opening_on_a_hole()
+            .any(|m| same_tokens_to_a_hole(&m.parts[1..], after));
         opens_on_tokens && self.ends_open(child)
     }
 
@@ -250,8 +244,7 @@ impl Grammar {
     fn ends_open(&self, child: &Node) -> bool {
         !child.children().is_empty()
             && self
-                .notations
-                .iter()
+                .writing(child.spelling())
                 .find(|n| n.writes(child))
                 .is_some_and(|n| n.parts.last().is_some_and(Part::is_hole))
     }
@@ -277,7 +270,7 @@ impl Grammar {
         }
         let Some(inner) = self
             .plain(child)
-            .or_else(|| self.notations.iter().find(|n| n.writes(child)))
+            .or_else(|| self.writing(child.spelling()).find(|n| n.writes(child)))
         else {
             return true;
         };
@@ -286,9 +279,8 @@ impl Grammar {
         match edge {
             Edge::Left => {
                 let Some(level) = self
-                    .notations
-                    .iter()
-                    .find(|n| n.record_id == child.notation())
+                    .of_record(child.notation())
+                    .next()
                     .map(|n| n.level.as_str())
                     .filter(|level| !level.is_empty())
                 else {
