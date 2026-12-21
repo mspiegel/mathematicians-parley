@@ -14,8 +14,8 @@ use std::{iter, slice};
 use indexmap::IndexMap;
 
 use super::record::{
-    AlgebraMade, CheckedTheorem, IdentityDropped, OrderFact, ReadWithout, ShownBy,
-    SuppliedBy, Unfolded,
+    AlgebraMade, BoundInside, CheckedTheorem, IdentityDropped, OrderFact, ReadWithout,
+    ShownBy, SuppliedBy, Unfolded,
 };
 use super::CheckedCorpus;
 use crate::citing::bounds::PartBounds;
@@ -594,6 +594,14 @@ fn read_without_written(
                 dropped: d.dropped,
                 left: d.left,
                 shown,
+                bound_inside: was
+                    .bound_inside
+                    .iter()
+                    .map(|b| BoundInside {
+                        letter: b.letter.clone(),
+                        fact: out(&b.fact),
+                    })
+                    .collect(),
             })
         })
         .collect();

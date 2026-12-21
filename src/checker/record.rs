@@ -502,6 +502,22 @@ pub struct IdentityDropped {
     /// (`methods::membership::shown`): a numeral or a letter said once, a
     /// line it cites, or a requires line.
     pub shown: Shown,
+    /// Each letter `left` names that a binder of the formula binds over a
+    /// set letter, with the fact the reason rests on that puts that set
+    /// inside a number system (`membership::bound_systems`): x of "for all
+    /// x ∈ D, h(x) = 1·x + 0" with `D ⊆ ℝ`, which a backend proves x is a
+    /// number by under the binder.
+    pub bound_inside: Vec<BoundInside>,
+}
+
+/// A letter bound over a set letter, and the fact putting that set inside
+/// a number system (`IdentityDropped::bound_inside`).
+#[derive(Clone, Debug)]
+pub struct BoundInside {
+    /// The letter as the formula writes it, x.
+    pub letter: String,
+    /// The fact, `D ⊆ ℝ` as the line the reason rests on says it.
+    pub fact: Node,
 }
 
 /// What one group of an item says of its terms, read as a theorem's lines

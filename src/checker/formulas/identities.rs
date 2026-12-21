@@ -1037,8 +1037,12 @@ impl IdentitiesRead {
             if quotients.is_empty() {
                 continue;
             }
-            let bound =
-                methods_membership::bound_systems(&d.formula, known.ctx, &letters);
+            let bound = methods_membership::bound_systems(
+                &d.formula,
+                known.ctx,
+                &letters,
+                &held.facts,
+            );
             let more =
                 relations::nonzero_bound_in(at, &quotients, &bound, known, library);
             let parts = self.divided.entry(line).or_default();
@@ -1068,8 +1072,12 @@ impl IdentitiesRead {
         } in read
         {
             let mut given = given();
-            let bound =
-                methods_membership::bound_systems(&formula, known.ctx, &given.letters);
+            let bound = methods_membership::bound_systems(
+                &formula,
+                known.ctx,
+                &given.letters,
+                given.facts,
+            );
             given.letters.extend(bound);
             let mut asked: Vec<(Node, Option<methods_membership::Shown>)> = Vec::new();
             let mut shown_drops = Vec::new();
@@ -1091,11 +1099,18 @@ impl IdentitiesRead {
                     }
                     continue;
                 };
+                let bound_inside = methods_membership::bound_inside(
+                    &formula,
+                    &d.left,
+                    known.ctx,
+                    given.facts,
+                );
                 shown_drops.push(IdentityDropped {
                     at: d.at,
                     dropped: d.dropped,
                     left: d.left,
                     shown,
+                    bound_inside,
                 });
             }
             if !shown_drops.is_empty() {
