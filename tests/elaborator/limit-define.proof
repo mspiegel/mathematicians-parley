@@ -1,9 +1,4 @@
-define limit: lim(x → a) f(x) = L means
-       for all ε > 0, there exists δ > 0 such that
-       (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and
-       (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < δ),
-       where f is a function from numbers to numbers, ε, δ range over ℝ    (D1)
-       reads f(x) is as close to L as wanted for every x ≠ a close enough to a
+import definition         stdlib/limits/limit
 
 theorem a-limit-unfolded
   note        A phrase binding a letter is cited as any phrase is, by its
@@ -18,7 +13,7 @@ theorem a-limit-unfolded
   then for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of g, and (|g(x) − M| < ε for all x ∈ ℝ with 0 < |x − c| < δ)
 
 1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of g, and (|g(x) − M| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
-    D1 f := g, a := c, L := M, from H4
+    def:limit f := g, a := c, L := M, from H4
 
 theorem a-limit-folded
   note        The meaning gives the phrase back, written with any letter.
@@ -31,7 +26,7 @@ theorem a-limit-folded
   then lim(s → c) g(s) = M
 
 1.  lim(s → c) g(s) = M
-    D1 f := g, a := c, L := M, from H4
+    def:limit f := g, a := c, L := M, from H4
 
 theorem a-limit-with-its-letter-renamed
   note        The letter a limit binds drops out of what it says, so two

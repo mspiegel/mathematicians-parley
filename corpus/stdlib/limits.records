@@ -1,0 +1,45 @@
+# Standard library: limits
+#
+# Limits of functions of a real variable. The limit itself is a define of
+# corpus/stdlib/limits.proof, and has no record.
+#
+# One record per item. A record begins at column 0 with its kind, axiom,
+# theorem or definition, and its name; `mundane` before the kind marks an
+# item a proof takes for granted. A proof imports each item it cites,
+# `import <header> stdlib/limits/<name>`, where the header is the record's
+# own before its name, as `theorem`. Format is described in DATABASE.md.
+#
+# An item's statement is written in the theorem form of SYNTAX.md: let and
+# assume lines with labels, then a `then` line.
+#
+# Every item carries both:
+#   metamath-proof  how the Metamath build proves it: a set.mm label, the
+#                   full name of a Parley proof or of a bridge, `none` where
+#                   it has nothing to prove, or `not yet implemented`
+#   lean-proof      the same for the Lean build, a Mathlib proof in place of
+#                   a set.mm label
+
+
+theorem limit-order
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let a ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let M ∈ ℝ                                                           (H5)
+  assume lim(x → a) f(x) = L                                          (H6)
+  assume lim(x → a) f(x) = M                                          (H7)
+  then        M ≤ L
+  metamath-proof stdlib/limits/limit-order
+  lean-proof  stdlib/limits/limit-order
+
+theorem limit-unique
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let a ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let M ∈ ℝ                                                           (H5)
+  assume lim(x → a) f(x) = L                                          (H6)
+  assume lim(x → a) f(x) = M                                          (H7)
+  then        L = M
+  metamath-proof stdlib/limits/limit-unique
+  lean-proof  stdlib/limits/limit-unique

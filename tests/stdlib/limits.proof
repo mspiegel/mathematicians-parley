@@ -1,0 +1,30 @@
+import definition         stdlib/limits/limit
+import theorem            stdlib/limits/limit-order
+import theorem            stdlib/limits/limit-unique
+import mundane theorem    stdlib/sets/subset-self
+
+theorem a-limit-not-above-another
+  let g : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  let N ∈ ℝ                                                           (H4)
+  assume lim(t → c) g(t) = K                                          (H5)
+  assume lim(t → c) g(t) = N                                          (H6)
+  then N ≤ K
+
+1.  N ≤ K
+    thm:limit-order D := ℝ, f := g, a := c, L := K, M := N, from H5, H6
+    requires ℝ ⊆ ℝ: mun:subset-self
+
+theorem a-function-has-one-limit
+  let g : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  let N ∈ ℝ                                                           (H4)
+  assume lim(t → c) g(t) = K                                          (H5)
+  assume lim(t → c) g(t) = N                                          (H6)
+  then K = N
+
+1.  K = N
+    thm:limit-unique D := ℝ, f := g, a := c, L := K, M := N, from H5, H6
+    requires ℝ ⊆ ℝ: mun:subset-self
