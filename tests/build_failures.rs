@@ -185,6 +185,7 @@ fn every_lean_failure_is_found_in_one_run_and_the_rest_is_built() {
             continue;
         };
         let module = key
+            .text
             .strip_prefix("namespace ")
             .and_then(|rest| rest.lines().next())
             .filter(|m| m.starts_with("Parley.Items.Stdlib."));
