@@ -20,6 +20,7 @@ import mundane theorem    stdlib/functions/function-minus-number-value as functi
 import mundane theorem    stdlib/functions/function-minus-number-domain as functions-function-minus-number-domain
 import mundane theorem    stdlib/functions/number-minus-function-value as functions-number-minus-function-value
 import mundane theorem    stdlib/functions/number-minus-function-domain as functions-number-minus-function-domain
+import mundane theorem    stdlib/functions/function-by-rule-domain as functions-function-by-rule-domain
 
 theorem composition-function
   let A be a set                                                      (H1)
@@ -248,3 +249,17 @@ theorem number-minus-function-domain
 
 1.  the domain of c − f = the domain of f
     mun:functions-number-minus-function-domain
+
+theorem function-by-rule-domain
+  let A be a set                                                      (H1)
+  let E be a function on A                                            (H2)
+  then the domain of (the function g on A with g(x) = E(x)) = A
+
+1.  the domain of (the function g on A with g(x) = E(x)) = A
+    mun:functions-function-by-rule-domain, from H2
+
+theorem function-by-rule-domain-of-a-rule
+  then the domain of (the function g on {t ∈ ℝ : t > 0} with g(c) = c + 1) = {t ∈ ℝ : t > 0}
+
+1.  the domain of (the function g on {t ∈ ℝ : t > 0} with g(c) = c + 1) = {t ∈ ℝ : t > 0}
+    mun:functions-function-by-rule-domain E := (the map sending c ∈ {t ∈ ℝ : t > 0} to c + 1)

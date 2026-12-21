@@ -2462,6 +2462,10 @@ $d x y E $.
   gfmpt $p |- ( A. x e. A C e. B <-> ( x e. A |-> C ) : A --> B ) $=
     ( cmpt eqid fmpt ) ABCDABDEZHFG $.
 
+  gdmmptfv $p |- dom ( x e. A |-> ( E ` x ) ) = A $=
+    ( cv cfv cvv wcel wral cmpt cdm wceq fvex rgenw dmmptg ax-mp )
+    ADZCEZFGZABHABQIJBKRABPCLMABQFNO $.
+
   gfnfvima $p |- ( ( F : A --> B /\ S C_ A /\ D e. S ) -> ( F ` D ) e. ( F " S ) ) $=
     ( wf wfn wss wcel cfv cima ffn fnfvima syl3an1 )
     ABEFEAGDAHCDICEJEDKIABELADECMN $.

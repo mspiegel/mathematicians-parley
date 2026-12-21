@@ -129,6 +129,17 @@ mundane theorem function-domain
   lean-proof  rfl
   note        A function's type names its domain.
 
+mundane theorem function-by-rule-domain
+  let A be a set                                                      (H1)
+  let E be a function on A                                            (H2)
+  then        the domain of (the function g on A with g(x) = E(x)) = A
+  metamath-proof metamath-bridges/functions/gdmmptfv
+  lean-proof  rfl
+  note        A function named by its rule is defined on the set its rule
+              is given on, whatever the rule: E is given for a map,
+              `E := (the map sending c ∈ A to e)`, and the item is then
+              said of e.
+
 mundane theorem function-sum-value
   let X be a set                                                      (H1)
   let Y be a set                                                      (H2)
