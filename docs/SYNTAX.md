@@ -644,6 +644,15 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
   `LINTER.md` says which of the two forms to write where.
 - A claim that is a conjunction is written as separate sentences, so that a
   long "and" is never written: "p ∈ ℤ. q ∈ ℤ. q > 0."
+- Inequalities may be chained, as a textbook writes them: `0 < |x − a| < δ`
+  is `0 < |x − a| and |x − a| < δ`, one formula, and `a ≤ x < b ≤ c` is the
+  inequalities between neighbours, joined by "and" from the left. The signs
+  go one way: `<` and `≤` together, or `>` and `≥` together. `a < b > c`,
+  `a ≤ b = c` and `a < b ≠ c` are refused, since they say nothing of the
+  first term against the last; equations chain with `=` alone (`GRAMMAR.md`,
+  "A chain of equations"). A chain stands wherever a conjunction may, and
+  inside an "and" it is that conjunction: `P and 0 < x < 1` is `P and 0 < x
+  and x < 1`. Under "not" it takes brackets, `not (0 < x < 1)`.
 - → and ↔ remain symbols. Where a defined word exists, such as "is even" or
   "divides", the word is used, **and it is written in full everywhere**. English
   drops the copula inside a "there is ... with ..." phrase, and the corpus did
@@ -1270,6 +1279,22 @@ one, the term names nothing a step can use.
 defined on. Where a line gives f's type, `f : A → B`, the step `the domain of
 f = A` cites `mun:stdlib/functions/function-domain`.
 
+**Functions combine at each point**, as a textbook adds them. `f + g`,
+`f − g` and `f·g` are the functions whose value at x is f(x) + g(x),
+f(x) − g(x) and f(x)·g(x), on the set where both are defined, `(the domain
+of f) ∩ (the domain of g)`. A number beside a function acts at every point:
+`c·f`, `f + C`, `C + f`, `f − C` and `C − f` are the functions with values
+c·f(x), f(x) + C and so on, on the domain of f. Which is meant is read from
+what the sides are, as for matrices: `f + g` adds functions where the lines
+give f and g as functions, and numbers otherwise. A step that applies one at
+x says that x is in the domain, as for any function: `(f + g)(x) = f(x) +
+g(x)` cites `mun:stdlib/functions/function-sum-value`, and `the domain of
+f + g` is given by `mun:stdlib/functions/function-sum-domain`. A power of a
+function, `f^2`, is refused: in trigonometry it is f(x)², and where
+functions are iterated it is f(f(x)), and a reader cannot tell which. The
+square of the values is written `f·f`. A quotient of functions, `f/g`, is
+refused until a theorem needs it.
+
 **A matrix is declared with its size.** `let A be an n × m matrix over ℝ`
 introduces A, with n rows and m columns, and `over ℂ` gives it complex
 entries. Its entry in row i and column j is `A(i, j)`, for i in {1, …, n}
@@ -1567,7 +1592,8 @@ the phrase, `means`, and the meaning, which is a statement. The phrase opens
 with a letter and then one of three things: `is a` or `is an` and a noun, as
 `n is a triangular number`; `is` and another word, as `U is open` or `f is
 continuous on D`; or a verb, as `f tends to L at c` or `f has derivative L at
-c`. A letter in it is a slot, where a term
+c`; or, for a phrase that binds a letter, a word and a bracket, as
+`lim(x → a) f(x) = L` (below). A letter in it is a slot, where a term
 goes; a word of two letters or more is a word; and a letter joined to the
 word after it by a hyphen is an attached slot, the p of `H is a Sylow
 p-subgroup of G`, which takes one letter or one numeral and nothing longer.
@@ -1623,6 +1649,28 @@ does not tend to L at c` is `not (f tends to L at c)`, and `f does not have
 derivative L at c` is `not (f has derivative L at c)`. A
 phrase whose own words write "and" or "or", `d is a common divisor of a and
 b`, is bracketed beside "and" and "or" as betweenness is (Formulas).
+
+**A phrase may bind a letter**, as a limit binds x:
+
+```proof
+define limit: lim(x → a) f(x) = L means
+       for all ε > 0, there exists δ > 0 such that
+       (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and
+       |f(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < δ,
+       where f is a function from numbers to numbers, ε, δ range over ℝ    (D1)
+       reads f(x) is as close to L as wanted for every x ≠ a close enough to a
+```
+
+The letter written before the arrow is bound, not a slot. It is written
+once more, as the argument of the slot after the bracket, and nowhere else,
+as `the function P on A with P(x) = e` writes P twice. So `lim(t → c) g(t)
+= M` is the same formula with t for x, and a use's letter never meets one
+inside the meaning. The slots are a, f and L. What follows the bracket is a
+slot applied to the bound letter and nothing else: `lim(x → 2) (x² + 3x) =
+10` does not read. The function is named first, `let g be the function on ℝ
+with g(x) = x² + 3x`, and then `lim(x → 2) g(x) = 10`. The whole sentence is
+the statement, and `lim(x → a) f(x)` alone is not a term. Its negation is
+written with `≠`: `lim(x → a) f(x) ≠ L` is `not (lim(x → a) f(x) = L)`.
 
 A define of a phrase is an item of its file. A step uses what the phrase
 means by citing it, by its label in its own file, `D1 n := 6, from 2`, and

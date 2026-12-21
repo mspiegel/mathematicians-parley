@@ -654,6 +654,21 @@ left: the record's `repeats` line builds each further one with `_′`, the
 term before it. A chain is a whole sentence (`SYNTAX.md`); one inside
 another formula reads, and the checker reports it.
 
+### A chain of inequalities
+
+`0 < x ≤ 1` is no notation of its own. Where an inequality has been read and
+the next token is an order sign going the same way (`<` or `≤` after `<` or
+`≤`, `>` or `≥` after `>` or `≥`), the parser reads the term after it and
+builds the `and` of the first inequality and one between the middle term and
+that term. A longer chain goes on from the left, as written-out `and`s do. A
+chain read in the right operand of an `and` is joined into it, so `P and 0 <
+x < 1` is the tree of `P and 0 < x and x < 1`. A bracketed chain is closed,
+as any group is. A sign going the other way, `=` or `≠`, after an inequality
+is a defect with its own message, never read as an inequality with a truth
+value on its left. Nothing after the parser sees a chain: the checker and
+both backends meet the conjunction, and a message quoting one prints the
+`and`.
+
 ### Powers and roots
 
 `x^y` is the power a reader means, and its exponent decides which. A whole
