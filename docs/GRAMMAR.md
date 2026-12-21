@@ -660,10 +660,10 @@ another formula reads, and the checker reports it.
 the next token is an order sign going the same way (`<` or `≤` after `<` or
 `≤`, `>` or `≥` after `>` or `≥`), the parser reads the term after it and
 builds the `and` of the first inequality and one between the middle term and
-that term. A longer chain goes on from the left, as written-out `and`s do. A
-chain read in the right operand of an `and` is joined into it, so `P and 0 <
-x < 1` is the tree of `P and 0 < x and x < 1`. A bracketed chain is closed,
-as any group is. A sign going the other way, `=` or `≠`, after an inequality
+that term. A longer chain goes on from the left, as written-out `and`s do.
+The chain is closed, as a bracketed group is, wherever it stands: `P and 0 <
+x < 1` is the tree of `P and (0 < x and x < 1)`, and `x = 0 or 0 < x < 1`
+the tree of `x = 0 or (0 < x and x < 1)`. A sign going the other way, `=` or `≠`, after an inequality
 is a defect with its own message, never read as an inequality with a truth
 value on its left. Nothing after the parser sees a chain: the checker and
 both backends meet the conjunction, and a message quoting one prints the

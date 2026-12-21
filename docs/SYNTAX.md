@@ -650,9 +650,10 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
   go one way: `<` and `≤` together, or `>` and `≥` together. `a < b > c`,
   `a ≤ b = c` and `a < b ≠ c` are refused, since they say nothing of the
   first term against the last; equations chain with `=` alone (`GRAMMAR.md`,
-  "A chain of equations"). A chain stands wherever a conjunction may, and
-  inside an "and" it is that conjunction: `P and 0 < x < 1` is `P and 0 < x
-  and x < 1`. Under "not" it takes brackets, `not (0 < x < 1)`.
+  "A chain of equations"). A chain is its conjunction in brackets, wherever
+  it stands: `x = 0 or 0 < x < 1` is `x = 0 or (0 < x and x < 1)`, and
+  `P and 0 < x < 1` is `P and (0 < x and x < 1)`. Under "not" it takes
+  brackets, `not (0 < x < 1)`.
 - → and ↔ remain symbols. Where a defined word exists, such as "is even" or
   "divides", the word is used, **and it is written in full everywhere**. English
   drops the copula inside a "there is ... with ..." phrase, and the corpus did
