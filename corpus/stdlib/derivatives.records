@@ -79,3 +79,45 @@ theorem fermat-minimum
   then        L = 0
   metamath-proof stdlib/derivatives/fermat-minimum
   lean-proof  stdlib/derivatives/fermat-minimum
+
+mundane theorem derivative-zero-where-constant
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let r ∈ ℝ                                                           (H4)
+  assume r > 0                                                        (H5)
+  assume (c − r, c + r) ⊆ D                                           (H6)
+  assume f(x) = f(c) for all x ∈ D                                    (H7)
+  then        f has derivative 0 at c
+  metamath-proof stdlib/derivatives/derivative-zero-where-constant
+  lean-proof  stdlib/derivatives/derivative-zero-where-constant
+
+mundane theorem interval-end-or-inside
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f(a) = f(b)                                                  (H5)
+  let c ∈ [a, b]                                                      (H6)
+  then        c ∈ (a, b) or f(c) = f(a)
+  metamath-proof stdlib/derivatives/interval-end-or-inside
+  lean-proof  stdlib/derivatives/interval-end-or-inside
+
+mundane theorem open-within-closed
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  then        (a, b) ⊆ [a, b]
+  metamath-proof stdlib/derivatives/open-within-closed
+  lean-proof  stdlib/derivatives/open-within-closed
+
+theorem rolle
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a < b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  assume f is differentiable on (a, b)                                (H6)
+  assume f(a) = f(b)                                                  (H7)
+  then        there is ξ ∈ (a, b) with f has derivative 0 at ξ
+  metamath-proof stdlib/derivatives/rolle
+  lean-proof  stdlib/derivatives/rolle

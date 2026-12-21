@@ -11,6 +11,16 @@ import mundane theorem    stdlib/numbers/quotient-nonneg
 import definition         stdlib/calculus/open-interval
 import mundane theorem    stdlib/sets/in-subset
 import mundane theorem    stdlib/functions/function-domain
+import mundane theorem    stdlib/numbers/abs-zero
+import mundane theorem    stdlib/numbers/le-cases
+import mundane theorem    stdlib/reasoning/or-left
+import mundane theorem    stdlib/reasoning/or-right
+import definition         stdlib/sets/subset
+import definition         stdlib/calculus/interval
+import mundane theorem    stdlib/calculus/interval-real
+import definition         stdlib/continuity/continuous-on
+import theorem            stdlib/continuity/extreme-value
+import theorem            stdlib/continuity/extreme-value-minimum
 
 define has-derivative: f has derivative L at c means
        for all ε > 0, there exists δ > 0 such that if 0 < |x − c| < δ then |(f(x) − f(c))/(x − c) − L| < ε.
@@ -507,3 +517,381 @@ theorem fermat-minimum
 
 4.  L = 0
     antisymmetry, from 2, 3
+
+mundane theorem derivative-zero-where-constant
+  note        Where f takes one value on an interval about c, every quotient
+              near c is 0.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let r ∈ ℝ                                                           (H4)
+  assume r > 0                                                        (H5)
+  assume (c − r, c + r) ⊆ D                                           (H6)
+  assume f(x) = f(c) for all x ∈ D                                    (H7)
+  then f has derivative 0 at c
+
+1.  c ∈ ℝ
+    mun:in-subset, from H1, H3
+
+2.  (c − r, c + r) ⊆ the domain of f
+    substitute
+      (c − r, c + r) ⊆ D                       H6
+      (c − r, c + r) ⊆ the domain of f         mun:function-domain, from H2
+
+let L = 0                                                             (D6)
+    reads the derivative f has at c
+
+3.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (K2)
+
+    3.1.  |(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < r
+          proof
+          let x ∈ ℝ                                                   (K3)
+          assume 0 < |x − c| < r                                      (K4)
+
+          3.1.1.  c − r < x and x < c + r
+                  mun:abs-difference-lt δ := r, from K4, 1
+
+          3.1.2.  x ∈ (c − r, c + r)
+                  def:open-interval a := c − r, b := c + r, from 3.1.1
+                  requires c − r ∈ ℝ: membership, from 1
+                  requires c + r ∈ ℝ: membership, from 1
+
+          3.1.3.  x ∈ D
+                  mun:in-subset, from H6, 3.1.2
+
+          3.1.4.  f(x) = f(c)
+                  instantiate x := x in H7, from 3.1.3
+
+          3.1.5.  x − c ≠ 0
+                  mun:abs-positive x := x − c, from K4, 1
+
+          3.1.6.  (f(x) − f(c))/(x − c) = 0
+                  calculation
+                    (f(x) − f(c))/(x − c) = (f(c) − f(c))/(x − c)     substitute line 3.1.4
+                                          = 0                         algebra
+                  requires f(c) ∈ ℝ: from H2, H3
+                  requires c ∈ ℝ: from 1
+                  requires x − c ≠ 0: from 3.1.5
+
+          3.1.7.  |(f(x) − f(c))/(x − c) − L| = 0
+                  calculation
+                    |(f(x) − f(c))/(x − c) − L| = |0 − L|    substitute line 3.1.6
+                                                = |0 − 0|    substitute D6
+                                                = |0|        arithmetic
+                                                = 0          mun:abs-zero
+                  requires x − c ≠ 0: from 3.1.5
+
+          3.1.8.  |(f(x) − f(c))/(x − c) − L| < ε
+                  transitivity, from 3.1.7, K2
+                  requires x − c ≠ 0: from 3.1.5
+
+    3.2.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+          exhibit, from H5, 2, 3.1
+
+4.  f has derivative L at c
+    D1, from 3
+
+5.  f has derivative 0 at c
+    substitute L = 0 (D6) into line 4
+
+mundane theorem interval-end-or-inside
+  note        A point of [a, b] is inside (a, b), or it is an end, where f
+              takes the value it takes at a.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f(a) = f(b)                                                  (H5)
+  let c ∈ [a, b]                                                      (H6)
+  then c ∈ (a, b) or f(c) = f(a)
+
+1.  c ∈ ℝ and a ≤ c and c ≤ b
+    def:interval x := c, from H6
+
+2.  a < c or a = c
+    mun:le-cases x := a, y := c, from 1
+
+3.  c < b or c = b
+    mun:le-cases x := c, y := b, from 1
+
+4.  c ∈ (a, b) or f(c) = f(a)
+    cases, from 2, 3
+
+    case
+    assume a < c                                                      (C1)
+    assume c < b                                                      (C2)
+
+    4.1.  c ∈ (a, b)
+          def:open-interval x := c, from C1, C2
+
+    4.2.  c ∈ (a, b) or f(c) = f(a)
+          mun:or-left, from 4.1
+
+    case
+    assume a < c                                                      (C3)
+    assume c = b                                                      (C4)
+
+    4.3.  f(c) = f(a)
+          calculation
+            f(c) = f(b)      substitute C4
+                 = f(a)      H5
+
+    4.4.  c ∈ (a, b) or f(c) = f(a)
+          mun:or-right, from 4.3
+
+    case
+    assume a = c                                                      (C5)
+    assume c < b                                                      (C6)
+
+    4.5.  f(c) = f(a)
+          substitute C5
+
+    4.6.  c ∈ (a, b) or f(c) = f(a)
+          mun:or-right, from 4.5
+
+    case
+    assume a = c                                                      (C7)
+    assume c = b                                                      (C8)
+
+    4.7.  f(c) = f(a)
+          substitute C7
+
+    4.8.  c ∈ (a, b) or f(c) = f(a)
+          mun:or-right, from 4.7
+
+mundane theorem open-within-closed
+  note        A point strictly between a and b is between them.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  then (a, b) ⊆ [a, b]
+  suffices    for all x ∈ (a, b), x ∈ [a, b]                          (G)
+              def:subset, from G
+  by          proof
+
+let x ∈ (a, b)                                                        (K1)
+
+1.  x ∈ ℝ and a < x and x < b
+    def:open-interval, from K1
+
+2.  x ∈ [a, b]
+    def:interval
+    requires a ≤ x: weakening, from 1
+    requires x ≤ b: weakening, from 1
+
+theorem rolle
+  note        Rolle's theorem. f attains a maximum and a minimum on [a, b].
+              Where one is inside (a, b), Fermat's theorem gives derivative 0
+              there; where both are at the ends, f takes the one value f(a)
+              everywhere, and its derivative is 0 at the midpoint.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a < b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  assume f is differentiable on (a, b)                                (H6)
+  assume f(a) = f(b)                                                  (H7)
+  then there is ξ ∈ (a, b) with f has derivative 0 at ξ
+
+1.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+2.  a ≤ b
+    inequalities
+      a < b          H3
+      a ≤ b          weakening
+
+3.  a ∈ [a, b]
+    def:interval x := a
+    requires a ≤ a: inequalities
+    requires a ≤ b: from 2
+
+4.  c₁ ∈ [a, b]. For all x ∈ [a, b], f(x) ≤ f(c₁).
+    obtain c₁: thm:extreme-value, from H5, 2
+
+5.  c₂ ∈ [a, b]. For all x ∈ [a, b], f(c₂) ≤ f(x).
+    obtain c₂: thm:extreme-value-minimum, from H5, 2
+
+6.  c₁ ∈ (a, b) or f(c₁) = f(a)
+    mun:interval-end-or-inside c := c₁, from H7, 2, 4
+
+7.  c₂ ∈ (a, b) or f(c₂) = f(a)
+    mun:interval-end-or-inside c := c₂, from H7, 2, 5
+
+8.  For all c ∈ (a, b), f is differentiable at c.
+    D3 U := (a, b), from H6
+
+9.  There is ξ ∈ (a, b) with f has derivative 0 at ξ.
+    cases, from 6
+
+    case
+    assume c₁ ∈ (a, b)                                                (C1)
+
+    9.1.  f is differentiable at c₁
+          instantiate c := c₁ in line 8, from C1
+
+    9.2.  There exists L ∈ ℝ such that f has derivative L at c₁.
+          D2 c := c₁, from 9.1
+
+    9.3.  L ∈ ℝ. f has derivative L at c₁.
+          obtain L from line 9.2
+
+    9.4.  f(x) ≤ f(c₁) for all x ∈ [a, b] with |x − c₁| < 1
+          proof
+          let x ∈ [a, b]                                              (K1)
+          assume |x − c₁| < 1                                         (K2)
+
+          9.4.1.  f(x) ≤ f(c₁)
+                  instantiate x := x in line 4, from K1
+
+    9.5.  L = 0
+          thm:fermat D := [a, b], c := c₁, r := 1, from 1, 4, 9.3, 9.4
+
+    9.6.  f has derivative 0 at c₁
+          substitute L = 0 (line 9.5) into line 9.3
+
+    9.7.  There is ξ ∈ (a, b) with f has derivative 0 at ξ.
+          exhibit, from C1, 9.6
+
+    case
+    assume f(c₁) = f(a)                                               (C2)
+
+    9.8.  There is ξ ∈ (a, b) with f has derivative 0 at ξ.
+          cases, from 7
+
+          case
+          assume c₂ ∈ (a, b)                                          (C3)
+
+          9.8.1.  f is differentiable at c₂
+                  instantiate c := c₂ in line 8, from C3
+
+          9.8.2.  There exists L ∈ ℝ such that f has derivative L at c₂.
+                  D2 c := c₂, from 9.8.1
+
+          9.8.3.  M ∈ ℝ. f has derivative M at c₂.
+                  obtain M from line 9.8.2
+
+          9.8.4.  f(c₂) ≤ f(x) for all x ∈ [a, b] with |x − c₂| < 1
+                  proof
+                  let x ∈ [a, b]                                      (K3)
+                  assume |x − c₂| < 1                                 (K4)
+
+                  9.8.4.1.  f(c₂) ≤ f(x)
+                            instantiate x := x in line 5, from K3
+
+          9.8.5.  M = 0
+                  thm:fermat-minimum D := [a, b], c := c₂, L := M, r := 1, from 1, 5, 9.8.3, 9.8.4
+
+          9.8.6.  f has derivative 0 at c₂
+                  substitute M = 0 (line 9.8.5) into line 9.8.3
+
+          9.8.7.  There is ξ ∈ (a, b) with f has derivative 0 at ξ.
+                  exhibit, from C3, 9.8.6
+
+          case
+          assume f(c₂) = f(a)                                         (C4)
+
+          9.8.8.  For all x ∈ [a, b], f(x) = f(a).
+                  proof
+                  let x ∈ [a, b]                                      (K5)
+
+                  9.8.8.1.  f(x) ≤ f(c₁)
+                            instantiate x := x in line 4, from K5
+
+                  9.8.8.2.  f(c₂) ≤ f(x)
+                            instantiate x := x in line 5, from K5
+
+                  9.8.8.3.  f(x) ≤ f(a)
+                            substitute f(c₁) = f(a) (C2) into line 9.8.8.1
+
+                  9.8.8.4.  f(a) ≤ f(x)
+                            substitute f(c₂) = f(a) (C4) into line 9.8.8.2
+
+                  9.8.8.5.  f(x) = f(a)
+                            antisymmetry, from 9.8.8.3, 9.8.8.4
+                            requires f(x) ∈ ℝ: from H4, K5
+                            requires f(a) ∈ ℝ: from H4, 3
+
+          let ξ = (a + b)/2, a real number                            (D6)
+              membership
+              reads the midpoint of [a, b]
+
+          let s = (b − a)/2, a real number                            (D7)
+              membership
+              reads half the length of [a, b]
+
+          9.8.9.  0 < (b − a)/2
+                  inequalities
+                    a < b              H3
+                    0 < b − a          adding −a
+                    0 < (b − a)/2      multiplying by 1/2
+
+          9.8.10. 0 < s
+                  substitute
+                    0 < (b − a)/2      9.8.9
+                    0 < s              substitute D7
+
+          9.8.11. ξ − s = a
+                  algebra, from D6, D7
+
+          9.8.12. ξ + s = b
+                  algebra, from D6, D7
+
+          9.8.13. ξ − s < ξ
+                  inequalities
+                    0 < s                  9.8.10
+                    ξ − s < s + (ξ − s)    adding ξ − s
+                    ξ − s < ξ              algebra
+
+          9.8.14. a < ξ
+                  substitute
+                    ξ − s < ξ          9.8.13
+                    a < ξ              substitute line 9.8.11
+
+          9.8.15. ξ < ξ + s
+                  inequalities
+                    0 < s              9.8.10
+                    ξ < s + ξ          adding ξ
+                    ξ < ξ + s          algebra
+
+          9.8.16. ξ < b
+                  substitute
+                    ξ < ξ + s          9.8.15
+                    ξ < b              substitute line 9.8.12
+
+          9.8.17. ξ ∈ (a, b)
+                  def:open-interval x := ξ, from 9.8.14, 9.8.16
+
+          9.8.18. (a, b) ⊆ [a, b]
+                  mun:open-within-closed
+
+          9.8.19. ξ ∈ [a, b]
+                  mun:in-subset, from 9.8.17, 9.8.18
+
+          9.8.20. (ξ − s, ξ + s) ⊆ [a, b]
+                  substitute
+                    (a, b) ⊆ [a, b]                9.8.18
+                    (ξ − s, b) ⊆ [a, b]            substitute line 9.8.11
+                    (ξ − s, ξ + s) ⊆ [a, b]        substitute line 9.8.12
+
+          9.8.21. f(x) = f(ξ) for all x ∈ [a, b]
+                  proof
+                  let x ∈ [a, b]                                      (K6)
+
+                  9.8.21.1. f(x) = f(a)
+                            instantiate x := x in line 9.8.8, from K6
+
+                  9.8.21.2. f(ξ) = f(a)
+                            instantiate x := ξ in line 9.8.8, from 9.8.19
+
+                  9.8.21.3. f(x) = f(ξ)
+                            transitivity, from 9.8.21.1, 9.8.21.2
+
+          9.8.22. f has derivative 0 at ξ
+                  mun:derivative-zero-where-constant D := [a, b], c := ξ, r := s, from 1, 9.8.10, 9.8.19, 9.8.20, 9.8.21
+
+          9.8.23. There is ξ ∈ (a, b) with f has derivative 0 at ξ.
+                  exhibit, from 9.8.17, 9.8.22

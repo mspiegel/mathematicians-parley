@@ -1,6 +1,22 @@
 import theorem            stdlib/derivatives/fermat
 import theorem            stdlib/derivatives/fermat-minimum
+import theorem            stdlib/derivatives/rolle
 import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/continuity/continuous-on
+
+theorem a-level-chord-has-a-flat-tangent
+  let p ∈ ℝ                                                           (H1)
+  let q ∈ ℝ                                                           (H2)
+  assume p < q                                                        (H3)
+  let u : [p, q] → ℝ                                                  (H4)
+  assume u is continuous on [p, q]                                    (H5)
+  assume u is differentiable on (p, q)                                (H6)
+  assume u(p) = u(q)                                                  (H7)
+  then there is t ∈ (p, q) with u has derivative 0 at t
+
+1.  There is t ∈ (p, q) with u has derivative 0 at t.
+    thm:rolle a := p, b := q, f := u, from H3, H5, H6, H7
 
 theorem a-derivative-at-a-maximum
   let A ⊆ ℝ                                                           (H1)
