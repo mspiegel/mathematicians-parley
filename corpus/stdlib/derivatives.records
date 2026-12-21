@@ -87,18 +87,20 @@ mundane theorem derivative-zero-where-constant
   let r ∈ ℝ                                                           (H4)
   assume r > 0                                                        (H5)
   assume (c − r, c + r) ⊆ D                                           (H6)
-  assume f(x) = f(c) for all x ∈ D                                    (H7)
+  assume f(x) = f(c) for all x ∈ (c − r, c + r)                       (H7)
   then        f has derivative 0 at c
   metamath-proof stdlib/derivatives/derivative-zero-where-constant
   lean-proof  stdlib/derivatives/derivative-zero-where-constant
 
 mundane theorem interval-end-or-inside
-  let a ∈ ℝ                                                           (H1)
-  let b ∈ ℝ                                                           (H2)
-  assume a ≤ b                                                        (H3)
-  let f : [a, b] → ℝ                                                  (H4)
-  assume f(a) = f(b)                                                  (H5)
-  let c ∈ [a, b]                                                      (H6)
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a ≤ b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  assume f(a) = f(b)                                                  (H7)
+  let c ∈ [a, b]                                                      (H8)
   then        c ∈ (a, b) or f(c) = f(a)
   metamath-proof stdlib/derivatives/interval-end-or-inside
   lean-proof  stdlib/derivatives/interval-end-or-inside
@@ -109,6 +111,39 @@ mundane theorem open-within-closed
   then        (a, b) ⊆ [a, b]
   metamath-proof stdlib/derivatives/open-within-closed
   lean-proof  stdlib/derivatives/open-within-closed
+
+mundane theorem inside-interval-neighbourhood
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let c ∈ (a, b)                                                      (H3)
+  then        there is r ∈ ℝ with r > 0 and (c − r, c + r) ⊆ (a, b)
+  metamath-proof stdlib/derivatives/inside-interval-neighbourhood
+  lean-proof  stdlib/derivatives/inside-interval-neighbourhood
+
+mundane theorem continuous-restricted
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ D                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  assume for all x ∈ E, g(x) = f(x)                                   (H5)
+  assume f is continuous on E                                         (H6)
+  then        g is continuous on E
+  metamath-proof stdlib/derivatives/continuous-restricted
+  lean-proof  stdlib/derivatives/continuous-restricted
+
+theorem rolle-on-part
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a < b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  assume f is continuous on [a, b]                                    (H7)
+  assume f is differentiable on (a, b)                                (H8)
+  assume f(a) = f(b)                                                  (H9)
+  then        there is ξ ∈ (a, b) with f has derivative 0 at ξ
+  metamath-proof stdlib/derivatives/rolle-on-part
+  lean-proof  stdlib/derivatives/rolle-on-part
 
 theorem rolle
   let a ∈ ℝ                                                           (H1)
