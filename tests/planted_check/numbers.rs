@@ -369,7 +369,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("    mun:function-value f := a, from H3\n".to_string()),
                 "    mun:function-value f := a, from H2\n".to_string(),
             )],
-            "step 1 cites mun:function-value, which asks for x ∈ {1, …, n}, and what it cites does not supply it",
+            "step 1 cites mun:function-value, which asks for k ∈ {1, …, n}, and what it cites does not supply it",
         ),
         case(
             "cite an item for a function whose let gives it no type, naming no line that does",

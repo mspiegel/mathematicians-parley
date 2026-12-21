@@ -254,13 +254,13 @@ fn calculus_use(imports: &str, claim: &str) -> Edit {
     )
 }
 
-/// The target's symbols read in a file that imports them, `f′′` the
+/// The library's derivative symbols read in a file that imports them, `f′′` the
 /// derivative applied twice; in one that does not, `f′` is a name like any
 /// other and `f⁽²⁾` is refused.
 #[test]
 fn the_calculus_symbols_read_only_where_imported() {
     let clean = clean();
-    let imports = "import definition tests/elaborator/calculus-target/derivative\nimport definition tests/elaborator/calculus-target/nth-derivative\n\n";
+    let imports = "import definition stdlib/derivatives/derivative\nimport definition stdlib/derivatives/nth-derivative\n\n";
     let own =
         calculus_target_reports(&clean, vec![calculus_use(imports, "f′′ = f⁽²⁾")]);
     assert!(own.is_empty(), "{own:#?}");
@@ -273,7 +273,7 @@ fn the_calculus_symbols_read_only_where_imported() {
     );
     let own = calculus_target_reports(&clean, vec![calculus_use("", "f⁽²⁾ = f")]);
     assert!(
-        own.iter().any(|l| l.ends_with("`_^(_)` is the phrase tests/elaborator/calculus-target/nth-derivative defines, which this file does not import")),
+        own.iter().any(|l| l.ends_with("`_^(_)` is the phrase stdlib/derivatives/nth-derivative defines, which this file does not import")),
         "{own:#?}"
     );
 }
