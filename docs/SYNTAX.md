@@ -1672,6 +1672,7 @@ slot applied to the bound letter and nothing else: `lim(x → 2) (x² + 3x) =
 with g(x) = x² + 3x`, and then `lim(x → 2) g(x) = 10`. The whole sentence is
 the statement, and `lim(x → a) f(x)` alone is not a term. Its negation is
 written with `≠`: `lim(x → a) f(x) ≠ L` is `not (lim(x → a) f(x) = L)`.
+After "not" the phrase takes brackets, as a phrase in words does.
 
 A define of a phrase is an item of its file. A step uses what the phrase
 means by citing it, by its label in its own file, `D1 n := 6, from 2`, and

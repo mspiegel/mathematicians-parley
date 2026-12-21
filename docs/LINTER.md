@@ -46,6 +46,7 @@ free, and free is what a linter is for.
 | `n is not odd` | `not (n is odd)` | 3 lines with the word, none with `not` |
 | `P is not on line AB` | `not (P is on line AB)` | 149 lines with the word, none with `not` |
 | `there is no d ∈ ℤ with …` | `not there is d ∈ ℤ with …` | 2 lines with the word, none with `not` |
+| `lim(x → a) f(x) ≠ L` | `not (lim(x → a) f(x) = L)` | no line writes either yet |
 
 The sign wins for membership and equality because it is the notation a school
 reader meets first and the alternative is three words. The word wins for the
