@@ -1,0 +1,34 @@
+import theorem            stdlib/continuity/continuous-at-epsilon
+import theorem            stdlib/continuity/continuous-constant
+import theorem            stdlib/continuity/continuous-sum
+import definition         stdlib/continuity/continuous-at
+import definition         stdlib/continuity/continuous-on
+
+theorem near-a-point-of-continuity
+  ε, δ range over ℝ
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let t ∈ ℝ                                                           (H3)
+  assume u is continuous at t                                         (H4)
+  then for all ε > 0, there exists δ > 0 such that |u(y) − u(t)| < ε for all y ∈ A with |y − t| < δ
+
+1.  For all ε > 0, there exists δ > 0 such that |u(y) − u(t)| < ε for all y ∈ A with |y − t| < δ.
+    thm:continuous-at-epsilon D := A, f := u, c := t, from H1, H4
+
+theorem a-constant-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  then (the function k on A with k(y) = 7) is continuous on A
+
+1.  (the function k on A with k(y) = 7) is continuous on A
+    thm:continuous-constant D := A, C := 7, from H1
+
+theorem a-sum-is-continuous
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let v : A → ℝ                                                       (H3)
+  assume u is continuous on A                                         (H4)
+  assume v is continuous on A                                         (H5)
+  then u + v is continuous on A
+
+1.  u + v is continuous on A
+    thm:continuous-sum D := A, f := u, g := v, from H1, H4, H5

@@ -19,3 +19,32 @@
 #                   it has nothing to prove, or `not yet implemented`
 #   lean-proof      the same for the Lean build, a Mathlib proof in place of
 #                   a set.mm label
+
+
+theorem continuous-at-epsilon
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume f is continuous at c                                         (H4)
+  then        for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε
+              for all x ∈ D with |x − c| < δ
+  metamath-proof stdlib/continuity/continuous-at-epsilon
+  lean-proof  stdlib/continuity/continuous-at-epsilon
+
+theorem continuous-constant
+  let D ⊆ ℝ                                                           (H1)
+  let C ∈ ℝ                                                           (H2)
+  then        (the function h on D with h(x) = C) is continuous on D
+  metamath-proof stdlib/continuity/continuous-constant
+  lean-proof  stdlib/continuity/continuous-constant
+
+theorem continuous-sum
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume f is continuous on D                                         (H4)
+  assume g is continuous on D                                         (H5)
+  then        f + g is continuous on D
+  metamath-proof stdlib/continuity/continuous-sum
+  lean-proof  stdlib/continuity/continuous-sum
