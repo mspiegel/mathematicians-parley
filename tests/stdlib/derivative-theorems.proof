@@ -5,6 +5,51 @@ import theorem            stdlib/derivatives/mean-value
 import definition         stdlib/derivatives/has-derivative
 import definition         stdlib/derivatives/differentiable-on
 import definition         stdlib/continuity/continuous-on
+import definition         stdlib/continuity/continuous-at
+import definition         stdlib/derivatives/differentiable-at
+import theorem            stdlib/continuity/continuous-at-epsilon
+import mundane theorem    stdlib/sets/in-subset
+
+theorem a-flat-tangent-where-continuous-and-highest
+  ε, δ range over ℝ
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let U ⊆ A                                                           (H3)
+  let t ∈ U                                                           (H4)
+  assume u is continuous at t                                         (H5)
+  assume u is differentiable on U                                     (H6)
+  assume u(y) ≤ u(t) for all y ∈ A with |y − t| < 1                   (H7)
+  then u has derivative 0 at t and (for all ε > 0, there exists δ > 0 such that |u(y) − u(t)| < ε for all y ∈ A with |y − t| < δ)
+
+1.  t ∈ A
+    mun:in-subset, from H3, H4
+
+2.  For all c ∈ U, u is differentiable at c.
+    def:differentiable-on f := u, from H6
+
+3.  u is differentiable at t
+    instantiate c := t in line 2, from H4
+
+4.  There exists L ∈ ℝ such that u has derivative L at t.
+    def:differentiable-at f := u, c := t, from 3
+
+5.  M ∈ ℝ. u has derivative M at t.
+    obtain M from line 4
+
+6.  M = 0
+    thm:fermat D := A, f := u, c := t, L := M, r := 1, from H1, H7, 1, 5
+
+7.  u has derivative 0 at t
+    substitute M = 0 (line 6) into line 5
+
+8.  t ∈ ℝ
+    mun:in-subset, from H1, 1
+
+9.  For all ε > 0, there exists δ > 0 such that |u(y) − u(t)| < ε for all y ∈ A with |y − t| < δ.
+    thm:continuous-at-epsilon D := A, f := u, c := t, from H1, H5, 8
+
+10. u has derivative 0 at t and (for all ε > 0, there exists δ > 0 such that |u(y) − u(t)| < ε for all y ∈ A with |y − t| < δ)
+    join 7, 9
 
 theorem a-level-chord-has-a-flat-tangent
   let p ∈ ℝ                                                           (H1)
