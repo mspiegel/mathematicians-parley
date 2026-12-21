@@ -53,13 +53,6 @@ const SITES: &[Site] = &[
         why: "a define's kind used as an integer: its equation, in ℚ beside facts in ℤ, left out, so the step stays in ℤ",
     },
     Site {
-        file: "lean/Parley/Proofs/Hammack/SqrtOfOddPowerOfThree/SqrtOfOddPowerOfThree.lean",
-        step: "13",
-        holds: "obtain ⟨w, hw, ew⟩ := s6; rw [← ew]; exact_mod_cast hw",
-        list: false,
-        why: "a bound of a membership Lean writes as a whole number equal to the term: the number taken out and put in for it",
-    },
-    Site {
         file: "lean/Parley/Tests/Elaborator/ALabelGivenAgainInsideABlock/ALabelGivenAgainInsideABlock.lean",
         step: "1.3",
         holds: "linarith only [hJ]",
@@ -359,13 +352,6 @@ const SITES: &[Site] = &[
         holds: "(add_pos (s5a) (hH5))",
         list: false,
         why: "M + N in ℕ, which no line states and the page says once of M and N in ℕ: proved from the reason the said-once walk gives (SuppliedBy::Walked), add_pos of each letter's line",
-    },
-    Site {
-        file: "lean/Parley/Proofs/Hammack/LogThreeOverTwoIrrational/PowerOfTwoEven.lean",
-        step: "6",
-        holds: "have h := s4; rw [← Classical.choose_spec s5] at h; exact_mod_cast h",
-        list: false,
-        why: "a fact of a number a line names, from a line stating the number's term in ℚ: the line at the number, its term put back as the number by the naming line's equation, then cast down (`line_at_named`)",
     },
     Site {
         file: "lean/Parley/Tests/Elaborator/ADividesFoldWithItsWitness/ADividesFoldWithItsWitness.lean",
