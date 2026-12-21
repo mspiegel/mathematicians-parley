@@ -6,6 +6,11 @@ import mundane theorem    stdlib/functions/function-domain
 import mundane theorem    stdlib/functions/function-into
 import mundane theorem    stdlib/sets/subset-self
 import mundane theorem    stdlib/sets/intersection-of-part
+import mundane theorem    stdlib/sets/subset-transitive
+import mundane theorem    stdlib/sets/remove-member
+import definition         stdlib/sets/subset
+import definition         stdlib/calculus/open
+import definition         stdlib/calculus/open-interval
 import mundane theorem    stdlib/functions/function-sum-domain
 import mundane theorem    stdlib/functions/function-sum-value
 import mundane theorem    stdlib/functions/function-difference-domain
@@ -26,6 +31,10 @@ import mundane theorem    stdlib/numbers/product-nonneg
 import mundane theorem    stdlib/numbers/quotient-positive
 import mundane theorem    stdlib/numbers/quotient-real
 import theorem            stdlib/numbers/triangle-inequality
+import mundane theorem    stdlib/numbers/exponent-step
+import mundane theorem    stdlib/numbers/product-positive
+import mundane theorem    stdlib/numbers/abs-negative
+import mundane theorem    stdlib/numbers/abs-quotient
 import axiom              stdlib/reasoning/excluded-middle
 
 define continuous-at: f is continuous at c means
@@ -1011,3 +1020,619 @@ theorem continuous-linear
 
 10. (the function h on D with h(x) = m·x + b) is continuous on D
     D2 f := (the function h on D with h(x) = m·x + b), from 6, 9
+
+theorem continuous-on-part
+  note        A δ that works for every point of D within δ of c works for
+              every point of E within δ of c, E lying inside D.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ D                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  assume f is continuous on D                                         (H4)
+  then f is continuous on E
+
+1.  D ⊆ the domain of f
+    D2, from H4
+
+2.  E ⊆ the domain of f
+    mun:subset-transitive X := E, Y := D, Z := the domain of f, from H2, 1
+
+3.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+    D2, from H4
+
+4.  For all c ∈ E, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ E with |x − c| < δ.
+    proof
+    let c ∈ E                                                         (K1)
+    let ε ∈ ℝ                                                         (K2)
+    assume ε > 0                                                      (K3)
+
+    4.1.  c ∈ D
+          mun:in-subset, from H2, K1
+
+    4.2.  There exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+          instantiate c := c, ε := ε in line 3, from K3, 4.1
+
+    4.3.  p ∈ ℝ. p > 0. |f(x) − f(c)| < ε for all x ∈ D with |x − c| < p.
+          obtain p from line 4.2
+
+    4.4.  |f(x) − f(c)| < ε for all x ∈ E with |x − c| < p
+          proof
+          let x ∈ E                                                   (K4)
+          assume |x − c| < p                                          (K5)
+
+          4.4.1.  x ∈ D
+                  mun:in-subset, from H2, K4
+
+          4.4.2.  |f(x) − f(c)| < ε
+                  instantiate x := x in line 4.3, from K5, 4.4.1
+
+    4.5.  There exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ E with |x − c| < δ.
+          exhibit, from 4.3, 4.4
+
+5.  f is continuous on E
+    D2 D := E, from 2, 4
+
+theorem continuous-at-from-on
+  note        U holds an interval of radius s about c. Take δ for ε within U,
+              and the smaller m of δ and s: the points other than c within m
+              of c lie in U, so in the domain of f, and f is within ε of f(c)
+              there.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let U ⊆ D                                                           (H3)
+  assume U is open                                                    (H4)
+  assume f is continuous on U                                         (H5)
+  let c ∈ U                                                           (H6)
+  then f is continuous at c
+
+1.  For all x ∈ U, there exists δ > 0 such that (x − δ, x + δ) ⊆ U.
+    def:open, from H4
+
+2.  There exists δ > 0 such that (c − δ, c + δ) ⊆ U.
+    instantiate x := c in line 1, from H6
+
+3.  s ∈ ℝ. s > 0. (c − s, c + s) ⊆ U.
+    obtain s from line 2
+
+4.  For all c ∈ U, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ U with |x − c| < δ.
+    D2 D := U, from H5
+
+5.  c ∈ D
+    mun:in-subset, from H3, H6
+
+6.  c ∈ ℝ
+    mun:in-subset, from H1, 5
+
+7.  the domain of f = D
+    mun:function-domain, from H2
+
+8.  c ∈ the domain of f
+    substitute
+      c ∈ D                      5
+      c ∈ the domain of f        substitute line 7
+
+9.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − f(c)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (K2)
+
+    9.1.  There exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ U with |x − c| < δ.
+          instantiate ε := ε in line 4, from K2
+
+    9.2.  p ∈ ℝ. p > 0. |f(x) − f(c)| < ε for all x ∈ U with |x − c| < p.
+          obtain p from line 9.1
+
+    let m = min(p, s), a real number                                  (D3)
+        mun:min-real x := p, y := s
+        reads the smaller of p and s
+
+    9.3.  0 < m
+          mun:lt-min z := 0, x := p, y := s, from D3, 3, 9.2
+
+    9.4.  For all t ∈ (c − m, c + m) ∖ {c}, t ∈ the domain of f.
+          proof
+          let t ∈ (c − m, c + m) ∖ {c}                                (K3)
+
+          9.4.1.  t ∈ (c − m, c + m). t ≠ c.
+                  mun:remove-member Y := (c − m, c + m), a := c, u := t, from K3
+
+          9.4.2.  c − m < t and t < c + m
+                  def:open-interval a := c − m, b := c + m, x := t, from 6, 9.4.1
+
+          9.4.3.  |t − c| < m
+                  mun:abs-difference-lt x := t, δ := m, from 6, 9.4.2
+
+          9.4.4.  |t − c| < p. |t − c| < s.
+                  mun:lt-min z := |t − c|, x := p, y := s, from D3, 6, 9.4.3
+
+          9.4.5.  c − s < t and t < c + s
+                  mun:abs-difference-lt x := t, δ := s, from 6, 9.4.4
+
+          9.4.6.  t ∈ (c − s, c + s)
+                  def:open-interval a := c − s, b := c + s, x := t, from 6, 9.4.5
+
+          9.4.7.  t ∈ U
+                  mun:in-subset, from 3, 9.4.6
+
+          9.4.8.  t ∈ D
+                  mun:in-subset, from H3, 9.4.7
+
+          9.4.9.  t ∈ the domain of f
+                  substitute
+                    t ∈ D                      9.4.8
+                    t ∈ the domain of f        substitute line 7
+
+    9.5.  (c − m, c + m) ∖ {c} ⊆ the domain of f
+          def:subset, from 9.4
+
+    9.6.  |f(x) − f(c)| < ε for all x ∈ ℝ with 0 < |x − c| < m
+          proof
+          let x ∈ ℝ                                                   (K4)
+          assume 0 < |x − c| < m                                      (K5)
+
+          9.6.1.  |x − c| < p. |x − c| < s.
+                  mun:lt-min z := |x − c|, x := p, y := s, from D3, K5, 6
+
+          9.6.2.  c − s < x and x < c + s
+                  mun:abs-difference-lt δ := s, from 6, 9.6.1
+
+          9.6.3.  x ∈ (c − s, c + s)
+                  def:open-interval a := c − s, b := c + s, from 6, 9.6.2
+
+          9.6.4.  x ∈ U
+                  mun:in-subset, from 3, 9.6.3
+
+          9.6.5.  |f(x) − f(c)| < ε
+                  instantiate x := x in line 9.2, from 9.6.1, 9.6.4
+
+    9.7.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − f(c)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+          exhibit, from 9.3, 9.5, 9.6
+
+10. lim(x → c) f(x) = f(c)
+    def:limit a := c, L := f(c), from 9
+
+11. f is continuous at c
+    D1, from 8, 10
+
+theorem continuous-power
+  note        By induction on the power: x⁰ − c⁰ is 0, and xᵏ⁺¹ is xᵏ·x, so
+              product-close at cᵏ and c gives an r, and δ for xᵏ with r,
+              taken no larger than r, keeps xᵏ·x within ε of cᵏ·c.
+  ε, δ, η range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  then (the function h on D with h(x) = x^n) is continuous on D
+
+1.  For all x ∈ D, x ∈ ℝ.
+    mun:in-subset, from H1
+
+2.  For all x ∈ D, x^n ∈ ℝ.
+    proof
+    let x ∈ D                                                         (K1)
+
+    2.1.  x^n ∈ ℝ
+          membership, from 1
+
+3.  (the function h on D with h(x) = x^n) : D → ℝ
+    mun:function-into, from 2
+
+4.  the domain of (the function h on D with h(x) = x^n) = D
+    mun:function-domain Y := ℝ, from 3
+
+5.  D ⊆ D
+    mun:subset-self
+
+6.  D ⊆ the domain of (the function h on D with h(x) = x^n)
+    substitute
+      D ⊆ D                                                        5
+      D ⊆ the domain of (the function h on D with h(x) = x^n)      substitute line 4
+
+7.  For all k ∈ ℕ₀, for all c ∈ D, for all ε > 0, there exists δ > 0 such that |x^k − c^k| < ε for all x ∈ D with |x − c| < δ.
+    induction on k starting at 0
+
+    base
+    7.1.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |x^0 − c^0| < ε for all x ∈ D with |x − c| < δ.
+          proof
+          let c ∈ D                                                   (K2)
+          let ε ∈ ℝ                                                   (K3)
+          assume ε > 0                                                (K4)
+
+          7.1.1.  |x^0 − c^0| < ε for all x ∈ D with |x − c| < 1
+                  proof
+                  let x ∈ D                                           (K5)
+                  assume |x − c| < 1                                  (K6)
+
+                  7.1.1.1.  x ∈ ℝ
+                            mun:in-subset, from H1, K5
+
+                  7.1.1.2.  c ∈ ℝ
+                            mun:in-subset, from H1, K2
+
+                  7.1.1.3.  x^0 − c^0 = 0
+                            algebra, from 7.1.1.1, 7.1.1.2
+
+                  7.1.1.4.  |x^0 − c^0| = 0
+                            calculation
+                              |x^0 − c^0| = |0|    substitute line 7.1.1.3
+                                          = 0      mun:abs-zero
+
+                  7.1.1.5.  |x^0 − c^0| < ε
+                            transitivity, from 7.1.1.4, K4
+
+          7.1.2.  There exists δ > 0 such that |x^0 − c^0| < ε for all x ∈ D with |x − c| < δ.
+                  exhibit, from 7.1.1
+
+    step
+    let k ∈ ℕ₀                                                        (K7)
+    assume step 7 is true for k, the induction hypothesis             (IH)
+
+    7.2.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |x^(k + 1) − c^(k + 1)| < ε for all x ∈ D with |x − c| < δ.
+          proof
+          let c ∈ D                                                   (K8)
+          let ε ∈ ℝ                                                   (K9)
+          assume ε > 0                                                (K10)
+
+          7.2.1.  c ∈ ℝ
+                  mun:in-subset, from H1, K8
+
+          7.2.2.  There exists η > 0 such that for all u, v ∈ ℝ, if |u − c^k| < η and |v − c| < η then |u·v − c^k·c| < ε.
+                  thm:product-close a := c^k, b := c, from K10, 7.2.1
+
+          7.2.3.  r ∈ ℝ. r > 0. For all u, v ∈ ℝ, if |u − c^k| < r and |v − c| < r then |u·v − c^k·c| < ε.
+                  obtain r from line 7.2.2
+
+          7.2.4.  For all u, v ∈ ℝ, if |u − c^k| < r and |v − c| < r then |u·v − c^k·c| < ε.
+                  restate 7.2.3
+
+          7.2.5.  There exists δ > 0 such that |x^k − c^k| < r for all x ∈ D with |x − c| < δ.
+                  instantiate c := c, ε := r in IH, from K8, 7.2.3
+
+          7.2.6.  p ∈ ℝ. p > 0. |x^k − c^k| < r for all x ∈ D with |x − c| < p.
+                  obtain p from line 7.2.5
+
+          let m = min(p, r), a real number                            (D3)
+              mun:min-real x := p, y := r
+              reads the smaller of p and r
+
+          7.2.7.  0 < m
+                  mun:lt-min z := 0, x := p, y := r, from D3, 7.2.3, 7.2.6
+
+          7.2.8.  |x^(k + 1) − c^(k + 1)| < ε for all x ∈ D with |x − c| < m
+                  proof
+                  let x ∈ D                                           (K11)
+                  assume |x − c| < m                                  (K12)
+
+                  7.2.8.1.  x ∈ ℝ
+                            mun:in-subset, from H1, K11
+
+                  7.2.8.2.  |x − c| < p. |x − c| < r.
+                            mun:lt-min z := |x − c|, x := p, y := r, from D3, K12, 7.2.1, 7.2.8.1
+
+                  7.2.8.3.  |x^k − c^k| < r
+                            instantiate x := x in line 7.2.6, from K11, 7.2.8.2
+
+                  7.2.8.4.  |x^k·x − c^k·c| < ε
+                            instantiate u := x^k, v := x in line 7.2.4, from 7.2.8.1, 7.2.8.2, 7.2.8.3
+
+                  7.2.8.5.  x^(k + 1) = x^k·x
+                            mun:exponent-step a := x, m := k, from 7.2.8.1
+
+                  7.2.8.6.  c^(k + 1) = c^k·c
+                            mun:exponent-step a := c, m := k, from 7.2.1
+
+                  7.2.8.7.  |x^(k + 1) − c^(k + 1)| < ε
+                            substitute
+                              |x^k·x − c^k·c| < ε                  7.2.8.4
+                              |x^(k + 1) − c^k·c| < ε              substitute line 7.2.8.5
+                              |x^(k + 1) − c^(k + 1)| < ε          substitute line 7.2.8.6
+
+          7.2.9.  There exists δ > 0 such that |x^(k + 1) − c^(k + 1)| < ε for all x ∈ D with |x − c| < δ.
+                  exhibit, from 7.2.7, 7.2.8
+
+8.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |x^n − c^n| < ε for all x ∈ D with |x − c| < δ.
+    instantiate k := n in line 7, from H2
+
+9.  (the function h on D with h(x) = x^n) is continuous on D
+    D2 f := (the function h on D with h(x) = x^n), from 6, 8
+
+theorem reciprocal-close
+  note        Within |b|/2 of b, |v| is above |b|/2, so |v|·|b| is above
+              |b|·|b|/2; within ε·|b|·|b|/2 of b, |b − v| is then below
+              ε·|v|·|b|, and |1/v − 1/b| is |b − v| divided by |v|·|b|.
+  η ranges over ℝ
+  let b ∈ ℝ                                                           (H1)
+  let ε ∈ ℝ                                                           (H2)
+  assume b ≠ 0                                                        (H3)
+  assume ε > 0                                                        (H4)
+  then there exists η > 0 such that for all v ∈ ℝ, if v ≠ 0 and |v − b| < η then |1/v − 1/b| < ε
+
+1.  |b| > 0
+    mun:abs-positive x := b, from H3
+
+2.  |b|/2 > 0
+    inequalities
+      |b| > 0            1
+      |b|/2 > 0          multiplying by 1/2
+
+3.  ε·|b| > 0
+    mun:product-positive x := ε, y := |b|, from H4, 1
+
+4.  ε·|b|·(|b|/2) > 0
+    mun:product-positive x := ε·|b|, y := |b|/2, from 2, 3
+
+let m = min(|b|/2, ε·|b|·(|b|/2)), a real number                      (D3)
+    mun:min-real x := |b|/2, y := ε·|b|·(|b|/2)
+    reads the smaller of |b|/2 and ε·|b|·(|b|/2)
+
+5.  0 < m
+    mun:lt-min z := 0, x := |b|/2, y := ε·|b|·(|b|/2), from D3, 2, 4
+
+6.  For all v ∈ ℝ, if v ≠ 0 and |v − b| < m then |1/v − 1/b| < ε.
+    proof
+    requires b ≠ 0: from H3
+    let v ∈ ℝ                                                         (K1)
+    assume v ≠ 0 and |v − b| < m                                      (C1)
+
+    6.1.  |v − b| < |b|/2. |v − b| < ε·|b|·(|b|/2).
+          mun:lt-min z := |v − b|, x := |b|/2, y := ε·|b|·(|b|/2), from C1, D3
+
+    6.2.  b = v + −(v − b)
+          algebra
+
+    6.3.  |−(v − b)| = |v − b|
+          mun:abs-negative x := v − b
+
+    6.4.  |b| ≤ |v| + |v − b|
+          calculation
+            |b| = |v + −(v − b)|        substitute line 6.2
+                ≤ |v| + |−(v − b)|      thm:triangle-inequality a := v, b := −(v − b)
+                = |v| + |v − b|         substitute line 6.3
+
+    6.5.  |v| + |v − b| < |v| + |b|/2
+          inequalities
+            |v − b| < |b|/2                  6.1
+            |v| + |v − b| < |v| + |b|/2      adding |v|
+
+    6.6.  |b| < |v| + |b|/2
+          transitivity, from 6.4, 6.5
+
+    6.7.  |b|/2 < |v|
+          inequalities
+            |b| < |v| + |b|/2      6.6
+            |b|/2 < |v|            adding −|b|/2
+
+    6.8.  0 < |v|
+          transitivity, from 2, 6.7
+
+    6.9.  |b|·(|b|/2) < |b|·|v|
+          mun:less-scaled x := |b|/2, y := |v|, c := |b|, from 1, 6.7
+
+    6.10. ε·(|b|·(|b|/2)) < ε·(|b|·|v|)
+          mun:less-scaled x := |b|·(|b|/2), y := |b|·|v|, c := ε, from H4, 6.9
+
+    6.11. b − v = −(v − b)
+          algebra
+
+    6.12. |b − v| < ε·(|v|·|b|)
+          calculation
+            |b − v| = |−(v − b)|           substitute line 6.11
+                    = |v − b|              6.3
+                    < ε·|b|·(|b|/2)        6.1
+                    = ε·(|b|·(|b|/2))      algebra
+                    < ε·(|b|·|v|)          6.10
+                    = ε·(|v|·|b|)          algebra
+
+    6.13. |v|·|b| > 0
+          mun:product-positive x := |v|, y := |b|, from 1, 6.8
+
+    6.14. |v|·|b| ≠ 0
+          inequalities
+            |v|·|b| > 0        6.13
+            |v|·|b| ≠ 0        weakening
+
+    6.15. |v·b| = |v|·|b|
+          mun:abs-product x := v, y := b
+
+    6.16. |v·b| > 0
+          substitute
+            |v|·|b| > 0        6.13
+            |v·b| > 0          substitute line 6.15
+
+    6.17. v·b ≠ 0
+          mun:abs-positive x := v·b, from 6.16
+
+    6.18. |v·b| ≠ 0
+          inequalities
+            |v·b| > 0          6.16
+            |v·b| ≠ 0          weakening
+
+    6.19. 1/v − 1/b = (b − v)/(v·b)
+          algebra, from C1, H3
+
+    6.20. |1/v − 1/b| = |b − v|/(|v|·|b|)
+          calculation
+            |1/v − 1/b| = |(b − v)/(v·b)|       substitute line 6.19
+                        = |b − v|/|v·b|         mun:abs-quotient x := b − v, y := v·b, from 6.17
+                        = |b − v|/(|v|·|b|)     substitute line 6.15
+          requires v ≠ 0: from C1
+          requires b ≠ 0: from H3
+          requires |v·b| ≠ 0: from 6.18
+          requires |v|·|b| ≠ 0: from 6.14
+
+    6.21. (|v|·|b|)·(|b − v|/(|v|·|b|)) = |b − v|
+          algebra, from 6.14
+
+    6.22. (|v|·|b|)·(|b − v|/(|v|·|b|)) < (|v|·|b|)·ε
+          substitute
+            |b − v| < ε·(|v|·|b|)                                  6.12
+            (|v|·|b|)·(|b − v|/(|v|·|b|)) < ε·(|v|·|b|)            substitute line 6.21
+            (|v|·|b|)·(|b − v|/(|v|·|b|)) < (|v|·|b|)·ε            algebra
+          requires |v|·|b| ≠ 0: from 6.14
+
+    6.23. |b − v|/(|v|·|b|) < ε
+          mun:less-scaled x := |b − v|/(|v|·|b|), y := ε, c := |v|·|b|, from 6.13, 6.22
+
+    6.24. |1/v − 1/b| < ε
+          calculation
+            |1/v − 1/b| = |b − v|/(|v|·|b|)    6.20
+                        < ε                    6.23
+          requires v ≠ 0: from C1
+          requires b ≠ 0: from H3
+
+7.  There exists η > 0 such that for all v ∈ ℝ, if v ≠ 0 and |v − b| < η then |1/v − 1/b| < ε.
+    exhibit, from 5, 6
+    requires b ≠ 0: from H3
+
+theorem continuous-quotient
+  note        f(x)/g(x) is f(x)·(1/g(x)). product-close at f(c) and 1/g(c)
+              gives an r; reciprocal-close at g(c) gives a w that keeps
+              1/g(x) within r of 1/g(c); take δ for f with r and for g with
+              w, and the smaller of the two.
+  ε, δ, η range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume f is continuous on D                                         (H4)
+  assume g is continuous on D                                         (H5)
+  assume for all x ∈ D, g(x) ≠ 0                                      (H6)
+  then (the function h on D with h(x) = f(x)/g(x)) is continuous on D
+
+1.  For all x ∈ D, f(x)/g(x) ∈ ℝ.
+    proof
+    requires g(x) ≠ 0: from H6
+    let x ∈ D                                                         (K1)
+
+    1.1.  f(x)/g(x) ∈ ℝ
+          mun:quotient-real x := f(x), y := g(x), from H6
+          requires f(x) ∈ ℝ: from H2, K1
+          requires g(x) ∈ ℝ: from H3, K1
+
+2.  (the function h on D with h(x) = f(x)/g(x)) : D → ℝ
+    mun:function-into, from 1
+
+3.  the domain of (the function h on D with h(x) = f(x)/g(x)) = D
+    mun:function-domain Y := ℝ, from 2
+
+4.  D ⊆ D
+    mun:subset-self
+
+5.  D ⊆ the domain of (the function h on D with h(x) = f(x)/g(x))
+    substitute
+      D ⊆ D                                                              4
+      D ⊆ the domain of (the function h on D with h(x) = f(x)/g(x))      substitute line 3
+
+6.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+    D2, from H4
+
+7.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ D with |x − c| < δ.
+    D2 f := g, from H5
+
+8.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < ε for all x ∈ D with |x − c| < δ.
+    proof
+    requires g(x) ≠ 0: from H6
+    requires g(c) ≠ 0: from H6
+    let c ∈ D                                                         (K2)
+    let ε ∈ ℝ                                                         (K3)
+    assume ε > 0                                                      (K4)
+
+    8.1.  g(c) ≠ 0
+          instantiate x := c in H6, from K2
+
+    8.2.  There exists η > 0 such that for all u, v ∈ ℝ, if |u − f(c)| < η and |v − 1/g(c)| < η then |u·v − f(c)·(1/g(c))| < ε.
+          thm:product-close a := f(c), b := 1/g(c), from K4, 8.1
+          requires f(c) ∈ ℝ: from H2, K2
+          requires g(c) ∈ ℝ: from H3, K2
+
+    8.3.  r ∈ ℝ. r > 0. For all u, v ∈ ℝ, if |u − f(c)| < r and |v − 1/g(c)| < r then |u·v − f(c)·(1/g(c))| < ε.
+          obtain r from line 8.2
+
+    8.4.  For all u, v ∈ ℝ, if |u − f(c)| < r and |v − 1/g(c)| < r then |u·v − f(c)·(1/g(c))| < ε.
+          restate 8.3
+
+    8.5.  There exists η > 0 such that for all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < η then |1/v − 1/g(c)| < r.
+          thm:reciprocal-close b := g(c), ε := r, from 8.1, 8.3
+          requires g(c) ∈ ℝ: from H3, K2
+
+    8.6.  w ∈ ℝ. w > 0. For all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < w then |1/v − 1/g(c)| < r.
+          obtain w from line 8.5
+
+    8.7.  For all v ∈ ℝ, if v ≠ 0 and |v − g(c)| < w then |1/v − 1/g(c)| < r.
+          restate 8.6
+
+    8.8.  There exists δ > 0 such that |f(x) − f(c)| < r for all x ∈ D with |x − c| < δ.
+          instantiate ε := r in line 6, from 8.3
+
+    8.9.  There exists δ > 0 such that |g(x) − g(c)| < w for all x ∈ D with |x − c| < δ.
+          instantiate ε := w in line 7, from 8.6
+
+    8.10. p ∈ ℝ. p > 0. |f(x) − f(c)| < r for all x ∈ D with |x − c| < p.
+          obtain p from line 8.8
+
+    8.11. q ∈ ℝ. q > 0. |g(x) − g(c)| < w for all x ∈ D with |x − c| < q.
+          obtain q from line 8.9
+
+    let m = min(p, q), a real number                                  (D3)
+        mun:min-real x := p, y := q
+        reads the smaller of p and q
+
+    8.12. 0 < m
+          mun:lt-min z := 0, x := p, y := q, from D3, 8.10, 8.11
+
+    8.13. c ∈ ℝ
+          mun:in-subset, from H1, K2
+
+    8.14. |f(x)/g(x) − f(c)/g(c)| < ε for all x ∈ D with |x − c| < m
+          proof
+          requires g(x) ≠ 0: from H6
+          requires g(c) ≠ 0: from 8.1
+          let x ∈ D                                                   (K5)
+          assume |x − c| < m                                          (K6)
+
+          8.14.1.  x ∈ ℝ
+                   mun:in-subset, from H1, K5
+
+          8.14.2.  |x − c| < p. |x − c| < q.
+                   mun:lt-min z := |x − c|, x := p, y := q, from D3, K6, 8.13, 8.14.1
+
+          8.14.3.  |f(x) − f(c)| < r
+                   instantiate x := x in line 8.10, from K5, 8.14.2
+
+          8.14.4.  |g(x) − g(c)| < w
+                   instantiate x := x in line 8.11, from K5, 8.14.2
+
+          8.14.5.  g(x) ≠ 0
+                   instantiate x := x in H6, from K5
+
+          8.14.6.  |1/g(x) − 1/g(c)| < r
+                   instantiate v := g(x) in line 8.7, from 8.14.4, 8.14.5
+                   requires g(x) ∈ ℝ: from H3, K5
+                   requires g(c) ≠ 0: from 8.1
+
+          8.14.7.  |f(x)·(1/g(x)) − f(c)·(1/g(c))| < ε
+                   instantiate u := f(x), v := 1/g(x) in line 8.4, from 8.14.3, 8.14.5, 8.14.6
+                   requires f(x) ∈ ℝ: from H2, K5
+                   requires g(x) ∈ ℝ: from H3, K5
+                   requires g(c) ≠ 0: from 8.1
+
+          8.14.8.  f(x)·(1/g(x)) − f(c)·(1/g(c)) = f(x)/g(x) − f(c)/g(c)
+                   algebra, from 8.1, 8.14.5
+                   requires f(x) ∈ ℝ: from H2, K5
+                   requires g(x) ∈ ℝ: from H3, K5
+                   requires f(c) ∈ ℝ: from H2, K2
+                   requires g(c) ∈ ℝ: from H3, K2
+
+          8.14.9.  |f(x)/g(x) − f(c)/g(c)| < ε
+                   substitute
+                     |f(x)·(1/g(x)) − f(c)·(1/g(c))| < ε      8.14.7
+                     |f(x)/g(x) − f(c)/g(c)| < ε              substitute line 8.14.8
+                   requires g(x) ≠ 0: from 8.14.5
+                   requires g(c) ≠ 0: from 8.1
+
+    8.15. There exists δ > 0 such that |f(x)/g(x) − f(c)/g(c)| < ε for all x ∈ D with |x − c| < δ.
+          exhibit, from 8.12, 8.14
+          requires g(x) ≠ 0: from H6
+          requires g(c) ≠ 0: from 8.1
+
+9.  (the function h on D with h(x) = f(x)/g(x)) is continuous on D
+    D2 f := (the function h on D with h(x) = f(x)/g(x)), from 5, 8

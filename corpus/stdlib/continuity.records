@@ -114,3 +114,52 @@ theorem continuous-linear
   then        (the function h on D with h(x) = m·x + b) is continuous on D
   metamath-proof stdlib/continuity/continuous-linear
   lean-proof  stdlib/continuity/continuous-linear
+
+theorem continuous-on-part
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ D                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  assume f is continuous on D                                         (H4)
+  then        f is continuous on E
+  metamath-proof stdlib/continuity/continuous-on-part
+  lean-proof  stdlib/continuity/continuous-on-part
+
+theorem continuous-at-from-on
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let U ⊆ D                                                           (H3)
+  assume U is open                                                    (H4)
+  assume f is continuous on U                                         (H5)
+  let c ∈ U                                                           (H6)
+  then        f is continuous at c
+  metamath-proof stdlib/continuity/continuous-at-from-on
+  lean-proof  stdlib/continuity/continuous-at-from-on
+
+theorem continuous-power
+  let D ⊆ ℝ                                                           (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  then        (the function h on D with h(x) = x^n) is continuous on D
+  metamath-proof stdlib/continuity/continuous-power
+  lean-proof  stdlib/continuity/continuous-power
+
+theorem reciprocal-close
+  η ranges over ℝ
+  let b ∈ ℝ                                                           (H1)
+  let ε ∈ ℝ                                                           (H2)
+  assume b ≠ 0                                                        (H3)
+  assume ε > 0                                                        (H4)
+  then        there exists η > 0 such that for all v ∈ ℝ, if v ≠ 0 and
+              |v − b| < η then |1/v − 1/b| < ε
+  metamath-proof stdlib/continuity/reciprocal-close
+  lean-proof  stdlib/continuity/reciprocal-close
+
+theorem continuous-quotient
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : D → ℝ                                                       (H3)
+  assume f is continuous on D                                         (H4)
+  assume g is continuous on D                                         (H5)
+  assume for all x ∈ D, g(x) ≠ 0                                      (H6)
+  then        (the function h on D with h(x) = f(x)/g(x)) is continuous on D
+  metamath-proof stdlib/continuity/continuous-quotient
+  lean-proof  stdlib/continuity/continuous-quotient
