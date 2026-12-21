@@ -1642,6 +1642,27 @@ open: here W holds things of any sort, and E holds sets of those things. A
 piece may also say what a letter its quantifiers bound ranges over, `ε, δ
 range over ℝ`, so the meaning may write `for all ε > 0`.
 
+**A long meaning may be followed by sentences** in place of a `where`
+part, so that it is not one long sentence. The meaning ends with a full
+stop, and each sentence after it says one thing:
+
+- `ε, δ and x range over ℝ.` says what letters range over. For a letter a
+  quantifier binds, it is the range a `where` part gives (`ε, δ range over
+  ℝ`). A letter no quantifier binds is bound by it: "for all x ∈ ℝ" is put
+  around the smallest statement holding every x. That is where a textbook
+  means it in "if 0 < |x − a| < δ then |f(x) − L| < ε", which leaves it
+  unwritten.
+- `δ is also chosen with P.` adds P to what the `there exists` introducing
+  δ asks of it: the meaning's `there exists δ > 0 such that Q` becomes
+  `there exists δ > 0 such that P and Q`.
+- `f is a function from numbers to numbers.`, `W is a set.`, and any other
+  piece a `where` part may hold, each as a sentence.
+
+The formula is the one the meaning written out in full gives, so a step
+citing the define meets the same statement either way. A sentence naming a
+letter the meaning does not write, a range for a letter given twice, or `is
+also chosen` for a letter no `there exists` introduces is a defect.
+
 Every phrase also gives its negation: `4 is not a triangular number` is
 `not (4 is a triangular number)`, one formula written two ways, so the not
 is the whole meaning's, and π is not a triangular number because π ∉ ℕ. A
@@ -1655,10 +1676,10 @@ b`, is bracketed beside "and" and "or" as betweenness is (Formulas).
 
 ```proof
 define limit: lim(x → a) f(x) = L means
-       for all ε > 0, there exists δ > 0 such that
-       (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and
-       |f(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < δ,
-       where f is a function from numbers to numbers, ε, δ range over ℝ    (D1)
+       for all ε > 0, there exists δ > 0 such that if 0 < |x − a| < δ then |f(x) − L| < ε.
+       ε, δ and x range over ℝ.
+       δ is also chosen with (a − δ, a + δ) ∖ {a} ⊆ the domain of f.
+       f is a function from numbers to numbers.                         (D1)
        reads f(x) is as close to L as wanted for every x ≠ a close enough to a
 ```
 
