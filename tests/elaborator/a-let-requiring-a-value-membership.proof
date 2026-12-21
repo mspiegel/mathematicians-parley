@@ -1,0 +1,52 @@
+import definition         stdlib/numbers/max
+import mundane theorem    stdlib/numbers/max-real
+import mundane theorem    stdlib/numbers/le-max
+
+theorem a-let-whose-requires-line-gives-a-value-membership
+  note        The let's requires line says f(c) ∈ ℝ by `membership` from
+              f's type and c's membership, which the checker records for
+              the line as it records a step's requires line, and the build
+              proves it from that record.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let e ∈ ℝ                                                           (H4)
+  then e ≤ max(e, f(c) + 1)
+
+let M = max(e, f(c) + 1), a real number                               (D1)
+    mun:max-real x := e, y := f(c) + 1
+    requires f(c) ∈ ℝ: membership, from H2, H3
+    reads the larger of e and f(c) + 1
+
+1.  e ≤ M. f(c) + 1 ≤ M.
+    mun:le-max x := e, y := f(c) + 1, from D1
+    requires f(c) ∈ ℝ: membership, from H2, H3
+
+2.  e ≤ max(e, f(c) + 1)
+    substitute
+      e ≤ M                     1
+      e ≤ max(e, f(c) + 1)      substitute D1
+
+theorem a-let-whose-requires-line-reads-a-value-membership-off-its-lines
+  note        As a-let-whose-requires-line-gives-a-value-membership, the
+              requires line reading f(c) ∈ ℝ off f's type and c's
+              membership by `from` alone.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let e ∈ ℝ                                                           (H4)
+  then e ≤ max(e, f(c) + 1)
+
+let M = max(e, f(c) + 1), a real number                               (D1)
+    mun:max-real x := e, y := f(c) + 1
+    requires f(c) ∈ ℝ: from H2, H3
+    reads the larger of e and f(c) + 1
+
+1.  e ≤ M. f(c) + 1 ≤ M.
+    mun:le-max x := e, y := f(c) + 1, from D1
+    requires f(c) ∈ ℝ: from H2, H3
+
+2.  e ≤ max(e, f(c) + 1)
+    substitute
+      e ≤ M                     1
+      e ≤ max(e, f(c) + 1)      substitute D1
