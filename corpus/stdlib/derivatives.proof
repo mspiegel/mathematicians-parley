@@ -1,3 +1,22 @@
+import definition         stdlib/limits/limit
+import mundane theorem    stdlib/limits/punctured-interval-member
+import theorem            stdlib/limits/limit-unique
+import definition         stdlib/calculus/open-interval
+import mundane theorem    stdlib/functions/function-domain
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/functions/function-by-rule-domain
+import mundane theorem    stdlib/numbers/abs-positive
+import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/sets/remove-member
+import mundane theorem    stdlib/sets/difference-shrinks
+import mundane theorem    stdlib/sets/difference-subset
+import mundane theorem    stdlib/sets/subset-transitive
+import mundane theorem    stdlib/sets/singleton-subset
+import mundane theorem    stdlib/sets/union-subset
+import mundane theorem    stdlib/sets/remove-and-restore
+import definition         stdlib/sets/set-builder
+import theorem            stdlib/reasoning/the-one
+
 define has-derivative: f has derivative L at c means
        for all ε > 0, there exists δ > 0 such that if 0 < |x − c| < δ then |(f(x) − f(c))/(x − c) − L| < ε.
        ε, δ and x range over ℝ.
@@ -22,3 +41,377 @@ define derivative: f′ is
 define nth-derivative: f⁽⁰⁾ = f,
        f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′,  for f a function from reals to reals, k ∈ ℕ₀    (D5)
        reads the k-th derivative of f
+
+mundane theorem derivative-point-in-domain
+  note        A derivative at c is taken over an interval about c inside the
+              domain, so c is in the domain.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  assume f has derivative L at c                                      (H5)
+  then c ∈ D
+
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    D1, from H5
+
+2.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < 1 for all x ∈ ℝ with 0 < |x − c| < δ).
+    instantiate ε := 1 in line 1
+    requires 0 < 1: arithmetic
+
+3.  δ ∈ ℝ. δ > 0. (c − δ, c + δ) ⊆ the domain of f. |(f(x) − f(c))/(x − c) − L| < 1 for all x ∈ ℝ with 0 < |x − c| < δ.
+    obtain δ from line 2
+
+4.  c − δ < c
+    inequalities
+      δ > 0          3
+      0 < δ          restate
+      c − δ < c      adding c − δ
+
+5.  c < c + δ
+    inequalities
+      δ > 0          3
+      0 < δ          restate
+      c < c + δ      adding c
+
+6.  c ∈ (c − δ, c + δ)
+    def:open-interval a := c − δ, b := c + δ, x := c, from 4, 5
+
+7.  c ∈ the domain of f
+    mun:in-subset, from 3, 6
+
+8.  c ∈ D
+    substitute
+      c ∈ the domain of f      7
+      c ∈ D                    mun:function-domain, from H2
+
+theorem derivative-as-limit
+  note        f has derivative L at c exactly when its difference quotient
+              at c, a function on the rest of D, has limit L at c. The two
+              say the same of each x near c but c; and an interval about c
+              lies in D just when the interval with c taken out lies in
+              D ∖ {c}, c being in D.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume c ∈ D                                                        (H4)
+  let L ∈ ℝ                                                           (H5)
+  let q : D ∖ {c} → ℝ                                                 (H6)
+  assume for all x ∈ D ∖ {c}, q(x) = (f(x) − f(c))/(x − c)            (H7)
+         requires x ≠ c: mun:remove-member u := x, Y := D, a := c
+  then f has derivative L at c ↔ lim(x → c) q(x) = L
+
+1.  the domain of q = D ∖ {c}
+    mun:function-domain, from H6
+
+2.  the domain of f = D
+    mun:function-domain, from H2
+
+3.  f has derivative L at c ↔ lim(x → c) q(x) = L
+    both directions
+
+    direction
+    assume f has derivative L at c                                    (A1)
+
+    3.1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+          D1, from A1
+
+    3.2.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of q, and (|q(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+          proof
+          let ε ∈ ℝ                                                   (K1)
+          assume ε > 0                                                (A2)
+
+          3.2.1.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+                  instantiate ε := ε in line 3.1, from A2
+
+          3.2.2.  δ ∈ ℝ. δ > 0. (c − δ, c + δ) ⊆ the domain of f. |(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ.
+                  obtain δ from line 3.2.1
+
+          3.2.3.  (c − δ, c + δ) ∖ {c} ⊆ (the domain of f) ∖ {c}
+                  mun:difference-shrinks, from 3.2.2
+
+          3.2.4.  (c − δ, c + δ) ∖ {c} ⊆ D ∖ {c}
+                  substitute the domain of f = D (line 2) into line 3.2.3
+
+          3.2.5.  (c − δ, c + δ) ∖ {c} ⊆ the domain of q
+                  substitute the domain of q = D ∖ {c} (line 1) into line 3.2.4
+
+          3.2.6.  |(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ
+                  restate 3.2.2
+
+          3.2.7.  |q(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ
+                  proof
+                  let x ∈ ℝ                                           (K2)
+                  assume 0 < |x − c| < δ                              (A3)
+
+                  3.2.7.1.  |(f(x) − f(c))/(x − c) − L| < ε
+                            instantiate x := x in line 3.2.6, from A3
+
+                  3.2.7.2.  x − c ≠ 0
+                            mun:abs-positive x := x − c, from A3
+
+                  3.2.7.3.  x ∈ (c − δ, c + δ) ∖ {c}
+                            mun:punctured-interval-member a := c, from A3
+
+                  3.2.7.4.  x ∈ D ∖ {c}
+                            mun:in-subset, from 3.2.4, 3.2.7.3
+
+                  3.2.7.5.  q(x) = (f(x) − f(c))/(x − c)
+                            instantiate x := x in H7, from 3.2.7.4
+                            requires x − c ≠ 0: from 3.2.7.2
+
+                  3.2.7.6.  |q(x) − L| < ε
+                            substitute
+                              |(f(x) − f(c))/(x − c) − L| < ε      3.2.7.1
+                              |q(x) − L| < ε                        substitute line 3.2.7.5
+                            requires x − c ≠ 0: from 3.2.7.2
+
+          3.2.8.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of q, and (|q(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+                  exhibit, from 3.2.2, 3.2.5, 3.2.7
+
+    3.3.  lim(x → c) q(x) = L
+          def:limit f := q, a := c, from 3.2
+
+    direction
+    assume lim(x → c) q(x) = L                                        (A4)
+
+    3.4.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of q, and (|q(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+          def:limit f := q, a := c, from A4
+
+    3.5.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+          proof
+          let ε ∈ ℝ                                                   (K3)
+          assume ε > 0                                                (A5)
+
+          3.5.1.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of q, and (|q(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+                  instantiate ε := ε in line 3.4, from A5
+
+          3.5.2.  δ ∈ ℝ. δ > 0. (c − δ, c + δ) ∖ {c} ⊆ the domain of q. |q(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ.
+                  obtain δ from line 3.5.1
+
+          3.5.3.  (c − δ, c + δ) ∖ {c} ⊆ D ∖ {c}
+                  substitute the domain of q = D ∖ {c} (line 1) into line 3.5.2
+
+          3.5.4.  D ∖ {c} ⊆ D
+                  mun:difference-subset
+
+          3.5.5.  (c − δ, c + δ) ∖ {c} ⊆ D
+                  mun:subset-transitive, from 3.5.3, 3.5.4
+
+          3.5.6.  {c} ⊆ D
+                  mun:singleton-subset, from H4
+
+          3.5.7.  ((c − δ, c + δ) ∖ {c}) ∪ {c} ⊆ D
+                  mun:union-subset, from 3.5.5, 3.5.6
+
+          3.5.8.  c − δ < c
+                  inequalities
+                    δ > 0          3.5.2
+                    0 < δ          restate
+                    c − δ < c      adding c − δ
+
+          3.5.9.  c < c + δ
+                  inequalities
+                    δ > 0          3.5.2
+                    0 < δ          restate
+                    c < c + δ      adding c
+
+          3.5.10. c ∈ (c − δ, c + δ)
+                  def:open-interval a := c − δ, b := c + δ, x := c, from 3.5.8, 3.5.9
+
+          3.5.11. ((c − δ, c + δ) ∖ {c}) ∪ {c} = (c − δ, c + δ)
+                  mun:remove-and-restore, from 3.5.10
+
+          3.5.12. (c − δ, c + δ) ⊆ the domain of f
+                  substitute
+                    ((c − δ, c + δ) ∖ {c}) ∪ {c} ⊆ D      3.5.7
+                    (c − δ, c + δ) ⊆ D                    substitute line 3.5.11
+                    (c − δ, c + δ) ⊆ the domain of f      substitute line 2
+
+          3.5.13. |q(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ
+                  restate 3.5.2
+
+          3.5.14. |(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ
+                  proof
+                  let x ∈ ℝ                                           (K4)
+                  assume 0 < |x − c| < δ                              (A6)
+
+                  3.5.14.1. |q(x) − L| < ε
+                            instantiate x := x in line 3.5.13, from A6
+
+                  3.5.14.2. x − c ≠ 0
+                            mun:abs-positive x := x − c, from A6
+
+                  3.5.14.3. x ∈ (c − δ, c + δ) ∖ {c}
+                            mun:punctured-interval-member a := c, from A6
+
+                  3.5.14.4. x ∈ D ∖ {c}
+                            mun:in-subset, from 3.5.3, 3.5.14.3
+
+                  3.5.14.5. q(x) = (f(x) − f(c))/(x − c)
+                            instantiate x := x in H7, from 3.5.14.4
+                            requires x − c ≠ 0: from 3.5.14.2
+
+                  3.5.14.6. |(f(x) − f(c))/(x − c) − L| < ε
+                            substitute
+                              |q(x) − L| < ε                        3.5.14.1
+                              |(f(x) − f(c))/(x − c) − L| < ε      substitute line 3.5.14.5
+                            requires x − c ≠ 0: from 3.5.14.2
+
+          3.5.15. There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+                  exhibit, from 3.5.2, 3.5.12, 3.5.14
+
+    3.6.  f has derivative L at c
+          D1, from 3.5
+
+theorem derivative-unique
+  note        Where f has derivatives L and M at c, its difference quotient
+              at c has limits L and M there, and a limit is unique.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let M ∈ ℝ                                                           (H5)
+  assume f has derivative L at c                                      (H6)
+  assume f has derivative M at c                                      (H7)
+  then L = M
+
+1.  c ∈ D
+    mun:derivative-point-in-domain, from H1, H6
+
+2.  D ∖ {c} ⊆ D
+    mun:difference-subset
+
+3.  D ∖ {c} ⊆ ℝ
+    mun:subset-transitive, from H1, 2
+
+let q(x) = (f(x) − f(c))/(x − c), for x ∈ D ∖ {c}                     (D6)
+    requires x ≠ c: mun:remove-member u := x, Y := D, a := c
+    reads the difference quotient of f at c
+
+4.  For all x ∈ D ∖ {c}, q(x) = (f(x) − f(c))/(x − c).
+    D6
+    requires x ≠ c: mun:remove-member u := x, Y := D, a := c
+
+5.  For all x ∈ D ∖ {c}, q(x) ∈ ℝ.
+    proof
+    let x ∈ D ∖ {c}                                                   (K1)
+
+    5.1.  x ∈ D and x ≠ c
+          mun:remove-member u := x, Y := D, a := c, from K1
+
+    5.2.  x ∈ ℝ
+          mun:in-subset, from K1, 3
+
+    5.3.  x − c ≠ 0
+          algebra, from 5.1, 5.2
+
+    5.4.  q(x) ∈ ℝ
+          membership, from D6, H2, K1, 1, 5.1, 5.2, 5.3
+
+6.  q : D ∖ {c} → ℝ
+    mun:function-into, from 5
+    requires q is a function on D ∖ {c}: from D6
+
+7.  lim(x → c) q(x) = L
+    thm:derivative-as-limit, from H1, H6, 1, 4, 6
+
+8.  lim(x → c) q(x) = M
+    thm:derivative-as-limit L := M, from H1, H7, 1, 4, 6
+
+9.  L = M
+    thm:limit-unique D := D ∖ {c}, f := q, a := c, from 3, 6, 7, 8
+
+theorem derivative-value
+  note        f′(c) is the one number f has as its derivative at c: f has
+              L, and any number it has is L.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  assume f has derivative L at c                                      (H5)
+  then c ∈ the domain of f′. f′(c) = L.
+
+1.  For all y ∈ ℝ, if f has derivative y at c then y = L.
+    proof
+    let y ∈ ℝ                                                         (K1)
+    assume f has derivative y at c                                    (A1)
+
+    1.1.  y = L
+          thm:derivative-unique L := y, M := L, from A1, H1, H5
+
+2.  (the y ∈ ℝ such that f has derivative y at c) = L
+    thm:the-one, from H5, 1
+
+3.  f is differentiable at c
+    D2, from H5
+
+4.  c ∈ {t ∈ ℝ : f is differentiable at t}
+    def:set-builder u := c, from 3
+
+5.  f′ = (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t)
+    D4
+
+6.  f′(c) = (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t)(c)
+    substitute line 5
+    requires c ∈ {t ∈ ℝ : f is differentiable at t}: from 4
+
+7.  f′(c) = L
+    transitivity, from 6, 2
+    requires c ∈ {t ∈ ℝ : f is differentiable at t}: from 4
+
+8.  the domain of (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t) = {t ∈ ℝ : f is differentiable at t}
+    mun:function-by-rule-domain A := {t ∈ ℝ : f is differentiable at t}, E := (the map sending t ∈ {t ∈ ℝ : f is differentiable at t} to the y ∈ ℝ such that f has derivative y at t)
+
+9.  c ∈ the domain of f′
+    substitute
+      c ∈ {t ∈ ℝ : f is differentiable at t}                                                                                           4
+      c ∈ the domain of (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t)    substitute line 8
+      c ∈ the domain of f′                                                                                                             substitute line 5
+
+10. c ∈ the domain of f′. f′(c) = L.
+    join 9, 7
+
+theorem derivative-real
+  note        A function differentiable at c has a derivative there, and
+              f′(c) is it.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume f is differentiable at c                                     (H4)
+  then f′(c) ∈ ℝ. f has derivative f′(c) at c.
+
+1.  There exists L ∈ ℝ such that f has derivative L at c.
+    D2, from H4
+
+2.  L ∈ ℝ. f has derivative L at c.
+    obtain L from line 1
+
+3.  f′(c) = L
+    thm:derivative-value, from H1, 2
+
+4.  f′(c) ∈ ℝ
+    substitute
+      L ∈ ℝ          2
+      f′(c) ∈ ℝ      substitute line 3
+
+5.  f has derivative f′(c) at c
+    substitute
+      f has derivative L at c          2
+      f has derivative f′(c) at c      substitute line 3
+
+6.  f′(c) ∈ ℝ. f has derivative f′(c) at c.
+    join 4, 5
+
+theorem next-derivative
+  note        The derivative of the k-th derivative is the (k + 1)-th, by
+              the rule of the recursion at k.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  then (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
+
+1.  (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
+    D5

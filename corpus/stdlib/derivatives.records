@@ -22,3 +22,65 @@
 #                   it has nothing to prove, or `not yet implemented`
 #   lean-proof      the same for the Lean build, a Mathlib proof in place of
 #                   a set.mm label
+
+
+mundane theorem derivative-point-in-domain
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  assume f has derivative L at c                                      (H5)
+  then        c ∈ D
+  metamath-proof stdlib/derivatives/derivative-point-in-domain
+  lean-proof  stdlib/derivatives/derivative-point-in-domain
+
+theorem derivative-as-limit
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume c ∈ D                                                        (H4)
+  let L ∈ ℝ                                                           (H5)
+  let q : D ∖ {c} → ℝ                                                 (H6)
+  assume for all x ∈ D ∖ {c}, q(x) = (f(x) − f(c))/(x − c)            (H7)
+  then        f has derivative L at c ↔ lim(x → c) q(x) = L
+  metamath-proof stdlib/derivatives/derivative-as-limit
+  lean-proof  stdlib/derivatives/derivative-as-limit
+
+theorem derivative-unique
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let M ∈ ℝ                                                           (H5)
+  assume f has derivative L at c                                      (H6)
+  assume f has derivative M at c                                      (H7)
+  then        L = M
+  metamath-proof stdlib/derivatives/derivative-unique
+  lean-proof  stdlib/derivatives/derivative-unique
+
+theorem derivative-value
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  assume f has derivative L at c                                      (H5)
+  then        c ∈ the domain of f′. f′(c) = L.
+  metamath-proof stdlib/derivatives/derivative-value
+  lean-proof  stdlib/derivatives/derivative-value
+
+theorem derivative-real
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume f is differentiable at c                                     (H4)
+  then        f′(c) ∈ ℝ. f has derivative f′(c) at c.
+  metamath-proof stdlib/derivatives/derivative-real
+  lean-proof  stdlib/derivatives/derivative-real
+
+theorem next-derivative
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  then        (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
+  metamath-proof stdlib/derivatives/next-derivative
+  lean-proof  stdlib/derivatives/next-derivative
