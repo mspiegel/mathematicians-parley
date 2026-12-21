@@ -29,6 +29,112 @@ mundane theorem punctured-interval-member
   metamath-proof stdlib/limits/punctured-interval-member
   lean-proof  stdlib/limits/punctured-interval-member
 
+mundane theorem punctured-interval-distance
+  let a ∈ ℝ                                                           (H1)
+  let δ ∈ ℝ                                                           (H2)
+  let x ∈ (a − δ, a + δ) ∖ {a}                                        (H3)
+  then        0 < |x − a| < δ
+  metamath-proof stdlib/limits/punctured-interval-distance
+  lean-proof  stdlib/limits/punctured-interval-distance
+
+mundane theorem punctured-interval-in-both
+  let D be a set                                                      (H1)
+  let E be a set                                                      (H2)
+  let a ∈ ℝ                                                           (H3)
+  let p ∈ ℝ                                                           (H4)
+  let q ∈ ℝ                                                           (H5)
+  assume (a − p, a + p) ∖ {a} ⊆ D                                     (H6)
+  assume (a − q, a + q) ∖ {a} ⊆ E                                     (H7)
+  then        (a − min(p, q), a + min(p, q)) ∖ {a} ⊆ D ∩ E
+  metamath-proof stdlib/limits/punctured-interval-in-both
+  lean-proof  stdlib/limits/punctured-interval-in-both
+
+mundane theorem punctured-interval-shrinks
+  let D be a set                                                      (H1)
+  let a ∈ ℝ                                                           (H2)
+  let p ∈ ℝ                                                           (H3)
+  let q ∈ ℝ                                                           (H4)
+  assume (a − p, a + p) ∖ {a} ⊆ D                                     (H5)
+  then        (a − min(p, q), a + min(p, q)) ∖ {a} ⊆ D
+  metamath-proof stdlib/limits/punctured-interval-shrinks
+  lean-proof  stdlib/limits/punctured-interval-shrinks
+
+theorem limit-sum
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let a ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume lim(x → a) f(x) = L                                          (H8)
+  assume lim(x → a) g(x) = M                                          (H9)
+  then        lim(x → a) (f + g)(x) = L + M
+  metamath-proof stdlib/limits/limit-sum
+  lean-proof  stdlib/limits/limit-sum
+
+theorem limit-difference
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let a ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume lim(x → a) f(x) = L                                          (H8)
+  assume lim(x → a) g(x) = M                                          (H9)
+  then        lim(x → a) (f − g)(x) = L − M
+  metamath-proof stdlib/limits/limit-difference
+  lean-proof  stdlib/limits/limit-difference
+
+mundane theorem bounded-times-small
+  let C ∈ ℝ                                                           (H1)
+  let u ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  let d ∈ ℝ                                                           (H4)
+  assume K > 0                                                        (H5)
+  assume |C| < K                                                      (H6)
+  assume |u| < d                                                      (H7)
+  then        |C·u| < K·d
+  metamath-proof stdlib/limits/bounded-times-small
+  lean-proof  stdlib/limits/bounded-times-small
+
+theorem limit-scaled
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let a ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let c ∈ ℝ                                                           (H5)
+  assume lim(x → a) f(x) = L                                          (H6)
+  then        lim(x → a) (c·f)(x) = c·L
+  metamath-proof stdlib/limits/limit-scaled
+  lean-proof  stdlib/limits/limit-scaled
+
+theorem limit-bounded-near
+  δ ranges over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let a ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  assume lim(x → a) f(x) = L                                          (H5)
+  then        there exists δ > 0 such that |f(x)| < |L| + 1 for all x ∈ D with 0 < |x − a| < δ
+  metamath-proof stdlib/limits/limit-bounded-near
+  lean-proof  stdlib/limits/limit-bounded-near
+
+theorem limit-product
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let a ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume lim(x → a) f(x) = L                                          (H8)
+  assume lim(x → a) g(x) = M                                          (H9)
+  then        lim(x → a) (f·g)(x) = L·M
+  metamath-proof stdlib/limits/limit-product
+  lean-proof  stdlib/limits/limit-product
+
 theorem limit-order
   let D ⊆ ℝ                                                           (H1)
   let f : D → ℝ                                                       (H2)

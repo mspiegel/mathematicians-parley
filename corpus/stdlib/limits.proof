@@ -8,6 +8,24 @@ import definition         stdlib/calculus/open-interval
 import mundane theorem    stdlib/sets/remove-member
 import mundane theorem    stdlib/sets/in-subset
 import mundane theorem    stdlib/functions/function-domain
+import mundane theorem    stdlib/functions/function-sum-value
+import mundane theorem    stdlib/functions/function-sum-domain
+import mundane theorem    stdlib/functions/function-difference-value
+import mundane theorem    stdlib/functions/function-difference-domain
+import mundane theorem    stdlib/functions/function-product-value
+import mundane theorem    stdlib/functions/function-product-domain
+import mundane theorem    stdlib/functions/number-times-function-value
+import mundane theorem    stdlib/functions/number-times-function-domain
+import mundane theorem    stdlib/numbers/abs-nonneg
+import mundane theorem    stdlib/numbers/abs-product
+import mundane theorem    stdlib/numbers/abs-real
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/numbers/product-nonneg
+import mundane theorem    stdlib/numbers/quotient-positive
+import mundane theorem    stdlib/numbers/real-closure
+import theorem            stdlib/numbers/triangle-inequality
+import definition         stdlib/sets/intersection
+import definition         stdlib/sets/subset
 
 define limit: lim(x → a) f(x) = L means
        for all ε > 0, there exists δ > 0 such that
@@ -39,6 +57,793 @@ mundane theorem punctured-interval-member
 
 5.  x ∈ (a − δ, a + δ) ∖ {a}
     mun:remove-member Y := (a − δ, a + δ), u := x, from 2, 4
+
+mundane theorem punctured-interval-distance
+  note        A point of the open interval of radius δ about a, other than a
+              itself, is less than δ from a and not at a.
+  let a ∈ ℝ                                                           (H1)
+  let δ ∈ ℝ                                                           (H2)
+  let x ∈ (a − δ, a + δ) ∖ {a}                                        (H3)
+  then 0 < |x − a| < δ
+
+1.  x ∈ (a − δ, a + δ). x ≠ a.
+    mun:remove-member Y := (a − δ, a + δ), u := x, from H3
+
+2.  a − δ < x and x < a + δ
+    def:open-interval a := a − δ, b := a + δ, from 1
+
+3.  |x − a| < δ
+    mun:abs-difference-lt c := a, from 2
+
+4.  x − a ≠ 0
+    algebra, from 1
+
+5.  0 < |x − a|
+    mun:abs-positive x := x − a, from 4
+
+6.  0 < |x − a| < δ
+    join 5, 3
+
+mundane theorem punctured-interval-in-both
+  note        A point less than the smaller of p and q from a is less than
+              each from a, so it lies in both punctured intervals.
+  let D be a set                                                      (H1)
+  let E be a set                                                      (H2)
+  let a ∈ ℝ                                                           (H3)
+  let p ∈ ℝ                                                           (H4)
+  let q ∈ ℝ                                                           (H5)
+  assume (a − p, a + p) ∖ {a} ⊆ D                                     (H6)
+  assume (a − q, a + q) ∖ {a} ⊆ E                                     (H7)
+  then (a − min(p, q), a + min(p, q)) ∖ {a} ⊆ D ∩ E
+  suffices    for all x ∈ (a − min(p, q), a + min(p, q)) ∖ {a}, x ∈ D ∩ E    (G)
+              def:subset, from G
+  by          proof
+
+let x ∈ (a − min(p, q), a + min(p, q)) ∖ {a}                          (K1)
+
+1.  0 < |x − a| < min(p, q)
+    mun:punctured-interval-distance δ := min(p, q), from K1
+    requires min(p, q) ∈ ℝ: mun:min-real x := p, y := q
+
+2.  |x − a| < p. |x − a| < q.
+    mun:lt-min z := |x − a|, x := p, y := q, from 1
+
+3.  x ∈ (a − p, a + p) ∖ {a}
+    mun:punctured-interval-member δ := p, from 1, 2
+
+4.  x ∈ (a − q, a + q) ∖ {a}
+    mun:punctured-interval-member δ := q, from 1, 2
+
+5.  x ∈ D
+    mun:in-subset, from H6, 3
+
+6.  x ∈ E
+    mun:in-subset, from H7, 4
+
+7.  x ∈ D ∩ E
+    def:intersection, from 5, 6
+
+mundane theorem punctured-interval-shrinks
+  note        A point less than the smaller of p and q from a is less than p
+              from a, so it lies in the punctured interval of radius p.
+  let D be a set                                                      (H1)
+  let a ∈ ℝ                                                           (H2)
+  let p ∈ ℝ                                                           (H3)
+  let q ∈ ℝ                                                           (H4)
+  assume (a − p, a + p) ∖ {a} ⊆ D                                     (H5)
+  then (a − min(p, q), a + min(p, q)) ∖ {a} ⊆ D
+  suffices    for all x ∈ (a − min(p, q), a + min(p, q)) ∖ {a}, x ∈ D    (G)
+              def:subset, from G
+  by          proof
+
+let x ∈ (a − min(p, q), a + min(p, q)) ∖ {a}                          (K1)
+
+1.  0 < |x − a| < min(p, q)
+    mun:punctured-interval-distance δ := min(p, q), from K1
+    requires min(p, q) ∈ ℝ: mun:min-real x := p, y := q
+
+2.  |x − a| < p. |x − a| < q.
+    mun:lt-min z := |x − a|, x := p, y := q, from 1
+
+3.  x ∈ (a − p, a + p) ∖ {a}
+    mun:punctured-interval-member δ := p, from 1, 2
+
+4.  x ∈ D
+    mun:in-subset, from H5, 3
+
+theorem limit-sum
+  note        Take p for f and q for g, each with ε/2, and m the smaller. A
+              point x other than a and less than m from it is in both
+              domains, with f(x) within ε/2 of L and g(x) within ε/2 of M,
+              so f(x) + g(x) is within ε of L + M.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let a ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume lim(x → a) f(x) = L                                          (H8)
+  assume lim(x → a) g(x) = M                                          (H9)
+  then        lim(x → a) (f + g)(x) = L + M
+  suffices    for all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f + g, and (|(f + g)(x) − (L + M)| < ε for all x ∈ ℝ with 0 < |x − a| < δ)    (G)
+              def:limit f := f + g, L := L + M, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  ε/2 > 0
+    inequalities
+      ε > 0              A1
+      ε/2 > 0            multiplying by 1/2
+
+2.  For all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    def:limit, from H8
+
+3.  For all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of g, and (|g(x) − M| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    def:limit f := g, L := M, from H9
+
+4.  There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and (|f(x) − L| < ε/2 for all x ∈ ℝ with 0 < |x − a| < δ).
+    instantiate ε := ε/2 in line 2, from 1
+
+5.  There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of g, and (|g(x) − M| < ε/2 for all x ∈ ℝ with 0 < |x − a| < δ).
+    instantiate ε := ε/2 in line 3, from 1
+
+6.  p ∈ ℝ. p > 0. (a − p, a + p) ∖ {a} ⊆ the domain of f. |f(x) − L| < ε/2 for all x ∈ ℝ with 0 < |x − a| < p.
+    obtain p from line 4
+
+7.  q ∈ ℝ. q > 0. (a − q, a + q) ∖ {a} ⊆ the domain of g. |g(x) − M| < ε/2 for all x ∈ ℝ with 0 < |x − a| < q.
+    obtain q from line 5
+
+8.  (a − p, a + p) ∖ {a} ⊆ D
+    substitute
+      (a − p, a + p) ∖ {a} ⊆ the domain of f      6
+      (a − p, a + p) ∖ {a} ⊆ D                    mun:function-domain, from H3
+
+9.  (a − q, a + q) ∖ {a} ⊆ E
+    substitute
+      (a − q, a + q) ∖ {a} ⊆ the domain of g      7
+      (a − q, a + q) ∖ {a} ⊆ E                    mun:function-domain f := g, from H4
+
+let m = min(p, q), a real number                                      (D2)
+    mun:min-real x := p, y := q
+    reads the smaller of p and q
+
+10. 0 < m
+    mun:lt-min z := 0, x := p, y := q, from D2, 6, 7
+
+11. (a − m, a + m) ∖ {a} ⊆ D ∩ E
+    mun:punctured-interval-in-both, from D2, 8, 9
+
+12. (a − m, a + m) ∖ {a} ⊆ the domain of f + g
+    substitute
+      (a − m, a + m) ∖ {a} ⊆ D ∩ E                                    11
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ E                    mun:function-domain, from H3
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ (the domain of g)    mun:function-domain f := g, from H4
+      (a − m, a + m) ∖ {a} ⊆ the domain of f + g                      mun:function-sum-domain, from H3, H4
+
+13. |f(x) − L| < ε/2 for all x ∈ ℝ with 0 < |x − a| < p
+    restate 6
+
+14. |g(x) − M| < ε/2 for all x ∈ ℝ with 0 < |x − a| < q
+    restate 7
+
+15. |(f + g)(x) − (L + M)| < ε for all x ∈ ℝ with 0 < |x − a| < m
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − a| < m                                            (A2)
+
+    15.1.  |x − a| < p. |x − a| < q.
+           mun:lt-min z := |x − a|, x := p, y := q, from A2, D2
+
+    15.2.  x ∈ (a − m, a + m) ∖ {a}
+           mun:punctured-interval-member δ := m, from A2
+
+    15.3.  x ∈ D ∩ E
+           mun:in-subset, from 11, 15.2
+
+    15.4.  x ∈ D. x ∈ E.
+           def:intersection, from 15.3
+
+    15.5.  |f(x) − L| < ε/2
+           instantiate x := x in line 13, from A2, 15.1
+
+    15.6.  |g(x) − M| < ε/2
+           instantiate x := x in line 14, from A2, 15.1
+
+    15.7.  L − ε/2 < f(x) and f(x) < L + ε/2
+           mun:abs-difference-lt x := f(x), c := L, δ := ε/2, from 15.5
+           requires f(x) ∈ ℝ: from H3, 15.4
+
+    15.8.  M − ε/2 < g(x) and g(x) < M + ε/2
+           mun:abs-difference-lt x := g(x), c := M, δ := ε/2, from 15.6
+           requires g(x) ∈ ℝ: from H4, 15.4
+
+    15.9.  L + M − ε < f(x) + g(x)
+           inequalities, from 15.7, 15.8
+           requires f(x) ∈ ℝ: from H3, 15.4
+           requires g(x) ∈ ℝ: from H4, 15.4
+
+    15.10. f(x) + g(x) < L + M + ε
+           inequalities, from 15.7, 15.8
+           requires f(x) ∈ ℝ: from H3, 15.4
+           requires g(x) ∈ ℝ: from H4, 15.4
+
+    15.11. L + M − ε < f(x) + g(x) and f(x) + g(x) < L + M + ε
+           join 15.9, 15.10
+
+    15.12. |f(x) + g(x) − (L + M)| < ε
+           mun:abs-difference-lt x := f(x) + g(x), c := L + M, δ := ε, from 15.11
+           requires f(x) + g(x) ∈ ℝ: membership, from H3, H4, 15.4
+
+    15.13. |(f + g)(x) − (L + M)| < ε
+           substitute
+             |f(x) + g(x) − (L + M)| < ε      15.12
+             |(f + g)(x) − (L + M)| < ε       mun:function-sum-value, from H3, H4, 15.4
+
+16. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f + g, and (|(f + g)(x) − (L + M)| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    exhibit, from 10, 12, 15
+
+theorem limit-difference
+  note        As limit-sum: f(x) within ε/2 of L and g(x) within ε/2 of M
+              put f(x) − g(x) within ε of L − M.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let a ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume lim(x → a) f(x) = L                                          (H8)
+  assume lim(x → a) g(x) = M                                          (H9)
+  then        lim(x → a) (f − g)(x) = L − M
+  suffices    for all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f − g, and (|(f − g)(x) − (L − M)| < ε for all x ∈ ℝ with 0 < |x − a| < δ)    (G)
+              def:limit f := f − g, L := L − M, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  ε/2 > 0
+    inequalities
+      ε > 0              A1
+      ε/2 > 0            multiplying by 1/2
+
+2.  For all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    def:limit, from H8
+
+3.  For all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of g, and (|g(x) − M| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    def:limit f := g, L := M, from H9
+
+4.  There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and (|f(x) − L| < ε/2 for all x ∈ ℝ with 0 < |x − a| < δ).
+    instantiate ε := ε/2 in line 2, from 1
+
+5.  There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of g, and (|g(x) − M| < ε/2 for all x ∈ ℝ with 0 < |x − a| < δ).
+    instantiate ε := ε/2 in line 3, from 1
+
+6.  p ∈ ℝ. p > 0. (a − p, a + p) ∖ {a} ⊆ the domain of f. |f(x) − L| < ε/2 for all x ∈ ℝ with 0 < |x − a| < p.
+    obtain p from line 4
+
+7.  q ∈ ℝ. q > 0. (a − q, a + q) ∖ {a} ⊆ the domain of g. |g(x) − M| < ε/2 for all x ∈ ℝ with 0 < |x − a| < q.
+    obtain q from line 5
+
+8.  (a − p, a + p) ∖ {a} ⊆ D
+    substitute
+      (a − p, a + p) ∖ {a} ⊆ the domain of f      6
+      (a − p, a + p) ∖ {a} ⊆ D                    mun:function-domain, from H3
+
+9.  (a − q, a + q) ∖ {a} ⊆ E
+    substitute
+      (a − q, a + q) ∖ {a} ⊆ the domain of g      7
+      (a − q, a + q) ∖ {a} ⊆ E                    mun:function-domain f := g, from H4
+
+let m = min(p, q), a real number                                      (D2)
+    mun:min-real x := p, y := q
+    reads the smaller of p and q
+
+10. 0 < m
+    mun:lt-min z := 0, x := p, y := q, from D2, 6, 7
+
+11. (a − m, a + m) ∖ {a} ⊆ D ∩ E
+    mun:punctured-interval-in-both, from D2, 8, 9
+
+12. (a − m, a + m) ∖ {a} ⊆ the domain of f − g
+    substitute
+      (a − m, a + m) ∖ {a} ⊆ D ∩ E                                    11
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ E                    mun:function-domain, from H3
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ (the domain of g)    mun:function-domain f := g, from H4
+      (a − m, a + m) ∖ {a} ⊆ the domain of f − g                      mun:function-difference-domain, from H3, H4
+
+13. |f(x) − L| < ε/2 for all x ∈ ℝ with 0 < |x − a| < p
+    restate 6
+
+14. |g(x) − M| < ε/2 for all x ∈ ℝ with 0 < |x − a| < q
+    restate 7
+
+15. |(f − g)(x) − (L − M)| < ε for all x ∈ ℝ with 0 < |x − a| < m
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − a| < m                                            (A2)
+
+    15.1.  |x − a| < p. |x − a| < q.
+           mun:lt-min z := |x − a|, x := p, y := q, from A2, D2
+
+    15.2.  x ∈ (a − m, a + m) ∖ {a}
+           mun:punctured-interval-member δ := m, from A2
+
+    15.3.  x ∈ D ∩ E
+           mun:in-subset, from 11, 15.2
+
+    15.4.  x ∈ D. x ∈ E.
+           def:intersection, from 15.3
+
+    15.5.  |f(x) − L| < ε/2
+           instantiate x := x in line 13, from A2, 15.1
+
+    15.6.  |g(x) − M| < ε/2
+           instantiate x := x in line 14, from A2, 15.1
+
+    15.7.  L − ε/2 < f(x) and f(x) < L + ε/2
+           mun:abs-difference-lt x := f(x), c := L, δ := ε/2, from 15.5
+           requires f(x) ∈ ℝ: from H3, 15.4
+
+    15.8.  M − ε/2 < g(x) and g(x) < M + ε/2
+           mun:abs-difference-lt x := g(x), c := M, δ := ε/2, from 15.6
+           requires g(x) ∈ ℝ: from H4, 15.4
+
+    15.9.  −M − ε/2 < −g(x)
+           inequalities
+             g(x) < M + ε/2           15.8
+             −g(x) > −M − ε/2         multiplying by −1
+             −M − ε/2 < −g(x)         restate
+           requires g(x) ∈ ℝ: from H4, 15.4
+
+    15.10. −g(x) < −M + ε/2
+           inequalities
+             M − ε/2 < g(x)           15.8
+             −M + ε/2 > −g(x)         multiplying by −1
+             −g(x) < −M + ε/2         restate
+           requires g(x) ∈ ℝ: from H4, 15.4
+
+    15.11. L − M − ε < f(x) − g(x)
+           inequalities, from 15.7, 15.9
+           requires f(x) ∈ ℝ: from H3, 15.4
+           requires g(x) ∈ ℝ: from H4, 15.4
+
+    15.12. f(x) − g(x) < L − M + ε
+           inequalities, from 15.7, 15.10
+           requires f(x) ∈ ℝ: from H3, 15.4
+           requires g(x) ∈ ℝ: from H4, 15.4
+
+    15.13. L − M − ε < f(x) − g(x) and f(x) − g(x) < L − M + ε
+           join 15.11, 15.12
+
+    15.14. |f(x) − g(x) − (L − M)| < ε
+           mun:abs-difference-lt x := f(x) − g(x), c := L − M, δ := ε, from 15.13
+           requires f(x) − g(x) ∈ ℝ: membership, from H3, H4, 15.4
+
+    15.15. |(f − g)(x) − (L − M)| < ε
+           substitute
+             |f(x) − g(x) − (L − M)| < ε      15.14
+             |(f − g)(x) − (L − M)| < ε       mun:function-difference-value, from H3, H4, 15.4
+
+16. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f − g, and (|(f − g)(x) − (L − M)| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    exhibit, from 10, 12, 15
+
+mundane theorem bounded-times-small
+  note        If |C| is below K and |u| is below d, then |C·u| = |C|·|u| is
+              at most K·|u|, since K − |C| and |u| are not negative, and
+              K·|u| is below K·d.
+  let C ∈ ℝ                                                           (H1)
+  let u ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  let d ∈ ℝ                                                           (H4)
+  assume K > 0                                                        (H5)
+  assume |C| < K                                                      (H6)
+  assume |u| < d                                                      (H7)
+  then |C·u| < K·d
+
+1.  |u| ≥ 0
+    mun:abs-nonneg x := u
+
+2.  K − |C| > 0
+    inequalities
+      |C| < K              H6
+      0 < K − |C|          adding −|C|
+      K − |C| > 0          restate
+
+3.  K − |C| ≥ 0
+    inequalities
+      K − |C| > 0          2
+      K − |C| ≥ 0          weakening
+
+4.  (K − |C|)·|u| ≥ 0
+    mun:product-nonneg x := K − |C|, y := |u|, from 1, 3
+
+5.  K·|u| − |C|·|u| ≥ 0
+    substitute
+      (K − |C|)·|u| ≥ 0        4
+      K·|u| − |C|·|u| ≥ 0      algebra
+
+6.  |C|·|u| ≤ K·|u|
+    inequalities
+      K·|u| − |C|·|u| ≥ 0    5
+      K·|u| ≥ |C|·|u|        adding |C|·|u|
+      |C|·|u| ≤ K·|u|        restate
+
+7.  |C·u| < K·d
+    calculation
+      |C·u| = |C|·|u|     mun:abs-product x := C, y := u
+            ≤ K·|u|       6
+            < K·d         mun:less-scaled x := |u|, y := d, c := K, from H5, H7
+
+theorem limit-scaled
+  note        With d = |c| + 1, take δ for ε/d. Where f(x) is within ε/d
+              of L, c·f(x) − c·L = c·(f(x) − L) is below d·(ε/d) = ε in
+              size, since |c| is below d.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let a ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let c ∈ ℝ                                                           (H5)
+  assume lim(x → a) f(x) = L                                          (H6)
+  then        lim(x → a) (c·f)(x) = c·L
+  suffices    for all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of c·f, and (|(c·f)(x) − c·L| < ε for all x ∈ ℝ with 0 < |x − a| < δ)    (G)
+              def:limit f := c·f, L := c·L, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  |c| ≥ 0
+    mun:abs-nonneg x := c
+
+let d = |c| + 1, a real number                                        (D2)
+    mun:real-closure x := |c|, y := 1
+    reads one more than the size of c
+
+2.  d > 0
+    inequalities, from D2, 1
+
+3.  |c| < d
+    inequalities, from D2
+
+4.  ε/d > 0
+    mun:quotient-positive x := ε, y := d, from A1, 2
+
+5.  For all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    def:limit, from H6
+
+6.  There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and (|f(x) − L| < ε/d for all x ∈ ℝ with 0 < |x − a| < δ).
+    instantiate ε := ε/d in line 5, from 4
+    requires d ≠ 0: weakening, from 2
+
+7.  p ∈ ℝ. p > 0. (a − p, a + p) ∖ {a} ⊆ the domain of f. |f(x) − L| < ε/d for all x ∈ ℝ with 0 < |x − a| < p.
+    obtain p from line 6
+
+8.  the domain of c·f = the domain of f
+    mun:number-times-function-domain
+
+9.  (a − p, a + p) ∖ {a} ⊆ the domain of f
+    restate 7
+
+10. (a − p, a + p) ∖ {a} ⊆ the domain of c·f
+    substitute the domain of c·f = the domain of f (line 8) into line 9
+
+11. |f(x) − L| < ε/d for all x ∈ ℝ with 0 < |x − a| < p
+    restate 7
+
+12. |(c·f)(x) − c·L| < ε for all x ∈ ℝ with 0 < |x − a| < p
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − a| < p                                            (A2)
+
+    12.1.  x ∈ (a − p, a + p) ∖ {a}
+           mun:punctured-interval-member δ := p, from A2
+
+    12.2.  x ∈ the domain of f
+           mun:in-subset, from 9, 12.1
+
+    12.3.  x ∈ D
+           substitute
+             x ∈ the domain of f      12.2
+             x ∈ D                    mun:function-domain, from H2
+
+    12.4.  |f(x) − L| < ε/d
+           instantiate x := x in line 11, from A2
+           requires d ≠ 0: weakening, from 2
+
+    12.5.  |c·(f(x) − L)| < d·(ε/d)
+           mun:bounded-times-small C := c, u := f(x) − L, K := d, d := ε/d, from 2, 3, 12.4
+           requires f(x) ∈ ℝ: from H2, 12.3
+
+    12.6.  (c·f)(x) = c·f(x)
+           mun:number-times-function-value, from 12.3
+
+    12.7.  c·f(x) − c·L = c·(f(x) − L)
+           algebra
+           requires f(x) ∈ ℝ: from H2, 12.3
+
+    12.8.  |(c·f)(x) − c·L| < ε
+           calculation
+             |(c·f)(x) − c·L| = |c·f(x) − c·L|       substitute line 12.6
+                              = |c·(f(x) − L)|       substitute line 12.7
+                              < d·(ε/d)              12.5
+                              = ε                    algebra
+           requires d ≠ 0: weakening, from 2
+
+13. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of c·f, and (|(c·f)(x) − c·L| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    exhibit, from 7, 10, 12
+
+theorem limit-bounded-near
+  note        Take δ for ε = 1: f(x) is then within 1 of L, so |f(x)| is at
+              most |f(x) − L| + |L|, which is below |L| + 1.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let a ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  assume lim(x → a) f(x) = L                                          (H5)
+  then there exists δ > 0 such that |f(x)| < |L| + 1 for all x ∈ D with 0 < |x − a| < δ
+
+1.  For all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    def:limit, from H5
+
+2.  There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and (|f(x) − L| < 1 for all x ∈ ℝ with 0 < |x − a| < δ).
+    instantiate ε := 1 in line 1
+    requires 1 > 0: arithmetic
+
+3.  r ∈ ℝ. r > 0. (a − r, a + r) ∖ {a} ⊆ the domain of f. |f(x) − L| < 1 for all x ∈ ℝ with 0 < |x − a| < r.
+    obtain r from line 2
+
+4.  |f(x) − L| < 1 for all x ∈ ℝ with 0 < |x − a| < r
+    restate 3
+
+5.  |f(x)| < |L| + 1 for all x ∈ D with 0 < |x − a| < r
+    proof
+    let x ∈ D                                                         (K1)
+    assume 0 < |x − a| < r                                            (A1)
+
+    5.1.  x ∈ ℝ
+          mun:in-subset, from H1, K1
+
+    5.2.  |f(x) − L| < 1
+          instantiate x := x in line 4, from A1, 5.1
+
+    5.3.  f(x) − L + L = f(x)
+          algebra
+          requires f(x) ∈ ℝ: from H2, K1
+
+    5.4.  |f(x)| ≤ |f(x) − L| + |L|
+          calculation
+            |f(x)| = |f(x) − L + L|              substitute line 5.3
+                   ≤ |f(x) − L| + |L|            thm:triangle-inequality a := f(x) − L, b := L
+          requires f(x) − L ∈ ℝ: from H2, K1
+
+    5.5.  |f(x) − L| + |L| < |L| + 1
+          inequalities
+            |f(x) − L| < 1                       5.2
+            |f(x) − L| + |L| < |L| + 1           adding |L|
+          requires |f(x) − L| ∈ ℝ: mun:abs-real x := f(x) − L, from H2, K1
+
+    5.6.  |f(x)| < |L| + 1
+          transitivity, from 5.4, 5.5
+          requires |f(x)| ∈ ℝ: mun:abs-real x := f(x), from H2, K1
+          requires |f(x) − L| ∈ ℝ: mun:abs-real x := f(x) − L, from H2, K1
+
+6.  There exists δ > 0 such that |f(x)| < |L| + 1 for all x ∈ D with 0 < |x − a| < δ.
+    exhibit, from 3, 5
+
+theorem limit-product
+  note        Write f(x)·g(x) − L·M as f(x)·(g(x) − M) + M·(f(x) − L). Near
+              a, |f(x)| is below s = |L| + 1; so with g(x) within ε/(2s) of
+              M the first term is below ε/2, and with f(x) within ε/(2t) of
+              L, where t = |M| + 1, the second is.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let a ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume lim(x → a) f(x) = L                                          (H8)
+  assume lim(x → a) g(x) = M                                          (H9)
+  then        lim(x → a) (f·g)(x) = L·M
+  suffices    for all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f·g, and (|(f·g)(x) − L·M| < ε for all x ∈ ℝ with 0 < |x − a| < δ)    (G)
+              def:limit f := f·g, L := L·M, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  |L| ≥ 0
+    mun:abs-nonneg x := L
+
+let s = |L| + 1, a real number                                        (D2)
+    mun:real-closure x := |L|, y := 1
+    reads one more than the size of L
+
+2.  s > 0
+    inequalities, from D2, 1
+
+3.  |M| ≥ 0
+    mun:abs-nonneg x := M
+
+let t = |M| + 1, a real number                                        (D3)
+    mun:real-closure x := |M|, y := 1
+    reads one more than the size of M
+
+4.  t > 0
+    inequalities, from D3, 3
+
+5.  |M| < t
+    inequalities, from D3
+
+6.  2·s > 0
+    inequalities
+      s > 0              2
+      2·s > 0            multiplying by 2
+
+7.  ε/(2·s) > 0
+    mun:quotient-positive x := ε, y := 2·s, from A1, 6
+
+8.  2·t > 0
+    inequalities
+      t > 0              4
+      2·t > 0            multiplying by 2
+
+9.  ε/(2·t) > 0
+    mun:quotient-positive x := ε, y := 2·t, from A1, 8
+
+10. There exists δ > 0 such that |f(x)| < |L| + 1 for all x ∈ D with 0 < |x − a| < δ.
+    thm:limit-bounded-near, from H1, H8
+
+11. r ∈ ℝ. r > 0. |f(x)| < |L| + 1 for all x ∈ D with 0 < |x − a| < r.
+    obtain r from line 10
+
+12. For all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    def:limit, from H8
+
+13. For all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of g, and (|g(x) − M| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    def:limit f := g, L := M, from H9
+
+14. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and (|f(x) − L| < ε/(2·t) for all x ∈ ℝ with 0 < |x − a| < δ).
+    instantiate ε := ε/(2·t) in line 12, from 9
+    requires 2·t ≠ 0: weakening, from 8
+
+15. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of g, and (|g(x) − M| < ε/(2·s) for all x ∈ ℝ with 0 < |x − a| < δ).
+    instantiate ε := ε/(2·s) in line 13, from 7
+    requires 2·s ≠ 0: weakening, from 6
+
+16. p ∈ ℝ. p > 0. (a − p, a + p) ∖ {a} ⊆ the domain of f. |f(x) − L| < ε/(2·t) for all x ∈ ℝ with 0 < |x − a| < p.
+    obtain p from line 14
+
+17. q ∈ ℝ. q > 0. (a − q, a + q) ∖ {a} ⊆ the domain of g. |g(x) − M| < ε/(2·s) for all x ∈ ℝ with 0 < |x − a| < q.
+    obtain q from line 15
+
+18. (a − p, a + p) ∖ {a} ⊆ D
+    substitute
+      (a − p, a + p) ∖ {a} ⊆ the domain of f      16
+      (a − p, a + p) ∖ {a} ⊆ D                    mun:function-domain, from H3
+
+19. (a − q, a + q) ∖ {a} ⊆ E
+    substitute
+      (a − q, a + q) ∖ {a} ⊆ the domain of g      17
+      (a − q, a + q) ∖ {a} ⊆ E                    mun:function-domain f := g, from H4
+
+let n = min(p, q), a real number                                      (D4)
+    mun:min-real x := p, y := q
+    reads the smaller of p and q
+
+20. 0 < n
+    mun:lt-min z := 0, x := p, y := q, from D4, 16, 17
+
+let m = min(n, r), a real number                                      (D5)
+    mun:min-real x := n, y := r
+    reads the smaller of n and r
+
+21. 0 < m
+    mun:lt-min z := 0, x := n, y := r, from D5, 11, 20
+
+22. (a − n, a + n) ∖ {a} ⊆ D ∩ E
+    mun:punctured-interval-in-both, from D4, 18, 19
+
+23. (a − m, a + m) ∖ {a} ⊆ D ∩ E
+    mun:punctured-interval-shrinks D := D ∩ E, p := n, q := r, from D5, 22
+
+24. (a − m, a + m) ∖ {a} ⊆ the domain of f·g
+    substitute
+      (a − m, a + m) ∖ {a} ⊆ D ∩ E                                    23
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ E                    mun:function-domain, from H3
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ (the domain of g)    mun:function-domain f := g, from H4
+      (a − m, a + m) ∖ {a} ⊆ the domain of f·g                        mun:function-product-domain, from H3, H4
+
+25. |f(x) − L| < ε/(2·t) for all x ∈ ℝ with 0 < |x − a| < p
+    restate 16
+
+26. |g(x) − M| < ε/(2·s) for all x ∈ ℝ with 0 < |x − a| < q
+    restate 17
+
+27. |(f·g)(x) − L·M| < ε for all x ∈ ℝ with 0 < |x − a| < m
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − a| < m                                            (A2)
+
+    27.1.  |x − a| < n. |x − a| < r.
+           mun:lt-min z := |x − a|, x := n, y := r, from A2, D5
+
+    27.2.  |x − a| < p. |x − a| < q.
+           mun:lt-min z := |x − a|, x := p, y := q, from D4, 27.1
+
+    27.3.  x ∈ (a − m, a + m) ∖ {a}
+           mun:punctured-interval-member δ := m, from A2
+
+    27.4.  x ∈ D ∩ E
+           mun:in-subset, from 23, 27.3
+
+    27.5.  x ∈ D. x ∈ E.
+           def:intersection, from 27.4
+
+    27.6.  |f(x)| < |L| + 1
+           instantiate x := x in line 11, from A2, 27.1, 27.5
+
+    27.7.  |f(x)| < s
+           substitute s = |L| + 1 (D2) into line 27.6
+
+    27.8.  |f(x) − L| < ε/(2·t)
+           instantiate x := x in line 25, from A2, 27.2
+           requires 2·t ≠ 0: weakening, from 8
+
+    27.9.  |g(x) − M| < ε/(2·s)
+           instantiate x := x in line 26, from A2, 27.2
+           requires 2·s ≠ 0: weakening, from 6
+
+    27.10. |f(x)·(g(x) − M)| < ε/2
+           calculation
+             |f(x)·(g(x) − M)| < s·(ε/(2·s))      mun:bounded-times-small C := f(x), u := g(x) − M, K := s, d := ε/(2·s), from 2, 27.7, 27.9
+                               = ε/2              algebra
+           requires f(x) ∈ ℝ: from H3, 27.5
+           requires g(x) − M ∈ ℝ: from H4, 27.5
+           requires 2·s ≠ 0: weakening, from 6
+
+    27.11. |M·(f(x) − L)| < ε/2
+           calculation
+             |M·(f(x) − L)| < t·(ε/(2·t))         mun:bounded-times-small C := M, u := f(x) − L, K := t, d := ε/(2·t), from 4, 5, 27.8
+                            = ε/2                 algebra
+           requires f(x) − L ∈ ℝ: from H3, 27.5
+           requires 2·t ≠ 0: weakening, from 8
+
+    27.12. f(x)·g(x) − L·M = f(x)·(g(x) − M) + M·(f(x) − L)
+           algebra
+           requires f(x) ∈ ℝ: from H3, 27.5
+           requires g(x) ∈ ℝ: from H4, 27.5
+
+    27.13. |f(x)·(g(x) − M)| + |M·(f(x) − L)| < ε/2 + ε/2
+           inequalities, from 27.10, 27.11
+           requires |f(x)·(g(x) − M)| ∈ ℝ: mun:abs-real x := f(x)·(g(x) − M), from H3, H4, 27.5
+           requires |M·(f(x) − L)| ∈ ℝ: mun:abs-real x := M·(f(x) − L), from H3, 27.5
+
+    27.14. |f(x)·g(x) − L·M| < ε
+           calculation
+             |f(x)·g(x) − L·M| = |f(x)·(g(x) − M) + M·(f(x) − L)|      substitute line 27.12
+                               ≤ |f(x)·(g(x) − M)| + |M·(f(x) − L)|    thm:triangle-inequality a := f(x)·(g(x) − M), b := M·(f(x) − L)
+                               < ε/2 + ε/2                              27.13
+                               = ε                                      algebra
+           requires f(x)·(g(x) − M) ∈ ℝ: membership, from H3, H4, 27.5
+           requires M·(f(x) − L) ∈ ℝ: membership, from H3, 27.5
+
+    27.15. |(f·g)(x) − L·M| < ε
+           substitute
+             |f(x)·g(x) − L·M| < ε      27.14
+             |(f·g)(x) − L·M| < ε       mun:function-product-value, from H3, H4, 27.5
+
+28. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f·g, and (|(f·g)(x) − L·M| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    exhibit, from 21, 24, 27
 
 theorem limit-order
   note        Were L below M, f(x) would lie within (M − L)/3 of both at a
