@@ -19,6 +19,7 @@ use crate::checker::record::{CallBelow, DefineSide, RecursionStep};
 use crate::corpus::{ArgumentRole, HeadArgument, RecursionRule};
 use crate::metamath::recursion::{part_of, Lexical, Order, Recurrence};
 use crate::metamath::tables::Row;
+use crate::term::same;
 
 /// A term proved equal to another under the scope.
 struct Equal {
@@ -631,7 +632,7 @@ impl<'a> Elaborator<'a> {
         let maps = one.label() == Some("cmpo") && other.label() == Some("cmpo");
         let over_the_same = [(x, x2), (y, y2), (a, a2), (b, b2)]
             .iter()
-            .all(|(p, q)| crate::term::same(p, q));
+            .all(|(p, q)| same(p, q));
         if !maps || !over_the_same {
             return Err(self.unreached(
                 self.at,
