@@ -228,8 +228,8 @@ fn read_one(text: &str, g: &Grammar) -> Result<Node, String> {
 
 /// A chain of inequalities is the inequalities between neighbours joined by
 /// `and` from the left, the tree of the conjunction written out
-/// (`GRAMMAR.md`, "A chain of inequalities"); in the last hole of an `and`
-/// it joins that `and`'s run, and a bracketed chain is closed.
+/// (`GRAMMAR.md`, "A chain of inequalities"); wherever it stands it is that
+/// conjunction in brackets.
 #[test]
 fn a_chain_of_inequalities_is_its_conjunction_written_out() {
     let g = grammar();
@@ -240,7 +240,10 @@ fn a_chain_of_inequalities_is_its_conjunction_written_out() {
             "c > x ≥ 2·y + 1 > 0",
             "c > x and x ≥ 2·y + 1 and 2·y + 1 > 0",
         ),
-        ("P and 0 < x < 1", "P and 0 < x and x < 1"),
+        ("P and 0 < x < 1", "P and (0 < x and x < 1)"),
+        ("x = 0 or 0 < x < 1", "x = 0 or (0 < x and x < 1)"),
+        ("P and 0 < x < 1 < 2", "P and (0 < x and x < 1 and 1 < 2)"),
+        ("P and 0 < x < 1 and Q", "P and (0 < x and x < 1) and Q"),
         ("(0 < x < 1) and P", "(0 < x and x < 1) and P"),
         ("0 < x < 1 and P", "0 < x and x < 1 and P"),
         ("not (0 < x < 1)", "not (0 < x and x < 1)"),
@@ -255,11 +258,11 @@ fn a_chain_of_inequalities_is_its_conjunction_written_out() {
         let out = read_one(written, &g).unwrap();
         assert_eq!(chained.shape(), out.shape(), "{chain} against {written}");
     }
-    // The run the chain joins is the one written out, and not the chain
-    // whole beside what stands before it.
-    let joined = read_one("P and 0 < x < 1", &g).unwrap();
-    let whole = read_one("P and (0 < x and x < 1)", &g).unwrap();
-    assert_ne!(joined.shape(), whole.shape());
+    // The chain is whole beside what stands before it, and not joined to
+    // the run written out.
+    let closed = read_one("P and 0 < x < 1", &g).unwrap();
+    let run = read_one("P and 0 < x and x < 1", &g).unwrap();
+    assert_ne!(closed.shape(), run.shape());
 }
 
 /// The middle term of a chain stands in both inequalities, read once from

@@ -18,7 +18,8 @@ theorem inequality-chain
 
 theorem inequality-chain-going-down
   note        A chain may go down, `>` and `≥` together, and stands inside
-              an "and" as the conjunction written out.
+              an "and" as its conjunction in brackets, which a restate
+              groups as the conjunction written out.
   let x ∈ ℝ                                                           (H1)
   assume x ≠ 0 and 2 > x ≥ 1                                          (H2)
   then x ≠ 0 and 2 > x and x ≥ 1

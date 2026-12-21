@@ -1691,6 +1691,11 @@ impl<'a> Proof<'a> {
             // The lines the checker found each part of the claim in
             // (`joined`), put together.
             Method::Join => return self.join_proof(just.line, k, node, writer),
+            // A restate no one line states whole, its claim grouping the
+            // lines' parts otherwise, is put together as a join is.
+            Method::Restate if self.rec.joined.contains_key(&just.line) => {
+                return self.join_proof(just.line, k, node, writer)
+            }
             Method::Inspection => {
                 let Some(proof) = self.inspection_proof(just, node) else {
                     return Route::no("an inspection the record names no case of");

@@ -66,6 +66,19 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "a chain of inequalities is an `and`, and under `not` it is written in brackets, as `not (0 < x < 1)`",
         ),
+        // A phrase a define gives stands at its own level, unordered against
+        // `not`, whether it opens on a word or a letter: after `not` it takes
+        // brackets, as `not (n is odd)` does (`SYNTAX.md`, a phrase may bind
+        // a letter).
+        case(
+            "a limit after not without brackets",
+            vec![edit(
+                "tests/elaborator/limit-define.proof",
+                Some("  then not (lim(t → c) g(t) = M)".to_string()),
+                "  then not lim(t → c) g(t) = M".to_string(),
+            )],
+            "`not` and `lim` are not ordered against each other, so which is inside the other is written with brackets",
+        ),
         // A define a file writes outside its theorems is read whether or not
         // a theorem uses it.
         case(

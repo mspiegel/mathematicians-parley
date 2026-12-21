@@ -1785,6 +1785,16 @@ enum Chained<'a> {
     },
 }
 
+/// Why a phrase opening on a word may not stand where it was read
+/// (`Parser::phrase_unordered`).
+enum Unordered {
+    /// The notation around it binds tighter.
+    Looser,
+    /// The precedence order leaves the two unrelated, as it leaves a phrase
+    /// and `not`: what to say.
+    Unrelated(String),
+}
+
 /// Which way an inequality goes: `<` and `≤` up, `>` and `≥` down.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Way {
@@ -2038,6 +2048,17 @@ impl<'a> Parser<'a> {
         let Some(mut left) = self.primary()? else {
             return Ok(None);
         };
+        match outer.and_then(|outer| self.phrase_unordered(&left, outer)) {
+            None => {}
+            Some(Unordered::Looser) => return Ok(None),
+            // Said both as why no reading takes the sentence, where the
+            // outer notation opens it, and as why a shorter reading stops
+            // short.
+            Some(Unordered::Unrelated(why)) => {
+                self.refuse_order(self.i, Refusal::Said(why.clone()));
+                return self.stuck(|| Stuck::Said(why));
+            }
+        }
         loop {
             let closed = stops.iter().any(|stop| {
                 !stop.is_empty()
@@ -2055,6 +2076,41 @@ impl<'a> Parser<'a> {
                 Some(next) => left = next,
             }
         }
+    }
+
+    /// Whether `left`, read as a primary in the last hole of `outer`, is a
+    /// phrase a define gives that opens on a word, as `lim(x → a) f(x) = L`
+    /// does, and whose level does not bind tighter than `outer`'s. Such a
+    /// phrase is held by precedence as one opening on a hole is (`extend`):
+    /// `not lim(x → c) g(x) = M` is refused as `not n is odd` is, and the
+    /// brackets say where the negation stops.
+    fn phrase_unordered(&self, left: &Node, outer: &Notation) -> Option<Unordered> {
+        if left.grouped() {
+            return None;
+        }
+        let g = self.g;
+        let phrase = g
+            .notations
+            .iter()
+            .find(|n| n.phrase && n.record_id == left.notation())?;
+        let opening = phrase.parts.first().and_then(Part::literal)?;
+        if phrase.level.is_empty() {
+            return None;
+        }
+        let order = binds_tighter(&g.tighter, &phrase.level, &outer.level);
+        if order == Tighter::Yes {
+            return None;
+        }
+        let unrelated = order == Tighter::Incomparable
+            && phrase.level != outer.level
+            && !outer.level.is_empty();
+        if !unrelated {
+            return Some(Unordered::Looser);
+        }
+        Some(Unordered::Unrelated(format!(
+            "`{}` and `{opening}` are not ordered against each other, so which is inside the other is written with brackets",
+            first_words(outer)
+        )))
     }
 
     fn primary(&mut self) -> Reading {
@@ -2290,8 +2346,8 @@ impl<'a> Parser<'a> {
 
     /// What the token `tok` after `left` does to the inequality `left` ends
     /// on (`GRAMMAR.md`, "A chain of inequalities"): `left` an inequality
-    /// not in brackets, or a run of `and`s whose last conjunct is one, as
-    /// `P and 0 < x` is. None where `left` ends on no inequality, or `tok`
+    /// not in brackets, or a chain read so far, whose last conjunct is one
+    /// (`last_inequality`). None where `left` ends on no inequality, or `tok`
     /// is no sign of order or equality.
     fn chained(&self, left: &Node, tok: &Token) -> Option<Chained<'a>> {
         let last = self.last_inequality(left)?;
@@ -2320,7 +2376,10 @@ impl<'a> Parser<'a> {
     }
 
     /// The inequality `left` ends on: `left` itself, or the last conjunct
-    /// of a run of `and`s, neither in brackets, which closes it.
+    /// of a run of `and`s, neither in brackets, which closes it. The run is
+    /// a chain read so far, `a ≤ x < b` before `≤ c`: an `and` written out
+    /// takes the inequality after it into its last hole, where the chain is
+    /// read whole before the run sees the sign.
     fn last_inequality<'n>(&self, left: &'n Node) -> Option<&'n Node> {
         if left.grouped() {
             return None;
@@ -2348,11 +2407,10 @@ impl<'a> Parser<'a> {
     ///
     /// The chain is the `and` of `left` and the inequality from its last
     /// term on, so `a ≤ x < b ≤ c` goes on from the left as written-out
-    /// `and`s do. Read in the last hole of an `and`, it is left to that
-    /// `and`'s run, which takes it here again with the `and` before it, so
-    /// `P and 0 < x < 1` is the tree of `P and 0 < x and x < 1`. Under `not`
-    /// it is written in brackets, since `not 0 < x < 1` could deny the first
-    /// inequality or the chain.
+    /// `and`s do. The chain is closed wherever it stands, as a bracketed
+    /// group is: `P and 0 < x < 1` is the tree of `P and (0 < x and x < 1)`.
+    /// Under `not` it is written in brackets, since `not 0 < x < 1` could
+    /// deny the first inequality or the chain.
     fn chain(
         &mut self,
         left: &Node,
@@ -2371,20 +2429,10 @@ impl<'a> Parser<'a> {
                 return Ok(None);
             }
         };
-        let Some(conjunction) = self.conjunction() else {
+        if outer.is_some_and(|outer| outer.record_id == LOGICAL_NOT) {
+            let why = "a chain of inequalities is an `and`, and under `not` it is written in brackets, as `not (0 < x < 1)`";
+            self.refuse_order(at, Refusal::Said(why.to_string()));
             return Ok(None);
-        };
-        if let Some(outer) = outer {
-            if outer.level == conjunction.level
-                && outer.assoc.as_deref() == Some("left")
-            {
-                return Ok(None);
-            }
-            if outer.record_id == LOGICAL_NOT {
-                let why = "a chain of inequalities is an `and`, and under `not` it is written in brackets, as `not (0 < x < 1)`";
-                self.refuse_order(at, Refusal::Said(why.to_string()));
-                return Ok(None);
-            }
         }
         let start = self.i;
         let Some(link) = self.match_pattern(by, Some(&middle))? else {

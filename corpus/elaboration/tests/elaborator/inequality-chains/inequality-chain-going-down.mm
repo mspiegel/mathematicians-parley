@@ -6,6 +6,6 @@ $( tests/elaborator/inequality-chains/inequality-chain-going-down, elaborated fr
 $[ stdlib/definitions.mm $]
 
 ${
-  tests.elaborator.inequality-chains.inequality-chain-going-down $p |- ( ( A e. RR /\ ( ( -. A = 0 /\ A < 2 ) /\ 1 <_ A ) ) -> ( ( -. A = 0 /\ A < 2 ) /\ 1 <_ A ) ) $=
-    ( cr wcel cc0 wceq wn c2 clt wbr wa c1 cle simpr ) ABCADEFAGHIJKALIJM $.
+  tests.elaborator.inequality-chains.inequality-chain-going-down $p |- ( ( A e. RR /\ ( -. A = 0 /\ ( A < 2 /\ 1 <_ A ) ) ) -> ( ( -. A = 0 /\ A < 2 ) /\ 1 <_ A ) ) $=
+    ( cr wcel cc0 wceq wn c2 clt wbr c1 cle wa simpr simpld simprd jca ) ABCZADEZFZAGHIZJAKIZLZLZLZSTLUAUDSTUDSUBQUCMZNUDTUAUDSUBUEOZNPUDTUAUFOP $.
 $}

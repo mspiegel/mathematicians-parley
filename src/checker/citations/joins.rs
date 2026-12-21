@@ -318,7 +318,11 @@ pub fn join_places(
     known: &Known,
 ) -> IndexMap<usize, Vec<Vec<JoinedPart>>> {
     let mut out = IndexMap::new();
-    for step in thm.steps.iter().filter(|s| puts_parts_together(s)) {
+    for step in thm
+        .steps
+        .iter()
+        .filter(|s| puts_parts_together(s, library, known))
+    {
         let suppliers =
             Suppliers::new(step, &step.just.refs, None, None, known, library);
         let unfolds = known.unfolds_step(step);
@@ -369,7 +373,11 @@ pub fn join_wholes(
     known: &Known,
 ) -> IndexMap<usize, Vec<JoinedWhole>> {
     let mut out = IndexMap::new();
-    for step in thm.steps.iter().filter(|s| puts_parts_together(s)) {
+    for step in thm
+        .steps
+        .iter()
+        .filter(|s| puts_parts_together(s, library, known))
+    {
         let mut found = Vec::new();
         let mut first = 0;
         for s in step.claim.sentences() {
@@ -386,11 +394,17 @@ pub fn join_wholes(
 }
 
 /// Whether a step's claim is put together part by part from the lines it
-/// cites (`join_places`): a `join`, or a `restate` whose claim has several
-/// sentences, which `restatements` does not place whole.
-fn puts_parts_together(step: &Step) -> bool {
-    step.just.head.is(Method::Join)
-        || (step.just.head.is(Method::Restate) && step.claim.sentences().len() > 1)
+/// cites (`join_places`): a `join`, or a `restate` that `restatements` does
+/// not place whole, one whose claim has several sentences or one sentence
+/// no line states whole, as `P and (Q and R)` restated `(P and Q) and R`
+/// groups its parts otherwise.
+fn puts_parts_together(step: &Step, library: &Library, known: &Known) -> bool {
+    if step.just.head.is(Method::Join) {
+        return true;
+    }
+    step.just.head.is(Method::Restate)
+        && (step.claim.sentences().len() > 1
+            || restated_by(step, known, library).is_none())
 }
 
 /// Of each `join` step, each part of its claim as the page writes it, in
@@ -401,7 +415,11 @@ pub fn join_claim_parts(
     known: &Known,
 ) -> IndexMap<usize, Vec<Node>> {
     let mut out = IndexMap::new();
-    for step in thm.steps.iter().filter(|s| puts_parts_together(s)) {
+    for step in thm
+        .steps
+        .iter()
+        .filter(|s| puts_parts_together(s, library, known))
+    {
         let parts: Option<Vec<Node>> = step
             .claim
             .sentences()
