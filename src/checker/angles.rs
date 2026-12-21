@@ -210,9 +210,9 @@ pub fn check_record_angles(
         let sorts = &record_sorts[&i];
         // A sentence that does not read is `database::check_statements`'s to
         // report, at the same line.
-        let read = |text: &str, line: usize| -> Vec<Node> {
+        let read = |written: &Written| -> Vec<Node> {
             let mut out = Vec::new();
-            for s in Written::new(unlabel(text), &r.path, line).sentences() {
+            for s in written.sentences() {
                 match s.read(env.g, sorts) {
                     Ok(node) => out.push(node),
                     Err(_) => continue,
@@ -224,15 +224,18 @@ pub fn check_record_angles(
             .hypotheses
             .iter()
             .filter(|h| h.kind == Intro::Assume)
-            .map(|h| (read(&h.text, h.line), h.line))
+            .map(|h| {
+                let written = Written::new(unlabel(&h.text), &r.path, h.line);
+                (read(&written), h.line)
+            })
             .collect();
         let said: Vec<Apart> = assumed
             .iter()
             .flat_map(|(nodes, _)| nodes.iter().flat_map(|n| apart(n, &ids)))
             .collect();
         let mut places = assumed;
-        places.extend(r.conclusions.iter().map(|(t, n)| {
-            let nodes = read(t, *n);
+        places.extend(r.conclusions.iter().map(|stated| {
+            let nodes = read(stated);
             // A define's record states its pattern beside its meaning; the
             // pattern is what it defines, not a use, so only the meaning is
             // held to the rule.
@@ -240,7 +243,7 @@ pub fn check_record_angles(
                 Some(_) => nodes.into_iter().map(meaning_side).collect(),
                 None => nodes,
             };
-            (nodes, *n)
+            (nodes, stated.line())
         }));
         for (nodes, line) in places {
             let mut earlier = Vec::new();

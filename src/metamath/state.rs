@@ -79,7 +79,7 @@ fn cited_text(thm: &Theorem, items: &IndexMap<String, Item>) -> String {
         match items.get(&name) {
             Some(Item::Record(r)) => {
                 parts.extend(r.hypotheses.iter().map(|h| h.text.as_str()));
-                parts.extend(r.conclusions.iter().map(|(text, _)| text.as_str()));
+                parts.extend(r.conclusions.iter().map(|stated| stated.text()));
             }
             Some(Item::Theorem(t)) => {
                 parts.extend(t.hypotheses.iter().map(|h| h.text.as_str()));

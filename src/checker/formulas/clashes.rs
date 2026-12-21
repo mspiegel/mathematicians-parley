@@ -532,12 +532,11 @@ pub fn defined_words(
                 );
             }
         }
-        let (Some((text, line)), Some(record_sorts)) =
-            (r.conclusions.first(), sorts.get(&i))
+        let (Some(stated), Some(record_sorts)) = (r.conclusions.first(), sorts.get(&i))
         else {
             continue;
         };
-        let stated = Written::new(text, &r.path, *line).formula();
+        let stated = stated.formula();
         let Ok(node) = stated.and_then(|s| s.read(env.g, record_sorts)) else {
             continue;
         };

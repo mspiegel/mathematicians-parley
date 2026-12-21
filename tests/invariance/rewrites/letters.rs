@@ -146,10 +146,10 @@ pub(super) fn subjects_named(
         else {
             continue;
         };
-        let Some((said, _)) = record.conclusions.first() else {
+        let Some(said) = record.conclusions.first() else {
             continue;
         };
-        let left = said.split(" ↔ ").next().unwrap_or("");
+        let left = said.text().split(" ↔ ").next().unwrap_or("");
         let Some(subject) = ctx.tokens(left).and_then(|t| {
             t.into_iter()
                 .find(|t| t.kind == TokenKind::Name)
@@ -216,7 +216,7 @@ pub(super) fn library_pool(ctx: &Context, thm: &Theorem) -> Vec<String> {
             if let Some(r) = ctx.corpus.records.iter().find(|r| r.qualified() == full) {
                 let mut texts: Vec<&str> =
                     r.hypotheses.iter().map(|h| h.text.as_str()).collect();
-                texts.extend(r.conclusions.iter().map(|(c, _)| c.as_str()));
+                texts.extend(r.conclusions.iter().map(|c| c.text()));
                 for t in texts {
                     for l in ctx.letters_of(t) {
                         if !pool.contains(&l) {

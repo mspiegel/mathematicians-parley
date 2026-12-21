@@ -2,16 +2,16 @@
 
 use std::borrow::Cow;
 use std::iter;
+use std::mem;
 
 use crate::formula::token::{lowered_run, raised_run};
 
 use crate::rules::System;
 
-use crate::formula::page::{Case, Written};
+use crate::formula::page::{Case, ChosenCondition, Defining, RangeLetters, Written};
+use crate::formula::symbol::Symbol;
 use crate::outcome::{Built, Declined, Route};
 use crate::text::{repr, squash};
-
-use super::skeleton::range_line;
 
 /// What a `define` line says: a name, and the term it stands for.
 ///
@@ -272,7 +272,8 @@ pub struct Phrase {
     pub name: String,
     /// The phrase as written, one piece to a word.
     pub pieces: Vec<Piece>,
-    /// The meaning as written, its lines joined, without the `where` part.
+    /// The meaning as written, its lines joined, without the `where` part
+    /// and the sentences after its full stop.
     pub meaning: String,
     /// What the `where` part after the meaning says each slot it names is:
     /// `where W is a set`. It says a kind and no fact, for a slot nothing in
@@ -280,10 +281,15 @@ pub struct Phrase {
     /// or a number. A `for` part's `f a function from reals to reals` is
     /// one too.
     pub kinds: Vec<SlotKind>,
-    /// Each piece of the `where` part saying what letters the meaning's
-    /// quantifiers bind range over, `ε, δ range over ℝ`, as written: it is
-    /// a theorem's range line, so the meaning may write `for all ε > 0`.
-    pub ranges: Vec<String>,
+    /// Each piece of the `where` part, and each sentence after the meaning,
+    /// saying what letters range over, `ε, δ range over ℝ`. For a letter
+    /// the meaning's quantifiers bind it is a theorem's range line, so the
+    /// meaning may write `for all ε > 0`; a letter nothing binds it binds
+    /// (`Written::meaning`).
+    pub ranges: Vec<RangeSaid>,
+    /// Each sentence after the meaning adding a condition to what a `there
+    /// exists` asks of its letter, `δ is also chosen with P`, in order.
+    pub chosen: Vec<ChosenWith>,
     /// Whether the phrase says something or names a value.
     pub names: PhraseNames,
     /// The `for` part of a phrase naming a value, each condition that is a
@@ -304,6 +310,29 @@ pub struct ForCondition {
     pub slot: String,
     /// The condition as written.
     pub said: String,
+}
+
+/// What letters a phrase define says range over a set: `ε, δ range over ℝ`
+/// of its `where` part, or `ε, δ and x range over ℝ.` after its meaning.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RangeSaid {
+    /// The letters, in the order written.
+    pub letters: Vec<String>,
+    /// The set as written.
+    pub set: String,
+    /// The piece or sentence as written.
+    pub text: String,
+}
+
+/// A sentence after a phrase define's meaning adding a condition to what
+/// the `there exists` introducing a letter asks of it: `δ is also chosen
+/// with (a − δ, a + δ) ∖ {a} ⊆ the domain of f.`
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChosenWith {
+    /// The letter, δ.
+    pub letter: String,
+    /// The condition as written.
+    pub with: String,
 }
 
 /// One rule of a symbol given by recursion: `f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`. Where its
@@ -504,6 +533,59 @@ pub struct CommutingSlots {
 }
 
 impl Phrase {
+    /// The meaning as the define at `line` of `path` states it: what it
+    /// says, with what the sentences after it say put in, each range of
+    /// letters and each condition a letter is also chosen with
+    /// (`Written::meaning`).
+    pub fn meaning_written(&self, path: &str, line: usize) -> Written {
+        let ranges: Vec<RangeLetters> = self
+            .ranges
+            .iter()
+            .map(|r| RangeLetters {
+                letters: r.letters.iter().map(|l| Symbol::of(l)).collect(),
+                set: Written::set(Written::new(&r.set, path, line)),
+                said: r.text.clone(),
+            })
+            .collect();
+        let chosen: Vec<ChosenCondition> = self
+            .chosen
+            .iter()
+            .map(|c| ChosenCondition {
+                letter: Symbol::of(&c.letter),
+                with: Written::new(&c.with, path, line),
+            })
+            .collect();
+        let sentences: Vec<String> = iter::once(self.meaning.clone())
+            .chain(self.ranges.iter().map(|r| r.text.clone()))
+            .chain(
+                self.chosen
+                    .iter()
+                    .map(|c| format!("{} is also chosen with {}", c.letter, c.with)),
+            )
+            .collect();
+        Written::meaning(
+            sentences.join(". "),
+            Written::new(&self.meaning, path, line),
+            ranges,
+            chosen,
+        )
+    }
+
+    /// What the define at `line` of `path` states: the phrase, related to
+    /// its meaning by `↔`, or by `=` where it names a value
+    /// (`Written::defines`).
+    pub fn stated(&self, path: &str, line: usize) -> Written {
+        let relation = match self.names {
+            PhraseNames::Statement => Defining::Statement,
+            PhraseNames::Value => Defining::Value,
+        };
+        Written::defines(
+            Written::new(self.written(), path, line),
+            relation,
+            self.meaning_written(path, line),
+        )
+    }
+
     /// The slots in the order the phrase writes them.
     pub fn slots(&self) -> Vec<&str> {
         self.pieces.iter().flat_map(Piece::slots).collect()
@@ -1517,7 +1599,11 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
             "define {name} says no `means`: a phrase define is `define {name}: <phrase> means <meaning>`"
         ));
     };
-    let after = &words[at + 1..];
+    // The meaning ends at a full stop, and each sentence after it says one
+    // thing (`SYNTAX.md`, "A long meaning may be followed by sentences").
+    let mut sentences = full_stops(&words[at + 1..]).into_iter();
+    let after = sentences.next().unwrap_or_default();
+    let after = after.as_slice();
     // The comma before `where` closes the meaning and is no part of it.
     let (meaning, kinds_said) = match where_at(after) {
         Some(cut) => {
@@ -1527,6 +1613,7 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         }
         None => (after.join(" "), None),
     };
+    let following: Vec<String> = sentences.map(|s| s.join(" ")).collect();
     if meaning.is_empty() {
         return Route::no(format!("define {name} says nothing after `means`"));
     }
@@ -1547,20 +1634,81 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
         meaning,
         kinds: Vec::new(),
         ranges: Vec::new(),
+        chosen: Vec::new(),
         names: PhraseNames::Statement,
         conditions: Vec::new(),
         rules: Vec::new(),
     };
     let slots = made.slots();
+    let mut pieces: Vec<String> = Vec::new();
     if let Some(said) = kinds_said {
-        let where_part = match slot_kinds(name, said, &slots) {
-            Built(where_part) => where_part,
-            Declined(d) => return Declined(d),
-        };
-        made.kinds = where_part.kinds;
-        made.ranges = where_part.ranges;
+        let text = said.join(" ");
+        if text.is_empty() {
+            return Route::no(format!("define {name} says nothing after `where`"));
+        }
+        pieces.extend(range_pieces(&text));
     }
+    let mut chosen: Vec<ChosenWith> = Vec::new();
+    for sentence in following {
+        match chosen_with(&sentence) {
+            Some(with) => chosen.push(with),
+            None => pieces.push(sentence),
+        }
+    }
+    let said = match slot_kinds(name, &pieces, &slots) {
+        Built(said) => said,
+        Declined(d) => return Declined(d),
+    };
+    made.chosen = chosen;
+    made.kinds = said.kinds;
+    made.ranges = said.ranges;
     Built(DefineParts::Phrase(made))
+}
+
+/// The words after a phrase define's `means`, cut into sentences at each
+/// word closed by a full stop outside every bracket, the full stop dropped:
+/// the meaning, then each sentence after it. Words after the last full stop
+/// are a sentence of their own.
+fn full_stops<'w>(words: &[&'w str]) -> Vec<Vec<&'w str>> {
+    let mut out: Vec<Vec<&'w str>> = Vec::new();
+    let mut sentence: Vec<&'w str> = Vec::new();
+    let mut depth = 0i32;
+    for w in words {
+        for c in w.chars() {
+            match c {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => depth -= 1,
+                _ => {}
+            }
+        }
+        match w.strip_suffix('.').filter(|_| depth == 0) {
+            Some(last) => {
+                if !last.is_empty() {
+                    sentence.push(last);
+                }
+                out.push(mem::take(&mut sentence));
+            }
+            None => sentence.push(w),
+        }
+    }
+    if !sentence.is_empty() {
+        out.push(sentence);
+    }
+    out
+}
+
+/// A sentence after a phrase define's meaning read as `<letter> is also
+/// chosen with <condition>`; None for any other sentence.
+fn chosen_with(sentence: &str) -> Option<ChosenWith> {
+    let words: Vec<&str> = sentence.split_whitespace().collect();
+    let [letter, "is", "also", "chosen", "with", ..] = words.as_slice() else {
+        return None;
+    };
+    let with = words[5..].join(" ");
+    (is_one_name(letter) && !with.is_empty()).then(|| ChosenWith {
+        letter: letter.to_string(),
+        with,
+    })
 }
 
 /// The pieces of a phrase that opens with a letter, `said` its words before
@@ -1758,6 +1906,7 @@ fn value_parts(name: &str, pieces: Vec<Piece>, after: &[&str]) -> Route<DefinePa
         meaning: value,
         kinds: Vec::new(),
         ranges: Vec::new(),
+        chosen: Vec::new(),
         names: PhraseNames::Value,
         conditions: Vec::new(),
         rules: Vec::new(),
@@ -1864,6 +2013,7 @@ fn symbol_recursion_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
         meaning: rules.last().map(|r| r.value.clone()).unwrap_or_default(),
         kinds: Vec::new(),
         ranges: Vec::new(),
+        chosen: Vec::new(),
         names: PhraseNames::Value,
         conditions: Vec::new(),
         rules,
@@ -2096,25 +2246,22 @@ fn where_at(words: &[&str]) -> Option<usize> {
 /// names, and each range of letters its meaning's quantifiers bind.
 struct WherePart {
     kinds: Vec<SlotKind>,
-    ranges: Vec<String>,
+    ranges: Vec<RangeSaid>,
 }
 
-/// The `where` part of a phrase's define, the words after `where`, read
-/// into what it says; or a decline saying what is wrong. Each piece,
-/// between commas, is `<slot> is a set`, `<slot> is a point` or `<slot> is
-/// a function from <things> to <things>`, things being numbers or points,
-/// and names a slot of the phrase that no other piece names; or a list of
-/// slots, `M, A and B are points`; or a range, `ε, δ range over ℝ`, whose
-/// letters the commas before `range` list and which are no slots.
-fn slot_kinds(name: &str, said: &[&str], slots: &[&str]) -> Route<WherePart> {
-    let text = said.join(" ");
-    if text.is_empty() {
-        return Route::no(format!("define {name} says nothing after `where`"));
-    }
+/// The pieces of a phrase's define that say what its slots are and what
+/// letters range over: those of its `where` part, cut between commas, and
+/// each sentence after its meaning. Read into what they say; or a decline
+/// saying what is wrong. Each piece is `<slot> is a set`, `<slot> is a
+/// point` or `<slot> is a function from <things> to <things>`, things being
+/// numbers or points, and names a slot of the phrase that no other piece
+/// names; or a list of slots, `M, A and B are points`; or a range, `ε, δ
+/// range over ℝ`, whose letters are no slots and are each given one range.
+fn slot_kinds(name: &str, pieces: &[String], slots: &[&str]) -> Route<WherePart> {
     let mut out: Vec<SlotKind> = Vec::new();
-    let mut ranges: Vec<String> = Vec::new();
-    for piece in range_pieces(&text) {
-        if let Some(points) = points_line(&piece) {
+    let mut ranges: Vec<RangeSaid> = Vec::new();
+    for piece in pieces {
+        if let Some(points) = points_line(piece) {
             for slot in points {
                 if let Declined(d) = slot_named_once(name, slot, slots, &out) {
                     return Declined(d);
@@ -2126,13 +2273,21 @@ fn slot_kinds(name: &str, said: &[&str], slots: &[&str]) -> Route<WherePart> {
             }
             continue;
         }
-        if let Some(range) = range_line(&piece) {
-            if let Some(slot) = range.letters.iter().find(|l| slots.contains(l)) {
+        if let Some(range) = range_said(piece) {
+            if let Some(slot) =
+                range.letters.iter().find(|l| slots.contains(&l.as_str()))
+            {
                 return Route::no(format!(
                     "define {name}: its `where` part says {slot} ranges over a set, and {slot} is a slot of its phrase, which a `for all` does not bind"
                 ));
             }
-            ranges.push(piece);
+            let given = |l: &String| ranges.iter().any(|r| r.letters.contains(l));
+            if let Some(twice) = range.letters.iter().find(|l| given(l)) {
+                return Route::no(format!(
+                    "define {name} says what {twice} ranges over twice"
+                ));
+            }
+            ranges.push(range);
             continue;
         }
         let piece = piece.as_str();
@@ -2202,6 +2357,29 @@ fn points_line(piece: &str) -> Option<Vec<&str>> {
     (letters.len() >= 2 && letters.iter().all(|l| is_one_name(l))).then_some(letters)
 }
 
+/// A piece read as a range, `ε, δ range over ℝ` or `ε, δ and x range over
+/// ℝ`: letters listed with commas, the last perhaps after `and`, then
+/// `range over` or `ranges over` and a set. None for any other piece.
+fn range_said(piece: &str) -> Option<RangeSaid> {
+    let words: Vec<&str> = piece.split_whitespace().collect();
+    let at = words
+        .windows(2)
+        .position(|w| matches!(w[0], "range" | "ranges") && w[1] == "over")?;
+    let listed = words[..at].join(" ");
+    let letters: Vec<String> = listed
+        .split(',')
+        .flat_map(|part| part.split(" and "))
+        .map(|l| l.trim().to_string())
+        .collect();
+    let set = words[at + 2..].join(" ");
+    let named = !letters.is_empty() && letters.iter().all(|l| is_one_name(l));
+    (named && !set.is_empty()).then(|| RangeSaid {
+        letters,
+        set,
+        text: piece.to_string(),
+    })
+}
+
 /// A `where` part cut into its pieces at commas, the letters listed before
 /// a range or a list of points joined to it: `W is a set, ε, δ range over
 /// ℝ` is `W is a set` and `ε, δ range over ℝ`, and `M, A, B are points` one
@@ -2214,7 +2392,7 @@ fn range_pieces(text: &str) -> Vec<String> {
             listed.push(piece);
             continue;
         }
-        if range_line(piece).is_some() || piece.ends_with(" are points") {
+        if range_said(piece).is_some() || piece.ends_with(" are points") {
             listed.push(piece);
             out.push(listed.join(", "));
         } else {

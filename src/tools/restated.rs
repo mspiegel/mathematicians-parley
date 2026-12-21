@@ -354,10 +354,14 @@ pub fn restatements(records: &[Record], g: &Grammar) -> Checked<Restatements> {
             }
         };
         let mut ways: Vec<Restated> = Vec::new();
-        for (conclusion, at) in &r.conclusions {
-            let at = *at;
-            let claim = conclusion.split_whitespace().collect::<Vec<_>>().join(" ");
-            let said = Written::new(&claim, &r.path, r.line).sentences();
+        for conclusion in &r.conclusions {
+            let at = conclusion.line();
+            let claim = conclusion
+                .text()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            let said = conclusion.sentences();
             let sides = match said.as_slice() {
                 [one] => shapes.parts(one, &sorts, "wb")?,
                 _ => None,

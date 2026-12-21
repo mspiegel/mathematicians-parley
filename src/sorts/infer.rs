@@ -1705,7 +1705,19 @@ pub fn claim_text(
     env: Env,
     store: &mut Store,
 ) {
-    for sentence in Written::new(text, &reader.path, line.line).sentences() {
+    let written = Written::new(text, &reader.path, line.line);
+    claim_written(reader, &written, line, env, store);
+}
+
+/// `claim_text`, of a formula as the skeleton reader or a record holds it.
+pub fn claim_written(
+    reader: &mut Reader,
+    written: &Written,
+    line: At,
+    env: Env,
+    store: &mut Store,
+) {
+    for sentence in written.sentences() {
         let node = match sentence.read_so_far(env.g, &reader.sorts(store)) {
             Ok(Built(node)) => node,
             Ok(Declined(_)) => continue,
@@ -1734,8 +1746,8 @@ pub fn read_record(record: &Record, env: Env, store: &mut Store) -> Reader {
             assumed_text(&mut reader, &text, h.line.into(), env, store);
         }
     }
-    for (text, no) in &record.conclusions {
-        claim_text(&mut reader, text, (*no).into(), env, store);
+    for stated in &record.conclusions {
+        claim_written(&mut reader, stated, stated.line().into(), env, store);
     }
     reader
 }
@@ -1778,15 +1790,15 @@ pub fn value_phrase_sort(record: &Record, env: Env, names: &[&str]) -> String {
         slots.push(written_with_variables(&store, &k, &mut named));
     }
     let mut value = store.var();
-    for (text, no) in &record.conclusions {
-        for sentence in Written::new(text, &reader.path, *no).sentences() {
+    for stated in &record.conclusions {
+        for sentence in stated.sentences() {
             let sorts = reader.sorts(&store);
             let Ok(Built(node)) = sentence.read_so_far(env.g, &sorts) else {
                 continue;
             };
             if let [_, said] = node.children() {
-                value =
-                    reader.sort_of(said, (*no).into(), &IndexMap::new(), &mut store);
+                let at = stated.line().into();
+                value = reader.sort_of(said, at, &IndexMap::new(), &mut store);
             }
         }
     }

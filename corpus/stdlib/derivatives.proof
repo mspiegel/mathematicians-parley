@@ -1,8 +1,8 @@
 define has-derivative: f has derivative L at c means
-       for all ε > 0, there exists δ > 0 such that
-       (c − δ, c + δ) ⊆ the domain of f, and
-       (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ),
-       where f is a function from numbers to numbers, ε, δ range over ℝ    (D1)
+       for all ε > 0, there exists δ > 0 such that if 0 < |x − c| < δ then |(f(x) − f(c))/(x − c) − L| < ε.
+       ε, δ and x range over ℝ.
+       δ is also chosen with (c − δ, c + δ) ⊆ the domain of f.
+       f is a function from numbers to numbers.                         (D1)
        reads the difference quotients of f at c are as close to L as wanted near c
 
 define differentiable-at: f is differentiable at c means

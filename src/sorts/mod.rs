@@ -203,7 +203,7 @@ pub fn define_formulas(d: &DefineLine) -> Vec<Written> {
             .map(|a| d.formula(&a.domain))
             .chain(r.rules.iter().map(|rule| d.rule(&rule.rule)))
             .collect(),
-        Built(DefineParts::Phrase(p)) => vec![d.formula(&p.meaning)],
+        Built(DefineParts::Phrase(p)) => vec![p.meaning_written(&d.path, d.line)],
         Declined(_) => Vec::new(),
     }
 }

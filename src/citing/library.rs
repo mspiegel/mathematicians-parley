@@ -969,15 +969,15 @@ impl<'a> Library<'a> {
         let item = &self.records[i];
         let sorts = &self.record_sorts[&i];
         let mut out = Vec::new();
-        for (text, at) in &item.conclusions {
+        for stated in &item.conclusions {
             let lines: Vec<(Intro, Written)> = item
                 .hypotheses
                 .iter()
-                .filter(|h| h.line < *at)
+                .filter(|h| h.line < stated.line())
                 .map(|h| (h.kind, h.body(&item.path)))
                 .collect();
             let wants = self.facts(&lines, sorts);
-            let gives = self.trees(&[Written::new(text, &item.path, *at)], sorts);
+            let gives = self.trees(slice::from_ref(stated), sorts);
             let functions = applied_functions(
                 gives.iter().chain(wants.iter().map(|w| &w.tree)),
                 &lines,

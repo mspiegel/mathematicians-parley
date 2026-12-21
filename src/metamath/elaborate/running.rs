@@ -1179,7 +1179,11 @@ impl<'a> Elaborator<'a> {
             // cites, or is a defect (`take_definition`).
             how = Some(if item.metamath_target().is_none() {
                 How::TakeDefinition
-            } else if item.conclusions.iter().any(|(text, _)| text.contains('↔')) {
+            } else if item
+                .conclusions
+                .iter()
+                .any(|stated| stated.text().contains('↔'))
+            {
                 How::Reading(self.reading(item, step)?)
             } else {
                 How::UnfoldEquation

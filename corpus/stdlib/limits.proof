@@ -32,10 +32,10 @@ import definition         stdlib/sets/intersection
 import definition         stdlib/sets/subset
 
 define limit: lim(x → a) f(x) = L means
-       for all ε > 0, there exists δ > 0 such that
-       (a − δ, a + δ) ∖ {a} ⊆ the domain of f, and
-       (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < δ),
-       where f is a function from numbers to numbers, ε, δ range over ℝ    (D1)
+       for all ε > 0, there exists δ > 0 such that if 0 < |x − a| < δ then |f(x) − L| < ε.
+       ε, δ and x range over ℝ.
+       δ is also chosen with (a − δ, a + δ) ∖ {a} ⊆ the domain of f.
+       f is a function from numbers to numbers.                         (D1)
        reads f(x) is as close to L as wanted for every x ≠ a close enough to a
 
 mundane theorem punctured-interval-member

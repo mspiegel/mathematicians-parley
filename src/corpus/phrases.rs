@@ -16,6 +16,7 @@ use super::define::{define_parts, DefineParts, Phrase, PhraseHole, PhraseNames};
 use super::module_of;
 use super::proof::{DefineLine, FileScope, Hypothesis, Intro, Range, UnderDefine};
 use super::records::{Record, RecordKind};
+use crate::formula::page::Written;
 use crate::outcome::Built;
 use crate::sorts::infer::sort_variable;
 
@@ -155,14 +156,13 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
     // builds the symbol's function from the rules and takes a rule where a
     // step cites it (`CheckedTheorem::recursion_steps`), Metamath by `frr2`
     // at the step and Lean by the rule's lemma written beside the function.
-    let (metamath, lean, relation) = match p.said.names {
+    let (metamath, lean) = match p.said.names {
         _ if !p.said.rules.is_empty() => (
             super::records::NOTHING_TO_PROVE,
             super::records::NOTHING_TO_PROVE,
-            "=",
         ),
-        PhraseNames::Statement => ("biid", "Iff.rfl", "↔"),
-        PhraseNames::Value => ("eqid", "by rfl", "="),
+        PhraseNames::Statement => ("biid", "Iff.rfl"),
+        PhraseNames::Value => ("eqid", "by rfl"),
     };
     fields.insert(
         super::records::METAMATH_PROOF.to_string(),
@@ -182,13 +182,18 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
         record.lines.insert("decided".to_string(), decided.line);
     }
     record.slot_kinds = p.said.kinds.clone();
-    // A range the `where` part says is the item's range line, read with its
-    // statement as a theorem's is.
+    // A range the `where` part or a sentence after the meaning says is the
+    // item's range line, read with its statement as a theorem's is.
     record.ranges = p
         .said
         .ranges
         .iter()
-        .filter_map(|said| Range::read(said, d.line))
+        .map(|said| Range {
+            names: said.letters.clone(),
+            set: said.set.clone(),
+            text: said.text.clone(),
+            line: d.line,
+        })
         .collect();
     // Each `for` condition is a let of the item, which a step citing it
     // shows as it shows a theorem's.
@@ -208,15 +213,14 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
     // A symbol given by recursion concludes each of its rules; any other
     // phrase, that it is its value or meaning.
     record.conclusions = if p.said.rules.is_empty() {
-        vec![(
-            format!("{} {relation} ({})", p.said.written(), p.said.meaning),
-            d.line,
-        )]
+        vec![p.said.stated(&d.path, d.line)]
     } else {
         p.said
             .rules
             .iter()
-            .map(|r| (format!("{} = ({})", r.head, r.value), d.line))
+            .map(|r| {
+                Written::new(format!("{} = ({})", r.head, r.value), &d.path, d.line)
+            })
             .collect()
     };
     record

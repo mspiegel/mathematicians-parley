@@ -564,19 +564,19 @@ pub fn check_statements(
                 );
             }
         }
-        let mut places: Vec<(&str, usize)> = r
+        let mut places: Vec<Written> = r
             .hypotheses
             .iter()
             .filter(|h| h.kind == Intro::Assume)
-            .map(|h| (h.text.as_str(), h.line))
+            .map(|h| Written::new(unlabel(&h.text), &r.path, h.line))
             .collect();
-        places.extend(r.conclusions.iter().map(|(t, n)| (t.as_str(), *n)));
-        for (text, no) in places {
-            for sentence in Written::new(unlabel(text), &r.path, no).sentences() {
+        places.extend(r.conclusions.iter().cloned());
+        for written in places {
+            for sentence in written.sentences() {
                 if let Err(p) = sentence.read(env.g, sorts) {
                     report.say(
                         &r.path,
-                        no,
+                        written.line(),
                         format!("{} {}: {}", r.header(), r.name, p.message),
                     );
                 }
@@ -695,22 +695,22 @@ pub fn check_unsorted(
         if !r.kind.is_item() {
             continue;
         }
-        let mut places: Vec<(&str, usize)> = r
+        let mut places: Vec<Written> = r
             .hypotheses
             .iter()
             .filter(|h| h.kind == Intro::Assume)
-            .map(|h| (h.text.as_str(), h.line))
+            .map(|h| Written::new(unlabel(&h.text), &r.path, h.line))
             .collect();
         if r.kind.is_fact() {
-            places.extend(r.conclusions.iter().map(|(t, n)| (t.as_str(), *n)));
+            places.extend(r.conclusions.iter().cloned());
         }
         let mut trees: Vec<(usize, Node)> = Vec::new();
-        for (text, no) in places {
-            for sentence in Written::new(unlabel(text), &r.path, no).sentences() {
+        for written in places {
+            for sentence in written.sentences() {
                 let Ok(tree) = sentence.read(env.g, &record_sorts[&i]) else {
                     continue; // check_statements says so
                 };
-                trees.push((no, tree));
+                trees.push((written.line(), tree));
             }
         }
         // What the `let` lines say, and every name a line puts in a set

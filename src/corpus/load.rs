@@ -239,7 +239,7 @@ impl<'a> Item<'a> {
                 || (!text.is_empty() && text.chars().all(char::is_alphabetic))
         };
         match self {
-            Item::Record(r) => r.conclusions.iter().any(|(text, _)| said(text)),
+            Item::Record(r) => r.conclusions.iter().any(|stated| said(stated.text())),
             Item::Theorem(t) => said(&t.conclusion),
         }
     }

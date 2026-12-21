@@ -41,7 +41,7 @@ use indexmap::{IndexMap, IndexSet};
 
 use crate::citing::{Introduced, Library, Proved};
 use crate::corpus::define::defined_marks;
-use crate::corpus::proof::{chain_reasons, reason_as_step, ReadAs};
+use crate::corpus::proof::{chain_reasons, reason_as_step, Range, ReadAs};
 use crate::corpus::{
     index, link_definitions, link_functions, module_of, parse_database, parse_proof,
     proof_files, record_files, Called, Corpus, FileScope, Intro, Item, Method, Record,
@@ -3194,10 +3194,33 @@ fn check_records(
             .map(|h| h.body(&r.path))
             .collect();
         let parts = sorts::record_formulas(r);
+        // A phrase define's range of a letter no quantifier of its meaning
+        // binds binds it, and no quantifier leans on it. A meaning that does
+        // not read is `check_phrases`'s to report.
+        let binding: Vec<Symbol> = r
+            .conclusions
+            .iter()
+            .filter_map(|c| c.range_bound_letters(env.g, &record_sorts[&i]).ok())
+            .flatten()
+            .collect();
+        let ranges: Vec<Range> = r
+            .ranges
+            .iter()
+            .map(|range| Range {
+                names: range
+                    .names
+                    .iter()
+                    .filter(|n| !binding.contains(&Symbol::of(n)))
+                    .cloned()
+                    .collect(),
+                ..range.clone()
+            })
+            .filter(|range| !range.names.is_empty())
+            .collect();
         structure::check_ranges(
             report,
             &r.path,
-            &r.ranges,
+            &ranges,
             &lets,
             &sorts::written_tokens(&parts, env.g),
             env,

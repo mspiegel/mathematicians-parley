@@ -331,6 +331,94 @@ fn a_phrase_binding_a_letter_holds_only_its_slots() {
     assert_eq!(p.places(), None);
 }
 
+/// The limit's meaning as the define writes it, its sentences after it,
+/// read with its slots' sorts and its ranges.
+fn limit_meaning(text: &str, g: &Grammar) -> Result<Node, String> {
+    let Built(DefineParts::Phrase(p)) = define_parts(text) else {
+        return Err("the define does not read as a phrase".to_string());
+    };
+    let function = Whole::Function(
+        Arc::new(Whole::read("number").unwrap()),
+        Arc::new(Whole::read("number").unwrap()),
+    );
+    let mut sorts: Sorts = [
+        (Symbol::of("f"), Sort::whole(function).unwrap()),
+        (Symbol::of("a"), Sort::of("number")),
+        (Symbol::of("L"), Sort::of("number")),
+    ]
+    .into_iter()
+    .collect();
+    sorts.ranges = Arc::new(
+        p.ranges
+            .iter()
+            .flat_map(|r| r.letters.iter().map(|l| (l.clone(), r.set.clone())))
+            .collect(),
+    );
+    p.meaning_written("front-end", 0)
+        .formula()
+        .and_then(|s| s.read(g, &sorts))
+        .map_err(|p| p.message)
+}
+
+/// A long meaning followed by sentences is the meaning written out in full
+/// (`SYNTAX.md`, "A long meaning may be followed by sentences"): x, which
+/// no quantifier binds, is bound around the smallest statement holding
+/// every x, and the condition δ is also chosen with is put after δ's bound.
+#[test]
+fn a_meaning_followed_by_sentences_is_the_meaning_written_out() {
+    let g = grammar();
+    let sentences = "define limit: lim(x → a) f(x) = L means\n       for all ε > 0, there exists δ > 0 such that if 0 < |x − a| < δ then |f(x) − L| < ε.\n       ε, δ and x range over ℝ.\n       δ is also chosen with (a − δ, a + δ) ∖ {a} ⊆ the domain of f.\n       f is a function from numbers to numbers.                         (D1)";
+    let written = "define limit: lim(x → a) f(x) = L means\n       for all ε > 0, there exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f and (for all x ∈ ℝ, if 0 < |x − a| < δ then |f(x) − L| < ε),\n       where f is a function from numbers to numbers, ε, δ range over ℝ    (D1)";
+    let read = limit_meaning(sentences, &g).unwrap();
+    let out = limit_meaning(written, &g).unwrap();
+    assert_eq!(read.shape(), out.shape());
+    assert_eq!(g.print(&read), g.print(&out));
+    let sorted = |n: &Node| -> Vec<String> {
+        n.walk()
+            .iter()
+            .filter(|m| m.is_name())
+            .map(|m| format!("{} {:?}", m.text(), m.sort()))
+            .collect()
+    };
+    assert_eq!(sorted(&read), sorted(&out));
+    // The sentence saying what f is says what the `where` part says.
+    let (Built(DefineParts::Phrase(said)), Built(DefineParts::Phrase(wrote))) =
+        (define_parts(sentences), define_parts(written))
+    else {
+        panic!("a define does not read as a phrase");
+    };
+    assert_eq!(said.kinds, wrote.kinds);
+}
+
+/// The sentences after a meaning name letters it writes, give each letter
+/// one range, and add a condition only to a `there exists`.
+#[test]
+fn a_meanings_sentences_are_held_to_what_it_writes() {
+    let g = grammar();
+    let define = |sentences: &str| {
+        format!("define limit: lim(x → a) f(x) = L means\n       for all ε > 0, there exists δ > 0 such that if 0 < |x − a| < δ then |f(x) − L| < ε.\n{sentences}\n       f is a function from numbers to numbers.                         (D1)")
+    };
+    let unwritten = define("       ε, δ, x and y range over ℝ.");
+    let message = limit_meaning(&unwritten, &g).unwrap_err();
+    assert!(
+        message.contains("names y, which the meaning does not write"),
+        "{message}"
+    );
+    let unbound =
+        define("       ε, δ and x range over ℝ.\n       ε is also chosen with ε < 1.");
+    let message = limit_meaning(&unbound, &g).unwrap_err();
+    assert!(
+        message.contains("names ε, which no `there exists` of the meaning introduces"),
+        "{message}"
+    );
+    let twice = define("       ε, δ and x range over ℝ.\n       δ ranges over ℚ.");
+    let Declined(why) = define_parts(&twice) else {
+        panic!("a range given twice reads");
+    };
+    let why = why.reason();
+    assert!(why.contains("says what δ ranges over twice"), "{why}");
+}
+
 /// A part of a set written in braces, a range {1, …, n}, is a set of
 /// numbers as surely as a set named by one letter: the letter a binder
 /// makes a part of it is a set, so `|d|` is d's size. So is a member of the

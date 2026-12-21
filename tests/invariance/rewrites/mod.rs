@@ -308,7 +308,7 @@ impl Context {
         for record in &context.corpus.records {
             let mut texts: Vec<&str> =
                 record.hypotheses.iter().map(|h| h.text.as_str()).collect();
-            texts.extend(record.conclusions.iter().map(|(c, _)| c.as_str()));
+            texts.extend(record.conclusions.iter().map(|c| c.text()));
             for text in texts {
                 for letter in context.letters_of(text) {
                     *counts.entry(letter).or_default() += 1;

@@ -2,8 +2,11 @@
 
 use super::*;
 
-/// The limit written as a phrase binding a letter, with theorems citing it.
+/// The theorems citing the library's limit, a phrase binding a letter.
 const LIMIT_FILE: &str = "tests/elaborator/limit-define.proof";
+
+/// The library's limit define, its meaning followed by sentences.
+const LIMIT_DEFINE: &str = "corpus/stdlib/limits.proof";
 
 pub(super) fn cases() -> Vec<Case> {
     vec![
@@ -13,29 +16,60 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a limit define applying its function to another letter",
             vec![edit(
-                LIMIT_FILE,
+                LIMIT_DEFINE,
                 Some("define limit: lim(x → a) f(x) = L means".to_string()),
                 "define limit: lim(x → a) f(y) = L means".to_string(),
             )],
-            "define D1: 'f(y)' applies f to y, and the letter its phrase binds is x: the letter is written once more, as the argument of the slot after the bracket",
+            "define limit: 'f(y)' applies f to y, and the letter its phrase binds is x: the letter is written once more, as the argument of the slot after the bracket",
         ),
         case(
             "a limit define binding a letter of its slots",
             vec![edit(
-                LIMIT_FILE,
+                LIMIT_DEFINE,
                 Some("define limit: lim(x → a) f(x) = L means".to_string()),
                 "define limit: lim(a → a) f(a) = L means".to_string(),
             )],
-            "define D1: the letter a its phrase binds stands in a slot of it too",
+            "define limit: the letter a its phrase binds stands in a slot of it too",
+        ),
+        // The sentences after a long meaning name letters the meaning
+        // writes, give each letter one range, and add a condition only to a
+        // `there exists` (`SYNTAX.md`, "A long meaning may be followed by
+        // sentences").
+        case(
+            "a define's sentence ranging a letter its meaning does not write",
+            vec![edit(
+                LIMIT_DEFINE,
+                Some("       ε, δ and x range over ℝ.".to_string()),
+                "       ε, δ, x and y range over ℝ.".to_string(),
+            )],
+            "`ε, δ, x and y range over ℝ` names y, which the meaning does not write",
+        ),
+        case(
+            "a define's sentences ranging one letter twice",
+            vec![edit(
+                LIMIT_DEFINE,
+                Some("       ε, δ and x range over ℝ.".to_string()),
+                "       ε, δ and x range over ℝ.\n       δ ranges over ℚ.".to_string(),
+            )],
+            "define limit says what δ ranges over twice",
+        ),
+        case(
+            "a define's letter also chosen where no there exists introduces it",
+            vec![edit(
+                LIMIT_DEFINE,
+                Some("       δ is also chosen with".to_string()),
+                "       ε is also chosen with".to_string(),
+            )],
+            "`ε is also chosen with …` names ε, which no `there exists` of the meaning introduces",
         ),
         case(
             "a limit define written another way after its bracket",
             vec![edit(
-                LIMIT_FILE,
+                LIMIT_DEFINE,
                 Some("define limit: lim(x → a) f(x) = L means".to_string()),
                 "define limit: lim(x → a) f(x) is L means".to_string(),
             )],
-            "define D1: a phrase binding a letter is written as `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a slot closing the bracket, then a slot applied to the letter, `=` and a slot, and 'lim(x → a) f(x) is L' is not",
+            "define limit: a phrase binding a letter is written as `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a slot closing the bracket, then a slot applied to the letter, `=` and a slot, and 'lim(x → a) f(x) is L' is not",
         ),
         // A use writes one letter in both places the phrase binds it.
         case(
@@ -66,7 +100,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("  then lim(s → c) g(s) = M".to_string()),
                 "  then lim(s → c) g(s) < M".to_string(),
             )],
-            "tests/elaborator/limit-define/limit does not fit at '<' in 'lim(s → c) g(s) < M'",
+            "stdlib/limits/limit does not fit at '<' in 'lim(s → c) g(s) < M'",
         ),
         // A step citing a theorem of its own file reads the defines that
         // theorem is stated over, those above it, and no other: D2 is

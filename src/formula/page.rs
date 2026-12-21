@@ -11,6 +11,7 @@
 use std::fmt;
 use std::fmt::Display;
 use std::hash::{Hash, Hasher};
+use std::iter;
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -21,14 +22,17 @@ use super::grammar::{
     Sorts,
 };
 use super::node::{Node, Sort};
-use super::notation::Notation;
+use super::notation::{Binds, Notation};
 use super::notation_id::{NotationId, Spelling};
 use super::symbol::Symbol;
 use super::token::{Lexing, Token};
 use crate::matching;
-use crate::matching::{Binding, DroppedAt};
-use crate::notations::{AND, EQUALS, EQUAL_CHAIN, OR, SINGLETON};
+use crate::matching::{Binding, DroppedAt, FxIndexMap};
+use crate::notations::{
+    AND, EQUALITY, EQUALS, EQUAL_CHAIN, LOGICAL_NOT, OR, ORDER, SINGLETON, THERE_IS,
+};
 use crate::outcome::{Built, Checked, Declined, Problem, Route};
+use crate::sorts::NUMBER_SYSTEMS;
 
 /// Formula text as the skeleton reader cut it out of a line, and where.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -88,6 +92,57 @@ enum Made {
         domain: Written,
         said: Written,
     },
+    /// A phrase define's meaning with what the sentences after it say put
+    /// in (`meaning`): the meaning, each range of letters it may leave
+    /// unbound, and each condition a `there exists` is also chosen with.
+    Meaning {
+        said: Written,
+        ranges: Vec<RangeLetters>,
+        chosen: Vec<ChosenCondition>,
+    },
+    /// What a phrase define states, its phrase and its meaning related by
+    /// `↔`, or by `=` where it names a value (`defines`).
+    Defines {
+        phrase: Written,
+        relation: Defining,
+        meaning: Written,
+    },
+}
+
+/// A range a phrase define's sentence or `where` part says: its letters,
+/// and the set they range over, read where a set is wanted.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct RangeLetters {
+    pub letters: Vec<Symbol>,
+    pub set: Written,
+    /// The range as written, for a message.
+    pub said: String,
+}
+
+/// `δ is also chosen with P`, after a phrase define's meaning: the letter
+/// a `there exists` of the meaning introduces, and P.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ChosenCondition {
+    pub letter: Symbol,
+    pub with: Written,
+}
+
+/// How a phrase define relates its phrase to its meaning.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Defining {
+    /// A phrase saying something is its meaning, `↔`.
+    Statement,
+    /// A phrase naming a value is that value, `=`.
+    Value,
+}
+
+impl Defining {
+    fn sign(self) -> &'static str {
+        match self {
+            Defining::Statement => "↔",
+            Defining::Value => "=",
+        }
+    }
 }
 
 /// One line of a define by cases: its value, and the condition it is
@@ -206,6 +261,50 @@ impl Written {
         }
     }
 
+    /// A phrase define's meaning, `said`, with the sentences after it put in
+    /// (`SYNTAX.md`, "A long meaning may be followed by sentences"), `text`
+    /// writing the meaning and its sentences for a message. Each range's
+    /// letter that no quantifier of the meaning binds is bound by "for all
+    /// x ∈ S" around the smallest statement holding every x, and each
+    /// condition P a letter is also chosen with is put first in what the
+    /// `there exists` introducing it asks: `there exists δ > 0 such that Q`
+    /// is the tree of `there exists δ > 0 such that P and Q`. The tree is
+    /// made from the parts' trees.
+    pub fn meaning(
+        text: impl AsRef<str>,
+        said: Written,
+        ranges: Vec<RangeLetters>,
+        chosen: Vec<ChosenCondition>,
+    ) -> Written {
+        Written {
+            text: Arc::from(text.as_ref()),
+            path: said.path,
+            line: said.line,
+            made: Some(Box::new(Made::Meaning {
+                said,
+                ranges,
+                chosen,
+            })),
+        }
+    }
+
+    /// What a phrase define states, `phrase ↔ (meaning)`, or `phrase =
+    /// (meaning)` where the phrase names a value: the tree of the relation
+    /// over the two parts' trees, the meaning in brackets. Its text is for a
+    /// message and is never read.
+    pub fn defines(phrase: Written, relation: Defining, meaning: Written) -> Written {
+        Written {
+            text: Arc::from(format!("{phrase} {} ({meaning})", relation.sign())),
+            path: phrase.path,
+            line: phrase.line,
+            made: Some(Box::new(Made::Defines {
+                phrase,
+                relation,
+                meaning,
+            })),
+        }
+    }
+
     /// A define by cases, its lines as `text` writes them: each case's value
     /// and condition, and the value `otherwise`. It reads as `_ if _, _
     /// otherwise` nested from the right, made from the parts' trees.
@@ -290,6 +389,48 @@ impl Written {
             line: of.line,
             made: Some(Box::new(Made::Set { of })),
         }
+    }
+
+    /// The letters of a phrase define's ranges no quantifier of its meaning
+    /// binds, read with `sorts`: those the ranges bind (`meaning`), and any
+    /// the meaning does not write, which reading it tells. A range of such
+    /// a letter is no range line, which a quantifier leaving its set out
+    /// leans on. Empty for any formula but a phrase define's meaning or
+    /// what the define states (`defines`).
+    pub fn range_bound_letters(
+        &self,
+        g: &Grammar,
+        sorts: &Sorts,
+    ) -> Checked<Vec<Symbol>> {
+        let (said, ranges) = match self.made.as_deref() {
+            Some(Made::Defines { meaning, .. }) => {
+                return meaning.range_bound_letters(g, sorts)
+            }
+            Some(Made::Meaning { said, ranges, .. }) => (said, ranges),
+            _ => return Ok(Vec::new()),
+        };
+        let meaning = said.formula()?.read(g, sorts)?;
+        let binders = g.binders();
+        let mut out = Vec::new();
+        for letter in ranges.iter().flat_map(|r| &r.letters) {
+            let mut free = Vec::new();
+            free_places(
+                &meaning,
+                *letter,
+                &binders,
+                &mut Vec::new(),
+                false,
+                &mut free,
+            );
+            let written = meaning
+                .walk()
+                .iter()
+                .any(|n| n.is_name() && n.text() == *letter);
+            if !free.is_empty() || !written {
+                out.push(*letter);
+            }
+        }
+        Ok(out)
     }
 
     /// The text with a line that continues it, as one claim written across
@@ -521,6 +662,17 @@ fn parts_of(made: &Made) -> Vec<&Written> {
             domain,
             said,
         } => vec![letter, domain, said],
+        Made::Meaning {
+            said,
+            ranges,
+            chosen,
+        } => iter::once(said)
+            .chain(ranges.iter().map(|r| &r.set))
+            .chain(chosen.iter().map(|c| &c.with))
+            .collect(),
+        Made::Defines {
+            phrase, meaning, ..
+        } => vec![phrase, meaning],
     }
 }
 
@@ -714,6 +866,66 @@ fn made_of(
             })
         }
         Made::Parts { .. } => filled("𝒫A", g, sorts, &[("A", &read[0])]),
+        Made::Meaning {
+            said,
+            ranges,
+            chosen,
+        } => {
+            let mut read = read.into_iter();
+            let mut meaning = read.next().expect("the meaning");
+            let sets: Vec<Node> = read.by_ref().take(ranges.len()).collect();
+            // A letter the ranges bind takes its sort from its set, as one a
+            // binder names does, where nothing has said it: the meaning is
+            // read again with it.
+            let binders = g.binders();
+            let mut local = sorts.clone();
+            let mut given = false;
+            for (range, set) in ranges.iter().zip(&sets) {
+                for letter in &range.letters {
+                    let mut free = Vec::new();
+                    free_places(
+                        &meaning,
+                        *letter,
+                        &binders,
+                        &mut Vec::new(),
+                        false,
+                        &mut free,
+                    );
+                    let unsaid = local.get(letter).is_none_or(Sort::is_unknown);
+                    let held = member_sort(set, g);
+                    if let (false, true, Some(held)) = (free.is_empty(), unsaid, held) {
+                        local.insert(*letter, held);
+                        given = true;
+                    }
+                }
+            }
+            if given {
+                meaning = said.formula()?.read(g, &local)?;
+            }
+            for (range, set) in ranges.iter().zip(sets) {
+                for letter in &range.letters {
+                    meaning = bound_where_free(meaning, *letter, &set, range, g, at)?;
+                }
+            }
+            for (choice, with) in chosen.iter().zip(read) {
+                meaning = chosen_also(meaning, choice.letter, with, g, at)?;
+            }
+            Ok(meaning)
+        }
+        Made::Defines { relation, .. } => {
+            let [phrase, meaning] =
+                <[Node; 2]>::try_from(read).expect("a phrase and its meaning");
+            let meaning = meaning.in_brackets();
+            let form = match relation {
+                Defining::Statement => "P ↔ Q",
+                Defining::Value => "a = b",
+            };
+            let (left, right) = match relation {
+                Defining::Statement => ("P", "Q"),
+                Defining::Value => ("a", "b"),
+            };
+            filled(form, g, sorts, &[(left, &phrase), (right, &meaning)])
+        }
         Made::LetSays { .. } => {
             let [head, rule] = <[Node; 2]>::try_from(read).expect("a head and a rule");
             filled("a = b", g, sorts, &[("a", &head), ("b", &rule)])
@@ -738,6 +950,241 @@ fn made_of(
             Ok(term)
         }
     }
+}
+
+/// `meaning` with `letter`, which `range` says ranges over `set`, bound
+/// where nothing in it binds it: "for all x ∈ S" put around the smallest
+/// statement holding every x free (`Written::meaning`). A letter the
+/// meaning's quantifiers bind is left to them; one the meaning does not
+/// write at all is a defect.
+fn bound_where_free(
+    meaning: Node,
+    letter: Symbol,
+    set: &Node,
+    range: &RangeLetters,
+    g: &Grammar,
+    at: (&str, usize),
+) -> Checked<Node> {
+    if !meaning
+        .walk()
+        .iter()
+        .any(|n| n.is_name() && n.text() == letter)
+    {
+        return Err(Problem::new(
+            at.0,
+            at.1,
+            format!(
+                "`{}` names {letter}, which the meaning does not write",
+                range.said
+            ),
+        ));
+    }
+    let mut free: Vec<Vec<usize>> = Vec::new();
+    free_places(
+        &meaning,
+        letter,
+        &g.binders(),
+        &mut Vec::new(),
+        false,
+        &mut free,
+    );
+    let Some(first) = free.first() else {
+        return Ok(meaning);
+    };
+    // The deepest node holding every place: the places' common start.
+    let mut around: Vec<usize> = first.clone();
+    for place in &free[1..] {
+        let common = around.iter().zip(place).take_while(|(a, b)| a == b).count();
+        around.truncate(common);
+    }
+    // Up from there to the smallest statement.
+    while !node_at(&meaning, &around).sort().is("formula") {
+        around.pop();
+    }
+    // The letter where the binder names it, as the parser makes it.
+    let named = Node::name(Sort::of("variable"), letter.as_str());
+    let body = node_at(&meaning, &around).clone();
+    let every = made_as(g, "for all _ ∈ _, _", vec![named, set.clone(), body])
+        .ok_or_else(|| {
+            Problem::new(at.0, at.1, "the database declares no for all _ ∈ _, _")
+        })?;
+    Ok(replaced(&meaning, &around, every))
+}
+
+/// The sort a letter takes from `set`, the set a binder names it in, as the
+/// parser gives it one (`grammar::bound_sorts`): a number system, and ℂ,
+/// holds numbers, and any other set what its sort says it holds.
+fn member_sort(set: &Node, g: &Grammar) -> Option<Sort> {
+    let text = set.text();
+    if set.children().is_empty()
+        && (NUMBER_SYSTEMS.contains(&text.as_str()) || text == "ℂ")
+    {
+        return Some(Sort::of("number"));
+    }
+    holds(&sort_in_full(g, set))
+}
+
+/// The places in `node`, each a path of children from it, where `letter`
+/// stands free: no binder around it holds it, `bound` saying whether one
+/// above `node` does.
+fn free_places(
+    node: &Node,
+    letter: Symbol,
+    binders: &FxIndexMap<NotationId, Binds>,
+    path: &mut Vec<usize>,
+    bound: bool,
+    out: &mut Vec<Vec<usize>>,
+) {
+    if node.is_name() {
+        if !bound && node.text() == letter {
+            out.push(path.clone());
+        }
+        return;
+    }
+    let count = node.children().len();
+    let binds = binders.get(&node.notation());
+    for (i, child) in node.children().iter().enumerate() {
+        let mut under = bound;
+        if let Some(binds) = binds {
+            if binds.holds(i, count) {
+                continue;
+            }
+            if binds.is_body(i, count) {
+                under = under
+                    || binds
+                        .held_in(count)
+                        .into_iter()
+                        .filter_map(|h| node.children().get(h))
+                        .any(|h| h.is_name() && h.text() == letter);
+            }
+        }
+        path.push(i);
+        free_places(child, letter, binders, path, under, out);
+        path.pop();
+    }
+}
+
+/// `meaning` with `with` put first in what the `there exists` introducing
+/// `letter` asks of it, after the bound it writes where it writes one:
+/// `there exists δ > 0 such that Q` is the tree of `there exists δ > 0 such
+/// that P and Q`, which joins the bound and P before Q, as the parser joins
+/// a bound into the run of `and`s after it. A letter no `there exists` of
+/// the meaning introduces is a defect.
+fn chosen_also(
+    meaning: Node,
+    letter: Symbol,
+    with: Node,
+    g: &Grammar,
+    at: (&str, usize),
+) -> Checked<Node> {
+    let binders = g.binders();
+    let introduces = |n: &Node| {
+        n.notation() == THERE_IS
+            && n.children()
+                .first()
+                .is_some_and(|l| l.is_name() && l.text() == letter)
+    };
+    let mut found: Vec<Vec<usize>> = Vec::new();
+    places_where(&meaning, &introduces, &mut Vec::new(), &mut found);
+    let Some(exists) = found.first() else {
+        return Err(Problem::new(
+            at.0,
+            at.1,
+            format!(
+                "`{letter} is also chosen with …` names {letter}, which no `there exists` of the meaning introduces"
+            ),
+        ));
+    };
+    let node = node_at(&meaning, exists);
+    let count = node.children().len();
+    let Some(body) = (0..count).find(|&i| {
+        binders
+            .get(&node.notation())
+            .is_some_and(|b| b.is_body(i, count))
+    }) else {
+        return Err(Problem::new(
+            at.0,
+            at.1,
+            format!("the `there exists` introducing {letter} has no body"),
+        ));
+    };
+    // The first of the run of `and`s the body is, written without brackets.
+    let mut first: Vec<usize> = exists.iter().copied().chain([body]).collect();
+    while in_and_run(node_at(&meaning, &first), g) {
+        first.push(0);
+    }
+    let leading = node_at(&meaning, &first).clone();
+    let joined = match bound_on(&leading, letter) {
+        true => made(g, AND, vec![leading, with]),
+        false => made(g, AND, vec![with, leading]),
+    };
+    Ok(replaced(&meaning, &first, joined))
+}
+
+/// Whether `node` is a link of a run of `and`s written without brackets:
+/// a node of two parts, at the level of `and`, as `_ and _` and `_, and _`
+/// are, which the parser joins a bound into.
+fn in_and_run(node: &Node, g: &Grammar) -> bool {
+    let level_of = |id: NotationId| {
+        g.notations
+            .iter()
+            .find(|n| n.record_id == id)
+            .map(|n| n.level.as_str())
+    };
+    !node.grouped()
+        && node.children().len() == 2
+        && level_of(node.notation()).is_some_and(|l| !l.is_empty())
+        && level_of(node.notation()) == level_of(AND.notation)
+}
+
+/// Whether `node` is the bound a `there exists` writes on its letter, `δ >
+/// 0` or `δ ≠ 0`, as the parser joins it into the body.
+fn bound_on(node: &Node, letter: Symbol) -> bool {
+    let compared = match node.notation() {
+        LOGICAL_NOT => match node.children() {
+            [inner] if inner.notation() == EQUALITY => inner,
+            _ => return false,
+        },
+        ORDER => node,
+        _ => return false,
+    };
+    compared
+        .children()
+        .first()
+        .is_some_and(|l| l.is_name() && l.text() == letter)
+}
+
+/// The places in `node`, each a path of children from it, of the nodes
+/// `wanted` holds of, outermost first.
+fn places_where(
+    node: &Node,
+    wanted: &dyn Fn(&Node) -> bool,
+    path: &mut Vec<usize>,
+    out: &mut Vec<Vec<usize>>,
+) {
+    if wanted(node) {
+        out.push(path.clone());
+    }
+    for (i, child) in node.children().iter().enumerate() {
+        path.push(i);
+        places_where(child, wanted, path, out);
+        path.pop();
+    }
+}
+
+/// The node at `path` in `node`, a path of children from it.
+fn node_at<'n>(node: &'n Node, path: &[usize]) -> &'n Node {
+    path.iter().fold(node, |n, &i| &n.children()[i])
+}
+
+/// `node` with the node at `path` replaced by `by`.
+fn replaced(node: &Node, path: &[usize], by: Node) -> Node {
+    let Some((&first, rest)) = path.split_first() else {
+        return by;
+    };
+    let mut children = node.children().to_vec();
+    children[first] = replaced(&children[first], rest, by);
+    node.with_children(children)
 }
 
 impl Display for Sentence {

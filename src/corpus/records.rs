@@ -435,8 +435,10 @@ pub struct Record {
     pub hypotheses: Vec<Hypothesis>,
     /// Each `ε, δ range over ℝ` of its statement.
     pub ranges: Vec<Range>,
-    /// Each `then`, with the line it is on.
-    pub conclusions: Vec<(String, usize)>,
+    /// Each `then`'s formula, with the line it is on: as written, or, for
+    /// a record a define of a phrase is made into, the phrase and its
+    /// meaning (`Phrase::stated`).
+    pub conclusions: Vec<Written>,
     /// A field said twice, and the line of the second.
     pub repeats: Vec<(String, usize)>,
     /// The line each field is first said on.
@@ -457,12 +459,9 @@ impl Record {
         module_of(&self.path)
     }
 
-    /// Each `then` line's formula as written, with where.
+    /// Each `then` line's formula, with where.
     pub fn stated(&self) -> Vec<Written> {
-        self.conclusions
-            .iter()
-            .map(|(text, line)| Written::new(text, &self.path, *line))
-            .collect()
+        self.conclusions.clone()
     }
 
     /// Its full name: its file's module, then its own name.
@@ -822,8 +821,8 @@ pub fn parse_database(path: &str, text: &str) -> Checked<Vec<Record>> {
                     }
                     Some(Last::Conclusion) => {
                         let c = cur.conclusions.last_mut().unwrap();
-                        let joined = format!("{} {}", c.0, line.text);
-                        c.0 = str::trim(&joined).to_string();
+                        let joined = format!("{} {}", c.text(), line.text);
+                        *c = Written::new(str::trim(&joined), path, c.line());
                     }
                 }
                 continue;
@@ -850,7 +849,7 @@ pub fn parse_database(path: &str, text: &str) -> Checked<Vec<Record>> {
             });
         } else if key == "then" {
             last = Some(Last::Conclusion);
-            cur.conclusions.push((value.to_string(), line.no));
+            cur.conclusions.push(Written::new(value, path, line.no));
         } else {
             last = Some(Last::Field(key.to_string()));
             // A field said twice is joined to the first, which is what a
