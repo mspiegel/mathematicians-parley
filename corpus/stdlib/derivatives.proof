@@ -1,3 +1,17 @@
+import mundane theorem    stdlib/limits/punctured-interval-point
+import definition         stdlib/numbers/min
+import mundane theorem    stdlib/numbers/min-real
+import mundane theorem    stdlib/numbers/lt-min
+import mundane theorem    stdlib/numbers/abs-difference-lt
+import mundane theorem    stdlib/numbers/abs-negative
+import mundane theorem    stdlib/numbers/abs-positive
+import definition         stdlib/numbers/abs
+import mundane theorem    stdlib/numbers/divide-le
+import mundane theorem    stdlib/numbers/quotient-nonneg
+import definition         stdlib/calculus/open-interval
+import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/functions/function-domain
+
 define has-derivative: f has derivative L at c means
        for all ε > 0, there exists δ > 0 such that if 0 < |x − c| < δ then |(f(x) − f(c))/(x − c) − L| < ε.
        ε, δ and x range over ℝ.
@@ -22,3 +36,474 @@ define derivative: f′ is
 define nth-derivative: f⁽⁰⁾ = f,
        f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′,  for f a function from reals to reals, k ∈ ℕ₀    (D5)
        reads the k-th derivative of f
+
+# The theorems of the mean value: Fermat, Rolle, the mean value theorem and
+# Cauchy's.
+
+mundane theorem derivative-quotient-right
+  note        The quotients come within e of L for every x near enough c, so
+              at a point x₁ to the right of c and nearer than r.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let e ∈ ℝ                                                           (H5)
+  let r ∈ ℝ                                                           (H6)
+  assume e > 0                                                        (H7)
+  assume r > 0                                                        (H8)
+  assume f has derivative L at c                                      (H9)
+  then there is x ∈ D with 0 < |x − c| < r and c < x and |(f(x) − f(c))/(x − c) − L| < e
+
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    D1, from H9
+
+2.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < e for all x ∈ ℝ with 0 < |x − c| < δ).
+    instantiate ε := e in line 1, from H7
+
+3.  p ∈ ℝ. p > 0. (c − p, c + p) ⊆ the domain of f. |(f(x) − f(c))/(x − c) − L| < e for all x ∈ ℝ with 0 < |x − c| < p.
+    obtain p from line 2
+
+let m = min(p, r), a real number                                      (D6)
+    mun:min-real x := p, y := r
+    reads the smaller of p and r
+
+4.  0 < m
+    mun:lt-min z := 0, x := p, y := r, from D6, H8, 3
+
+let x₁ = c + m/2, a real number                                       (D7)
+    membership
+    reads the point half of m to the right of c
+
+5.  0 < |x₁ − c| < m
+    mun:punctured-interval-point a := c, from D7, 4
+
+6.  |x₁ − c| < p. |x₁ − c| < r.
+    mun:lt-min z := |x₁ − c|, x := p, y := r, from D6, 5
+
+7.  c − p < x₁ and x₁ < c + p
+    mun:abs-difference-lt x := x₁, δ := p, from 6
+
+8.  x₁ ∈ (c − p, c + p)
+    def:open-interval a := c − p, b := c + p, from 7
+
+9.  x₁ ∈ the domain of f
+    mun:in-subset, from 3, 8
+
+10. x₁ ∈ D
+    substitute
+      x₁ ∈ the domain of f      9
+      x₁ ∈ D                    mun:function-domain, from H2
+
+11. |(f(x₁) − f(c))/(x₁ − c) − L| < e
+    instantiate x := x₁ in line 3, from 5, 6
+
+12. 0 < m/2
+    inequalities
+      0 < m          4
+      0 < m/2        multiplying by 1/2
+
+13. c < c + m/2
+    inequalities
+      0 < m/2              12
+      c < m/2 + c          adding c
+      c < c + m/2          algebra
+
+14. c < x₁
+    substitute
+      c < c + m/2          13
+      c < x₁               substitute D7
+
+15. 0 < |x₁ − c| < r
+    join 5, 6
+
+16. There is x ∈ D with 0 < |x − c| < r and c < x and |(f(x) − f(c))/(x − c) − L| < e.
+    exhibit, from 10, 11, 14, 15
+
+mundane theorem derivative-quotient-left
+  note        As derivative-quotient-right, at a point x₁ to the left of c.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let e ∈ ℝ                                                           (H5)
+  let r ∈ ℝ                                                           (H6)
+  assume e > 0                                                        (H7)
+  assume r > 0                                                        (H8)
+  assume f has derivative L at c                                      (H9)
+  then there is x ∈ D with 0 < |x − c| < r and x < c and |(f(x) − f(c))/(x − c) − L| < e
+
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    D1, from H9
+
+2.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f, and (|(f(x) − f(c))/(x − c) − L| < e for all x ∈ ℝ with 0 < |x − c| < δ).
+    instantiate ε := e in line 1, from H7
+
+3.  p ∈ ℝ. p > 0. (c − p, c + p) ⊆ the domain of f. |(f(x) − f(c))/(x − c) − L| < e for all x ∈ ℝ with 0 < |x − c| < p.
+    obtain p from line 2
+
+let m = min(p, r), a real number                                      (D6)
+    mun:min-real x := p, y := r
+    reads the smaller of p and r
+
+4.  0 < m
+    mun:lt-min z := 0, x := p, y := r, from D6, H8, 3
+
+let x₁ = c − m/2, a real number                                       (D7)
+    membership
+    reads the point half of m to the left of c
+
+5.  0 < m/2
+    inequalities
+      0 < m          4
+      0 < m/2        multiplying by 1/2
+
+6.  m/2 < m
+    inequalities
+      0 < m/2              5
+      m/2 < m/2 + m/2      adding m/2
+      m/2 < m              algebra
+
+7.  x₁ − c = −(m/2)
+    algebra, from D7
+
+8.  |x₁ − c| = m/2
+    calculation
+      |x₁ − c| = |−(m/2)|      substitute line 7
+               = |m/2|         mun:abs-negative x := m/2
+               = m/2           def:abs x := m/2
+    requires 0 ≤ m/2: weakening, from 5
+
+9.  0 < |x₁ − c|
+    transitivity, from 5, 8
+
+10. |x₁ − c| < m
+    transitivity, from 8, 6
+
+11. |x₁ − c| < p. |x₁ − c| < r.
+    mun:lt-min z := |x₁ − c|, x := p, y := r, from D6, 10
+
+12. c − p < x₁ and x₁ < c + p
+    mun:abs-difference-lt x := x₁, δ := p, from 11
+
+13. x₁ ∈ (c − p, c + p)
+    def:open-interval a := c − p, b := c + p, from 12
+
+14. x₁ ∈ the domain of f
+    mun:in-subset, from 3, 13
+
+15. x₁ ∈ D
+    substitute
+      x₁ ∈ the domain of f      14
+      x₁ ∈ D                    mun:function-domain, from H2
+
+16. |(f(x₁) − f(c))/(x₁ − c) − L| < e
+    instantiate x := x₁ in line 3, from 9, 11
+
+17. c − m/2 < c
+    inequalities
+      0 < m/2              5
+      c − m/2 < c          adding c − m/2
+
+18. x₁ < c
+    substitute
+      c − m/2 < c          17
+      x₁ < c               substitute D7
+
+19. 0 < |x₁ − c| < r
+    join 9, 11
+
+20. There is x ∈ D with 0 < |x − c| < r and x < c and |(f(x) − f(c))/(x − c) − L| < e.
+    exhibit, from 15, 16, 18, 19
+
+theorem fermat
+  note        Fermat's theorem: at a local maximum inside the domain the
+              derivative is 0. To the right of c the quotients are at most 0
+              and to the left at least 0, so L can be neither above 0 nor
+              below it.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume f(x) ≤ f(c) for all x ∈ D with |x − c| < r                   (H7)
+  assume f has derivative L at c                                      (H8)
+  then L = 0
+
+1.  c ∈ ℝ
+    mun:in-subset, from H1, H3
+
+2.  L ≤ 0
+    contradiction
+    suppose not L ≤ 0                                                 (S)
+
+    2.1.  0 < L
+          inequalities, from S
+
+    2.2.  x₁ ∈ D. 0 < |x₁ − c| < r. c < x₁. |(f(x₁) − f(c))/(x₁ − c) − L| < L.
+          obtain x₁: mun:derivative-quotient-right e := L, from H1, H6, H8, 1, 2.1
+
+    2.3.  x₁ ∈ ℝ
+          mun:in-subset, from H1, 2.2
+
+    2.4.  f(x₁) ≤ f(c)
+          instantiate x := x₁ in H7, from 2.2
+
+    2.5.  f(x₁) − f(c) ≤ 0
+          inequalities
+            f(x₁) ≤ f(c)           2.4
+            f(x₁) − f(c) ≤ 0       adding −f(c)
+          requires f(x₁) ∈ ℝ: from H2, 2.2
+          requires f(c) ∈ ℝ: from H2, H3
+
+    2.6.  0 < x₁ − c
+          inequalities
+            c < x₁                 2.2
+            0 < x₁ − c             adding −c
+          requires x₁ ∈ ℝ: from 2.3
+          requires c ∈ ℝ: from 1
+
+    2.7.  x₁ − c ≠ 0
+          mun:abs-positive x := x₁ − c, from 1, 2.2, 2.3
+
+    2.8.  (f(x₁) − f(c))/(x₁ − c) ≤ 0
+          calculation
+            (f(x₁) − f(c))/(x₁ − c) ≤ 0/(x₁ − c)     mun:divide-le x := f(x₁) − f(c), y := 0, c := x₁ − c, from 2.5, 2.6
+                                    = 0              algebra, from 2.7
+          requires f(x₁) ∈ ℝ: from H2, 2.2
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₁ ∈ ℝ: from 2.3
+          requires c ∈ ℝ: from 1
+
+    2.9.  L − L < (f(x₁) − f(c))/(x₁ − c) and (f(x₁) − f(c))/(x₁ − c) < L + L
+          mun:abs-difference-lt x := (f(x₁) − f(c))/(x₁ − c), c := L, δ := L, from 2.2
+          requires f(x₁) ∈ ℝ: from H2, 2.2
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₁ ∈ ℝ: from 2.3
+          requires c ∈ ℝ: from 1
+
+    2.10. not (f(x₁) − f(c))/(x₁ − c) ≤ 0
+          inequalities, from 2.7, 2.9, contradicting 2.8
+          requires f(x₁) ∈ ℝ: from H2, 2.2
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₁ ∈ ℝ: from 2.3
+          requires c ∈ ℝ: from 1
+
+3.  0 ≤ L
+    contradiction
+    suppose not 0 ≤ L                                                 (S)
+
+    3.1.  L < 0
+          inequalities, from S
+
+    3.2.  0 < −L
+          inequalities
+            L < 0                  3.1
+            L − L < −L             adding −L
+            0 < −L                 algebra
+
+    3.3.  x₂ ∈ D. 0 < |x₂ − c| < r. x₂ < c. |(f(x₂) − f(c))/(x₂ − c) − L| < −L.
+          obtain x₂: mun:derivative-quotient-left e := −L, from H1, H6, H8, 1, 3.2
+
+    3.4.  x₂ ∈ ℝ
+          mun:in-subset, from H1, 3.3
+
+    3.5.  f(x₂) ≤ f(c)
+          instantiate x := x₂ in H7, from 3.3
+
+    3.6.  0 ≤ f(c) − f(x₂)
+          inequalities
+            f(x₂) ≤ f(c)           3.5
+            0 ≤ f(c) − f(x₂)       adding −f(x₂)
+          requires f(x₂) ∈ ℝ: from H2, 3.3
+          requires f(c) ∈ ℝ: from H2, H3
+
+    3.7.  0 < c − x₂
+          inequalities
+            x₂ < c                 3.3
+            0 < c − x₂             adding −x₂
+          requires x₂ ∈ ℝ: from 3.4
+          requires c ∈ ℝ: from 1
+
+    3.8.  x₂ − c ≠ 0
+          mun:abs-positive x := x₂ − c, from 1, 3.3, 3.4
+
+    3.9.  c − x₂ ≠ 0
+          inequalities
+            0 < c − x₂             3.7
+            c − x₂ > 0             restate
+            c − x₂ ≠ 0             weakening
+          requires x₂ ∈ ℝ: from 3.4
+          requires c ∈ ℝ: from 1
+
+    3.10. (f(x₂) − f(c))/(x₂ − c) ≥ 0
+          calculation
+            (f(x₂) − f(c))/(x₂ − c) = (f(c) − f(x₂))/(c − x₂)     algebra, from 3.8, 3.9
+                                    ≥ 0                          mun:quotient-nonneg x := f(c) − f(x₂), y := c − x₂, from 3.6, 3.7
+          requires f(x₂) ∈ ℝ: from H2, 3.3
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₂ ∈ ℝ: from 3.4
+          requires c ∈ ℝ: from 1
+
+    3.11. L − (−L) < (f(x₂) − f(c))/(x₂ − c) and (f(x₂) − f(c))/(x₂ − c) < L + (−L)
+          mun:abs-difference-lt x := (f(x₂) − f(c))/(x₂ − c), c := L, δ := −L, from 3.3
+          requires f(x₂) ∈ ℝ: from H2, 3.3
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₂ ∈ ℝ: from 3.4
+          requires c ∈ ℝ: from 1
+
+    3.12. not (f(x₂) − f(c))/(x₂ − c) ≥ 0
+          inequalities, from 3.8, 3.11, contradicting 3.10
+          requires f(x₂) ∈ ℝ: from H2, 3.3
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₂ ∈ ℝ: from 3.4
+          requires c ∈ ℝ: from 1
+
+4.  L = 0
+    antisymmetry, from 2, 3
+
+theorem fermat-minimum
+  note        As fermat, at a local minimum: to the left of c the quotients
+              are at most 0 and to the right at least 0.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume f(c) ≤ f(x) for all x ∈ D with |x − c| < r                   (H7)
+  assume f has derivative L at c                                      (H8)
+  then L = 0
+
+1.  c ∈ ℝ
+    mun:in-subset, from H1, H3
+
+2.  L ≤ 0
+    contradiction
+    suppose not L ≤ 0                                                 (S)
+
+    2.1.  0 < L
+          inequalities, from S
+
+    2.2.  x₁ ∈ D. 0 < |x₁ − c| < r. x₁ < c. |(f(x₁) − f(c))/(x₁ − c) − L| < L.
+          obtain x₁: mun:derivative-quotient-left e := L, from H1, H6, H8, 1, 2.1
+
+    2.3.  x₁ ∈ ℝ
+          mun:in-subset, from H1, 2.2
+
+    2.4.  f(c) ≤ f(x₁)
+          instantiate x := x₁ in H7, from 2.2
+
+    2.5.  f(c) − f(x₁) ≤ 0
+          inequalities
+            f(c) ≤ f(x₁)           2.4
+            f(c) − f(x₁) ≤ 0       adding −f(x₁)
+          requires f(x₁) ∈ ℝ: from H2, 2.2
+          requires f(c) ∈ ℝ: from H2, H3
+
+    2.6.  0 < c − x₁
+          inequalities
+            x₁ < c                 2.2
+            0 < c − x₁             adding −x₁
+          requires x₁ ∈ ℝ: from 2.3
+          requires c ∈ ℝ: from 1
+
+    2.7.  x₁ − c ≠ 0
+          mun:abs-positive x := x₁ − c, from 1, 2.2, 2.3
+
+    2.8.  c − x₁ ≠ 0
+          inequalities
+            0 < c − x₁             2.6
+            c − x₁ > 0             restate
+            c − x₁ ≠ 0             weakening
+          requires x₁ ∈ ℝ: from 2.3
+          requires c ∈ ℝ: from 1
+
+    2.9.  (f(x₁) − f(c))/(x₁ − c) ≤ 0
+          calculation
+            (f(x₁) − f(c))/(x₁ − c) = (f(c) − f(x₁))/(c − x₁)     algebra, from 2.7, 2.8
+                                    ≤ 0/(c − x₁)                 mun:divide-le x := f(c) − f(x₁), y := 0, c := c − x₁, from 2.5, 2.6
+                                    = 0                          algebra, from 2.8
+          requires f(x₁) ∈ ℝ: from H2, 2.2
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₁ ∈ ℝ: from 2.3
+          requires c ∈ ℝ: from 1
+
+    2.10. L − L < (f(x₁) − f(c))/(x₁ − c) and (f(x₁) − f(c))/(x₁ − c) < L + L
+          mun:abs-difference-lt x := (f(x₁) − f(c))/(x₁ − c), c := L, δ := L, from 2.2
+          requires f(x₁) ∈ ℝ: from H2, 2.2
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₁ ∈ ℝ: from 2.3
+          requires c ∈ ℝ: from 1
+
+    2.11. not (f(x₁) − f(c))/(x₁ − c) ≤ 0
+          inequalities, from 2.7, 2.10, contradicting 2.9
+          requires f(x₁) ∈ ℝ: from H2, 2.2
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₁ ∈ ℝ: from 2.3
+          requires c ∈ ℝ: from 1
+
+3.  0 ≤ L
+    contradiction
+    suppose not 0 ≤ L                                                 (S)
+
+    3.1.  L < 0
+          inequalities, from S
+
+    3.2.  0 < −L
+          inequalities
+            L < 0                  3.1
+            L − L < −L             adding −L
+            0 < −L                 algebra
+
+    3.3.  x₂ ∈ D. 0 < |x₂ − c| < r. c < x₂. |(f(x₂) − f(c))/(x₂ − c) − L| < −L.
+          obtain x₂: mun:derivative-quotient-right e := −L, from H1, H6, H8, 1, 3.2
+
+    3.4.  x₂ ∈ ℝ
+          mun:in-subset, from H1, 3.3
+
+    3.5.  f(c) ≤ f(x₂)
+          instantiate x := x₂ in H7, from 3.3
+
+    3.6.  0 ≤ f(x₂) − f(c)
+          inequalities
+            f(c) ≤ f(x₂)           3.5
+            0 ≤ f(x₂) − f(c)       adding −f(c)
+          requires f(x₂) ∈ ℝ: from H2, 3.3
+          requires f(c) ∈ ℝ: from H2, H3
+
+    3.7.  0 < x₂ − c
+          inequalities
+            c < x₂                 3.3
+            0 < x₂ − c             adding −c
+          requires x₂ ∈ ℝ: from 3.4
+          requires c ∈ ℝ: from 1
+
+    3.8.  x₂ − c ≠ 0
+          mun:abs-positive x := x₂ − c, from 1, 3.3, 3.4
+
+    3.9.  (f(x₂) − f(c))/(x₂ − c) ≥ 0
+          mun:quotient-nonneg x := f(x₂) − f(c), y := x₂ − c, from 3.6, 3.7
+          requires f(x₂) ∈ ℝ: from H2, 3.3
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₂ ∈ ℝ: from 3.4
+          requires c ∈ ℝ: from 1
+
+    3.10. L − (−L) < (f(x₂) − f(c))/(x₂ − c) and (f(x₂) − f(c))/(x₂ − c) < L + (−L)
+          mun:abs-difference-lt x := (f(x₂) − f(c))/(x₂ − c), c := L, δ := −L, from 3.3
+          requires f(x₂) ∈ ℝ: from H2, 3.3
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₂ ∈ ℝ: from 3.4
+          requires c ∈ ℝ: from 1
+
+    3.11. not (f(x₂) − f(c))/(x₂ − c) ≥ 0
+          inequalities, from 3.8, 3.10, contradicting 3.9
+          requires f(x₂) ∈ ℝ: from H2, 3.3
+          requires f(c) ∈ ℝ: from H2, H3
+          requires x₂ ∈ ℝ: from 3.4
+          requires c ∈ ℝ: from 1
+
+4.  L = 0
+    antisymmetry, from 2, 3

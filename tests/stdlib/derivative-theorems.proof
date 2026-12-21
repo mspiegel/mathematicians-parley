@@ -1,0 +1,27 @@
+import theorem            stdlib/derivatives/fermat
+import theorem            stdlib/derivatives/fermat-minimum
+import definition         stdlib/derivatives/has-derivative
+
+theorem a-derivative-at-a-maximum
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let t ∈ A                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume u(y) ≤ u(t) for all y ∈ A with |y − t| < 1                   (H5)
+  assume u has derivative M at t                                      (H6)
+  then M = 0
+
+1.  M = 0
+    thm:fermat D := A, f := u, c := t, L := M, r := 1, from H1, H3, H5, H6
+
+theorem a-derivative-at-a-minimum
+  let A ⊆ ℝ                                                           (H1)
+  let u : A → ℝ                                                       (H2)
+  let t ∈ A                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume u(t) ≤ u(y) for all y ∈ A with |y − t| < 1                   (H5)
+  assume u has derivative M at t                                      (H6)
+  then M = 0
+
+1.  M = 0
+    thm:fermat-minimum D := A, f := u, c := t, L := M, r := 1, from H1, H3, H5, H6

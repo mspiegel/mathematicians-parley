@@ -22,3 +22,60 @@
 #                   it has nothing to prove, or `not yet implemented`
 #   lean-proof      the same for the Lean build, a Mathlib proof in place of
 #                   a set.mm label
+
+# The theorems of the mean value: Fermat, Rolle, the mean value theorem and
+# Cauchy's.
+
+mundane theorem derivative-quotient-right
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let e ∈ ℝ                                                           (H5)
+  let r ∈ ℝ                                                           (H6)
+  assume e > 0                                                        (H7)
+  assume r > 0                                                        (H8)
+  assume f has derivative L at c                                      (H9)
+  then        there is x ∈ D with 0 < |x − c| < r and c < x and |(f(x) − f(c))/(x − c) − L| < e
+  metamath-proof stdlib/derivatives/derivative-quotient-right
+  lean-proof  stdlib/derivatives/derivative-quotient-right
+
+mundane theorem derivative-quotient-left
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let e ∈ ℝ                                                           (H5)
+  let r ∈ ℝ                                                           (H6)
+  assume e > 0                                                        (H7)
+  assume r > 0                                                        (H8)
+  assume f has derivative L at c                                      (H9)
+  then        there is x ∈ D with 0 < |x − c| < r and x < c and |(f(x) − f(c))/(x − c) − L| < e
+  metamath-proof stdlib/derivatives/derivative-quotient-left
+  lean-proof  stdlib/derivatives/derivative-quotient-left
+
+theorem fermat
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume f(x) ≤ f(c) for all x ∈ D with |x − c| < r                   (H7)
+  assume f has derivative L at c                                      (H8)
+  then        L = 0
+  metamath-proof stdlib/derivatives/fermat
+  lean-proof  stdlib/derivatives/fermat
+
+theorem fermat-minimum
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume f(c) ≤ f(x) for all x ∈ D with |x − c| < r                   (H7)
+  assume f has derivative L at c                                      (H8)
+  then        L = 0
+  metamath-proof stdlib/derivatives/fermat-minimum
+  lean-proof  stdlib/derivatives/fermat-minimum
