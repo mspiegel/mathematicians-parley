@@ -537,10 +537,8 @@ theorem cauchy-mean-value
   let g : D → ℝ                                                       (H7)
   assume f is continuous on [a, b]                                    (H8)
   assume g is continuous on [a, b]                                    (H9)
-  let F : (a, b) → ℝ                                                  (H10)
-  let G : (a, b) → ℝ                                                  (H11)
-  assume for all x ∈ (a, b), f has derivative F(x) at x               (H12)
-  assume for all x ∈ (a, b), g has derivative G(x) at x               (H13)
-  then        there is ξ ∈ (a, b) with (f(b) − f(a))·G(ξ) = (g(b) − g(a))·F(ξ)
+  assume f is differentiable on (a, b)                                (H10)
+  assume g is differentiable on (a, b)                                (H11)
+  then        there is ξ ∈ (a, b) with (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ)
   metamath-proof stdlib/derivatives/cauchy-mean-value
   lean-proof  stdlib/derivatives/cauchy-mean-value

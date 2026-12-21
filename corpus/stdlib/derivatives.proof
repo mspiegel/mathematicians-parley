@@ -4513,12 +4513,11 @@ mundane theorem derivative-values-ordered
 
 theorem cauchy-mean-value
   note        Cauchy's mean value theorem: the chord of the curve (g, f) from
-              a to b is parallel to its tangent somewhere between. Here F
-              and G give the derivatives of f and g inside (a, b).
+              a to b is parallel to its tangent somewhere between.
               h = (f(b) − f(a))·g − (g(b) − g(a))·f takes one value at a and
               at b, so Rolle's theorem gives a ξ inside where h has
               derivative 0, and its derivative there is also
-              (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ).
+              (f(b) − f(a))·g′(ξ) − (g(b) − g(a))·f′(ξ).
   let D ⊆ ℝ                                                           (H1)
   let a ∈ ℝ                                                           (H2)
   let b ∈ ℝ                                                           (H3)
@@ -4528,11 +4527,9 @@ theorem cauchy-mean-value
   let g : D → ℝ                                                       (H7)
   assume f is continuous on [a, b]                                    (H8)
   assume g is continuous on [a, b]                                    (H9)
-  let F : (a, b) → ℝ                                                  (H10)
-  let G : (a, b) → ℝ                                                  (H11)
-  assume for all x ∈ (a, b), f has derivative F(x) at x               (H12)
-  assume for all x ∈ (a, b), g has derivative G(x) at x               (H13)
-  then there is ξ ∈ (a, b) with (f(b) − f(a))·G(ξ) = (g(b) − g(a))·F(ξ)
+  assume f is differentiable on (a, b)                                (H10)
+  assume g is differentiable on (a, b)                                (H11)
+  then there is ξ ∈ (a, b) with (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ)
 
 1.  a ≤ b
     inequalities
@@ -4600,80 +4597,106 @@ let h(x) = (f(b) − f(a))·g(x) − (g(b) − g(a))·f(x), for x ∈ D       (D
     requires a ∈ D: from 4
     requires b ∈ D: from 5
 
-14. For all x ∈ (a, b), h has derivative (f(b) − f(a))·G(x) − (g(b) − g(a))·F(x) at x.
-    proof
-    let x ∈ (a, b)                                                    (K1)
+14. For all c ∈ (a, b), f is differentiable at c.
+    D3 U := (a, b), from H10
 
-    14.1. x ∈ [a, b]
+15. For all c ∈ (a, b), g is differentiable at c.
+    D3 f := g, U := (a, b), from H11
+
+16. For all c ∈ (a, b), h is differentiable at c.
+    proof
+    let c ∈ (a, b)                                                    (K1)
+
+    16.1. c ∈ [a, b]
           mun:in-subset, from K1, 6
 
-    14.2. x ∈ D
-          mun:in-subset, from H5, 14.1
+    16.2. c ∈ D
+          mun:in-subset, from H5, 16.1
 
-    14.3. f has derivative F(x) at x
-          instantiate x := x in H12, from K1
+    16.3. f is differentiable at c
+          instantiate c := c in line 14, from K1
 
-    14.4. g has derivative G(x) at x
-          instantiate x := x in H13, from K1
+    16.4. There exists L ∈ ℝ such that f has derivative L at c.
+          D2, from 16.3
 
-    14.5. h has derivative (f(b) − f(a))·G(x) − (g(b) − g(a))·F(x) at x
-          mun:derivative-combination f := g, g := f, c := x, p := f(b) − f(a), q := g(b) − g(a), L := G(x), M := F(x), from H1, H6, H7, 8, 9, 14.2, 14.3, 14.4
+    16.5. L ∈ ℝ. f has derivative L at c.
+          obtain L from line 16.4
+
+    16.6. g is differentiable at c
+          instantiate c := c in line 15, from K1
+
+    16.7. There exists L ∈ ℝ such that g has derivative L at c.
+          D2 f := g, from 16.6
+
+    16.8. M ∈ ℝ. g has derivative M at c.
+          obtain M from line 16.7
+
+    16.9. h has derivative (f(b) − f(a))·M − (g(b) − g(a))·L at c
+          mun:derivative-combination f := g, g := f, p := f(b) − f(a), q := g(b) − g(a), L := M, M := L, from H1, H6, H7, 8, 9, 16.2, 16.5, 16.8
           requires f(b) − f(a) ∈ ℝ: membership, from H6, 4, 5
           requires g(b) − g(a) ∈ ℝ: membership, from H7, 4, 5
-          requires F(x) ∈ ℝ: from H10, K1
-          requires G(x) ∈ ℝ: from H11, K1
 
-15. For all x ∈ (a, b), h is differentiable at x.
-    proof
-    let x ∈ (a, b)                                                    (K2)
+    16.10. h is differentiable at c
+           D2 f := h, L := (f(b) − f(a))·M − (g(b) − g(a))·L, from 16.9
+           requires (f(b) − f(a))·M − (g(b) − g(a))·L ∈ ℝ: membership, from H6, H7, 4, 5
 
-    15.1. h has derivative (f(b) − f(a))·G(x) − (g(b) − g(a))·F(x) at x
-          instantiate x := x in line 14, from K2
+17. h is differentiable on (a, b)
+    D3 f := h, U := (a, b), from 16
 
-    15.2. h is differentiable at x
-          D2 f := h, c := x, from 15.1
-          requires (f(b) − f(a))·G(x) − (g(b) − g(a))·F(x) ∈ ℝ: membership, from H6, H7, H10, H11, K2, 4, 5
-
-16. h is differentiable on (a, b)
-    D3 f := h, U := (a, b), from 15
-
-17. ξ ∈ (a, b). h has derivative 0 at ξ.
-    obtain ξ: thm:rolle-on-part f := h, from H1, H4, H5, 8, 10, 13, 16
-
-18. h has derivative (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ) at ξ
-    instantiate x := ξ in line 14, from 17
+18. ξ ∈ (a, b). h has derivative 0 at ξ.
+    obtain ξ: thm:rolle-on-part f := h, from H1, H4, H5, 8, 10, 13, 17
 
 19. ξ ∈ [a, b]
-    mun:in-subset, from 6, 17
+    mun:in-subset, from 6, 18
 
 20. ξ ∈ D
     mun:in-subset, from H5, 19
 
-21. 0 ≤ (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ)
-    mun:derivative-values-ordered f := h, c := ξ, L := 0, M := (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ), from H1, 8, 17, 18, 20
-    requires (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ) ∈ ℝ: membership, from H6, H7, H10, H11, 4, 5, 17
+21. f is differentiable at ξ
+    instantiate c := ξ in line 14, from 18
 
-22. (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ) ≤ 0
-    mun:derivative-values-ordered f := h, c := ξ, L := (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ), M := 0, from H1, 8, 17, 18, 20
-    requires (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ) ∈ ℝ: membership, from H6, H7, H10, H11, 4, 5, 17
+22. There exists L ∈ ℝ such that f has derivative L at ξ.
+    D2 c := ξ, from 21
 
-23. (f(b) − f(a))·G(ξ) − (g(b) − g(a))·F(ξ) = 0
-    antisymmetry, from 21, 22
+23. L ∈ ℝ. f has derivative L at ξ.
+    obtain L from line 22
+
+24. g is differentiable at ξ
+    instantiate c := ξ in line 15, from 18
+
+25. There exists L ∈ ℝ such that g has derivative L at ξ.
+    D2 f := g, c := ξ, from 24
+
+26. M ∈ ℝ. g has derivative M at ξ.
+    obtain M from line 25
+
+27. f′(ξ) = L
+    thm:derivative-value c := ξ, from H1, H6, 23
+
+28. g′(ξ) = M
+    thm:derivative-value f := g, c := ξ, L := M, from H1, H7, 26
+
+29. h has derivative (f(b) − f(a))·M − (g(b) − g(a))·L at ξ
+    mun:derivative-combination f := g, g := f, c := ξ, p := f(b) − f(a), q := g(b) − g(a), L := M, M := L, from H1, H6, H7, 8, 9, 20, 23, 26
+    requires f(b) − f(a) ∈ ℝ: membership, from H6, 4, 5
+    requires g(b) − g(a) ∈ ℝ: membership, from H7, 4, 5
+
+30. 0 = (f(b) − f(a))·M − (g(b) − g(a))·L
+    thm:derivative-unique f := h, c := ξ, L := 0, M := (f(b) − f(a))·M − (g(b) − g(a))·L, from H1, 8, 18, 29
+    requires (f(b) − f(a))·M − (g(b) − g(a))·L ∈ ℝ: membership, from H6, H7, 4, 5
+
+31. (f(b) − f(a))·M = (g(b) − g(a))·L
+    algebra, from 30
     requires f(a) ∈ ℝ: from H6, 4
     requires f(b) ∈ ℝ: from H6, 5
     requires g(a) ∈ ℝ: from H7, 4
     requires g(b) ∈ ℝ: from H7, 5
-    requires F(ξ) ∈ ℝ: from H10, 17
-    requires G(ξ) ∈ ℝ: from H11, 17
 
-24. (f(b) − f(a))·G(ξ) = (g(b) − g(a))·F(ξ)
-    algebra, from 23
-    requires f(a) ∈ ℝ: from H6, 4
-    requires f(b) ∈ ℝ: from H6, 5
-    requires g(a) ∈ ℝ: from H7, 4
-    requires g(b) ∈ ℝ: from H7, 5
-    requires F(ξ) ∈ ℝ: from H10, 17
-    requires G(ξ) ∈ ℝ: from H11, 17
+32. (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ)
+    substitute
+      (f(b) − f(a))·M = (g(b) − g(a))·L              31
+      (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·L          substitute line 28
+      (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ)      substitute line 27
 
-25. There is ξ ∈ (a, b) with (f(b) − f(a))·G(ξ) = (g(b) − g(a))·F(ξ).
-    exhibit, from 17, 24
+33. There is ξ ∈ (a, b) with (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ).
+    exhibit, from 18, 32

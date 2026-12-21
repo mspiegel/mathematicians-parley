@@ -8,6 +8,7 @@ import definition         stdlib/derivatives/differentiable-on
 import definition         stdlib/continuity/continuous-on
 import definition         stdlib/continuity/continuous-at
 import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/derivative
 import theorem            stdlib/continuity/continuous-at-epsilon
 import mundane theorem    stdlib/sets/in-subset
 
@@ -119,11 +120,9 @@ theorem a-curve-has-a-tangent-parallel-to-its-chord
   let v : A → ℝ                                                       (H7)
   assume u is continuous on [p, q]                                    (H8)
   assume v is continuous on [p, q]                                    (H9)
-  let U : (p, q) → ℝ                                                  (H10)
-  let V : (p, q) → ℝ                                                  (H11)
-  assume for all y ∈ (p, q), u has derivative U(y) at y               (H12)
-  assume for all y ∈ (p, q), v has derivative V(y) at y               (H13)
-  then there is t ∈ (p, q) with (u(q) − u(p))·V(t) = (v(q) − v(p))·U(t)
+  assume u is differentiable on (p, q)                                (H10)
+  assume v is differentiable on (p, q)                                (H11)
+  then there is t ∈ (p, q) with (u(q) − u(p))·v′(t) = (v(q) − v(p))·u′(t)
 
-1.  There is t ∈ (p, q) with (u(q) − u(p))·V(t) = (v(q) − v(p))·U(t).
-    thm:cauchy-mean-value D := A, a := p, b := q, f := u, g := v, F := U, G := V, from H1, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13
+1.  There is t ∈ (p, q) with (u(q) − u(p))·v′(t) = (v(q) − v(p))·u′(t).
+    thm:cauchy-mean-value D := A, a := p, b := q, f := u, g := v, from H1, H4, H5, H6, H7, H8, H9, H10, H11
