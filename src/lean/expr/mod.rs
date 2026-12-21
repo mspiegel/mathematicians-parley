@@ -465,9 +465,9 @@ pub struct Writer<'a> {
     /// The set each map letter is a map from, by the letter: the A of `f :
     /// A → B`, within which a preimage is taken and an inverse is found.
     pub domains: IndexMap<String, Printed>,
-    /// Terms the theorem puts in a hole of type ℝ, A/B of ⌊A/B⌋, as the
-    /// page prints them: each is computed in ℝ wherever it is written.
-    pub reals: Vec<String>,
+    /// Terms the theorem puts in a hole of type ℝ, A/B of ⌊A/B⌋: each is
+    /// computed in ℝ wherever a term spelt alike is written.
+    pub reals: Vec<Node>,
     /// The sets the checker records finite, as the page prints them
     /// (`CheckedTheorem::said_finite`): a count of one, or of a set made
     /// from them as `citing::finite::is_finite` says, is a natural number,
@@ -563,7 +563,7 @@ impl bounds::BoundsAsk for Writer<'_> {
     }
 
     fn same(&self, a: &Node, b: &Node) -> bool {
-        self.grammar.print(a) == self.grammar.print(b)
+        a.spelt_alike(b)
     }
 
     fn natural_letter(&self, letter: &str) -> bool {
@@ -992,7 +992,7 @@ impl<'a> Writer<'a> {
     }
 
     fn said_integer(&self, node: &Node) -> Option<&SaidInteger> {
-        if node.notation() == NUMERAL {
+        if node.notation() == NUMERAL || self.integers.is_empty() {
             return None;
         }
         let printed = self.grammar.print(node);

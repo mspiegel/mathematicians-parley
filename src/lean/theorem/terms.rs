@@ -1375,19 +1375,19 @@ pub struct Sources<'a> {
 }
 
 /// The terms a theorem puts in a hole of type ℝ, the A/B of ⌊A/B⌋ (set.mm's
-/// floor being of reals), as the page prints them: each is a real wherever
+/// floor being of reals), each once as it is spelt: each is a real wherever
 /// the theorem writes it, so that a line about it meets the floor's.
-pub(super) fn held_real(rec: &CheckedTheorem, writer: &Writer) -> Vec<String> {
-    let mut out = Vec::new();
+pub(super) fn held_real(rec: &CheckedTheorem, writer: &Writer) -> Vec<Node> {
+    let mut out: Vec<Node> = Vec::new();
     for (_, node) in rec.page.entries() {
         for n in node.walk() {
             // A letter has its own type; a term of numerals alone, the 2 of
             // √2, takes the type of where it stands.
             for arg in writer.always_real_args(&n) {
-                let printed = writer.grammar.print(arg);
                 let of_letters = arg.walk().iter().any(|m| m.is_name());
-                if !arg.is_name() && of_letters && !out.contains(&printed) {
-                    out.push(printed);
+                let seen = out.iter().any(|r| r.spelt_alike(arg));
+                if !arg.is_name() && of_letters && !seen {
+                    out.push(arg.clone());
                 }
             }
         }

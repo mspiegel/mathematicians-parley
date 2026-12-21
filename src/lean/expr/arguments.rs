@@ -190,7 +190,7 @@ impl Writer<'_> {
             Route::Built(n)
                 if !self.reals.is_empty()
                     && self.said_integer(node).is_none()
-                    && self.reals.contains(&self.grammar.print(node)) =>
+                    && self.reals.iter().any(|r| r.spelt_alike(node)) =>
             {
                 Route::Built(n.max(Num::Real))
             }
