@@ -1732,6 +1732,8 @@ fn theorem_record(
     record.held_by_lines = formulas::held_by_lines(thm, &c.known[i], c.library);
     record.commuted_by_lines =
         formulas::commuted_by_lines(thm, &c.known[i], &c.library.targets);
+    record.rows_commuted =
+        formulas::rows_commuted(thm, &c.known[i], &c.library.targets);
     record.cleared = formulas::cleared(thm, &c.known[i], c.library);
     record.conditions =
         formulas::conditions(thm, &c.known[i], &c.library.targets, c.partial);

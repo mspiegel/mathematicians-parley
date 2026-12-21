@@ -723,33 +723,6 @@ impl<'a> Elaborator<'a> {
         out
     }
 
-    /// Whether two holes a notation puts in no order stand one way round
-    /// somewhere in `terms` and the other way round elsewhere: |AB| in one
-    /// and |BA| in another, which a method reading atoms as they are spelt
-    /// would take for two atoms. Terms that write every such pair one way
-    /// round are read as they stand.
-    pub(crate) fn pairs_written_both_ways(&mut self, terms: &[Term]) -> bool {
-        let mut letters = BTreeSet::new();
-        for t in terms {
-            letters.extend(self.letters_bound(t));
-        }
-        let kept = mem::replace(&mut self.binding, letters);
-        let mut seen: Vec<(Rpn, Rpn)> = Vec::new();
-        let mut rest: Vec<Term> = terms.to_vec();
-        while let Some(t) = rest.pop() {
-            if t.variable().is_some() {
-                continue;
-            }
-            if let Some(e) = self.pair_exchanged(&t) {
-                seen.push((self.rpn(&e.first), self.rpn(&e.second)));
-            }
-            rest.extend(t.children().iter().cloned());
-        }
-        self.binding = kept;
-        seen.iter()
-            .any(|(a, b)| a != b && seen.iter().any(|(c, d)| c == b && d == a))
-    }
-
     /// `pairs_in_order` under the binding already set.
     pub(super) fn pairs_put_in_order(&self, term: &Term) -> Term {
         if term.variable().is_some() || term.children().is_empty() {

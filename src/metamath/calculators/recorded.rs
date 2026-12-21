@@ -867,13 +867,17 @@ impl<'a> Elaborator<'a> {
             ));
         }
         // A distance's two points stand in no order, and a row is read by
-        // its terms as they are spelt: where the row above and this row
-        // write a pair both ways round, both are taken with every such pair
-        // in order, and the row carried back after.
+        // its terms as they are spelt: where the checker found the row above
+        // and this row to write a pair both ways round
+        // (`CheckedTheorem::rows_commuted`), both are taken with every such
+        // pair in order, and the row carried back after.
         let (above_term, row_term) = (self.to_term(&before), self.to_term(said));
-        let (ordered_above, ordered_row) = match self
-            .pairs_written_both_ways(&[above_term.clone(), row_term.clone()])
-        {
+        let commuted = self
+            .checked
+            .rows_commuted
+            .get(&line)
+            .is_some_and(|ns| !ns.is_empty());
+        let (ordered_above, ordered_row) = match commuted {
             true => (
                 self.pairs_in_order(&above_term),
                 self.pairs_in_order(&row_term),

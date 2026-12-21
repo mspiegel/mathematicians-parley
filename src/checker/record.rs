@@ -914,6 +914,15 @@ pub struct CheckedTheorem {
     /// a backend turns each by its own lemma where it works on the terms
     /// as written.
     pub commuted_by_lines: IndexMap<usize, Vec<String>>,
+    /// The notations whose parts stand in no order that an `inequalities`
+    /// row and the row above write with their parts in more than one
+    /// order, |AB| in one and |BA| in the other, by the row's line; and
+    /// that a requires line naming one manipulation and the relation of the
+    /// line it is made of write so, by the requires line
+    /// (`formulas::rows_commuted`). A row is read as the row above with one
+    /// manipulation, so a backend reading the two as they are spelt puts
+    /// every such pair in order first.
+    pub rows_commuted: IndexMap<usize, Vec<String>>,
     /// Each denominator an `algebra` or `inequalities` reason clears, with
     /// why it is not zero there, by the line the reason is on: a step's, a
     /// requires line's or a calculation row's (`formulas::cleared`). The

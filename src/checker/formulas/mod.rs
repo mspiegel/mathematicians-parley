@@ -18,7 +18,7 @@ use crate::citing::{
     claimed_member, implied_facts, link_unsaid, not_numbers, said_once, Library, Parts,
 };
 use crate::corpus::proof::{
-    chain, requires_as_step, rows, substitute_rows, visible, ChainLine, RowReason,
+    chain, requires_as_step, rows, substitute_rows, visible, ChainLine, Row, RowReason,
     RowsMet,
 };
 use crate::corpus::{
@@ -104,7 +104,7 @@ use self::relations::*;
 pub use self::relations::{
     antisymmetries, calculation_meetings, check_calculation_claims, check_define_names,
     check_substitute_rows, check_transitivity, cleared, combinations, finite_under,
-    order_steps, substitute_row_ends, transitivity_links,
+    order_steps, rows_commuted, substitute_row_ends, transitivity_links,
 };
 use self::rows::*;
 pub use self::rows::{

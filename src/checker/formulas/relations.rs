@@ -2242,13 +2242,7 @@ pub(super) fn rows_order(
     let RowReason::Cited(r) = &written.first()?.reason else {
         return None;
     };
-    let read: Vec<Related> = written
-        .iter()
-        .map(|row| {
-            let node = known.parse(&row.formula.formula().ok()?).ok()?;
-            Related::of(&node)
-        })
-        .collect::<Option<_>>()?;
+    let read = rows_related(&written, known)?;
     // The relation of the line the first row writes out, as
     // `check_inequality_rows` finds it.
     let said = line_relations(step, r, known).into_iter().find(|line| {
@@ -2304,6 +2298,58 @@ pub(super) fn manipulation_order(
     known: &Known,
     library: &Library,
 ) -> Option<OrderStep> {
+    let read = manipulation_read(thm, step, req, known, &library.targets)?;
+    let weakened = match (&read.reason, read.fact.rel) {
+        (RowReason::Weakening, Rel::Ne) => Some(weakened_of(read.from.rel)?),
+        _ => None,
+    };
+    let from = order_line(thm, step, &read.cited, &read.from.said, known, library)?;
+    Some(OrderStep {
+        sentences: vec![vec![OrderPart {
+            uses: vec![from],
+            split: Vec::new(),
+            restates: None,
+            weakened,
+            combination: None,
+        }]],
+    })
+}
+
+/// An `inequalities` step's rows, each read as the single relation it is
+/// (`check_inequality_rows`); None where one does not read as one.
+fn rows_related(written: &[Row], known: &Known) -> Option<Vec<Related>> {
+    written
+        .iter()
+        .map(|row| {
+            let node = known.parse(&row.formula.formula().ok()?).ok()?;
+            Related::of(&node)
+        })
+        .collect()
+}
+
+/// A requires line naming one manipulation, read as
+/// `check_requires_manipulations` reads it (`manipulation_read`).
+struct ManipulationRead {
+    /// The manipulation, as the row it would be.
+    reason: RowReason,
+    /// The line's fact.
+    fact: Related,
+    /// The label of the one line it cites.
+    cited: String,
+    /// The relation of that line the manipulation makes the fact of.
+    from: Related,
+}
+
+/// The requires line `req` of `step` read as one manipulation of the line
+/// it cites; None of any other requires line, and of one whose fact is no
+/// manipulation of that line (`check_requires_manipulations` reports it).
+fn manipulation_read(
+    thm: &Theorem,
+    step: &Step,
+    req: &Requires,
+    known: &Known,
+    targets: &Targets,
+) -> Option<ManipulationRead> {
     let Ok(by) = &req.by else {
         return None;
     };
@@ -2321,25 +2367,48 @@ pub(super) fn manipulation_order(
         }
         _ => None,
     };
-    let targets = &library.targets;
-    let line = line_relations(step, cited, known)
+    let from = line_relations(step, cited, known)
         .into_iter()
         .find(|line| {
             row_follows(line, &fact, &reason, term.as_ref(), known, targets)
         })?;
-    let weakened = match (&reason, fact.rel) {
-        (RowReason::Weakening, Rel::Ne) => Some(weakened_of(line.rel)?),
-        _ => None,
-    };
-    Some(OrderStep {
-        sentences: vec![vec![OrderPart {
-            uses: vec![order_line(thm, step, cited, &line.said, known, library)?],
-            split: Vec::new(),
-            restates: None,
-            weakened,
-            combination: None,
-        }]],
+    Some(ManipulationRead {
+        reason,
+        fact,
+        cited: cited.clone(),
+        from,
     })
+}
+
+/// The notations whose parts stand in no order that each `inequalities`
+/// row after the first and the row above write in more than one order, by
+/// the row's line; and that each requires line naming one manipulation
+/// and the relation it is made of write so, by the requires line
+/// (`CheckedTheorem::rows_commuted`).
+pub fn rows_commuted(
+    thm: &Theorem,
+    known: &Known,
+    targets: &Targets,
+) -> IndexMap<usize, Vec<String>> {
+    let mut out = IndexMap::new();
+    let carried = thm.carried_requires();
+    for step in thm.steps.iter().chain(&carried) {
+        if let Some(Ok(written)) = rows(&step.just, &thm.path) {
+            if let Some(read) = rows_related(&written, known) {
+                for (i, row) in written.iter().enumerate().skip(1) {
+                    let pair = [read[i - 1].said.clone(), read[i].said.clone()];
+                    out.insert(row.line, targets.written_in_other_orders(&pair));
+                }
+            }
+        }
+        for req in &step.requires {
+            if let Some(read) = manipulation_read(thm, step, req, known, targets) {
+                let pair = [read.from.said, read.fact.said];
+                out.insert(req.line, targets.written_in_other_orders(&pair));
+            }
+        }
+    }
+    out
 }
 
 /// Where the relation `said` of the line `r` a step cites stands: the
