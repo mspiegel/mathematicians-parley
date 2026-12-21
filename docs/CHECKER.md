@@ -104,6 +104,13 @@ out at that step.
   values, read the recorded way, whole: "0 − ε < x and x < 0 + ε" of
   abs-difference-lt at c := 0, δ := ε, though each part of the claim met
   one part of it. Lean writes the citation's part from it.
+  A define that gives its name a function by its rule is also read at a
+  point (`Way::AtAPoint`). A step citing `f′ is the function g on S with
+  g(c) = e` may claim `f′(a) = e` with a put for c, the rule read at the
+  point, where a line the step cites says a ∈ S: `f′(c) = the y ∈ ℝ such
+  that f has derivative y at c` by `D4, from 4`. The point and that line are
+  in the record (`Cited::concluded`). Metamath applies the function's value
+  at a from the cited membership, and Lean closes the step by `rfl`.
 - `Cited::supplied`: for each hypothesis of the group a citation takes, in
   the group's order, where the fact stands (`SuppliedBy`). It is one of: a
   line the citation names, or one of the step's requires lines above the
