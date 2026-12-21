@@ -1415,8 +1415,13 @@ fn domain_within(domain: &Node, facts: &[Node], known: &Known) -> Option<DomainW
     let found: Vec<DomainWithin> = facts
         .iter()
         .filter_map(|fact| {
-            let every =
-                citing::subset_members(fact, known.env, &known.sorts, known.ctx)?;
+            let every = citing::subset_members(
+                fact,
+                &BTreeSet::new(),
+                known.env,
+                &known.sorts,
+                known.ctx,
+            )?;
             let (FOR_ALL, [_, set, body]) = (every.notation(), every.children()) else {
                 return None;
             };

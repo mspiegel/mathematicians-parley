@@ -1,0 +1,15 @@
+theorem an-instantiation-beside-a-subset
+  note        A line saying a subset and a "for all x" beside it: the subset
+              says its members over a letter the line does not use, so
+              x := y is put in the "for all" and asks only its condition.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let a ∈ ℝ                                                           (H3)
+  let q ∈ ℝ                                                           (H4)
+  let y ∈ ℝ                                                           (H5)
+  assume (a − q, a + q) ∖ {a} ⊆ the domain of f. |f(x) − a| < 1 for all x ∈ ℝ with 0 < |x − a| < q    (H6)
+  assume 0 < |y − a| < q                                              (H7)
+  then |f(y) − a| < 1
+
+1.  |f(y) − a| < 1
+    instantiate x := y in H6, from H7

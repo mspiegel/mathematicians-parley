@@ -9,9 +9,10 @@ use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, Node, Sort, Sorts, Whole};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use crate::matching::{substitute_apart_by, Binding, Unfolds};
+use crate::matching::{substitute_apart_by, substitute_apart_from, Binding, Unfolds};
 use crate::methods::membership::{Shown, UsedBare};
 use crate::notations::{
     FOR_ALL, FUNCTION_TYPE, IN, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, POWERSET,
@@ -426,9 +427,13 @@ fn triangle_apart(fact: &Node, env: Env, sorts: &Sorts) -> Option<Vec<Node>> {
 /// What a subset says of its members (`SYNTAX.md`, What a cited line says):
 /// `A ⊆ B`, read in its standard form `A ∈ 𝒫B` (`rules::PARTS`), says
 /// "for all x ∈ A, x ∈ B", its letter kept apart from the names A and B
-/// hold. None for any other fact.
+/// hold and from `apart`, the names the line saying it uses: "with any
+/// letter the line does not use", so that a "for all x" the line writes
+/// beside the subset is the only sentence an instantiation `x := t` fits.
+/// None for any other fact.
 pub fn subset_members(
     fact: &Node,
+    apart: &BTreeSet<String>,
     env: Env,
     sorts: &Sorts,
     ctx: &matching::Context,
@@ -448,10 +453,11 @@ pub fn subset_members(
         (Symbol::of("A"), part.clone()),
         (Symbol::of("B"), whole.clone()),
     ]);
-    Some(substitute_apart_by(
+    Some(substitute_apart_from(
         &template("for all x ∈ A, x ∈ B", env, &local),
         &put,
         &env.g.binders(),
+        apart,
     ))
 }
 

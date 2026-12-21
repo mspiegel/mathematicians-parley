@@ -1483,33 +1483,27 @@ let x₁ = a + m/2, a real number                                       (D3)
       x₁ ∈ the domain of f      18
       x₁ ∈ D                    mun:function-domain, from H2
 
-20. |f(x) − L| < (M − L)/3 for all x ∈ ℝ with 0 < |x − a| < p
-    restate 7
+20. |f(x₁) − L| < (M − L)/3
+    instantiate x := x₁ in line 7, from 14, 16
 
-21. |f(x) − M| < (M − L)/3 for all x ∈ ℝ with 0 < |x − a| < q
-    restate 8
+21. |f(x₁) − M| < (M − L)/3
+    instantiate x := x₁ in line 8, from 14, 16
 
-22. |f(x₁) − L| < (M − L)/3
-    instantiate x := x₁ in line 20, from 14, 16
-
-23. |f(x₁) − M| < (M − L)/3
-    instantiate x := x₁ in line 21, from 14, 16
-
-24. f(x₁) < L + (M − L)/3
-    mun:abs-difference-lt x := f(x₁), c := L, δ := (M − L)/3, from 22
+22. f(x₁) < L + (M − L)/3
+    mun:abs-difference-lt x := f(x₁), c := L, δ := (M − L)/3, from 20
     requires f(x₁) ∈ ℝ: from H2, 19
 
-25. M − (M − L)/3 < f(x₁)
-    mun:abs-difference-lt x := f(x₁), c := M, δ := (M − L)/3, from 23
+23. M − (M − L)/3 < f(x₁)
+    mun:abs-difference-lt x := f(x₁), c := M, δ := (M − L)/3, from 21
     requires f(x₁) ∈ ℝ: from H2, 19
 
-26. M − (M − L)/3 < L + (M − L)/3
-    transitivity, from 25, 24
+24. M − (M − L)/3 < L + (M − L)/3
+    transitivity, from 23, 22
     requires f(x₁) ∈ ℝ: from H2, 19
 
-27. M ≤ L
+25. M ≤ L
     inequalities, contradicting S
-      M − (M − L)/3 < L + (M − L)/3     26
+      M − (M − L)/3 < L + (M − L)/3     24
       2·M + L < 2·L + M                  multiplying by 3
       M < L                              adding −M − L
       M ≤ L                              weakening

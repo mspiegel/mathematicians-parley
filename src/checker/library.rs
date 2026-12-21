@@ -873,17 +873,18 @@ impl<'a> Known<'a> {
         let sentences: Vec<Option<Node>> = self.said_parts(stated);
         let mut written: Vec<Saying> = Vec::new();
         let read: Vec<&Node> = sentences.iter().flatten().collect();
+        let used = line_names(read.iter().copied());
         for (i, sentence) in sentences.iter().enumerate() {
             let Some(sentence) = sentence else {
                 continue;
             };
-            self.say_of(sentence, i, SaidFrom::Sentence(i), &mut written);
+            self.say_of(sentence, i, SaidFrom::Sentence(i), &used, &mut written);
             for at in self.at_block_letters(stated, slice::from_ref(sentence)) {
                 let from = SaidFrom::AtLetter {
                     sentence: i,
                     part: None,
                 };
-                self.say_of(&at, i, from, &mut written);
+                self.say_of(&at, i, from, &used, &mut written);
             }
             // A "for all" that is one "and" part of the sentence is read at
             // the block's letter as one written as its own sentence is:
@@ -897,7 +898,7 @@ impl<'a> Known<'a> {
                             sentence: i,
                             part: j,
                         };
-                        self.say_of(&at, i, from, &mut written);
+                        self.say_of(&at, i, from, &used, &mut written);
                     }
                 }
             }
@@ -941,8 +942,17 @@ impl<'a> Known<'a> {
 
     /// What one sentence of a line, or its reading at a block's letter,
     /// says: itself as `from`, its "and" parts and a chain's equations, and
-    /// what each of those implies, with the rule (`implied_by`).
-    fn say_of(&self, sentence: &Node, i: usize, from: SaidFrom, out: &mut Vec<Saying>) {
+    /// what each of those implies, with the rule (`implied_by`). `used` is
+    /// every name the line uses, which a subset's members are said apart
+    /// from (`subset_members`).
+    fn say_of(
+        &self,
+        sentence: &Node,
+        i: usize,
+        from: SaidFrom,
+        used: &BTreeSet<String>,
+        out: &mut Vec<Saying>,
+    ) {
         let mut here: Vec<Saying> = vec![Saying::of(sentence.clone(), from)];
         let parts = conjuncts_in(sentence, self.ctx, self.env.g);
         if parts.len() > 1 {
@@ -979,7 +989,9 @@ impl<'a> Known<'a> {
         }));
         let members: Vec<Node> = here
             .iter()
-            .filter_map(|s| subset_members(&s.node, self.env, &self.sorts, self.ctx))
+            .filter_map(|s| {
+                subset_members(&s.node, used, self.env, &self.sorts, self.ctx)
+            })
             .collect();
         here.extend(
             members
@@ -1240,7 +1252,9 @@ impl<'a> Known<'a> {
             return Vec::new();
         }
         let mut out = Vec::new();
-        for sentence in self.said_parts(stated).into_iter().flatten() {
+        let read: Vec<Node> = self.said_parts(stated).into_iter().flatten().collect();
+        let used = line_names(&read);
+        for sentence in read {
             let mut sentences = vec![sentence.clone()];
             let parts = conjuncts_in(&sentence, self.ctx, self.env.g);
             if parts.len() > 1 {
@@ -1250,7 +1264,9 @@ impl<'a> Known<'a> {
             // which a block letting a member of X reads (`subset_members`).
             let members: Vec<Node> = sentences
                 .iter()
-                .filter_map(|s| subset_members(s, self.env, &self.sorts, self.ctx))
+                .filter_map(|s| {
+                    subset_members(s, &used, self.env, &self.sorts, self.ctx)
+                })
                 .collect();
             sentences.extend(members);
             for said in sentences {
@@ -1750,6 +1766,17 @@ pub fn points_introduced(known: &Known, step: &Step) -> BTreeSet<String> {
     here.points
         .get_or_init(|| points_by(known, &here.introducing))
         .clone()
+}
+
+/// Every name a line's sentences use, bound letters among them: what a
+/// subset the line says is said apart from as its members
+/// (`subset_members`, "with any letter the line does not use").
+fn line_names<'a>(sentences: impl IntoIterator<Item = &'a Node>) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for sentence in sentences {
+        out.extend(sentence.names());
+    }
+    out
 }
 
 /// `points_introduced`, from the introducing lines in scope.
