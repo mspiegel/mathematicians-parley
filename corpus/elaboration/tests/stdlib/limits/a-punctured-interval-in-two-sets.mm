@@ -6,6 +6,6 @@ $( tests/stdlib/limits/a-punctured-interval-in-two-sets, elaborated from tests/s
 $[ stdlib/limits/punctured-interval-in-both.mm $]
 
 ${
-  tests.stdlib.limits.a-punctured-interval-in-two-sets $p |- ( ( ( ( ( A e. _V /\ B e. _V ) /\ C e. RR ) /\ ( ( ( C - 1 ) (,) ( C + 1 ) ) \ { C } ) C_ A ) /\ ( ( ( C - 2 ) (,) ( C + 2 ) ) \ { C } ) C_ B ) -> ( ( ( C - if ( 1 <_ 2 , 1 , 2 ) ) (,) ( C + if ( 1 <_ 2 , 1 , 2 ) ) ) \ { C } ) C_ ( A i^i B ) ) $=
-    ( cvv wcel wa cr c1 cmin co caddc cioo csn cdif wss c2 cle wbr cif cin simpl id syl simpr jca 1re a1i 2re stdlib.limits.punctured-interval-in-both ) ADEZBDEZFZCGEZFZCHIJZCHKJZLJZCMZNZAOZFZCPIJZCPKJZLJZURNZBOZFZUNHGEZFZPGEZFZUTFZVFFCHPQRZHPSZIJCVNKJLJURNABTOVGVLVFVGVKUTVGVIVJVGUNVHVGULUMVGUJUKVGVAUJVAVFUAZVAUNUJUNUTUAZUNULUJULUMUAZULUJUJUJUKUAUJUBUCUCUCUCVGVAUKVOVAUNUKVPUNULUKVQUJUKUDUCUCUCUEVGVAUMVOVAUNUMVPULUMUDUCUCUEVHVGUFUGUEVJVGUHUGUEVGVAUTVOUNUTUDUCUEVAVFUDUEABCHPUIUC $.
+  tests.stdlib.limits.a-punctured-interval-in-two-sets $p |- ( ( ( ( ( A e. ~P RR /\ B e. ~P RR ) /\ C e. RR ) /\ ( ( ( C - 1 ) (,) ( C + 1 ) ) \ { C } ) C_ A ) /\ ( ( ( C - 2 ) (,) ( C + 2 ) ) \ { C } ) C_ B ) -> ( ( ( C - if ( 1 <_ 2 , 1 , 2 ) ) (,) ( C + if ( 1 <_ 2 , 1 , 2 ) ) ) \ { C } ) C_ ( A i^i B ) ) $=
+    ( cr cpw wcel wa c1 cmin co caddc cioo csn cdif wss c2 cle wbr cif cin simpl id syl simpr jca 1re a1i 2re stdlib.limits.punctured-interval-in-both ) ADEZFZBUJFZGZCDFZGZCHIJZCHKJZLJZCMZNZAOZGZCPIJZCPKJZLJZUSNZBOZGZUOHDFZGZPDFZGZVAGZVGGCHPQRZHPSZIJCVOKJLJUSNABTOVHVMVGVHVLVAVHVJVKVHUOVIVHUMUNVHUKULVHVBUKVBVGUAZVBUOUKUOVAUAZUOUMUKUMUNUAZUMUKUKUKULUAUKUBUCUCUCUCVHVBULVPVBUOULVQUOUMULVRUKULUDUCUCUCUEVHVBUNVPVBUOUNVQUMUNUDUCUCUEVIVHUFUGUEVKVHUHUGUEVHVBVAVPUOVAUDUCUEVBVGUDUEABCHPUIUC $.
 $}

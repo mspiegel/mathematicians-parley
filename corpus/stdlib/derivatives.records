@@ -103,8 +103,8 @@ mundane theorem interval-member
   lean-proof  stdlib/derivatives/interval-member
 
 mundane theorem interval-in-both
-  let D be a set                                                      (H1)
-  let E be a set                                                      (H2)
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
   let a ∈ ℝ                                                           (H3)
   let p ∈ ℝ                                                           (H4)
   let q ∈ ℝ                                                           (H5)
@@ -115,7 +115,7 @@ mundane theorem interval-in-both
   lean-proof  stdlib/derivatives/interval-in-both
 
 mundane theorem interval-shrinks
-  let D be a set                                                      (H1)
+  let D ⊆ ℝ                                                           (H1)
   let a ∈ ℝ                                                           (H2)
   let p ∈ ℝ                                                           (H3)
   let q ∈ ℝ                                                           (H4)

@@ -29,7 +29,7 @@ public section
 
 namespace Parley.Stdlib.Limits.PuncturedIntervalInBoth
 
-theorem punctured_interval_in_both (D : Set ℝ) (E : Set ℝ) (a : ℝ) (p : ℝ) (q : ℝ) (hH6 : (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ D) (hH7 : (Set.Ioo (a - q) (a + q) : Set ℝ) \ ({a} : Set ℝ) ⊆ E) :
+theorem punctured_interval_in_both (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set ℝ) (hH2 : E ⊆ (Set.univ : Set ℝ)) (a : ℝ) (p : ℝ) (q : ℝ) (hH6 : (Set.Ioo (a - p) (a + p) : Set ℝ) \ ({a} : Set ℝ) ⊆ D) (hH7 : (Set.Ioo (a - q) (a + q) : Set ℝ) \ ({a} : Set ℝ) ⊆ E) :
     (Set.Ioo (a - min p q) (a + min p q) : Set ℝ) \ ({a} : Set ℝ) ⊆ D ∩ E := by
   -- the theorem. proof
   have hG : ∀ x ∈ (Set.Ioo (a - min p q) (a + min p q) : Set ℝ) \ ({a} : Set ℝ), x ∈ D ∩ E := by

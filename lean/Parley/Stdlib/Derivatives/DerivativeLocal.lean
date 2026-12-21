@@ -66,11 +66,11 @@ theorem derivative_local (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : S
       exact row1
     -- 8. mun:subset-transitive, from H9, 7
     have s8 : (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ E := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := (Set.Ioo (c - r) (c + r) : Set ℝ)) (Y := D ∩ E) (Z := E) hH9 s7)
-    -- 9. mun:interval-shrinks D := E, p := r, q := p, from D6, 8
+    -- 9. mun:interval-shrinks D := E, p := r, q := p, from D6, H2, 8
     have s9 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ E := by
       simp only [hD6] at ⊢
       push_cast at ⊢
-      (have h := (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := E) (a := c) (p := r) (q := p) s8); push_cast at h; exact h)
+      (have h := (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := E) hH2 (a := c) (p := r) (q := p) s8); push_cast at h; exact h)
     -- 10. substitute
     have s10 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ E := by
       have c1 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
@@ -98,10 +98,10 @@ theorem derivative_local (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : S
       -- 13.5. instantiate x := x in line 4, from A2, 13.1
       have s13_5 : abs ((f x - f c) / (x - c) - L) < ε := by exact (s4 x ⟨hA2.1, s13_1b⟩)
       -- 13.6. substitute f(x) = g(x) (line 13.3) into line 13.5
-      have r1607_1 : x - c ≠ 0 := by exact s13_4
+      have r1611_1 : x - c ≠ 0 := by exact s13_4
       have s13_6 : abs ((g x - f c) / (x - c) - L) < ε := Eq.subst (motive := (fun t : ℝ => abs ((t - f c) / (x - c) - L) < ε)) s13_3 s13_5
       -- 13.7. substitute f(c) = g(c) (line 12) into line 13.6
-      have r1611_1 : x - c ≠ 0 := by exact s13_4
+      have r1615_1 : x - c ≠ 0 := by exact s13_4
       exact Eq.subst (motive := (fun t : ℝ => abs ((g x - t) / (x - c) - L) < ε)) s12 s13_6
     -- 14. exhibit, from 5, 10, 13
     exact ⟨m, ⟨⟨s5, s10⟩, s13⟩⟩

@@ -6,6 +6,6 @@ $( tests/stdlib/limits/a-smaller-punctured-interval, elaborated from tests/stdli
 $[ stdlib/limits/punctured-interval-shrinks.mm $]
 
 ${
-  tests.stdlib.limits.a-smaller-punctured-interval $p |- ( ( ( ( A e. _V /\ B e. RR ) /\ C e. RR ) /\ ( ( ( B - 1 ) (,) ( B + 1 ) ) \ { B } ) C_ A ) -> ( ( ( B - if ( 1 <_ C , 1 , C ) ) (,) ( B + if ( 1 <_ C , 1 , C ) ) ) \ { B } ) C_ A ) $=
-    ( cvv wcel cr wa c1 cmin co caddc cioo csn cdif wss cle wbr cif simpl id syl simpr jca 1re a1i stdlib.limits.punctured-interval-shrinks ) ADEZBFEZGZCFEZGZBHIJZBHKJZLJZBMZNZAOZGZUIHFEZGZUJGZUQGBHCPQZHCRZIJBVCKJLJUONAOURVAUQURUTUJURUIUSURUGUHURUKUGUKUQSZUKUIUGUIUJSZUIUGUGUGUHSUGTUAUAUAURUKUHVDUKUIUHVEUGUHUBUAUAUCUSURUDUEUCURUKUJVDUIUJUBUAUCUKUQUBUCABHCUFUA $.
+  tests.stdlib.limits.a-smaller-punctured-interval $p |- ( ( ( ( A e. ~P RR /\ B e. RR ) /\ C e. RR ) /\ ( ( ( B - 1 ) (,) ( B + 1 ) ) \ { B } ) C_ A ) -> ( ( ( B - if ( 1 <_ C , 1 , C ) ) (,) ( B + if ( 1 <_ C , 1 , C ) ) ) \ { B } ) C_ A ) $=
+    ( cr cpw wcel wa c1 cmin co caddc cioo csn cdif wss cle wbr cif simpl id syl simpr jca 1re a1i stdlib.limits.punctured-interval-shrinks ) ADEZFZBDFZGZCDFZGZBHIJZBHKJZLJZBMZNZAOZGZUJHDFZGZUKGZURGBHCPQZHCRZIJBVDKJLJUPNAOUSVBURUSVAUKUSUJUTUSUHUIUSULUHULURSZULUJUHUJUKSZUJUHUHUHUISUHTUAUAUAUSULUIVEULUJUIVFUHUIUBUAUAUCUTUSUDUEUCUSULUKVEUJUKUBUAUCULURUBUCABHCUFUA $.
 $}

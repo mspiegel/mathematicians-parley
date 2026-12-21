@@ -90,16 +90,14 @@ pub struct Between {
 
 /// The number system each set letter of numbers holds, by the first line
 /// that says it, in the order the lines are walked: a subset or member of
-/// 𝒫 of a set of numbers, or a letter joined by ∪, ∩ or ∖ with one. A
-/// letter none of those lines places holds the numbers of a set of numbers
-/// a line says is its subset, D of `(a − p, a + p) ∖ {a} ⊆ D`. The domain
+/// 𝒫 of a set of numbers, or a letter joined by ∪, ∩ or ∖ with one. The domain
 /// of a function a line types holds the numbers of the set it maps from,
 /// the domain of f of `f : D → ℝ` D's.
 pub fn set_letter_systems(lines: &[&Node]) -> IndexMap<String, System> {
     let mut found: IndexMap<String, System> = IndexMap::new();
     // A letter found makes a set of numbers of a line read earlier: until
-    // no more are. A subset says less of a letter than the sets it lies
-    // in, so it is read only where those place no more.
+    // no more are. A set of numbers that is a subset of a letter says
+    // nothing of what else the letter holds, so it places no letter.
     loop {
         let before = found.len();
         let domains = function_domains(lines, &found);
@@ -111,18 +109,6 @@ pub fn set_letter_systems(lines: &[&Node]) -> IndexMap<String, System> {
             let said =
                 subset_system(&node, &placed).or_else(|| joined_system(&node, &placed));
             if let Some((letter, system)) = said {
-                found.entry(letter).or_insert(system);
-            }
-        }
-        if found.len() > before {
-            continue;
-        }
-        for node in lines.iter().flat_map(|l| l.walk()) {
-            let placed = Placed {
-                sets: &found,
-                domains: &domains,
-            };
-            if let Some((letter, system)) = superset_system(&node, &placed) {
                 found.entry(letter).or_insert(system);
             }
         }
@@ -149,23 +135,6 @@ fn function_domains(
         .into_iter()
         .map(|(f, between)| (f, between.from))
         .collect()
-}
-
-/// D and the system of S of `S ⊆ D`, where D is a set letter of numbers
-/// not found yet and S holds numbers; None for any other node.
-fn superset_system(node: &Node, found: &Placed<'_>) -> Option<(String, System)> {
-    if &*node.notation_name() != "subset" {
-        return None;
-    }
-    let [part, d] = node.children() else {
-        return None;
-    };
-    let of_numbers = matches!(d.sort().full(), Some(Whole::Set(m))
-        if matches!(**m, Whole::Number));
-    if !d.is_name() || !of_numbers || found.sets.contains_key(&*d.text()) {
-        return None;
-    }
-    Some((d.text().to_string(), members_system(part, found)?))
 }
 
 /// The number system a set's members are in: a number system's, a range's

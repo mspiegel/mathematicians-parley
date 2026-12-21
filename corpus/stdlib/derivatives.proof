@@ -503,8 +503,8 @@ mundane theorem interval-member
 mundane theorem interval-in-both
   note        A point less than the smaller of p and q from a is less than
               each from a, so it lies in both intervals.
-  let D be a set                                                      (H1)
-  let E be a set                                                      (H2)
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
   let a ∈ ℝ                                                           (H3)
   let p ∈ ℝ                                                           (H4)
   let q ∈ ℝ                                                           (H5)
@@ -546,7 +546,7 @@ let x ∈ (a − min(p, q), a + min(p, q))                                (K1)
 mundane theorem interval-shrinks
   note        A point less than the smaller of p and q from a is less than p
               from a, so it lies in the interval of radius p.
-  let D be a set                                                      (H1)
+  let D ⊆ ℝ                                                           (H1)
   let a ∈ ℝ                                                           (H2)
   let p ∈ ℝ                                                           (H3)
   let q ∈ ℝ                                                           (H4)
@@ -796,7 +796,7 @@ let m = min(p, q), a real number                                      (D6)
     mun:lt-min z := 0, x := p, y := q, from D6, 6, 7
 
 11. (c − m, c + m) ⊆ D ∩ E
-    mun:interval-in-both a := c, from D6, 8, 9
+    mun:interval-in-both a := c, from D6, H1, H2, 8, 9
 
 12. (c − m, c + m) ⊆ the domain of f + g
     substitute
@@ -940,7 +940,7 @@ let m = min(p, q), a real number                                      (D6)
     mun:lt-min z := 0, x := p, y := q, from D6, 6, 7
 
 11. (c − m, c + m) ⊆ D ∩ E
-    mun:interval-in-both a := c, from D6, 8, 9
+    mun:interval-in-both a := c, from D6, H1, H2, 8, 9
 
 12. (c − m, c + m) ⊆ the domain of f − g
     substitute
@@ -1205,7 +1205,7 @@ let B = |L| + 1, a real number                                        (D6)
            requires B ≠ 0: weakening, from 9
 
     10.3.  (c − s, c + s) ⊆ D
-           mun:interval-shrinks q := ε/B, from D7, 6
+           mun:interval-shrinks q := ε/B, from D7, H1, 6
            requires B ≠ 0: weakening, from 9
 
     10.4.  (c − s, c + s) ∖ {c} ⊆ (c − s, c + s)
@@ -1417,105 +1417,109 @@ let m = min(n, w), a real number                                      (D8)
     mun:lt-min z := 0, x := n, y := w, from D8, 15, 24
 
 26. (c − n, c + n) ⊆ D ∩ E
-    mun:interval-in-both a := c, from D7, 22, 23
+    mun:interval-in-both a := c, from D7, H1, H2, 22, 23
 
-27. (c − m, c + m) ⊆ D ∩ E
-    mun:interval-shrinks D := D ∩ E, p := n, q := w, from D8, 26
+27. D ∩ E ⊆ ℝ
+    mun:subset-transitive X := D ∩ E, Y := D, Z := ℝ, from H1
+    requires D ∩ E ⊆ D: mun:intersection-subset Y := D, Z := E
 
-28. (c − m, c + m) ⊆ the domain of f·g
+28. (c − m, c + m) ⊆ D ∩ E
+    mun:interval-shrinks D := D ∩ E, p := n, q := w, from D8, 26, 27
+
+29. (c − m, c + m) ⊆ the domain of f·g
     substitute
-      (c − m, c + m) ⊆ D ∩ E                                    27
+      (c − m, c + m) ⊆ D ∩ E                                    28
       (c − m, c + m) ⊆ (the domain of f) ∩ E                    mun:function-domain, from H3
       (c − m, c + m) ⊆ (the domain of f) ∩ (the domain of g)    mun:function-domain f := g, from H4
       (c − m, c + m) ⊆ the domain of f·g                        mun:function-product-domain, from H3, H4
 
-29. |(f(x) − f(c))/(x − c) − L| < t for all x ∈ ℝ with 0 < |x − c| < p
+30. |(f(x) − f(c))/(x − c) − L| < t for all x ∈ ℝ with 0 < |x − c| < p
     restate 20
 
-30. |(g(x) − g(c))/(x − c) − M| < ε/(2·B) for all x ∈ ℝ with 0 < |x − c| < q
+31. |(g(x) − g(c))/(x − c) − M| < ε/(2·B) for all x ∈ ℝ with 0 < |x − c| < q
     restate 21
 
-31. |g(x) − g(c)| < t for all x ∈ E with |x − c| < w
+32. |g(x) − g(c)| < t for all x ∈ E with |x − c| < w
     restate 15
 
-32. |((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < m
+33. |((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < m
     proof
     let x ∈ ℝ                                                         (K2)
     assume 0 < |x − c| < m                                            (A2)
 
-    32.1.  |x − c| < n. |x − c| < w.
+    33.1.  |x − c| < n. |x − c| < w.
            mun:lt-min z := |x − c|, x := n, y := w, from A2, D8
 
-    32.2.  |x − c| < p. |x − c| < q.
-           mun:lt-min z := |x − c|, x := p, y := q, from D7, 32.1
+    33.2.  |x − c| < p. |x − c| < q.
+           mun:lt-min z := |x − c|, x := p, y := q, from D7, 33.1
 
-    32.3.  x ∈ (c − m, c + m)
+    33.3.  x ∈ (c − m, c + m)
            mun:interval-member a := c, δ := m, from A2
 
-    32.4.  x ∈ D ∩ E
-           mun:in-subset, from 27, 32.3
+    33.4.  x ∈ D ∩ E
+           mun:in-subset, from 28, 33.3
 
-    32.5.  x ∈ D. x ∈ E.
-           def:intersection, from 32.4
+    33.5.  x ∈ D. x ∈ E.
+           def:intersection, from 33.4
 
-    32.6.  x − c ≠ 0
+    33.6.  x − c ≠ 0
            mun:abs-positive x := x − c, from A2
 
-    32.7.  |(f(x) − f(c))/(x − c) − L| < t
-           instantiate x := x in line 29, from A2, 32.2
+    33.7.  |(f(x) − f(c))/(x − c) − L| < t
+           instantiate x := x in line 30, from A2, 33.2
 
-    32.8.  |(g(x) − g(c))/(x − c) − M| < ε/(2·B)
-           instantiate x := x in line 30, from A2, 32.2
+    33.8.  |(g(x) − g(c))/(x − c) − M| < ε/(2·B)
+           instantiate x := x in line 31, from A2, 33.2
            requires 2·B ≠ 0: weakening, from 7
 
-    32.9.  |g(x) − g(c)| < t
-           instantiate x := x in line 31, from 32.1, 32.5
+    33.9.  |g(x) − g(c)| < t
+           instantiate x := x in line 32, from 33.1, 33.5
 
-    32.10. |((f(x) − f(c))/(x − c))·g(x) − L·g(c)| < ε/2
-           instantiate u := (f(x) − f(c))/(x − c), v := g(x) in line 11, from H3, H4, 1, 32.5, 32.6, 32.7, 32.9
+    33.10. |((f(x) − f(c))/(x − c))·g(x) − L·g(c)| < ε/2
+           instantiate u := (f(x) − f(c))/(x − c), v := g(x) in line 11, from H3, H4, 1, 33.5, 33.6, 33.7, 33.9
 
-    32.11. |f(c)·((g(x) − g(c))/(x − c) − M)| < ε/2
+    33.11. |f(c)·((g(x) − g(c))/(x − c) − M)| < ε/2
            calculation
-             |f(c)·((g(x) − g(c))/(x − c) − M)| < B·(ε/(2·B))      mun:bounded-times-small C := f(c), u := (g(x) − g(c))/(x − c) − M, K := B, d := ε/(2·B), from 4, 5, 32.8
+             |f(c)·((g(x) − g(c))/(x − c) − M)| < B·(ε/(2·B))      mun:bounded-times-small C := f(c), u := (g(x) − g(c))/(x − c) − M, K := B, d := ε/(2·B), from 4, 5, 33.8
                                                 = ε/2              algebra
            requires f(c) ∈ ℝ: from H3, 1
-           requires (g(x) − g(c))/(x − c) − M ∈ ℝ: membership, from H4, 2, 32.5, 32.6
-           requires x − c ≠ 0: from 32.6
+           requires (g(x) − g(c))/(x − c) − M ∈ ℝ: membership, from H4, 2, 33.5, 33.6
+           requires x − c ≠ 0: from 33.6
            requires B ≠ 0: weakening, from 4
 
-    32.12. (f·g)(x) = f(x)·g(x)
-           mun:function-product-value, from H3, H4, 32.5
+    33.12. (f·g)(x) = f(x)·g(x)
+           mun:function-product-value, from H3, H4, 33.5
 
-    32.13. (f·g)(c) = f(c)·g(c)
+    33.13. (f·g)(c) = f(c)·g(c)
            mun:function-product-value x := c, from H3, H4, 1, 2
 
-    32.14. (f(x)·g(x) − f(c)·g(c))/(x − c) − (L·g(c) + f(c)·M) = (((f(x) − f(c))/(x − c))·g(x) − L·g(c)) + f(c)·((g(x) − g(c))/(x − c) − M)
-           algebra, from 32.6
-           requires f(x) ∈ ℝ: from H3, 32.5
-           requires g(x) ∈ ℝ: from H4, 32.5
+    33.14. (f(x)·g(x) − f(c)·g(c))/(x − c) − (L·g(c) + f(c)·M) = (((f(x) − f(c))/(x − c))·g(x) − L·g(c)) + f(c)·((g(x) − g(c))/(x − c) − M)
+           algebra, from 33.6
+           requires f(x) ∈ ℝ: from H3, 33.5
+           requires g(x) ∈ ℝ: from H4, 33.5
            requires f(c) ∈ ℝ: from H3, 1
            requires g(c) ∈ ℝ: from H4, 2
 
-    32.15. |((f(x) − f(c))/(x − c))·g(x) − L·g(c)| + |f(c)·((g(x) − g(c))/(x − c) − M)| < ε/2 + ε/2
-           inequalities, from 32.10, 32.11
-           requires x − c ≠ 0: from 32.6
-           requires |((f(x) − f(c))/(x − c))·g(x) − L·g(c)| ∈ ℝ: mun:abs-real x := ((f(x) − f(c))/(x − c))·g(x) − L·g(c), from H3, H4, 1, 2, 32.5, 32.6
-           requires |f(c)·((g(x) − g(c))/(x − c) − M)| ∈ ℝ: mun:abs-real x := f(c)·((g(x) − g(c))/(x − c) − M), from H3, H4, 1, 2, 32.5, 32.6
+    33.15. |((f(x) − f(c))/(x − c))·g(x) − L·g(c)| + |f(c)·((g(x) − g(c))/(x − c) − M)| < ε/2 + ε/2
+           inequalities, from 33.10, 33.11
+           requires x − c ≠ 0: from 33.6
+           requires |((f(x) − f(c))/(x − c))·g(x) − L·g(c)| ∈ ℝ: mun:abs-real x := ((f(x) − f(c))/(x − c))·g(x) − L·g(c), from H3, H4, 1, 2, 33.5, 33.6
+           requires |f(c)·((g(x) − g(c))/(x − c) − M)| ∈ ℝ: mun:abs-real x := f(c)·((g(x) − g(c))/(x − c) − M), from H3, H4, 1, 2, 33.5, 33.6
 
-    32.16. |((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε
+    33.16. |((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε
            calculation
-             |((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| = |(f(x)·g(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)|                                          substitute line 32.12
-                                                                 = |(f(x)·g(x) − f(c)·g(c))/(x − c) − (L·g(c) + f(c)·M)|                                        substitute line 32.13
-                                                                 = |(((f(x) − f(c))/(x − c))·g(x) − L·g(c)) + f(c)·((g(x) − g(c))/(x − c) − M)|                 substitute line 32.14
+             |((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| = |(f(x)·g(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)|                                          substitute line 33.12
+                                                                 = |(f(x)·g(x) − f(c)·g(c))/(x − c) − (L·g(c) + f(c)·M)|                                        substitute line 33.13
+                                                                 = |(((f(x) − f(c))/(x − c))·g(x) − L·g(c)) + f(c)·((g(x) − g(c))/(x − c) − M)|                 substitute line 33.14
                                                                  ≤ |((f(x) − f(c))/(x − c))·g(x) − L·g(c)| + |f(c)·((g(x) − g(c))/(x − c) − M)|                 thm:triangle-inequality a := ((f(x) − f(c))/(x − c))·g(x) − L·g(c), b := f(c)·((g(x) − g(c))/(x − c) − M)
-                                                                 < ε/2 + ε/2                                                                                    32.15
+                                                                 < ε/2 + ε/2                                                                                    33.15
                                                                  = ε                                                                                            algebra
-           requires x − c ≠ 0: from 32.6
-           requires ((f(x) − f(c))/(x − c))·g(x) − L·g(c) ∈ ℝ: membership, from H3, H4, 1, 2, 32.5, 32.6
-           requires f(c)·((g(x) − g(c))/(x − c) − M) ∈ ℝ: membership, from H3, H4, 1, 2, 32.5, 32.6
+           requires x − c ≠ 0: from 33.6
+           requires ((f(x) − f(c))/(x − c))·g(x) − L·g(c) ∈ ℝ: membership, from H3, H4, 1, 2, 33.5, 33.6
+           requires f(c)·((g(x) − g(c))/(x − c) − M) ∈ ℝ: membership, from H3, H4, 1, 2, 33.5, 33.6
 
-33. There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f·g, and (|((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
-    exhibit, from 25, 28, 32
+34. There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of f·g, and (|((f·g)(x) − (f·g)(c))/(x − c) − (L·g(c) + f(c)·M)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    exhibit, from 25, 29, 33
 
 theorem derivative-local
   note        Where g agrees with f, including at c, g's difference quotient
@@ -1571,7 +1575,7 @@ let m = min(r, p), a real number                                      (D6)
     mun:subset-transitive, from H9, 7
 
 9.  (c − m, c + m) ⊆ E
-    mun:interval-shrinks D := E, p := r, q := p, from D6, 8
+    mun:interval-shrinks D := E, p := r, q := p, from D6, H2, 8
 
 10. (c − m, c + m) ⊆ the domain of g
     substitute

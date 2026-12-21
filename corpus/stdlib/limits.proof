@@ -91,8 +91,8 @@ mundane theorem punctured-interval-distance
 mundane theorem punctured-interval-in-both
   note        A point less than the smaller of p and q from a is less than
               each from a, so it lies in both punctured intervals.
-  let D be a set                                                      (H1)
-  let E be a set                                                      (H2)
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
   let a ∈ ℝ                                                           (H3)
   let p ∈ ℝ                                                           (H4)
   let q ∈ ℝ                                                           (H5)
@@ -130,7 +130,7 @@ let x ∈ (a − min(p, q), a + min(p, q)) ∖ {a}                          (K1)
 mundane theorem punctured-interval-shrinks
   note        A point less than the smaller of p and q from a is less than p
               from a, so it lies in the punctured interval of radius p.
-  let D be a set                                                      (H1)
+  let D ⊆ ℝ                                                           (H1)
   let a ∈ ℝ                                                           (H2)
   let p ∈ ℝ                                                           (H3)
   let q ∈ ℝ                                                           (H4)
@@ -257,7 +257,7 @@ let m = min(p, q), a real number                                      (D2)
     mun:lt-min z := 0, x := p, y := q, from D2, 6, 7
 
 11. (a − m, a + m) ∖ {a} ⊆ D ∩ E
-    mun:punctured-interval-in-both, from D2, 8, 9
+    mun:punctured-interval-in-both, from D2, H1, H2, 8, 9
 
 12. (a − m, a + m) ∖ {a} ⊆ the domain of f + g
     substitute
@@ -390,7 +390,7 @@ let m = min(p, q), a real number                                      (D2)
     mun:lt-min z := 0, x := p, y := q, from D2, 6, 7
 
 11. (a − m, a + m) ∖ {a} ⊆ D ∩ E
-    mun:punctured-interval-in-both, from D2, 8, 9
+    mun:punctured-interval-in-both, from D2, H1, H2, 8, 9
 
 12. (a − m, a + m) ∖ {a} ⊆ the domain of f − g
     substitute
@@ -792,99 +792,103 @@ let m = min(n, r), a real number                                      (D5)
     mun:lt-min z := 0, x := n, y := r, from D5, 11, 20
 
 22. (a − n, a + n) ∖ {a} ⊆ D ∩ E
-    mun:punctured-interval-in-both, from D4, 18, 19
+    mun:punctured-interval-in-both, from D4, H1, H2, 18, 19
 
-23. (a − m, a + m) ∖ {a} ⊆ D ∩ E
-    mun:punctured-interval-shrinks D := D ∩ E, p := n, q := r, from D5, 22
+23. D ∩ E ⊆ ℝ
+    mun:subset-transitive X := D ∩ E, Y := D, Z := ℝ, from H1
+    requires D ∩ E ⊆ D: mun:intersection-subset Y := D, Z := E
 
-24. (a − m, a + m) ∖ {a} ⊆ the domain of f·g
+24. (a − m, a + m) ∖ {a} ⊆ D ∩ E
+    mun:punctured-interval-shrinks D := D ∩ E, p := n, q := r, from D5, 22, 23
+
+25. (a − m, a + m) ∖ {a} ⊆ the domain of f·g
     substitute
-      (a − m, a + m) ∖ {a} ⊆ D ∩ E                                    23
+      (a − m, a + m) ∖ {a} ⊆ D ∩ E                                    24
       (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ E                    mun:function-domain, from H3
       (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ (the domain of g)    mun:function-domain f := g, from H4
       (a − m, a + m) ∖ {a} ⊆ the domain of f·g                        mun:function-product-domain, from H3, H4
 
-25. |f(x) − L| < ε/(2·t) for all x ∈ ℝ with 0 < |x − a| < p
+26. |f(x) − L| < ε/(2·t) for all x ∈ ℝ with 0 < |x − a| < p
     restate 16
 
-26. |g(x) − M| < ε/(2·s) for all x ∈ ℝ with 0 < |x − a| < q
+27. |g(x) − M| < ε/(2·s) for all x ∈ ℝ with 0 < |x − a| < q
     restate 17
 
-27. |(f·g)(x) − L·M| < ε for all x ∈ ℝ with 0 < |x − a| < m
+28. |(f·g)(x) − L·M| < ε for all x ∈ ℝ with 0 < |x − a| < m
     proof
     let x ∈ ℝ                                                         (K2)
     assume 0 < |x − a| < m                                            (A2)
 
-    27.1.  |x − a| < n. |x − a| < r.
+    28.1.  |x − a| < n. |x − a| < r.
            mun:lt-min z := |x − a|, x := n, y := r, from A2, D5
 
-    27.2.  |x − a| < p. |x − a| < q.
-           mun:lt-min z := |x − a|, x := p, y := q, from D4, 27.1
+    28.2.  |x − a| < p. |x − a| < q.
+           mun:lt-min z := |x − a|, x := p, y := q, from D4, 28.1
 
-    27.3.  x ∈ (a − m, a + m) ∖ {a}
+    28.3.  x ∈ (a − m, a + m) ∖ {a}
            mun:punctured-interval-member δ := m, from A2
 
-    27.4.  x ∈ D ∩ E
-           mun:in-subset, from 23, 27.3
+    28.4.  x ∈ D ∩ E
+           mun:in-subset, from 24, 28.3
 
-    27.5.  x ∈ D. x ∈ E.
-           def:intersection, from 27.4
+    28.5.  x ∈ D. x ∈ E.
+           def:intersection, from 28.4
 
-    27.6.  |f(x)| < |L| + 1
-           instantiate x := x in line 11, from A2, 27.1, 27.5
+    28.6.  |f(x)| < |L| + 1
+           instantiate x := x in line 11, from A2, 28.1, 28.5
 
-    27.7.  |f(x)| < s
-           substitute s = |L| + 1 (D2) into line 27.6
+    28.7.  |f(x)| < s
+           substitute s = |L| + 1 (D2) into line 28.6
 
-    27.8.  |f(x) − L| < ε/(2·t)
-           instantiate x := x in line 25, from A2, 27.2
+    28.8.  |f(x) − L| < ε/(2·t)
+           instantiate x := x in line 26, from A2, 28.2
            requires 2·t ≠ 0: weakening, from 8
 
-    27.9.  |g(x) − M| < ε/(2·s)
-           instantiate x := x in line 26, from A2, 27.2
+    28.9.  |g(x) − M| < ε/(2·s)
+           instantiate x := x in line 27, from A2, 28.2
            requires 2·s ≠ 0: weakening, from 6
 
-    27.10. |f(x)·(g(x) − M)| < ε/2
+    28.10. |f(x)·(g(x) − M)| < ε/2
            calculation
-             |f(x)·(g(x) − M)| < s·(ε/(2·s))      mun:bounded-times-small C := f(x), u := g(x) − M, K := s, d := ε/(2·s), from 2, 27.7, 27.9
+             |f(x)·(g(x) − M)| < s·(ε/(2·s))      mun:bounded-times-small C := f(x), u := g(x) − M, K := s, d := ε/(2·s), from 2, 28.7, 28.9
                                = ε/2              algebra
-           requires f(x) ∈ ℝ: from H3, 27.5
-           requires g(x) − M ∈ ℝ: from H4, 27.5
+           requires f(x) ∈ ℝ: from H3, 28.5
+           requires g(x) − M ∈ ℝ: from H4, 28.5
            requires 2·s ≠ 0: weakening, from 6
 
-    27.11. |M·(f(x) − L)| < ε/2
+    28.11. |M·(f(x) − L)| < ε/2
            calculation
-             |M·(f(x) − L)| < t·(ε/(2·t))         mun:bounded-times-small C := M, u := f(x) − L, K := t, d := ε/(2·t), from 4, 5, 27.8
+             |M·(f(x) − L)| < t·(ε/(2·t))         mun:bounded-times-small C := M, u := f(x) − L, K := t, d := ε/(2·t), from 4, 5, 28.8
                             = ε/2                 algebra
-           requires f(x) − L ∈ ℝ: from H3, 27.5
+           requires f(x) − L ∈ ℝ: from H3, 28.5
            requires 2·t ≠ 0: weakening, from 8
 
-    27.12. f(x)·g(x) − L·M = f(x)·(g(x) − M) + M·(f(x) − L)
+    28.12. f(x)·g(x) − L·M = f(x)·(g(x) − M) + M·(f(x) − L)
            algebra
-           requires f(x) ∈ ℝ: from H3, 27.5
-           requires g(x) ∈ ℝ: from H4, 27.5
+           requires f(x) ∈ ℝ: from H3, 28.5
+           requires g(x) ∈ ℝ: from H4, 28.5
 
-    27.13. |f(x)·(g(x) − M)| + |M·(f(x) − L)| < ε/2 + ε/2
-           inequalities, from 27.10, 27.11
-           requires |f(x)·(g(x) − M)| ∈ ℝ: mun:abs-real x := f(x)·(g(x) − M), from H3, H4, 27.5
-           requires |M·(f(x) − L)| ∈ ℝ: mun:abs-real x := M·(f(x) − L), from H3, 27.5
+    28.13. |f(x)·(g(x) − M)| + |M·(f(x) − L)| < ε/2 + ε/2
+           inequalities, from 28.10, 28.11
+           requires |f(x)·(g(x) − M)| ∈ ℝ: mun:abs-real x := f(x)·(g(x) − M), from H3, H4, 28.5
+           requires |M·(f(x) − L)| ∈ ℝ: mun:abs-real x := M·(f(x) − L), from H3, 28.5
 
-    27.14. |f(x)·g(x) − L·M| < ε
+    28.14. |f(x)·g(x) − L·M| < ε
            calculation
-             |f(x)·g(x) − L·M| = |f(x)·(g(x) − M) + M·(f(x) − L)|      substitute line 27.12
+             |f(x)·g(x) − L·M| = |f(x)·(g(x) − M) + M·(f(x) − L)|      substitute line 28.12
                                ≤ |f(x)·(g(x) − M)| + |M·(f(x) − L)|    thm:triangle-inequality a := f(x)·(g(x) − M), b := M·(f(x) − L)
-                               < ε/2 + ε/2                              27.13
+                               < ε/2 + ε/2                              28.13
                                = ε                                      algebra
-           requires f(x)·(g(x) − M) ∈ ℝ: membership, from H3, H4, 27.5
-           requires M·(f(x) − L) ∈ ℝ: membership, from H3, 27.5
+           requires f(x)·(g(x) − M) ∈ ℝ: membership, from H3, H4, 28.5
+           requires M·(f(x) − L) ∈ ℝ: membership, from H3, 28.5
 
-    27.15. |(f·g)(x) − L·M| < ε
+    28.15. |(f·g)(x) − L·M| < ε
            substitute
-             |f(x)·g(x) − L·M| < ε      27.14
-             |(f·g)(x) − L·M| < ε       mun:function-product-value, from H3, H4, 27.5
+             |f(x)·g(x) − L·M| < ε      28.14
+             |(f·g)(x) − L·M| < ε       mun:function-product-value, from H3, H4, 28.5
 
-28. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f·g, and (|(f·g)(x) − L·M| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
-    exhibit, from 21, 24, 27
+29. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f·g, and (|(f·g)(x) − L·M| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    exhibit, from 21, 25, 28
 
 theorem limit-constant
   note        At every point of A, f(x) − C is 0, which is below every ε;
@@ -964,7 +968,7 @@ let m = min(r, ε), a real number                                      (D2)
     mun:lt-min z := 0, x := r, y := ε, from A1, D2, H5
 
 2.  (a − m, a + m) ∖ {a} ⊆ A
-    mun:punctured-interval-shrinks D := A, p := r, q := ε, from D2, H6
+    mun:punctured-interval-shrinks D := A, p := r, q := ε, from D2, H1, H6
 
 3.  (a − m, a + m) ∖ {a} ⊆ the domain of f
     substitute
@@ -1050,7 +1054,7 @@ let m = min(r, p), a real number                                      (D2)
     mun:subset-transitive, from H9, 7
 
 9.  (a − m, a + m) ∖ {a} ⊆ E
-    mun:punctured-interval-shrinks D := E, p := r, q := p, from D2, 8
+    mun:punctured-interval-shrinks D := E, p := r, q := p, from D2, H2, 8
 
 10. (a − m, a + m) ∖ {a} ⊆ the domain of g
     substitute
@@ -1147,7 +1151,7 @@ let m = min(p, n), a real number                                      (D3)
     mun:lt-min z := 0, x := p, y := n, from D3, 5, 10
 
 12. (a − m, a + m) ∖ {a} ⊆ D
-    mun:punctured-interval-shrinks q := n, from D3, 7
+    mun:punctured-interval-shrinks q := n, from D3, H1, 7
 
 13. (a − m, a + m) ∖ {a} ⊆ the domain of f
     substitute
