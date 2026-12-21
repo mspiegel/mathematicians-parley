@@ -92,9 +92,12 @@ has, and a subject is one file:
 | `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ | 85 |
 | `corpus/stdlib/sums.records` | sums over a range, and the ranges; products over a finite set | 76 |
 | `corpus/stdlib/sets.records` | subsets, set-builder, union, intersection, difference, power set, listed sets | 89 |
-| `corpus/stdlib/functions.records` | functions, their values, images, and inverses | 24 |
+| `corpus/stdlib/functions.records` | functions, their values, images, and inverses, and functions added, subtracted and multiplied at each point | 58 |
 | `corpus/stdlib/counting.records` | the size of a set, factorials, binomial coefficients, counting by parts, the pigeonhole principle | 52 |
-| `corpus/stdlib/calculus.records` | intervals, bounds and completeness, continuity, derivatives and the n-th derivative, the mean value theorems, limits of functions and of sequences, monotone sequences, integrals, series | 55 |
+| `corpus/stdlib/calculus.records` | intervals, open sets, bounds and completeness, limits of sequences, monotone sequences, integrals, series | 19 |
+| `corpus/stdlib/limits.records` | limits of functions: uniqueness, sums, differences, multiples and products, the squeeze, functions agreeing near a point, signs | 19 |
+| `corpus/stdlib/continuity.records` | continuity at a point and on a set: constants, sums, products, powers and quotients, boundedness on a closed interval, the extreme value theorem | 20 |
+| `corpus/stdlib/derivatives.records` | the derivative and the n-th derivative: uniqueness, the derivative as a limit, sums, products, powers and finite sums, differentiable functions are continuous, Fermat, Rolle, the mean value theorems, continuous extension | 41 |
 | `corpus/stdlib/geometry.records` | points, distance, angles and signed angles, triangles, congruence, parallels and sides of a line, lines and perpendiculars, midpoints, chords of a circle, area, the laws of sines and cosines, coordinates, supplementary angles, the triangle inequality, the addition of angles, the foot of a perpendicular, where a point of a line lies, the cosine in a right triangle, a triangle cut off by a point of a side | 160 |
 | `corpus/stdlib/groups.records` | groups, their laws, subgroups, cosets | 12 |
 | `corpus/stdlib/trigonometry.records` | cos and sin, their addition formulas, signs, bounds and order, the special angles, the supplement, arctan with its values, continuity and derivative | 28 |
