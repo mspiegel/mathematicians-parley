@@ -1671,7 +1671,6 @@ impl<'a> Proof<'a> {
                         let printed = super::super::tactics::bracket(line.chosen(ty));
                         self.note_said_used(SaidUsed {
                             line,
-                            term: self.writer.grammar.print(&value),
                             value: value.clone(),
                         });
                         Route::Built(printed)

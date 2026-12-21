@@ -506,14 +506,10 @@ impl<'a> Proof<'a> {
         // The parts within the term: the term itself is what the step
         // claims, and a letter of the type said is in it already; a letter
         // of a wider type, A ∈ ℝ, may be said an integer.
-        let whole = writer.grammar.print(term);
         for part in term.walk() {
             let typed = part.is_name()
                 && writer.carrier(&part).built().is_some_and(|c| c <= ty);
-            if typed
-                || part.notation() == NUMERAL
-                || writer.grammar.print(&part) == whole
-            {
+            if typed || part.notation() == NUMERAL || part.spelt_alike(term) {
                 continue;
             }
             if let Some(said) = self.integer_line(&part, ty) {
@@ -522,7 +518,7 @@ impl<'a> Proof<'a> {
                     continue;
                 }
                 writer.integers.push(super::super::expr::SaidInteger {
-                    term: writer.grammar.print(&part),
+                    term: part.clone(),
                     proof: line.clone(),
                     ty,
                     value: None,
@@ -1523,7 +1519,6 @@ impl<'a> Proof<'a> {
                 for d in &defines {
                     cited.retain(|c| c.proof != super::super::tactics::hyp(&d.proof));
                 }
-                let grammar = &self.sources.grammar;
                 for d in defines.iter().rev() {
                     claim = self.put_define(&claim, d);
                     for c in &mut cited {
@@ -1536,8 +1531,8 @@ impl<'a> Proof<'a> {
                 // `a = a`.
                 let same_sides = claim.notation() == EQUALITY
                     && matches!(claim.children(),
-                        [l, r] if grammar.print(l) == grammar.print(r));
-                if same_sides && grammar.print(&claim) != grammar.print(node) {
+                        [l, r] if l.spelt_alike(r));
+                if same_sides && !claim.spelt_alike(node) {
                     let goal = [RewriteAt {
                         at: super::super::doc::Location::Goal,
                         said: vec![node.clone()],

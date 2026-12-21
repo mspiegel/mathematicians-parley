@@ -1235,17 +1235,12 @@ impl<'a> Proof<'a> {
             // numbers the step names in those terms, 2^(p − 1) and 2^p − 1 of
             // their product, and of no other the step names:
             // `parley_witness_at` puts those alone (`store`).
-            let parts: Vec<String> = c
-                .terms
-                .iter()
-                .flat_map(|w| w.term.walk())
-                .map(|n| self.writer.grammar.print(&n))
-                .collect();
+            let parts: Vec<Node> = c.terms.iter().flat_map(|w| w.term.walk()).collect();
             let mut through = self.writer.with_letters(self.writer.letters.clone());
             through.integers.extend(
                 atoms
                     .iter()
-                    .filter(|a| parts.contains(&a.said.term))
+                    .filter(|a| parts.iter().any(|p| p.spelt_alike(&a.said.term)))
                     .map(|a| a.said.clone()),
             );
             for (line, sentences) in self.trees.iter_mut() {
@@ -1275,10 +1270,7 @@ impl<'a> Proof<'a> {
         }
         let mut rules = Vec::new();
         for a in &atoms {
-            let Some(term) = terms
-                .iter()
-                .find(|n| self.writer.grammar.print(n) == a.said.term)
-            else {
+            let Some(term) = terms.iter().find(|n| n.spelt_alike(&a.said.term)) else {
                 continue;
             };
             let line = SaidLine {
@@ -2220,8 +2212,7 @@ impl<'a> Proof<'a> {
         if already {
             return true;
         }
-        let printed = self.writer.grammar.print(term);
-        if out.iter().any(|a| a.said.term == printed) {
+        if out.iter().any(|a| a.said.term.spelt_alike(term)) {
             return true;
         }
         let Some(value) = self.writer.number_fixed(term, at).built() else {
@@ -2272,7 +2263,7 @@ impl<'a> Proof<'a> {
                             ))),
                         },
                         said: super::super::expr::SaidInteger {
-                            term: printed,
+                            term: term.clone(),
                             proof: t::hyp(&name),
                             ty: whole,
                             value: Some(written),
@@ -2481,7 +2472,7 @@ impl<'a> Proof<'a> {
         out.push(NamedAtom {
             have,
             said: super::super::expr::SaidInteger {
-                term: printed,
+                term: term.clone(),
                 proof: t::hyp(&name),
                 ty: whole,
                 value: written,
@@ -2581,7 +2572,7 @@ impl<'a> Proof<'a> {
         }
         let specs: Vec<super::super::doc::Rule> =
             by_term.iter().map(|r| r.rule.clone()).collect();
-        let terms: Vec<String> = by_term.iter().map(|r| r.term.clone()).collect();
+        let terms: Vec<Node> = by_term.iter().map(|r| r.term.clone()).collect();
         let mut steps = vec![t::call("rw", vec![TacticArg::Rules(specs)])];
         // A remainder of the named numbers, now of integers cast to ℝ, is
         // put as their `%`, which a cited item of integers states.

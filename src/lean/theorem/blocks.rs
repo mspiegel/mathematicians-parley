@@ -448,15 +448,11 @@ impl<'a> Proof<'a> {
         claim: &Node,
         used: &[SaidUsed],
     ) -> Vec<NumberRule> {
-        let parts: Vec<String> = claim
-            .walk()
-            .iter()
-            .map(|n| self.writer.grammar.print(n))
-            .collect();
+        let parts: Vec<Node> = claim.walk();
         // A term standing where the Lean form of its notation reads it at ℝ,
         // the a^(p − 2) of (a^(p − 2)) mod p, is there at ℝ whatever type
         // the line naming its number says it in.
-        let mut real: Vec<(String, Node)> = Vec::new();
+        let mut real: Vec<Node> = Vec::new();
         // A claim Lean states in ℝ holds every term at ℝ, `L = (d·s(r))/d`
         // of a real L: a term computed in a narrower field, d·s(r) in ℚ,
         // whose line names its number there, is restated at ℝ.
@@ -472,7 +468,7 @@ impl<'a> Proof<'a> {
                     .built()
                     .is_some_and(|c| c < super::super::templates::Num::Real);
                 if narrower {
-                    real.push((self.writer.grammar.print(&n), n.clone()));
+                    real.push(n.clone());
                 }
             }
         }
@@ -491,44 +487,45 @@ impl<'a> Proof<'a> {
                 );
             }
             for arg in at_real {
-                real.push((self.writer.grammar.print(arg), arg.clone()));
+                real.push(arg.clone());
             }
         }
         let mut lines: Vec<&Printed> = Vec::new();
         let mut out = Vec::new();
         for u in used {
-            if !parts.contains(&u.term) || lines.contains(&&u.line.proof) {
+            let in_claim = parts.iter().any(|p| p.spelt_alike(&u.value));
+            if !in_claim || lines.contains(&&u.line.proof) {
                 continue;
             }
             lines.push(&u.line.proof);
             let spec = u.line.equation();
-            let at_real = real
-                .iter()
-                .find(|(printed, _)| *printed == u.term)
-                .and_then(|(_, node)| {
-                    let rule = self.spec_at_real(&u.line, spec.clone(), node)?;
-                    let lean = self
-                        .writer
-                        .number_fixed(node, super::super::templates::Num::Real);
-                    Some((rule, lean.built()))
-                });
+            let at_real =
+                real.iter()
+                    .find(|r| r.spelt_alike(&u.value))
+                    .and_then(|node| {
+                        let rule = self.spec_at_real(&u.line, spec.clone(), node)?;
+                        let lean = self
+                            .writer
+                            .number_fixed(node, super::super::templates::Num::Real);
+                        Some((rule, lean.built()))
+                    });
             // The term in its own type, as the line naming it states it.
             let (rule, lean) = match at_real {
                 Some(found) => found,
                 None => {
-                    let own = claim
-                        .walk()
-                        .into_iter()
-                        .find(|n| self.writer.grammar.print(n) == u.term)
-                        .and_then(|n| {
-                            let at = self.writer.carrier(&n).built()?;
-                            self.writer.number(&n, at).built()
-                        });
+                    let own =
+                        parts
+                            .iter()
+                            .find(|n| n.spelt_alike(&u.value))
+                            .and_then(|n| {
+                                let at = self.writer.carrier(n).built()?;
+                                self.writer.number(n, at).built()
+                            });
                     (spec, own)
                 }
             };
             out.push(NumberRule {
-                term: u.term.clone(),
+                term: u.value.clone(),
                 lean,
                 rule: super::super::tactics::backwards(rule),
             });
@@ -548,7 +545,7 @@ impl<'a> Proof<'a> {
         let mut out = self.number_rules(claim, used);
         let mut lines: Vec<&Printed> = used
             .iter()
-            .filter(|u| out.iter().any(|r| r.term == u.term))
+            .filter(|u| out.iter().any(|r| r.term.spelt_alike(&u.value)))
             .map(|u| &u.line.proof)
             .collect();
         for u in used {
@@ -562,7 +559,7 @@ impl<'a> Proof<'a> {
                 .built()
                 .and_then(|at| self.writer.number(&u.value, at).built());
             out.push(NumberRule {
-                term: u.term.clone(),
+                term: u.value.clone(),
                 lean,
                 rule: super::super::tactics::backwards(u.line.equation()),
             });

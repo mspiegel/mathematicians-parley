@@ -1920,7 +1920,7 @@ impl<'a> Proof<'a> {
             .node
             .walk()
             .into_iter()
-            .find(|n| self.writer.grammar.print(n) == named.term)?;
+            .find(|n| n.spelt_alike(&named.term))?;
         let mut plain = self.writer.with_letters(self.writer.letters.clone());
         plain.integers.retain(|i| i.proof.untyped() != h.untyped());
         let at = plain.carrier(&node).built()?;

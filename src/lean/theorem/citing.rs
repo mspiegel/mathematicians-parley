@@ -1408,7 +1408,6 @@ impl<'a> Proof<'a> {
                                 super::super::tactics::bracket(line.chosen(*n));
                             self.note_said_used(SaidUsed {
                                 line,
-                                term: self.writer.grammar.print(value),
                                 value: value.clone(),
                             });
                             Route::Built(printed)
@@ -3959,9 +3958,9 @@ impl<'a> Proof<'a> {
     /// once before its parts.
     pub(super) fn note_said_used(&self, used: SaidUsed) {
         let mut all = self.said_used.borrow_mut();
-        let named = all
-            .iter()
-            .any(|u| u.term == used.term && u.line.proof == used.line.proof);
+        let named = all.iter().any(|u| {
+            u.value.spelt_alike(&used.value) && u.line.proof == used.line.proof
+        });
         if !named {
             all.push(used);
         }

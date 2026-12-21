@@ -468,14 +468,14 @@ pub struct Writer<'a> {
     /// Terms the theorem puts in a hole of type ℝ, A/B of ⌊A/B⌋: each is
     /// computed in ℝ wherever a term spelt alike is written.
     pub reals: Vec<Node>,
-    /// The sets the checker records finite, as the page prints them
+    /// The sets the checker records finite, by their trees
     /// (`CheckedTheorem::said_finite`): a count of one, or of a set made
     /// from them as `citing::finite::is_finite` says, is a natural number,
     /// `A.ncard`, and of any other set in ℕ∞ (`sets::count_term`). Each
     /// with why it is finite (`citing::finite::FiniteBy`).
     pub finite: FiniteSets,
     /// For each hypothesis that makes a set finite and may not vouch for
-    /// itself, as printed, the sets only it does (`Writer::without_line`).
+    /// itself, by its tree, the sets only it does (`Writer::without_line`).
     pub finite_only_by: IndexMap<ByShape, IndexSet<ByShape>>,
     /// Of each "if P then Q", the sets P makes finite within Q, by the
     /// sentence as a tree, as the checker records them
@@ -501,12 +501,12 @@ pub struct Writer<'a> {
     /// every line, so that it is written one way throughout the theorem. It
     /// chooses the form alone; a step proves nothing from it.
     pub page_bounds: Rc<SaidBounds>,
-    /// Each real power or square root written so far in a theorem, by the
-    /// page's print of it, with the forms it was written in: Mathlib's real
+    /// Each real power or square root written so far in a theorem, by its
+    /// tree, with the forms it was written in: Mathlib's real
     /// one, the principal one in ℂ, or both, which the theorem's writer
     /// reports (`Writer::roots_written_both_ways`). Shared by every writer
     /// made from this one.
-    pub root_forms: Rc<RefCell<IndexMap<String, RootForms>>>,
+    pub root_forms: Rc<RefCell<IndexMap<ByShape, RootForms>>>,
     /// Each size of a set of matrices a membership the record says a
     /// reason reads without an identity element, with the size as read
     /// (`CheckedTheorem::identities_dropped`): n + 0 of `A ∈ the (n + 0) × n
@@ -629,12 +629,12 @@ pub enum NaturalForm {
     Integer,
 }
 
-/// A term a line says is an integer or a rational: the term as the page
-/// prints it, the line's Lean name, `∃ m : ℤ, (m : ℝ) = f a`, and the type
-/// it says the term is in.
+/// A term a line says is an integer or a rational: the term as the page's
+/// tree, the line's Lean name, `∃ m : ℤ, (m : ℝ) = f a`, and the type it
+/// says the term is in.
 #[derive(Clone, Debug)]
 pub struct SaidInteger {
-    pub term: String,
+    pub term: Node,
     pub proof: Printed,
     pub ty: Num,
     /// The whole number written out, where a step names it so, 2 ^ ((p :
@@ -995,8 +995,7 @@ impl<'a> Writer<'a> {
         if node.notation() == NUMERAL || self.integers.is_empty() {
             return None;
         }
-        let printed = self.grammar.print(node);
-        self.integers.iter().find(|s| s.term == printed)
+        self.integers.iter().find(|s| s.term.spelt_alike(node))
     }
 
     /// This writer where these lines hold as well: what they bound added to
@@ -1138,7 +1137,7 @@ impl<'a> Writer<'a> {
         }
         let real = self.principal_is_real(node);
         let mut forms = self.root_forms.borrow_mut();
-        let seen = forms.entry(self.grammar.print(node)).or_default();
+        let seen = forms.entry(node.by_shape()).or_default();
         match real {
             true => seen.real = true,
             false => seen.complex = true,
@@ -1155,7 +1154,7 @@ impl<'a> Writer<'a> {
             .borrow()
             .iter()
             .find(|(_, forms)| forms.real && forms.complex)
-            .map(|(term, _)| term.clone())
+            .map(|(term, _)| self.grammar.print(&term.0))
     }
 }
 
