@@ -11,7 +11,8 @@ use super::super::templates::Num;
 use super::super::{doc, expr, tactics as t};
 use super::*;
 use crate::checker::record::{
-    requires_label, HeldByLines, NonzeroBy, Restated, SentenceFinite, Shown, ShownBy,
+    requires_label, Absolute, HeldByLines, NonzeroBy, Restated, SentenceFinite, Shown,
+    ShownBy,
 };
 use crate::citing::{
     closed_value, nonzero_subject, reason_within, speaks_of_claim_letter,
@@ -1833,6 +1834,7 @@ impl<'a> Proof<'a> {
                     line: said,
                     from,
                     place,
+                    absolute,
                     ..
                 } => {
                     let Some(subject) = nonzero_subject(said) else {
@@ -1842,10 +1844,34 @@ impl<'a> Proof<'a> {
                             self.writer.grammar.print(said)
                         ));
                     };
-                    term = subject.clone();
-                    match self.line_nonzero(from, place.as_ref()) {
+                    let by = match self.line_nonzero(from, place.as_ref()) {
                         Route::Built(by) => by,
                         Route::Declined(d) => return Route::Declined(d),
+                    };
+                    // A line about an absolute value says the line's term is
+                    // not zero, |d| of `0 < |d|` or t of `t ≠ 0`, and the
+                    // part is met through `abs_ne_zero`, as the record says.
+                    match (absolute, by) {
+                        (None, by) => {
+                            term = subject.clone();
+                            by
+                        }
+                        (Some(way), NotZeroBy::Line { proof, stated }) => {
+                            let turn = match way {
+                                Absolute::OfPositive => "abs_ne_zero.mp",
+                                Absolute::OfInside => "abs_ne_zero.mpr",
+                            };
+                            NotZeroBy::Line {
+                                proof: Printed::applied(
+                                    turn,
+                                    super::super::doc::Source::Mathlib,
+                                    vec![proof],
+                                    LeanType::Prop,
+                                ),
+                                stated,
+                            }
+                        }
+                        (Some(_), NotZeroBy::Positive) => NotZeroBy::Positive,
                     }
                 }
             };

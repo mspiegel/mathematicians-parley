@@ -8,7 +8,7 @@
 
 use super::super::conditions::{Ask, Condition, Conditions, PartAsked};
 use super::super::record::{
-    ConditionBy, ConditionPart, PartialCondition, Sign, StatedIn,
+    Absolute, ConditionBy, ConditionPart, PartialCondition, Sign, StatedIn,
 };
 use super::*;
 use crate::checker::library::{membership_places, part_pair, part_places};
@@ -19,8 +19,8 @@ use crate::formula::page;
 use crate::matching::Defined;
 use crate::methods::membership::{self as members, Facts, Range, Summed};
 use crate::notations::{
-    APPLICATION, AT_MOST, CLOSED_INTERVAL, CONDITIONAL, EMPTY_SET, EQUALITY,
-    IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS, LOGICAL_NOT, MAP,
+    ABSOLUTE_VALUE, APPLICATION, AT_MOST, CLOSED_INTERVAL, CONDITIONAL, EMPTY_SET,
+    EQUALITY, IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS, LOGICAL_NOT, MAP,
     MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS, NATURALS0, OPEN_INTERVAL, PERMUTATIONS,
     REAL_POWER, SERIES, SINGLETON, SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME,
     UNARY_MINUS, UNION, WITHOUT,
@@ -1229,6 +1229,10 @@ impl Shower<'_> {
                         system: System::N,
                         shown,
                     },
+                    NonzeroHow::Absolute { line, way } => ConditionBy::Absolute {
+                        way,
+                        by: Box::new(self.stated(line)?),
+                    },
                 };
                 Some(ConditionPart {
                     term: part,
@@ -1296,6 +1300,20 @@ impl Shower<'_> {
         }
         if let Some(line) = self.stated_sign(term, strict) {
             return part(self.stated(line)?);
+        }
+        // |t| > 0 where a line says t ≠ 0 or t > 0.
+        if strict && term.notation() == ABSOLUTE_VALUE {
+            let known = self.reading.known;
+            if let Some(NonzeroHow::Absolute {
+                line,
+                way: way @ Absolute::OfInside,
+            }) = citing::stated_absolute(term, self.given.facts, known.ctx)
+            {
+                return part(ConditionBy::Absolute {
+                    way,
+                    by: Box::new(self.stated(line)?),
+                });
+            }
         }
         let parts = citing::divisor_parts(term);
         if parts.is_empty() || term.notation() == UNARY_MINUS {

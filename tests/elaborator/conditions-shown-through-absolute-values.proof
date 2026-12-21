@@ -1,0 +1,42 @@
+theorem a-divisor-whose-absolute-value-is-positive
+  note        0 < |x − c| shows x − c ≠ 0, since |t| > 0 exactly when t ≠ 0.
+  let c ∈ ℝ                                                           (H1)
+  let x ∈ ℝ                                                           (H2)
+  assume 0 < |x − c|                                                  (H3)
+  then (x − c)/(x − c) = 1
+
+1.  (x − c)/(x − c) = 1
+    algebra, from H3
+
+theorem a-divisor-under-a-chain-it-assumes
+  note        The block's assumption 0 < |x − c| < 1 is a chain, and its
+              first link shows x − c ≠ 0.
+  let c ∈ ℝ                                                           (H1)
+  then for all x ∈ ℝ with 0 < |x − c| < 1, (x − c)/(x − c) = 1
+
+1.  For all x ∈ ℝ with 0 < |x − c| < 1, (x − c)/(x − c) = 1
+    proof
+    let x ∈ ℝ                                                         (K)
+    assume 0 < |x − c| < 1                                            (A)
+
+    1.1. (x − c)/(x − c) = 1
+         algebra, from A
+
+theorem a-divisor-under-its-own-binder
+  note        The condition stands earlier in the same sentence, in the
+              chain of the binder's "with".
+  let c ∈ ℝ                                                           (H1)
+  assume for all x ∈ ℝ with 0 < |x − c| < 1, (x − c)/(x − c) = 1      (H2)
+  then for all x ∈ ℝ with 0 < |x − c| < 1, (x − c)/(x − c) = 1
+
+1.  For all x ∈ ℝ with 0 < |x − c| < 1, (x − c)/(x − c) = 1
+    restate H2
+
+theorem an-absolute-value-dividing
+  note        x ≠ 0 shows |x| ≠ 0.
+  let x ∈ ℝ                                                           (H1)
+  assume x ≠ 0                                                        (H2)
+  then |x|/|x| = 1
+
+1.  |x|/|x| = 1
+    algebra, from H2

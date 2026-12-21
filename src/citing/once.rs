@@ -37,7 +37,7 @@ use crate::sorts::types_a_function;
 
 use super::library::Library;
 use super::parts::{Parts, SaidOnceFact};
-use crate::checker::record::{StatedAt, SuppliedBy};
+use crate::checker::record::{Absolute, StatedAt, SuppliedBy};
 use crate::checker::shapes::Shapes;
 use crate::formula::page;
 use crate::matching::Context;
@@ -1163,6 +1163,63 @@ pub enum NonzeroHow<'f> {
     /// (`membership::shown`), as it does k, j·(j + 1), 2^n and (k + 1)!
     /// where k, j and n are letters in ℕ. How it does is `shown`.
     Positive(membership::Shown),
+    /// A fact about an absolute value says so, as `stated_absolute` finds
+    /// it: the fact as the check read it, and how it meets the divisor.
+    Absolute { line: &'f Node, way: Absolute },
+}
+
+/// The one of `facts` that says a term is not zero through an absolute
+/// value, since |t| > 0 exactly when t ≠ 0 (`SYNTAX.md`): `0 < |t|` or
+/// `|t| > 0` of t, and of |t| `t ≠ 0` either way round or `t > 0` either
+/// way round. None where none does.
+pub fn stated_absolute<'f>(
+    term: &Node,
+    facts: &'f [Node],
+    ctx: &Context,
+) -> Option<NonzeroHow<'f>> {
+    let none = IndexMap::new();
+    let is = |n: &Node, t: &Node| {
+        alike(&standard(n, ctx), &standard(t, ctx), ctx, &none, &none)
+    };
+    let of_term = |n: &Node| matches!((n.notation(), n.children()), (ABSOLUTE_VALUE, [inside]) if is(inside, term));
+    let positive = facts.iter().find(|f| match (f.spelling(), f.children()) {
+        (LESS, [a, b]) => is_zero(a) && of_term(b),
+        (GREATER, [a, b]) => of_term(a) && is_zero(b),
+        _ => false,
+    });
+    if let Some(line) = positive {
+        return Some(NonzeroHow::Absolute {
+            line,
+            way: Absolute::OfPositive,
+        });
+    }
+    let (ABSOLUTE_VALUE, [inside]) = (term.notation(), term.children()) else {
+        return None;
+    };
+    let line =
+        facts
+            .iter()
+            .find(|f| match (f.spelling(), f.notation(), f.children()) {
+                (_, LOGICAL_NOT, [inner]) => match (inner.notation(), inner.children())
+                {
+                    (EQUALITY, [a, b]) => {
+                        (is(a, inside) && is_zero(b)) || (is_zero(a) && is(b, inside))
+                    }
+                    _ => false,
+                },
+                (LESS, _, [a, b]) => is_zero(a) && is(b, inside),
+                (GREATER, _, [a, b]) => is(a, inside) && is_zero(b),
+                _ => false,
+            })?;
+    Some(NonzeroHow::Absolute {
+        line,
+        way: Absolute::OfInside,
+    })
+}
+
+/// Whether a term is the numeral 0.
+fn is_zero(n: &Node) -> bool {
+    n.notation() == NUMERAL && n.text() == "0"
 }
 
 /// The one of `facts`, the lines the step cites and the facts read off

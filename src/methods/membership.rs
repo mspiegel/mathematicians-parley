@@ -989,7 +989,9 @@ pub fn nonzero_how<'f>(
 /// How a divisor is not zero (`SYNTAX.md`), in one fixed order: numerals
 /// alone whose value is not zero; a positive integer, which the one rule
 /// puts in ℕ (`shown`), so that a line saying it is not zero does no work;
-/// or one of the facts saying so. None where none does. A divisor of a
+/// one of the facts saying so; or a fact about an absolute value, `0 <
+/// |d|`, or `d₀ ≠ 0` where d is |d₀| (`citing::stated_absolute`). None
+/// where none does. A divisor of a
 /// term at a bound letter, a sum's index or a rule's parameter, has no
 /// fact of its own, since a line speaks of the proof's letters; such a
 /// test passes no facts.
@@ -1004,7 +1006,9 @@ fn said_nonzero_how<'f>(
     if let Some(shown) = shown_at(divisor, System::N, facts, carry) {
         return Some(NonzeroHow::Positive(shown));
     }
-    citing::stated_nonzero(divisor, facts.facts, facts.ctx).map(NonzeroHow::Stated)
+    citing::stated_nonzero(divisor, facts.facts, facts.ctx)
+        .map(NonzeroHow::Stated)
+        .or_else(|| citing::stated_absolute(divisor, facts.facts, facts.ctx))
 }
 
 /// The first part of `term` nothing in `facts` says is in `system`, as a

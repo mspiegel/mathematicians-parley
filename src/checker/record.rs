@@ -1236,6 +1236,18 @@ pub struct AtMember {
     pub set: Node,
 }
 
+/// How a line about an absolute value shows a term's condition, since |t| >
+/// 0 exactly when t ≠ 0 (`SYNTAX.md`, what shows an operation's
+/// condition).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Absolute {
+    /// The line says `0 < |t|` or `|t| > 0`, and t is not zero.
+    OfPositive,
+    /// The term is |t|, and the line says `t ≠ 0` either way round or `t >
+    /// 0` either way round: |t| is not zero, and above 0.
+    OfInside,
+}
+
 /// Why a part a reason divides by is not zero.
 #[derive(Clone, Debug)]
 pub enum NonzeroBy {
@@ -1246,11 +1258,15 @@ pub enum NonzeroBy {
     /// page writes `from`, and `place` the sentence and part there, with
     /// `from` as the page writes it, which a backend finds the line by.
     /// None of a member a claim said of every member gives.
+    /// `absolute` is how the line meets the part where it speaks of an
+    /// absolute value (`Absolute`), and None where it speaks of the part
+    /// itself.
     Stated {
         line: Node,
         from: Node,
         at: StatedIn,
         place: Option<FirstAt>,
+        absolute: Option<Absolute>,
     },
     /// Numerals alone, whose value is not zero.
     Numerals,
@@ -1351,6 +1367,9 @@ pub enum ConditionBy {
     /// `member` is the membership read from; `parts` the facts that put its
     /// set within S, Y ⊆ S and a ∈ S ∖ Y, none for a difference alone.
     Within { member: Node, parts: Vec<Node> },
+    /// A line about an absolute value, which `by` shows, says so: `0 < |t|`
+    /// of t ≠ 0, and `t ≠ 0` of |t| ≠ 0 and |t| > 0; `way` is which.
+    Absolute { way: Absolute, by: Box<ConditionBy> },
 }
 
 /// Where the page writes a line a reason rests on (`NonzeroBy::Stated`).

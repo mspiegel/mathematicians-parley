@@ -3,7 +3,7 @@
 use std::mem;
 
 use super::*;
-use crate::checker::record::NonzeroBy;
+use crate::checker::record::{Absolute, NonzeroBy};
 use crate::citing::{self, NonzeroTree};
 use crate::formula::Node;
 use crate::matching::Tree;
@@ -723,7 +723,7 @@ impl<'a> Elaborator<'a> {
                 }
                 // The line the record names, held among the facts a membership
                 // is answered from and the lines the page writes alike.
-                NonzeroBy::Stated { from, .. } => {
+                NonzeroBy::Stated { from, absolute, .. } => {
                     let from = self.term(from)?;
                     let lines = match &divided.written {
                         Some(written) => facts.with(written),
@@ -748,6 +748,13 @@ impl<'a> Elaborator<'a> {
                     // memberships in hand for carrying it to the spelling
                     // asked.
                     match said {
+                        // A line about an absolute value meets the divisor
+                        // the way the record says (`Absolute`).
+                        Some(said) if let Some(way) = absolute => {
+                            let only = facts.filtered(|c, _| c.ends_with(&["wcel"]));
+                            self.know(&only, said.claim, said.proof);
+                            self.absolute_nonzero(*way, &shown, scope, &only, facts)?
+                        }
                         Some(said) => {
                             let only = facts.filtered(|c, _| c.ends_with(&["wcel"]));
                             let line = said.clone();
@@ -812,6 +819,69 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => scope, "A" => divisor},
             &[&member],
         )))
+    }
+
+    /// ( scope -> shown =/= 0 ) from a line about an absolute value, held
+    /// in `only`, met as the checker recorded (`Absolute`): `0 < |d|` shows
+    /// |d| ≠ 0, and so d ≠ 0 (`abs00ad`, `necon3bid`); of |t|, `t ≠ 0` or
+    /// `0 < t` shows t ≠ 0, and so |t| ≠ 0 (`absne0d`). None where the line
+    /// does not say it, or `shown` is no absolute value where one is asked.
+    fn absolute_nonzero(
+        &mut self,
+        way: Absolute,
+        shown: &Rpn,
+        scope: &Rpn,
+        only: &Facts,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        match way {
+            Absolute::OfPositive => {
+                let abs = t!(shown, "cabs", "cfv");
+                let Some(abs_apart) =
+                    self.written_nonzero(scope, only, &OnceCell::new(), &abs)?
+                else {
+                    return Ok(None);
+                };
+                let number = self.membership(shown, "cc", scope, facts)?;
+                let same = self.b.ap(
+                    "abs00ad",
+                    &binds! {"ph" => scope, "A" => shown},
+                    &[&number],
+                );
+                let turned = self.b.ap(
+                    "necon3bid",
+                    &binds! {"ph" => scope, "A" => &abs, "B" => "cc0", "C" => shown, "D" => "cc0"},
+                    &[&same],
+                );
+                Ok(Some(self.b.ap(
+                    "mpbid",
+                    &binds! {"ph" => scope, "ps" => t!(abs, "cc0", "wne"), "ch" => t!(shown, "cc0", "wne")},
+                    &[&abs_apart, &turned],
+                )))
+            }
+            Absolute::OfInside => {
+                let term = self.to_term(shown);
+                let inside = match (term.label(), term.children()) {
+                    (Some("cfv"), [inside, map])
+                        if self.rpn(map).alone() == Some("cabs") =>
+                    {
+                        self.rpn(inside)
+                    }
+                    _ => return Ok(None),
+                };
+                let Some(inside_apart) =
+                    self.written_nonzero(scope, only, &OnceCell::new(), &inside)?
+                else {
+                    return Ok(None);
+                };
+                let number = self.membership(&inside, "cc", scope, facts)?;
+                Ok(Some(self.b.ap(
+                    "absne0d",
+                    &binds! {"ph" => scope, "A" => &inside},
+                    &[&number, &inside_apart],
+                )))
+            }
+        }
     }
 
     /// ( scope -> shown =/= 0 ) from a line saying `d ≠ 0` of a term d spelt

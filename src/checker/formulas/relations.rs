@@ -1,8 +1,8 @@
 //! What an algebra step leaves unsaid, relations and orders.
 
 use super::super::record::{
-    AlgebraMade, Combination, Combined, MatricesCombined, MatrixCombined, NonzeroBy,
-    NotZero, OneByOneRead, PiecesTakenOut, Rescaled, RowAndColumn, Scaled,
+    Absolute, AlgebraMade, Combination, Combined, MatricesCombined, MatrixCombined,
+    NonzeroBy, NotZero, OneByOneRead, PiecesTakenOut, Rescaled, RowAndColumn, Scaled,
     TurnedOneByOne,
 };
 use super::*;
@@ -953,39 +953,25 @@ pub(super) fn nonzero_bound_in(
                     }
                     let by = match how {
                         NonzeroHow::Stated(line) => {
-                            // The line it is read from: itself where a line
-                            // states it, or the fact implying it.
-                            let Some(k) = held
-                                .stated
-                                .iter()
-                                .position(|s| known.alike(s, line))
-                                .or_else(|| {
-                                    held.stated.iter().position(|s| {
-                                        implied_facts(s, known.env, &known.sorts)
-                                            .iter()
-                                            .any(|i| known.alike(i, line))
-                                    })
-                                })
-                            else {
+                            let Some(by) = stated_nonzero_by(
+                                line, None, at, &held, known, library,
+                            ) else {
                                 continue;
                             };
-                            // `with_unequal` is `ClosureClaim::read`'s, so
-                            // every line it holds has its place.
-                            let Some(place) = held.stated_in[k].clone() else {
+                            by
+                        }
+                        NonzeroHow::Absolute { line, way } => {
+                            let Some(by) = stated_nonzero_by(
+                                line,
+                                Some(way),
+                                at,
+                                &held,
+                                known,
+                                library,
+                            ) else {
                                 continue;
                             };
-                            NonzeroBy::Stated {
-                                line: line.clone(),
-                                from: held.stated[k].clone(),
-                                place: super::rows::stated_place(
-                                    at,
-                                    &held,
-                                    &held.stated[k],
-                                    known,
-                                    library,
-                                ),
-                                at: place,
-                            }
+                            by
                         }
                         NonzeroHow::Numerals => NonzeroBy::Numerals,
                         NonzeroHow::Positive(shown) => {
@@ -1006,6 +992,42 @@ pub(super) fn nonzero_bound_in(
         }
     }
     out
+}
+
+/// A divisor's ≠ 0 read from `line`, a fact the claim rests on, with how it
+/// meets the divisor where it speaks of an absolute value (`absolute`):
+/// the line it is read from, itself where a line states it or the fact
+/// implying it, and where the page writes that. None where no line held
+/// says it.
+fn stated_nonzero_by(
+    line: &Node,
+    absolute: Option<Absolute>,
+    at: &ClosureClaim,
+    held: &MembershipIn,
+    known: &Known,
+    library: &Library,
+) -> Option<NonzeroBy> {
+    let k = held
+        .stated
+        .iter()
+        .position(|s| known.alike(s, line))
+        .or_else(|| {
+            held.stated.iter().position(|s| {
+                implied_facts(s, known.env, &known.sorts)
+                    .iter()
+                    .any(|i| known.alike(i, line))
+            })
+        })?;
+    // `with_unequal` is `ClosureClaim::read`'s, so every line it holds has
+    // its place.
+    let place = held.stated_in[k].clone()?;
+    Some(NonzeroBy::Stated {
+        line: line.clone(),
+        from: held.stated[k].clone(),
+        place: super::rows::stated_place(at, held, &held.stated[k], known, library),
+        at: place,
+        absolute,
+    })
 }
 
 /// What an `algebra` step that holds combines, as `algebra_unsaid` asks of

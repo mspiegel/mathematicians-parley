@@ -67,6 +67,26 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 writes ln(x), which asks x > 0, and nothing it cites or requires says so",
         ),
+        // |t| > 0 exactly when t ≠ 0, so a line saying one shows the other
+        // (`SYNTAX.md`), and only a line the step names does.
+        case(
+            "a step dividing by x − c with no line saying 0 < |x − c| named",
+            vec![edit(
+                "tests/elaborator/conditions-shown-through-absolute-values.proof",
+                Some("1.  (x − c)/(x − c) = 1\n    algebra, from H3\n".to_string()),
+                "1.  (x − c)/(x − c) = 1\n    algebra\n".to_string(),
+            )],
+            "step 1 writes (x − c) / (x − c), which asks x − c ≠ 0, and nothing it cites or requires says so",
+        ),
+        case(
+            "a requires line saying |y| > 0 where a line says y ≠ 0",
+            vec![edit(
+                "tests/stdlib/numbers.proof",
+                Some("    mun:numbers-abs-quotient, from H3\n".to_string()),
+                "    mun:numbers-abs-quotient, from H3\n    requires |y| > 0: mun:numbers-abs-positive x := y, from H3\n".to_string(),
+            )],
+            "the requires line of step 1 says |y| > 0, and neither mun:numbers-abs-quotient nor the step's other lines ask for it",
+        ),
         // A `proof` step's condition may be shown by a line its own block
         // proves at its `let`, named by a requires line under the step.
         case(
