@@ -650,10 +650,30 @@ impl<'a> Elaborator<'a> {
                     }
                     _ => None,
                 });
-                if let Some(set) = member {
-                    kept.push((b.name.clone(), me.sets.get(&b.name).cloned()));
-                    me.let_into(b.name.clone(), set)?;
-                }
+                let Some(set) = member else {
+                    continue;
+                };
+                // A set no number system holds, D of x ∈ D, is put inside one
+                // by the fact the record names, D ⊆ ℝ, and the letter is a
+                // member of that system by it.
+                let inside = drop.bound_inside.iter().find(|i| i.letter == b.name);
+                let set = match (me.set_system(&set)?, inside) {
+                    (None, Some(inside)) => {
+                        match me.member_inside(
+                            &b.spelt,
+                            &set,
+                            &inside.fact,
+                            scope,
+                            facts,
+                        )? {
+                            Some(system) => system,
+                            None => set,
+                        }
+                    }
+                    _ => set,
+                };
+                kept.push((b.name.clone(), me.sets.get(&b.name).cloned()));
+                me.let_into(b.name.clone(), set)?;
             }
             let made = me.term(&drop.left).and_then(|left| {
                 let shown = me.derived_membership(
@@ -687,6 +707,37 @@ impl<'a> Elaborator<'a> {
             claim: t!(left, "cc", "wcel"),
             proof,
         })
+    }
+
+    /// `member` ∈ S known in `facts`, from `member` ∈ `set` and `fact`,
+    /// `set` ⊆ S, both held under `scope` (`sseldd`): x ∈ ℝ under the
+    /// binder of "for all x ∈ D" from `D ⊆ ℝ`. S, or None where either is
+    /// not held or `fact` is no `⊆` of `set`.
+    fn member_inside(
+        &mut self,
+        member: &Rpn,
+        set: &Rpn,
+        fact: &Node,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Rpn>> {
+        let said = self.term(fact)?;
+        let Some(proof) = self.held(facts, &said, scope)? else {
+            return Ok(None);
+        };
+        let Some(inside) = self.subset_said(&said, &proof, scope) else {
+            return Ok(None);
+        };
+        if inside.part != *set {
+            return Ok(None);
+        }
+        let Some(held) = self.held(facts, &t!(member, set, "wcel"), scope)? else {
+            return Ok(None);
+        };
+        let big = inside.whole;
+        let made = pf!(self.b; scope, set, big, member, inside.inside, held, "sseldd");
+        self.know(facts, t!(member, big, "wcel"), made);
+        Ok(Some(big))
     }
 
     /// Each fact in hand that the reason on page line `line` reads with

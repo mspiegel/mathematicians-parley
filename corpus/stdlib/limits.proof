@@ -567,59 +567,58 @@ let d = |c| + 1, a real number                                        (D2)
 7.  p ∈ ℝ. p > 0. (a − p, a + p) ∖ {a} ⊆ the domain of f. |f(x) − L| < ε/d for all x ∈ ℝ with 0 < |x − a| < p.
     obtain p from line 6
 
-8.  the domain of c·f = the domain of f
-    mun:number-times-function-domain
-
-9.  (a − p, a + p) ∖ {a} ⊆ the domain of f
+8.  (a − p, a + p) ∖ {a} ⊆ the domain of f
     restate 7
 
-10. (a − p, a + p) ∖ {a} ⊆ the domain of c·f
-    substitute the domain of c·f = the domain of f (line 8) into line 9
+9.  (a − p, a + p) ∖ {a} ⊆ the domain of c·f
+    substitute
+      (a − p, a + p) ∖ {a} ⊆ the domain of f      8
+      (a − p, a + p) ∖ {a} ⊆ the domain of c·f    mun:number-times-function-domain
 
-11. |f(x) − L| < ε/d for all x ∈ ℝ with 0 < |x − a| < p
+10. |f(x) − L| < ε/d for all x ∈ ℝ with 0 < |x − a| < p
     restate 7
 
-12. |(c·f)(x) − c·L| < ε for all x ∈ ℝ with 0 < |x − a| < p
+11. |(c·f)(x) − c·L| < ε for all x ∈ ℝ with 0 < |x − a| < p
     proof
     let x ∈ ℝ                                                         (K2)
     assume 0 < |x − a| < p                                            (A2)
 
-    12.1.  x ∈ (a − p, a + p) ∖ {a}
+    11.1.  x ∈ (a − p, a + p) ∖ {a}
            mun:punctured-interval-member δ := p, from A2
 
-    12.2.  x ∈ the domain of f
-           mun:in-subset, from 9, 12.1
+    11.2.  x ∈ the domain of f
+           mun:in-subset, from 8, 11.1
 
-    12.3.  x ∈ D
+    11.3.  x ∈ D
            substitute
-             x ∈ the domain of f      12.2
+             x ∈ the domain of f      11.2
              x ∈ D                    mun:function-domain, from H2
 
-    12.4.  |f(x) − L| < ε/d
-           instantiate x := x in line 11, from A2
+    11.4.  |f(x) − L| < ε/d
+           instantiate x := x in line 10, from A2
            requires d ≠ 0: weakening, from 2
 
-    12.5.  |c·(f(x) − L)| < d·(ε/d)
-           mun:bounded-times-small C := c, u := f(x) − L, K := d, d := ε/d, from 2, 3, 12.4
-           requires f(x) ∈ ℝ: from H2, 12.3
+    11.5.  |c·(f(x) − L)| < d·(ε/d)
+           mun:bounded-times-small C := c, u := f(x) − L, K := d, d := ε/d, from 2, 3, 11.4
+           requires f(x) ∈ ℝ: from H2, 11.3
 
-    12.6.  (c·f)(x) = c·f(x)
-           mun:number-times-function-value, from 12.3
+    11.6.  (c·f)(x) = c·f(x)
+           mun:number-times-function-value, from 11.3
 
-    12.7.  c·f(x) − c·L = c·(f(x) − L)
+    11.7.  c·f(x) − c·L = c·(f(x) − L)
            algebra
-           requires f(x) ∈ ℝ: from H2, 12.3
+           requires f(x) ∈ ℝ: from H2, 11.3
 
-    12.8.  |(c·f)(x) − c·L| < ε
+    11.8.  |(c·f)(x) − c·L| < ε
            calculation
-             |(c·f)(x) − c·L| = |c·f(x) − c·L|       substitute line 12.6
-                              = |c·(f(x) − L)|       substitute line 12.7
-                              < d·(ε/d)              12.5
+             |(c·f)(x) − c·L| = |c·f(x) − c·L|       substitute line 11.6
+                              = |c·(f(x) − L)|       substitute line 11.7
+                              < d·(ε/d)              11.5
                               = ε                    algebra
            requires d ≠ 0: weakening, from 2
 
-13. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of c·f, and (|(c·f)(x) − c·L| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
-    exhibit, from 7, 10, 12
+12. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of c·f, and (|(c·f)(x) − c·L| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
+    exhibit, from 7, 9, 11
 
 theorem limit-bounded-near
   note        Take δ for ε = 1: f(x) is then within 1 of L, so |f(x)| is at

@@ -2408,7 +2408,9 @@ impl<'a> Proof<'a> {
         just: &Justification,
         writer: &Writer,
     ) -> Route<super::super::doc::Proof> {
-        let Some(Ok(rows)) = proof::substitute_rows(just, &self.thm.path) else {
+        let Some(Ok(rows)) =
+            proof::substitute_rows(just, &self.thm.path, &self.rec.rows_met)
+        else {
             return Route::no("substitute rows that do not cut");
         };
         let Some(first) = rows.first() else {

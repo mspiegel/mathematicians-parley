@@ -11,7 +11,7 @@ use super::library::Known;
 use super::record::{CallBelow, CheckedTheorem, CommutingMeaning, SymbolRecursion};
 use super::{Report, RELATIONS};
 use crate::corpus::define::{covered_once, Phrase, PhraseNames, Piece};
-use crate::corpus::proof::visible;
+use crate::corpus::proof::{visible, RowsMet};
 use crate::corpus::{
     cited_items, define_parts, described, fmt, is_label, item_kind, phrases, proof,
     ArgumentRole, DefineLine, DefineParts, FileScope, Head, HeadArgument, Intro, Item,
@@ -1442,8 +1442,8 @@ pub fn check_citations(
             at.check_reason(report, req, "requires line");
         }
         // A chain line's or a row's own reason cites as a requires line's
-        // does.
-        for req in &proof::chain_reasons(just, &thm.path) {
+        // does, whatever change a row is read as making.
+        for req in &proof::chain_reasons(just, &thm.path, &RowsMet::default()) {
             let what = if just.head.is(Method::Calculation) {
                 "chain line"
             } else {

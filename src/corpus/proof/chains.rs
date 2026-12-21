@@ -551,11 +551,11 @@ pub fn chain(just: &Justification, path: &str) -> Option<Checked<Chain>> {
 /// (`ChainLine::reason`), and those a `substitute` step's rows give
 /// (`SubstituteRow::reason`), in the order written; none for a step that has
 /// neither, or whose lines do not cut, which the checker reports.
-pub fn chain_reasons(just: &Justification, path: &str) -> Vec<Requires> {
+pub fn chain_reasons(just: &Justification, path: &str, met: &RowsMet) -> Vec<Requires> {
     if let Some(Ok(chain)) = chain(just, path) {
         return chain.lines.into_iter().filter_map(|l| l.reason).collect();
     }
-    if let Some(Ok(rows)) = substitute_rows(just, path) {
+    if let Some(Ok(rows)) = substitute_rows(just, path, met) {
         return rows.into_iter().filter_map(|r| r.reason).collect();
     }
     Vec::new()
@@ -579,13 +579,28 @@ pub struct SubstituteRow {
     pub line: usize,
 }
 
+/// How far out each row of a `substitute` step reads the change it makes
+/// to the row above (`page::row_changes`), by the row's page line: the
+/// term enclosing the one where the two part whose sides are what the
+/// row's reason says equal, which the checker finds and records
+/// (`CheckedTheorem::rows_met`). A row with nothing here is read as the
+/// one term where it parts from the row above, and so is every row before
+/// the checker has found its reason's equation.
+#[derive(Clone, Debug, Default)]
+pub struct RowsMet {
+    /// How many levels above that term, by the row's page line.
+    pub up: IndexMap<usize, usize>,
+}
+
 /// The rows a `substitute` step writes, cut as a chain's lines are, its
 /// reason where `skeleton::chain_reason` finds it; None for a step with
 /// none. The first row cites the line it writes out, and each row after it
-/// gives a reason of its own.
+/// gives a reason of its own, whose fact is the change the row makes, read
+/// as far out as `met` says.
 pub fn substitute_rows(
     just: &Justification,
     path: &str,
+    met: &RowsMet,
 ) -> Option<Checked<Vec<SubstituteRow>>> {
     if just.rows.is_empty() || !just.head.is(Method::Substitute) {
         return None;
@@ -632,6 +647,7 @@ pub fn substitute_rows(
                     fact: Written::changed(
                         above.formula.clone(),
                         formula.clone(),
+                        met.up.get(no).copied().unwrap_or(0),
                         path,
                         *no,
                     ),

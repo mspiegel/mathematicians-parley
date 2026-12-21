@@ -19,6 +19,7 @@ use crate::citing::{
 };
 use crate::corpus::proof::{
     chain, requires_as_step, rows, substitute_rows, visible, ChainLine, RowReason,
+    RowsMet,
 };
 use crate::corpus::{
     define_parts, DefineParts, FileScope, Head, Intro, Item, Justification, Method,

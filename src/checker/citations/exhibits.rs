@@ -859,7 +859,7 @@ pub fn instantiations(
 ) -> IndexMap<usize, Instantiated> {
     let mut out = IndexMap::new();
     for step in &thm.steps {
-        let rows = chain_reasons(&step.just, &thm.path)
+        let rows = chain_reasons(&step.just, &thm.path, known.rows_met())
             .into_iter()
             .chain(step.requires.iter().cloned())
             .filter_map(|req| {

@@ -46,7 +46,7 @@ pub(super) fn citations_of(
                 Some(Ok(c)) => c.lines.into_iter().filter_map(|l| l.reason).collect(),
                 _ => Vec::new(),
             };
-            let rows = match substitute_rows(&s.just, &thm.path) {
+            let rows = match substitute_rows(&s.just, &thm.path, &RowsMet::default()) {
                 Some(Ok(r)) => r.into_iter().filter_map(|r| r.reason).collect(),
                 _ => Vec::new(),
             };

@@ -19,6 +19,7 @@ use crate::citing::{
     self, at_a_member, conjuncts_in, finished, implied_by, introduction, said_once,
     subset_members, Implication, Introduced, Library, Parts, Taken,
 };
+use crate::corpus::proof::RowsMet;
 use crate::corpus::{
     proof, Intro, Kinded, Method, Opener, Step, StepPlace, Theorem, Values,
 };
@@ -314,6 +315,11 @@ pub struct Known<'a> {
     /// one walk asks what each element leaves of
     /// (`formulas::identities_read`).
     bare_uses: RefCell<IndexMap<ReasonKey, Vec<UsedBare>>>,
+    /// How far out each `substitute` row reads its change, found once its
+    /// reasons' equations are read (`formulas::rows_met`).
+    rows_met: OnceCell<RowsMet>,
+    /// What a row reads before then: the one term where it parts.
+    rows_unmet: RowsMet,
 }
 
 /// A reason a membership is asked for: the line its justification is on,
@@ -374,7 +380,22 @@ impl<'a> Known<'a> {
             shapes: OnceCell::new(),
             page: RefCell::new(FxHashMap::default()),
             bare_uses: RefCell::new(IndexMap::new()),
+            rows_met: OnceCell::new(),
+            rows_unmet: RowsMet::default(),
         }
+    }
+
+    /// How far out each `substitute` row of the theorem reads the change it
+    /// makes (`RowsMet`), once `set_rows_met` has said; until then each
+    /// reads the one term where it parts from the row above.
+    pub fn rows_met(&self) -> &RowsMet {
+        self.rows_met.get().unwrap_or(&self.rows_unmet)
+    }
+
+    /// Settle how far out each `substitute` row reads its change
+    /// (`formulas::rows_met`), once for the theorem.
+    pub fn set_rows_met(&self, met: RowsMet) {
+        let _ = self.rows_met.set(met);
     }
 
     /// Hand back the facts a membership asked by `reason` was shown from

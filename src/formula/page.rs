@@ -82,8 +82,13 @@ enum Made {
     },
     /// The change a row of a `substitute` step makes to the row above it:
     /// the one term where the two part, equal to what stands there in its
-    /// place, `was = now` (`changed`).
-    Changed { above: Written, below: Written },
+    /// place, `was = now` (`changed`), or the term `up` levels above it,
+    /// as the checker found the row's reason to say (`row_changes`).
+    Changed {
+        above: Written,
+        below: Written,
+        up: usize,
+    },
     /// What a function's define says at every member of its domain, `for
     /// all a ∈ D, P`: the letter, the domain and what is said, which speaks
     /// of the letter (`every_member`).
@@ -369,14 +374,21 @@ impl Written {
 
     /// The change a row of a `substitute` step makes to the row above it,
     /// with the place of the row: `was = now`, where was is the one term
-    /// where the two rows part and now what the row writes in its place
+    /// where the two rows part, or the term `up` levels above it
+    /// (`row_changes`), and now what the row writes in its place
     /// (`changed`). Its text is for a message and is never read.
-    pub fn changed(above: Written, below: Written, path: &str, line: usize) -> Written {
+    pub fn changed(
+        above: Written,
+        below: Written,
+        up: usize,
+        path: &str,
+        line: usize,
+    ) -> Written {
         Written {
             text: Arc::from(format!("the change from {above} to {below}")),
             path: Symbol::of(path),
             line,
-            made: Some(Box::new(Made::Changed { above, below })),
+            made: Some(Box::new(Made::Changed { above, below, up })),
         }
     }
 
@@ -656,7 +668,7 @@ fn parts_of(made: &Made) -> Vec<&Written> {
         Made::Related {
             from, to, modulus, ..
         } => [from, to].into_iter().chain(modulus.as_ref()).collect(),
-        Made::Changed { above, below } => vec![above, below],
+        Made::Changed { above, below, .. } => vec![above, below],
         Made::EveryMember {
             letter,
             domain,
@@ -783,56 +795,102 @@ fn at_path<'n>(node: &'n Node, path: &[usize]) -> &'n Node {
 /// one with its identity elements dropped is no change (`parted`), so
 /// x + 0 < y to x < 3 puts 3 for y and changes nothing else, and
 /// 1!·(1 + 1) to 1·(1 + 1) puts 1 for 1!.
+///
+/// `up` reads the change as the term that many levels above that one,
+/// the first of `row_changes` being the term itself.
 fn changed(
     above: &Node,
     below: &Node,
+    up: usize,
     g: &Grammar,
     sorts: &Sorts,
     at: (&str, usize),
 ) -> Checked<Node> {
+    let ladder = match change_ladder(above, below, g) {
+        Built(ladder) => ladder,
+        Declined(why) => return Err(why.into_problem(at.0, at.1)),
+    };
+    let Some(change) = ladder.get(up) else {
+        return Err(Problem::internal(
+            at.0,
+            at.1,
+            "a row's change read further out than a term encloses it",
+        ));
+    };
+    filled("a = b", g, sorts, &[("a", &change.was), ("b", &change.now)])
+}
+
+/// One change a row of a `substitute` step may be read as making to the
+/// row above it: the term `was` the row above has, and `now` in its place
+/// (`row_changes`).
+#[derive(Clone, Debug)]
+pub struct RowChange {
+    pub was: Node,
+    pub now: Node,
+}
+
+/// The changes a row of a `substitute` step may be read as making to the
+/// row above it, innermost first: the one term where the two part
+/// (`changed`), and each term enclosing it that is no statement. A row
+/// putting g(x) for f(x) parts at f and g, and f(x) = g(x) encloses that;
+/// which the row makes is what its reason's equation says, which the
+/// checker finds and records. Empty where the two rows make no one change,
+/// which reading the change reports. A row making one change at several
+/// places is read only as that change.
+pub fn row_changes(above: &Node, below: &Node, g: &Grammar) -> Vec<RowChange> {
+    match change_ladder(above, below, g) {
+        Built(ladder) => ladder,
+        Declined(_) => Vec::new(),
+    }
+}
+
+/// `row_changes`, declined with what makes the row no one change.
+fn change_ladder(above: &Node, below: &Node, g: &Grammar) -> Route<Vec<RowChange>> {
     let mut parts = RowsParted::default();
     parted(above, below, g, &mut Vec::new(), &mut parts);
     let pieces = parts.pieces;
     let Some(first) = pieces.first() else {
-        return Err(Problem::new(
-            at.0,
-            at.1,
-            "the row is the row above it, and changes nothing",
-        ));
+        return Route::no("the row is the row above it, and changes nothing");
     };
     let one = pieces
         .iter()
         .all(|p| p.was.spelt_alike(&first.was) && p.now.spelt_alike(&first.now));
-    let (was, now) = if one {
-        (first.was.clone(), first.now.clone())
-    } else {
-        let shared = pieces.iter().fold(first.path.clone(), |mut common, p| {
-            let same = common
-                .iter()
-                .zip(&p.path)
-                .take_while(|(a, b)| a == b)
-                .count();
-            common.truncate(same);
-            common
-        });
-        let was = at_path(above, &shared).clone();
-        if was.sort().name() == Some("formula") {
-            return Err(Problem::new(
-                at.0,
-                at.1,
-                "the row makes more than one change to the row above it; each row puts one term for another",
-            ));
+    let is_statement = |n: &Node| n.sort().name() == Some("formula");
+    if one && pieces.len() > 1 {
+        if is_statement(&first.was) {
+            return Route::no(
+                "the row changes a statement of the row above it; a row puts one term for another",
+            );
         }
-        (was, at_path(below, &shared).clone())
-    };
-    if was.sort().name() == Some("formula") {
-        return Err(Problem::new(
-            at.0,
-            at.1,
-            "the row changes a statement of the row above it; a row puts one term for another",
-        ));
+        return Built(vec![RowChange {
+            was: first.was.clone(),
+            now: first.now.clone(),
+        }]);
     }
-    filled("a = b", g, sorts, &[("a", &was), ("b", &now)])
+    let shared = pieces.iter().fold(first.path.clone(), |mut common, p| {
+        let same = common
+            .iter()
+            .zip(&p.path)
+            .take_while(|(a, b)| a == b)
+            .count();
+        common.truncate(same);
+        common
+    });
+    if is_statement(at_path(above, &shared)) {
+        return Route::no(match one {
+            true => "the row changes a statement of the row above it; a row puts one term for another",
+            false => "the row makes more than one change to the row above it; each row puts one term for another",
+        });
+    }
+    let ladder = (0..=shared.len())
+        .rev()
+        .map(|depth| RowChange {
+            was: at_path(above, &shared[..depth]).clone(),
+            now: at_path(below, &shared[..depth]).clone(),
+        })
+        .take_while(|change| !is_statement(&change.was))
+        .collect();
+    Built(ladder)
 }
 
 /// The tree of a formula said in parts, from the parts' trees in the order
@@ -850,9 +908,9 @@ fn made_of(
             let [from, to] = <[Node; 2]>::try_from(read).expect("two terms");
             related(g, sorts, relation, &from, &to, modulus.as_ref(), at)
         }
-        Made::Changed { .. } => {
+        Made::Changed { up, .. } => {
             let [above, below] = <[Node; 2]>::try_from(read).expect("two rows");
-            changed(&above, &below, g, sorts, at)
+            changed(&above, &below, *up, g, sorts, at)
         }
         Made::Member { .. } => {
             let [term, set] = <[Node; 2]>::try_from(read).expect("a term and a set");

@@ -1721,6 +1721,7 @@ fn theorem_record(
     record.opener_met = formulas::opener_meetings(thm, &c.known[i]);
     record.calculation_ends = formulas::calculation_meetings(thm, &c.known[i]);
     record.substitute_ends = formulas::substitute_row_ends(thm, &c.known[i]);
+    record.rows_met = c.known[i].rows_met().clone();
     record.places_shown = thm
         .steps
         .iter()
@@ -2229,6 +2230,7 @@ impl<'a> Checking<'a> {
             &library.ctx,
             &library.targets,
         );
+        k.set_rows_met(citations::rows_met(thm, &k, library));
         let mut report = Report::default();
         match asked {
             Asked::Holds => check_holds(&mut report, self, thm, &k, &reader.clashes),
@@ -3079,7 +3081,9 @@ fn prepared_in<T>(
         let nth = nth_in_file.entry(thm.path.as_str()).or_default();
         let reading = readings.theorem(thm, *nth);
         *nth += 1;
-        known.push(Known::new(thm, env, reading.sorts.clone(), ctx, targets));
+        let k = Known::new(thm, env, reading.sorts.clone(), ctx, targets);
+        k.set_rows_met(citations::rows_met(thm, &k, &library));
+        known.push(k);
         clashes.push(reading.clashes.clone());
     }
     if run {
@@ -3662,7 +3666,7 @@ fn check_link_reasons(
     k: &Known<'_>,
 ) {
     for step in &thm.steps {
-        for req in &chain_reasons(&step.just, &thm.path) {
+        for req in &chain_reasons(&step.just, &thm.path, k.rows_met()) {
             // A reason that does not cut is `check_citations`'s to report.
             let Ok(by) = &req.by else {
                 continue;

@@ -8,6 +8,8 @@ use crate::checker::record::{FirstAt, Substituted, SubstitutedInto, TakenCase};
 use crate::citing::Implication;
 use crate::citing::{part_at, ExistsLetter};
 use crate::corpus::proof;
+use crate::corpus::proof::RowsMet;
+use crate::corpus::Justification;
 use crate::matching;
 use crate::matching::{Flip, Meeting, SubstitutionPlaces};
 use crate::notations::SUBSET_OF;
@@ -32,6 +34,135 @@ pub fn check_substitutes(
             }
         }
     }
+}
+
+/// The two sides of an equation a row's reason says, each a pattern whose
+/// `letters` a citation gives values for: none for a line of the page.
+struct ReasonSides {
+    left: Node,
+    right: Node,
+    letters: BTreeSet<String>,
+}
+
+impl ReasonSides {
+    /// Whether the change `was = now` is this equation, its sides either
+    /// way round.
+    fn meet(&self, change: &page::RowChange, known: &Known) -> bool {
+        let sites = IndexSet::new();
+        let fits = |pattern: &Node, ground: &Node, binding: &Binding| {
+            match_tree(pattern, ground, binding, &self.letters, &sites, known.ctx)
+        };
+        let way = |first: &Node, second: &Node| {
+            fits(first, &change.was, &Binding::new())
+                .and_then(|b| fits(second, &change.now, &b))
+                .is_some()
+        };
+        way(&self.left, &self.right) || way(&self.right, &self.left)
+    }
+}
+
+/// How far out each row of each `substitute` step reads the change it
+/// makes (`RowsMet`): of the one term where the row parts from the row
+/// above and the terms enclosing it (`page::row_changes`), the first whose
+/// sides are the sides of an equation the row's reason says, a line it
+/// substitutes or an item it cites. A row whose reason says no such
+/// equation, a method's, reads the one term, and so does one whose terms
+/// meet none: what is wrong there is the row's reason check's to say.
+pub fn rows_met(thm: &Theorem, known: &Known, library: &Library) -> RowsMet {
+    let mut out = RowsMet::default();
+    let unmet = RowsMet::default();
+    for step in &thm.steps {
+        let Some(Ok(rows)) = proof::substitute_rows(&step.just, &thm.path, &unmet)
+        else {
+            continue;
+        };
+        let read = |w: &Written| known.read_as_written(&w.formula().ok()?);
+        for pair in rows.windows(2) {
+            let (above, row) = (&pair[0], &pair[1]);
+            let Some(reason) = &row.reason else {
+                continue;
+            };
+            let Ok(by) = &reason.by else {
+                continue;
+            };
+            let (Some(start), Some(made)) = (read(&above.formula), read(&row.formula))
+            else {
+                continue;
+            };
+            let ladder = page::row_changes(&start, &made, known.env.g);
+            if ladder.len() < 2 {
+                continue;
+            }
+            let at = reason_as_step(step, reason, by);
+            let sides = reason_sides(&at, by, known, library);
+            let met = ladder
+                .iter()
+                .position(|change| sides.iter().any(|s| s.meet(change, known)));
+            if let Some(up) = met.filter(|&up| up > 0) {
+                out.up.insert(row.line, up);
+            }
+        }
+    }
+    out
+}
+
+/// The equations a row's reason `by`, read as the step `at`, says: the one
+/// it writes, those the line it substitutes says, or those the item it
+/// cites concludes, its letters free. None for any other reason.
+fn reason_sides(
+    at: &Step,
+    by: &Justification,
+    known: &Known,
+    library: &Library,
+) -> Vec<ReasonSides> {
+    let equation = |e: &Node, letters: &BTreeSet<String>| match e.children() {
+        [left, right] if known.ctx.equations.contains(&e.notation()) => {
+            Some(ReasonSides {
+                left: left.clone(),
+                right: right.clone(),
+                letters: letters.clone(),
+            })
+        }
+        _ => None,
+    };
+    let none = BTreeSet::new();
+    if let Some(item) = by.cited_item() {
+        let Some(groups) = library.groups(&by.item(&item)) else {
+            return Vec::new();
+        };
+        return groups
+            .iter()
+            .flat_map(|g| {
+                let letters = g.letters(&g.gives);
+                g.gives
+                    .iter()
+                    .filter_map(|e| equation(e, &letters))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+    }
+    if !by.head.is(Method::Substitute) {
+        return Vec::new();
+    }
+    if let Some(written) = &by.equation {
+        return known
+            .whole_as_written(written)
+            .and_then(|e| equation(&e, &none))
+            .into_iter()
+            .collect();
+    }
+    let Some(Source::At(place)) = &by.source else {
+        return Vec::new();
+    };
+    let scope = known.scope(at);
+    let Some(stated) = scope.get(place.named()).filter(|st| known.reads(st)) else {
+        return Vec::new();
+    };
+    known
+        .says(stated)
+        .iter()
+        .filter_map(|s| equation(&s.written, &none))
+        .collect()
 }
 
 /// A `substitute` step read against its equation and what it is put into:
@@ -353,7 +484,7 @@ pub fn substitutions(
         // A row or link stands inside its step, whose requires lines say
         // what it rests on as the step's check reads them: a row dropping
         // `− 0` from F(x) − 0 rests on the step's `requires F(x) ∈ ℝ`.
-        let rows = chain_reasons(&step.just, &thm.path)
+        let rows = chain_reasons(&step.just, &thm.path, known.rows_met())
             .into_iter()
             .filter_map(|req| {
                 let by = req.by.as_ref().ok()?;
@@ -651,7 +782,9 @@ pub(super) fn step_row_substitutions(
     library: &Library,
     known: &Known,
 ) -> Vec<(usize, Substituted)> {
-    let Some(Ok(rows)) = proof::substitute_rows(&step.just, &thm.path) else {
+    let Some(Ok(rows)) =
+        proof::substitute_rows(&step.just, &thm.path, known.rows_met())
+    else {
         return Vec::new();
     };
     let read = |w: &Written| known.read_as_written(&w.formula().ok()?);

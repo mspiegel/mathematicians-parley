@@ -112,6 +112,66 @@ impl<'a> Elaborator<'a> {
         Ok(Built(proof))
     }
 
+    /// A closed proof that two classes built by one binder over one letter
+    /// are one, where their bodies and the sets their letter runs over differ
+    /// in the letters they bind inside alone: each part that differs is
+    /// carried by the binder's own lemma for it (`rules::Binder`), a class
+    /// part by `class_alpha` and a claim by `renaming`. The renaming lemmas
+    /// hold their two letters apart, so one letter over both is not theirs.
+    /// {c ∈ ℝ : ∀x ∈ ℝ, φ(x)} is so {c ∈ ℝ : ∀o ∈ ℝ, φ(o)}.
+    pub(super) fn parts_renamed_under_one_letter(
+        &mut self,
+        one: &Term,
+        other: &Term,
+    ) -> Checked<Route<Proof>> {
+        let Some(b) = one.label().and_then(rules::binder) else {
+            return Ok(Route::no("a class built by no binder the table has"));
+        };
+        let mut here = one.clone();
+        let mut proof: Option<Proof> = None;
+        for place in parts_before_letter(b) {
+            let (x, y) = (&here.children()[place], &other.children()[place]);
+            if self.rpn(x) == self.rpn(y) {
+                continue;
+            }
+            let wff = self.is_wff(x);
+            let inner = match wff {
+                true => self.renaming(x, y)?,
+                false => self.class_alpha(x, y)?,
+            };
+            let Some(inner) = inner else {
+                return Ok(Route::no(format!(
+                    "part {place} of a {} differs in more than its bound letters",
+                    b.label
+                )));
+            };
+            let lemma = match place == b.body {
+                true => Some(b.body_lemma),
+                false => b.domain_lemma,
+            };
+            let Some(lemma) = lemma else {
+                return Ok(Route::no(format!(
+                    "no lemma carries a renamed part {place} of a {}",
+                    b.label
+                )));
+            };
+            let mut kids = here.children().to_vec();
+            kids[place] = y.clone();
+            let there = here.with_children(kids);
+            let shown = Shown {
+                claim: self.sameness(&self.rpn(x), &self.rpn(y), wff),
+                proof: inner,
+            };
+            let step = take!(self.lemma_between(lemma, &here, &there, &[shown])?);
+            proof = Some(self.moves_joined(one, &here, &there, proof, step));
+            here = there;
+        }
+        match proof {
+            Some(p) => Ok(Built(p)),
+            None => Ok(Route::no("two classes that are one term")),
+        }
+    }
+
     /// `term` with every letter a binder in it binds moved to the next of
     /// `fresh`, the binders inside a binder first and its own letter last,
     /// each move closed.

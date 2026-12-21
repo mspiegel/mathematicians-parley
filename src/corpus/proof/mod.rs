@@ -21,7 +21,8 @@ use crate::text::{prefix, repr};
 use self::chains::*;
 pub use self::chains::{
     chain, chain_cited, chain_reasons, reason_as_step, requires_as_step, rows,
-    substitute_rows, Chain, ChainLine, Row, RowReason, SubstituteRow, CHAIN_RELATIONS,
+    substitute_rows, Chain, ChainLine, Row, RowReason, RowsMet, SubstituteRow,
+    CHAIN_RELATIONS,
 };
 pub use self::parse::parse_proof;
 use self::steps::*;

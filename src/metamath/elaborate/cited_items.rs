@@ -1226,7 +1226,8 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         lines: &Lines,
     ) -> Checked<Route<Proof>> {
-        let Some(Ok(rows)) = substitute_rows(&step.just, &self.thm.path) else {
+        let rows = substitute_rows(&step.just, &self.thm.path, &self.checked.rows_met);
+        let Some(Ok(rows)) = rows else {
             return Err(self.unreached(step.line, "rows that do not cut"));
         };
         let Some(first) = rows.first() else {
@@ -1411,6 +1412,14 @@ impl<'a> Elaborator<'a> {
         };
         if line.claim == *wanted {
             return Ok(Some(self.carried(cite, facts, lines)));
+        }
+        // The row may spell the letters the line binds otherwise: ε of the
+        // line's "for all ε > 0" read under the row's scope as another
+        // setvar.
+        let claim = line.claim.clone();
+        let held = self.carried(cite, facts, lines);
+        if let Some(renamed) = self.renamed_across(&claim, held, wanted, scope)? {
+            return Ok(Some(renamed));
         }
         let known = self.line_says(cite, scope, facts, lines)?;
         if let Some((_, held)) =

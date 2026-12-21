@@ -499,7 +499,9 @@ pub fn references(thm: &Theorem) -> Vec<Reference> {
                 }
             }
         }
-        if let Some(Ok(rows)) = substitute_rows(&step.just, &thm.path) {
+        if let Some(Ok(rows)) =
+            substitute_rows(&step.just, &thm.path, &RowsMet::default())
+        {
             for row in &rows {
                 if skeleton::is_ref(&row.cite) {
                     out.push(Reference {
@@ -651,7 +653,8 @@ pub fn cited_items(thm: &Theorem) -> Vec<(String, usize)> {
                 out.push((just.item(target), just.line));
             }
         }
-        for req in step.requires.iter().chain(&chain_reasons(just, &thm.path)) {
+        let rows = chain_reasons(just, &thm.path, &RowsMet::default());
+        for req in step.requires.iter().chain(&rows) {
             if let Some((cited, _)) = req.cited_item() {
                 out.push((just.item(&cited), req.line));
             }

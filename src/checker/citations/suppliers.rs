@@ -558,10 +558,13 @@ pub(super) fn missing_hypotheses(
         for (name, value) in &alone.binding {
             fixed.insert(*name, value.clone());
         }
+        // Each is asked of the facts at that same binding: a letter left free
+        // would let `c ∈ D` at c := t, D := A meet any membership, 1 ∈ ℕ,
+        // and `r > 0` at r := 1 meet no fact though 1 > 0 is said once.
         let group = &groups[alone.group];
         let unmet: Vec<String> = group
             .asked()
-            .filter(|tree| !supplied_alone(tree, group, parts, &alone.binding, library))
+            .filter(|tree| !supplied_alone(tree, group, parts, &fixed, library))
             .map(|tree| library.env.g.print(&filled(tree, &fixed, &library.ctx)))
             .collect();
         if !unmet.is_empty() {

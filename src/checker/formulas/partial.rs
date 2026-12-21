@@ -349,7 +349,7 @@ fn step_asked(
         claim_asked(&at, &required, None, known, targets, table, out);
     }
     let row = format!("a row of {}", step.called());
-    for req in &row_reasons(step, path) {
+    for req in &row_reasons(step, path, known.rows_met()) {
         let at = ClosureClaim::row(step, req);
         claim_asked(&at, &row, None, known, targets, table, out);
     }

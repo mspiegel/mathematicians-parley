@@ -56,6 +56,18 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 3 cites def:abs, which asks for ⌊A + 1 / 2⌋ − A ∈ ℝ, and what it cites does not supply it",
         ),
+        // The hypothesis named is the one left out, each asked at every
+        // value the citation gives: r > 0 at r := 1 is said once, and c ∈ D
+        // at c := t, D := A is H3's, which the step no longer cites.
+        case(
+            "leave out a membership a cited theorem asks for, beside one said once",
+            vec![edit(
+                "tests/stdlib/derivative-theorems.proof",
+                Some("r := 1, from H1, H3, H5, H6\n".to_string()),
+                "r := 1, from H1, H5, H6\n".to_string(),
+            )],
+            "step 1 cites thm:fermat, which asks for t ∈ A, and what it cites does not supply it",
+        ),
         // A join takes what the lines write, and nothing else a line says
         // (`SYNTAX.md`, What a cited line says): not a chain's other
         // equations, a range's bound or what a membership implies. A
