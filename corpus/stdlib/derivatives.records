@@ -162,3 +162,66 @@ theorem derivative-constant
   then        h has derivative 0 at c
   metamath-proof stdlib/derivatives/derivative-constant
   lean-proof  stdlib/derivatives/derivative-constant
+
+theorem derivative-sum
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume f has derivative L at c                                      (H8)
+  assume g has derivative M at c                                      (H9)
+  then        f + g has derivative L + M at c
+  metamath-proof stdlib/derivatives/derivative-sum
+  lean-proof  stdlib/derivatives/derivative-sum
+
+theorem derivative-difference
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume f has derivative L at c                                      (H8)
+  assume g has derivative M at c                                      (H9)
+  then        f − g has derivative L − M at c
+  metamath-proof stdlib/derivatives/derivative-difference
+  lean-proof  stdlib/derivatives/derivative-difference
+
+theorem derivative-scaled
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let k ∈ ℝ                                                           (H5)
+  assume f has derivative L at c                                      (H6)
+  then        k·f has derivative k·L at c
+  metamath-proof stdlib/derivatives/derivative-scaled
+  lean-proof  stdlib/derivatives/derivative-scaled
+
+theorem differentiable-continuous
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ ℝ                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  assume f has derivative L at c                                      (H5)
+  then        f is continuous at c
+  metamath-proof stdlib/derivatives/differentiable-continuous
+  lean-proof  stdlib/derivatives/differentiable-continuous
+
+theorem derivative-product
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let f : D → ℝ                                                       (H3)
+  let g : E → ℝ                                                       (H4)
+  let c ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  let M ∈ ℝ                                                           (H7)
+  assume f has derivative L at c                                      (H8)
+  assume g has derivative M at c                                      (H9)
+  then        f·g has derivative L·g(c) + f(c)·M at c
+  metamath-proof stdlib/derivatives/derivative-product
+  lean-proof  stdlib/derivatives/derivative-product
