@@ -22,13 +22,13 @@ public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Abs
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Set
 public import Mathlib.Tactic.SetNotationForOrder
 public import Parley.Items.Stdlib.Calculus
@@ -87,10 +87,7 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
     intro x hK1
     -- 11.1. calculation
     calc (f + h) x = f x + h x := by exact (Parley.Items.Stdlib.Functions.mun_function_sum_value (f := f) (g := h) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (x := x) hK1 hK1)
-      _ = f x + (-m * x + 0) := by simp (disch := omega) only [hD7]
-      _ = f x + -m * x := by
-          refine (show f x + (-m * x + 0) = f x + -m * x ↔ f x + -m * x = f x + -m * x by simp only [add_zero]).mpr ?_
-          ring1
+      _ = f x + -m * x := by simp (disch := omega) only [hD7]; push_cast; norm_num
   -- 12. calculation
   have s12 : (f + h) a = (f + h) b := by
     calc (f + h) a = f a + -m * a := by exact (s11 a s3)
@@ -134,13 +131,13 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
   -- 20. mun:derivative-plus-linear D := [a, b], f := f + h, g := f, c := ξ, K := 0, from H4, 1, 9, 17, 18, 19
   have s20 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((f x - f ξ) / (x - ξ) - (0 + m)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativePlusLinear.derivative_plus_linear (D := (Set.Icc a b : Set ℝ)) s1 (f := (f + h)) (Set.mapsTo_univ _ _) (g := f) (Set.mapsTo_univ _ _) (c := ξ) s18 (K := (0 : ℝ)) (m := m) s19 s17b)
   -- 21. substitute
-  have r3817_1 : b - a ≠ 0 := by exact s5
+  have r3815_1 : b - a ≠ 0 := by exact s5
   have s21 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((f x - f ξ) / (x - ξ) - (f b - f a) / (b - a)) < ε)) := by
     have c1 : 0 + m = (f b - f a) / (b - a) := by (have h := congrArg (fun t : ℝ => 0 + t) hD6; push_cast [zero_add] at h ⊢; exact_mod_cast h)
     have row1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((f x - f ξ) / (x - ξ) - (f b - f a) / (b - a)) < ε)) := Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((f x - f ξ) / (x - ξ) - t) < ε)))) c1 s20
     exact row1
   -- 22. exhibit, from 17, 21
-  have r3824_1 : b - a ≠ 0 := by exact s5
+  have r3822_1 : b - a ≠ 0 := by exact s5
   exact ⟨ξ, s17a, s21⟩
 
 end Parley.Stdlib.Derivatives.MeanValue

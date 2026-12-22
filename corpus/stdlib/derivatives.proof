@@ -3751,9 +3751,7 @@ let h = (x ∈ [a, b] ↦ (−m)·x + 0)                                   (D7)
     11.1. (f + h)(x) = f(x) + (−m)·x
           calculation
             (f + h)(x) = f(x) + h(x)              mun:function-sum-value X := [a, b], Y := [a, b], g := h, from H4, K1, 6
-                       = f(x) + ((−m)·x + 0)      D7
-                       = f(x) + (−m)·x            algebra
-          requires f(x) ∈ ℝ: from H4, K1
+                       = f(x) + (−m)·x            D7
 
 12. (f + h)(a) = (f + h)(b)
     calculation
