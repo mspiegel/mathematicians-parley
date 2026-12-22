@@ -941,6 +941,44 @@ const SITES: &[Site] = &[
         list: false,
         why: "a function on pairs applied to a pair: the pair at the types f's domain gives",
     },
+    Site {
+        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LaterAtMost.lean",
+        step: "2.4",
+        holds: "parley_zpow_toNat (n := (LeanBridges.Counting.factorial (n + 1) : ℤ) + (i - n)) (h := add_nonneg (Nat.cast_nonneg _) (s2_1))",
+        list: false,
+        why: "an instance whose power the line writes as the integer power 2^((n + 1)! + (i − n)) and the instance to the exponent's toNat: converted, the exponent's fact named from the record, line 2.1 the step cites (forms_converted)",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/TailBound.lean",
+        step: "4",
+        holds: "push_cast [Int.toNat_natCast] at h ⊢",
+        list: false,
+        why: "a natural number put for a letter written by its toNat: the toNat of its cast is it",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LiouvilleNumber.lean",
+        step: "9.7",
+        holds: "have s9_7 : ∃ m : ℤ, (m : ℚ) = (d : ℚ) * (∑",
+        list: false,
+        why: "a membership in ℤ of a term in ℚ, d·s(r) ∈ ℤ, printed as the integer the term is (`member_form`, Witness): \
+              the writer learns that d·s(r) is an integer only from this line, so before it the term is wider than ℤ",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LiouvilleNumber.lean",
+        step: "9.8",
+        holds: "(Classical.choose s9_7 : ℤ)",
+        list: false,
+        why: "a value said an integer by an earlier line, p := d·s(r) of 9.7, is that line's witness, as the line was printed \
+              (`integer_line` reads the printed line): `member_form` asked here would say the term is in ℤ by its type, \
+              as the writer has learnt from 9.7, and so not the shape Lean stated 9.7 in",
+    },
+    Site {
+        file: "lean/Parley/Tests/Stdlib/Limits/AFunctionBoundedNearItsLimit.lean",
+        step: "1",
+        holds: "simp only [Set.mem_univ, true_implies] at h; exact h)",
+        list: false,
+        why: "an item over a set taken at the whole type, ∀ x ∈ Set.univ beside the step's ∀ x: read by Set.mem_univ and true_implies (`spelling`)",
+    },
 ];
 
 /// The lines of the step `step` in `text`: from its comment to the next

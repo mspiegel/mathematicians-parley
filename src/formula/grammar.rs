@@ -968,6 +968,14 @@ const DERIVATIVE_PATTERN: &str = "_′";
 /// function, since off any other it is a power's.
 const NTH_DERIVATIVE_PATTERN: &str = "_^(_)";
 
+/// Whether the page writes a raised run at `at` that opens with no bracket,
+/// the `ⁿ` of `fⁿ`, which is lowered to the same `^(n)` as `⁽ⁿ⁾` is.
+fn raised_without_brackets(text: &str, at: usize) -> bool {
+    text.chars()
+        .nth(at)
+        .is_some_and(|c| c != '⁽' && super::token::is_raised(c))
+}
+
 /// The notations that combine functions at each point, `f + g` and `c·f`
 /// (`SYNTAX.md`, "Functions combine at each point").
 const POINTWISE: [NotationId; 8] = [
@@ -2578,9 +2586,12 @@ impl<'a> Parser<'a> {
             }
             // The n-th derivative is read off a stem something says is a
             // function, as f′ is (`derivative`): a stem nothing sorts is a
-            // power's base, as (a^(p − 2)) is where a is not yet said.
+            // power's base, as (a^(p − 2)) is where a is not yet said. Its
+            // index is raised in brackets: fⁿ is a power of a function.
             if n.pattern == NTH_DERIVATIVE_PATTERN
-                && (left.sort().is_unknown() || left.sort().is_unsorted())
+                && (left.sort().is_unknown()
+                    || left.sort().is_unsorted()
+                    || raised_without_brackets(self.src, tok.at))
             {
                 continue;
             }

@@ -32,8 +32,8 @@ namespace Parley.Tests.Stdlib.Limits.AFunctionBoundedNearItsLimit
 theorem a_function_bounded_near_its_limit (u : ℝ → ℝ) (c : ℝ) (K : ℝ) (hH4 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (u x - K) < ε))) :
     (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (u x) < abs K + 1)) := by
   -- 1. thm:limit-bounded-near D := ℝ, f := u, a := c, L := K, from H4
-  have r144_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
-  have hI : ∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (u x) < abs K + 1) := by (have h := ((Parley.Stdlib.Limits.LimitBoundedNear.limit_bounded_near (D := (Set.univ : Set ℝ)) r144_1 (f := u) (Set.mapsTo_univ _ _) (a := c) (L := K) hH4)); simp only [Set.mem_univ, true_implies] at h; exact h)
+  have r147_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
+  have hI : ∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (u x) < abs K + 1) := by (have h := ((Parley.Stdlib.Limits.LimitBoundedNear.limit_bounded_near (D := (Set.univ : Set ℝ)) r147_1 (f := u) (Set.mapsTo_univ _ _) (a := c) (L := K) hH4)); simp only [Set.mem_univ, true_implies] at h; exact h)
   exact hI
 
 end Parley.Tests.Stdlib.Limits.AFunctionBoundedNearItsLimit

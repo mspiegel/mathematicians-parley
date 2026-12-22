@@ -152,7 +152,7 @@ pub fn raised_run(plain: &str) -> Option<String> {
 }
 
 /// A raised character of either kind: a digit, or one of the others.
-fn is_raised(c: char) -> bool {
+pub fn is_raised(c: char) -> bool {
     raised_digit(c).is_some() || raised_other(c).is_some()
 }
 

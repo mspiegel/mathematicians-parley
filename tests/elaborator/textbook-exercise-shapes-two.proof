@@ -1,6 +1,7 @@
 import definition         stdlib/divisibility/odd
 import mundane theorem    stdlib/divisibility/odd-form
 import definition         stdlib/numbers/sqrt
+import definition         stdlib/limits/limit
 
 theorem a-contradiction-ending-in-cases
   note        The block's last step is the cases step, which names the line
@@ -92,3 +93,16 @@ theorem a-root-in-a-bound
 2.  a < 2·√a
     inequalities, from H3, 1
     requires a ≥ 0: from H2
+
+theorem a-limit-unfolded-on-the-line
+  note        The definition read of a function on all of ℝ, the other way
+              from the one it is folded back.
+  ε, δ range over ℝ
+  let f : ℝ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume lim(x → c) f(x) = L                                          (H4)
+  then for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ)
+
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit, from H4

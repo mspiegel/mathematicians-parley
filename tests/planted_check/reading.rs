@@ -707,5 +707,16 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "a line number after `into` carries the word \"line\": `into line 1.2.6`",
         ),
+        // f⁽ⁿ⁾ is the n-th derivative; fⁿ would be a power of a function,
+        // which is no number.
+        case(
+            "a function to a power without the parentheses",
+            vec![edit(
+                "tests/elaborator/an-nth-derivative.proof",
+                Some("  assume f⁽ⁿ⁾(c) = 0    (H4)\n".to_string()),
+                "  assume fⁿ(c) = 0    (H4)\n".to_string(),
+            )],
+            "'fⁿ(c) = 0': f is a function, and a power of a function is not read",
+        ),
     ]
 }

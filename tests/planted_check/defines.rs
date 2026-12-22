@@ -236,6 +236,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 2 reads the map def:halved gives at a point, and nothing it cites says c ∈ {x ∈ ℝ : x > 0}",
         ),
+        // A symbol a define gives may not take a symbol an imported define
+        // already gives a meaning: a define never overrides another.
+        case(
+            "a symbol define writing the library's derivative",
+            vec![edit(
+                "tests/elaborator/a-derivative-typed.proof",
+                Some("theorem a-derivative-typed\n".to_string()),
+                "define difference: f′ is the function g on ℝ with g(x) = f(x + 1) − f(x),\n       for f a function from reals to reals    (D1)\n       reads the forward difference of f\n\ntheorem a-derivative-typed\n".to_string(),
+            )],
+            "define D1: its phrase is written `_′` as notation stdlib/derivatives/derivative is",
+        ),
         // A use of a phrase naming a value has its `for` conditions said.
         case(
             "a noun phrase used where a for condition is not said",

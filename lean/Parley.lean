@@ -1050,7 +1050,10 @@ public import Parley.Tests.Elaborator.ALetRequiringAValueMembership.ALetWhoseReq
 public import Parley.Tests.Elaborator.ALetRequiringAValueMembership.ALetWhoseRequiresLineReadsAValueMembershipOffItsLines
 public import Parley.Tests.Elaborator.ALetterForAConjunction.AConjunctionConcludedAsALetter
 public import Parley.Tests.Elaborator.ALetterForAConjunction.AConjunctionConcludedAsTheOtherLetter
+public import Parley.Tests.Elaborator.ALimitAtZeroWithoutItsZero.ALimitAtZeroWithoutItsZero
 public import Parley.Tests.Elaborator.ALimitObtainedOfAMap.ALimitObtainedOfAMap
+public import Parley.Tests.Elaborator.ALimitOfADefineOnAPart.ALimitOfADefineOffAPoint
+public import Parley.Tests.Elaborator.ALimitOfADefineOnAPart.ALimitOfADefineOnAnOpenInterval
 public import Parley.Tests.Elaborator.ALinearSumOverPartOfADomain.ALinearSumOverPartOfADomain
 public import Parley.Tests.Elaborator.AMapAppliedAtAPoint.AMapAppliedAtAPoint
 public import Parley.Tests.Elaborator.AMapApplied.AMapAppliedIsItsRule
@@ -1263,6 +1266,8 @@ public import Parley.Tests.Elaborator.AnItemAtAMember.AnItemAtAMemberAsAStep
 public import Parley.Tests.Elaborator.AnItemLetterNothingFixes.ALemmaWithAnUnusedMap
 public import Parley.Tests.Elaborator.AnItemLetterNothingFixes.CitingItGivingNoMap
 public import Parley.Tests.Elaborator.AnNthDerivative.ANumberToABracketedPower
+public import Parley.Tests.Elaborator.AnNthDerivative.AnNthDerivativeDefined
+public import Parley.Tests.Elaborator.AnNthDerivative.AnNthDerivativeApplied
 public import Parley.Tests.Elaborator.AnObtainFromASecondSentence.FourPositiveAndEven
 public import Parley.Tests.Elaborator.AnObtainFromASecondSentence.AnObtainFromASecondSentence
 public import Parley.Tests.Elaborator.AnObtainFromTwoSentences.AnObtainFromTwoSentences
@@ -1560,6 +1565,7 @@ public import Parley.Tests.Elaborator.Powers.APowerOfPowers
 public import Parley.Tests.Elaborator.PrimesAndBrackets.PrimeName
 public import Parley.Tests.Elaborator.PrimesAndBrackets.OrderApart
 public import Parley.Tests.Elaborator.PrimesAndBrackets.BracketedFormula
+public import Parley.Tests.Elaborator.PrimesAndBrackets.DerivativeNames
 public import Parley.Tests.Elaborator.ProductOrder.DistancesOutOfOrder
 public import Parley.Tests.Elaborator.ProductOrder.DistancesCancelled
 public import Parley.Tests.Elaborator.ProductsOfTwoTypes.APairOfTwoNumberTypes
@@ -1839,6 +1845,7 @@ public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.AContradictionEn
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.ADefineInsideACase
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.AnObtainThroughTheSecondSentence
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.ARootInABound
+public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.ALimitUnfoldedOnTheLine
 public import Parley.Tests.Elaborator.TextbookExerciseShapes.AOneDroppedFromTheMiddle
 public import Parley.Tests.Elaborator.TextbookExerciseShapes.ADefinitionUnfoldingTheSecondSentence
 public import Parley.Tests.Elaborator.TextbookExerciseShapes.ProductNonzero
@@ -2132,6 +2139,19 @@ public import Parley.Tests.Stdlib.Derivatives.APolynomialHasItsTermByTermDerivat
 public import Parley.Tests.Stdlib.Derivatives.AFunctionFilledInAtItsLimitIsContinuous
 public import Parley.Tests.Stdlib.Derivatives.ADerivativeHasAType
 public import Parley.Tests.Stdlib.Derivatives.ContinuousWhereDifferentiable
+public import Parley.Tests.Stdlib.Derivatives.TheSlopeOfALine
+public import Parley.Tests.Stdlib.Derivatives.ASquareIsDifferentiable
+public import Parley.Tests.Stdlib.Derivatives.TheSlopeOfASquare
+public import Parley.Tests.Stdlib.Derivatives.DerivativeOnTheLine
+public import Parley.Tests.Stdlib.Derivatives.DerivativeOfADifference
+public import Parley.Tests.Stdlib.Derivatives.OpenButForAPoint
+public import Parley.Tests.Stdlib.Derivatives.RolleInsideALargerDomain
+public import Parley.Tests.Stdlib.Derivatives.CauchyInsideALargerDomain
+public import Parley.Tests.Stdlib.Derivatives.ADerivativeOnAPartIsReal
+public import Parley.Tests.Stdlib.Derivatives.DifferentiableOnASmallerSet
+public import Parley.Tests.Stdlib.Derivatives.EqualFunctionsHaveOneDerivative
+public import Parley.Tests.Stdlib.Derivatives.EqualFunctionsAreDifferentiableTogether
+public import Parley.Tests.Stdlib.Derivatives.AFunctionContinuousOnItsRestriction
 public import Parley.Tests.Stdlib.Divisibility.AnEvenNumberIsDivisibleByTwo
 public import Parley.Tests.Stdlib.Divisibility.AnOddNumberIsAnIntegerTwoDoesNotDivide
 public import Parley.Tests.Stdlib.Divisibility.OddNotEven
@@ -2311,6 +2331,8 @@ public import Parley.Tests.Stdlib.Limits.ALimitOfAnAgreeingFunction
 public import Parley.Tests.Stdlib.Limits.ASqueezedLimit
 public import Parley.Tests.Stdlib.Limits.ALimitBelowABound
 public import Parley.Tests.Stdlib.Limits.ALimitAboveABound
+public import Parley.Tests.Stdlib.Limits.LimitUnfolded
+public import Parley.Tests.Stdlib.Limits.ALineTendsToItsValue
 public import Parley.Tests.Stdlib.Logarithms.LnProduct
 public import Parley.Tests.Stdlib.Logarithms.LnQuotient
 public import Parley.Tests.Stdlib.Logarithms.LnPower

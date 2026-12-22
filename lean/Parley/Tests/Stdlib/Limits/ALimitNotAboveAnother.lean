@@ -31,7 +31,7 @@ namespace Parley.Tests.Stdlib.Limits.ALimitNotAboveAnother
 theorem a_limit_not_above_another (g : ℝ → ℝ) (c : ℝ) (K : ℝ) (N : ℝ) (hH5 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (g x - K) < ε))) (hH6 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (g x - N) < ε))) :
     N ≤ K := by
   -- 1. thm:limit-order D := ℝ, f := g, a := c, L := K, M := N, from H5, H6
-  have r41_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
-  exact (Parley.Stdlib.Limits.LimitOrder.limit_order (D := (Set.univ : Set ℝ)) r41_1 (f := g) (Set.mapsTo_univ _ _) (a := c) (L := K) (M := N) hH5 hH6)
+  have r44_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
+  exact (Parley.Stdlib.Limits.LimitOrder.limit_order (D := (Set.univ : Set ℝ)) r44_1 (f := g) (Set.mapsTo_univ _ _) (a := c) (L := K) (M := N) hH5 hH6)
 
 end Parley.Tests.Stdlib.Limits.ALimitNotAboveAnother

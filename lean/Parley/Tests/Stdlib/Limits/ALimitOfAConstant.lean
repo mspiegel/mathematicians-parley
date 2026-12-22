@@ -34,7 +34,7 @@ namespace Parley.Tests.Stdlib.Limits.ALimitOfAConstant
 theorem a_limit_of_a_constant (u : ℝ → ℝ) (c : ℝ) (hH3 : ∀ t : ℝ, u t = 5) (hH4 : (Set.Ioo (c - 1) (c + 1) : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.univ : Set ℝ)) :
     (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (u x - 5) < ε))) := by
   -- 1. thm:limit-constant A := ℝ, f := u, a := c, C := 5, r := 1, from H3, H4
-  have r175_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
-  exact (Parley.Stdlib.Limits.LimitConstant.limit_constant (A := (Set.univ : Set ℝ)) r175_1 (f := u) (Set.mapsTo_univ _ _) (a := c) (C := (5 : ℝ)) (r := (1 : ℝ)) (by norm_num) hH4 (by simpa only [Set.mem_univ, forall_const] using hH3))
+  have r178_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
+  exact (Parley.Stdlib.Limits.LimitConstant.limit_constant (A := (Set.univ : Set ℝ)) r178_1 (f := u) (Set.mapsTo_univ _ _) (a := c) (C := (5 : ℝ)) (r := (1 : ℝ)) (by norm_num) hH4 (by simpa only [Set.mem_univ, forall_const] using hH3))
 
 end Parley.Tests.Stdlib.Limits.ALimitOfAConstant
