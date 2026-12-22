@@ -1,0 +1,29 @@
+theorem dropped
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let x ∈ [a, b]                                                      (H3)
+  let z ∈ ℝ                                                           (H4)
+  let h(y) = 2·y + 0, for y ∈ [a, b]                                  (D1)
+      reads the line of slope 2 through the origin
+  assume z < h(x)                                                     (H5)
+  assume 2·x ≤ 1                                                      (H6)
+  then z < 1
+
+1.  z < 1
+    transitivity, from H5, D1, H6
+    requires x ∈ [a, b]: from H3
+
+theorem control
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let x ∈ [a, b]                                                      (H3)
+  let z ∈ ℝ                                                           (H4)
+  let h(y) = 2·y, for y ∈ [a, b]                                      (D1)
+      reads the line of slope 2 through the origin
+  assume z < h(x)                                                     (H5)
+  assume 2·x ≤ 1                                                      (H6)
+  then z < 1
+
+1.  z < 1
+    transitivity, from H5, D1, H6
+    requires x ∈ [a, b]: from H3
