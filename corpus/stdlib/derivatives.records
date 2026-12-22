@@ -411,6 +411,55 @@ mundane theorem inside-interval-neighbourhood
   metamath-proof stdlib/derivatives/inside-interval-neighbourhood
   lean-proof  stdlib/derivatives/inside-interval-neighbourhood
 
+mundane theorem open-interval-open
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  then        (a, b) is open
+  metamath-proof stdlib/derivatives/open-interval-open
+  lean-proof  stdlib/derivatives/open-interval-open
+
+mundane theorem open-without-point
+  let U ⊆ ℝ                                                           (H1)
+  assume U is open                                                    (H2)
+  let c ∈ U                                                           (H3)
+  then        U ∖ {c} is open
+  metamath-proof stdlib/derivatives/open-without-point
+  lean-proof  stdlib/derivatives/open-without-point
+
+mundane theorem differentiable-on-part
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let U ⊆ D                                                           (H3)
+  let S ⊆ U                                                           (H4)
+  assume f is differentiable on U                                     (H5)
+  then        f is differentiable on S
+  metamath-proof stdlib/derivatives/differentiable-on-part
+  lean-proof  stdlib/derivatives/differentiable-on-part
+
+mundane theorem derivative-real-on
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let U ⊆ D                                                           (H3)
+  assume f is differentiable on U                                     (H4)
+  let x ∈ U                                                           (H5)
+  then        f′(x) ∈ ℝ
+  metamath-proof stdlib/derivatives/derivative-real-on
+  lean-proof  stdlib/derivatives/derivative-real-on
+
+theorem derivative-local-on
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let U ⊆ D                                                           (H3)
+  assume U ⊆ E                                                        (H4)
+  assume U is open                                                    (H5)
+  let f : D → ℝ                                                       (H6)
+  let F : E → ℝ                                                       (H7)
+  assume for all x ∈ U, F(x) = f(x)                                   (H8)
+  assume f is differentiable on U                                     (H9)
+  then        F is differentiable on U. For all x ∈ U, F′(x) = f′(x).
+  metamath-proof stdlib/derivatives/derivative-local-on
+  lean-proof  stdlib/derivatives/derivative-local-on
+
 mundane theorem continuous-restricted
   let D ⊆ ℝ                                                           (H1)
   let E ⊆ D                                                           (H2)

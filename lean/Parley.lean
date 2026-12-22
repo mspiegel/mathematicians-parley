@@ -103,6 +103,11 @@ public import Parley.Stdlib.Derivatives.DerivativeZeroWhereConstant
 public import Parley.Stdlib.Derivatives.IntervalEndOrInside
 public import Parley.Stdlib.Derivatives.OpenWithinClosed
 public import Parley.Stdlib.Derivatives.InsideIntervalNeighbourhood
+public import Parley.Stdlib.Derivatives.OpenIntervalOpen
+public import Parley.Stdlib.Derivatives.OpenWithoutPoint
+public import Parley.Stdlib.Derivatives.DifferentiableOnPart
+public import Parley.Stdlib.Derivatives.DerivativeRealOn
+public import Parley.Stdlib.Derivatives.DerivativeLocalOn
 public import Parley.Stdlib.Derivatives.ContinuousRestricted
 public import Parley.Stdlib.Derivatives.RolleOnPart
 public import Parley.Stdlib.Derivatives.Rolle
@@ -853,6 +858,10 @@ public import Parley.Proofs.Wiedijk.LawOfCosines.PythagorasAtFoot
 public import Parley.Proofs.Wiedijk.LawOfCosines.FootOnRay
 public import Parley.Proofs.Wiedijk.LawOfCosines.DistanceFromFoot
 public import Parley.Proofs.Wiedijk.LawOfCosines.LawOfCosines
+public import Parley.Proofs.Wiedijk.Lhopital.CauchyQuotient
+public import Parley.Proofs.Wiedijk.Lhopital.QuotientTwoPoints
+public import Parley.Proofs.Wiedijk.Lhopital.QuotientBetween
+public import Parley.Proofs.Wiedijk.Lhopital.Lhopital
 public import Parley.Proofs.Wiedijk.MeanValue.MeanValue
 public import Parley.Proofs.Wiedijk.PerfectNumbers.EuclidPerfect
 public import Parley.Proofs.Wiedijk.PerfectNumbers.OddPart
@@ -967,6 +976,8 @@ public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.ADefineRowOve
 public import Parley.Tests.Elaborator.ADefineSpeakingOfADomain.AFunctionDefinedAboveAPoint
 public import Parley.Tests.Elaborator.ADefineStandingAloneAsAMap.ADefineStandingAloneAsAMap
 public import Parley.Tests.Elaborator.ADefineWhoseBodyTheReadingRewrites.ADefineWhoseBodyTheReadingRewrites
+public import Parley.Tests.Elaborator.ADefinitionFoldedWithoutItsPair.ADefinitionFoldedWithoutItsPair
+public import Parley.Tests.Elaborator.ADerivativeTyped.ADerivativeTyped
 public import Parley.Tests.Elaborator.ADirectionEndingOnAProofBlock.ADirectionEndingOnAProofBlock
 public import Parley.Tests.Elaborator.ADividesFoldWithItsWitness.ADividesFoldWithItsWitness
 public import Parley.Tests.Elaborator.ADivisorMultiplyingAQuotient.ADivisorMultiplyingAQuotient
@@ -1023,6 +1034,7 @@ public import Parley.Tests.Elaborator.AMapApplied.AMapAppliedIsItsRule
 public import Parley.Tests.Elaborator.AMapApplied.AValueAssumed
 public import Parley.Tests.Elaborator.AMapApplied.AFunctionLetterGivenAsAMap
 public import Parley.Tests.Elaborator.AMapByItsRuleInAlgebra.AConstantMapWrittenByItsRuleIsContinuous
+public import Parley.Tests.Elaborator.AMapOverASetBindingItsLetter.AMapOverASetBindingItsLetter
 public import Parley.Tests.Elaborator.AMapValueInASubset.AMapValueInASubset
 public import Parley.Tests.Elaborator.AMapWrittenShort.AMapWrittenShortIsTheMap
 public import Parley.Tests.Elaborator.AMapWrittenShort.AMapWrittenShortReadAtAValue
@@ -1056,6 +1068,10 @@ public import Parley.Tests.Elaborator.APhraseDefined.SixIsTriangular
 public import Parley.Tests.Elaborator.APhraseDefined.ATriangularNumberIsNatural
 public import Parley.Tests.Elaborator.APhraseImported.TenIsTriangular
 public import Parley.Tests.Elaborator.APhraseImported.NotTriangularSaidTwoWays
+public import Parley.Tests.Elaborator.APhraseOfAFunctionDefinedInTheStatement.ALimitOfADefinedFunction
+public import Parley.Tests.Elaborator.APhraseOfAFunctionDefinedInTheStatement.ContinuityOfADefinedFunctionOnADefinedSet
+public import Parley.Tests.Elaborator.APhraseOfAFunctionDefinedInTheStatement.ALimitOfAQuotientOfDerivatives
+public import Parley.Tests.Elaborator.APhraseOfAFunctionDefinedInTheStatement.TheDomainOfADefinedFunction
 public import Parley.Tests.Elaborator.APhraseOfFourSlots.ASharedDivisorOfThreeDividesTheLast
 public import Parley.Tests.Elaborator.APhraseOfThreeSlots.TwoIsACubeRootOfEight
 public import Parley.Tests.Elaborator.APhraseOfThreeSlots.ARootHasANaturalPower
@@ -1064,6 +1080,7 @@ public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.AsFarEitherWay
 public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.NearOrBetweenCitedEitherWay
 public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.NearOrBetweenByItsDefinition
 public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.AsFarByItsDefinition
+public import Parley.Tests.Elaborator.APhraseWhoseSlotsCommute.AsFarUnfoldedTheOtherWayRound
 public import Parley.Tests.Elaborator.APhraseWithAWherePart.ACliqueIsLarge
 public import Parley.Tests.Elaborator.APhraseWithAWherePart.ARisingRunIsLong
 public import Parley.Tests.Elaborator.APhraseWithAnd.ACommonDivisorDividesTheFirst
@@ -1867,6 +1884,7 @@ public import Parley.Tests.Notations.CombinedFunctions.ANumberPlusOrMinusAFuncti
 public import Parley.Tests.Notations.CombinedFunctions.TheDomainBesideANumber
 public import Parley.Tests.Notations.CombinedFunctions.TheDomainsOfASumWithANumber
 public import Parley.Tests.Notations.CombinedFunctions.TheDomainsOfADifferenceWithANumber
+public import Parley.Tests.Notations.Continuity.AStepIsNotContinuous
 public import Parley.Tests.Notations.Counting.FactorialOfZero
 public import Parley.Tests.Notations.Counting.FactorialOfTwo
 public import Parley.Tests.Notations.Counting.FactorialOfFour

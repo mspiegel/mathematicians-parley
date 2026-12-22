@@ -6,9 +6,9 @@ $( tests/elaborator/an-other-form-restated-under-for-all/a-part-restated-under-f
 $[ stdlib/definitions.mm $]
 
 ${
-  $d k m $.
-  $d A k m $.
-  $d B k m $.
+  $d j k m $.
+  $d A j k m $.
+  $d B j k m $.
   tests.elaborator.an-other-form-restated-under-for-all.a-part-restated-under-for-all $p |- ( ( ( A e. _V /\ B e. _V ) /\ A. m e. ~P A m C_ B ) -> A. m e. ~P A m e. ~P B ) $=
-    ( cvv wcel wa cv wss cpw wral simpr vk wb wceq id sseq1d cbvralvw a1i vex elpwg syl bicomd ralbidva bitrd eleq1d mpbid ) ADEZBDEZFZCGZBHZCAIZJZFZUMUJBIZEZCULJZUIUMKUNUMLGZUOEZLULJZUQUNUMURBHZLULJZUTUMVBMUNUKVACLULUJURNZUJURBVCOPQRUNVAUSLULUNURULEZFZUSVAVEURDEZUSVAMVFVELSRURBDTUAUBUCUDUTUQMUNUSUPLCULURUJNZURUJUOVGOUEQRUDUF $.
+    ( cvv wcel wa cv wss cpw wral simpr vk wb vj wceq id sseq1d cbvralvw bitr4i a1i vex elpwg syl bicomd ralbidva bitrd eleq1d mpbid ) ADEZBDEZFZCGZBHZCAIZJZFZUOULBIZEZCUNJZUKUOKUPUOLGZUQEZLUNJZUSUPUOUTBHZLUNJZVBUOVDMUPUONGZBHZNUNJVDUMVFCNUNULVEOZULVEBVGPZQRVCVFLNUNUTVEOZUTVEBVIPZQRSTUPVCVALUNUPUTUNEZFZVAVCVLUTDEZVAVCMVMVLLUATUTBDUBUCUDUEUFVBUSMUPVBVEUQEZNUNJUSVAVNLNUNVIUTVEUQVJUGRURVNCNUNVGULVEUQVHUGRSTUFUH $.
 $}

@@ -1,0 +1,102 @@
+module
+
+public import Mathlib.Algebra.Group.DivInvMonoid
+public import Mathlib.Algebra.Group.Int.Defs
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
+public import Mathlib.Algebra.Order.Ring.Unbundled.Rat
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Int.Notation
+public import Mathlib.Data.Rat.Defs
+public import Mathlib.Data.Rat.Init
+public import Mathlib.Data.Set.Defs
+public import Mathlib.Order.Interval.Finset.Defs
+public import Mathlib.Order.Interval.Set.Defs
+public import Mathlib.Order.Lattice
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Linarith.Frontend
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.NormNum.Abs
+public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.Core
+public import Mathlib.Tactic.NormNum.Eq
+public import Mathlib.Tactic.NormNum.Ineq
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Positivity.Basic
+public import Mathlib.Tactic.Rify
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Set
+public import Mathlib.Tactic.SetNotationForOrder
+public import Parley.Items.Stdlib.Calculus
+public import Parley.Items.Stdlib.Continuity
+public import Parley.Items.Stdlib.Numbers
+
+/-! Written from tests/notations/continuity.proof by parley build lean. -/
+
+public section
+
+namespace Parley.Tests.Notations.Continuity.AStepIsNotContinuous
+
+theorem a_step_is_not_continuous (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) → f x = (@ite _ (x < 1 / 2) (Classical.propDecidable (x < 1 / 2)) 0 1 : ℝ)) :
+    ¬ ((Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ∧ (∀ c ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), abs (x - c) < δ → abs (f x - f c) < ε)))) := by
+  -- 1. def:interval a := 0, b := 1, x := 1/2
+  have s1 : (1 / 2 : ℝ) ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := (1 / 2 : ℝ)) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, by norm_num⟩, by norm_num⟩
+  -- 2. arithmetic
+  have s2 : ¬ (1 / 2 : ℚ) < 1 / 2 := by norm_num
+  -- 3. D1, from 1, 2
+  have s3 : f (1 / 2) = 1 := by simp (disch := omega) only [hD1 _ s1, ↓ite_eq_right (by norm_num : ¬ (1 / 2 : ℝ) < 1 / 2)]
+  -- 4. contradiction
+  intro (hS : (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ∧ (∀ c ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), abs (x - c) < δ → abs (f x - f c) < ε))))
+  -- 4.1. def:continuous-on D := [0, 1], from S
+  have s4_1 : ∀ c ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), abs (x - c) < δ → abs (f x - f c) < ε)) := hS.2
+  -- 4.2. instantiate c := 1/2, ε := 1/2 in line 4.1, from 1
+  have r37_1 : (0 : ℚ) < 1 / 2 := by norm_num
+  have s4_2 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), abs (x - 1 / 2) < δ → abs (f x - f (1 / 2)) < 1 / 2) := by exact (s4_1 (1 / 2 : ℝ) s1 (1 / 2 : ℝ) (by norm_num))
+  -- 4.3. obtain δ from line 4.2
+  obtain ⟨δ, ⟨s4_3a, s4_3b⟩⟩ := s4_2
+  set m : ℝ := min δ (1 / 2) with hD2
+  set x₁ : ℝ := 1 / 2 - m / 2 with hD3
+  -- 4.4. mun:lt-min z := 0, x := δ, y := 1/2, from 4.3
+  have s4_4 : 0 < min δ (1 / 2) := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := δ) (y := (1 / 2 : ℝ)))).mpr ⟨s4_3a, by norm_num⟩
+  -- 4.5. mun:min-le x := δ, y := 1/2
+  have s4_5a : min δ (1 / 2) ≤ δ := by exact (Parley.Items.Stdlib.Numbers.mun_min_le_1 (x := δ) (y := (1 / 2 : ℝ)))
+  have s4_5b : min δ (1 / 2) ≤ 1 / 2 := by exact (Parley.Items.Stdlib.Numbers.mun_min_le_2 (x := δ) (y := (1 / 2 : ℝ)))
+  -- 4.6. inequalities
+  have s4_6 : 0 < min δ (1 / 2) / 2 := by linarith only [s4_4]
+  -- 4.7. inequalities
+  have s4_7 : 1 / 2 - min δ (1 / 2) / 2 < 1 / 2 := by linarith only [s4_6]
+  -- 4.8. inequalities, from D2, D3, 4.7
+  have s4_8 : x₁ < 1 / 2 := by linarith only [s4_7, hD2, hD3]
+  -- 4.9. inequalities
+  have s4_9 : 1 / 2 - min δ (1 / 2) / 2 ≥ 1 / 4 := by linarith only [s4_5b]
+  -- 4.10. inequalities, from 4.8
+  have s4_10 : x₁ < 1 := by linarith only [s4_8]
+  -- 4.11. def:interval a := 0, b := 1, x := x₁
+  have r85_1 : 0 ≤ x₁ := by linarith only [s4_9, hD2, hD3]
+  have r85_2 : x₁ ≤ 1 := by linarith only [s4_10]
+  have s4_11 : x₁ ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := x₁) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, r85_1⟩, r85_2⟩
+  -- 4.12. inequalities
+  have s4_12 : -δ ≤ -min δ (1 / 2) := by linarith only [s4_5a]
+  -- 4.13. mun:abs-difference-lt x := x₁, c := 1/2
+  have r97_1 : 1 / 2 - δ < x₁ := by linarith only [s4_6, s4_12, hD2, hD3]
+  have r97_2 : x₁ < 1 / 2 + δ := by linarith only [s4_3a, s4_8]
+  have s4_13 : abs (x₁ - 1 / 2) < δ := ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x₁) (c := (1 / 2 : ℝ)) (δ := δ))).mpr ⟨r97_1, r97_2⟩
+  -- 4.14. instantiate x := x₁ in line 4.3, from 4.11, 4.13
+  have s4_14 : abs (f x₁ - f (1 / 2)) < 1 / 2 := by exact (s4_3b x₁ s4_11 s4_13)
+  -- 4.15. D1, from 4.8, 4.11
+  have s4_15 : f x₁ = 0 := by simp (disch := omega) only [hD1 _ s4_11, ↓ite_eq_left s4_8]
+  -- 4.16. substitute f(x₁) = 0 (line 4.15) into line 4.14
+  have s4_16 : abs (0 - f (1 / 2)) < 1 / 2 := Eq.subst (motive := (fun t : ℝ => abs (t - f (1 / 2)) < 1 / 2)) s4_15 s4_14
+  -- 4.17. substitute f(1/2) = 1 (line 3) into line 4.16
+  have s4_17 : (abs (0 - 1) : ℝ) < 1 / 2 := by (have h := Eq.subst (motive := (fun t : ℝ => abs (0 - t) < 1 / 2)) s3 s4_16; revert h; norm_num)
+  -- 4.18. def:abs x := 0 − 1
+  have s4_18 : (abs (0 - 1) : ℤ) = -(0 - 1) := by exact (Parley.Items.Stdlib.Numbers.def_abs_2 (x := (0 - 1 : ℤ))) (by norm_num)
+  -- 4.19. calculation
+  have s4_19 : (-(0 - 1) : ℚ) < 1 / 2 := by
+    calc (-(0 - 1) : ℚ) = abs (0 - 1) := by (have h := s4_18.symm; revert h; norm_num)
+      _ < 1 / 2 := by (have h := s4_17; revert h; norm_num)
+  exact absurd s4_19 (by norm_num)
+
+end Parley.Tests.Notations.Continuity.AStepIsNotContinuous

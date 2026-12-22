@@ -41,7 +41,7 @@ namespace Parley.Stdlib.Derivatives.DerivativeAsLimit
 
 theorem derivative_as_limit (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) (c : ℝ) (hH4 : c ∈ D) (L : ℝ) (q : ℝ → ℝ) (hH6 : Set.MapsTo q (D \ ({c} : Set ℝ)) (Set.univ : Set ℝ)) (hH7 : ∀ x ∈ D \ ({c} : Set ℝ), q x = (f x - f c) / (x - c)) :
     ((∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))) ↔ (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ) ⊆ D \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (q x - L) < ε)))) := by
-  have r154_1 : ∀ x ∈ D \ ({c} : Set ℝ), x ≠ c := by
+  have r155_1 : ∀ x ∈ D \ ({c} : Set ℝ), x ≠ c := by
     intro x h_x
     have hI : x ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := D) (a := c) (u := x))).mp h_x).2)
     exact hI
@@ -86,10 +86,10 @@ theorem derivative_as_limit (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f 
         -- 3.2.7.4. mun:in-subset, from 3.2.4, 3.2.7.3
         have s3_2_7_4 : x ∈ D \ ({c} : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ)) (Y := D \ ({c} : Set ℝ)) (u := x) s3_2_4 s3_2_7_3)
         -- 3.2.7.5. instantiate x := x in H7, from 3.2.7.4
-        have r213_1 : x - c ≠ 0 := by exact s3_2_7_2
+        have r214_1 : x - c ≠ 0 := by exact s3_2_7_2
         have s3_2_7_5 : q x = (f x - f c) / (x - c) := by exact (hH7 x s3_2_7_4)
         -- 3.2.7.6. substitute
-        have r217_1 : x - c ≠ 0 := by exact s3_2_7_2
+        have r218_1 : x - c ≠ 0 := by exact s3_2_7_2
         have c1 : (f x - f c) / (x - c) = q x := congrArg (fun t : ℝ => t) s3_2_7_5.symm
         have row1 : abs (q x - L) < ε := Eq.subst (motive := (fun t : ℝ => abs (t - L) < ε)) c1 s3_2_7_1
         exact row1
@@ -151,10 +151,10 @@ theorem derivative_as_limit (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f 
         -- 3.5.14.4. mun:in-subset, from 3.5.3, 3.5.14.3
         have s3_5_14_4 : x ∈ D \ ({c} : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (c - δ) (c + δ) : Set ℝ) \ ({c} : Set ℝ)) (Y := D \ ({c} : Set ℝ)) (u := x) s3_5_3 s3_5_14_3)
         -- 3.5.14.5. instantiate x := x in H7, from 3.5.14.4
-        have r305_1 : x - c ≠ 0 := by exact s3_5_14_2
+        have r306_1 : x - c ≠ 0 := by exact s3_5_14_2
         have s3_5_14_5 : q x = (f x - f c) / (x - c) := by exact (hH7 x s3_5_14_4)
         -- 3.5.14.6. substitute
-        have r309_1 : x - c ≠ 0 := by exact s3_5_14_2
+        have r310_1 : x - c ≠ 0 := by exact s3_5_14_2
         have c1 : q x = (f x - f c) / (x - c) := congrArg (fun t : ℝ => t) s3_5_14_5
         have row1 : abs ((f x - f c) / (x - c) - L) < ε := Eq.subst (motive := (fun t : ℝ => abs (t - L) < ε)) c1 s3_5_14_1
         exact row1

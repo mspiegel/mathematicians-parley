@@ -557,6 +557,13 @@ pub(super) fn cases() -> Vec<Case> {
             "'2' is not a set, so nothing can range over it",
         ),
         case(
+            "name a number with the derivative's spelling",
+            vec![
+                edit("proofs/wiedijk/mean-value.proof", Some("  assume a < b ".to_string()), "  let f′ ∈ ℝ                                                          (H9)\n  assume a < b ".to_string()),
+            ],
+            "f′ is how the derivative of the function f is written, so it cannot name anything else: call it f₁",
+        ),
+        case(
             "a line number after into without the word line",
             vec![
                 edit("proofs/wiedijk/bezout.proof", Some("(line 2) into line 3.1".to_string()), "(line 2) into 3.1".to_string()),

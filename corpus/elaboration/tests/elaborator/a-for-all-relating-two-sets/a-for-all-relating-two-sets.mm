@@ -10,5 +10,5 @@ ${
   $d A k m u $.
   $d B k m u $.
   tests.elaborator.a-for-all-relating-two-sets.a-for-all-relating-two-sets $p |- ( ( A e. _V /\ B e. _V ) -> A. u e. A u e. ( B u. A ) ) $=
-    ( cvv wcel wa vm cv cun wral simpr elun2 syl ralrimiva wb vk wceq id eleq1d cbvralvw bitri a1i mpbid ) BDEZCDEZFZGHZCBIZEZGBJZAHZUHEZABJZUFUIGBUFUGBEZFUNUIUFUNKUGBCLMNUJUMOUFUJPHZUHEZPBJUMUIUPGPBUGUOQZUGUOUHUQRSTUPULPABUOUKQZUOUKUHURRSTUAUBUC $.
+    ( cvv wcel wa vm cv cun wral simpr elun2 syl ralrimiva wb vk wceq id eleq1d cbvralvw bitr4i a1i mpbid ) BDEZCDEZFZGHZCBIZEZGBJZAHZUHEZABJZUFUIGBUFUGBEZFUNUIUFUNKUGBCLMNUJUMOUFUJPHZUHEZPBJUMUIUPGPBUGUOQZUGUOUHUQRSTULUPAPBUKUOQZUKUOUHURRSTUAUBUC $.
 $}

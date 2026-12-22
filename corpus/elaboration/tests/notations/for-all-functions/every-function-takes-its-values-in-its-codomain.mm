@@ -11,5 +11,5 @@ ${
   $d B f k m $.
   $d C f k m $.
   tests.notations.for-all-functions.every-function-takes-its-values-in-its-codomain $p |- ( ( ( A e. _V /\ B e. _V ) /\ C e. A ) -> A. f e. ( B ^m A ) ( f ` C ) e. B ) $=
-    ( cvv wcel wa vm cv cfv cmap co wral wf simpr elmapi syl simpl jca ffvelcdm ralrimiva wb vk wceq id fveq1d eleq1d cbvralvw bitri a1i mpbid ) AEFZBEFZGZCAFZGZCHIZJZBFZHBAKLZMZCDIZJZBFZDUTMZUPUSHUTUPUQUTFZGZABUQNZUOGUSVGVHUOVGVFVHUPVFOUQBAPQVGUPUOUPVFRUNUOOQSABCUQTQUAVAVEUBUPVACUCIZJZBFZUCUTMVEUSVKHUCUTUQVIUDZURVJBVLCUQVIVLUEUFUGUHVKVDUCDUTVIVBUDZVJVCBVMCVIVBVMUEUFUGUHUIUJUK $.
+    ( cvv wcel wa vm cv cfv cmap co wral wf simpr elmapi syl simpl jca ffvelcdm ralrimiva wb vk wceq id fveq1d eleq1d cbvralvw bitr4i a1i mpbid ) AEFZBEFZGZCAFZGZCHIZJZBFZHBAKLZMZCDIZJZBFZDUTMZUPUSHUTUPUQUTFZGZABUQNZUOGUSVGVHUOVGVFVHUPVFOUQBAPQVGUPUOUPVFRUNUOOQSABCUQTQUAVAVEUBUPVACUCIZJZBFZUCUTMVEUSVKHUCUTUQVIUDZURVJBVLCUQVIVLUEUFUGUHVDVKDUCUTVBVIUDZVCVJBVMCVBVIVMUEUFUGUHUIUJUK $.
 $}

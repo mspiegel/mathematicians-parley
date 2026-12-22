@@ -27,13 +27,26 @@ fn binds_any(term: &Term) -> bool {
         || term.children().iter().any(binds_any)
 }
 
-/// How many binders the renaming walks (`rules::walked`) stand in `term`.
-fn binders_in(term: &Term) -> usize {
+/// How many binders the renaming walks (`rules::walked`) stand one inside
+/// another in `term`, at the most.
+fn binders_deep(term: &Term) -> usize {
     if term.variable().is_some() {
         return 0;
     }
     let here = usize::from(term.label().and_then(rules::walked).is_some());
-    here + term.children().iter().map(binders_in).sum::<usize>()
+    here + term.children().iter().map(binders_deep).max().unwrap_or(0)
+}
+
+/// Whether a binder the table has and the renaming does not walk, an
+/// integral or a map of two arguments, stands anywhere in `term`.
+fn binds_unwalked(term: &Term) -> bool {
+    if term.variable().is_some() {
+        return false;
+    }
+    let here = term
+        .label()
+        .is_some_and(|l| rules::binder(l).is_some() && rules::walked(l).is_none());
+    here || term.children().iter().any(binds_unwalked)
 }
 
 /// The closed lemma carrying a change in part `place` of a term built by
@@ -52,13 +65,36 @@ fn lift_lemma(label: &str, place: usize) -> Option<&'static str> {
 }
 
 impl<'a> Elaborator<'a> {
+    /// A closed proof that `one` and `other`, which differ in the letters
+    /// they bind alone, are one: every letter moved where the renaming walks
+    /// each binder in them (`letters_renamed`), and otherwise the letters
+    /// that differ, by the lemma of the binder each stands at (`renaming`,
+    /// `class_alpha`).
+    pub(in crate::metamath) fn rebound_proof(
+        &mut self,
+        one: &Term,
+        other: &Term,
+    ) -> Checked<Route<Proof>> {
+        if !binds_unwalked(one) {
+            return self.letters_renamed(one, other);
+        }
+        let made = match self.is_wff(one) {
+            true => self.renamed_apart(one, other)?,
+            false => self.class_alpha(one, other)?,
+        };
+        Ok(match made {
+            Some(proof) => Built(proof),
+            None => Route::no("no lemma renames the letters the two bind"),
+        })
+    }
+
     /// A closed proof that `one` and `other` are one class, or one claim,
     /// where they differ in the letters they bind alone, at any depth: a
     /// map whose domain is a set-builder and whose rule is a description
     /// over "for all" and "there is" spelt over other letters throughout.
     ///
     /// Each is moved to the same letters, which neither spells, binder by
-    /// binder from the innermost out in the order the binders stand
+    /// binder from the innermost out, each to the letter of its depth
     /// (`letters_fresh`), so the two come to one term exactly where they
     /// differ in their bound letters alone; the two moves are then joined.
     /// A binder's letter is renamed only once nothing inside it binds the
@@ -70,7 +106,7 @@ impl<'a> Elaborator<'a> {
         other: &Term,
     ) -> Checked<Route<Proof>> {
         let mut fresh: Vec<Term> = Vec::new();
-        for _ in 0..binders_in(one) {
+        for _ in 0..binders_deep(one) {
             let mut seen: Vec<&Term> = vec![one, other];
             seen.extend(fresh.iter());
             let Some(letter) = self.unheld(&seen) else {
@@ -81,18 +117,8 @@ impl<'a> Elaborator<'a> {
             fresh.push(letter);
         }
         let around = BTreeSet::new();
-        let ours = take!(self.letters_fresh(
-            one,
-            Some(other),
-            &around,
-            &mut fresh.clone().into_iter()
-        )?);
-        let theirs = take!(self.letters_fresh(
-            other,
-            Some(one),
-            &around,
-            &mut fresh.into_iter()
-        )?);
+        let ours = take!(self.letters_fresh(one, Some(other), &around, &fresh)?);
+        let theirs = take!(self.letters_fresh(other, Some(one), &around, &fresh)?);
         let middle = self.rpn(&ours.to);
         if middle != self.rpn(&theirs.to) {
             return Ok(Route::no(
@@ -184,9 +210,11 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// `term` with every letter a binder in it binds moved to the next of
-    /// `fresh`, the binders inside a binder first and its own letter last,
-    /// each move closed.
+    /// `term` with every letter a binder in it binds moved to the one of
+    /// `fresh` for how many binders stand one inside another below it, the
+    /// binders inside a binder first and its own letter last, each move
+    /// closed. Two binders neither inside the other may take one letter;
+    /// one inside another stands lower, and takes another.
     ///
     /// `twin` is the part of the other term standing where `term` stands,
     /// and `around` the letters the binders above it bind in either term. A
@@ -200,7 +228,7 @@ impl<'a> Elaborator<'a> {
         term: &Term,
         twin: Option<&Term>,
         around: &BTreeSet<Symbol>,
-        fresh: &mut impl Iterator<Item = Term>,
+        fresh: &[Term],
     ) -> Checked<Route<Moved>> {
         let shared = twin.is_some_and(|t| self.rpn(t) == self.rpn(term))
             && term.names().is_disjoint(around);
@@ -268,7 +296,7 @@ impl<'a> Elaborator<'a> {
         let Some(letter) = here.children()[b.letter].variable_symbol() else {
             return Ok(Route::no(format!("a {label} binding no letter")));
         };
-        let Some(to) = fresh.next() else {
+        let Some(to) = fresh.get(binders_deep(term) - 1).cloned() else {
             return Ok(Route::no(
                 "too few letters to rename a term's bound letters to",
             ));

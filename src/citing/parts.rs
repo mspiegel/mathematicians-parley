@@ -82,11 +82,12 @@ pub fn at_a_member(
 /// are that type's sets: without them, `x ∈ D` would be met by any
 /// membership of x, 5 ∈ ℕ among them, for a function on {0, …, 1}. What f
 /// stands for is what the citation names it, or else what the citation
-/// takes it to be. `ours` is the function types the lines in scope at the
+/// takes it to be. A function no line in scope types, one the proof
+/// defines, has the sets of a cited line that types it. `ours` is the function types the lines in scope at the
 /// citing step say, `v : {0, …, n} → V`, as the citing tool reads them.
 pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Library) {
     let typed = library.function_types(name);
-    if typed.is_empty() || ours.is_empty() {
+    if typed.is_empty() {
         return;
     }
     let stands = stood_for(parts, name, library);
@@ -128,8 +129,11 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
         if named && cited {
             continue;
         }
-        let Some(said) = ours.iter().find(|s| s.children()[0].text() == v.text())
-        else {
+        // A function the proof defines has no let to type it: its sets are
+        // those of the line the step cites that says its type, `g : D → ℝ`.
+        let by_let = ours.iter().find(|s| s.children()[0].text() == v.text());
+        let by_line = || parts.facts.iter().find(|fact| typing(fact, &v.text()));
+        let Some(said) = by_let.or_else(by_line).cloned() else {
             continue;
         };
         for (letter, set) in [(d, &said.children()[1]), (e, &said.children()[2])] {

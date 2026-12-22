@@ -967,6 +967,24 @@ impl<'a> Elaborator<'a> {
                 },
                 _ => met,
             };
+            // A phrase whose slots stand in no order (`commutes`), met with
+            // the line unfolded in the other order, is unfolded as the line
+            // has it: |AM| = |BM| of "M is as far from AB" for the claim
+            // |BM| = |AM|, the meaning with the slots swapped.
+            let swapped = cited
+                .firsts
+                .get(k)
+                .into_iter()
+                .flatten()
+                .filter_map(|first| first.meeting.as_ref())
+                .flat_map(|m| m.flips.iter().cloned());
+            let met = match met.flips.is_empty() && part != piece {
+                true => Meeting {
+                    flips: swapped.collect(),
+                    ..met
+                },
+                false => met,
+            };
             // Spelt back to the page first, as the item's record says set.mm
             // writes it (`metamath-reads`).
             let spelt = self.lemma_reading(cited);

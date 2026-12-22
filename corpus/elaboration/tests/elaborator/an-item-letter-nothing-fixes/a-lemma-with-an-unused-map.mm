@@ -13,5 +13,5 @@ ${
   $d D k m t $.
   $d E k m t $.
   tests.elaborator.an-item-letter-nothing-fixes.a-lemma-with-an-unused-map $p |- ( ( ( ( ( A e. _V /\ B e. _V ) /\ C : A --> B ) /\ D e. ~P A ) /\ E e. ~P A ) -> A. t e. D t e. ( D u. E ) ) $=
-    ( cvv wcel wa wf cpw vm cv cun wral simpr elun1 syl ralrimiva wb vk wceq id eleq1d cbvralvw bitri a1i mpbid ) BGHZCGHZIZBCDJZIZEBKZHZIZFUNHZIZLMZEFNZHZLEOZAMZUTHZAEOZURVALEURUSEHZIVFVAURVFPUSEFQRSVBVETURVBUAMZUTHZUAEOVEVAVHLUAEUSVGUBZUSVGUTVIUCUDUEVHVDUAAEVGVCUBZVGVCUTVJUCUDUEUFUGUH $.
+    ( cvv wcel wa wf cpw vm cv cun wral simpr elun1 syl ralrimiva wb vk wceq id eleq1d cbvralvw bitr4i a1i mpbid ) BGHZCGHZIZBCDJZIZEBKZHZIZFUNHZIZLMZEFNZHZLEOZAMZUTHZAEOZURVALEURUSEHZIVFVAURVFPUSEFQRSVBVETURVBUAMZUTHZUAEOVEVAVHLUAEUSVGUBZUSVGUTVIUCUDUEVDVHAUAEVCVGUBZVCVGUTVJUCUDUEUFUGUH $.
 $}

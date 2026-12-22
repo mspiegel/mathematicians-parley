@@ -1,0 +1,271 @@
+import definition         stdlib/continuity/continuous-on
+import mundane theorem    stdlib/functions/function-domain
+import mundane theorem    stdlib/sets/subset-self
+import definition         stdlib/numbers/abs
+import mundane theorem    stdlib/numbers/abs-nonneg
+import mundane theorem    stdlib/numbers/abs-product
+import mundane theorem    stdlib/numbers/abs-real
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/numbers/product-nonneg
+import definition         stdlib/numbers/sqrt
+import definition         stdlib/sets/set-builder
+import mundane theorem    stdlib/functions/function-into
+
+theorem a-definition-folded-without-its-pair
+  note        Step 6 folds continuity onto g without writing f := g; the claim fixes it.
+              |x − c| = |√x − √c|·(√x + √c), and √x + √c is at least √c, so
+              |√x − √c| is at most |x − c|/√c. Taking δ = ε·√c keeps it
+              below ε.
+  ε, δ range over ℝ
+  let D = {y ∈ ℝ : y > 0}                                             (D1)
+         reads the positive real numbers
+  let g(x) = √x, for x ∈ D                                            (D2)
+         requires x > 0: def:set-builder, from D1
+         reads the square root, taken on the positive numbers
+  then g is continuous on D
+
+1.  For all x ∈ D, g(x) ∈ ℝ.
+    proof
+    let x ∈ D                                                         (K1)
+
+    1.1.  x ∈ ℝ. x > 0.
+          def:set-builder, from D1, K1
+
+    1.2.  x ≥ 0
+          inequalities
+            x > 0            1.1
+            x ≥ 0            weakening
+
+    1.3.  √x ∈ ℝ. √x ≥ 0. (√x)² = x.
+          def:sqrt, from 1.1, 1.2
+
+    1.4.  g(x) = √x
+          D2, from K1
+          requires x > 0: from 1.1
+
+    1.5.  g(x) ∈ ℝ
+          substitute g(x) = √x (line 1.4) into line 1.3
+
+2.  g : D → ℝ
+    mun:function-into, from 1
+    requires g is a function on D: from D2
+
+3.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that
+    |g(x) − g(c)| < ε for all x ∈ D with |x − c| < δ.
+    proof
+    let c ∈ D                                                         (K2)
+    let ε ∈ ℝ                                                         (K3)
+    assume ε > 0                                                      (A1)
+
+    3.1.  c ∈ ℝ. c > 0.
+          def:set-builder, from D1, K2
+
+    3.2.  c ≥ 0
+          inequalities
+            c > 0            3.1
+            c ≥ 0            weakening
+
+    3.3.  √c ∈ ℝ. √c ≥ 0. (√c)² = c.
+          def:sqrt x := c, from 3.1, 3.2
+
+    3.4.  √c > 0
+          contradiction
+          requires c > 0: from 3.1
+          suppose not √c > 0                                          (S1)
+
+          3.4.1.  √c ≤ 0
+                  inequalities, from S1, 3.3
+                  requires c > 0: from 3.1
+
+          3.4.2.  √c ≥ 0
+                  inequalities, from 3.3
+                  requires c > 0: from 3.1
+
+          3.4.3.  √c = 0
+                  antisymmetry, from 3.4.1, 3.4.2
+                  requires c > 0: from 3.1
+                  requires √c ∈ ℝ: from 3.1, 3.3
+
+          3.4.4.  (√c)² = 0²
+                  substitute √c = 0 (line 3.4.3)
+                  requires c > 0: from 3.1
+
+          3.4.5.  0² = 0
+                  arithmetic
+
+          3.4.6.  c = 0
+                  calculation
+                    c = (√c)²     3.3
+                      = 0²        3.4.4
+                      = 0         3.4.5
+
+          3.4.7.  c ≤ 0
+                  inequalities
+                    c = 0            3.4.6
+                    c ≤ 0            weakening
+
+          3.4.8.  not c > 0
+                  inequalities, from 3.4.7, contradicting 3.1
+                  requires c ∈ ℝ: from 3.1
+
+    3.5.  ε·0 < ε·√c
+          mun:less-scaled x := 0, y := √c, c := ε, from A1, 3.3, 3.4
+          requires c > 0: from 3.1
+
+    3.6.  ε·√c ∈ ℝ
+          membership, from 3.3
+          requires c > 0: from 3.1
+
+    3.7.  ε·√c > 0
+          inequalities, from 3.3, 3.5
+          requires c > 0: from 3.1
+
+    3.8.  For all x ∈ D, if |x − c| < ε·√c then |g(x) − g(c)| < ε.
+          proof
+          requires c > 0: from 3.1
+          let x ∈ D                                                   (K4)
+          assume |x − c| < ε·√c                                       (A2)
+
+          3.8.1.  x ∈ ℝ. x > 0.
+                  def:set-builder, from D1, K4
+
+          3.8.2.  x ≥ 0
+                  inequalities
+                    x > 0            3.8.1
+                    x ≥ 0            weakening
+
+          3.8.3.  √x ∈ ℝ. √x ≥ 0. (√x)² = x.
+                  def:sqrt, from 3.8.1, 3.8.2
+
+          3.8.4.  x − c ∈ ℝ
+                  membership, from 3.1, 3.8.1
+
+          3.8.5.  |x − c| ∈ ℝ
+                  mun:abs-real x := x − c, from 3.8.4
+
+          3.8.6.  √x − √c ∈ ℝ
+                  membership, from 3.3, 3.8.3
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+
+          3.8.7.  |√x − √c| ∈ ℝ
+                  mun:abs-real x := √x − √c, from 3.8.6
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+
+          3.8.8.  g(x) = √x
+                  D2, from K4
+                  requires x > 0: from 3.8.1
+
+          3.8.9.  g(c) = √c
+                  D2, from K2
+                  requires c > 0: from 3.1
+
+          3.8.10. (√x − √c)·(√x + √c) = x − c
+                  algebra, from 3.3, 3.8.3
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+
+          3.8.11. √x + √c ≥ 0
+                  inequalities, from 3.3, 3.8.3
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+
+          3.8.12. |√x − √c| ≥ 0
+                  mun:abs-nonneg x := √x − √c, from 3.8.6
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+
+          3.8.13. |√x + √c| = √x + √c
+                  def:abs x := √x + √c, from 3.8.11
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+                  requires √x + √c ∈ ℝ: membership, from 3.1, 3.3, 3.8.1, 3.8.3
+
+          3.8.14. |x − c| = |(√x − √c)·(√x + √c)|
+                  substitute (√x − √c)·(√x + √c) = x − c (line 3.8.10)
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+
+          3.8.15. |(√x − √c)·(√x + √c)| = |√x − √c|·|√x + √c|
+                  mun:abs-product x := √x − √c, y := √x + √c, from 3.8.6
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+                  requires √x + √c ∈ ℝ: membership, from 3.1, 3.3, 3.8.1, 3.8.3
+
+          3.8.16. |√x − √c|·|√x + √c| = |√x − √c|·(√x + √c)
+                  substitute |√x + √c| = √x + √c (line 3.8.13)
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+
+          3.8.17. |x − c| = |√x − √c|·(√x + √c)
+                  calculation
+                    |x − c| = |(√x − √c)·(√x + √c)|        3.8.14
+                            = |√x − √c|·|√x + √c|          3.8.15
+                            = |√x − √c|·(√x + √c)          3.8.16
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+
+          3.8.18. |√x − √c|·√x ≥ 0
+                  mun:product-nonneg x := |√x − √c|, y := √x, from 3.8.3, 3.8.7, 3.8.12
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+
+          3.8.19. |√x − √c|·(√x + √c) = |√x − √c|·√x + √c·|√x − √c|
+                  algebra, from 3.3, 3.8.3
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+
+          3.8.20. |√x − √c|·√x + √c·|√x − √c| ≥ √c·|√x − √c|
+                  inequalities
+                    |√x − √c|·√x ≥ 0                                 3.8.18
+                    |√x − √c|·√x + √c·|√x − √c| ≥ √c·|√x − √c|       adding √c·|√x − √c|
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+                  requires √x ∈ ℝ: from 3.8.1, 3.8.3
+                  requires √c ∈ ℝ: from 3.1, 3.3
+
+          3.8.21. √c·|√x − √c| ≤ |x − c|
+                  transitivity, from 3.8.20, 3.8.19, 3.8.17
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+                  requires √x ∈ ℝ: from 3.8.1, 3.8.3
+                  requires √c ∈ ℝ: from 3.1, 3.3
+
+          3.8.22. ε·√c = √c·ε
+                  algebra, from 3.3
+                  requires c > 0: from 3.1
+
+          3.8.23. √c·|√x − √c| < √c·ε
+                  transitivity, from 3.8.21, A2, 3.8.22
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+                  requires √c ∈ ℝ: from 3.1, 3.3
+                  requires |√x − √c| ∈ ℝ: from 3.1, 3.8.1, 3.8.7
+                  requires |x − c| ∈ ℝ: from 3.8.5
+
+          3.8.24. |√x − √c| < ε
+                  mun:less-scaled x := |√x − √c|, y := ε, c := √c, from 3.3, 3.4, 3.8.7, 3.8.23
+                  requires c > 0: from 3.1
+                  requires x > 0: from 3.8.1
+
+          3.8.25. |g(x) − √c| < ε
+                  substitute g(x) = √x (line 3.8.8) into line 3.8.24
+                  requires c > 0: from 3.1
+
+          3.8.26. |g(x) − g(c)| < ε
+                  substitute g(c) = √c (line 3.8.9) into line 3.8.25
+
+    3.9.  There exists δ > 0 such that |g(x) − g(c)| < ε for all x ∈ D with |x − c| < δ.
+          exhibit, from 3.6, 3.7, 3.8
+
+4.  D ⊆ D
+    mun:subset-self
+
+5.  D ⊆ the domain of g
+    substitute
+      D ⊆ D                    4
+      D ⊆ the domain of g      mun:function-domain, from 2
+
+6.  g is continuous on D
+    def:continuous-on, from 3, 5

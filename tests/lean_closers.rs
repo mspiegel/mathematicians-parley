@@ -725,6 +725,13 @@ const SITES: &[Site] = &[
         why: "an order of ℚ on an absolute value taken to ℝ: the cast pushed through |·| by its own lemma (`rat_cast_lemmas`)",
     },
     Site {
+        file: "lean/Parley/Proofs/Wiedijk/Lhopital/QuotientBetween.lean",
+        step: "18",
+        holds: "(fun d : ℝ => LeanBridges.Reasoning.the",
+        list: false,
+        why: "f′ of f on (a, b) ∖ {c}: the meaning's own letter is kept apart from the c its domain is written with (`written::Writing`)",
+    },
+    Site {
         file: "lean/Parley/Proofs/Identities/LnAboveOneIsPositive/LnAboveOneIsPositive.lean",
         step: "4",
         holds: "Eq.subst (motive := (fun t : ℝ => t < Real.log x)) s3 s2",

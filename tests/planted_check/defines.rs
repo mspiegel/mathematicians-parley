@@ -278,6 +278,27 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 14 claims something that def:upper-bound does not conclude",
         ),
+        // Continuity unfolds into what its definition says: with δ where ε
+        // belongs, or with δ ≥ 0 where the definition says δ > 0, it is not
+        // what the definition concludes.
+        case(
+            "unfold continuity into what it does not say",
+            vec![edit(
+                "proofs/wiedijk/intermediate-value.proof",
+                Some("|f(x) − f(c′)| < ε for all x".to_string()),
+                "|f(x) − f(c′)| < δ for all x".to_string(),
+            )],
+            "step 15 claims something that def:continuous-on does not conclude",
+        ),
+        case(
+            "unfold continuity with a weaker bound than it gives",
+            vec![edit(
+                "proofs/wiedijk/intermediate-value.proof",
+                Some("there exists δ > 0 such that".to_string()),
+                "there exists δ ≥ 0 such that".to_string(),
+            )],
+            "step 15 claims something that def:continuous-on does not conclude",
+        ),
         // b(i) is the rule at i only where i is in b's domain {1, …, N}.
         // That is no number system, so no introducing line says it once,
         // and line 4.3.1, which does, is not named.
@@ -373,6 +394,17 @@ pub(super) fn cases() -> Vec<Case> {
                 "define T(k) := k + 1, for k ∈ {1, …, N}                              (D1)\n       reads one more than k\n\ntheorem planted-file-define\n  then 1 = 1\n\n1.  1 = 1\n    arithmetic\n".to_string(),
             )],
             "define D1 writes N, which neither its arguments nor an import or a define above it gives",
+        ),
+        // What says f is continuous is H5. Without it cited, the step unfolds
+        // a continuity nothing it names says.
+        case(
+            "unfold continuity without the line saying f is continuous",
+            vec![edit(
+                "proofs/wiedijk/intermediate-value.proof",
+                Some("    def:continuous-on D := [a, b], from H5".to_string()),
+                "    def:continuous-on D := [a, b]".to_string(),
+            )],
+            "step 15 claims something that def:continuous-on does not conclude",
         ),
         // A step citing a define by cases takes the case from a line it cites.
         // Here the only line cited says x ∈ A, which is h's domain and no case.

@@ -31,7 +31,9 @@ use crate::formula::page::{
 };
 use crate::formula::symbol::Symbol;
 use crate::formula::{fits, Binds, Node};
-use crate::matching::{substitute_apart_by, Binding, Defined, Definitions, FxIndexMap};
+use crate::matching::{
+    self, substitute_apart_by, Binding, Defined, Definitions, FxIndexMap,
+};
 use crate::metamath::state;
 use crate::metamath::Kind;
 use crate::notations::{
@@ -391,9 +393,40 @@ impl<'a> Elaborator<'a> {
             .slots
             .iter()
             .copied()
-            .zip(node.children().iter().cloned())
+            .zip(node.children().iter().map(|c| self.function_as_map(c)))
             .collect();
         Some(substitute_apart_by(&said.meaning, &put, &self.g.binders()))
+    }
+
+    /// The map a definition from outside the theorem says a function is,
+    /// each argument over its domain.
+    fn defined_as_map(&self, rule: &matching::Rule) -> Node {
+        let pattern = match rule.params.len() {
+            1 => "the map sending _ ∈ _ to _",
+            _ => "the map sending _ ∈ _, _ ∈ _ to _",
+        };
+        let mut held = Vec::new();
+        for p in &rule.read {
+            held.push(p.name.clone());
+            held.push(p.domain.clone());
+        }
+        held.push(rule.body.clone());
+        made_as(self.g, pattern, held).expect("the map notations")
+    }
+
+    /// What fills a phrase's slot, a function a definition from outside the
+    /// theorem gives written as its map. A phrase about q, "lim(x → c) q(x)
+    /// = L", applies q where nothing yet says the argument is in q's
+    /// domain, so its meaning holds the map applied, and not q's rule at the
+    /// argument.
+    fn function_as_map(&self, slot: &Node) -> Node {
+        if !slot.is_name() {
+            return slot.clone();
+        }
+        match self.from_outside.get(slot.text().as_str()) {
+            Some(Defined::Rule(rule)) => self.defined_as_map(rule),
+            _ => slot.clone(),
+        }
     }
 
     /// The kernel variables the meanings of the phrases the theorem meets
@@ -709,7 +742,15 @@ impl<'a> Elaborator<'a> {
             return Ok(t!(at, function, "cfv"));
         }
         if let Some(meaning) = self.phrase_written_out(node) {
-            return self.term(&meaning);
+            let said = self.term(&meaning)?;
+            // A phrase read at the holes of its own pattern
+            // (`phrase_targets`) is no term of the page.
+            let holed = said.tokens().iter().any(|t| t.starts_with('_'));
+            if said.ends_with(&["cmpt"]) && !holed {
+                let map = self.side_key(&self.to_term(&said));
+                self.phrase_maps.insert(map);
+            }
+            return Ok(said);
         }
         let applies_name =
             matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
@@ -759,18 +800,7 @@ impl<'a> Elaborator<'a> {
             if let Some(Defined::Rule(rule)) =
                 self.from_outside.get(node.text().as_str())
             {
-                let rule = rule.clone();
-                let pattern = match rule.params.len() {
-                    1 => "the map sending _ ∈ _ to _",
-                    _ => "the map sending _ ∈ _, _ ∈ _ to _",
-                };
-                let mut held = Vec::new();
-                for p in &rule.read {
-                    held.push(p.name.clone());
-                    held.push(p.domain.clone());
-                }
-                held.push(rule.body.clone());
-                let map = made_as(self.g, pattern, held).expect("the map notations");
+                let map = self.defined_as_map(rule);
                 return self.term(&map);
             }
             return match self.names.get(node.text().as_str()) {
@@ -1375,7 +1405,11 @@ impl<'a> Elaborator<'a> {
     pub fn apart(&mut self, rpn: &Rpn) -> Checked<Rpn> {
         let whole = self.to_term(rpn);
         let mut binding = state::Binding::new();
-        let holds = self.names_held();
+        // The letters a phrase's meaning binds are no page letter's
+        // (`phrase_bound`), and stay, so that f′ in a define is the f′ a line
+        // writes.
+        let mut holds = self.names_held();
+        holds.extend(self.phrase_bound().iter().cloned());
         let mut built = BTreeSet::new();
         let mut rest = vec![whole.clone()];
         while let Some(part) = rest.pop() {

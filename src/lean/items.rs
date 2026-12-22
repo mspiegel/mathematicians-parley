@@ -589,7 +589,19 @@ pub fn slot_type(
         .get(&full)
         .and_then(Option::as_ref)?
         .iter()
-        .map(|g| written::group_written(g, &phrases, &checked.grammar, graph.as_ref()))
+        .map(|g| {
+            written::group_written(
+                g,
+                &phrases,
+                &checked.grammar,
+                graph.as_ref(),
+                checked
+                    .library
+                    .function_types
+                    .get(&full)
+                    .map_or(&[][..], Vec::as_slice),
+            )
+        })
         .collect();
     let said: Vec<&Node> = groups
         .iter()
@@ -1160,7 +1172,19 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
     let graph = written::graph_letters(&record.hypotheses, &record.path);
     let groups: Vec<Group> = groups
         .iter()
-        .map(|g| written::group_written(g, &phrases, writer.grammar, graph.as_ref()))
+        .map(|g| {
+            written::group_written(
+                g,
+                &phrases,
+                writer.grammar,
+                graph.as_ref(),
+                checked
+                    .library
+                    .function_types
+                    .get(&full)
+                    .map_or(&[][..], Vec::as_slice),
+            )
+        })
         .collect();
     for (gi, group) in groups.iter().enumerate() {
         // What the checker read the group's lines to say of its terms

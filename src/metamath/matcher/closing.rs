@@ -540,20 +540,53 @@ impl<'a> Elaborator<'a> {
         found
     }
 
+    /// Whether `term` is a map a phrase on the page means, f′ of f
+    /// (`phrase_maps`).
+    pub(in crate::metamath) fn is_phrase_map(&self, term: &Term) -> bool {
+        term.variable().is_none()
+            && term.label() == Some("cmpt")
+            && !self.phrase_maps.is_empty()
+            && self.phrase_maps.contains(&self.side_key(term))
+    }
+
+    /// `term` with `kids` for its parts, a phrase's map still where `term`
+    /// is one: F′ with F written out.
+    pub(in crate::metamath) fn phrase_kept(
+        &mut self,
+        term: &Term,
+        kids: Vec<Term>,
+    ) -> Term {
+        let out = term.with_children(kids);
+        if self.is_phrase_map(term) {
+            let map = self.side_key(&out);
+            self.phrase_maps.insert(map);
+        }
+        out
+    }
+
     /// The term with each defined name, and each map applied to an argument,
     /// read as what it stands for (`named_body`, `applied_body`), parts
     /// first, and nothing else changed: no rule rewrites it and no pair is
-    /// put in order, so its other parts are spelt as the page spelt them.
+    /// put in order, so its other parts are spelt as the page spelt them. A
+    /// phrase applied to an argument, f′(c), is such a part.
     pub fn read_out(&mut self, term: &Term) -> Term {
         if term.variable().is_some() || term.children().is_empty() {
             return term.clone();
         }
         let kids: Vec<Term> =
             term.children().iter().map(|c| self.read_out(c)).collect();
-        let parts = term.with_children(kids);
+        let parts = self.phrase_kept(term, kids);
         let binding = self.binding.clone();
         if let Some(body) = self.named_body(&parts, &binding) {
             return self.read_out(&body);
+        }
+        let of_a_phrase = parts.label() == Some("cfv")
+            && parts
+                .children()
+                .last()
+                .is_some_and(|f| self.is_phrase_map(f));
+        if of_a_phrase {
+            return parts;
         }
         if let Some(body) = self.applied_body(&parts) {
             return self.read_out(&body);

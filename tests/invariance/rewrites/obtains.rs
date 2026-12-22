@@ -662,7 +662,13 @@ pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten
         for (m, label) in &labelled {
             let written = lines[m.at].trim_start();
             let rest = written.strip_prefix("let ").unwrap_or(written);
-            let defined = rest.replacen(" = ", " := ", 1);
+            // `let S be the …` names a value as `let S = the …` does.
+            let defined = match rest.split_once(" be the ") {
+                Some((name, value)) if !name.contains(" = ") => {
+                    format!("{name} := the {value}")
+                }
+                _ => rest.replacen(" = ", " := ", 1),
+            };
             let defined = label_re
                 .replace(&defined, format!("({label})").as_str())
                 .into_owned();

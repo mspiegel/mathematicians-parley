@@ -12,6 +12,8 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
+use rustc_hash::FxHashSet;
+
 use indexmap::{IndexMap, IndexSet};
 
 use super::calculators::Respelt;
@@ -632,6 +634,11 @@ pub struct Elaborator<'a> {
     /// bind, made the first time a page letter is given a setvar
     /// (`Elaborator::phrase_bound`).
     pub(super) phrase_bound: OnceCell<BTreeSet<String>>,
+    /// Each map a phrase the page writes means, f′ of f, its bound letters
+    /// canonical (`bound_canonical`): a phrase applied to
+    /// a value, f′(c), is a term the page writes as it stands, and is not
+    /// read as its rule at the value (`applies_page_map`).
+    pub(super) phrase_maps: FxHashSet<Rpn>,
 }
 
 /// What a phrase a define gives says: its slots' letters, in the order the
@@ -809,6 +816,7 @@ impl<'a> Elaborator<'a> {
             readings: OnceCell::new(),
             phrases: OnceCell::new(),
             phrase_bound: OnceCell::new(),
+            phrase_maps: FxHashSet::default(),
         }
     }
 

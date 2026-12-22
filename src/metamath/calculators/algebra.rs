@@ -966,7 +966,9 @@ impl<'a> Elaborator<'a> {
     /// defines the reason is read with written out as the record spells it
     /// (`recorded_out`), |BO| asked of |OB| and A of Σ(k = 1 to n) a(k)² with
     /// A so defined; or the normaliser's spelling of it, 1·x¹ + 3·1 asked of x + 3,
-    /// with ( scope -> named = asked ) (`apart_as_written`). A product the
+    /// with ( scope -> named = asked ) (`apart_as_written`), as is the term
+    /// with other bound letters, f′(c) read out of a define whose rule names
+    /// it (`class_alpha`). A product the
     /// normaliser asks of, 1·|AP|¹, is no entry's term, and is taken apart
     /// by the one order (`divisor_apart`).
     fn asked_of(
@@ -979,6 +981,12 @@ impl<'a> Elaborator<'a> {
         let (asked, recorded) = (self.to_term(divisor), self.to_term(named));
         if self.alike_as_recorded(&asked, &recorded) {
             return Ok(Some(AskedAs::Page));
+        }
+        if self.side_key(&asked) == self.side_key(&recorded) {
+            return Ok(self.class_alpha(&recorded, &asked)?.map(|same| {
+                let equation = t!(named, divisor, "wceq");
+                AskedAs::Normal(pf!(self.b; equation, scope, same, "a1i"))
+            }));
         }
         let mut w = Work::plain(scope, facts);
         let labels = self.b.flabel.clone();

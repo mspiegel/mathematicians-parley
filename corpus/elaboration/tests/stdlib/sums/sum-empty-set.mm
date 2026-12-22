@@ -8,5 +8,5 @@ $[ stdlib/definitions.mm $]
 ${
   $d k m x $.
   tests.stdlib.sums.sum-empty-set $p |- sum_ k e. (/) ( k ^ 2 ) = 0 $=
-    ( c0 cv c2 cexp co csu cc0 wceq wtru vx sum0 a1i wb vm id oveq1d cbvsumv eqeq1i bitri mpbid mptru ) BACZDEFZAGZHIZJBKCZDEFZKGZHIZUFUJJUHKLMUJUFNJUJBOCZDEFZOGZHIUFUIUMHBUHULKOUGUKIZUGUKDEUNPQRSUMUEHBULUDOAUKUCIZUKUCDEUOPQRSTMUAUB $.
+    ( c0 cv c2 cexp co csu cc0 wceq wtru vx sum0 a1i wb vm id oveq1d cbvsumv eqeq1i bitr4i mpbid mptru ) BACZDEFZAGZHIZJBKCZDEFZKGZHIZUFUJJUHKLMUJUFNJUJBOCZDEFZOGZHIUFUIUMHBUHULKOUGUKIZUGUKDEUNPQRSUEUMHBUDULAOUCUKIZUCUKDEUOPQRSTMUAUB $.
 $}

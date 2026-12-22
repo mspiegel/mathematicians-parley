@@ -47,7 +47,7 @@ impl<'a> Elaborator<'a> {
     /// would go under a binder whose letter the scope spells: the lemma that
     /// carries a change under a binder keeps its letter apart from the
     /// scope. Each side's letter at `place` is moved to one nothing holds,
-    /// closed (`renaming` for a statement, `class_alpha` for a class), the
+    /// closed, with the letters bound inside it (`rebound_proof`), the
     /// two are walked there, and the result is moved back.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn over_spare_letter(
@@ -113,20 +113,8 @@ impl<'a> Elaborator<'a> {
             self.binding.remove(&v);
         }
         let walked = take!(walked?);
-        let (there, back) = if wff {
-            (
-                self.renaming(given, &moved)?,
-                self.renaming(&moved_want, want)?,
-            )
-        } else {
-            (
-                self.class_alpha(given, &moved)?,
-                self.class_alpha(&moved_want, want)?,
-            )
-        };
-        let (Some(there), Some(back)) = (there, back) else {
-            return Ok(Route::no("the binder is not renamed apart from the scope"));
-        };
+        let there = take!(self.rebound_proof(given, &moved)?);
+        let back = take!(self.rebound_proof(&moved_want, want)?);
         let join = if wff { "wb" } else { "wceq" };
         let (a, b) = (self.rpn(given), self.rpn(&moved));
         let (c, d) = (self.rpn(&moved_want), self.rpn(want));

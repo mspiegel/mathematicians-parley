@@ -55,13 +55,13 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
   -- 2. inequalities
   have s2 : a ≤ b := by linarith only [hH3]
   -- 3. def:interval x := a
-  have r3704_1 : a ≤ a := by linarith
-  have r3704_2 : a ≤ b := by exact s2
-  have s3 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r3704_1⟩, r3704_2⟩
+  have r3986_1 : a ≤ a := by linarith
+  have r3986_2 : a ≤ b := by exact s2
+  have s3 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r3986_1⟩, r3986_2⟩
   -- 4. def:interval x := b
-  have r3709_1 : a ≤ b := by exact s2
-  have r3709_2 : b ≤ b := by linarith
-  have s4 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r3709_1⟩, r3709_2⟩
+  have r3991_1 : a ≤ b := by exact s2
+  have r3991_2 : b ≤ b := by linarith
+  have s4 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r3991_1⟩, r3991_2⟩
   -- 5. inequalities
   have s5 : b - a ≠ 0 := ne_of_gt (by linarith only [hH3])
   set m : ℝ := (f b - f a) / (b - a) with hD6
@@ -131,13 +131,13 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
   -- 20. mun:derivative-plus-linear D := [a, b], f := f + h, g := f, c := ξ, K := 0, from H4, 1, 9, 17, 18, 19
   have s20 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((f x - f ξ) / (x - ξ) - (0 + m)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativePlusLinear.derivative_plus_linear (D := (Set.Icc a b : Set ℝ)) s1 (f := (f + h)) (Set.mapsTo_univ _ _) (g := f) (Set.mapsTo_univ _ _) (c := ξ) s18 (K := (0 : ℝ)) (m := m) s19 s17b)
   -- 21. substitute
-  have r3815_1 : b - a ≠ 0 := by exact s5
+  have r4097_1 : b - a ≠ 0 := by exact s5
   have s21 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((f x - f ξ) / (x - ξ) - (f b - f a) / (b - a)) < ε)) := by
     have c1 : 0 + m = (f b - f a) / (b - a) := by (have h := congrArg (fun t : ℝ => 0 + t) hD6; push_cast [zero_add] at h ⊢; exact_mod_cast h)
     have row1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((f x - f ξ) / (x - ξ) - (f b - f a) / (b - a)) < ε)) := Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((f x - f ξ) / (x - ξ) - t) < ε)))) c1 s20
     exact row1
   -- 22. exhibit, from 17, 21
-  have r3822_1 : b - a ≠ 0 := by exact s5
+  have r4104_1 : b - a ≠ 0 := by exact s5
   exact ⟨ξ, s17a, s21⟩
 
 end Parley.Stdlib.Derivatives.MeanValue

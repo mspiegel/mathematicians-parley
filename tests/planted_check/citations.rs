@@ -1204,6 +1204,16 @@ pub(super) fn cases() -> Vec<Case> {
             "the requires line of step 3.1 says r ≠ 0, and neither mun:pos-int-nat nor the step's other lines ask for it",
         ),
         // An instantiation's value is in what its letter ranges over, as a
+        // line the step names says: −f(c) > 0 says nothing of ℝ, and without
+        // line 13, which puts c in f's domain, nothing says f(c) is real.
+        case(
+            "instantiate ε := −f(c) without saying −f(c) is real",
+            vec![
+                edit("proofs/wiedijk/intermediate-value.proof", Some("ε := −f(c) in line 15, from H4, 13, 16.3\n".to_string()), "ε := −f(c) in line 15, from H4, 16.3\n".to_string()),
+            ],
+            "step 16.4 puts −f(c) for ε in line 15, so it needs −f(c) ∈ ℝ, and nothing it cites or requires says it",
+        ),
+        // An instantiation's value is in what its letter ranges over, as a
         // line the step names says: without line 5.13, which puts f(a) in
         // {2, …, p − 2}, nothing says f(a) is where line 5.4's letter ranges.
         case(

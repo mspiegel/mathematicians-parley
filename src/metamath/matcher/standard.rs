@@ -731,10 +731,7 @@ impl<'a> Elaborator<'a> {
             return Ok(None);
         }
         let wff = self.is_wff(one);
-        let renamed = match wff {
-            true => self.renamed_apart(one, other)?,
-            false => self.class_renamed(one, other)?,
-        };
+        let renamed = self.rebound_proof(one, other)?.built();
         let join = if wff { "wb" } else { "wceq" };
         Ok(renamed
             .map(|renamed| Built(pf!(self.b; t!(a, b, join), where_, renamed, "a1i"))))

@@ -2408,12 +2408,13 @@ impl<'a> Proof<'a> {
             and_leaves(node, owe, None, &mut owed_parts, &self.writer);
         }
         // A sentence the checker met whole that the record writes out as an
-        // "and", a phrase as its meaning, is met whole here too.
+        // "and", on either side, a phrase as its meaning, is met whole here
+        // too.
         let mut whole = false;
         if let ([(_, _, says)], [owe], [_]) =
             (all.as_slice(), owes.as_slice(), meetings.as_slice())
         {
-            if parts.len() != 1 {
+            if parts.len() != 1 || owed_parts.len() != 1 {
                 parts = vec![(
                     says.clone(),
                     names.first().map(|n| super::super::tactics::hyp(n)),

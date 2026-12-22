@@ -45,13 +45,13 @@ theorem derivative_unique (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : 
   have s2 : D \ ({c} : Set ℝ) ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := D) (Y := ({c} : Set ℝ)))
   -- 3. mun:subset-transitive, from H1, 2
   have s3 : D \ ({c} : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := D \ ({c} : Set ℝ)) (Y := D) (Z := (Set.univ : Set ℝ)) s2 hH1)
-  have r342_1 : ∀ x ∈ D \ ({c} : Set ℝ), x ≠ c := by
+  have r343_1 : ∀ x ∈ D \ ({c} : Set ℝ), x ≠ c := by
     intro x h_x
     have hI : x ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := D) (a := c) (u := x))).mp h_x).2)
     exact hI
   set q : ℝ → ℝ := fun x : ℝ => (f x - f c) / (x - c) with hD6
   -- 4. D6
-  have r346_1 : ∀ x ∈ D \ ({c} : Set ℝ), x ≠ c := by
+  have r347_1 : ∀ x ∈ D \ ({c} : Set ℝ), x ≠ c := by
     intro x h_x
     have hI : x ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := D) (a := c) (u := x))).mp h_x).2)
     exact hI

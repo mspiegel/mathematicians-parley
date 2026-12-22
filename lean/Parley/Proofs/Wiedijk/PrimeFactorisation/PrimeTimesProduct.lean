@@ -14,7 +14,6 @@ public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.Set.Defs
-public import Mathlib.Data.Set.Function
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
@@ -114,7 +113,7 @@ lemma prime_times_product (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (r :
   have s6 : Set.MapsTo h (Set.Icc (1 : ℤ) (j + 1) : Set ℤ) {n : ℤ | 0 < n} := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := h) (X := (Set.Icc (1 : ℤ) (j + 1) : Set ℤ)) (Y := {n : ℤ | 0 < n}) (by simpa only [Finset.mem_Icc, Set.mem_Icc, Set.mem_ofPred_eq] using s5))
   -- 7. mun:product-termwise a := 1, b := j, t := h, u := g, from 3
   have r128_1 : Set.MapsTo h (Set.Icc (1 : ℤ) (j + 1) : Set ℤ) {n : ℤ | 0 < n} := by exact s6
-  have s7 : (∏ i ∈ Finset.Icc (1 : ℤ) j, (h i : ℤ)) = (∏ i ∈ Finset.Icc (1 : ℤ) j, (g i : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_product_termwise (t := h) (u := g) (X := (Set.univ : Set ℤ)) (Z := Set.univ) (Y := (Set.Icc (1 : ℤ) j : Set ℤ)) (W := {n : ℤ | 0 < n}) (a := (1 : ℤ)) (b := j) s3 (Set.mapsTo_univ _ _) s2b)
+  have s7 : (∏ i ∈ Finset.Icc (1 : ℤ) j, (h i : ℤ)) = (∏ i ∈ Finset.Icc (1 : ℤ) j, (g i : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_product_termwise (t := h) (u := g) (X := (Set.Icc (1 : ℤ) (j + 1) : Set ℤ)) (Z := {n : ℤ | 0 < n}) (Y := (Set.Icc (1 : ℤ) j : Set ℤ)) (W := {n : ℤ | 0 < n}) (a := (1 : ℤ)) (b := j) s3 r128_1 s2b)
   -- 8. inequalities
   have s8 : ¬ j + 1 ≤ j := by linarith
   -- 9. def:range-between k := j + 1, a := 1, b := j + 1

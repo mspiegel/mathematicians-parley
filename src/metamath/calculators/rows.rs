@@ -73,7 +73,7 @@ impl<'a> Elaborator<'a> {
             .iter()
             .map(|c| self.defines_out(c, vars))
             .collect();
-        term.with_children(kids)
+        self.phrase_kept(term, kids)
     }
 
     /// A term with each map the page writes applied to a value read as its
@@ -100,12 +100,13 @@ impl<'a> Elaborator<'a> {
     }
 
     /// Whether `term` applies a map written as one, `( x ` ( y ∈ D ↦ e ) )`
-    /// or `( a ( y ∈ A , z ∈ B ↦ e ) b )`, and not a name.
+    /// or `( a ( y ∈ A , z ∈ B ↦ e ) b )`, and not a name, nor a phrase
+    /// that means one, f′ (`phrase_maps`).
     fn applies_page_map(&self, term: &Term) -> bool {
         let written =
             |f: &Term, map: &str| f.variable().is_none() && f.label() == Some(map);
         match (term.label(), term.children()) {
-            (Some("cfv"), [_, f]) => written(f, "cmpt"),
+            (Some("cfv"), [_, f]) => written(f, "cmpt") && !self.is_phrase_map(f),
             (Some("co"), [_, _, f]) => written(f, "cmpo"),
             _ => false,
         }

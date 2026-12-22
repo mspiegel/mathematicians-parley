@@ -11,5 +11,5 @@ ${
   $d B m s x $.
   $d C m s x $.
   tests.stdlib.sets.replacement $p |- ( ( ( ( A e. _V /\ A e. _V ) /\ B e. _V ) /\ C : A --> B ) -> ran ( x e. A |-> ( C ` x ) ) e. _V ) $=
-    ( cvv wcel wa wf vs cv cfv cmpt crn simpl simpr syl grnmptex wb vm wceq id fveq2d cbvmptv rneqi eleq1i bitri a1i mpbid ) BEFZUIGZCEFZGZBCDHZGZIBIJZDKZLZMZEFZABAJZDKZLZMZEFZUNUIUSUNULUIULUMNULUJUIUJUKNUIUIOPPIBUPEQPUSVDRUNUSSBSJZDKZLZMZEFVDURVHEUQVGISBUPVFUOVETZUOVEDVIUAUBUCUDUEVHVCEVGVBSABVFVAVEUTTZVEUTDVJUAUBUCUDUEUFUGUH $.
+    ( cvv wcel wa wf vs cv cfv cmpt crn simpl simpr syl grnmptex wb vm wceq id fveq2d cbvmptv rneqi eleq1i bitr4i a1i mpbid ) BEFZUIGZCEFZGZBCDHZGZIBIJZDKZLZMZEFZABAJZDKZLZMZEFZUNUIUSUNULUIULUMNULUJUIUJUKNUIUIOPPIBUPEQPUSVDRUNUSSBSJZDKZLZMZEFVDURVHEUQVGISBUPVFUOVETZUOVEDVIUAUBUCUDUEVCVHEVBVGASBVAVFUTVETZUTVEDVJUAUBUCUDUEUFUGUH $.
 $}
