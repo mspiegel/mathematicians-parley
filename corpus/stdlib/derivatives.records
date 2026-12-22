@@ -448,17 +448,6 @@ theorem rolle
   metamath-proof stdlib/derivatives/rolle
   lean-proof  stdlib/derivatives/rolle
 
-mundane theorem continuous-plus-linear
-  let D ⊆ ℝ                                                           (H1)
-  let f : D → ℝ                                                       (H2)
-  let g : D → ℝ                                                       (H3)
-  let m ∈ ℝ                                                           (H4)
-  assume for all x ∈ D, g(x) = f(x) + m·x                             (H5)
-  assume f is continuous on D                                         (H6)
-  then        g is continuous on D
-  metamath-proof stdlib/derivatives/continuous-plus-linear
-  lean-proof  stdlib/derivatives/continuous-plus-linear
-
 mundane theorem derivative-plus-linear
   let D ⊆ ℝ                                                           (H1)
   let f : D → ℝ                                                       (H2)

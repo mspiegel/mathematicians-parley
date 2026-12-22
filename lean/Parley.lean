@@ -106,7 +106,6 @@ public import Parley.Stdlib.Derivatives.InsideIntervalNeighbourhood
 public import Parley.Stdlib.Derivatives.ContinuousRestricted
 public import Parley.Stdlib.Derivatives.RolleOnPart
 public import Parley.Stdlib.Derivatives.Rolle
-public import Parley.Stdlib.Derivatives.ContinuousPlusLinear
 public import Parley.Stdlib.Derivatives.DerivativePlusLinear
 public import Parley.Stdlib.Derivatives.MeanValue
 public import Parley.Stdlib.Derivatives.ContinuousCombination
@@ -948,6 +947,7 @@ public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.TermsOverK
 public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.ADefineStepOverB
 public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.ADefineRowOverT
 public import Parley.Tests.Elaborator.ADefineSpeakingOfADomain.AFunctionDefinedAboveAPoint
+public import Parley.Tests.Elaborator.ADefineStandingAloneAsAMap.ADefineStandingAloneAsAMap
 public import Parley.Tests.Elaborator.ADefineWhoseBodyTheReadingRewrites.ADefineWhoseBodyTheReadingRewrites
 public import Parley.Tests.Elaborator.ADirectionEndingOnAProofBlock.ADirectionEndingOnAProofBlock
 public import Parley.Tests.Elaborator.ADividesFoldWithItsWitness.ADividesFoldWithItsWitness
@@ -1375,6 +1375,8 @@ public import Parley.Tests.Elaborator.IdentityElements.UnderADefine.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.UnderADefine.Control
 public import Parley.Tests.Elaborator.IdentityElements.ValueByAnEquation.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.ValueByAnEquation.Control
+public import Parley.Tests.Elaborator.IdentityElements.ValueOfAMap.Dropped
+public import Parley.Tests.Elaborator.IdentityElements.ValueOfAMap.Control
 public import Parley.Tests.Elaborator.IdentityLeftOut.AnItemInstanceWithoutItsZero
 public import Parley.Tests.Elaborator.IdentityLeftOut.AnObtainWithoutItsZero
 public import Parley.Tests.Elaborator.IdentityLeftOut.AnExhibitWithoutItsZero

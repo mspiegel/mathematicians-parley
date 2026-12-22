@@ -495,6 +495,10 @@ pub fn printed_but(
                     false => format!("its link at page line {line}"),
                 },
                 DroppedIn::Fact => "a fact a membership read".to_string(),
+                DroppedIn::DefineEquation { line, right } => {
+                    let side = if *right { "right" } else { "left" };
+                    format!("the {side} side at page line {line}, its define read out")
+                }
             };
             // A requires line turned round holds each drop on the other side.
             let turned = matches!(read.read, DroppedIn::Requires { line } if flipped(&reason_at(line)));

@@ -199,6 +199,7 @@ impl IdentitiesRead {
         read.extend(rows_read(thm, step, known));
         read.extend(chain_ends_read(thm, step, known));
         read.extend(meetings.links_read(thm, step, known));
+        read.extend(meetings.defines_read(thm, step, known));
         let met = MetAt {
             reason: step.just.line,
             restated: step.just.line,
@@ -281,6 +282,7 @@ pub fn restate_refused(step: &Step, known: &Known, library: &Library) -> bool {
         exhibited: IndexMap::new(),
         obtained: IndexMap::new(),
         links: LinkPlaces::default(),
+        define_links: IndexMap::new(),
     };
     let met = MetAt {
         reason: line,
@@ -316,6 +318,10 @@ struct Meetings {
     /// Each calculation link citing a line, where it stands in that line
     /// and how the two met, by the link's line (`link_places`).
     links: LinkPlaces,
+    /// How the sides of each equation a step or a link citing a define
+    /// claims meet, by the step's reason line or the link's line
+    /// (`define_link_meetings`).
+    define_links: IndexMap<usize, Option<Meeting>>,
 }
 
 /// Where a reason's meetings are recorded, and what it claims: a step's
@@ -342,6 +348,7 @@ impl Meetings {
             exhibited: citations::exhibit_values(thm, library, known),
             obtained: citations::obtained_parts(thm, library, known).parts,
             links: link_places(thm, library, known),
+            define_links: define_link_meetings(thm, known),
         }
     }
 
@@ -365,6 +372,40 @@ impl Meetings {
                 (&at.written, &met.second, true),
             ] {
                 let read = DroppedIn::LinkLine { line, cited };
+                out.extend(met_drops(read, tree, changes, known.ctx));
+            }
+        }
+        out
+    }
+
+    /// What `step` drops where the sides of an equation citing a define
+    /// meet, the define read out (`DroppedIn::DefineEquation`): the step's
+    /// claim where its reason is a define, and each calculation link
+    /// citing one, each side as written.
+    fn defines_read(&self, thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
+        let mut equations: Vec<(usize, Node)> = Vec::new();
+        if step.just.head == Head::Define {
+            if let Some(claim) = known.whole_as_written(&step.claim) {
+                equations.push((step.just.line, claim));
+            }
+        }
+        for link in chain_links(&step.just, &thm.path) {
+            if let Some(claim) = link.claim(known) {
+                equations.push((link.line.line, claim));
+            }
+        }
+        let mut out = Vec::new();
+        for (line, claim) in &equations {
+            let Some(Some(met)) = self.define_links.get(line) else {
+                continue;
+            };
+            let Some(EquationSides { left, right }) = equation_sides(claim) else {
+                continue;
+            };
+            for (tree, changes, right) in
+                [(left, &met.first, false), (right, &met.second, true)]
+            {
+                let read = DroppedIn::DefineEquation { line: *line, right };
                 out.extend(met_drops(read, tree, changes, known.ctx));
             }
         }

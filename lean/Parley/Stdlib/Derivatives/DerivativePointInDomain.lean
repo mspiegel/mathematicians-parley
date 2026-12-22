@@ -41,7 +41,7 @@ theorem derivative_point_in_domain (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set �
   -- 1. D1, from H5
   have s1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)) := hH5
   -- 2. instantiate ε := 1 in line 1
-  have r108_1 : (0 : ℤ) < 1 := by norm_num
+  have r111_1 : (0 : ℤ) < 1 := by norm_num
   have s2 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < 1) := by exact (s1 (1 : ℝ) (by norm_num))
   -- 3. obtain δ from line 2
   obtain ⟨δ, ⟨⟨s3a, s3b⟩, s3c⟩⟩ := s2

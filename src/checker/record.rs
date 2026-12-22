@@ -476,6 +476,13 @@ pub enum DroppedIn {
     /// `cited`, the line's fact. `1·(b·u + c·v) = 1` met with the cited
     /// `b·u + c·v = 1`.
     LinkLine { line: usize, cited: bool },
+    /// A side of the equation a step citing a define claims, or a
+    /// calculation link citing one, as it met the other side with the
+    /// defines it cites read out (`CheckedTheorem::define_links`), by the
+    /// step's reason line or the link's line: the left side, or the right
+    /// where `right`. `h(x)` of `h(x) = 2·x`, h the map sending y to
+    /// 2·y + 0, read out as `2·x + 0`.
+    DefineEquation { line: usize, right: bool },
     /// A fact the one membership rule took with an element dropped where
     /// the reason asked a membership (`membership::BaredFacts::used`):
     /// what a line it rests on says, a function's type in scope, or what

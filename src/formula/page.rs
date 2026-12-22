@@ -609,10 +609,7 @@ fn functions_placed(node: &Node, g: &Grammar, at: (&str, usize)) -> Checked<()> 
         if n.spelling() == EQUALS {
             continue;
         }
-        let Some(notation) = g
-            .notations
-            .iter()
-            .find(|m| m.wanted.is_none() && m.spelling() == n.spelling())
+        let Some(notation) = g.writing(n.spelling()).find(|m| m.wanted.is_none())
         else {
             continue;
         };

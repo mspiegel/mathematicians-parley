@@ -1661,6 +1661,23 @@ impl<'a> Proof<'a> {
                     }
                 }
             }
+            // The checker met the item as written, and Lean writes one set
+            // two ways in the two: the domain of functions combined at each
+            // point as the common part of theirs, `D ∩ D`, where the item
+            // writes the set its letter is typed on, `D`
+            // (`forms::with_self_intersections_dropped`). `Set.inter_self`
+            // takes both to the one form.
+            let one_set =
+                |p: &Printed| forms::with_self_intersections_dropped(p).text();
+            if as_written
+                && says.text() != claim.text()
+                && one_set(says) == one_set(claim)
+            {
+                return Route::Built(super::super::doc::Proof::By(t::simpa_only(
+                    vec!["Set.inter_self"],
+                    term,
+                )));
+            }
             return several_ways(apart(node, &reduced, claim, &values, facing));
         }
         // A claim Lean's types make true, `True`, is closed as it stands.
@@ -2893,6 +2910,18 @@ impl<'a> Proof<'a> {
             &super::super::casts::norm_cast_form(wanted),
             &self.set_values(),
         );
+        // One set Lean writes two ways in the line and what is asked, the
+        // domain of functions combined at each point as the common part of
+        // theirs, `D ∩ D`, beside the set an item's letter is typed on, `D`
+        // (`forms::with_self_intersections_dropped`): `Set.inter_self`
+        // takes both to the one form.
+        let one_set = |p: &Printed| forms::with_self_intersections_dropped(p).text();
+        if !(by_norm_cast && formed) && one_set(&says) == one_set(wanted) {
+            return Route::Built(t::by_term(doc::Proof::By(t::simpa_only(
+                vec!["Set.inter_self"],
+                proof,
+            ))));
+        }
         if !(by_norm_cast && formed) {
             return Route::no("a line that does not meet it");
         }

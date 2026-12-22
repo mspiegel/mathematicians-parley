@@ -171,6 +171,7 @@
 {"key":"Set.finite_of_encard_eq_coe","kind":"const","modules":["Mathlib.Data.Set.Card"]}
 {"key":"Set.finite_of_ncard_ne_zero","kind":"const","modules":["Mathlib.Data.Set.Card"]}
 {"key":"Set.insert_subset_iff","kind":"const","modules":["Mathlib.Data.Set.Insert"]}
+{"key":"Set.inter_self","kind":"const","modules":["Mathlib.Data.Set.Basic"]}
 {"key":"Set.mapsTo_univ","kind":"const","modules":["Mathlib.Data.Set.Function"]}
 {"key":"Set.mem_Icc","kind":"const","modules":["Mathlib.Order.Interval.Set.Defs"]}
 {"key":"Set.mem_insert_iff","kind":"const","modules":["Mathlib.Data.Set.Insert"]}

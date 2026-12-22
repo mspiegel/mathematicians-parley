@@ -286,14 +286,29 @@ impl<'a> Reading<'a> {
 /// define this reading may read out, a function of several arguments
 /// stands alone, or a name that is no map is applied.
 fn unfold_head(node: &Node, ctx: Reading<'_>) -> Option<(Node, String)> {
-    let put = head_put(node, ctx)?;
+    unfold_head_against(node, None, ctx)
+}
+
+/// `unfold_head` where `node` is compared with `other`: a function of one
+/// argument standing alone reads as its map where `other` is a map
+/// (`Rule::map`), and as its rule otherwise.
+fn unfold_head_against(
+    node: &Node,
+    other: Option<&Node>,
+    ctx: Reading<'_>,
+) -> Option<(Node, String)> {
+    let put = head_put(node, other, ctx)?;
     Some((standard(&put.read, ctx.ctx), put.name.to_string()))
 }
 
-/// `unfold_head` as a meeting records it (`Unfold`): with what reading the
-/// define out adds.
-fn unfold_head_recorded(node: &Node, ctx: Reading<'_>) -> Option<HeadRead> {
-    let put = head_put(node, ctx)?;
+/// `unfold_head_against` as a meeting records it (`Unfold`): with what
+/// reading the define out adds.
+fn unfold_head_recorded(
+    node: &Node,
+    other: Option<&Node>,
+    ctx: Reading<'_>,
+) -> Option<HeadRead> {
+    let put = head_put(node, other, ctx)?;
     let added = applications_placed(&put.written, &put.read);
     let read = standard(&put.read, ctx.ctx);
     Some(HeadRead {
@@ -314,15 +329,25 @@ struct HeadPut<'a> {
     read: Node,
 }
 
-/// `unfold_head`'s reading, not yet in standard form, with the tree the
-/// define writes.
-fn head_put<'a>(node: &Node, ctx: Reading<'a>) -> Option<HeadPut<'a>> {
+/// `unfold_head_against`'s reading, not yet in standard form, with the
+/// tree the define writes.
+fn head_put<'a>(
+    node: &Node,
+    other: Option<&Node>,
+    ctx: Reading<'a>,
+) -> Option<HeadPut<'a>> {
     let (name, defined) = ctx.define_at(node)?;
+    let map_asked = other.filter(|o| o.notation() == MAP);
     let (written, read) = match (defined, node.is_name()) {
         (Defined::Term(term), true) => (Cow::Borrowed(term), term.clone()),
         // A matrix's define read out is its map of two arguments.
         (Defined::Rule(rule), true) if rule.matrix_size().is_some() => {
             let map = rule.matrix_map()?;
+            (Cow::Owned(map.clone()), map)
+        }
+        // Compared with a map, a function of one argument is its map.
+        (Defined::Rule(rule), true) if map_asked.is_some() => {
+            let map = rule.map(map_asked?)?;
             (Cow::Owned(map.clone()), map)
         }
         (Defined::Rule(rule), true) => {
@@ -399,12 +424,25 @@ pub fn head_read_out(node: &Node, ctx: Reading<'_>) -> Option<Node> {
 /// with R := {1, …, n} is the product from 1 to n, and `x + Z` with Z := 0
 /// holds its identity, which comparing the node notes. With each part read
 /// out, by its place in the node. None where no part's head is a define this
-/// reading may read out.
-fn parts_unfolded(node: &Node, ctx: Reading<'_>) -> Option<(Node, Vec<Rewritten>)> {
+/// reading may read out. Where `other`, the tree `node` is compared with,
+/// has its notation and as many parts, each part is read against the part
+/// of `other` at its place (`unfold_head_against`).
+fn parts_unfolded(
+    node: &Node,
+    other: Option<&Node>,
+    ctx: Reading<'_>,
+) -> Option<(Node, Vec<Rewritten>)> {
+    let others = other
+        .filter(|o| {
+            o.notation() == node.notation()
+                && o.children().len() == node.children().len()
+        })
+        .map(|o| o.children());
     let mut read = Vec::new();
     let mut kids = Vec::with_capacity(node.children().len());
     for (i, child) in node.children().iter().enumerate() {
-        match unfold_head_recorded(child, ctx) {
+        let against = others.map(|o| &o[i]);
+        match unfold_head_recorded(child, against, ctx) {
             Some(HeadRead {
                 read: part,
                 name,
@@ -2192,10 +2230,10 @@ fn fit_structure(
     let Some(deeper) = ctx.deeper() else {
         return false;
     };
-    if let Some((read, _)) = unfold_head(ground, ctx) {
+    if let Some((read, _)) = unfold_head_against(ground, Some(pattern), ctx) {
         return fit_each(pattern, &read, binding, variables, sites, deeper, then);
     }
-    match parts_unfolded(ground, ctx) {
+    match parts_unfolded(ground, Some(pattern), ctx) {
         Some((read, _)) => {
             fit_each(pattern, &read, binding, variables, sites, deeper, then)
         }
@@ -3176,8 +3214,9 @@ fn alike_unfolded(
 ) -> Option<Meeting> {
     let deeper = ctx.deeper()?;
     for tree in [Tree::First, Tree::Second] {
-        let node = if tree == Tree::First { a } else { b };
-        let Some(HeadRead { read, name, added }) = unfold_head_recorded(node, ctx)
+        let (node, other) = if tree == Tree::First { (a, b) } else { (b, a) };
+        let Some(HeadRead { read, name, added }) =
+            unfold_head_recorded(node, Some(other), ctx)
         else {
             continue;
         };
@@ -3195,8 +3234,8 @@ fn alike_unfolded(
         }
     }
     for tree in [Tree::First, Tree::Second] {
-        let node = if tree == Tree::First { a } else { b };
-        let Some((read, parts)) = parts_unfolded(node, ctx) else {
+        let (node, other) = if tree == Tree::First { (a, b) } else { (b, a) };
+        let Some((read, parts)) = parts_unfolded(node, Some(other), ctx) else {
             continue;
         };
         let met = match tree {
@@ -3874,6 +3913,23 @@ impl Rule {
         }
         let domains: Vec<&Node> = self.read.iter().map(|p| &p.domain).collect();
         matrix_domains(&domains)
+    }
+
+    /// The map a define of one argument names, `the map sending x ∈ D to
+    /// e` of `let h(x) = e, for x ∈ D`: what the name standing alone reads
+    /// as where the tree it is compared with is a map, as `let h = (x ∈ D
+    /// ↦ e)` reads (`SYNTAX.md`, the two forms of a function's define say
+    /// the same), spelt as `like`, the map it is compared with. None for a
+    /// rule of several arguments.
+    pub fn map(&self, like: &Node) -> Option<Node> {
+        let [param] = self.read.as_slice() else {
+            return None;
+        };
+        Some(Node::of(
+            like.spelling(),
+            like.sort().clone(),
+            vec![param.name.clone(), param.domain.clone(), self.body.clone()],
+        ))
     }
 
     /// The map of two arguments a matrix's define names, `the map sending x

@@ -399,6 +399,25 @@ pub fn cast_unit_lemmas(term: &Term) -> Vec<&'static str> {
     out
 }
 
+/// The term with each intersection of a set with itself, `D ∩ D`, taken as
+/// the set, everywhere, as `simp only [Set.inter_self]` takes it. The
+/// writer writes the domain of functions combined at each point as the
+/// common part of theirs (`Writer::the_domain`), and an item's function
+/// letter by the set its `let` types it on, so the two write one set two
+/// ways where the functions combined share a domain.
+pub fn with_self_intersections_dropped(term: &Term) -> Term {
+    let mut out = term.clone();
+    for child in out.children_mut() {
+        *child = with_self_intersections_dropped(child);
+    }
+    if let TermKind::Infix { op, lhs, rhs } = &out.kind {
+        if op.symbol == "∩" && bare(lhs).text() == bare(rhs).text() {
+            return (**lhs).clone();
+        }
+    }
+    out
+}
+
 /// The term with each identity element the rewrites `lemmas` drop taken
 /// out, everywhere, as `simp only` with them takes it: `x - 0` as `x` by
 /// `sub_zero`, `0 + x` as `x` by `zero_add`, and so for `add_zero`,

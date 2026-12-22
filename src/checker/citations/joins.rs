@@ -677,9 +677,10 @@ pub(super) struct AskedAt<'a> {
 
 /// Each function type a citation asks (`FamilyAsks::types`) of one of the
 /// page's functions that no line it names states: of a function no `let`
-/// types, its type, and of one a `let` declares on a domain that does not
-/// hold the set the item asks it over, its values there. A function the
-/// proof defines is `check_defined_types`'s.
+/// types, a function made of others among them (`f + h`), its type, and of
+/// one a `let` declares on a domain that does not hold the set the item asks
+/// it over, its values there. A function the proof defines is
+/// `check_defined_types`'s.
 pub(super) fn types_unstated(
     report: &mut Report,
     thm: &Theorem,
@@ -742,7 +743,8 @@ pub(super) fn unstated_types(
     let mut out = Vec::new();
     for t in &asks.types {
         let function = &t.asked.children()[0];
-        if !function.is_name() || defines.contains(function.text().as_str()) {
+        let named = function.is_name() && !defines.contains(function.text().as_str());
+        if !named && !combined_function(function) {
             continue;
         }
         // A function the citation leaves the item's own letter is not one
@@ -761,6 +763,7 @@ pub(super) fn unstated_types(
             function: function.clone(),
             declared: declared
                 .iter()
+                .filter(|_| named)
                 .find(|d| d.children()[0].text() == function.text())
                 .cloned(),
         });

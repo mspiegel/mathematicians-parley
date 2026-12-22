@@ -2234,6 +2234,32 @@ impl<'a> Proof<'a> {
             self.name_value(d, &def.name, ty, value, body, depth);
             return Route::Built(());
         }
+        // A name for functions combined at each point, `let F = f + h`: a
+        // function of the types they take and give, written as a formula
+        // writes it, `(f + h)` (`Writer::function_printed`), defined where they all
+        // are (`the_domain`).
+        if super::super::expr::Pointwise::of(&body).is_some() {
+            if def.kind.is_some() {
+                return Route::no(
+                    "a define of functions combined at each point said of a kind",
+                );
+            }
+            let super::super::expr::FunctionTypes { from, to } =
+                match self.writer.function_type(&body) {
+                    Route::Built(t) => t,
+                    Route::Declined(why) => return Route::Declined(why),
+                };
+            let value = match self.writer.function_printed(&body) {
+                Route::Built(v) => v,
+                Route::Declined(why) => return Route::Declined(why),
+            };
+            if let Route::Built(p) = self.writer.the_domain(&body) {
+                self.writer.domains.insert(def.name.clone(), p);
+            }
+            let ty = LetterType::function(from, to);
+            self.name_value(d, &def.name, ty, value, body, depth);
+            return Route::Built(());
+        }
         // A positive or nonnegative whole number is a natural number named
         // from its kind's fact, whatever its value's type, as `let m ∈ ℕ`
         // names one and as the elaborator puts the name among ℕ's members

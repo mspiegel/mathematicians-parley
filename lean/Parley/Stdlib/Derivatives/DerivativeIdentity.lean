@@ -73,7 +73,7 @@ theorem derivative_identity (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h 
       -- 5.5. algebra, from 5.4
       have s5_5 : (x - c) / (x - c) - 1 = 0 := by have hz1 : x - c ≠ 0 := s5_4; field
       -- 5.6. calculation
-      have r698_1 : x - c ≠ 0 := by exact s5_4
+      have r701_1 : x - c ≠ 0 := by exact s5_4
       calc abs ((h x - h c) / (x - c) - 1) = abs ((x - h c) / (x - c) - 1) := congrArg (fun t : ℝ => abs ((t - h c) / (x - c) - 1)) s5_3
         _ = abs ((x - c) / (x - c) - 1) := congrArg (fun t : ℝ => abs ((x - t) / (x - c) - 1)) s4
         _ = abs 0 := congrArg (fun t : ℝ => abs t) s5_5
