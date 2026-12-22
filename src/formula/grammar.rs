@@ -21,6 +21,7 @@ use super::page;
 use super::symbol::Symbol;
 use super::token::{lowered, tokenise, Lexing, Token, TokenKind};
 use crate::corpus::{Record, RecordKind};
+use crate::matching::{FxIndexMap, FxIndexSet};
 use crate::memo::{Frozen, Memo, Seeded};
 use crate::notations::{
     AND, AT_LEAST, AT_MOST, EQUALITY, FUNCTION_DIFFERENCE, FUNCTION_MINUS_NUMBER,
@@ -45,8 +46,10 @@ use sha2::{Digest, Sha256};
 /// range is known.
 #[derive(Clone, Debug)]
 pub struct Sorts {
-    /// Hashed with Fx, as the grammar's caches are: every token of every
-    /// sentence read looks its name up here.
+    /// Hashed with Fx, as the grammar's caches are, and so are the ranges
+    /// and sets below: every token of every sentence read looks its name up
+    /// here, and every reading kept for a sentence is asked again of each
+    /// name and phrase there (`SentenceReadings::found`).
     ///
     /// Names here and in the sets below are interned: the sorts are settled
     /// again at every line a theorem reads, and each time every name is
@@ -54,24 +57,24 @@ pub struct Sorts {
     names: IndexMap<Symbol, Sort, FxBuildHasher>,
     /// This and the sets below but `unsettled` are shared with the reading
     /// that settled them, which keeps them for the whole theorem.
-    pub ranges: Arc<IndexMap<String, String>>,
+    pub ranges: Arc<FxIndexMap<String, String>>,
     /// Names the lines introduce whose sort the reading has not settled, as
     /// a set defined from what it has not read yet. They are the theorem's
     /// all the same, so a library function of the same name is not meant.
-    pub unsettled: IndexSet<Symbol>,
+    pub unsettled: FxIndexSet<Symbol>,
     /// The library functions in scope: those the file imports, or every one
     /// in the library's own records.
-    pub imported: Arc<IndexSet<Symbol>>,
+    pub imported: Arc<FxIndexSet<Symbol>>,
     /// The phrases defines give that are in scope, by their notations' names:
     /// those the file defines above the theorem and those it imports. None
     /// where every one is, as in the library's records, which see the
     /// library whole.
-    pub phrases: Option<Arc<IndexSet<Symbol>>>,
+    pub phrases: Option<Arc<FxIndexSet<Symbol>>>,
     /// Names the lines put among numbers that need not be whole: a number
     /// in ℚ, ℝ or ℂ, or in a set within one of them; such a set; and a
     /// function whose values are such numbers. A power whose exponent holds
     /// one is a real power (`real_powers`).
-    pub reals: Arc<IndexSet<Symbol>>,
+    pub reals: Arc<FxIndexSet<Symbol>>,
 }
 
 impl Sorts {
@@ -85,8 +88,8 @@ thread_local! {
     /// The empty ranges and sets every new `Sorts` starts with, shared, as
     /// sorts are made at every line a theorem reads and most never fill
     /// them; one that changes is copied first.
-    static NO_RANGES: Arc<IndexMap<String, String>> = Arc::default();
-    static NO_NAMES: Arc<IndexSet<Symbol>> = Arc::default();
+    static NO_RANGES: Arc<FxIndexMap<String, String>> = Arc::default();
+    static NO_NAMES: Arc<FxIndexSet<Symbol>> = Arc::default();
 }
 
 impl Default for Sorts {
@@ -94,7 +97,7 @@ impl Default for Sorts {
         Sorts {
             names: IndexMap::default(),
             ranges: NO_RANGES.with(Arc::clone),
-            unsettled: IndexSet::new(),
+            unsettled: FxIndexSet::default(),
             imported: NO_NAMES.with(Arc::clone),
             phrases: None,
             reals: NO_NAMES.with(Arc::clone),
@@ -113,7 +116,7 @@ impl Sorts {
     pub fn without_names(&self) -> Sorts {
         Sorts {
             names: IndexMap::default(),
-            unsettled: IndexSet::new(),
+            unsettled: FxIndexSet::default(),
             ranges: Arc::clone(&self.ranges),
             imported: Arc::clone(&self.imported),
             phrases: self.phrases.clone(),
@@ -707,9 +710,8 @@ pub fn fits(hole: &str, sort: &Sort) -> bool {
 /// such notation shares its pattern, or its parts do not fit it.
 pub fn wanted_reading(g: &Grammar, node: &Node, want: &str) -> Option<Node> {
     let pattern = &g
-        .notations
-        .iter()
-        .find(|m| m.wanted.is_none() && m.spelling() == node.spelling())?
+        .writing(node.spelling())
+        .find(|m| m.wanted.is_none())?
         .pattern;
     let other = g.notations.iter().find(|m| {
         m.wanted.as_deref() == Some(want)
@@ -1507,9 +1509,8 @@ pub fn sort_in_full(g: &Grammar, node: &Node) -> Sort {
         return node.sort().clone();
     }
     let yielded = g
-        .notations
-        .iter()
-        .find(|m| m.wanted.is_none() && m.spelling() == node.spelling())
+        .writing(node.spelling())
+        .find(|m| m.wanted.is_none())
         .and_then(|m| m.yields_whole.as_ref())
         .and_then(|whole| Sort::of_whole(whole.clone()))
         .filter(|full| full.name() == node.sort().name());

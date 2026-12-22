@@ -38,7 +38,7 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Binds, Grammar, Node, Side, Sort, Sorts, Whole};
-use crate::matching::{self, Defined, FxIndexMap};
+use crate::matching::{self, Defined, FxIndexMap, FxIndexSet};
 use crate::notations::{
     COMPLEX_MATRICES, EQUALITY, FOR_ALL, IDENTITY_MATRIX, NUMERAL, REAL_MATRICES,
     ZERO_MATRIX,
@@ -1209,37 +1209,37 @@ pub struct Reader {
     /// This and the sets below are shared with the sorts each line is
     /// parsed with (`sorts::settled`); one that changes after that is
     /// copied first.
-    pub ranges: Arc<IndexMap<String, String>>,
+    pub ranges: Arc<FxIndexMap<String, String>>,
     /// The library functions in scope: those the file imports, or every one
     /// in a library record.
-    pub imported: Arc<IndexSet<Symbol>>,
+    pub imported: Arc<FxIndexSet<Symbol>>,
     /// The phrases in scope (`Sorts::phrases`): None in a library record,
     /// which sees every one.
-    pub phrases: Option<Arc<IndexSet<Symbol>>>,
+    pub phrases: Option<Arc<FxIndexSet<Symbol>>>,
     /// What the `let` and `assume` lines put among numbers that need not
     /// be whole (`Sorts::reals`).
-    pub reals: Arc<IndexSet<Symbol>>,
+    pub reals: Arc<FxIndexSet<Symbol>>,
 }
 
 /// The library functions in scope in a theorem: those its file imports.
-fn imported_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
+fn imported_in(thm: &Theorem, env: Env) -> FxIndexSet<Symbol> {
     env.scopes
         .get(thm.scope)
-        .map(|s| s.function_names())
+        .map(|s| s.function_names().into_iter().collect())
         .unwrap_or_default()
 }
 
 /// The phrases in scope in a theorem (`phrases_at`).
-fn phrases_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
+fn phrases_in(thm: &Theorem, env: Env) -> FxIndexSet<Symbol> {
     phrases_at(thm.scope, thm.line, env)
 }
 
 /// The phrases in scope at `line` of a file, by their notations' names:
 /// those the file defines above it, and those whose defines the file
 /// imports.
-pub fn phrases_at(src: ScopeId, line: usize, env: Env) -> IndexSet<Symbol> {
+pub fn phrases_at(src: ScopeId, line: usize, env: Env) -> FxIndexSet<Symbol> {
     let Some(scope) = env.scopes.get(src) else {
-        return IndexSet::new();
+        return FxIndexSet::default();
     };
     let own = scope
         .phrases
@@ -1261,7 +1261,7 @@ pub fn phrases_at(src: ScopeId, line: usize, env: Env) -> IndexSet<Symbol> {
 
 /// The library functions in scope in a library record: every one, since the
 /// library sees itself.
-fn every_function(env: Env) -> IndexSet<Symbol> {
+fn every_function(env: Env) -> FxIndexSet<Symbol> {
     env.g
         .functions
         .keys()
@@ -1270,8 +1270,8 @@ fn every_function(env: Env) -> IndexSet<Symbol> {
 }
 
 /// Each letter a statement's range lines name, with the set it belongs to.
-pub fn ranges_of(ranges: &[Range]) -> IndexMap<String, String> {
-    let mut out = IndexMap::new();
+pub fn ranges_of(ranges: &[Range]) -> FxIndexMap<String, String> {
+    let mut out = FxIndexMap::default();
     for r in ranges {
         for name in &r.names {
             out.entry(name.clone()).or_insert_with(|| r.set.clone());
