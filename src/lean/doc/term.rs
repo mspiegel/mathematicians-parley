@@ -1667,7 +1667,7 @@ impl Term {
 
 /// A letter not among `used`, made from `letter` by priming it, as Lean
 /// writes a renamed bound variable; it joins `used`.
-fn fresh_letter(letter: &str, used: &mut BTreeSet<String>) -> String {
+pub fn fresh_letter(letter: &str, used: &mut BTreeSet<String>) -> String {
     let mut new = format!("{letter}'");
     while used.contains(&new) {
         new.push('\'');

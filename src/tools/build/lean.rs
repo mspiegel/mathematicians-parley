@@ -26,6 +26,7 @@ use crate::checker::CheckedCorpus;
 use crate::corpus::{cited_items, RecordKind};
 use crate::formula::Grammar;
 use crate::lean::casts;
+use crate::lean::congruence::Congruences;
 use crate::lean::doc::bridges::BridgeModule;
 use crate::lean::doc::file::{Binder, Command, DeclProof, Declarations, Lookup, Parts};
 use crate::lean::doc::{ConstRef, Source, Tactic, TermKind};
@@ -458,6 +459,8 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
             Route::Declined(d) => made.declined(symbol.item.clone(), &d),
         }
     }
+    let groups = &checked.library.groups;
+    let mut congruences = Congruences::of(&checked.corpus.records, groups);
     for record in &checked.corpus.records {
         if record.kind == RecordKind::Notation || record.lean_target().is_none() {
             continue;
@@ -485,6 +488,10 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
                         named_in(proof),
                     )));
                     made.statements.insert(s.decl.clone(), s.arithmetic.clone());
+                    // A phrase's item, with the lemma that it says the same
+                    // of an equal function.
+                    let lemmas = congruences.add(record, groups, s, &it.module);
+                    entry.1.extend(lemmas.into_iter().map(Command::Theorem));
                 }
                 items.insert(full, it);
             }
@@ -612,6 +619,7 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
             templates: &templates,
             targets: &targets,
             items: &items,
+            congruences: &congruences,
             ctx: &ctx,
         };
         match as_item(&sources, thm, rec) {
@@ -694,6 +702,7 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
                 templates: &templates,
                 targets: &targets,
                 items: &items,
+                congruences: &congruences,
                 ctx: &ctx,
             };
             theorem(&sources, thm, rec)

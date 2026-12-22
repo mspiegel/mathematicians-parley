@@ -5,6 +5,7 @@ use std::{cmp, iter, ptr};
 use super::super::doc::{
     forms, Arg, CountForm, LeanType, Op, Source, TacticArg, TermKind,
 };
+use super::super::sets::{is_same_function, SAME_FUNCTION_TRANS};
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
@@ -247,9 +248,25 @@ impl<'a> Proof<'a> {
                 }),
             });
         }
+        // A chain of equations of functions on sets is one of `SameFunction`
+        // throughout, its claim included, which Lean joins by a lemma of
+        // its own.
+        let of_functions = facts.iter().any(|f| is_same_function(&f.says));
+        let claim_stated = self.claim_as_stated(just.line, node);
+        let throughout = facts.iter().all(|f| is_same_function(&f.says))
+            && claim_stated.as_ref().is_some_and(is_same_function);
+        if of_functions && !throughout {
+            return Route::no(
+                "a chain of functions equal on a set and of ones equal everywhere",
+            );
+        }
         let mut read: Vec<(Printed, &'static str)> = Vec::new();
         for (link, f) in links.iter().zip(facts) {
-            let Some(symbol) = relation_symbol(&f.says) else {
+            let symbol = match of_functions {
+                true => Some("="),
+                false => relation_symbol(&f.says),
+            };
+            let Some(symbol) = symbol else {
                 return Route::no("a chain's link that is no relation");
             };
             // Only a relation of the five makes a link.
@@ -304,9 +321,13 @@ impl<'a> Proof<'a> {
             else {
                 return Route::no("a chain whose links run both ways");
             };
+            let (lemma, source) = match of_functions {
+                true => (SAME_FUNCTION_TRANS, Source::Bridge(BridgeModule::Functions)),
+                false => (lemma, Source::Mathlib),
+            };
             proof = Printed::applied(
                 lemma,
-                super::super::doc::Source::Mathlib,
+                source,
                 vec![proof, next],
                 super::super::doc::LeanType::Prop,
             );
@@ -318,7 +339,7 @@ impl<'a> Proof<'a> {
         if rel == "=" && chain.claim_turned {
             proof = super::super::tactics::symm(super::super::tactics::bracket(proof));
         }
-        let Some(claim) = self.claim_as_stated(just.line, node) else {
+        let Some(claim) = claim_stated else {
             return Route::no("a chain's claim Lean does not state");
         };
         // A claim of ℚ is taken back from the chain in ℝ by ℚ's cast lemmas

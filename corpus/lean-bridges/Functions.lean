@@ -10,6 +10,9 @@ public import Mathlib.Data.Set.Operations
 public import Mathlib.Data.Set.Finite.Range
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.GroupTheory.Perm.Sign
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Order.Interval.Set.Defs
 
 /-!
 # Functions
@@ -53,6 +56,23 @@ theorem SameFunction.trans {α β : Type*} {f g k : α → β} {A B C : Set α}
 item, `by rfl`, holds whether its equation is one of functions or not. -/
 @[refl] theorem SameFunction.refl {α β : Type*} (f : α → β) (A : Set α) : SameFunction f f A A :=
   ⟨rfl, fun _ _ => rfl⟩
+
+/-- A phrase says the same of f as of g, from `h : SameFunction f g A B`:
+f has derivative L at c just where g does. The two statements are walked
+together under each "for all", "there is" and "and", keeping what each
+says on the way, and where they part f is applied at points that puts in A,
+where f and g agree. The equation of the domains is put in by `subst`: a
+`rfl` pattern written in a macro is a name, and puts in nothing. -/
+macro "respects_function" h:ident : tactic =>
+  `(tactic| (
+    obtain ⟨same, agree⟩ := $h
+    subst same
+    repeat' first
+      | refine and_congr_right fun _ => ?_
+      | refine forall_congr' fun _ => ?_
+      | refine exists_congr fun _ => ?_
+      | exact Iff.rfl
+    all_goals grind [Set.EqOn, abs_lt]))
 
 /-- g : D → Y of a function g whose own definition gives its domain A, the
 derivative f′, defined where f is differentiable: A is D, and g sends D into

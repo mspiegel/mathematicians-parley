@@ -343,6 +343,20 @@ impl<'a> Elaborator<'a> {
                 &[&made],
             )));
         }
+        // A map whose domain changes, its rule changing with it or a domain
+        // spelling its letter (`domain_holding`): `mpteq12dv` keeps the
+        // letter apart from the scope, so it is carried over a spare where
+        // the scope spells it, as a line in scope writing f′ spells the
+        // letter of f′'s map.
+        if label == "cmpt"
+            && g[0] == w[0]
+            && g[1] != w[1]
+            && g[0].alone().is_some_and(|n| {
+                scope.has(n) && (g[2] != w[2] || g[1].has(n) || w[1].has(n))
+            })
+        {
+            return self.over_spare_letter(given, want, 0, scope, facts, step, leaf);
+        }
         // A map's rule is carried the same way, under its letter's
         // membership of the domain (`mpteq2dva`): a map applied inside a
         // map, (n ∈ ℕ ↦ x(n)) at x the map sending j ∈ ℕ to s(j), is read

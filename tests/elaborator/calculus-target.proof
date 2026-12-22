@@ -1,11 +1,8 @@
 import definition         stdlib/calculus/open
+import definition         stdlib/calculus/between-numbers
 import definition         stdlib/derivatives/differentiable-on
 import definition         stdlib/derivatives/nth-derivative
-
-define taylor-polynomial: the Taylor polynomial of f of degree n at c is
-       the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ,
-       for f a function from reals to reals, n ∈ ℕ₀, c ∈ the domain of f⁽ⁿ⁾    (D1)
-       reads the polynomial of degree n agreeing with f's derivatives at c
+import definition         stdlib/taylor/taylor-polynomial
 
 theorem taylor-statement
   note        The statement reads: assumed here, it is proved in the library stage.
@@ -19,10 +16,10 @@ theorem taylor-statement
   assume x ≠ c                                                        (H8)
   let P be the Taylor polynomial of f of degree n at c                (H9)
          reads the Taylor polynomial
-  assume there exists ξ ∈ ℝ such that ((c < ξ and ξ < x) or (x < ξ and ξ < c)) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹    (H10)
-  then there exists ξ ∈ ℝ such that ((c < ξ and ξ < x) or (x < ξ and ξ < c)) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹
+  assume there exists ξ ∈ ℝ such that (ξ is between c and x) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹    (H10)
+  then there exists ξ ∈ ℝ such that (ξ is between c and x) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹
 
-1.  there exists ξ ∈ ℝ such that ((c < ξ and ξ < x) or (x < ξ and ξ < c)) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹
+1.  there exists ξ ∈ ℝ such that (ξ is between c and x) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹
     restate H10
 
 theorem the-taylor-polynomial-by-its-definition
@@ -33,4 +30,4 @@ theorem the-taylor-polynomial-by-its-definition
   then the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
 
 1.  the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
-    D1
+    def:taylor-polynomial

@@ -1311,14 +1311,14 @@ impl<'a> Elaborator<'a> {
         // A symbol is written as the function itself at its point.
         let mut name_terms = Vec::new();
         for name in &made.said.names {
-            name_terms.push(match made.by_symbol {
-                true => made.function.clone(),
-                false => self.name_term(name)?,
+            name_terms.push(match made.slot {
+                Some(_) => made.function.clone(),
+                None => self.name_term(name)?,
             });
         }
         let mut calls = Vec::new();
         let read = self.calls_read_out(chain, taken, &swaps, &name_terms, &mut calls);
-        let deciders = self.calls_deciding(rule, step, places)?;
+        let deciders = self.calls_deciding(made, rule, step, places)?;
         for call in &calls {
             let inner = self.to_term(&call.inner);
             let y = self.rpn(&inner.children()[0]);
@@ -1363,7 +1363,7 @@ impl<'a> Elaborator<'a> {
                 to = t!(to, label, "cfv");
             }
             // A symbol written there is that value already.
-            if made.by_symbol {
+            if made.slot.is_some() {
                 self.know(&known, t!(call.from, call.to, "wceq"), proof);
                 continue;
             }
@@ -1500,14 +1500,20 @@ impl<'a> Elaborator<'a> {
 
     /// For each call the rule makes, as the step's value writes it, the
     /// index at which it is below the head (`CallBelow::at`): the record's
-    /// calls read at the values the record gives the head's letters.
+    /// calls read at the values the record gives the head's letters, and
+    /// with what fills a symbol's slot in the place of the slot's letter:
+    /// f⁽ᵏ⁾ of the rule for f⁽ᵏ⁺¹⁾ is (g′)⁽ᵐ⁾ in a step on (g′)⁽ᵐ⁺¹⁾.
     fn calls_deciding(
         &mut self,
+        made: &Recurrence,
         rule: &RecursionRule,
         step: &RecursionStep,
         places: &[Place],
     ) -> Checked<Vec<(Rpn, usize)>> {
         let mut letters = IndexMap::new();
+        if let Some(slot) = &made.slot {
+            letters.insert(slot.letter.clone(), slot.term.clone());
+        }
         for (i, head) in rule.head.iter().enumerate() {
             match head {
                 HeadArgument::Numeral(_) => {}
@@ -1533,7 +1539,7 @@ impl<'a> Elaborator<'a> {
         Ok(out)
     }
 
-    /// A recorded call read with the head's letters at their values.
+    /// A recorded call read with each of `letters` at its value.
     fn call_read(
         &mut self,
         below: &CallBelow,

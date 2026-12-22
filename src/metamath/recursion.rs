@@ -251,10 +251,27 @@ pub struct Recurrence {
     pub free_function: String,
     /// frecs(T, D, G).
     pub function: Rpn,
-    /// Whether its one name is a symbol a define gives, `f♯⁽ᵏ⁾`, which is
-    /// written as F at its point wherever it stands (`symbol_function`)
-    /// and has no map of its own.
-    pub by_symbol: bool,
+    /// What fills the symbol's slot, where its one name is a symbol a
+    /// define gives, `f♯⁽ᵏ⁾`, which is written as F at its point wherever
+    /// it stands (`symbol_function`) and has no map of its own. None of a
+    /// define by recursion of named functions.
+    pub slot: Option<SlotFilled>,
+}
+
+/// A symbol's slot and the term in it: f of `f⁽ᵏ⁾` and g′ of `(g′)⁽ᵏ⁾`. The
+/// define's rules are written with the letter, and read with the term.
+#[derive(Clone, Debug)]
+pub struct SlotFilled {
+    pub letter: String,
+    pub term: Rpn,
+}
+
+/// The symbol a recursion gives, as a page writes it
+/// (`Elaborator::recurrence`).
+struct SymbolWritten {
+    /// The name of its notation.
+    notation: String,
+    slot: SlotFilled,
 }
 
 impl Recurrence {
@@ -386,7 +403,7 @@ impl<'a> Elaborator<'a> {
         if let Some(function) = self.symbol_functions.get(&key) {
             return Ok(function.clone());
         }
-        let kept = self.names.insert(symbol.slot.clone(), filled);
+        let kept = self.names.insert(symbol.slot.clone(), filled.clone());
         let read = RulesRead {
             sets: slice::from_ref(&symbol.index_set),
             values: &symbol.values,
@@ -395,7 +412,13 @@ impl<'a> Elaborator<'a> {
             &symbol.recursion,
             read,
             self.at,
-            Some(notation.to_string()),
+            Some(SymbolWritten {
+                notation: notation.to_string(),
+                slot: SlotFilled {
+                    letter: symbol.slot.clone(),
+                    term: filled,
+                },
+            }),
         );
         match kept {
             Some(t) => self.names.insert(symbol.slot.clone(), t),
@@ -407,15 +430,15 @@ impl<'a> Elaborator<'a> {
     }
 
     /// How a define by recursion is built (`Recurrence`), from its rules
-    /// as `read`: kept by its function, which is given back. `symbol` names
-    /// the notation a symbol the recursion gives is written by, whose calls
-    /// are the symbol written.
+    /// as `read`: kept by its function, which is given back. `symbol` is
+    /// the symbol the recursion gives, where it gives one, whose calls are
+    /// the symbol written.
     fn recurrence(
         &mut self,
         said: &Recursion,
         read: RulesRead<'_>,
         line: usize,
-        symbol: Option<String>,
+        symbol: Option<SymbolWritten>,
     ) -> Checked<Rpn> {
         let shape = PointShape::of(said);
         let trees = read.values;
@@ -430,12 +453,15 @@ impl<'a> Elaborator<'a> {
         let free_point = self.spare_var()?;
         let free_function = self.spare_var()?;
         let point = t!(point_letter, "cv");
-        let by_symbol = symbol.is_some();
+        let (notation, slot) = match symbol {
+            Some(s) => (Some(s.notation), Some(s.slot)),
+            None => (None, None),
+        };
         let calls = CallsRead {
             names: said.names.clone(),
             function: t!(function_letter, "cv"),
             shape: shape.clone(),
-            symbol,
+            symbol: notation,
         };
         let tree_of = |rule: &RecursionRule| {
             said.rules
@@ -491,7 +517,7 @@ impl<'a> Elaborator<'a> {
         // the function, and a binder of that letter over it could be
         // neither carried nor renamed. G as the rules spell it is kept
         // beside, and taken at each point (`step_at`).
-        let (step, step_as_written) = match by_symbol {
+        let (step, step_as_written) = match slot.is_some() {
             true => {
                 let bound = self.letters_bound(&self.to_term(&tuple_of(&values)));
                 let mut apart = state::Binding::new();
@@ -523,7 +549,7 @@ impl<'a> Elaborator<'a> {
                 free_point,
                 free_function,
                 function: function.clone(),
-                by_symbol,
+                slot,
             },
         );
         Ok(function)

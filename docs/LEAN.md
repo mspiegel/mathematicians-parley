@@ -896,6 +896,22 @@ is total. It is one predicate with its own `.symm`, `.trans` and `.refl`, so
 the writer turns and chains it as it does any equation. Where both domains
 are whole types it is plain `f = g`.
 
+`SameFunction f g A B` says only that f and g agree on A. Put into a line,
+it is taken by a motive only where A or B is the whole type; otherwise, and
+in a side of the claim that is a function, `substitute f = g` goes by lemmas
+(`src/lean/congruence.rs`). Each phrase define that states something of a
+function whose domain its item names has one beside its item:
+`def_has_derivative_congr_f` says that, given `SameFunction f f' D_f D_f'`,
+f has derivative L at c just where f' does. The bridge tactic
+`respects_function` proves each. A phrase naming a value has no lemma of its
+own: f′ is written out as the L such that f has derivative L at c, on the set
+where f is differentiable, and the lemmas for those two phrases reach f
+there. A step cites the lemmas of the phrases f stands in on the page,
+`simpa only [↓def_has_derivative_congr_f (h' := e)] using l` into a line l,
+and `simp only […]; rfl` into a side of the claim. `↓` takes a phrase before
+what is inside it. Where f stands outside every phrase, in `f(x)`, the step
+declines.
+
 A define giving a symbol by recursion whose values are functions,
 `f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, is one generated function in its file's items
 module. At each index it gives the pair of the function the symbol is there

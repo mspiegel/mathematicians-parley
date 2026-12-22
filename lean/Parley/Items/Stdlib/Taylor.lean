@@ -25,14 +25,14 @@ public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Positivity.Finset
 
-/-! Written from tests/elaborator/calculus-target.proof by parley build lean. -/
+/-! Written from corpus/stdlib/taylor.proof by parley build lean. -/
 
 public section
 
-namespace Parley.Items.Tests.Elaborator.CalculusTarget
+namespace Parley.Items.Stdlib.Taylor
 
 theorem def_taylor_polynomial (c : ℝ) (f : ℝ → ℝ) (D_f : Set ℝ) (n : ℤ) (hn : 0 ≤ n) :
     (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) :=
   by rfl
 
-end Parley.Items.Tests.Elaborator.CalculusTarget
+end Parley.Items.Stdlib.Taylor

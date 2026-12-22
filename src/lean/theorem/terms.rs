@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::slice;
 
+use super::super::congruence::Congruences;
 use super::super::doc::{
     Arg, BoundForm, LeanType, Op, Quant, Source, Tactic, TacticArg, TermKind,
 };
@@ -1301,6 +1302,9 @@ pub struct Sources<'a> {
     /// Every item a citation may name that has a Lean form, by full name:
     /// the library's records and the corpus's theorems.
     pub items: &'a IndexMap<String, Item>,
+    /// The lemmas that a phrase says the same of a function as of an equal
+    /// one, which put one function for another inside a phrase.
+    pub congruences: &'a Congruences,
     /// What the checker matches terms with, its identity elements among
     /// them, so that a step is read as the checker decided it.
     pub ctx: &'a Context,

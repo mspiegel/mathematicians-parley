@@ -81,8 +81,8 @@ pub fn entries_of(set: &Node) -> Option<Num> {
     }
 }
 
-/// The letter type of a matrix's Lean type, for a letter that names such a
-/// term. None for any other type.
+/// The letter type of a matrix's Lean type, or of a function's from numbers
+/// to numbers, for a letter that names such a term. None for any other type.
 pub fn letter_type_of(ty: &LeanType) -> Option<LetterType> {
     match ty {
         LeanType::Matrix {
@@ -94,6 +94,12 @@ pub fn letter_type_of(ty: &LeanType) -> Option<LetterType> {
             columns: (**columns).clone(),
             entries: *entries,
         }),
+        LeanType::Fun { from, to } => match (&**from, &**to) {
+            (LeanType::Num(from), LeanType::Num(to)) => {
+                Some(LetterType::function(*from, *to))
+            }
+            _ => None,
+        },
         _ => None,
     }
 }

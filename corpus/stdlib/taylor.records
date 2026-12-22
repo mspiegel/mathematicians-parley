@@ -1,0 +1,18 @@
+# Standard library: Taylor polynomials
+#
+# The Taylor polynomial of a function of a real variable, a define of
+# corpus/stdlib/taylor.proof, which has no record, and what a proof about it
+# rests on; the theorems below are proved there.
+#
+# One record per item. A record begins at column 0 with its kind, axiom,
+# theorem or definition, and its name; `mundane` before the kind marks an
+# item a proof takes for granted. A proof imports each item it cites,
+# `import <header> stdlib/taylor/<name>`, where the header is the record's.
+
+theorem derivative-first
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  then        (f′)⁽ᵏ⁾ = f⁽ᵏ⁺¹⁾
+  metamath-proof stdlib/taylor/derivative-first
+  lean-proof  stdlib/taylor/derivative-first

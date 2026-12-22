@@ -41,7 +41,10 @@ pub const INVERSE: &str = "LeanBridges.Functions.inverse";
 const THE: &str = "LeanBridges.Reasoning.the";
 
 /// f = g of functions on sets, one domain and one value at each point.
-const SAME_FUNCTION: &str = "LeanBridges.Functions.SameFunction";
+pub const SAME_FUNCTION: &str = "LeanBridges.Functions.SameFunction";
+
+/// f = h from f = g and g = h, of functions on sets.
+pub(super) const SAME_FUNCTION_TRANS: &str = "LeanBridges.Functions.SameFunction.trans";
 
 /// f = f on a set, the same function on the same domain.
 const SAME_FUNCTION_REFL: &str = "LeanBridges.Functions.SameFunction.refl";
@@ -107,16 +110,28 @@ pub(super) fn is_univ(set: &Printed) -> bool {
     matches!(&inner.kind, TermKind::Const(c) if c.name == "Set.univ")
 }
 
+/// Whether Lean states an equation of two functions on sets, `SameFunction
+/// f g A B` (`Writer::function_equality`), which turns and chains by the
+/// bridge's `.symm` and `.trans`.
+pub(super) fn is_same_function(stated: &Printed) -> bool {
+    match &stated.kind {
+        TermKind::App { head, .. } => {
+            matches!(&head.kind, TermKind::Const(c) if c.name == SAME_FUNCTION)
+        }
+        TermKind::Paren(inner) => is_same_function(inner),
+        _ => false,
+    }
+}
+
 /// The proof of an equation Lean states with one term on both sides,
 /// `stated`: `rfl`, and of two functions on a set, `SameFunction f f A A`
 /// (`Writer::function_equality`), the bridge's `SameFunction.refl f A`.
 pub(super) fn identity_proof(stated: &Printed) -> Printed {
-    if let TermKind::App { head, args, .. } = &stated.kind {
-        let same = matches!(&head.kind, TermKind::Const(c) if c.name == SAME_FUNCTION);
+    if let TermKind::App { args, .. } = &stated.kind {
         if let (
             true,
             [super::doc::Arg::Explicit(f), _, super::doc::Arg::Explicit(set), _],
-        ) = (same, args.as_slice())
+        ) = (is_same_function(stated), args.as_slice())
         {
             return Printed::applied(
                 SAME_FUNCTION_REFL,
@@ -2166,7 +2181,7 @@ impl Writer<'_> {
     /// Whether a term is a function of one argument: a letter typed as one,
     /// a map given by its values, or a symbol a define gives by recursion
     /// with such a function in its slot, `f♯⁽ᵏ⁾`.
-    fn is_function(&self, f: &Node) -> bool {
+    pub fn is_function(&self, f: &Node) -> bool {
         if f.notation() == MAP {
             return true;
         }

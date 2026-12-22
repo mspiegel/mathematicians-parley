@@ -21,6 +21,7 @@ public import Parley.Items.Stdlib.Sums
 public import Parley.Items.Stdlib.Trigonometry
 public import Parley.Items.Stdlib.Continuity
 public import Parley.Items.Stdlib.Limits
+public import Parley.Items.Stdlib.Taylor
 public import Parley.Items.Proofs.Wiedijk.Ballot
 public import Parley.Items.Proofs.Wiedijk.ErdosSzekeres
 public import Parley.Items.Proofs.Wiedijk.PerfectNumbers
@@ -37,7 +38,6 @@ public import Parley.Items.Tests.Elaborator.APhraseWithAWherePart
 public import Parley.Items.Tests.Elaborator.APhraseWithAnd
 public import Parley.Items.Tests.Elaborator.APhraseWithSlotsSideBySide
 public import Parley.Items.Tests.Elaborator.ASymbolDefineReadAtAPoint
-public import Parley.Items.Tests.Elaborator.CalculusTarget
 public import Parley.Items.Tests.Elaborator.DefineRanges
 public import Parley.Items.Tests.Elaborator.IsAndVerbPhrases
 public import Parley.Items.Tests.Elaborator.NounPhraseDefines
@@ -230,6 +230,7 @@ public import Parley.Stdlib.Sums.ProductConstant
 public import Parley.Stdlib.Sums.ProductFactor
 public import Parley.Stdlib.Sums.ProductReorder
 public import Parley.Stdlib.Sums.RangeOrOutside
+public import Parley.Stdlib.Taylor.DerivativeFirst
 public import Parley.Proofs.Euclid.AMidpointByCoordinates.AMidpointByCoordinates
 public import Parley.Proofs.Euclid.AcuteAngleBySquares.AcuteAngleBySquares
 public import Parley.Proofs.Euclid.AltitudeMeanProportional.AltitudeMeanProportional
@@ -1182,6 +1183,9 @@ public import Parley.Tests.Elaborator.ASumOverACompoundOfADefinedFunction.ASumOf
 public import Parley.Tests.Elaborator.ASuppositionWrittenOtherwise.AClaimDenyingItsSuppositionWrittenOtherwise
 public import Parley.Tests.Elaborator.ASuppositionWrittenOtherwise.ASuppositionDenyingItsClaimWrittenOtherwise
 public import Parley.Tests.Elaborator.ASymbolDefineReadAtAPoint.ASymbolDefineReadAtAPoint
+public import Parley.Tests.Elaborator.ASymbolRecursionOfAnotherFunction.ASymbolRecursionAtAnotherLetter
+public import Parley.Tests.Elaborator.ASymbolRecursionOfAnotherFunction.ASymbolRecursionAtADerivative
+public import Parley.Tests.Elaborator.ASymbolRecursionOfAnotherFunction.ASymbolRecursionUnderInduction
 public import Parley.Tests.Elaborator.ASymbolRecursionOverASetBuilder.ASymbolRecursionOverASetBuilder
 public import Parley.Tests.Elaborator.ASymbolRecursionOverASetBuilder.ALiftByItsDefinition
 public import Parley.Tests.Elaborator.ASymbolRecursionRenamedThroughout.ASymbolRecursionRenamedThroughout
@@ -1231,6 +1235,11 @@ public import Parley.Tests.Elaborator.AnAssumeLineOfSeveralSentences.AnAssumeLin
 public import Parley.Tests.Elaborator.AnAssumeLineOfSeveralSentences.AnOpeningAssumeOfSeveralSentences
 public import Parley.Tests.Elaborator.AnAtomNotSaidReal.AnOrderOfTwoRoots
 public import Parley.Tests.Elaborator.AnEntrywiseMatrix.AMatrixUnit
+public import Parley.Tests.Elaborator.AnEqualFunctionPutInAPhrase.AnEqualFunctionPutInADerivative
+public import Parley.Tests.Elaborator.AnEqualFunctionPutInAPhrase.AnEqualFunctionHasTheDerivative
+public import Parley.Tests.Elaborator.AnEqualFunctionPutInAPhrase.AnEqualFunctionIsContinuous
+public import Parley.Tests.Elaborator.AnEqualFunctionPutInAPhrase.DerivativesOfEqualFunctions
+public import Parley.Tests.Elaborator.AnEqualFunctionPutInAPhrase.TheFirstDerivative
 public import Parley.Tests.Elaborator.AnEquationThePairsMakeTrue.AnEquationThePairsMakeTrue
 public import Parley.Tests.Elaborator.AnEquationTurnedInside.AnEquationTurnedInside
 public import Parley.Tests.Elaborator.AnExhibitAtAnIdentityElement.AnExhibitAtAnIdentityElement
@@ -2535,6 +2544,7 @@ public import Parley.Tests.Stdlib.Sums.ARealSumDifference
 public import Parley.Tests.Stdlib.Sums.ARealProductExtended
 public import Parley.Tests.Stdlib.Sums.ARealProductEmptyRange
 public import Parley.Tests.Stdlib.Sums.ARealSumAddOne
+public import Parley.Tests.Stdlib.Taylor.TheSecondDerivativeOfTheDerivative
 public import Parley.Tests.Stdlib.Trigonometry.CosComplex
 public import Parley.Tests.Stdlib.Trigonometry.SinComplex
 public import Parley.Tests.Stdlib.Trigonometry.CosNegative

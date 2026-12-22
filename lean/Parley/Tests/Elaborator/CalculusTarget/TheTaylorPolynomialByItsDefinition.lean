@@ -30,7 +30,7 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Parley.Items.Stdlib.Derivatives
-public import Parley.Items.Tests.Elaborator.CalculusTarget
+public import Parley.Items.Stdlib.Taylor
 
 /-! Written from tests/elaborator/calculus-target.proof by parley build lean. -/
 
@@ -40,7 +40,7 @@ namespace Parley.Tests.Elaborator.CalculusTarget.TheTaylorPolynomialByItsDefinit
 
 theorem the_taylor_polynomial_by_its_definition (f : ℝ → ℝ) (n : ℤ) (hH2 : 0 ≤ n) (c : ℝ) (hH4 : c ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) n).2) :
     (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) := by
-  -- 1. D1
+  -- 1. def:taylor-polynomial
   exact rfl
 
 end Parley.Tests.Elaborator.CalculusTarget.TheTaylorPolynomialByItsDefinition

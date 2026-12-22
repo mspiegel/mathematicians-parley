@@ -1,0 +1,12 @@
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/nth-derivative
+import theorem            stdlib/taylor/derivative-first
+import mundane theorem    stdlib/sets/subset-self
+
+theorem the-second-derivative-of-the-derivative
+  let g : ℝ → ℝ                                                       (H1)
+  then (g′)⁽²⁾ = g⁽²⁺¹⁾
+
+1.  (g′)⁽²⁾ = g⁽²⁺¹⁾
+    thm:derivative-first D := ℝ, f := g, k := 2
+    requires ℝ ⊆ ℝ: mun:subset-self

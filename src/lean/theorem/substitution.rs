@@ -1397,6 +1397,12 @@ impl<'a> Proof<'a> {
                 return Some(ty.clone());
             }
         }
+        // A map given by its values, or a symbol with one in its slot,
+        // (f′)⁽ᵐ⁾.
+        if self.writer.is_function(was) {
+            let printed = self.writer.function_printed(was).built()?;
+            return printed.ty.as_ref().and_then(letter_type_of);
+        }
         if self.writer.is_number(was) {
             return None;
         }
@@ -1506,6 +1512,103 @@ impl<'a> Proof<'a> {
         Route::Built(applied("funext", vec![Arg::Explicit(everywhere)]))
     }
 
+    /// `substituted_by_record` of a function put for another, `was`, inside
+    /// phrases: `simpa only [↓def_has_derivative_congr_f (h' := e)] using
+    /// l`, the lemma of each phrase that says something of `was`
+    /// (`Congruences::putting`) at the equation e, taken at the phrase
+    /// before what is inside it, in the line put into and in the claim
+    /// alike. Of a side of the claim, the two sides are then one function.
+    /// An equation of functions on the whole type is Lean's own, and is
+    /// rewritten with. Declined where `was` stands outside every phrase.
+    fn function_put(
+        &self,
+        rec: &Substituted,
+        was: &Node,
+        equation: Printed,
+        row: Option<&GivenEquation>,
+    ) -> Route<doc::Proof> {
+        let stated = match self.writer.function_equality(&rec.equation) {
+            Some(Route::Built(s)) => s,
+            Some(Route::Declined(d)) => return Route::Declined(d),
+            None => return Route::no("an equation of no functions put in a function"),
+        };
+        let plain = matches!(stated.kind, TermKind::Infix { .. });
+        if plain && matches!(rec.into, SubstitutedInto::ClaimSide(_)) {
+            let rules = TacticArg::Rules(vec![t::forwards(equation)]);
+            return Route::Built(doc::Proof::By(t::call("rw", vec![rules])));
+        }
+        let Some(as_read) = &self.rec.page_as_read else {
+            return Route::no("a function put for another in a page of no phrases");
+        };
+        let mut lemmas = BTreeMap::new();
+        for (key, read) in as_read.entries() {
+            let Some(written) = self.rec.page.at(key) else {
+                continue;
+            };
+            for part in read_as(read, written, &rec.start) {
+                let found =
+                    self.sources
+                        .congruences
+                        .putting(&part, was, self.sources.grammar);
+                let Some(found) = found else {
+                    return Route::no(
+                        "a function put for another where no phrase speaks of it",
+                    );
+                };
+                lemmas.extend(found);
+            }
+        }
+        if lemmas.is_empty() {
+            return Route::no("a function put for another in no phrase");
+        }
+        let rules = lemmas
+            .into_values()
+            .map(|l| {
+                t::before(Printed {
+                    kind: TermKind::App {
+                        head: Box::new(Printed::head(
+                            &l.decl,
+                            doc::Source::Item(l.module),
+                        )),
+                        args: vec![Arg::Named {
+                            name: l.hypothesis,
+                            value: equation.clone(),
+                        }],
+                        explicit: false,
+                    },
+                    ty: None,
+                })
+            })
+            .collect();
+        let line = match (&rec.into, row) {
+            (SubstitutedInto::ClaimSide(_), _) => {
+                return Route::Built(doc::Proof::By(Tactic::Seq(vec![
+                    t::simp_only(false, None, rules, None),
+                    t::call("rfl", vec![]),
+                ])))
+            }
+            (SubstitutedInto::Line(at), _) => match self.put_into_line(at) {
+                Route::Built(p) => p.proof,
+                Route::Declined(d) => return Route::Declined(d),
+            },
+            (
+                SubstitutedInto::RowAbove,
+                Some(GivenEquation {
+                    above: Some(above), ..
+                }),
+            ) => above.proof.clone(),
+            _ => return Route::no("a function put into no line or side"),
+        };
+        Route::Built(doc::Proof::By(t::call(
+            "simpa",
+            vec![
+                TacticArg::Only,
+                TacticArg::Rules(rules),
+                TacticArg::Using(line),
+            ],
+        )))
+    }
+
     /// `substituted_by_record` of a term that is no number, `was`, of the
     /// type `letter_ty`: the motive over the places the record names, its
     /// letter of that type. Into a line or the row above, `Eq.subst` of the
@@ -1527,14 +1630,29 @@ impl<'a> Proof<'a> {
     ) -> Route<super::super::doc::Proof> {
         let PutTerms { was, now } = put;
         let m = &rec.meeting;
-        if m.renamed || m.drops_identity() {
-            return Route::no("a putting that meets the claim other than as written");
+        let otherwise = "a putting that meets the claim other than as written";
+        if m.drops_identity() {
+            return Route::no(otherwise);
         }
-        let equation =
-            match self.functions_equal_everywhere(&rec.equation, was, now, equation) {
-                Route::Built(e) => e,
-                Route::Declined(d) => return Route::Declined(d),
-            };
+        // A side that is a function, f′ of the claim f′ = g′, is no set or
+        // number a motive gives, and an equation of functions on sets may be
+        // taken by no motive: either is put by the phrases' lemmas.
+        let side_is_function = matches!(rec.into, SubstitutedInto::ClaimSide(_))
+            && self.writer.is_function(&rec.start);
+        if side_is_function {
+            return self.function_put(rec, was, equation, row);
+        }
+        let everywhere =
+            self.functions_equal_everywhere(&rec.equation, was, now, equation.clone());
+        let equation = match everywhere {
+            Route::Built(e) => e,
+            Route::Declined(_) => return self.function_put(rec, was, equation, row),
+        };
+        // The phrases' lemmas take a renamed letter as it is; a motive's
+        // statement is met as it is written.
+        if m.renamed {
+            return Route::no(otherwise);
+        }
         let Some(letter) = self.motive_letter(&rec.start) else {
             return Route::no("no fresh letter for a substitution's motive");
         };
@@ -3161,6 +3279,25 @@ impl<'a> Proof<'a> {
             equation.clone(),
         ))
     }
+}
+
+/// Each part of `read`, a sentence as the page writes it, that is `wanted`
+/// in `written`, the same sentence with its phrases written out: the two
+/// walked together as far as they are built alike.
+fn read_as(read: &Node, written: &Node, wanted: &Node) -> Vec<Node> {
+    if written.spelt_alike(wanted) {
+        return vec![read.clone()];
+    }
+    let alike = read.notation() == written.notation()
+        && read.children().len() == written.children().len();
+    if !alike {
+        return Vec::new();
+    }
+    read.children()
+        .iter()
+        .zip(written.children())
+        .flat_map(|(r, w)| read_as(r, w, wanted))
+        .collect()
 }
 
 /// Whether two terms Lean writes are one, apart at most in the letters

@@ -11,6 +11,7 @@ use std::process::Command;
 
 pub mod algebra;
 pub mod casts;
+pub mod congruence;
 pub mod doc;
 pub mod export;
 pub mod expr;

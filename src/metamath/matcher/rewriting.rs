@@ -668,9 +668,32 @@ impl<'a> Elaborator<'a> {
         if self.term(node)? == *old {
             return Ok(Built((new.clone(), eqproof.clone())));
         }
-        // A phrase is its meaning in set.mm, so it is rewritten there.
-        if let Some(meaning) = self.phrase_written_out(node) {
-            return self.rewrite(&meaning, old, new, scope, eqproof);
+        // A phrase is its meaning in set.mm, and a symbol given by recursion,
+        // f⁽ᵏ⁾, its function's value at the index (`term`), so what is
+        // written there is rewritten as the kernel term it is, its bound
+        // letters as `term` spells them.
+        let symbol = self
+            .library_read
+            .symbol_recursions
+            .contains_key(node.notation_name().as_ref());
+        if symbol || self.phrase_written_out(node).is_some() {
+            let said = self.term(node)?;
+            if !holds_run(&said, old) {
+                return Ok(Route::no(format!("nothing to rewrite in {said}")));
+            }
+            let before = self.to_term(&said);
+            let after = self.replaced(&before, old, &self.to_term(new));
+            let known = Facts::new();
+            self.know(&known, t!(old, new, "wceq"), eqproof.clone());
+            let proof = take!(self.congruence(
+                &before,
+                &after,
+                scope,
+                &known,
+                None,
+                &Leaf::Rows(vec![Row::Held])
+            )?);
+            return Ok(Built((self.rpn(&after), proof)));
         }
         // A library function's application fills what its definition builds
         // with its arguments; its name fills no slot.
