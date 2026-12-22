@@ -967,8 +967,10 @@ out at that step.
   `exhibit` asks of its values and the line that shows it; a part of what
   an `obtain` claims and the part of the "there is" it meets; a
   calculation link and the line it cites; a side of an equation, in a
-  define step or a calculation link citing a define, met with the define
-  read out, `DefineEquation`: `h(x) = 2·x`, with h the map sending y to
+  define step, a calculation link or a `transitivity` chain's link citing
+  a define, met with the define read out, `DefineEquation` (a chain's link
+  keyed by its place in the chain, `DefineAt::in_chain`): `h(x) = 2·x`,
+  with h the map sending y to
   2·y + 0, records the drop that leaves `2·x`; or a fact a membership took),
   the formula as read, and
   each element dropped: its place, the operation and element

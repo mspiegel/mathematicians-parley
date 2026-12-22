@@ -866,8 +866,8 @@ once, but it forbids the map's letter in the scope, and the scope holds that
 very equation. What the rule asks, that n is in the domain, is the step's to
 supply in a `requires` line.
 
-A calculation link or a step citing a define whose meeting dropped an
-identity element (`DroppedIn::DefineEquation`) is carried side by side: each
+A calculation link, a link of a `transitivity` chain, or a step citing a
+define whose meeting dropped an identity element (`DroppedIn::DefineEquation`) is carried side by side: each
 side to the formula the record read it as, with the define read out, then by
 the identity laws at the recorded places to its bare form, and the two bare
 forms met as the record met them.
