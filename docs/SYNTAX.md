@@ -53,8 +53,8 @@ theorem even-square
   A be a point` for a point of the plane, `let f be a function on A` for a
   function known by its domain alone, `let f : A → B` for a
   function with its domain and codomain, `let f : A → B be one-to-one`, `be
-  onto` or `be one-to-one and onto` for such a function with a property,
-  `let p : ℂ → ℂ be a polynomial` for a polynomial on a stated domain,
+  onto`, `be one-to-one and onto` or `let p : ℂ → ℂ be a polynomial` for such
+  a function with a property,
   `let A be an n × m matrix over ℝ` for a matrix, `let b be a vector of n
   real numbers` for a vector, and `let G be a group with
   operation · and identity e` for a group. A library item may also write `let P be a
@@ -73,15 +73,15 @@ theorem even-square
   does `for all X ⊆ A`, `there is X ⊆ A with`, `{X ⊆ A : …}` and a
   define ending `for X ⊆ A`: each is the power-set form written in the
   words a school reader has, and builds the same formula.
-  Those thirteen are all the forms a `let` line has. It carries an
+  Those twelve are all the forms a `let` line has. It carries an
   introduction, which names something and says what it is, and never a
   formula; `assume` is the line that asserts. The one thing a `let`
   asserts is what `be` says of a function, "be" being how English says
   "is" after "let": `let f : A → B be one-to-one` asserts that f is
   one-to-one, and `let p : ℂ → ℂ be a polynomial` that p is one, and a
-  citation of an item written so must supply it. A polynomial is said in
-  words throughout, "p is a polynomial" and "there is a polynomial q with
-  …", and what it means is below ("A polynomial says what it takes").
+  citation of an item written so must supply it. What follows `be` is any
+  phrase said of the function alone, so a define of "p is a …" gives `let
+  p : A → B be a …`.
   "There is f : X → Y with …" is the "there is" of the functions from X to
   Y, a set the page never writes (`GRAMMAR.md`, `fills`), and an
   obtain from it states f : X → Y as the membership of f.
@@ -644,6 +644,14 @@ Formulas use the notation of `READERS.md`, with these rules for reading:
   `LINTER.md` says which of the two forms to write where.
 - A claim that is a conjunction is written as separate sentences, so that a
   long "and" is never written: "p ∈ ℤ. q ∈ ℤ. q > 0."
+- A "there is" may be followed by a sentence saying what else its letter is:
+  "There is q : ℂ → ℂ with p(x) = (x − a)·q(x) for all x ∈ ℂ. q is also a
+  polynomial." The two are one claim, "there is q : ℂ → ℂ with (q is a
+  polynomial and p(x) = (x − a)·q(x) for all x ∈ ℂ)", and either spelling
+  cites the other. The sentence is `<letter> is also a …` or `is also an …`,
+  and the letter is one the "there is" before it introduces, not one under a
+  "not" or an "if". The "also" is needed: "q is a polynomial." is a claim of
+  its own. A step cites the two together; to use one alone, `obtain q` first.
 - Inequalities may be chained, as a textbook writes them: `0 < |x − a| < δ`
   is `0 < |x − a| and |x − a| < δ`, one formula, and `a ≤ x < b ≤ c` is the
   inequalities between neighbours, joined by "and" from the left. The signs
@@ -1447,7 +1455,7 @@ written: a matrix power takes an exponent in ℕ₀.
 **A polynomial says what it takes.** `let p : ℂ → ℂ be a polynomial` says
 what p's argument ranges over, and so does a define: `let p(t) = det(t·I −
 A), for t ∈ ℂ`. p is a polynomial when there are n ∈ ℕ₀ and c : {0, …, n} →
-ℂ with p(t) = Σ(k = 0 to n) c(k)·t^k for every t in p's domain. A step
+ℂ with p(t) = Σ(k = 0 to n) c(k)·t^k for every t ∈ ℂ. A step
 citing the definition obtains the coefficients. p is applied only to
 members of its domain, so p(A) of a matrix A is not written. The page
 writes the sum with A, Σ(k = 0 to n) c(k)·A^k, which is how Cayley–Hamilton
