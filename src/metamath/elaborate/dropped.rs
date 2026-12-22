@@ -7,6 +7,7 @@
 use super::*;
 use crate::checker::record::{DroppedIn, IdentityDropped, ReadWithout};
 use crate::matching::{Meeting, Tree};
+use crate::metamath::matcher::Reads;
 use crate::metamath::state::{Assumed, PlacedDrops};
 use crate::metamath::tables::Row;
 use crate::notations::FUNCTION_TYPE;
@@ -178,6 +179,73 @@ impl<'a> Elaborator<'a> {
             to: self.to_term(&bare),
             proof,
         }))
+    }
+
+    /// A side of the equation a calculation link or a step citing a define
+    /// claims, `side`, in the tree `tree` of the meeting `met` of its sides
+    /// by the link or reason on page line `line`, carried to what the record
+    /// says the meeting read it as with its identity elements dropped
+    /// (`DroppedIn::DefineEquation`): for each such reading in turn, the
+    /// side carried to the reading's formula with the defines read out
+    /// where `met` reads them, and the formula to itself with the elements
+    /// dropped by their identity laws. `h(x)` of `h(x) = 2·x`, h the map
+    /// sending y to 2·y + 0, read out as `2·x + 0` and that as `2·x`. Empty
+    /// where the record drops nothing from the side.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn define_side_read(
+        &mut self,
+        step: &Step,
+        line: usize,
+        tree: Tree,
+        side: &Term,
+        met: &Meeting,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Vec<ChainLink>>> {
+        let read = DroppedIn::DefineEquation {
+            line,
+            right: tree == Tree::Second,
+        };
+        // A link's drops are kept under its step's reason line, and a
+        // step's under its own.
+        let reads: Vec<ReadWithout> = self
+            .checked
+            .identities_dropped
+            .get(&step.just.line)
+            .into_iter()
+            .flatten()
+            .filter(|r| r.read == read)
+            .cloned()
+            .collect();
+        let mut links = Vec::new();
+        let mut at = side.clone();
+        for reading in reads {
+            let spelt = self.term(&reading.formula)?;
+            let formula = self.to_term(&spelt);
+            if self.rpn(&at) != self.rpn(&formula) {
+                let reads = Reads::Met { met, said_in: tree };
+                let proof =
+                    take!(self.written_out_read(&at, &formula, reads, scope, facts)?);
+                links.push(ChainLink {
+                    from: at,
+                    to: formula.clone(),
+                    proof,
+                });
+            }
+            let (written, bare) = (
+                self.rpn(&formula),
+                self.term(&self.read_bare(&reading, step.line)?)?,
+            );
+            let proof =
+                self.read_across(step, &written, &bare, &reading.drops, scope, facts)?;
+            at = self.to_term(&bare);
+            links.push(ChainLink {
+                from: formula,
+                to: at.clone(),
+                proof,
+            });
+        }
+        Ok(Built(links))
     }
 
     /// What the line `reference` that `step` cites says, `written` as the

@@ -220,9 +220,17 @@ impl<'a> Elaborator<'a> {
                 ));
             };
             let said_in = if falling { Tree::Second } else { Tree::First };
-            return match self
-                .define_makes(step, &wanted, faces, &met, said_in, cite, scope, facts)?
-            {
+            return match self.define_makes(
+                step,
+                &wanted,
+                faces,
+                &met,
+                said_in,
+                Some(link_line),
+                cite,
+                scope,
+                facts,
+            )? {
                 Built(p) => Ok(p),
                 Declined(d) => Err(self.defect(
                     step.line,
@@ -373,6 +381,9 @@ impl<'a> Elaborator<'a> {
     /// checker read it out, `met`, of which `wanted`'s left side is the tree
     /// `said_in`. `faces` is which way `wanted` faces the define's own
     /// equation, as the checker recorded it, and `label` is the define.
+    /// `drops_at` is the page line the record names what that meeting drops
+    /// by (`DroppedIn::DefineEquation`): the link's, or the step's reason
+    /// line; None for a define in a chain, of which it keeps none.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn define_makes(
         &mut self,
@@ -381,6 +392,7 @@ impl<'a> Elaborator<'a> {
         faces: Option<Facing>,
         met: &Meeting,
         said_in: Tree,
+        drops_at: Option<usize>,
         label: &str,
         scope: &Rpn,
         facts: &Facts,
@@ -417,16 +429,60 @@ impl<'a> Elaborator<'a> {
             }
         }
         // The two sides meet with the define read out where the checker read
-        // it out (`CheckedTheorem::define_links`).
+        // it out (`CheckedTheorem::define_links`), each first carried to
+        // what the meeting read it as with its identity elements dropped,
+        // where the record says it dropped one (`DroppedIn::DefineEquation`).
         let claim = self.to_term(wanted);
         let offered = facts.with(&known);
-        self.written_out_read(
-            &claim.children()[0],
-            &claim.children()[1],
-            Reads::Met { met, said_in },
-            scope,
-            &offered,
-        )
+        let (left, right) = (&claim.children()[0], &claim.children()[1]);
+        let (left_read, right_read) = match drops_at {
+            Some(line) => (
+                take!(self.define_side_read(
+                    step, line, said_in, left, met, scope, &offered
+                )?),
+                take!(self.define_side_read(
+                    step,
+                    line,
+                    said_in.other(),
+                    right,
+                    met,
+                    scope,
+                    &offered
+                )?),
+            ),
+            None => (Vec::new(), Vec::new()),
+        };
+        if left_read.is_empty() && right_read.is_empty() {
+            return self.written_out_read(
+                left,
+                right,
+                Reads::Met { met, said_in },
+                scope,
+                &offered,
+            );
+        }
+        let one = left_read.last().map_or(left, |l| &l.to).clone();
+        let other = right_read.last().map_or(right, |l| &l.to).clone();
+        let mut links = left_read;
+        if self.rpn(&one) != self.rpn(&other) {
+            let reads = Reads::Met { met, said_in };
+            let proof =
+                take!(self.written_out_read(&one, &other, reads, scope, &offered)?);
+            links.push(ChainLink {
+                from: one,
+                to: other,
+                proof,
+            });
+        }
+        for link in right_read.into_iter().rev() {
+            let proof = self.flipped(scope, &link.from, &link.to, &link.proof);
+            links.push(ChainLink {
+                from: link.to,
+                to: link.from,
+                proof,
+            });
+        }
+        Ok(Built(self.chained(scope, &links)))
     }
 
     /// ( scope -> at ∈ domain ) as the checker recorded the reason being
@@ -1026,6 +1082,7 @@ impl<'a> Elaborator<'a> {
                 faces,
                 &met,
                 Tree::First,
+                Some(step.just.line),
                 &label,
                 scope,
                 facts,

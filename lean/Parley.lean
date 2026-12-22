@@ -1375,6 +1375,8 @@ public import Parley.Tests.Elaborator.IdentityElements.UnderADefine.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.UnderADefine.Control
 public import Parley.Tests.Elaborator.IdentityElements.ValueByAnEquation.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.ValueByAnEquation.Control
+public import Parley.Tests.Elaborator.IdentityElements.ValueInACalculation.Dropped
+public import Parley.Tests.Elaborator.IdentityElements.ValueInACalculation.Control
 public import Parley.Tests.Elaborator.IdentityElements.ValueOfAMap.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.ValueOfAMap.Control
 public import Parley.Tests.Elaborator.IdentityLeftOut.AnItemInstanceWithoutItsZero

@@ -270,6 +270,23 @@ fn a_map_read_at_a_value_drops_its_zero_where_the_record_says() {
     );
 }
 
+#[test]
+fn a_calculation_link_citing_a_define_drops_its_zero_where_the_record_says() {
+    assert_case("value-in-a-calculation");
+    let (record, g) = record_of(&disk(), &on_disk("value-in-a-calculation", DROPPED));
+    // The link's 1 + h(x) read with h's rule at x, 1 + (2·x + 0), met with
+    // 1 + 2·x.
+    let drops = drops_in(&record, &g);
+    assert!(
+        drops.iter().any(|(read, at, left)| {
+            matches!(read, DroppedIn::DefineEquation { right: false, .. })
+                && at == "2 · x + 0"
+                && left == "2 · x"
+        }),
+        "{drops:#?}"
+    );
+}
+
 /// A restatement meets its claim with the line only with 1· dropped, which
 /// asks that f(j) be a number, and a restate carries no requires line to say
 /// it: the step is an algebra step, whose requires line does.

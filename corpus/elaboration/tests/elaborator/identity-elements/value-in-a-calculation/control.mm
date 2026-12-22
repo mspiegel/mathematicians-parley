@@ -1,0 +1,15 @@
+$( tests/elaborator/identity-elements/value-in-a-calculation/control, elaborated from tests/elaborator/identity-elements/value-in-a-calculation.proof by parley build.
+   Nothing here is assumed.
+   Checked against a set.mm of 51,256 assertions, sha256
+   0d7fb3e59afff60f4cec2287cbb616bf651bbfbf2356a611a43a5c98b5e0462d. $)
+
+$[ stdlib/definitions.mm $]
+
+${
+  $d j k m y $.
+  $d A j k m y $.
+  $d B j k m y $.
+  $d C j k m y $.
+  tests.elaborator.identity-elements.value-in-a-calculation.control $p |- ( ( ( A e. RR /\ B e. RR ) /\ C e. ( A [,] B ) ) -> ( 1 + ( ( y e. ( A [,] B ) |-> ( 2 x. y ) ) ` C ) ) = ( 1 + ( 2 x. C ) ) ) $=
+    ( cr wcel wa cicc co vk cv vm c2 cmul cmpt wceq wex c1 cfv caddc cvv ovex a1i mptexg syl elisset simpr fveq1d oveq2d eqid id simpl fvmptd3 eqtrd eqeq1d wb vj cbvmptv fveq1i oveq2i eqeq1i bitri bitrd mpbid ex exlimdv mpd ) BEFZCEFZGZDBCHIZFZGZJKZLVKMLKZNIZOZPZJQZRDAVKMAKZNIZOZSZTIZRMDNIZTIZPZVMVQUAFZVSVMVKUAFZWHWIVMBCHUBUCLVKVPUAUDUEJVQUAUFUEVMVRWGJVMVRWGVMVRGZRDVNSZTIZWFPZWGWJWLRDVQSZTIZWFWJWKWNRTWJDVNVQVMVRUGZUHZUIZWJWNWERTWJLDVPWEVKVQUAVQUJVODPZVODMNWSUKUIWJVMVLVMVRULVJVLUGUEWEUAFWJMDNUBUCUMUIUNWJWMWOWFPZWGWJWLWOWFWRUOWTWGUPWJWTRDUQVKMUQKZNIZOZSZTIZWFPWGWOXEWFWNXDRTDVQXCLUQVKVPXBVOXAPZVOXAMNXFUKUIURUSUTVAXEWDWFXDWCRTDXCWBUQAVKXBWAXAVTPZXAVTMNXGUKUIURUSUTVAVBUCVCVDVEVFVG $.
+$}

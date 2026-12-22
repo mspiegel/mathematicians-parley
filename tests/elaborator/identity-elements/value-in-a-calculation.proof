@@ -1,0 +1,25 @@
+theorem dropped
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let x ∈ [a, b]                                                      (H3)
+  let h = (y ∈ [a, b] ↦ 2·y + 0)                                      (D1)
+      reads the line of slope 2 through the origin
+  then 1 + h(x) = 1 + 2·x
+
+1.  1 + h(x) = 1 + 2·x
+    calculation
+      1 + h(x) = 1 + 2·x      D1
+    requires x ∈ [a, b]: from H3
+
+theorem control
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let x ∈ [a, b]                                                      (H3)
+  let h = (y ∈ [a, b] ↦ 2·y)                                          (D1)
+      reads the line of slope 2 through the origin
+  then 1 + h(x) = 1 + 2·x
+
+1.  1 + h(x) = 1 + 2·x
+    calculation
+      1 + h(x) = 1 + 2·x      D1
+    requires x ∈ [a, b]: from H3

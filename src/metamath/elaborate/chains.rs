@@ -302,6 +302,7 @@ impl<'a> Elaborator<'a> {
                             link.define_facing,
                             met,
                             Tree::First,
+                            None,
                             r,
                             scope,
                             facts,
