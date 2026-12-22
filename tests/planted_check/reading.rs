@@ -22,6 +22,28 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "a value step 1 gives: the chain of equations Q = x = 1 stands inside another formula, and a chain is a whole sentence",
         ),
+        // `m is also a B` adds to what the sentence before it asks of m,
+        // which has to introduce m (`SYNTAX.md`).
+        case(
+            "is also said of a letter the sentence before does not introduce",
+            vec![edit(
+                "tests/elaborator/a-claim-followed-by-is-also.proof",
+                Some("  then there is m ∈ ℤ with a < m. m is also".to_string()),
+                "  then there is m ∈ ℤ with a < m. a is also".to_string(),
+            )],
+            "`a is also a …` follows a sentence `there is a … with …`, which introduces a, and none stands before it",
+        ),
+        // Without the "also" the sentence is a claim of its own, where the
+        // letter the "there is" binds means nothing.
+        case(
+            "a claim about a letter bound in the sentence before",
+            vec![edit(
+                "tests/elaborator/a-claim-followed-by-is-also.proof",
+                Some("  then there is m ∈ ℤ with a < m. m is also an".to_string()),
+                "  then there is m ∈ ℤ with a < m. m is an".to_string(),
+            )],
+            "the statement writes m, which it does not introduce",
+        ),
         // A chain of equations is a whole sentence (`SYNTAX.md`), never a
         // part of another formula.
         case(
@@ -219,7 +241,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/cantor.proof", Some("  let A be a set                                                      (H1)".to_string()), "  let A ≠ B                                                           (H1)".to_string()),
             ],
-            "none of the 13 introductions",
+            "none of the 12 introductions",
         ),
         // Renaming the isosceles points to a and n makes the distance |an| spell
         // the declared word `an`, which is what the capital-letter convention has
@@ -446,23 +468,24 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/lagrange.proof", Some("let G be a finite group with operation · and identity e".to_string()), "let G be a finite group with operation ·".to_string()),
             ],
-            "is none of the 13 introductions",
+            "is none of the 12 introductions",
         ),
         // A polynomial says what it takes (`SYNTAX.md`): without its type
-        // the line is no introduction, and its type is from ℂ to ℂ.
+        // the line is no introduction, and one on the reals is not what an
+        // item about a function from ℂ to ℂ asks for.
         case(
             "let a polynomial without its type",
             vec![
                 edit("proofs/wiedijk/factor.proof", Some("let p : ℂ → ℂ be a polynomial".to_string()), "let p be a polynomial".to_string()),
             ],
-            "is none of the 13 introductions",
+            "is none of the 12 introductions",
         ),
         case(
             "let a polynomial on the reals",
             vec![
                 edit("proofs/wiedijk/factor.proof", Some("let p : ℂ → ℂ be a polynomial".to_string()), "let p : ℝ → ℝ be a polynomial".to_string()),
             ],
-            "says a polynomial takes or gives something other than complex numbers",
+            "which asks p : ℂ → ℂ, and p is declared p : ℝ → ℝ, whose domain does not hold ℂ",
         ),
         // Levels the precedence order leaves unrelated need brackets whichever
         // side each stands on: a trailing "for all" takes one relation, and

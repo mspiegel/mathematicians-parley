@@ -260,9 +260,8 @@ pub enum Form {
     Property { name: String, domain: String },
     /// `E be a function on X`.
     FunctionOn { name: String, set: String },
-    /// `p : ℂ → ℂ be a polynomial`: the name, and its type as written.
-    Polynomial { name: String, typed: String },
-    /// `f : A → B be one-to-one`: the type, and what follows `be`.
+    /// `f : A → B be one-to-one` or `p : ℂ → ℂ be a polynomial`: the type,
+    /// and what follows `be`.
     FunctionBeing { typed: String, being: String },
     /// `A be an n × m matrix over ℝ`: the name, its numbers of rows and of
     /// columns as written, and what its entries are.
@@ -350,15 +349,6 @@ impl Introduction {
             return form;
         }
         if let Some(TypedBeing { typed, being }) = typed_being(text) {
-            // A polynomial is a function said to be one, as one-to-one is,
-            // and what says it is `p is a polynomial`, a notation of the
-            // function alone and not of its type.
-            if let (Some(name), "a polynomial") = (typed_name(text), being) {
-                return Form::Polynomial {
-                    name: name.to_string(),
-                    typed: typed.to_string(),
-                };
-            }
             return Form::FunctionBeing {
                 typed: typed.to_string(),
                 being: being.to_string(),
@@ -417,7 +407,6 @@ impl Introduction {
             Form::Set(name)
             | Form::Point(name)
             | Form::Element(name)
-            | Form::Polynomial { name, .. }
             | Form::Matrix { name, .. }
             | Form::Vector { name, .. }
             | Form::NotIn(name)
@@ -461,7 +450,6 @@ impl Introduction {
             Form::Set(name) | Form::Point(name) | Form::Element(name) => {
                 vec![name]
             }
-            Form::Polynomial { name, typed } => vec![typed, name],
             Form::Matrix {
                 name,
                 rows,
@@ -485,7 +473,8 @@ impl Introduction {
     /// What the line asserts, which a citation of it supplies: a membership
     /// and a function's type as written; `X ∈ 𝒫A` of a part, which is what
     /// `for all X ⊆ A` ranges over; what `be` says of a function, `f : A → B
-    /// is one-to-one`, and of a polynomial that it is one; that a function
+    /// is one-to-one`, or its type and what a phrase says of it, `p is a
+    /// polynomial`; that a function
     /// is on its set; that a group is finite; of a graph given in full, its
     /// two sets, that the names in each differ, and which vertices each edge
     /// joins. A
@@ -521,12 +510,8 @@ impl Introduction {
                     &[("f", &f), ("S", &s)],
                 )?]
             }
-            Form::Polynomial { name, .. } => {
-                let p = read(name)?;
-                vec![filled("p is a polynomial", g, sorts, &[("p", &p)])?]
-            }
             Form::FunctionBeing { typed, being } => {
-                vec![self.being(read(typed)?, being, g)?]
+                self.being(read(typed)?, being, g)?
             }
             // A matrix or a vector is a member of the set of them of its
             // size, which is what a citation of the line supplies.
@@ -609,10 +594,18 @@ impl Introduction {
 
     /// What `be` says of a function with the type `typed`, read: the
     /// notation whose pattern is the type's with `is` and the words after
-    /// `be`.
-    fn being(&self, typed: Node, being: &str, g: &Grammar) -> Checked<Node> {
+    /// `be`, `f : A → B is one-to-one`, or else the type and the notation
+    /// saying it of the function alone, `p is a polynomial`, as a phrase a
+    /// define gives does.
+    fn being(&self, typed: Node, being: &str, g: &Grammar) -> Checked<Vec<Node>> {
         let pattern = format!("_ : _ → _ is {being}");
-        made_as(g, &pattern, typed.children().to_vec()).ok_or_else(|| {
+        if let Some(said) = made_as(g, &pattern, typed.children().to_vec()) {
+            return Ok(vec![said]);
+        }
+        let function = typed.children().first().cloned();
+        let alone =
+            function.and_then(|f| made_as(g, &format!("_ is {being}"), vec![f]));
+        alone.map(|said| vec![typed, said]).ok_or_else(|| {
             Problem::new(
                 self.body.path(),
                 self.body.line(),

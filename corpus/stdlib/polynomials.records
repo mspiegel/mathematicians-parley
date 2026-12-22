@@ -26,18 +26,13 @@
 theorem remainder
   let p : ℂ → ℂ be a polynomial                                       (H1)
   let a ∈ ℂ                                                           (H2)
-  then        there is a polynomial q with p(x) = (x − a)·q(x) + p(a) for all x ∈ ℂ
+  then        there is q : ℂ → ℂ with p(x) = (x − a)·q(x) + p(a) for all x ∈ ℂ.
+              q is also a polynomial
   metamath-proof metamath-bridges/polynomials/gplyrem
+  metamath-hypotheses H1, H1, H2
   note        The remainder theorem: dividing p by x − a leaves a polynomial
               quotient and the constant remainder p(a).
   lean-proof  lean-bridges/polynomials/remainder
-
-mundane theorem polynomial-value
-  let p : ℂ → ℂ be a polynomial                                       (H1)
-  let x ∈ ℂ                                                           (H2)
-  then        p(x) ∈ ℂ
-  metamath-proof metamath-bridges/polynomials/gplyval
-  lean-proof  trivial
 
 theorem product-of-linear-factors
   let m ∈ ℕ₀                                                          (H1)
@@ -115,8 +110,8 @@ theorem bernoulli-difference
 theorem algebraic-root
   let α ∈ ℂ                                                           (H1)
   assume α is algebraic                                               (H2)
-  then        there is F : ℂ → ℂ with (F is a polynomial with integer
-              coefficients and deg(F) ∈ ℕ and F(α) = 0)
+  then        there is F : ℂ → ℂ with deg(F) ∈ ℕ and F(α) = 0.
+              F is also a polynomial with integer coefficients
   metamath-proof metamath-bridges/polynomials/galgroot
   metamath-hypotheses H2
   note        What being algebraic is: a root of a polynomial with integer
@@ -139,7 +134,7 @@ theorem integer-polynomial-at-a-fraction
   let q ∈ ℕ                                                           (H4)
   then        q^deg(F)·F(p/q) ∈ ℤ
   metamath-proof metamath-bridges/polynomials/gaalioulem1
-  metamath-hypotheses H2, H3, H4
+  metamath-hypotheses H1, H2, H3, H4
   note        Each term a·(p/q)^k of F(p/q), k at most the degree, times
               q^deg(F) is an integer, so the whole is.
   lean-proof  LeanBridges.Polynomials.integer_polynomial_at_a_fraction F h1 p q h3
@@ -150,7 +145,7 @@ mundane theorem integer-polynomial-real
   let x ∈ ℝ                                                           (H3)
   then        F(x) ∈ ℝ
   metamath-proof metamath-bridges/polynomials/gplyzre with F := F
-  metamath-hypotheses H2, H3
+  metamath-hypotheses H1, H2, H3
   lean-proof  LeanBridges.Polynomials.integer_polynomial_real F h1 x
 
 theorem roots-isolated
@@ -164,7 +159,7 @@ theorem roots-isolated
   then        there exists δ > 0 such that r = α for all r ∈ ℝ with
               (|α − r| ≤ δ and F(r) = 0)
   metamath-proof metamath-bridges/polynomials/grootsiso
-  metamath-hypotheses H2, H3, H4, H5
+  metamath-hypotheses H1, H2, H3, H4, H5
   note        A polynomial other than 0 has finitely many roots, so the
               others lie some distance from α.
   lean-proof  LeanBridges.Polynomials.roots_isolated F h1 (by rw [← h3] at h2; exact_mod_cast h2) α

@@ -244,21 +244,15 @@ impl Elaborator<'_> {
     }
 
     /// Whether the item hypothesis `label` says an "and" at the citation,
-    /// several facts set.mm asks one by one (`gtriext`'s triangle), so that
-    /// its entry may give a run of conjuncts.
+    /// several facts set.mm asks one by one (`gtriext`'s triangle), or says
+    /// several things, so that its entry may give a run of conjuncts.
     fn says_an_and(&self, label: &str) -> bool {
         let Some(given) = self.item_facts.as_ref() else {
             return false;
         };
-        let place = given
-            .labels
-            .iter()
-            .position(|l| l.as_deref() == Some(label));
-        given
-            .items
-            .iter()
-            .filter(|i| Some(i.place) == place)
-            .any(|i| {
+        let said = given.said_by(label);
+        said.len() > 1
+            || said.iter().any(|i| {
                 let said = self.to_term(&i.said);
                 said.label()
                     .is_some_and(|l| lookup(rules::JOIN, l).is_some())
@@ -400,18 +394,25 @@ impl Elaborator<'_> {
                 };
                 let mut items = Vec::new();
                 for label in labels {
-                    let place = given
-                        .labels
-                        .iter()
-                        .position(|l| l.as_deref() == Some(label));
-                    let Some(item) =
-                        given.items.iter().find(|i| Some(i.place) == place)
-                    else {
+                    let said = given.said_by(label);
+                    let Some(item) = said.first() else {
                         return Ok(Route::no(
                             "the entry names a hypothesis nothing supplies",
                         ));
                     };
-                    items.push(item.clone());
+                    // A hypothesis saying several things gives what the
+                    // lemma asks by the one of them that says it.
+                    if let ([_], [_, _, ..]) = (labels.as_slice(), said.as_slice()) {
+                        for one in &said {
+                            if let Built(p) =
+                                self.asked_from_items(ask, &[one], scope)?
+                            {
+                                return Ok(Built(p));
+                            }
+                        }
+                        return Ok(Route::no("nothing the hypothesis says reaches it"));
+                    }
+                    items.push((*item).clone());
                 }
                 let refs: Vec<&ItemFact> = items.iter().collect();
                 self.asked_from_items(ask, &refs, scope)
@@ -439,6 +440,7 @@ impl Elaborator<'_> {
             }
             let premise = ItemFact {
                 place: usize::MAX,
+                sentence: 0,
                 said,
                 proof,
             };

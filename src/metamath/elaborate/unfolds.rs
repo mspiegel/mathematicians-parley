@@ -3062,11 +3062,13 @@ impl<'a> Elaborator<'a> {
                     if let (Some(read), Some(at)) = (made, supplied.at) {
                         items.push(ItemFact {
                             place: at.line,
+                            sentence: at.sentence,
                             said: read.each.clone(),
                             proof: read.every.clone(),
                         });
                         items.push(ItemFact {
                             place: at.line,
+                            sentence: at.sentence,
                             said: read.map_type.clone(),
                             proof: read.typed.clone(),
                         });
@@ -3115,6 +3117,7 @@ impl<'a> Elaborator<'a> {
                             if let Built(made) = typed {
                                 items.push(ItemFact {
                                     place: at.line,
+                                    sentence: at.sentence,
                                     said: made.typed.clone(),
                                     proof: made.proof.clone(),
                                 });
@@ -3130,6 +3133,7 @@ impl<'a> Elaborator<'a> {
                             if let Some((over_said, over_proof)) = carried {
                                 items.push(ItemFact {
                                     place: at.line,
+                                    sentence: at.sentence,
                                     said: over_said.clone(),
                                     proof: over_proof.clone(),
                                 });
@@ -3138,6 +3142,7 @@ impl<'a> Elaborator<'a> {
                         }
                         items.push(ItemFact {
                             place: at.line,
+                            sentence: at.sentence,
                             said: wanted.clone(),
                             proof: proof.clone(),
                         });
@@ -3166,6 +3171,7 @@ impl<'a> Elaborator<'a> {
                     if let Some(at) = supplied.at {
                         items.push(ItemFact {
                             place: at.line,
+                            sentence: at.sentence,
                             said: wanted.clone(),
                             proof: proof.clone(),
                         });
@@ -3204,6 +3210,7 @@ impl<'a> Elaborator<'a> {
             if let Some(at) = supplied.at {
                 items.push(ItemFact {
                     place: at.line,
+                    sentence: at.sentence,
                     said: wanted.clone(),
                     proof: proof.clone(),
                 });

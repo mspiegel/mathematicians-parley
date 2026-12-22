@@ -1,3 +1,4 @@
+import definition         stdlib/polynomials/integer-polynomial
 import mundane theorem    stdlib/functions/function-into
 import mundane theorem    stdlib/functions/function-value
 import mundane theorem    stdlib/polynomials/integer-polynomial-real

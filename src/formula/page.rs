@@ -25,7 +25,7 @@ use super::node::{Node, Sort};
 use super::notation::{Binds, Notation};
 use super::notation_id::{NotationId, Spelling};
 use super::symbol::Symbol;
-use super::token::{Lexing, Token};
+use super::token::{is_letter, is_mark, Lexing, Token};
 use crate::matching;
 use crate::matching::{Binding, DroppedAt, FxIndexMap};
 use crate::notations::{
@@ -105,6 +105,13 @@ enum Made {
         ranges: Vec<RangeLetters>,
         chosen: Vec<ChosenCondition>,
     },
+    /// A claim's `there is q … with P` with the sentence after it, `q is
+    /// also a B`, which puts "q is a B" first in what is asked of q
+    /// (`Written::sentences`).
+    Also {
+        said: Written,
+        also: ChosenCondition,
+    },
     /// What a phrase define states, its phrase and its meaning related by
     /// `↔`, or by `=` where it names a value (`defines`).
     Defines {
@@ -124,8 +131,10 @@ pub struct RangeLetters {
     pub said: String,
 }
 
-/// `δ is also chosen with P`, after a phrase define's meaning: the letter
-/// a `there exists` of the meaning introduces, and P.
+/// A condition a sentence adds to what a `there exists` asks of its letter:
+/// the letter and P of `δ is also chosen with P`, after a phrase define's
+/// meaning, or the letter and "q is a B" of `q is also a B`, after a claim's
+/// `there is q … with`.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ChosenCondition {
     pub letter: Symbol,
@@ -472,6 +481,10 @@ impl Written {
     /// A sentence ends at a full stop followed by any space, a line break
     /// included, so a claim written across two lines splits where it would
     /// written on one. The full stop is dropped, the last one included.
+    ///
+    /// `q is also a B` after `there is q … with P` is one sentence with it,
+    /// the claim `there is q … with (q is a B and P)` (`SYNTAX.md`): q is
+    /// bound only there, so the words say nothing by themselves.
     pub fn sentences(&self) -> Sentences {
         if self.made.is_some() {
             return SmallVec::from_buf([Sentence {
@@ -483,17 +496,26 @@ impl Written {
                 made: self.made.clone(),
             }]);
         }
-        split(&self.text)
-            .into_iter()
-            .map(|at| Sentence {
+        let mut out = Sentences::new();
+        for at in split(&self.text) {
+            let mut sentence = Sentence {
                 source: Arc::clone(&self.text),
                 from: at.start,
                 to: at.end,
                 path: self.path,
                 line: self.line,
                 made: None,
-            })
-            .collect()
+            };
+            if let Some(also) = also_said(&sentence) {
+                if let Some(before) = out.pop() {
+                    sentence.from = before.from;
+                    let said = before.as_written();
+                    sentence.made = Some(Box::new(Made::Also { said, also }));
+                }
+            }
+            out.push(sentence);
+        }
+        out
     }
 
     /// The one sentence of a part that is one formula: a `let` line's
@@ -543,6 +565,16 @@ impl Sentence {
         self.line
     }
 
+    /// The sentence as a part another is made from (`Made`).
+    fn as_written(&self) -> Written {
+        Written {
+            text: Arc::from(self.text()),
+            path: self.path,
+            line: self.line,
+            made: self.made.clone(),
+        }
+    }
+
     /// Whether the sentence is what a naming let says, made by the checker
     /// as the step the let would be (`Written::let_says`, perhaps said of
     /// every member of the let's domain): the let's line writes its parts,
@@ -573,6 +605,9 @@ impl Sentence {
     /// `s(t)` before anything says whether s is a function or a number.
     pub fn read_so_far(&self, g: &Grammar, sorts: &Sorts) -> Checked<Route<Node>> {
         let Some(made) = self.made.as_deref() else {
+            if let Some(also) = also_said(self) {
+                return Err(unintroduced(also.letter, (&self.path, self.line)));
+            }
             let read =
                 parse(self.text(), Lexing::Page, g, sorts, &self.path, self.line)?;
             if let Built(node) = &read {
@@ -580,6 +615,9 @@ impl Sentence {
             }
             return Ok(read);
         };
+        if let Made::Also { said, also } = made {
+            return read_also(said, also, g, sorts, (&self.path, self.line));
+        }
         let mut read = Vec::new();
         for part in parts_of(made) {
             match part.formula()?.read_so_far(g, sorts)? {
@@ -679,6 +717,7 @@ fn parts_of(made: &Made) -> Vec<&Written> {
             .chain(ranges.iter().map(|r| &r.set))
             .chain(chosen.iter().map(|c| &c.with))
             .collect(),
+        Made::Also { said, also } => vec![said, &also.with],
         Made::Defines {
             phrase, meaning, ..
         } => vec![phrase, meaning],
@@ -967,6 +1006,11 @@ fn made_of(
             }
             Ok(meaning)
         }
+        Made::Also { .. } => Err(Problem::internal(
+            at.0,
+            at.1,
+            "a claim followed by `is also` is read by `read_also`",
+        )),
         Made::Defines { relation, .. } => {
             let [phrase, meaning] =
                 <[Node; 2]>::try_from(read).expect("a phrase and its meaning");
@@ -1132,15 +1176,13 @@ fn chosen_also(
     g: &Grammar,
     at: (&str, usize),
 ) -> Checked<Node> {
-    let binders = g.binders();
-    let introduces = |n: &Node| {
-        n.notation() == THERE_IS
-            && n.children()
-                .first()
-                .is_some_and(|l| l.is_name() && l.text() == letter)
-    };
     let mut found: Vec<Vec<usize>> = Vec::new();
-    places_where(&meaning, &introduces, &mut Vec::new(), &mut found);
+    places_where(
+        &meaning,
+        &|n| introduces(n, letter),
+        &mut Vec::new(),
+        &mut found,
+    );
     let Some(exists) = found.first() else {
         return Err(Problem::new(
             at.0,
@@ -1150,6 +1192,123 @@ fn chosen_also(
             ),
         ));
     };
+    asked_also(meaning, exists, letter, with, g, at)
+}
+
+/// Whether `node` is a "there is" introducing `letter`.
+fn introduces(node: &Node, letter: Symbol) -> bool {
+    node.notation() == THERE_IS
+        && node
+            .children()
+            .first()
+            .is_some_and(|l| l.is_name() && l.text() == letter)
+}
+
+/// Where the claim `said` introduces `letter`: the claim is a "there is",
+/// and the letter is its own or that of one in what it asks, as `there are
+/// p ∈ ℤ and q ∈ ℕ with …` nests them, beside anything an "and" joins to
+/// it. A letter introduced under a "not" or an "if" is introduced by no
+/// claim.
+fn introduced_at(said: &Node, letter: Symbol) -> Option<Vec<usize>> {
+    if said.notation() != THERE_IS {
+        return None;
+    }
+    if introduces(said, letter) {
+        return Some(Vec::new());
+    }
+    let body = said.children().len().checked_sub(1)?;
+    let mut inner = introduced_beside(&said.children()[body], letter)?;
+    inner.insert(0, body);
+    Some(inner)
+}
+
+/// `introduced_at` in `asked`, or in a part of it an "and" joins.
+fn introduced_beside(asked: &Node, letter: Symbol) -> Option<Vec<usize>> {
+    if asked.notation() != AND.notation {
+        return introduced_at(asked, letter);
+    }
+    asked.children().iter().enumerate().find_map(|(i, part)| {
+        let mut inner = introduced_beside(part, letter)?;
+        inner.insert(0, i);
+        Some(inner)
+    })
+}
+
+/// The defect of `q is also a B` where the sentence before it is no `there
+/// is q … with`.
+fn unintroduced(letter: Symbol, at: (&str, usize)) -> Problem {
+    Problem::new(
+        at.0,
+        at.1,
+        format!(
+            "`{letter} is also a …` follows a sentence `there is {letter} … with …`, which introduces {letter}, and none stands before it"
+        ),
+    )
+}
+
+/// The condition of a sentence `q is also a B`, "q is a B" as the page
+/// writes it without the "also"; None for any other sentence.
+fn also_said(sentence: &Sentence) -> Option<ChosenCondition> {
+    let (letter, rest) = sentence.text().split_once(char::is_whitespace)?;
+    let mut chars = letter.chars();
+    let named = chars.next().is_some_and(is_letter) && chars.all(is_mark);
+    let mut words = rest.split_whitespace();
+    let is_also = words.next() == Some("is") && words.next() == Some("also");
+    let phrase: Vec<&str> = words.collect();
+    let worded = matches!(phrase.as_slice(), ["a" | "an", _, ..]);
+    (named && is_also && worded).then(|| ChosenCondition {
+        letter: Symbol::of(letter),
+        with: Written {
+            text: Arc::from(format!("{letter} is {}", phrase.join(" "))),
+            path: sentence.path,
+            line: sentence.line,
+            made: None,
+        },
+    })
+}
+
+/// The tree of `there is q … with P. q is also a B`: the claim's, and "q is
+/// a B" read with q as the claim introduces it, put first in what it asks.
+fn read_also(
+    said: &Written,
+    also: &ChosenCondition,
+    g: &Grammar,
+    sorts: &Sorts,
+    at: (&str, usize),
+) -> Checked<Route<Node>> {
+    let claim = match said.formula()?.read_so_far(g, sorts)? {
+        Built(claim) => claim,
+        waits => return Ok(waits),
+    };
+    let Some(exists) = introduced_at(&claim, also.letter) else {
+        return Err(unintroduced(also.letter, at));
+    };
+    let mut inside = sorts.clone();
+    if let [_, set, ..] = node_at(&claim, &exists).children() {
+        if let Some(held) = member_sort(set, g) {
+            inside.insert(also.letter, held);
+        }
+    }
+    let with = match also.with.formula()?.read_so_far(g, &inside)? {
+        Built(with) => with,
+        waits => return Ok(waits),
+    };
+    let node = asked_also(claim, &exists, also.letter, with, g, at)?;
+    functions_placed(&node, g, at)?;
+    Ok(Built(node))
+}
+
+/// `meaning` with `with` put first in what the "there is" at `exists`,
+/// which introduces `letter`, asks of it, after the bound it writes.
+fn asked_also(
+    meaning: Node,
+    exists: &[usize],
+    letter: Symbol,
+    with: Node,
+    g: &Grammar,
+    at: (&str, usize),
+) -> Checked<Node> {
+    let binders = g.binders();
     let node = node_at(&meaning, exists);
     let count = node.children().len();
     let Some(body) = (0..count).find(|&i| {
@@ -1313,7 +1472,10 @@ pub fn tokens(written: &Written, g: &Grammar) -> Checked<Arc<Vec<Token>>> {
     let mut all = written
         .sentences()
         .iter()
-        .map(|s| g.tokens(s.text(), Lexing::Page, s.path(), s.line()))
+        .map(|s| match s.made {
+            Some(_) => tokens(&s.as_written(), g),
+            None => g.tokens(s.text(), Lexing::Page, s.path(), s.line()),
+        })
         .collect::<Checked<Vec<_>>>()?;
     if all.len() == 1 {
         return Ok(all.remove(0));

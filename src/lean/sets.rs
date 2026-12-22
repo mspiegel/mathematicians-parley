@@ -25,10 +25,9 @@ use crate::notations::{
     ADDITIVE, APPLICATION, APPLICATION_TO_SEVERAL, BY_CASES, CARDINALITY,
     CLOSED_INTERVAL, COMPOSITION, COSET, DOMAIN, EMPTY_SET, EQUALITY, FINITE,
     GROUP_INVERSE, GROUP_OPERATION, IMAGE, INDEXED_INTERSECTION, INDEXED_UNION,
-    INTEGER_RANGE, IS_AN_INTEGER_POLYNOMIAL, IS_A_POLYNOMIAL, LISTED_FOUR,
-    LISTED_THREE, LISTED_TWO, MAP, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS,
-    OPEN_INTERVAL, PAIR, POWERSET, PRODUCT_SET, SET_BUILDER, SET_IMAGE, SET_OPERATIONS,
-    SINGLETON, SUBGROUP, THE_ONE_SUCH_THAT,
+    INTEGER_RANGE, LISTED_FOUR, LISTED_THREE, LISTED_TWO, MAP, MEMBERSHIP,
+    MULTIPLICATIVE, NUMBER_SYSTEMS, OPEN_INTERVAL, PAIR, POWERSET, PRODUCT_SET,
+    SET_BUILDER, SET_IMAGE, SET_OPERATIONS, SINGLETON, SUBGROUP, THE_ONE_SUCH_THAT,
 };
 use crate::outcome::Route;
 
@@ -52,10 +51,6 @@ const FUNCTIONS_FROM: &str = "LeanBridges.Functions.functions_from";
 
 /// The permutations of X, in the bridges: functions on X itself.
 const PERMUTATIONS: &str = "LeanBridges.Functions.permutations";
-
-/// The polynomial functions with complex coefficients, set.mm's `Poly ℂ`,
-/// in the bridges: a page's polynomial is a function from ℂ to ℂ it holds.
-const POLYNOMIALS: &str = "LeanBridges.Polynomials.polynomials";
 
 /// One side of an equation between functions: the function, and the set it
 /// is defined on (`Writer::function_equality`).
@@ -1860,80 +1855,6 @@ impl Writer<'_> {
                 Route::no(format!("{} as a subgroup, which no line types", h.text()))
             }
         })
-    }
-
-    /// p is a polynomial, or x ∈ the polynomials: a function from ℂ to ℂ in
-    /// set.mm's polynomials, which the bridges define (`POLYNOMIALS`); and p
-    /// is a polynomial with integer coefficients, one of set.mm's Poly ℤ
-    /// (`INTEGER_POLYNOMIALS`). None for any other claim.
-    pub fn polynomial_claim(&self, node: &Node) -> Option<Route<Printed>> {
-        let (p, set) = match (node.notation(), node.children()) {
-            (IS_A_POLYNOMIAL, [p]) => (p, POLYNOMIALS),
-            (MEMBERSHIP, [p, set]) if set.notation() == notations::POLYNOMIALS => {
-                (p, POLYNOMIALS)
-            }
-            (IS_AN_INTEGER_POLYNOMIAL, [p]) => (p, super::expr::INTEGER_POLYNOMIALS),
-            _ => return None,
-        };
-        Some(match self.set_term(p) {
-            Route::Built(f) => relation_of(
-                "∈",
-                f,
-                Printed::head(set, Source::Bridge(BridgeModule::Polynomials)),
-            ),
-            Route::Declined(d) => Route::Declined(d),
-        })
-    }
-
-    /// For all, or there is, a polynomial q: a function from ℂ to ℂ, and
-    /// that it is one; None where the set is not the polynomials.
-    pub fn quantified_over_polynomials(
-        &self,
-        letter: &Node,
-        set: &Node,
-        body: &Node,
-        exists: bool,
-    ) -> Option<Route<Printed>> {
-        if set.notation() != notations::POLYNOMIALS {
-            return None;
-        }
-        let mut inner = self.with_letters(self.letters.clone());
-        inner.letters.insert(
-            letter.text().to_string(),
-            LetterType::function(Num::Complex, Num::Complex),
-        );
-        let body = match inner.formula(body) {
-            Route::Built(p) => p,
-            Route::Declined(d) => return Some(Route::Declined(d)),
-        };
-        let q = super::names::letter(&letter.text());
-        let complex = LeanType::Num(Num::Complex);
-        let ty = LeanType::Fun {
-            from: Box::new(complex.clone()),
-            to: Box::new(complex),
-        };
-        let polynomial = match relation_of(
-            "∈",
-            Printed::letter(q.clone(), ty.clone()),
-            Printed::head(POLYNOMIALS, Source::Bridge(BridgeModule::Polynomials)),
-        ) {
-            Route::Built(p) => p,
-            Route::Declined(d) => return Some(Route::Declined(d)),
-        };
-        Some(Route::Built(Printed::of(
-            TermKind::Quantified {
-                quant: match exists {
-                    true => super::doc::Quant::Exists,
-                    false => super::doc::Quant::ForAll,
-                },
-                letter: q,
-                letter_ty: ty,
-                guard: Some(Box::new(polynomial)),
-                body: Box::new(body),
-                bounded: false,
-            },
-            LeanType::Prop,
-        )))
     }
 
     /// X is finite: `X.Finite`.

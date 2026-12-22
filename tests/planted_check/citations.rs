@@ -1424,8 +1424,8 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 6 cites 4 and uses nothing it says",
         ),
-        // "There is a polynomial q with …" asks that q is a polynomial,
-        // which line 1 says.
+        // "There is q … with …. q is also a polynomial" asks that q is a
+        // polynomial, which line 1 says.
         case(
             "exhibit a polynomial nothing says is one",
             vec![edit(
@@ -1469,17 +1469,16 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 cites H2, and mun:abs-real asks for nothing it says",
         ),
-        // Dropping the + 0 asks that what is left be a number, and q(x) ∈ ℂ is
-        // a function's value, which the step says in a requires line: without
-        // it nothing does.
+        // Dropping the + 0 asks that what is left be a number, and the sum's
+        // being one is said in a requires line: without it nothing does.
         case(
             "drop a 0 from a term no line says is a number",
             vec![edit(
-                "proofs/wiedijk/factor.proof",
-                Some("          substitute p(a) = 0 (H3) into line 1\n          requires q(x) ∈ ℂ: mun:polynomial-value p := q, from 1\n".to_string()),
-                "          substitute p(a) = 0 (H3) into line 1\n".to_string(),
+                "proofs/hammack/fibonacci-binomial-step.proof",
+                Some("    requires Σ(k = 0 to m + 1) C(((m + 1) + 1) − k, k) ∈ ℝ: mun:sum-real a := 0, b := m + 1, from 1\n".to_string()),
+                String::new(),
             )],
-            "drops an identity element from what the substitution makes, and nothing says (x − a) · q(x) is a number",
+            "drops an identity element from what the substitution makes, and nothing says Σ(k = 0 to m + 1) C(m + 1 + 1 − k, k) is a number",
         ),
         // The same with the claim's order written the other way round: the
         // substitution is read in the standard spelling, |x| < ε for ε > |x|,

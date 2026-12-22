@@ -25,6 +25,18 @@ import mundane theorem    stdlib/sums/range-bounds
 import mundane theorem    stdlib/sums/range-extended
 import definition         stdlib/sums/range-between
 
+define polynomial: F is a polynomial means
+       there is n ∈ ℕ₀ with there is a : {0, …, n} → ℂ with F(z) = Σ(k = 0 to n) a(k)·zᵏ.
+       z ranges over ℂ.
+       F is a function from numbers to numbers.                        (P1)
+       reads F is a sum of powers, each times a coefficient
+
+define integer-polynomial: F is a polynomial with integer coefficients means
+       there is n ∈ ℕ₀ with there is a : {0, …, n} → ℤ with F(z) = Σ(k = 0 to n) a(k)·zᵏ.
+       z ranges over ℂ.
+       F is a function from numbers to numbers.                        (P2)
+       reads F is a sum of powers, each times an integer
+
 theorem product-of-linear-factors
   note        By induction on the number of factors: the empty product is
               the polynomial 1, and a factor t·P − Q more multiplies the

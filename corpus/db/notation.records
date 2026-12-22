@@ -2466,40 +2466,6 @@ notation bijection
               the subsets pilot records that the language has no way to name a
               function built on the spot.
 
-notation polynomials
-  pattern     polynomials
-  sort        → set of function from number to number
-  reads       the polynomials with complex coefficients
-  metamath-syntax Poly over ℂ
-  metamath-builds cc cply cfv
-  note        What a polynomial is in. The page says "p is a polynomial" and
-              "there is a polynomial q with …", each of which fills this set
-              into the notation it spells, and never writes the set itself.
-              set.mm's Poly is the functions from ℂ to ℂ that some finite
-              sequence of coefficients gives, which the reader does not meet.
-
-notation is-a-polynomial
-  pattern     _ is a polynomial
-  sort        function from number to number → formula
-  level       predicate
-  spells      membership ∈
-  fills       hole 2 with polynomials
-  reads       is a polynomial
-  metamath-syntax wcel with Poly over ℂ
-  metamath-builds _1 cc cply cfv wcel
-  note        "p is a polynomial" is "p ∈ (the polynomials)", built as exactly
-              that formula, as `there-is-part` builds its power set.
-
-notation is-an-integer-polynomial
-  pattern     _ is a polynomial with integer coefficients
-  sort        function from number to number → formula
-  level       predicate
-  reads       is a polynomial with integer coefficients
-  metamath-syntax wcel with Poly over ℤ
-  metamath-builds _1 cz cply cfv wcel
-  note        "p is a polynomial with integer coefficients" is p ∈ Poly ℤ: a
-              polynomial all of whose coefficients are integers.
-
 notation polynomial-degree
   pattern     deg(_)
   sort        function from number to number → number
@@ -2524,20 +2490,6 @@ notation algebraic
               transcendental when it is a complex number and not algebraic,
               so what is no number is neither. def:stdlib/polynomials/transcendental
               says so for a proof.
-
-notation there-is-a-polynomial
-  pattern     there is a polynomial _ with _
-  sort        function from number to number, formula → formula
-  level       binder
-  binds       hole 1 over hole 2
-  spells      there-is thereis∈with
-  fills       hole 2 with polynomials
-  reads       there is a polynomial, with
-  metamath-syntax wrex over Poly over ℂ
-  metamath-builds _2 _1 cc cply cfv wrex
-  note        "There is a polynomial q with …" is "there is q ∈ (the
-              polynomials) with …", so obtaining and exhibiting it work as
-              for any "there is".
 
 # Graphs. A graph is a structure set.mm names and a reader does not, as a
 # group is: `let G be an undirected multigraph with vertices V and edges E`

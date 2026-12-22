@@ -1,3 +1,4 @@
+import definition         stdlib/polynomials/integer-polynomial
 import definition         stdlib/counting/C
 import definition         stdlib/polynomials/B
 import theorem            stdlib/polynomials/integer-polynomial-at-a-fraction

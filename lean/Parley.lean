@@ -27,6 +27,7 @@ public import Parley.Items.Proofs.Wiedijk.PerfectNumbers
 public import Parley.Items.Proofs.Wiedijk.PrimeFactorisation
 public import Parley.Items.Proofs.Wiedijk.PythagoreanTriples
 public import Parley.Items.Proofs.Wiedijk.Ramsey
+public import Parley.Items.Tests.Elaborator.AClaimFollowedByIsAlso
 public import Parley.Items.Tests.Elaborator.ADefineSpeakingOfADomain
 public import Parley.Items.Tests.Elaborator.APhraseDefined
 public import Parley.Items.Tests.Elaborator.APhraseOfFourSlots
@@ -951,6 +952,7 @@ public import Parley.Tests.Elaborator.ACitedHypothesisAnIdentity.SuccessorAtZero
 public import Parley.Tests.Elaborator.ACitedLetterBoundInItsOwnHypothesis.PositiveAtAPoint
 public import Parley.Tests.Elaborator.ACitedLetterBoundInItsOwnHypothesis.PositiveAtThree
 public import Parley.Tests.Elaborator.ACitedLineNarrowsALetter.ACitedLineNarrowsALetter
+public import Parley.Tests.Elaborator.AClaimFollowedByIsAlso.AlsoOfAPhrase
 public import Parley.Tests.Elaborator.AClosedConjunctionJoinedByAnd.TwoNumeralFactsJoinedByAnd
 public import Parley.Tests.Elaborator.AClosedConjunctionJoinedByAnd.TwoRealFactsJoinedByAnd
 public import Parley.Tests.Elaborator.ACongruenceChainOpeningWithAnEquation.ACongruenceChainOpeningWithAnEquation
@@ -1008,6 +1010,8 @@ public import Parley.Tests.Elaborator.AFunctionOfThreeArguments.AMapOfThreeAppli
 public import Parley.Tests.Elaborator.AFunctionOfThreeArguments.AMapOfTwoWrittenShort
 public import Parley.Tests.Elaborator.AFunctionOfThreeArguments.AMapOfThreeWrittenShort
 public import Parley.Tests.Elaborator.AFunctionOnALongerRange.AFunctionOnALongerRange
+public import Parley.Tests.Elaborator.AFunctionSaidToBeWhatAPhraseSays.AValueOfAPolynomial
+public import Parley.Tests.Elaborator.AFunctionSaidToBeWhatAPhraseSays.TheTheoremCitedOfAnotherFunction
 public import Parley.Tests.Elaborator.AFunctionTypeWidened.AFunctionTypeWidened
 public import Parley.Tests.Elaborator.AGroupNamedOtherwise.AGroupNamedH
 public import Parley.Tests.Elaborator.AHeaderDefineTheStatementLeavesOut.AHeaderDefineTheStatementLeavesOut

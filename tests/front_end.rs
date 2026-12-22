@@ -390,6 +390,48 @@ fn a_meaning_followed_by_sentences_is_the_meaning_written_out() {
     assert_eq!(said.kinds, wrote.kinds);
 }
 
+/// `q is also a B` after `there is q … with P` is one claim with it, the
+/// tree of `there is q … with (q is a B and P)` (`SYNTAX.md`): of the
+/// claim's own letter, of one nested straight in it, and said twice. A
+/// sentence without the "also" is a claim of its own, and one following no
+/// "there is" of its letter is a defect.
+#[test]
+fn a_claim_followed_by_is_also_is_the_claim_written_out() {
+    let g = grammar();
+    let one = |text: &str| {
+        let read = read(text, &g);
+        assert_eq!(read.len(), 1, "{text}");
+        g.print(&read[0])
+    };
+    for (sentences, written) in [
+        (
+            "There is P ∈ S with P = A. P is also a point.",
+            "there is P ∈ S with (P is a point and P = A)",
+        ),
+        (
+            "There are P ∈ S and Q ∈ T with P = Q. Q is also a point.",
+            "there is P ∈ S with there is Q ∈ T with (Q is a point and P = Q)",
+        ),
+        (
+            "There are P ∈ S and Q ∈ T with P = Q. P is also a point. Q is also a point.",
+            "there is P ∈ S with (P is a point and there is Q ∈ T with (Q is a point and P = Q))",
+        ),
+    ] {
+        assert_eq!(one(sentences), one(written));
+    }
+    assert_eq!(read("A = B. A is a point. B = A.", &g).len(), 3);
+    for text in [
+        "P is also a point.",
+        "A = B. A is also a point.",
+        "There is P ∈ S with P = A. A is also a point.",
+        "not (there is P ∈ S with P = A). P is also a point.",
+    ] {
+        let sentences = Written::new(text, "front-end", 0).sentences();
+        let why = sentences[0].read(&g, &Sorts::new()).unwrap_err();
+        assert!(why.message.contains("and none stands before it"), "{text}");
+    }
+}
+
 /// The sentences after a meaning name letters it writes, give each letter
 /// one range, and add a condition only to a `there exists`.
 #[test]

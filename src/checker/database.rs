@@ -20,7 +20,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{
     categories_of, holes_in, patterns_of, Grammar, Node, Sorts, TERM_SORTS,
 };
-use crate::notations::{COMPLEXES, FUNCTION_TYPE, LOGICAL_NOT};
+use crate::notations::{FUNCTION_TYPE, LOGICAL_NOT};
 use crate::outcome::{Built, Declined};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::{infer, settled, unlabel, Env};
@@ -749,13 +749,12 @@ pub fn check_unsorted(
 }
 
 /// What each form a `let` line takes is called (`introduction::Form`).
-const INTRODUCTIONS: [&str; 13] = [
+const INTRODUCTIONS: [&str; 12] = [
     "a membership",
     "a thing not in a set",
     "an arbitrary element",
     "an arbitrary set or point",
     "a function on a set",
-    "a polynomial",
     "a function",
     "a function with a property",
     "a part of a set",
@@ -866,22 +865,6 @@ pub fn introduction_problem(
     }
     if asserts(&introduced, env, sorts) {
         return Some(says_more(body));
-    }
-    // A polynomial is one of set.mm's, a function from ℂ to ℂ whose values
-    // its coefficients give, so its type says ℂ on both sides (`SYNTAX.md`,
-    // a polynomial says what it takes).
-    if let Form::Polynomial { typed, .. } = &introduced.form {
-        let on_complex = |set: &Node| set.spelling() == COMPLEXES;
-        if let Ok(node) = read(&introduced.part(typed)) {
-            if let [_, from, to] = node.children() {
-                if !(on_complex(from) && on_complex(to)) {
-                    return Some(format!(
-                        "`let {}` says a polynomial takes or gives something other than complex numbers; a polynomial is a function from ℂ to ℂ",
-                        prefix(body, 40)
-                    ));
-                }
-            }
-        }
     }
     if let Form::FunctionBeing { .. } = introduced.form {
         if introduced.asserted(env.g, sorts).is_err() {

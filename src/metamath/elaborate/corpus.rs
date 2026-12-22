@@ -30,7 +30,7 @@ impl<'a> Elaborator<'a> {
         at: usize,
         h: &Hypothesis,
         path: &str,
-        entry: Option<&Supplied>,
+        entries: &[&Supplied],
         values: &NodeBinding,
         one: &Rpn,
         scope: &Rpn,
@@ -53,6 +53,14 @@ impl<'a> Elaborator<'a> {
             let line = self.kind_line(step, at)?;
             return self.own_hypothesis(step, line, form.as_ref(), one, scope, known);
         }
+        // What a phrase says of a function, `p : ℂ → ℂ be a polynomial`, is
+        // recorded after its type, each with what supplies it.
+        let (typed, entry) = match (&form, entries) {
+            (Some(Form::FunctionBeing { .. }), [typed, being]) => {
+                (Some(*typed), Some(*being))
+            }
+            _ => (None, entries.first().copied()),
+        };
         // A matrix or a vector the citation gives as a term built from
         // others, the minor of a matrix, is in the set the item's `let`
         // asks by the sizes the checker records (`Shapes::of`), held by the
@@ -79,10 +87,7 @@ impl<'a> Elaborator<'a> {
                 ),
             ));
         };
-        let split = matches!(
-            form,
-            Some(Form::NotIn(_) | Form::FunctionBeing { .. } | Form::Polynomial { .. })
-        );
+        let split = matches!(form, Some(Form::NotIn(_) | Form::FunctionBeing { .. }));
         let node = self.to_term(one);
         let (own, recorded) = match (split, node.label(), node.children()) {
             (true, Some("wa"), [left, right]) => {
@@ -115,19 +120,35 @@ impl<'a> Elaborator<'a> {
         let Some(own) = own else {
             return Ok(given);
         };
+        if let Some(typed) = typed {
+            let supply = RecordedSupply {
+                supplied: typed,
+                values,
+            };
+            let left =
+                self.supplied_proof(step, &typed.by, Some(supply), &own, scope, known)?;
+            let Some(left) = left else {
+                return Err(self.defect(
+                    step.line,
+                    format!(
+                        "what the checker recorded as supplying {} does not give it",
+                        self.render(&own)
+                    ),
+                ));
+            };
+            return Ok(pf!(self.b; scope, own, recorded, left, given, "jca"));
+        }
         // A function's type is written on the line the record names for the
         // part beside it, `f : S → S is one-to-one`, or the `let` saying
         // `f : ℕ → ℤ be one-to-one and onto`; a ∉ X's sethood is the kind
         // the line introducing a says.
         let line = match form {
-            Some(Form::FunctionBeing { .. } | Form::Polynomial { .. }) => {
-                match &entry.by {
-                    SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => {
-                        Some(at.line.clone())
-                    }
-                    _ => None,
+            Some(Form::FunctionBeing { .. }) => match &entry.by {
+                SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => {
+                    Some(at.line.clone())
                 }
-            }
+                _ => None,
+            },
             _ => self.kind_line(step, at)?,
         };
         let left =
@@ -562,16 +583,20 @@ impl<'a> Elaborator<'a> {
         };
         let values = cited.binding_with_written();
         for (i, (one, h)) in wanted.iter().zip(&other.hypotheses).enumerate() {
-            let entry = cited
+            // In the order the line says them, the type of a function a
+            // phrase says something of first.
+            let mut entries: Vec<&Supplied> = cited
                 .supplied
                 .iter()
-                .find(|s| s.at.is_some_and(|a| a.line == i));
+                .filter(|s| s.at.is_some_and(|a| a.line == i))
+                .collect();
+            entries.sort_by_key(|s| s.at.map(|a| a.sentence));
             let proof = self.hypothesis_supplied(
                 step,
                 i,
                 h,
                 &other.path,
-                entry,
+                &entries,
                 &values,
                 one,
                 scope,

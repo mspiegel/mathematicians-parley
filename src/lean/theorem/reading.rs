@@ -276,16 +276,6 @@ impl<'a> Proof<'a> {
                     self.writer.letters.insert(letter, LetterType::Set(members));
                 } else if let Some((letter, ty)) = self.function_said(node) {
                     self.writer.letters.insert(letter, ty);
-                } else if let Some(letter) =
-                    super::super::statement::introduces_polynomial(node)
-                {
-                    self.writer.letters.insert(
-                        letter,
-                        LetterType::function(
-                            super::super::templates::Num::Complex,
-                            super::super::templates::Num::Complex,
-                        ),
-                    );
                 }
             }
         }

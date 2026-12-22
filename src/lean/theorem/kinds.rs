@@ -19,8 +19,7 @@ use crate::methods::membership;
 use crate::notations::{
     ADDITIVE, APPLICATION, AT_LEAST, AT_MOST, CARDINALITY, EQUALS, FOR_ALL,
     FUNCTIONS_FROM, GREATER, INTEGER_RANGE, LESS, MEMBERSHIP, MULTIPLICATIVE, NUMERAL,
-    ORDER, PLUS, POLYNOMIALS, POWER, POWERSET, SET_BUILDER, THERE_IS, THERE_IS_SOME,
-    TIMES,
+    ORDER, PLUS, POWER, POWERSET, SET_BUILDER, THERE_IS, THERE_IS_SOME, TIMES,
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
@@ -1182,14 +1181,12 @@ impl<'a> Proof<'a> {
                 body = inner;
                 continue;
             }
-            // A polynomial: the function, and that it is one; a function
-            // between sets of numbers: the function, of the types the
-            // quantifier gives it, and that it maps the one set into the
-            // other. Lean states the one or the other first in what the
-            // "there is" says, `∃ q, q ∈ polynomials ∧ …`, `∃ f, Set.MapsTo
-            // f A B ∧ …`, proved where the checker found it stated.
+            // A function between sets of numbers: the function, of the types
+            // the quantifier gives it, and that it maps the one set into
+            // the other. Lean states that first in what the "there is"
+            // says, `∃ f, Set.MapsTo f A B ∧ …`, proved where the checker
+            // found it stated.
             let function = match (set.notation(), set.children()) {
-                (POLYNOMIALS, _) => Some(self.writer.set_term(value)),
                 (FUNCTIONS_FROM, [from, to]) => {
                     Some(self.function_given(&self.writer, value, from, to))
                 }

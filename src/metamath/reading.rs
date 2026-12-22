@@ -164,8 +164,7 @@ impl<'a> Elaborator<'a> {
     /// `let x be an element` then says nothing of it: `x = x`, which
     /// introduces x as a hypothesis line does and claims nothing. A function
     /// with a property has both its type and the property: an image under f
-    /// asks the type (`fex`), a one-to-one lemma the property; so has a
-    /// polynomial, its type and that it is one. A part, a function on a
+    /// asks the type (`fex`), a one-to-one lemma the property. A part, a function on a
     /// set, a matrix and a vector say what they assert
     /// (`Introduction::asserted`).
     pub fn hypothesis_node(&self, kind: Intro, body: &Written) -> Checked<Node> {
@@ -193,12 +192,9 @@ impl<'a> Elaborator<'a> {
             }
             Form::FunctionBeing { typed, .. } => {
                 let typed = named(typed)?;
-                let mut being = asserted()?;
-                Ok(both(typed, being.remove(0)))
-            }
-            Form::Polynomial { typed, .. } => {
-                let typed = named(typed)?;
-                Ok(both(typed, asserted()?.remove(0)))
+                // The property, after the type where the two are apart.
+                let being = asserted()?.pop().expect("what `be` says");
+                Ok(both(typed, being))
             }
             Form::Part { .. }
             | Form::FunctionOn { .. }

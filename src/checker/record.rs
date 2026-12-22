@@ -1226,9 +1226,9 @@ pub struct RestsOn {
     /// naming it, by the step's index (`READERS.md`, what is said once).
     pub unnamed: Vec<BTreeSet<Unnamed>>,
     /// The labels of the theorem's sort lines: `let X be a set`, a point, a
-    /// polynomial, a function, a group or a graph, and a subgroup an
-    /// `assume` says there is. A sort is stated once, like a declared type,
-    /// and every step may rest on it without naming it.
+    /// function, a group or a graph, and a subgroup an `assume` says there
+    /// is. A sort is stated once, like a declared type, and every step may
+    /// rest on it without naming it.
     pub sorts: BTreeSet<String>,
 }
 

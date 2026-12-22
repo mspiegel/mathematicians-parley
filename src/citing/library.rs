@@ -20,8 +20,8 @@ use crate::matching::{
 use crate::memo::Memo;
 use crate::methods::terms::{PhraseMeaning, Targets};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY, EQUAL_CHAIN, IN, MAP, MEMBERSHIP,
-    NUMBER_SYSTEMS,
+    APPLICATION, APPLICATION_TO_SEVERAL, EQUALITY, EQUAL_CHAIN, FUNCTION_TYPE, IN, MAP,
+    MEMBERSHIP, NUMBER_SYSTEMS,
 };
 use crate::regex;
 use crate::sorts::introduction::{Form, Introduction};
@@ -632,7 +632,6 @@ impl<'a> Library<'a> {
                     | Form::Graph(_)
                     | Form::GraphListed(_)
                     | Form::FunctionBeing { .. }
-                    | Form::Polynomial { .. }
                     | Form::Matrix { .. }
                     | Form::Vector { .. }
             );
@@ -743,15 +742,32 @@ impl<'a> Library<'a> {
         out
     }
 
-    /// The function-type `let` lines among `said`, the item's hypotheses
-    /// from its first, read with `sorts`, each sentence with where it
-    /// stands.
+    /// The function types the `let` lines among `said` say, the item's
+    /// hypotheses from its first, read with `sorts`, each sentence with where
+    /// it stands: `let f : A → B`, and the type of `let p : ℂ → ℂ be a
+    /// polynomial`, which stands before what the phrase says of p.
     fn function_lines(&self, said: Vec<(Intro, Written)>, sorts: &Sorts) -> Vec<Want> {
         let mut out = Vec::new();
         for (line, (kind, body)) in said.into_iter().enumerate() {
-            if kind != Intro::Let
-                || !matches!(Introduction::read(body.clone()).form, Form::Function)
-            {
+            if kind != Intro::Let {
+                continue;
+            }
+            let introduced = Introduction::read(body.clone());
+            if let Form::FunctionBeing { .. } = introduced.form {
+                // A line that does not read is `check_statements`'s to report.
+                let asserted = introduced.asserted(self.env.g, sorts);
+                for tree in asserted.unwrap_or_default() {
+                    if tree.notation() == FUNCTION_TYPE {
+                        out.push(Want {
+                            text: self.env.g.print(&tree),
+                            tree,
+                            at: HypothesisAt { line, sentence: 0 },
+                        });
+                    }
+                }
+                continue;
+            }
+            if !matches!(introduced.form, Form::Function) {
                 continue;
             }
             for (sentence, s) in body.sentences().iter().enumerate() {
@@ -1075,13 +1091,12 @@ impl<'a> Library<'a> {
                 | Form::Graph(_) => {}
                 // What `be` says of a function is a fact like any other,
                 // asked for as `let y ∈ Y` is: `let g : Y → X be one-to-one`
-                // asks that g be one-to-one. A part, a function on a set, a
-                // polynomial and a graph given in full say what they are the
+                // asks that g be one-to-one. A part, a function on a set
+                // and a graph given in full say what they are the
                 // same way; a graph's listed names are the citing proof's
                 // (`listed_names`).
                 Form::FunctionBeing { .. }
                 | Form::FunctionOn { .. }
-                | Form::Polynomial { .. }
                 | Form::GraphListed(_)
                 | Form::Part { .. } => {
                     // A part that does not read is `check_statements`'s to
@@ -1089,7 +1104,11 @@ impl<'a> Library<'a> {
                     let asserted =
                         introduced.asserted(self.env.g, sorts).unwrap_or_default();
                     for (at, tree) in asserted.iter().enumerate() {
-                        keep(at, self.env.g.print(tree), tree);
+                        // The type a phrase stands beside is asked for as any
+                        // function's is (`function_lines`).
+                        if tree.notation() != FUNCTION_TYPE {
+                            keep(at, self.env.g.print(tree), tree);
+                        }
                     }
                 }
                 _ => {

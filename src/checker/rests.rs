@@ -102,7 +102,6 @@ pub fn sorts(thm: &Theorem, known: &Known) -> BTreeSet<String> {
                     Introduction::read(body).form,
                     Form::Set(_)
                         | Form::Point(_)
-                        | Form::Polynomial { .. }
                         | Form::Function
                         | Form::FunctionBeing { .. }
                         | Form::Group { .. }

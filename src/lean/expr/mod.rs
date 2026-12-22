@@ -147,10 +147,6 @@ pub const THINGS: &str = "α";
 /// (`corpus/lean-bridges/Polynomials.lean`).
 pub const DEGREE: &str = "LeanBridges.Polynomials.degree";
 
-/// The functions a polynomial with integer coefficients gives, set.mm's
-/// Poly ℤ (`corpus/lean-bridges/Polynomials.lean`).
-pub const INTEGER_POLYNOMIALS: &str = "LeanBridges.Polynomials.integerPolynomials";
-
 /// That a function from edges to their ends is an undirected multigraph on
 /// its vertices and edges, set.mm's UMGraph (`corpus/lean-bridges/
 /// Graphs.lean`).

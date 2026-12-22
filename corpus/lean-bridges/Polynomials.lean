@@ -20,17 +20,51 @@ public import Factorials
 /-!
 # Polynomials
 
-A page's polynomial is set.mm's: a function from ℂ to ℂ among the
-polynomial functions with complex coefficients, `Poly ℂ`, which the page
-applies, p(x). One with integer coefficients is among set.mm's `Poly ℤ`,
-the functions a polynomial over ℤ gives, and its degree is set.mm's `deg`,
-of the one polynomial over ℂ that gives it. Each item is said in Lean as
-the build writes it.
+A page's polynomial is a function finitely many coefficients give at every
+complex number, which the build writes out. `given_by_coefficients` says
+that is a function a Mathlib polynomial gives, over ℂ or over ℤ as its
+coefficients are. Its degree is set.mm's `deg`, of the one polynomial over
+ℂ that gives it. Each item is said in Lean as the build writes it.
 -/
 
 public section
 
 namespace LeanBridges.Polynomials
+
+/-- A sum over the integers 0 to N − 1 is one over the naturals below N. -/
+theorem sum_Icc_zero_toNat {M : Type*} [AddCommMonoid M] (f : ℤ → M) (N : ℤ) :
+    (∑ k ∈ Finset.Icc (0 : ℤ) (N - 1), f k) = ∑ m ∈ Finset.range N.toNat, f m := by
+  refine Finset.sum_nbij' (fun k => k.toNat) (fun m => (m : ℤ)) ?_ ?_ ?_ ?_ ?_
+  · intro k hk; simp only [Finset.mem_Icc, Finset.mem_range] at hk ⊢; omega
+  · intro m hm; simp only [Finset.mem_Icc, Finset.mem_range] at hm ⊢; omega
+  · intro k hk; simp only [Finset.mem_Icc] at hk; omega
+  · intro m _; simp
+  · intro k hk; simp only [Finset.mem_Icc] at hk; rw [Int.toNat_of_nonneg hk.1]
+
+open Polynomial in
+/-- F is what the coefficients a(0), …, a(n) in K give at every complex
+number exactly when some Mathlib polynomial over K gives F. -/
+theorem given_by_coefficients {K : Type*} [CommRing K] [Algebra K ℂ] (F : ℂ → ℂ) :
+    (∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → K, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set K) ∧
+      (∀ z : ℂ, F z = ∑ k ∈ Finset.Icc (0 : ℤ) n, (algebraMap K ℂ (a k) * z ^ k.toNat)))) ↔
+    ∃ P : K[X], ∀ x, F x = aeval x P := by
+  constructor
+  · rintro ⟨n, -, a, -, h⟩
+    refine ⟨∑ m ∈ Finset.range (n + 1).toNat, C (a m) * X ^ m, fun x => ?_⟩
+    have e := sum_Icc_zero_toNat (fun j => algebraMap K ℂ (a j) * x ^ j.toNat) (n + 1)
+    rw [add_sub_cancel_right] at e
+    rw [h, e]
+    simp [map_sum]
+  · rintro ⟨P, h⟩
+    refine ⟨P.natDegree, by positivity, fun k => P.coeff k.toNat, Set.mapsTo_univ _ _, fun x => ?_⟩
+    have e := sum_Icc_zero_toNat
+      (fun j => algebraMap K ℂ (P.coeff j.toNat) * x ^ j.toNat) ((P.natDegree : ℤ) + 1)
+    rw [add_sub_cancel_right] at e
+    rw [h, e, aeval_eq_sum_range]
+    have hN : ((P.natDegree : ℤ) + 1).toNat = P.natDegree + 1 := by omega
+    rw [hN]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [Algebra.smul_def, Int.toNat_natCast]
 
 /-- The polynomial functions with complex coefficients, set.mm's `Poly ℂ`:
 each is a function from ℂ to ℂ that some Mathlib polynomial gives by
@@ -38,12 +72,25 @@ evaluation. -/
 @[expose] def polynomials : Set (ℂ → ℂ) :=
   {f | ∃ P : Polynomial ℂ, ∀ x, f x = P.eval x}
 
+/-- "F is a polynomial", as the build writes it out. -/
+theorem complex_coefficients (F : ℂ → ℂ) :
+    (∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℂ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℂ) ∧
+      (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, (a k * z ^ k.toNat : ℂ))))) ↔ F ∈ polynomials :=
+  given_by_coefficients F
+
 /-- `thm:stdlib/polynomials/remainder`: dividing by x − a leaves p(a), from
 Mathlib's division by the monic x − a. -/
-theorem remainder (p : ℂ → ℂ) (h1 : p ∈ LeanBridges.Polynomials.polynomials) (a : ℂ) :
-    ∃ q : ℂ → ℂ, q ∈ LeanBridges.Polynomials.polynomials ∧ (∀ x : ℂ, p x = (x - a) * q x + p a) := by
-  obtain ⟨P, hP⟩ := h1
-  refine ⟨fun x => (P /ₘ (Polynomial.X - Polynomial.C a)).eval x, ⟨_, fun _ => rfl⟩, fun x => ?_⟩
+theorem remainder (p : ℂ → ℂ)
+    (h1 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℂ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℂ) ∧
+      (∀ z : ℂ, p z = (∑ k ∈ Finset.Icc (0 : ℤ) n, (a k * z ^ k.toNat : ℂ)))))
+    (a : ℂ) :
+    ∃ q : ℂ → ℂ, Set.MapsTo q (Set.univ : Set ℂ) (Set.univ : Set ℂ) ∧
+      ((∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℂ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℂ) ∧
+      (∀ z : ℂ, q z = (∑ k ∈ Finset.Icc (0 : ℤ) n, (a k * z ^ k.toNat : ℂ))))) ∧
+      (∀ x : ℂ, p x = (x - a) * q x + p a)) := by
+  obtain ⟨P, hP⟩ := (complex_coefficients p).mp h1
+  refine ⟨fun x => (P /ₘ (Polynomial.X - Polynomial.C a)).eval x, Set.mapsTo_univ _ _,
+    (complex_coefficients _).mpr ⟨_, fun _ => rfl⟩, fun x => ?_⟩
   have h := Polynomial.modByMonic_add_div P (Polynomial.X - Polynomial.C a)
   rw [Polynomial.modByMonic_X_sub_C_eq_C_eval] at h
   rw [hP x, hP a]
@@ -59,6 +106,13 @@ open Polynomial
 each is a function from ℂ to ℂ that some polynomial over ℤ gives. -/
 @[expose] def integerPolynomials : Set (ℂ → ℂ) :=
   {f | ∃ P : Polynomial ℤ, ∀ x, f x = aeval x P}
+
+/-- "F is a polynomial with integer coefficients", as the build writes it
+out. -/
+theorem integer_coefficients (F : ℂ → ℂ) :
+    (∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧
+      (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) ↔ F ∈ integerPolynomials :=
+  given_by_coefficients F
 
 open Classical in
 /-- The degree of a function, set.mm's `deg`: of the polynomial over ℂ that
@@ -91,17 +145,21 @@ theorem aeval_real (P : Polynomial ℤ) (x : ℝ) :
   exact h
 
 /-- `mun:stdlib/polynomials/integer-polynomial-real`. -/
-theorem integer_polynomial_real (F : ℂ → ℂ) (h1 : F ∈ integerPolynomials) (x : ℝ) :
+theorem integer_polynomial_real (F : ℂ → ℂ)
+    (h1 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧
+      (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) (x : ℝ) :
     ∃ m : ℝ, (m : ℂ) = F x := by
-  obtain ⟨P, hP⟩ := h1
+  obtain ⟨P, hP⟩ := (integer_coefficients F).mp h1
   exact ⟨_, (hP x ▸ aeval_real P x).symm⟩
 
 /-- `thm:stdlib/polynomials/integer-polynomial-at-a-fraction`: each term
 a·(p/q)^k times q^deg(F) is the integer a·p^k·q^(deg(F) − k). -/
-theorem integer_polynomial_at_a_fraction (F : ℂ → ℂ) (h1 : F ∈ integerPolynomials)
+theorem integer_polynomial_at_a_fraction (F : ℂ → ℂ)
+    (h1 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧
+      (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ)))))
     (p q : ℤ) (hq : 0 < q) :
     ∃ m : ℤ, (m : ℂ) = (q : ℂ) ^ degree F * F ((p : ℂ) / q) := by
-  obtain ⟨P, hP⟩ := h1
+  obtain ⟨P, hP⟩ := (integer_coefficients F).mp h1
   rw [degree_of hP, hP]
   have hq0 : (q : ℂ) ≠ 0 := by exact_mod_cast hq.ne'
   refine ⟨∑ i ∈ Finset.range (P.natDegree + 1), P.coeff i * p ^ i * q ^ (P.natDegree - i), ?_⟩
@@ -117,9 +175,11 @@ theorem integer_polynomial_at_a_fraction (F : ℂ → ℂ) (h1 : F ∈ integerPo
 /-- `thm:stdlib/polynomials/roots-isolated`: a polynomial of positive
 degree has finitely many roots, so one root has a neighbourhood with no
 other. -/
-theorem roots_isolated (F : ℂ → ℂ) (h1 : F ∈ integerPolynomials) (hdeg : 0 < degree F)
+theorem roots_isolated (F : ℂ → ℂ)
+    (h1 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧
+      (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) (hdeg : 0 < degree F)
     (α : ℝ) : ∃ δ : ℝ, δ > 0 ∧ ∀ r : ℝ, (|α - r| ≤ δ ∧ F r = 0) → r = α := by
-  obtain ⟨P, hP⟩ := h1
+  obtain ⟨P, hP⟩ := (integer_coefficients F).mp h1
   rw [degree_of hP] at hdeg
   have hP0 : P.map (Int.castRingHom ℝ) ≠ 0 := by
     intro h
@@ -157,9 +217,11 @@ theorem roots_isolated (F : ℂ → ℂ) (h1 : F ∈ integerPolynomials) (hdeg :
 of a polynomial over ℤ other than 0, which has a root, so is of positive
 degree. -/
 theorem algebraic_root (α : ℂ) (h : IsAlgebraic ℤ α) :
-    ∃ F : ℂ → ℂ, F ∈ integerPolynomials ∧ 0 < degree F ∧ F α = 0 := by
+    ∃ F : ℂ → ℂ, (∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℤ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℤ) ∧
+      (∀ z : ℂ, F z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * z ^ k.toNat : ℂ))))) ∧
+      0 < degree F ∧ F α = 0 := by
   obtain ⟨P, hP0, hPα⟩ := h
-  refine ⟨fun x => aeval x P, ⟨P, fun _ => rfl⟩, ?_, hPα⟩
+  refine ⟨fun x => aeval x P, (integer_coefficients _).mpr ⟨P, fun _ => rfl⟩, ?_, hPα⟩
   rw [degree_of (fun _ => rfl)]
   by_contra hd
   push Not at hd
@@ -213,16 +275,6 @@ theorem B (n : ℤ) (h1 : 0 ≤ n) (x : ℂ) :
   congr 1
   refine Finset.sum_congr rfl fun k _ => ?_
   field_simp
-
-/-- A sum over the integers 0 to N − 1 is one over the naturals below N. -/
-theorem sum_Icc_zero_toNat {M : Type*} [AddCommMonoid M] (f : ℤ → M) (N : ℤ) :
-    (∑ k ∈ Finset.Icc (0 : ℤ) (N - 1), f k) = ∑ m ∈ Finset.range N.toNat, f m := by
-  refine Finset.sum_nbij' (fun k => k.toNat) (fun m => (m : ℤ)) ?_ ?_ ?_ ?_ ?_
-  · intro k hk; simp only [Finset.mem_Icc, Finset.mem_range] at hk ⊢; omega
-  · intro m hm; simp only [Finset.mem_Icc, Finset.mem_range] at hm ⊢; omega
-  · intro k hk; simp only [Finset.mem_Icc] at hk; omega
-  · intro m _; simp
-  · intro k hk; simp only [Finset.mem_Icc] at hk; rw [Int.toNat_of_nonneg hk.1]
 
 open Polynomial in
 /-- `thm:stdlib/polynomials/coefficients-of-equal-polynomials`: each sum is

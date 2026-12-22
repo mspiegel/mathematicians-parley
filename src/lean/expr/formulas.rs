@@ -219,9 +219,6 @@ impl Writer<'_> {
         if let Some(r) = self.matrix_relation(node) {
             return r;
         }
-        if let Some(r) = self.polynomial_claim(node) {
-            return r;
-        }
         match node.notation() {
             EQUALITY | ORDER if node.children().len() == 2 => {
                 self.relation(node, false)
@@ -970,9 +967,6 @@ impl Writer<'_> {
             return self.quantified_over_functions(letter, set, body, exists);
         }
         if let Some(q) = self.quantified_over_set(letter, set, body, exists) {
-            return q;
-        }
-        if let Some(q) = self.quantified_over_polynomials(letter, set, body, exists) {
             return q;
         }
         let name = super::super::names::letter(&letter.text());

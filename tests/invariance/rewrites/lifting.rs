@@ -10,9 +10,7 @@ use parley::corpus::proof::{DefineLine, Step};
 use parley::corpus::{define, Hypothesis};
 use parley::matching;
 use parley::methods::terms::Targets;
-use parley::notations::{
-    FUNCTION_TYPE, IS_A_POLYNOMIAL, MEMBERSHIP, NUMBER_SYSTEMS, PLANE, POLYNOMIALS,
-};
+use parley::notations::{FUNCTION_TYPE, MEMBERSHIP, NUMBER_SYSTEMS, PLANE};
 use parley::outcome;
 use parley::sorts::introduction::Form;
 use regex::escape;
@@ -1142,18 +1140,12 @@ pub(super) fn lemma_of(
             else {
                 continue;
             };
-            let polynomial = said.notation() == IS_A_POLYNOMIAL
-                || said
-                    .children()
-                    .get(1)
-                    .is_some_and(|set| set.notation() == POLYNOMIALS);
             let point = said.notation() == MEMBERSHIP
                 && said
                     .children()
                     .get(1)
                     .is_some_and(|set| set.notation() == PLANE);
             let introduced = match said.notation() {
-                _ if polynomial => format!("{} : ℂ → ℂ be a polynomial", name.text()),
                 _ if point => format!("{} be a point", name.text()),
                 MEMBERSHIP | FUNCTION_TYPE => ctx.g.print(&said),
                 _ => continue,
