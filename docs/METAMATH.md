@@ -866,6 +866,12 @@ once, but it forbids the map's letter in the scope, and the scope holds that
 very equation. What the rule asks, that n is in the domain, is the step's to
 supply in a `requires` line.
 
+A calculation link or a step citing a define whose meeting dropped an
+identity element (`DroppedIn::DefineEquation`) is carried side by side: each
+side to the formula the record read it as, with the define read out, then by
+the identity laws at the recorded places to its bare form, and the two bare
+forms met as the record met them.
+
 A define of two arguments, `define G(a, n) := Σ(j = 0 to n) a^j, for a ∈ ℝ, n ∈
 ℕ₀`, is the map of two, set.mm's `( x ∈ A, y ∈ B ↦ C )` (`cmpo`, the notation
 `map-of-several`), and G(a, n) is set.mm's `( a G n )`. A define of more is
