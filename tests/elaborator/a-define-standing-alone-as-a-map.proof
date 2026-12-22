@@ -1,0 +1,22 @@
+import theorem            stdlib/continuity/continuous-linear
+import mundane theorem    stdlib/calculus/interval-real
+import definition         stdlib/continuity/continuous-on
+
+theorem a-define-standing-alone-as-a-map
+  note        h is defined by its rule, and an item concluding of a map
+              meets h read as the map its define names.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  then (the function g on [a, b] with g(x) = 2·x + 0) is continuous on [a, b]
+
+1.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+let h(x) = 2·x + 0, for x ∈ [a, b]                                    (D1)
+    reads the line of slope 2 through the origin
+
+2.  h is continuous on [a, b]
+    thm:continuous-linear D := [a, b], m := 2, b := 0, from D1, 1
+
+3.  (the function g on [a, b] with g(x) = 2·x + 0) is continuous on [a, b]
+    restate D1, 2
