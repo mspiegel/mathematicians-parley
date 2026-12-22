@@ -522,12 +522,15 @@ pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> Fami
     // its declared domain does not hold: product-single at a := 1 asks
     // a : {1, …, 1} → ℝ of a function declared on {1, …, n}, and the kernel
     // asks each a(k) to be a number where the page has not said that k is
-    // in a's domain.
+    // in a's domain. A function the citation makes of others, `f + h` or
+    // `g ∘ f`, no `let` types, and its type is asked as a hypothesis is; a
+    // map's type is its rule's, held at every point (`SuppliedBy::Pointwise`).
     let (types, declared_types): (Vec<AskedType>, Vec<AskedType>) =
         types.into_iter().partition(|t| {
             let function = &t.asked.children()[0];
             t.rule.is_some()
                 || function.notation() == PROPERTY_OF
+                || combined_function(function)
                 || (function.is_name()
                     && (!t.filled
                         || !declared.contains(&function.text())
@@ -596,6 +599,13 @@ pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> Fami
         in_scope,
         ctx: library.ctx.clone(),
     }
+}
+
+/// Whether a function a citation fills an item's letter with is made of
+/// others, `f + h`, `c·f` or `g ∘ f`: no name, and no map, whose type its
+/// rule gives (`SYNTAX.md`, "Functions combine at each point").
+pub(super) fn combined_function(function: &Node) -> bool {
+    !function.is_name() && function.notation() != MAP
 }
 
 impl FamilyAsks {

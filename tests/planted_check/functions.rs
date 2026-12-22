@@ -66,5 +66,40 @@ pub(super) fn cases() -> Vec<Case> {
             assumed("f + g ≤ g"),
             "'f + g ≤ g': g is a function, and `_ ≤ _` wants a number",
         ),
+        // No `let` types f + g, so an item asking its type asks a line for
+        // it, as of a function no `let` types (`SYNTAX.md`).
+        case(
+            "a sum of functions cited for a type no line it names states",
+            vec![edit(
+                FILE,
+                Some(LAST_IMPORT.to_string()),
+                format!("{LAST_IMPORT}{SUM_TYPE_UNCITED}"),
+            )],
+            "step 2 cites mun:function-value, which asks f + g : X ∩ X → ℝ, and no line the step names gives f + g a type; cite the line stating it, or say it in a requires line",
+        ),
     ]
 }
+
+/// The last import of `FILE`, after which a case adds a theorem.
+const LAST_IMPORT: &str =
+    "import mundane theorem    stdlib/functions/number-minus-function-domain\n";
+
+/// Two imports and a theorem whose step 2 cites the value of f + g at a
+/// point without line 1, which gives f + g its type.
+const SUM_TYPE_UNCITED: &str = "\
+import mundane theorem    stdlib/functions/function-value
+import mundane theorem    stdlib/functions/function-sum-type
+
+theorem a-sum-of-functions-at-a-point
+  let X ⊆ ℝ                                                           (H1)
+  let f : X → ℝ                                                       (H2)
+  let g : X → ℝ                                                       (H3)
+  let x ∈ X ∩ X                                                       (H4)
+  then (f + g)(x) ∈ ℝ
+
+1.  f + g : X ∩ X → ℝ
+    mun:function-sum-type Y := X, from H1, H2, H3
+
+2.  (f + g)(x) ∈ ℝ
+    mun:function-value f := f + g, from H4
+";
