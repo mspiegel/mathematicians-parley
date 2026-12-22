@@ -97,7 +97,7 @@ theorem derivative_product_by_rule (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set �
       -- 11.6. instantiate x := x in line 10, from A2
       have s11_6 : abs (((f * g) x - (f * g) c) / (x - c) - (L * g c + f c * M)) < ε := by exact (s10 x hA2)
       -- 11.7. substitute
-      have r1798_1 : x - c ≠ 0 := by exact s11_3
+      have r1801_1 : x - c ≠ 0 := by exact s11_3
       have c1 : (f * g) x = f x * g x := congrArg (fun t : ℝ => t) s11_4
       have row1 : abs ((f x * g x - (f * g) c) / (x - c) - (L * g c + f c * M)) < ε := Eq.subst (motive := (fun t : ℝ => abs ((t - (f * g) c) / (x - c) - (L * g c + f c * M)) < ε)) c1 s11_6
       have c2 : f x * g x = h x := congrArg (fun t : ℝ => t) s11_5.symm

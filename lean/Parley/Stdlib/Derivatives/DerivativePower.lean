@@ -132,7 +132,7 @@ theorem derivative_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : �
           _ = u x * x := congrArg (fun t : ℝ => t * x) s8_6_3.symm
           _ = u x * v x := congrArg (fun t : ℝ => u x * t) s8_6_4.symm
       -- 8.7. thm:derivative-product-by-rule f := u, g := v, h := p, L := (k + 1)·c^k, M := 1, from H1, K4, 6, 7, 8.4, 8.5, 8.6
-      have r1939_1 : c ∈ D := by exact s3
+      have r1942_1 : c ∈ D := by exact s3
       have s8_7 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((p x - p c) / (x - c) - (((k : ℝ) + 1) * c ^ k.toNat * v c + u c * 1)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeProductByRule.derivative_product_by_rule (D := D) hH1 (f := u) (Set.mapsTo_univ _ _) (g := v) (Set.mapsTo_univ _ _) (h := p) (Set.mapsTo_univ _ _) (c := c) (L := ((k : ℝ) + 1) * c ^ k.toNat) (M := (1 : ℝ)) s8_6 s8_5 s7)
       -- 8.8. instantiate x := c in line 8.2, from 3
       have s8_8 : u c = c ^ (k + 1).toNat := by exact (s8_2 c s3)
@@ -141,7 +141,7 @@ theorem derivative_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : �
       -- 8.10. mun:exponent-step a := c, m := k
       have s8_10 : c ^ (k + 1).toNat = c ^ k.toNat * c := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := c) (m := k) hK3)
       -- 8.11. calculation
-      have r1952_1 : c ∈ D := by exact s3
+      have r1955_1 : c ∈ D := by exact s3
       have s8_11 : ((k : ℝ) + 1) * c ^ k.toNat * v c + u c * 1 = ((k : ℝ) + 1 + 1) * c ^ (k + 1).toNat := by
         calc ((k : ℝ) + 1) * c ^ k.toNat * v c + u c * 1 = ((k : ℝ) + 1) * c ^ k.toNat * c + u c * 1 := congrArg (fun t : ℝ => ((k : ℝ) + 1) * c ^ k.toNat * t + u c * 1) s8_9
           _ = ((k : ℝ) + 1) * c ^ k.toNat * c + c ^ (k + 1).toNat * 1 := congrArg (fun t : ℝ => ((k : ℝ) + 1) * c ^ k.toNat * c + t * 1) s8_8
@@ -162,7 +162,7 @@ theorem derivative_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : �
   -- 12. instantiate k := n − 1, p := h in line 8, from H2, 9, 11
   have s12 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((h x - h c) / (x - c) - ((n : ℝ) - 1 + 1) * c ^ (n - 1).toNat) < ε)) := by exact_mod_cast (s8 (n - 1) s9 h (Set.mapsTo_univ _ _) s11)
   -- 13. substitute (n − 1) + 1 = n (line 10) into line 12
-  have r1977_1 : 0 ≤ n - 1 := by exact s9
+  have r1980_1 : 0 ≤ n - 1 := by exact s9
   have e_w : (n : ℝ) - 1 + 1 = (n : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s10; push_cast at h; linear_combination h
   exact Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((h x - h c) / (x - c) - t * c ^ (n - 1).toNat) < ε)))) e_w s12
 

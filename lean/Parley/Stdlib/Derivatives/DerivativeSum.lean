@@ -127,10 +127,10 @@ theorem derivative_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set
       -- 17.10. algebra, from 17.5
       have s17_10 : (f x + g x - (f c + g c)) / (x - c) - (L + M) = (f x - f c) / (x - c) - L + ((g x - g c) / (x - c) - M) := by have hz1 : x - c ≠ 0 := s17_5; field
       -- 17.11. inequalities, from 17.6, 17.7
-      have r859_1 : x - c ≠ 0 := by exact s17_5
+      have r862_1 : x - c ≠ 0 := by exact s17_5
       have s17_11 : abs ((f x - f c) / (x - c) - L) + abs ((g x - g c) / (x - c) - M) < ε / 2 + ε / 2 := by linarith only [s17_6, s17_7]
       -- 17.12. calculation
-      have r865_3 : x - c ≠ 0 := by exact s17_5
+      have r868_3 : x - c ≠ 0 := by exact s17_5
       calc abs (((f + g) x - (f + g) c) / (x - c) - (L + M)) = abs ((f x + g x - (f + g) c) / (x - c) - (L + M)) := congrArg (fun t : ℝ => abs ((t - (f + g) c) / (x - c) - (L + M))) s17_8
         _ = abs ((f x + g x - (f c + g c)) / (x - c) - (L + M)) := congrArg (fun t : ℝ => abs ((f x + g x - t) / (x - c) - (L + M))) s17_9
         _ = abs ((f x - f c) / (x - c) - L + ((g x - g c) / (x - c) - M)) := congrArg (fun t : ℝ => abs t) s17_10
