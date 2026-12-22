@@ -37,10 +37,10 @@ theorem punctured_interval_point (a : ℝ) (m : ℝ) (hH3 : m > 0) :
   -- 3. algebra
   have s3 : a + m / 2 - a = m / 2 := by ring1
   -- 4. calculation
-  have r181_1 : 0 ≤ m / 2 := by linarith only [s1]
+  have r204_1 : 0 ≤ m / 2 := by linarith only [s1]
   have s4 : abs (a + m / 2 - a) = m / 2 := by
     calc abs (a + m / 2 - a) = abs (m / 2) := congrArg (fun t : ℝ => abs t) s3
-      _ = m / 2 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := m / 2)) r181_1
+      _ = m / 2 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := m / 2)) r204_1
   -- 5. transitivity, from 1, 4
   have s5 : 0 < abs (a + m / 2 - a) := by exact LT.lt.trans_eq s1 s4.symm
   -- 6. transitivity, from 4, 2

@@ -39,7 +39,7 @@ theorem limit_bounded_near (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f :
   -- 1. def:limit, from H5
   have s1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (a - δ) (a + δ) : Set ℝ) \ ({a} : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < δ → abs (f x - L) < ε)) := hH5
   -- 2. instantiate ε := 1 in line 1
-  have r637_1 : (1 : ℤ) > 0 := by norm_num
+  have r660_1 : (1 : ℤ) > 0 := by norm_num
   have s2 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (a - δ) (a + δ) : Set ℝ) \ ({a} : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < δ → abs (f x - L) < 1) := by exact (s1 (1 : ℝ) (by norm_num))
   -- 3. obtain r from line 2
   obtain ⟨r, ⟨⟨s3a, s3b⟩, s3c⟩⟩ := s2

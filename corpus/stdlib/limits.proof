@@ -5,6 +5,8 @@ import definition         stdlib/numbers/min
 import mundane theorem    stdlib/numbers/min-real
 import mundane theorem    stdlib/numbers/lt-min
 import definition         stdlib/calculus/open-interval
+import mundane theorem    stdlib/calculus/open-interval-real
+import mundane theorem    stdlib/sets/difference-subset
 import mundane theorem    stdlib/sets/remove-member
 import mundane theorem    stdlib/sets/in-subset
 import mundane theorem    stdlib/sets/intersection-subset
@@ -154,6 +156,27 @@ let x ∈ (a − min(p, q), a + min(p, q)) ∖ {a}                          (K1)
 
 4.  x ∈ D
     mun:in-subset, from H5, 3
+
+mundane theorem punctured-interval-real
+  note        A function on ℝ is defined on every interval about a point.
+  let f : ℝ → ℝ                                                       (H1)
+  let a ∈ ℝ                                                           (H2)
+  let δ ∈ ℝ                                                           (H3)
+  then (a − δ, a + δ) ∖ {a} ⊆ the domain of f
+
+1.  (a − δ, a + δ) ∖ {a} ⊆ (a − δ, a + δ)
+    mun:difference-subset X := (a − δ, a + δ), Y := {a}
+
+2.  (a − δ, a + δ) ⊆ ℝ
+    mun:open-interval-real a := a − δ, b := a + δ
+
+3.  (a − δ, a + δ) ∖ {a} ⊆ ℝ
+    mun:subset-transitive, from 1, 2
+
+4.  (a − δ, a + δ) ∖ {a} ⊆ the domain of f
+    substitute
+      (a − δ, a + δ) ∖ {a} ⊆ ℝ                    3
+      (a − δ, a + δ) ∖ {a} ⊆ the domain of f      mun:function-domain, from H1
 
 mundane theorem punctured-interval-point
   note        The point half of m to the right of a is m/2 from a, which is

@@ -1,0 +1,129 @@
+import definition         stdlib/limits/limit
+import mundane theorem    stdlib/limits/punctured-interval-real
+import mundane theorem    stdlib/numbers/abs-difference-lt
+import definition         stdlib/numbers/min
+import mundane theorem    stdlib/numbers/min-real
+import mundane theorem    stdlib/numbers/lt-min
+import mundane theorem    stdlib/functions/function-value
+
+theorem squeeze-for-limits
+  note        Near c, f(x) lies between g(x) and h(x), which are within ε
+              of L once x is within the smallest of the three distances, so
+              f(x) is within ε of L.
+  ε, δ range over ℝ
+  let f : ℝ → ℝ                                                       (H1)
+  let g : ℝ → ℝ                                                       (H2)
+  let h : ℝ → ℝ                                                       (H3)
+  let c ∈ ℝ                                                           (H4)
+  let L ∈ ℝ                                                           (H5)
+  assume there exists δ > 0 such that (g(x) ≤ f(x) ≤ h(x)) for all x ∈ ℝ with 0 < |x − c| < δ   (H6)
+  assume lim(x → c) g(x) = L                                          (H7)
+  assume lim(x → c) h(x) = L                                          (H8)
+  then        lim(x → c) f(x) = L
+  suffices    for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ)   (G)
+              def:limit a := c, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of g, and (|g(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit a := c, f := g, from H7
+
+2.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of h, and (|h(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    def:limit a := c, f := h, from H8
+
+3.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of g, and (|g(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    instantiate ε := ε in line 1, from A1
+
+4.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of h, and (|h(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    instantiate ε := ε in line 2, from A1
+
+5.  p ∈ ℝ. p > 0. (g(x) ≤ f(x) ≤ h(x)) for all x ∈ ℝ with 0 < |x − c| < p.
+    obtain p from H6
+
+6.  q ∈ ℝ. q > 0. (c − q, c + q) ∖ {c} ⊆ the domain of g. For all x ∈ ℝ with 0 < |x − c| < q, |g(x) − L| < ε.
+    obtain q from line 3
+
+7.  r ∈ ℝ. r > 0. (c − r, c + r) ∖ {c} ⊆ the domain of h. For all x ∈ ℝ with 0 < |x − c| < r, |h(x) − L| < ε.
+    obtain r from line 4
+
+let m = min(p, q), a real number                                      (D1)
+     mun:min-real x := p, y := q
+     reads the smaller of p and q
+
+let n = min(m, r), a real number                                      (D2)
+     mun:min-real x := m, y := r
+     reads the smaller of m and r
+
+8.  0 < min(p, q)
+    mun:lt-min z := 0, x := p, y := q, from 5, 6
+
+9.  0 < m
+    inequalities, from D1, 8
+
+10. 0 < min(m, r)
+    mun:lt-min z := 0, x := m, y := r, from 7, 9
+
+11. n > 0
+    inequalities, from D2, 10
+
+12. For all x ∈ ℝ with 0 < |x − c| < n, |f(x) − L| < ε.
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − c| < n                                            (A2)
+
+    12.1. |x − c| < m and |x − c| < r
+          mun:lt-min z := |x − c|, x := m, y := r, from A2, D2
+
+    12.2. |x − c| < p and |x − c| < q
+          mun:lt-min z := |x − c|, x := p, y := q, from D1, 12.1
+
+    12.3. 0 < |x − c| < p
+          join A2, 12.2
+
+    12.4. 0 < |x − c| < q
+          join A2, 12.2
+
+    12.5. 0 < |x − c| < r
+          join A2, 12.1
+
+    12.6. g(x) ≤ f(x) ≤ h(x)
+          instantiate x := x in line 5, from 12.3
+
+    12.7. |g(x) − L| < ε
+          instantiate x := x in line 6, from 12.4
+
+    12.8. |h(x) − L| < ε
+          instantiate x := x in line 7, from 12.5
+
+    12.9. L − ε < g(x)
+          mun:abs-difference-lt x := g(x), c := L, δ := ε, from 12.7
+          requires g(x) ∈ ℝ: mun:function-value
+
+    12.10. h(x) < L + ε
+           mun:abs-difference-lt x := h(x), c := L, δ := ε, from 12.8
+           requires h(x) ∈ ℝ: mun:function-value
+
+    12.11. L − ε < f(x)
+           transitivity, from 12.9, 12.6
+           requires g(x) ∈ ℝ: mun:function-value
+           requires f(x) ∈ ℝ: mun:function-value
+
+    12.12. f(x) < L + ε
+           transitivity, from 12.6, 12.10
+           requires f(x) ∈ ℝ: mun:function-value
+           requires h(x) ∈ ℝ: mun:function-value
+
+    12.13. L − ε < f(x) and f(x) < L + ε
+           join 12.11, 12.12
+
+    12.14. |f(x) − L| < ε
+           mun:abs-difference-lt x := f(x), c := L, δ := ε, from 12.13
+           requires f(x) ∈ ℝ: mun:function-value
+
+13. (c − n, c + n) ∖ {c} ⊆ the domain of f
+    mun:punctured-interval-real a := c, δ := n
+
+14. There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    exhibit, from 11, 12, 13

@@ -564,6 +564,13 @@ mundane theorem min-real
   metamath-proof ifcl
   lean-proof  trivial
 
+mundane theorem min-le
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  then        min(x, y) ≤ x. min(x, y) ≤ y.
+  metamath-proof min1, min2
+  lean-proof  min_le_left x y ; min_le_right x y
+
 mundane theorem lt-min
   let z ∈ ℝ                                                           (H1)
   let x ∈ ℝ                                                           (H2)

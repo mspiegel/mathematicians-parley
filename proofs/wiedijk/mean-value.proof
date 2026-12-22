@@ -1,0 +1,166 @@
+import definition         stdlib/calculus/interval
+import mundane theorem    stdlib/calculus/interval-real
+import theorem            stdlib/continuity/continuous-linear
+import theorem            stdlib/continuity/continuous-sum
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/derivatives/derivative
+import mundane theorem    stdlib/derivatives/derivative-plus-linear
+import theorem            stdlib/derivatives/derivative-value
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/derivatives/has-derivative
+import mundane theorem    stdlib/derivatives/open-within-closed
+import theorem            stdlib/derivatives/rolle
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/functions/function-sum-type
+import mundane theorem    stdlib/functions/function-sum-value
+import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/sets/intersection-self
+
+theorem mean-value
+  note        The mean value theorem. With m the slope of the chord,
+              F(x) = f(x) + (−m)·x takes one value at a and at b, so Rolle's
+              theorem gives a ξ inside where F has derivative 0; f is
+              F + m·x, so f has derivative m there.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a < b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  assume f is differentiable on (a, b)                                (H6)
+  then there is c ∈ (a, b) with f′(c) = (f(b) − f(a))/(b − a)
+
+1.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+2.  a ≤ b
+    inequalities
+      a < b          H3
+      a ≤ b          weakening
+
+3.  a ∈ [a, b]
+    def:interval x := a
+    requires a ≤ a: inequalities
+    requires a ≤ b: from 2
+
+4.  b ∈ [a, b]
+    def:interval x := b
+    requires a ≤ b: from 2
+    requires b ≤ b: inequalities
+
+5.  b − a ≠ 0
+    inequalities
+      a < b          H3
+      0 < b − a      adding −a
+      b − a > 0      restate
+      b − a ≠ 0      weakening
+
+let m = (f(b) − f(a))/(b − a), a real number                          (D1)
+    membership, from H4, 3, 4, 5
+    reads the slope of the chord from (a, f(a)) to (b, f(b))
+
+let h = (x ∈ [a, b] ↦ (−m)·x + 0)                                   (D2)
+    reads the line of slope −m through the origin
+
+6.  h : [a, b] → ℝ
+    mun:function-into
+    requires h is a function on [a, b]: from D2
+    requires for all x ∈ [a, b], h(x) ∈ ℝ: membership, from D2
+
+7.  h is continuous on [a, b]
+    thm:continuous-linear D := [a, b], m := −m, b := 0, from D2, 1
+
+8.  f + h : [a, b] ∩ [a, b] → ℝ
+    mun:function-sum-type X := [a, b], Y := [a, b], g := h, from H4, 1, 6
+
+9.  f + h : [a, b] → ℝ
+    substitute
+      f + h : [a, b] ∩ [a, b] → ℝ      8
+      f + h : [a, b] → ℝ               mun:intersection-self A := [a, b]
+
+10. f + h is continuous on [a, b]
+    thm:continuous-sum D := [a, b], g := h, from H4, H5, 1, 6, 7
+
+11. For all x ∈ [a, b], (f + h)(x) = f(x) + (−m)·x.
+    proof
+    let x ∈ [a, b]                                                    (K1)
+
+    11.1. (f + h)(x) = f(x) + (−m)·x
+          calculation
+            (f + h)(x) = f(x) + h(x)              mun:function-sum-value X := [a, b], Y := [a, b], g := h, from H4, K1, 6
+                       = f(x) + (−m)·x            D2
+
+12. (f + h)(a) = (f + h)(b)
+    calculation
+      (f + h)(a) = f(a) + (−m)·a      instantiate x := a in line 11, from 3
+                 = f(b) + (−m)·b      algebra, from D1, 5
+                 = (f + h)(b)         instantiate x := b in line 11, from 4
+    requires f(a) ∈ ℝ: from H4, 3
+    requires f(b) ∈ ℝ: from H4, 4
+
+13. (a, b) ⊆ [a, b]
+    mun:open-within-closed
+
+14. For all c ∈ (a, b), f is differentiable at c.
+    def:differentiable-on U := (a, b), from H6
+
+15. For all c ∈ (a, b), f + h is differentiable at c.
+    proof
+    let c ∈ (a, b)                                                    (K2)
+
+    15.1. c ∈ [a, b]
+          mun:in-subset, from K2, 13
+
+    15.2. f is differentiable at c
+          instantiate c := c in line 14, from K2
+
+    15.3. There exists L ∈ ℝ such that f has derivative L at c.
+          def:differentiable-at, from 15.2
+
+    15.4. L ∈ ℝ. f has derivative L at c.
+          obtain L from line 15.3
+
+    15.5. f + h has derivative L + (−m) at c
+          mun:derivative-plus-linear D := [a, b], g := f + h, K := L, m := −m, from 1, 9, 11, 15.1, 15.4
+
+    15.6. f + h is differentiable at c
+          def:differentiable-at f := f + h, from 15.5
+
+16. f + h is differentiable on (a, b)
+    def:differentiable-on f := f + h, U := (a, b), from 15
+
+17. ξ ∈ (a, b). f + h has derivative 0 at ξ.
+    obtain ξ: thm:rolle f := f + h, from H3, 9, 10, 12, 16
+
+18. ξ ∈ [a, b]
+    mun:in-subset, from 13, 17
+
+19. For all x ∈ [a, b], f(x) = (f + h)(x) + m·x.
+    proof
+    let x ∈ [a, b]                                                    (K3)
+
+    19.1. (f + h)(x) = f(x) + (−m)·x
+          instantiate x := x in line 11, from K3
+
+    19.2. f(x) = (f + h)(x) + m·x
+          algebra, from 19.1
+          requires f(x) ∈ ℝ: from H4, K3
+
+20. f has derivative 0 + m at ξ
+    mun:derivative-plus-linear D := [a, b], f := f + h, g := f, c := ξ, K := 0, from H4, 1, 9, 17, 18, 19
+
+21. f has derivative (f(b) − f(a))/(b − a) at ξ
+    substitute
+      f has derivative 0 + m at ξ                       20
+      f has derivative (f(b) − f(a))/(b − a) at ξ       substitute D1
+    requires b − a ≠ 0: from 5
+    requires (f(b) − f(a))/(b − a) ∈ ℝ: membership, from H4, 3, 4, 5
+
+22. f′(ξ) = (f(b) − f(a))/(b − a)
+    thm:derivative-value D := [a, b], c := ξ, L := (f(b) − f(a))/(b − a), from H4, 1, 21
+    requires b − a ≠ 0: from 5
+    requires (f(b) − f(a))/(b − a) ∈ ℝ: membership, from H4, 3, 4, 5
+
+23. There is c ∈ (a, b) with f′(c) = (f(b) − f(a))/(b − a).
+    exhibit, from 17, 22
+    requires b − a ≠ 0: from 5

@@ -1,0 +1,184 @@
+import definition         stdlib/limits/limit
+import mundane theorem    stdlib/sets/remove-member
+import definition         stdlib/numbers/abs
+import mundane theorem    stdlib/numbers/abs-difference-lt
+import theorem            stdlib/numbers/archimedean-natural
+import definition         stdlib/numbers/max
+import mundane theorem    stdlib/numbers/max-real
+import mundane theorem    stdlib/numbers/le-max
+import mundane theorem    stdlib/numbers/multiply-le
+import mundane theorem    stdlib/numbers/reciprocal-order-strict
+import mundane theorem    stdlib/numbers/reciprocal-positive
+import mundane theorem    stdlib/numbers/square-positive
+import mundane theorem    stdlib/functions/function-value
+
+lemma shifted-square-positive
+  let x ∈ ℝ ∖ {1}                                                     (H1)
+  then x² − 2x + 1 > 0
+
+1.  x ∈ ℝ. x ≠ 1.
+    mun:remove-member u := x, Y := ℝ, a := 1, from H1
+
+2.  (x − 1)² > 0
+    mun:square-positive x := x − 1
+    requires x − 1 ≠ 0: inequalities, from 1
+
+3.  x² − 2x + 1 > 0
+    calculation
+      x² − 2x + 1 = (x − 1)²    algebra
+                  > 0           2
+
+theorem reciprocal-square-no-limit
+  note        Near 1 the function is 1/(x − 1)², which is N² at 1 + 1/N. A
+              limit L would be within 1 of f at 1 + 1/N for every N large
+              enough to bring 1/N within δ of 0, so N² < L + 1; but N can
+              also be taken above L + 1, and N² ≥ N.
+  ε, δ range over ℝ
+  let f : ℝ ∖ {1} → ℝ                                                 (H1)
+  assume for all x ∈ ℝ ∖ {1}, f(x) = 1/(x² − 2x + 1)                  (H2)
+         requires x² − 2x + 1 > 0: lem:shifted-square-positive
+  then there is no L ∈ ℝ with lim(x → 1) f(x) = L
+  by          contradiction
+
+suppose there is L ∈ ℝ with lim(x → 1) f(x) = L                       (S)
+
+1.  L ∈ ℝ. lim(x → 1) f(x) = L.
+    obtain L from S
+
+2.  For all ε > 0, there exists δ > 0 such that (1 − δ, 1 + δ) ∖ {1} ⊆ the domain of f, and (|f(x) − L| < ε for all x ∈ ℝ with 0 < |x − 1| < δ).
+    def:limit a := 1, from 1
+
+3.  There exists δ > 0 such that (1 − δ, 1 + δ) ∖ {1} ⊆ the domain of f, and (|f(x) − L| < 1 for all x ∈ ℝ with 0 < |x − 1| < δ).
+    instantiate ε := 1 in line 2
+    requires 0 < 1: arithmetic
+
+4.  p ∈ ℝ. p > 0. (1 − p, 1 + p) ∖ {1} ⊆ the domain of f. For all x ∈ ℝ with 0 < |x − 1| < p, |f(x) − L| < 1.
+    obtain p from line 3
+
+5.  p ≠ 0
+    inequalities
+      p > 0          4
+      p ≠ 0          weakening
+
+6.  1/p > 0
+    mun:reciprocal-positive x := p, from 4
+
+7.  max(1/p, L + 1) ∈ ℝ
+    mun:max-real x := 1/p, y := L + 1
+    requires p > 0: from 4
+
+8.  N ∈ ℕ. N > max(1/p, L + 1).
+    obtain N: thm:archimedean-natural x := max(1/p, L + 1), from 7
+    requires p > 0: from 4
+
+9.  1/p ≤ max(1/p, L + 1)
+    mun:le-max x := 1/p, y := L + 1
+    requires p > 0: from 4
+
+10. L + 1 ≤ max(1/p, L + 1)
+    mun:le-max x := 1/p, y := L + 1
+    requires p > 0: from 4
+
+11. 1/p < N
+    transitivity, from 9, 8
+    requires p ≠ 0: from 5
+    requires max(1/p, L + 1) ∈ ℝ: from 5, 7
+
+12. L + 1 < N
+    transitivity, from 10, 8
+    requires max(1/p, L + 1) ∈ ℝ: from 4, 7
+
+13. N > 0
+    inequalities, from 8
+
+14. 1/N > 0
+    mun:reciprocal-positive x := N, from 13
+
+15. 1 + 1/N ≠ 1
+    inequalities
+      1/N > 0          14
+      1 + 1/N > 1      adding 1
+      1 + 1/N ≠ 1      weakening
+
+16. 1 + 1/N ∈ ℝ ∖ {1}
+    mun:remove-member u := 1 + 1/N, from 15
+
+17. 1/N < 1/(1/p)
+    mun:reciprocal-order-strict x := 1/p, y := N, from 6, 11, 13
+    requires p > 0: from 4
+
+18. 1/N < p
+    substitute
+      1/N < 1/(1/p)      17
+      1/N < p            algebra
+    requires p ≠ 0: from 5
+
+19. 1 + 1/N − 1 = 1/N
+    algebra
+
+20. |1 + 1/N − 1| < p
+    calculation
+      |1 + 1/N − 1| = |1/N|      substitute line 19
+                    = 1/N        def:abs x := 1/N
+                    < p          18
+    requires 1/N ≥ 0: weakening, from 14
+
+21. |1 + 1/N − 1| > 0
+    calculation
+      |1 + 1/N − 1| = |1/N|      substitute line 19
+                    = 1/N        def:abs x := 1/N
+                    > 0          14
+    requires 1/N ≥ 0: weakening, from 14
+
+22. |f(1 + 1/N) − L| < 1
+    instantiate x := 1 + 1/N in line 4, from 20, 21
+
+23. 1/N ≠ 0
+    inequalities
+      1/N > 0        14
+      1/N ≠ 0        weakening
+
+24. (1/N)² > 0
+    mun:square-positive x := 1/N, from 23
+
+25. (1 + 1/N)² − 2(1 + 1/N) + 1 > 0
+    substitute
+      (1/N)² > 0                           24
+      (1 + 1/N)² − 2(1 + 1/N) + 1 > 0      algebra
+
+26. (1 + 1/N)² − 2(1 + 1/N) + 1 ≠ 0
+    inequalities
+      (1 + 1/N)² − 2(1 + 1/N) + 1 > 0        25
+      (1 + 1/N)² − 2(1 + 1/N) + 1 ≠ 0        weakening
+
+27. f(1 + 1/N) = N²
+    calculation
+      f(1 + 1/N) = 1/((1 + 1/N)² − 2(1 + 1/N) + 1)    instantiate x := 1 + 1/N in H2, from 16
+                 = N²                                  algebra
+    requires (1 + 1/N)² − 2(1 + 1/N) + 1 ≠ 0: from 26
+
+28. L − 1 < f(1 + 1/N) and f(1 + 1/N) < L + 1
+    mun:abs-difference-lt x := f(1 + 1/N), c := L, δ := 1, from 22
+    requires f(1 + 1/N) ∈ ℝ: mun:function-value, from H1, 16
+
+29. N² < L + 1
+    substitute f(1 + 1/N) = N² (line 27) into line 28
+
+30. N·1 ≤ N·N
+    mun:multiply-le x := 1, y := N, c := N, from 8
+
+31. N ≤ N²
+    inequalities
+      N·1 ≤ N·N      30
+      N ≤ N²         algebra
+
+32. L + 1 < N²
+    transitivity, from 12, 31
+
+33. L + 1 ≤ N²
+    inequalities
+      L + 1 < N²     32
+      L + 1 ≤ N²     weakening
+
+34. not N² < L + 1
+    inequalities, from 33, contradicting 29

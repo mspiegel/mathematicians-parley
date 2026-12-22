@@ -135,6 +135,14 @@ theorem limit-product
   metamath-proof stdlib/limits/limit-product
   lean-proof  stdlib/limits/limit-product
 
+mundane theorem punctured-interval-real
+  let f : ℝ → ℝ                                                       (H1)
+  let a ∈ ℝ                                                           (H2)
+  let δ ∈ ℝ                                                           (H3)
+  then        (a − δ, a + δ) ∖ {a} ⊆ the domain of f
+  metamath-proof stdlib/limits/punctured-interval-real
+  lean-proof  stdlib/limits/punctured-interval-real
+
 mundane theorem punctured-interval-point
   let a ∈ ℝ                                                           (H1)
   let m ∈ ℝ                                                           (H2)

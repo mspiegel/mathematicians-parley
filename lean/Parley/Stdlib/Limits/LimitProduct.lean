@@ -87,10 +87,10 @@ theorem limit_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set 
     -- 13. def:limit f := g, L := M, from H9
     have s13 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (a - δ) (a + δ) : Set ℝ) \ ({a} : Set ℝ) ⊆ E) ∧ (∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < δ → abs (g x - M) < ε)) := hH9
     -- 14. instantiate ε := ε/(2·t) in line 12, from 9
-    have r756_1 : 2 * t ≠ 0 := ne_of_gt (by linarith only [s8])
+    have r779_1 : 2 * t ≠ 0 := ne_of_gt (by linarith only [s8])
     have s14 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (a - δ) (a + δ) : Set ℝ) \ ({a} : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < δ → abs (f x - L) < ε / (2 * t)) := by exact (s12 (ε / (2 * t)) s9)
     -- 15. instantiate ε := ε/(2·s) in line 13, from 7
-    have r760_1 : 2 * s ≠ 0 := ne_of_gt (by linarith only [s6])
+    have r783_1 : 2 * s ≠ 0 := ne_of_gt (by linarith only [s6])
     have s15 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (a - δ) (a + δ) : Set ℝ) \ ({a} : Set ℝ) ⊆ E) ∧ (∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < δ → abs (g x - M) < ε / (2 * s)) := by exact (s13 (ε / (2 * s)) s7)
     -- 16. obtain p from line 14
     obtain ⟨p, ⟨⟨s16a, s16b⟩, s16c⟩⟩ := s14
@@ -118,8 +118,8 @@ theorem limit_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set 
       push_cast at ⊢
       (have h := (Parley.Stdlib.Limits.PuncturedIntervalInBoth.punctured_interval_in_both (D := D) hH1 (E := E) hH2 (a := a) (p := p) (q := q) s18 s19); push_cast at h; exact h)
     -- 23. mun:subset-transitive X := D ∩ E, Y := D, Z := ℝ, from H1
-    have r797_1 : D ∩ E ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_intersection_subset (Y := D) (Z := E))
-    have s23 : D ∩ E ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := D ∩ E) (Y := D) (Z := (Set.univ : Set ℝ)) r797_1 hH1)
+    have r820_1 : D ∩ E ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_intersection_subset (Y := D) (Z := E))
+    have s23 : D ∩ E ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := D ∩ E) (Y := D) (Z := (Set.univ : Set ℝ)) r820_1 hH1)
     -- 24. mun:punctured-interval-shrinks D := D ∩ E, p := n, q := r, from D5, 22, 23
     have s24 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ D ∩ E := by
       simp only [hD5] at ⊢
@@ -160,21 +160,21 @@ theorem limit_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set 
       -- 28.7. substitute s = |L| + 1 (D2) into line 28.6
       have s28_7 : abs (f x) < s := Eq.subst (motive := (fun u : ℝ => abs (f x) < u)) hD2.symm s28_6
       -- 28.8. instantiate x := x in line 26, from A2, 28.2
-      have r843_1 : 2 * t ≠ 0 := ne_of_gt (by linarith only [s8])
+      have r866_1 : 2 * t ≠ 0 := ne_of_gt (by linarith only [s8])
       have s28_8 : abs (f x - L) < ε / (2 * t) := by exact (s26 x ⟨hA2.1, s28_2a⟩)
       -- 28.9. instantiate x := x in line 27, from A2, 28.2
-      have r847_1 : 2 * s ≠ 0 := ne_of_gt (by linarith only [s6])
+      have r870_1 : 2 * s ≠ 0 := ne_of_gt (by linarith only [s6])
       have s28_9 : abs (g x - M) < ε / (2 * s) := by exact (s27 x ⟨hA2.1, s28_2b⟩)
       -- 28.10. calculation
-      have r851_3 : 2 * s ≠ 0 := ne_of_gt (by linarith only [s6])
+      have r874_3 : 2 * s ≠ 0 := ne_of_gt (by linarith only [s6])
       have s28_10 : abs (f x * (g x - M)) < ε / 2 := by
         calc abs (f x * (g x - M)) < s * (ε / (2 * s)) := by exact (Parley.Stdlib.Limits.BoundedTimesSmall.bounded_times_small (C := f x) (u := g x - M) (K := s) (d := ε / (2 * s)) s2 s28_7 s28_9)
-          _ = ε / 2 := by have hz1 : s ≠ 0 := right_ne_zero_of_mul r851_3; field
+          _ = ε / 2 := by have hz1 : s ≠ 0 := right_ne_zero_of_mul r874_3; field
       -- 28.11. calculation
-      have r859_2 : 2 * t ≠ 0 := ne_of_gt (by linarith only [s8])
+      have r882_2 : 2 * t ≠ 0 := ne_of_gt (by linarith only [s8])
       have s28_11 : abs (M * (f x - L)) < ε / 2 := by
         calc abs (M * (f x - L)) < t * (ε / (2 * t)) := by exact (Parley.Stdlib.Limits.BoundedTimesSmall.bounded_times_small (C := M) (u := f x - L) (K := t) (d := ε / (2 * t)) s4 s5 s28_8)
-          _ = ε / 2 := by have hz1 : t ≠ 0 := right_ne_zero_of_mul r859_2; field
+          _ = ε / 2 := by have hz1 : t ≠ 0 := right_ne_zero_of_mul r882_2; field
       -- 28.12. algebra
       have s28_12 : f x * g x - L * M = f x * (g x - M) + M * (f x - L) := by ring1
       -- 28.13. inequalities, from 28.10, 28.11

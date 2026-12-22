@@ -63,7 +63,7 @@ theorem limit_scaled (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
     -- 5. def:limit, from H6
     have s5 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (a - δ) (a + δ) : Set ℝ) \ ({a} : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < δ → abs (f x - L) < ε)) := hH6
     -- 6. instantiate ε := ε/d in line 5, from 4
-    have r563_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
+    have r586_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
     have s6 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (a - δ) (a + δ) : Set ℝ) \ ({a} : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - a) ∧ abs (x - a) < δ → abs (f x - L) < ε / d) := by exact (s5 (ε / d) s4)
     -- 7. obtain p from line 6
     obtain ⟨p, ⟨⟨s7a, s7b⟩, s7c⟩⟩ := s6
@@ -90,7 +90,7 @@ theorem limit_scaled (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
         have row1 : x ∈ D := by exact s11_2
         exact row1
       -- 11.4. instantiate x := x in line 10, from A2
-      have r597_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
+      have r620_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
       have s11_4 : abs (f x - L) < ε / d := by exact (s10 x hA2)
       -- 11.5. mun:bounded-times-small C := c, u := f(x) − L, K := d, d := ε/d, from 2, 3, 11.4
       have s11_5 : abs (c * (f x - L)) < d * (ε / d) := by exact (Parley.Stdlib.Limits.BoundedTimesSmall.bounded_times_small (C := c) (u := f x - L) (K := d) (d := ε / d) s2 s3 s11_4)
@@ -99,11 +99,11 @@ theorem limit_scaled (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
       -- 11.7. algebra
       have s11_7 : c * f x - c * L = c * (f x - L) := by ring1
       -- 11.8. calculation
-      have r612_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
+      have r635_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
       calc abs (((fun _ : ℝ => (c : ℝ)) * f) x - c * L) = abs (c * f x - c * L) := congrArg (fun t : ℝ => abs (t - c * L)) s11_6
         _ = abs (c * (f x - L)) := congrArg (fun t : ℝ => abs t) s11_7
         _ < d * (ε / d) := s11_5
-        _ = ε := by have hz1 : d ≠ 0 := r612_1; field
+        _ = ε := by have hz1 : d ≠ 0 := r635_1; field
     -- 12. exhibit, from 7, 9, 11
     exact ⟨p, ⟨⟨s7a, s9⟩, s11⟩⟩
   -- the suffices line. def:limit f := c·f, L := c·L, from G
