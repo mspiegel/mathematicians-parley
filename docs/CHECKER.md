@@ -966,7 +966,10 @@ out at that step.
   recursion rule's value and the claim's side it meets; a fact an
   `exhibit` asks of its values and the line that shows it; a part of what
   an `obtain` claims and the part of the "there is" it meets; a
-  calculation link and the line it cites; or a fact a membership took),
+  calculation link and the line it cites; a side of an equation, in a
+  define step or a calculation link citing a define, met with the define
+  read out, `DefineEquation`: `h(x) = 2·x`, with h the map sending y to
+  2·y + 0, records the drop that leaves `2·x`; or a fact a membership took),
   the formula as read, and
   each element dropped: its place, the operation and element
   (`Dropped`), what it leaves, and how that is in ℂ (`Shown`). The rest

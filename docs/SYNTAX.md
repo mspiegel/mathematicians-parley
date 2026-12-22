@@ -775,6 +775,13 @@ are prime to n. The checker reports a line named twice in one list. The
 links of a calculation are each cited on their own, and two links may cite
 one line.
 
+**A combined function's type is said.** A citation that fills an item's
+function letter with a function made of others, `f + h`, `c·f` or `g ∘ f`,
+needs that function's type said by a line the step names or by a requires
+line: a `let` types only a name. A define of one argument by its rule,
+`let h(x) = 2·x + 0, for x ∈ [a, b]`, compared with a map, is read as the
+map `x ∈ [a, b] ↦ 2·x + 0`.
+
 **A list is in order.** Labels come first, sorted by their letters and
 then their number, and then lines, sorted by step number:
 `from A1, C2, D1, H1, H2, H10, K1, S, 2, 3.1, 3.2, 10`. A label with no

@@ -617,6 +617,12 @@ keeps for f and g, or f's own beside a number. A sentence that the
 combination is a function on a set S is true where each function it
 combines takes S.
 
+A name for functions combined at each point, `let F = f + h`, is written as
+the function of the types they take and give, defined where they all are.
+Where Lean writes one set two ways, the domain of functions on one set as
+`D ∩ D` beside an item's `D`, the step is closed by
+`simpa only [Set.inter_self]`.
+
 ## Matrices
 
 **A matrix is a Mathlib `Matrix` indexed by the page's own numbers,
