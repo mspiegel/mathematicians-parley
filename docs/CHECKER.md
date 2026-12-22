@@ -475,8 +475,13 @@ out at that step.
 - `define_facings`: of each calculation link citing a define of a name, and
   each step citing one, which way it faces the define's equation, by the
   link's line or the step's line. A transitivity chain's link carries the
-  same fact as `ChainLink::define_facing`. A define of a function or a
-  recursion says no one equation and has none.
+  same fact as `ChainLink::define_facing`, for every define it cites. For a
+  define of a name it is the link met with the define's equation. For a
+  define of a function it is the link's meeting with the define read out
+  (`ChainLink::define_met`): straight where the meeting read out the link's
+  left side whole, turned where it read out its right. For a calculation
+  link or a step, a define of a function or a recursion says no one
+  equation and has none.
 - `recursion_steps`: of each step citing a define by recursion, by the
   step's line, the value it takes (`RecursionStep`). That is the function,
   its arguments as the claim writes them, and the rule that gives the
