@@ -1,0 +1,26 @@
+theorem a-substitution-at-one-place-of-a-line
+  note        b stands on both sides of the line, and 5 is put for the
+              second alone.
+  let a ∈ ℝ    (H1)
+  let b ∈ ℝ    (H2)
+  let c ∈ ℝ    (H3)
+  assume b = 5    (H4)
+  assume a + b = c + b    (H5)
+  then a + b = c + 5
+
+1.  a + b = c + 5
+    substitute b = 5 (H4) into H5
+
+theorem a-substitution-at-one-place-claimed-turned-round
+  note        The same claim turned round: the place 5 is put at is found
+              in the line as it is written, and the b on the other side
+              stands.
+  let a ∈ ℝ    (H1)
+  let b ∈ ℝ    (H2)
+  let c ∈ ℝ    (H3)
+  assume b = 5    (H4)
+  assume a + b = c + b    (H5)
+  then c + 5 = a + b
+
+1.  c + 5 = a + b
+    substitute b = 5 (H4) into H5

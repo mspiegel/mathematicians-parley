@@ -714,7 +714,10 @@ pub fn row_substitutions(
 /// makes the aim only as `Known::alike_how` meets the two, an identity
 /// element it leaves dropped, `1·x` written `x`, the aim written turned
 /// round, `c ≡ b` of `b ≡ c`, or a listed set's members in another order:
-/// the side put for at every place it stands. A place the page writes in
+/// the side put for at every place it stands. An equation written turned
+/// round is first tried as `start` is, turned back, so that the side may be
+/// put for at some of its places there too: b = 5 put into `a + b = c + b`
+/// makes `c + 5 = a + b`. A place the page writes in
 /// another order of the parts of a notation that stands in no order, |BA|
 /// for the side |AB|, is a place all the same; a backend turns it first.
 pub(super) fn put_found(
@@ -729,6 +732,17 @@ pub(super) fn put_found(
     };
     matching::substitution_places(start, aim, left, right)
         .map(|put| (put, Meeting::default()))
+        .or_else(|| {
+            let [first, second] = aim.children() else {
+                return None;
+            };
+            if !known.ctx.equations.contains(&aim.notation()) {
+                return None;
+            }
+            let back = aim.with_children(vec![second.clone(), first.clone()]);
+            let put = matching::substitution_places(start, &back, left, right)?;
+            Some((put, known.alike_how(&back, aim)?))
+        })
         .or_else(|| {
             [(left, right, false), (right, left, true)]
                 .into_iter()
