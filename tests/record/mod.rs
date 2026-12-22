@@ -495,9 +495,17 @@ pub fn printed_but(
                     false => format!("its link at page line {line}"),
                 },
                 DroppedIn::Fact => "a fact a membership read".to_string(),
-                DroppedIn::DefineEquation { line, right } => {
+                DroppedIn::DefineEquation { at, right } => {
                     let side = if *right { "right" } else { "left" };
-                    format!("the {side} side at page line {line}, its define read out")
+                    let line = at.line;
+                    match at.in_chain {
+                        Some(link) => format!(
+                            "the {side} side of its chain's link {link}, its define read out"
+                        ),
+                        None => format!(
+                            "the {side} side at page line {line}, its define read out"
+                        ),
+                    }
                 }
             };
             // A requires line turned round holds each drop on the other side.

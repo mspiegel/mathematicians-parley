@@ -18,8 +18,8 @@
 
 use super::super::citations;
 use super::super::record::{
-    Cited, DroppedIn, Exhibit, IdentityDropped, Instantiated, NotZero, ObtainedPart,
-    ReadWithout, Restated, Substituted, SuppliedBy, Unfolded,
+    Chain, Cited, DefineAt, DroppedIn, Exhibit, IdentityDropped, Instantiated, NotZero,
+    ObtainedPart, ReadWithout, Restated, Substituted, SuppliedBy, Unfolded,
 };
 use super::*;
 use crate::citing::{self, filled, under_claim_binders};
@@ -283,6 +283,7 @@ pub fn restate_refused(step: &Step, known: &Known, library: &Library) -> bool {
         obtained: IndexMap::new(),
         links: LinkPlaces::default(),
         define_links: IndexMap::new(),
+        chains: IndexMap::new(),
     };
     let met = MetAt {
         reason: line,
@@ -322,6 +323,10 @@ struct Meetings {
     /// claims meet, by the step's reason line or the link's line
     /// (`define_link_meetings`).
     define_links: IndexMap<usize, Option<Meeting>>,
+    /// Each `transitivity` step's chain, by the step's reason line
+    /// (`relations::transitivity_links`), whose links citing a define say
+    /// how their sides met (`ChainLink::define_met`).
+    chains: IndexMap<usize, Chain>,
 }
 
 /// Where a reason's meetings are recorded, and what it claims: a step's
@@ -349,6 +354,7 @@ impl Meetings {
             obtained: citations::obtained_parts(thm, library, known).parts,
             links: link_places(thm, library, known),
             define_links: define_link_meetings(thm, known),
+            chains: relations::transitivity_links(thm, known, library),
         }
     }
 
@@ -380,8 +386,9 @@ impl Meetings {
 
     /// What `step` drops where the sides of an equation citing a define
     /// meet, the define read out (`DroppedIn::DefineEquation`): the step's
-    /// claim where its reason is a define, and each calculation link
-    /// citing one, each side as written.
+    /// claim where its reason is a define, each calculation link citing
+    /// one, and each link of its `transitivity` chain citing one, each side
+    /// as written.
     fn defines_read(&self, thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
         let mut equations: Vec<(usize, Node)> = Vec::new();
         if step.just.head == Head::Define {
@@ -399,15 +406,24 @@ impl Meetings {
             let Some(Some(met)) = self.define_links.get(line) else {
                 continue;
             };
-            let Some(EquationSides { left, right }) = equation_sides(claim) else {
+            let at = DefineAt {
+                line: *line,
+                in_chain: None,
+            };
+            out.extend(define_equation_drops(at, claim, met, known));
+        }
+        // A `transitivity` chain's link citing a define, the equation it
+        // makes between its neighbours (`ChainLink::define_met`).
+        let links = self.chains.get(&step.just.line).map(|c| &c.links);
+        for (index, link) in links.into_iter().flatten().enumerate() {
+            let Some(met) = &link.define_met else {
                 continue;
             };
-            for (tree, changes, right) in
-                [(left, &met.first, false), (right, &met.second, true)]
-            {
-                let read = DroppedIn::DefineEquation { line: *line, right };
-                out.extend(met_drops(read, tree, changes, known.ctx));
-            }
+            let at = DefineAt {
+                line: step.just.line,
+                in_chain: Some(index),
+            };
+            out.extend(define_equation_drops(at, &link.said, met, known));
         }
         out
     }
@@ -540,6 +556,27 @@ impl Meetings {
         }
         out
     }
+}
+
+/// What `met`, the meeting of `claim`'s sides with a define read out, drops
+/// from each side as written (`DroppedIn::DefineEquation`).
+fn define_equation_drops(
+    at: DefineAt,
+    claim: &Node,
+    met: &Meeting,
+    known: &Known,
+) -> Vec<Dropping> {
+    let Some(EquationSides { left, right }) = equation_sides(claim) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (tree, changes, right) in
+        [(left, &met.first, false), (right, &met.second, true)]
+    {
+        let read = DroppedIn::DefineEquation { at, right };
+        out.extend(met_drops(read, tree, changes, known.ctx));
+    }
+    out
 }
 
 /// What a substitution makes: its equation's one side put into what it

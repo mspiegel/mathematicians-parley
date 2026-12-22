@@ -3,7 +3,7 @@
 use std::mem;
 
 use super::*;
-use crate::checker::record::{OrderFact, Unfolding};
+use crate::checker::record::{DefineAt, OrderFact, Unfolding};
 use crate::matching::{Meeting, Tree};
 use crate::metamath::matcher::Reads;
 use crate::metamath::tables::{Leaf, Row};
@@ -302,7 +302,10 @@ impl<'a> Elaborator<'a> {
                             link.define_facing,
                             met,
                             Tree::First,
-                            None,
+                            DefineAt {
+                                line: step.just.line,
+                                in_chain: Some(i),
+                            },
                             r,
                             scope,
                             facts,

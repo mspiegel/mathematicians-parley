@@ -7,7 +7,8 @@ use crate::formula::page;
 
 use super::*;
 use crate::checker::record::{
-    AppliedDomain, Applies, DefineSide, DomainSaid, Facing, FirstAt, PassedCondition,
+    AppliedDomain, Applies, DefineAt, DefineSide, DomainSaid, Facing, FirstAt,
+    PassedCondition,
 };
 use crate::matching::{Meeting, Tree};
 use crate::metamath::matcher::Reads;
@@ -226,7 +227,10 @@ impl<'a> Elaborator<'a> {
                 faces,
                 &met,
                 said_in,
-                Some(link_line),
+                DefineAt {
+                    line: link_line,
+                    in_chain: None,
+                },
                 cite,
                 scope,
                 facts,
@@ -381,9 +385,9 @@ impl<'a> Elaborator<'a> {
     /// checker read it out, `met`, of which `wanted`'s left side is the tree
     /// `said_in`. `faces` is which way `wanted` faces the define's own
     /// equation, as the checker recorded it, and `label` is the define.
-    /// `drops_at` is the page line the record names what that meeting drops
-    /// by (`DroppedIn::DefineEquation`): the link's, or the step's reason
-    /// line; None for a define in a chain, of which it keeps none.
+    /// `drops_at` is the equation the record names what that meeting drops
+    /// by (`DroppedIn::DefineEquation`): the calculation link's line, the
+    /// step's reason line, or that and the link's place in its chain.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn define_makes(
         &mut self,
@@ -392,7 +396,7 @@ impl<'a> Elaborator<'a> {
         faces: Option<Facing>,
         met: &Meeting,
         said_in: Tree,
-        drops_at: Option<usize>,
+        drops_at: DefineAt,
         label: &str,
         scope: &Rpn,
         facts: &Facts,
@@ -435,23 +439,18 @@ impl<'a> Elaborator<'a> {
         let claim = self.to_term(wanted);
         let offered = facts.with(&known);
         let (left, right) = (&claim.children()[0], &claim.children()[1]);
-        let (left_read, right_read) = match drops_at {
-            Some(line) => (
-                take!(self.define_side_read(
-                    step, line, said_in, left, met, scope, &offered
-                )?),
-                take!(self.define_side_read(
-                    step,
-                    line,
-                    said_in.other(),
-                    right,
-                    met,
-                    scope,
-                    &offered
-                )?),
-            ),
-            None => (Vec::new(), Vec::new()),
-        };
+        let left_read = take!(
+            self.define_side_read(step, drops_at, said_in, left, met, scope, &offered)?
+        );
+        let right_read = take!(self.define_side_read(
+            step,
+            drops_at,
+            said_in.other(),
+            right,
+            met,
+            scope,
+            &offered
+        )?);
         if left_read.is_empty() && right_read.is_empty() {
             return self.written_out_read(
                 left,
@@ -1082,7 +1081,10 @@ impl<'a> Elaborator<'a> {
                 faces,
                 &met,
                 Tree::First,
-                Some(step.just.line),
+                DefineAt {
+                    line: step.just.line,
+                    in_chain: None,
+                },
                 &label,
                 scope,
                 facts,

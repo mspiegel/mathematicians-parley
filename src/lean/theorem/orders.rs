@@ -9,8 +9,8 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
-    AppliedDomain, DomainSaid, DroppedIn, FirstAt, Instantiated, JoinedPart,
-    JoinedWhole, OrderFact, OrderPart, ReadWithout, Weakened,
+    AppliedDomain, ChainLink, DefineAt, DomainSaid, DroppedIn, FirstAt, Instantiated,
+    JoinedPart, JoinedWhole, OrderFact, OrderPart, ReadWithout, Weakened,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{finite, forward_side, Implication};
@@ -143,7 +143,8 @@ impl<'a> Proof<'a> {
 
     /// A `transitivity` step's chain composed link by link
     /// (`CheckedTheorem::links`): each link the line the checker placed it
-    /// in, read the way the chain goes, an equation read from its right side
+    /// in, a define's without the identity elements the record says its
+    /// meeting drops (`define_link_without`), read the way the chain goes, an equation read from its right side
     /// by `.symm` and an order by its converse, which Lean takes as the same
     /// statement; a chain going down taken as its links going up from the
     /// last; and the links joined by the lemma for each pair of relations,
@@ -173,11 +174,17 @@ impl<'a> Proof<'a> {
         };
         let links = &chain.links;
         let mut facts = Vec::new();
-        for link in links {
+        for (index, link) in links.iter().enumerate() {
             let Some(at) = &link.at else {
                 return Route::no("a chain's link the checker found in no line");
             };
-            match self.order_fact(at, w) {
+            let fact = match self.order_fact(at, w) {
+                Route::Built(f) => {
+                    self.define_link_without(just.line, index, link, f, w)
+                }
+                declined => declined,
+            };
+            match fact {
                 Route::Built(f) => facts.push(f),
                 Route::Declined(d) => return Route::Declined(d),
             }
@@ -344,6 +351,63 @@ impl<'a> Proof<'a> {
             false => super::super::tactics::exact_mod_cast(proof),
         };
         Route::Built(super::super::doc::Proof::By(tactic))
+    }
+
+    /// The link at `index` of the chain of the step whose reason is on
+    /// `line`, `link`, proved by `fact`, as the chain reads it: where the
+    /// link cites a define and the record says the meeting of its sides
+    /// drops identity elements (`DroppedIn::DefineEquation`), the equation
+    /// the link makes, `h x = 2 * x` of the define's `h x = 2 * x + 0`, by
+    /// each drop's identity law, `(show h x = 2 * x by simpa only [add_zero]
+    /// using hD1 _ r)`. `fact` as it is where the record drops nothing.
+    fn define_link_without(
+        &self,
+        line: usize,
+        index: usize,
+        link: &ChainLink,
+        fact: OrderFactTerm,
+        w: &Writer,
+    ) -> Route<OrderFactTerm> {
+        let at = DefineAt {
+            line,
+            in_chain: Some(index),
+        };
+        let mut lemmas = Vec::new();
+        let reads = self
+            .rec
+            .identities_dropped
+            .get(&line)
+            .into_iter()
+            .flatten()
+            .filter(|r| matches!(r.read, DroppedIn::DefineEquation { at: a, .. } if a == at));
+        for read in reads {
+            let dropped = match dropped_read(read) {
+                Route::Built(d) => d,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            for lemma in dropped.lemmas {
+                if !lemmas.contains(&lemma) {
+                    lemmas.push(lemma);
+                }
+            }
+        }
+        if lemmas.is_empty() {
+            return Route::Built(fact);
+        }
+        let says = match w.formula(&link.said) {
+            Route::Built(s) => s,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let proof = t::bracket(shown(
+            says.clone(),
+            doc::Proof::By(t::simpa_only(lemmas, fact.proof)),
+        ));
+        Route::Built(OrderFactTerm {
+            proof,
+            says,
+            node: link.said.clone(),
+            ..fact
+        })
     }
 
     /// A fact an order step or a chain adds, in the number type `to`: as

@@ -5,7 +5,7 @@
 //! (`IdentityDropped::shown`).
 
 use super::*;
-use crate::checker::record::{DroppedIn, IdentityDropped, ReadWithout};
+use crate::checker::record::{DefineAt, DroppedIn, IdentityDropped, ReadWithout};
 use crate::matching::{Meeting, Tree};
 use crate::metamath::matcher::Reads;
 use crate::metamath::state::{Assumed, PlacedDrops};
@@ -181,9 +181,10 @@ impl<'a> Elaborator<'a> {
         }))
     }
 
-    /// A side of the equation a calculation link or a step citing a define
-    /// claims, `side`, in the tree `tree` of the meeting `met` of its sides
-    /// by the link or reason on page line `line`, carried to what the record
+    /// A side of the equation a calculation link, a chain's link or a step
+    /// citing a define claims, `side`, in the tree `tree` of the meeting
+    /// `met` of its sides, the equation the record keeps as `equation`,
+    /// carried to what the record
     /// says the meeting read it as with its identity elements dropped
     /// (`DroppedIn::DefineEquation`): for each such reading in turn, the
     /// side carried to the reading's formula with the defines read out
@@ -195,7 +196,7 @@ impl<'a> Elaborator<'a> {
     pub(super) fn define_side_read(
         &mut self,
         step: &Step,
-        line: usize,
+        equation: DefineAt,
         tree: Tree,
         side: &Term,
         met: &Meeting,
@@ -203,7 +204,7 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Route<Vec<ChainLink>>> {
         let read = DroppedIn::DefineEquation {
-            line,
+            at: equation,
             right: tree == Tree::Second,
         };
         // A link's drops are kept under its step's reason line, and a
