@@ -9,8 +9,8 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
-    AppliedDomain, ChainLink, DefineAt, DomainSaid, DroppedIn, FirstAt, Instantiated,
-    JoinedPart, JoinedWhole, OrderFact, OrderPart, ReadWithout, Weakened,
+    AppliedDomain, ChainLink, DefineAt, DomainSaid, DroppedIn, Facing, FirstAt,
+    Instantiated, JoinedPart, JoinedWhole, OrderFact, OrderPart, ReadWithout, Weakened,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{finite, forward_side, Implication};
@@ -143,9 +143,10 @@ impl<'a> Proof<'a> {
 
     /// A `transitivity` step's chain composed link by link
     /// (`CheckedTheorem::links`): each link the line the checker placed it
-    /// in, a define's without the identity elements the record says its
-    /// meeting drops (`define_link_without`), read the way the chain goes, an equation read from its right side
-    /// by `.symm` and an order by its converse, which Lean takes as the same
+    /// in, a define's as the link writes it, the define's equation turned
+    /// where it faces against it and without the identity elements the
+    /// record says its meeting drops (`define_link_as_said`); read the way
+    /// the chain goes, an equation read from its right side by `.symm` and an order by its converse, which Lean takes as the same
     /// statement; a chain going down taken as its links going up from the
     /// last; and the links joined by the lemma for each pair of relations,
     /// `lt_of_le_of_lt` of `≤` then `<`. Closed by `exact`, or by
@@ -180,7 +181,7 @@ impl<'a> Proof<'a> {
             };
             let fact = match self.order_fact(at, w) {
                 Route::Built(f) => {
-                    self.define_link_without(just.line, index, link, f, w)
+                    self.define_link_as_said(just.line, index, link, f, w)
                 }
                 declined => declined,
             };
@@ -354,13 +355,17 @@ impl<'a> Proof<'a> {
     }
 
     /// The link at `index` of the chain of the step whose reason is on
-    /// `line`, `link`, proved by `fact`, as the chain reads it: where the
-    /// link cites a define and the record says the meeting of its sides
-    /// drops identity elements (`DroppedIn::DefineEquation`), the equation
-    /// the link makes, `h x = 2 * x` of the define's `h x = 2 * x + 0`, by
-    /// each drop's identity law, `(show h x = 2 * x by simpa only [add_zero]
-    /// using hD1 _ r)`. `fact` as it is where the record drops nothing.
-    fn define_link_without(
+    /// `line`, `link`, proved by `fact`, as the link writes it: where it
+    /// cites a define the other way round from the define's equation, as
+    /// the checker found (`ChainLink::define_facing`), the equation turned,
+    /// `(hD1 _ r).symm` of `2·x = h(x)` beside `h(y) = 2·y`; and where the
+    /// record says the meeting of its sides drops identity elements
+    /// (`DroppedIn::DefineEquation`), the equation the link makes,
+    /// `h x = 2 * x` of the define's `h x = 2 * x + 0`, by each drop's
+    /// identity law, `(show h x = 2 * x by simpa only [add_zero] using hD1 _
+    /// r)`. `fact` as it is where the link faces the equation and the
+    /// record drops nothing.
+    fn define_link_as_said(
         &self,
         line: usize,
         index: usize,
@@ -391,17 +396,25 @@ impl<'a> Proof<'a> {
                 }
             }
         }
-        if lemmas.is_empty() {
+        let turned = link.define_facing == Some(Facing::Turned);
+        if lemmas.is_empty() && !turned {
             return Route::Built(fact);
         }
         let says = match w.formula(&link.said) {
             Route::Built(s) => s,
             Route::Declined(d) => return Route::Declined(d),
         };
-        let proof = t::bracket(shown(
-            says.clone(),
-            doc::Proof::By(t::simpa_only(lemmas, fact.proof)),
-        ));
+        let faced = match turned {
+            true => t::symm(fact.proof),
+            false => fact.proof,
+        };
+        let proof = match lemmas.is_empty() {
+            true => faced,
+            false => t::bracket(shown(
+                says.clone(),
+                doc::Proof::By(t::simpa_only(lemmas, faced)),
+            )),
+        };
         Route::Built(OrderFactTerm {
             proof,
             says,

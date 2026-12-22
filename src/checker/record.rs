@@ -2253,9 +2253,11 @@ pub struct ChainLink {
     /// two are written alike. A middle term the page writes two ways, |AB|
     /// and |BA|, meets by a flip.
     pub joint: Meeting,
-    /// Where the link cites a define of a name, which way `said` faces the
-    /// define's equation (`formulas::define_named_facing`); None where no
-    /// side meets or the link cites no such define.
+    /// Where the link cites a define, which way `said` faces the define's
+    /// equation (`formulas::define_link_facing`): a define of a name's as
+    /// the two meet, a function's as `define_met` read the define out of
+    /// one side whole. None where no side meets, where the meeting read out
+    /// neither side whole or both, or where the link cites no define.
     pub define_facing: Option<Facing>,
     /// Where the link cites a define, how its two sides meet with the define
     /// read out where they differ (`formulas::define_link_meeting`), the

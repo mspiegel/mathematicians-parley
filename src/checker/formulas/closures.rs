@@ -2399,6 +2399,40 @@ pub(in crate::checker) fn define_named_facing(
     super::super::citations::facing_of(&named, claim, None, known)
 }
 
+/// Which way a chain's link `said`, citing the define `label`, faces the
+/// define's equation (`ChainLink::define_facing`). A define of a name says
+/// one equation, which the link is met with (`define_named_facing`). A
+/// define of a function says its equation at each argument, its
+/// application on the left: the link faces it as its sides met with the
+/// define read out (`met`, `define_equation_meeting`), straight where the
+/// meeting read out the link's left side whole, `h(x) = 2·x`, and turned
+/// where it read out its right, `2·x = h(x)`. None where it read out
+/// neither side whole, or both, or the sides did not meet.
+pub(in crate::checker) fn define_link_facing(
+    thm: &Theorem,
+    step: &Step,
+    label: &str,
+    said: &Node,
+    met: Option<&Meeting>,
+    known: &Known,
+) -> Option<Facing> {
+    if let Some(named) = define_equation(thm, step, label, known) {
+        return super::super::citations::facing_of(&named, said, None, known);
+    }
+    let read_whole = |tree: Tree| {
+        met.is_some_and(|m| {
+            m.changes(tree).iter().any(|c| {
+                c.at.is_empty() && matches!(c.rewrite, matching::Rewrite::ReadOut(_))
+            })
+        })
+    };
+    match (read_whole(Tree::First), read_whole(Tree::Second)) {
+        (true, false) => Some(Facing::Straight),
+        (false, true) => Some(Facing::Turned),
+        _ => None,
+    }
+}
+
 /// Which way each calculation link citing a define of a name, and each step
 /// citing one, faces the define's equation (`CheckedTheorem::define_facings`),
 /// by the link's line or the line of the step's justification.

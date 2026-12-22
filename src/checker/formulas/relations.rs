@@ -1891,27 +1891,37 @@ pub fn transitivity_links(
             let each = links.iter().zip(&chain).zip(&s.just.refs);
             let linked = each
                 .enumerate()
-                .map(|(i, ((link, read), r))| ChainLink {
-                    said: link.said.clone(),
-                    at: order_line(thm, s, r, &link.said, known, library),
-                    turned: read.turned,
-                    joint: match i.checked_sub(1).map(|before| &chain[before]) {
-                        Some(before) => known
-                            .alike_how(&before.right, &read.left)
-                            .unwrap_or_default(),
-                        None => Meeting::default(),
-                    },
-                    define_facing: thm
-                        .defines
-                        .iter()
-                        .any(|d| d.label == *r)
-                        .then(|| define_named_facing(thm, s, r, &link.said, known))
-                        .flatten(),
-                    define_met: defines
+                .map(|(i, ((link, read), r))| {
+                    let define_met = defines
                         .contains(r.as_str())
                         .then(|| define_equation_meeting(&link.said, r, known))
                         .flatten()
-                        .flatten(),
+                        .flatten();
+                    ChainLink {
+                        said: link.said.clone(),
+                        at: order_line(thm, s, r, &link.said, known, library),
+                        turned: read.turned,
+                        joint: match i.checked_sub(1).map(|before| &chain[before]) {
+                            Some(before) => known
+                                .alike_how(&before.right, &read.left)
+                                .unwrap_or_default(),
+                            None => Meeting::default(),
+                        },
+                        define_facing: defines
+                            .contains(r.as_str())
+                            .then(|| {
+                                define_link_facing(
+                                    thm,
+                                    s,
+                                    r,
+                                    &link.said,
+                                    define_met.as_ref(),
+                                    known,
+                                )
+                            })
+                            .flatten(),
+                        define_met,
+                    }
                 })
                 .collect();
             let met = chain_ends_met(thm, s, &links, known)?;

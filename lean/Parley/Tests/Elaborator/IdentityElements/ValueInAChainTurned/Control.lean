@@ -29,6 +29,6 @@ theorem control (a : ℝ) (b : ℝ) (x : ℝ) (hH3 : x ∈ (Set.Icc a b : Set �
     z < 1 := by
   -- 1. transitivity, from H5, D1, H6
   have r27_1 : x ∈ (Set.Icc a b : Set ℝ) := by exact hH3
-  exact lt_of_lt_of_le (LT.lt.trans_eq hH5 (hD1 _ r27_1)) hH6
+  exact lt_of_lt_of_le (LT.lt.trans_eq hH5 (hD1 _ r27_1).symm) hH6
 
 end Parley.Tests.Elaborator.IdentityElements.ValueInAChainTurned.Control
