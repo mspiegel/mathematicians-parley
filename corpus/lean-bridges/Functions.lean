@@ -57,6 +57,29 @@ item, `by rfl`, holds whether its equation is one of functions or not. -/
 @[refl] theorem SameFunction.refl {α β : Type*} (f : α → β) (A : Set α) : SameFunction f f A A :=
   ⟨rfl, fun _ _ => rfl⟩
 
+/-- f(x) = g(x) from f = g, at a point x of their domain. -/
+theorem SameFunction.value {α β : Type*} {f g : α → β} {A B : Set α}
+    (h : SameFunction f g A B) {x : α} (hx : x ∈ A) : f x = g x :=
+  h.2 hx
+
+/-- `h : SameFunction f g A B` puts g(x) for f(x) in the goal `P ↔ Q`, two
+statements alike but for that, where x is a letter a "for all x ∈ A" or a
+"there is x ∈ A" gives: the two are walked together to each point, and
+x ∈ A is what was met on the way. -/
+macro "agrees_at_members" h:term : tactic =>
+  `(tactic| (
+    repeat' first
+      | exact Iff.rfl
+      | refine and_congr_right fun _ => ?_
+      | refine and_congr ?_ ?_
+      | refine or_congr ?_ ?_
+      | refine not_congr ?_
+      | refine iff_congr ?_ ?_
+      | refine forall_congr' fun _ => ?_
+      | refine imp_congr ?_ ?_
+      | refine exists_congr fun _ => ?_
+    all_goals simp (disch := assumption) only [LeanBridges.Functions.SameFunction.value $h]))
+
 /-- A phrase says the same of f as of g, from `h : SameFunction f g A B`:
 f has derivative L at c just where g does. The two statements are walked
 together under each "for all", "there is" and "and", keeping what each

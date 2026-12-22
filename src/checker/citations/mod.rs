@@ -60,8 +60,8 @@ use self::defined::*;
 pub use self::defined::{
     bound_read_outs, check_cited_domains, check_define_domains, check_defined_types,
     check_read_out_domains, check_stated_domains, check_statement_domains,
-    conclusion_domains, domains_read, function_types, read_outs, recursion_steps,
-    symbol_steps, SymbolStepRead,
+    conclusion_domains, domains_read, function_types, functions_put, read_outs,
+    recursion_steps, symbol_steps, SymbolStepRead,
 };
 pub(super) use self::defined::{
     defined_functions, domains_unsaid, letters_bound, read_out_unplaced_at, Defined,

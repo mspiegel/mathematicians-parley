@@ -909,8 +909,19 @@ where f is differentiable, and the lemmas for those two phrases reach f
 there. A step cites the lemmas of the phrases f stands in on the page,
 `simpa only [↓def_has_derivative_congr_f (h' := e)] using l` into a line l,
 and `simp only […]; rfl` into a side of the claim. `↓` takes a phrase before
-what is inside it. Where f stands outside every phrase, in `f(x)`, the step
-declines.
+what is inside it.
+
+Where f is applied outside every phrase, `f(c) = 2`, the rule beside those
+lemmas is the equation at the point, `e.value hc : f c = g c`, and hc, that c
+is in the domain, is what the checker's record says places it there
+(`functions_put`). Where the point is a letter a "for all" or a "there is"
+over the whole domain gives, the step is `refine Iff.mp ?_ l;
+agrees_at_members e`: the bridge tactic walks the line and the claim together
+to each point, and meets x ∈ D on the way. The step declines where nothing
+places the point in the domain, where the letter runs over a part of the
+domain or is bound inside a term (a sum's index), where the point is a term
+holding a bound letter, `f(x + 1)`, and where f is applied inside its own
+argument, `f(f(c))`.
 
 A define giving a symbol by recursion whose values are functions,
 `f⁽⁰⁾ = f, f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′`, is one generated function in its file's items

@@ -997,6 +997,14 @@ pub struct CheckedTheorem {
     /// (`citations::domains_read`). A backend writing the define out at the
     /// argument proves the membership so.
     pub domains_read: IndexMap<usize, Vec<AppliedDomain>>,
+    /// For each substitution of a function a `let` or `obtain` line types,
+    /// by the line it is on, f of `substitute f = g`: each place what it is
+    /// put into applies f, with what says the argument is in the domain f's
+    /// type gives (`citations::functions_put`). A backend whose f is defined
+    /// off its domain puts g(c) for f(c) by that membership. The trees are
+    /// as the page reads (`page_as_read`). An application nothing places is
+    /// left out.
+    pub functions_put: IndexMap<usize, Vec<AppliedDomain>>,
     /// The conclusion's applications of the defines in scope, which the last
     /// step carried to the statement as set.mm writes it reads at each
     /// argument, each placed from what the proof holds at its outermost
@@ -2011,7 +2019,7 @@ pub struct ConclusionDomains {
     pub entries: Vec<AppliedDomain>,
 }
 
-/// What an application in `domains_read` applies.
+/// What an application in `domains_read` or `functions_put` applies.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Applies {
     /// The function a define lets, by the define's label, D1.
@@ -2019,14 +2027,17 @@ pub enum Applies {
     /// A map the page writes, `(n ∈ ℕ ↦ s(n))`, or one a define names, read
     /// as written there.
     Map,
+    /// A function a `let` or `obtain` line types, f of `let f : D → ℝ`.
+    Typed,
 }
 
 impl AppliedDomain {
-    /// The label of the define whose function this applies; None for a map.
+    /// The label of the define whose function this applies; None for a map
+    /// and for a function a line types.
     pub fn define(&self) -> Option<&str> {
         match &self.applies {
             Applies::Define(label) => Some(label),
-            Applies::Map => None,
+            Applies::Map | Applies::Typed => None,
         }
     }
 }

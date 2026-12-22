@@ -25,6 +25,10 @@ use crate::corpus::{Called, Record};
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
+use crate::notations::{
+    APPLICATION, BICONDITIONAL, COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION,
+    DISJUNCTION, FOR_ALL, IMPLICATION, LOGICAL_NOT, THERE_IS,
+};
 
 /// The lemma that a phrase says the same of the function in one of its
 /// slots as of an equal one.
@@ -52,6 +56,34 @@ pub struct Made {
 pub struct Congruences {
     phrases: IndexMap<NotationId, Phrase>,
     lemmas: IndexMap<NotationId, Vec<Congruence>>,
+}
+
+/// What puts one function for another in a sentence (`Congruences::putting`).
+#[derive(Default)]
+pub struct Putting {
+    /// The lemma of each phrase the function stands in, by its Lean name.
+    pub lemmas: BTreeMap<String, Congruence>,
+    /// Each point the function is applied at outside every phrase.
+    pub points: Vec<PutAt>,
+}
+
+/// A point a function is applied at, x of f(x).
+pub struct PutAt {
+    pub arg: Node,
+    /// The letters of each "for all" and "there is" around it that stands
+    /// under words alone, "and", "if … then" and the like, so that a walk
+    /// through the statement reaches it.
+    pub bound: Vec<Symbol>,
+}
+
+/// What stands around a term `Congruences::walked` reads.
+#[derive(Clone)]
+struct Above {
+    /// As `PutAt::bound`.
+    bound: Vec<Symbol>,
+    /// Whether everything around the term is a "for all", a "there is" or
+    /// words that join statements.
+    stated: bool,
 }
 
 /// The two sides of a phrase's item, `P ↔ P`, each the phrase's meaning;
@@ -192,32 +224,37 @@ impl Congruences {
         out
     }
 
-    /// The lemmas that put another function for `function` in `read`, a
-    /// sentence as the page writes it, phrases and all: for each phrase with
-    /// the function in a slot, its own, or, of a phrase naming a value,
-    /// those of the phrases its meaning says of that slot. None where the
-    /// function stands anywhere but in such a slot, f of `f(x)`, where its
-    /// value at a point is what is said, and no lemma of a phrase puts
-    /// another there.
+    /// What puts another function for `function` in `read`, a sentence as
+    /// the page writes it, phrases and all: for each phrase with the
+    /// function in a slot, its own lemma, or, of a phrase naming a value,
+    /// those of the phrases its meaning says of that slot; and each point it
+    /// is applied at. None where the function stands anywhere else, `the
+    /// domain of f`, or is applied inside its own argument, f(f(x)).
     pub fn putting(
         &self,
         read: &Node,
         function: &Node,
         grammar: &Grammar,
-    ) -> Option<BTreeMap<String, Congruence>> {
-        let mut out = BTreeMap::new();
-        self.walked(read, function, grammar, &mut out)
+    ) -> Option<Putting> {
+        let mut out = Putting::default();
+        let above = Above {
+            bound: Vec::new(),
+            stated: true,
+        };
+        self.walked(read, function, grammar, &above, &mut out)
             .then_some(out)
     }
 
-    /// `putting` of one term, its lemmas put on `out`; whether the function
-    /// stands nowhere in it but in a phrase's slot.
+    /// `putting` of one term standing under `above`, what it finds put on
+    /// `out`; whether the function stands nowhere in it but in a phrase's
+    /// slot or applied.
     fn walked(
         &self,
         read: &Node,
         function: &Node,
         grammar: &Grammar,
-        out: &mut BTreeMap<String, Congruence>,
+        above: &Above,
+        out: &mut Putting,
     ) -> bool {
         let is_function = |n: &Node| {
             n.spelt_alike(function)
@@ -227,11 +264,33 @@ impl Congruences {
         if is_function(read) {
             return false;
         }
+        if let (APPLICATION, [applied, arg]) = (read.notation(), read.children()) {
+            if is_function(applied) {
+                let holds = arg.walk().iter().any(&is_function);
+                out.points.push(PutAt {
+                    arg: arg.clone(),
+                    bound: above.bound.clone(),
+                });
+                return !holds;
+            }
+        }
+        let mut below = above.clone();
+        match (read.notation(), read.children()) {
+            (FOR_ALL | THERE_IS, [letter, ..]) if above.stated => {
+                below.bound.push(letter.text());
+            }
+            (
+                CONJUNCTION | COMMA_CONJUNCTION | DISJUNCTION | IMPLICATION
+                | CONDITIONAL | BICONDITIONAL | LOGICAL_NOT,
+                _,
+            ) => {}
+            _ => below.stated = false,
+        }
         let phrase = self.phrases.get(&read.notation());
         read.children().iter().enumerate().all(|(i, child)| {
             let slot = phrase.and_then(|p| p.slots.get(i).map(|s| (p, s)));
             let (Some((phrase, slot)), true) = (slot, is_function(child)) else {
-                return self.walked(child, function, grammar, out);
+                return self.walked(child, function, grammar, &below, out);
             };
             let own = self
                 .lemmas
@@ -239,12 +298,16 @@ impl Congruences {
                 .and_then(|ls| ls.iter().find(|l| l.slot == *slot));
             match own {
                 Some(lemma) => {
-                    out.insert(lemma.decl.clone(), lemma.clone());
+                    out.lemmas.insert(lemma.decl.clone(), lemma.clone());
                     true
                 }
+                // A meaning that applies the slot does so at a letter of its
+                // own, which the page's record places nowhere.
                 None => {
                     let letter = Node::name(child.sort().clone(), slot.as_str());
-                    self.walked(&phrase.meaning, &letter, grammar, out)
+                    let points = out.points.len();
+                    self.walked(&phrase.meaning, &letter, grammar, &below, out)
+                        && out.points.len() == points
                 }
             }
         })

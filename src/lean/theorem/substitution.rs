@@ -3,12 +3,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::{iter, mem};
 
+use super::super::congruence::PutAt;
 use super::super::doc::{Arg, LeanType, Location, Op, TacticArg, TermKind};
 use super::super::expr::{letter_type_of, NaturalForm};
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
-use crate::checker::record::{Besides, ShownBy, Substituted, SubstitutedInto};
+use crate::checker::record::{
+    Besides, DomainSaid, ShownBy, Substituted, SubstitutedInto,
+};
 use crate::citing::bounds::Bound;
 use crate::citing::finite;
 use crate::corpus::proof;
@@ -20,6 +23,16 @@ use crate::notations::{
     NUMERAL,
 };
 use crate::rules::System;
+
+/// How an equation of functions on sets puts the one for the other where it
+/// is applied (`Proof::agreeing_at`).
+struct AgreeAt {
+    /// The equation's value at each point a line or a `let` places in the
+    /// domain, `e.value hc`.
+    values: Vec<Printed>,
+    /// Whether it is applied at a letter a "for all" or a "there is" gives.
+    members: bool,
+}
 
 impl<'a> Proof<'a> {
     /// `substitute`: the claim is a line, or the left side of a calculation's
@@ -1512,20 +1525,25 @@ impl<'a> Proof<'a> {
         Route::Built(applied("funext", vec![Arg::Explicit(everywhere)]))
     }
 
-    /// `substituted_by_record` of a function put for another, `was`, inside
-    /// phrases: `simpa only [↓def_has_derivative_congr_f (h' := e)] using
+    /// `substituted_by_record` of a function put for another, `was`:
+    /// `simpa only [↓def_has_derivative_congr_f (h' := e), e.value hc] using
     /// l`, the lemma of each phrase that says something of `was`
     /// (`Congruences::putting`) at the equation e, taken at the phrase
-    /// before what is inside it, in the line put into and in the claim
-    /// alike. Of a side of the claim, the two sides are then one function.
-    /// An equation of functions on the whole type is Lean's own, and is
-    /// rewritten with. Declined where `was` stands outside every phrase.
+    /// before what is inside it, and e's value at each point `was` is
+    /// applied at (`agreeing_at`), in the line put into and in the claim
+    /// alike. Where a point is a letter a "for all" or a "there is" gives,
+    /// the line is taken to the claim by the two said to be equivalent,
+    /// `refine Iff.mp ?_ l`, and the bridge's `agrees_at_members`. Of a side
+    /// of the claim, the two sides are then one term. An equation of
+    /// functions on the whole type is Lean's own, and is rewritten with.
+    /// Declined where `was` stands neither in a phrase nor applied.
     fn function_put(
         &self,
         rec: &Substituted,
         was: &Node,
         equation: Printed,
         row: Option<&GivenEquation>,
+        line: usize,
     ) -> Route<doc::Proof> {
         let stated = match self.writer.function_equality(&rec.equation) {
             Some(Route::Built(s)) => s,
@@ -1537,10 +1555,10 @@ impl<'a> Proof<'a> {
             let rules = TacticArg::Rules(vec![t::forwards(equation)]);
             return Route::Built(doc::Proof::By(t::call("rw", vec![rules])));
         }
-        let Some(as_read) = &self.rec.page_as_read else {
-            return Route::no("a function put for another in a page of no phrases");
-        };
+        // A page that writes no phrase is its own reading.
+        let as_read = self.rec.page_as_read.as_ref().unwrap_or(&self.rec.page);
         let mut lemmas = BTreeMap::new();
+        let mut points = Vec::new();
         for (key, read) in as_read.entries() {
             let Some(written) = self.rec.page.at(key) else {
                 continue;
@@ -1552,16 +1570,22 @@ impl<'a> Proof<'a> {
                         .putting(&part, was, self.sources.grammar);
                 let Some(found) = found else {
                     return Route::no(
-                        "a function put for another where no phrase speaks of it",
+                        "a function put for another neither in a phrase nor applied",
                     );
                 };
-                lemmas.extend(found);
+                lemmas.extend(found.lemmas);
+                points.extend(found.points);
             }
         }
-        if lemmas.is_empty() {
-            return Route::no("a function put for another in no phrase");
+        let AgreeAt { values, members } =
+            match self.agreeing_at(line, was, &equation, &points) {
+                Route::Built(at) => at,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+        if lemmas.is_empty() && values.is_empty() && !members {
+            return Route::no("a function put for another nowhere it stands");
         }
-        let rules = lemmas
+        let rules: Vec<_> = lemmas
             .into_values()
             .map(|l| {
                 t::before(Printed {
@@ -1579,13 +1603,20 @@ impl<'a> Proof<'a> {
                     ty: None,
                 })
             })
+            .chain(values.into_iter().map(t::forwards))
             .collect();
-        let line = match (&rec.into, row) {
+        let into = match (&rec.into, row) {
+            (SubstitutedInto::ClaimSide(_), _) if members => {
+                return Route::no("a function put at a letter bound inside a term")
+            }
+            // `simp` closes an equation of numbers whose sides it makes one;
+            // one of functions on sets is left for `SameFunction.refl`.
             (SubstitutedInto::ClaimSide(_), _) => {
-                return Route::Built(doc::Proof::By(Tactic::Seq(vec![
-                    t::simp_only(false, None, rules, None),
-                    t::call("rfl", vec![]),
-                ])))
+                let mut steps = vec![t::simp_only(false, None, rules, None)];
+                if self.writer.is_function(&rec.start) {
+                    steps.push(t::call("rfl", vec![]));
+                }
+                return Route::Built(doc::Proof::By(Tactic::Seq(steps)));
             }
             (SubstitutedInto::Line(at), _) => match self.put_into_line(at) {
                 Route::Built(p) => p.proof,
@@ -1599,14 +1630,108 @@ impl<'a> Proof<'a> {
             ) => above.proof.clone(),
             _ => return Route::no("a function put into no line or side"),
         };
-        Route::Built(doc::Proof::By(t::call(
-            "simpa",
-            vec![
-                TacticArg::Only,
-                TacticArg::Rules(rules),
-                TacticArg::Using(line),
-            ],
-        )))
+        if !members {
+            return Route::Built(doc::Proof::By(t::call(
+                "simpa",
+                vec![
+                    TacticArg::Only,
+                    TacticArg::Rules(rules),
+                    TacticArg::Using(into),
+                ],
+            )));
+        }
+        let open = Printed::of(TermKind::Open, LeanType::Prop);
+        let iff = applied("Iff.mp", vec![Arg::Explicit(open), Arg::Explicit(into)]);
+        let mut steps = vec![t::call("refine", vec![TacticArg::Term(iff)])];
+        if !rules.is_empty() {
+            steps.push(t::simp_only(false, None, rules, None));
+        }
+        steps.push(Tactic::Call {
+            tactic: doc::TacticRef::Bridge {
+                name: "agrees_at_members",
+                module: BridgeModule::Functions,
+            },
+            args: vec![TacticArg::Term(t::bracket(equation))],
+        });
+        Route::Built(doc::Proof::By(Tactic::Seq(steps)))
+    }
+
+    /// How an equation of functions on sets, `equation`, puts another
+    /// function for `was` at each of `points`, a substitution on `line`: by
+    /// its value there, `e.value hc : f c = g c`, with c in the domain as
+    /// the record says (`CheckedTheorem::functions_put`); or, at a letter a
+    /// "for all" or a "there is" over the whole domain gives, by walking the
+    /// statement to it. Declined at a point the record places nowhere, and
+    /// at one it places by a letter bound any other way.
+    fn agreeing_at(
+        &self,
+        line: usize,
+        was: &Node,
+        equation: &Printed,
+        points: &[PutAt],
+    ) -> Route<AgreeAt> {
+        let mut out = AgreeAt {
+            values: Vec::new(),
+            members: false,
+        };
+        let placed = self.rec.functions_put.get(&line);
+        for point in points {
+            let entry = placed
+                .into_iter()
+                .flatten()
+                .find(|a| a.arg.spelt_alike(&point.arg));
+            let Some(entry) = entry else {
+                return Route::no(
+                    "a function put for another at a point nothing says is in its domain",
+                );
+            };
+            if let DomainSaid::Member { set } = &entry.said {
+                let (domain, over) =
+                    match (self.writer.the_domain(was), self.writer.set_term(set)) {
+                        (Route::Built(d), Route::Built(s)) => (d, s),
+                        (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                            return Route::Declined(d)
+                        }
+                    };
+                if domain.untyped() != over.untyped() {
+                    return Route::no(
+                        "a function put for another at each member of a part of its domain",
+                    );
+                }
+                if !point.bound.contains(&point.arg.text()) {
+                    return Route::no("a function put at a letter bound inside a term");
+                }
+                out.members = true;
+                continue;
+            }
+            if !entry.binders.is_empty() {
+                return Route::no(
+                    "a function put for another at a term of a bound letter",
+                );
+            }
+            let within = match self.domain_proof(entry, None) {
+                Route::Built(p) => p,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            let value = Printed {
+                kind: TermKind::App {
+                    head: Box::new(Printed {
+                        kind: TermKind::Field {
+                            inner: Box::new(t::bracket(equation.clone())),
+                            field: "value".to_string(),
+                        },
+                        ty: None,
+                    }),
+                    args: vec![Arg::Explicit(t::bracket(within))],
+                    explicit: false,
+                },
+                ty: None,
+            };
+            if !out.values.contains(&value) {
+                out.values.push(value);
+            }
+        }
+        Route::Built(out)
     }
 
     /// `substituted_by_record` of a term that is no number, `was`, of the
@@ -1640,13 +1765,15 @@ impl<'a> Proof<'a> {
         let side_is_function = matches!(rec.into, SubstitutedInto::ClaimSide(_))
             && self.writer.is_function(&rec.start);
         if side_is_function {
-            return self.function_put(rec, was, equation, row);
+            return self.function_put(rec, was, equation, row, line);
         }
         let everywhere =
             self.functions_equal_everywhere(&rec.equation, was, now, equation.clone());
         let equation = match everywhere {
             Route::Built(e) => e,
-            Route::Declined(_) => return self.function_put(rec, was, equation, row),
+            Route::Declined(_) => {
+                return self.function_put(rec, was, equation, row, line)
+            }
         };
         // The phrases' lemmas take a renamed letter as it is; a motive's
         // statement is met as it is written.

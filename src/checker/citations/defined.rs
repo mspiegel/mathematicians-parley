@@ -7,7 +7,7 @@ use crate::checker::formulas::{numerals_decide, numerals_place, says_again};
 use crate::checker::library::{said_in_scope, Said};
 use crate::checker::record::{
     AppliedDomain, Applies, BinderLetter, Cited, ConclusionDomains, DefineSide,
-    DomainSaid, MetTrees, RecursionStep, StatedSupply, SymbolRecursion,
+    DomainSaid, MetTrees, RecursionStep, StatedSupply, Substituted, SymbolRecursion,
 };
 use crate::corpus::{proof, DefineLine, HeadArgument, Hypothesis};
 use crate::matching::{free_names, DroppedAt, ReadOutAt};
@@ -689,6 +689,77 @@ pub fn domains_read(
     // its statement writes out, by the hypothesis's line.
     for (line, found) in hypothesis_domains(thm, &functions, known, library) {
         out.entry(line).or_default().extend(found);
+    }
+    out
+}
+
+/// For each substitution that puts another function for one a line types, f
+/// of `let f : D → ℝ`, by the line it is on, each application of f in what
+/// it is put into, with what says the argument is in D
+/// (`CheckedTheorem::functions_put`): the binder that gives it there
+/// (`binder_placed`), or what places any argument at the reason
+/// (`DomainPlacing::place_argument`). An application none of these places
+/// is left out.
+pub fn functions_put(
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+    substituted: [&IndexMap<usize, Substituted>; 2],
+) -> IndexMap<usize, Vec<AppliedDomain>> {
+    let mut out = IndexMap::new();
+    for StepReason { step, reason } in &theorem_reasons(thm, known) {
+        let line = reason.just.line;
+        let Some(s) = substituted.iter().find_map(|by_line| by_line.get(&line)) else {
+            continue;
+        };
+        let [left, right] = s.equation.children() else {
+            continue;
+        };
+        let function = match s.put.turned {
+            false => left,
+            true => right,
+        };
+        let typed = typed_in_scope(known, step);
+        let domain = typed
+            .iter()
+            .find_map(|t| match (t.notation(), t.children()) {
+                (FUNCTION_TYPE, [f, domain, _]) if f.spelt_alike(function) => {
+                    Some(domain)
+                }
+                _ => None,
+            });
+        let Some(domain) = domain else {
+            continue;
+        };
+        let Some(placing) = DomainPlacing::new(thm, step, reason, known, library)
+        else {
+            continue;
+        };
+        let mut found: Vec<AppliedDomain> = Vec::new();
+        for node in s.start.walk() {
+            let (APPLICATION, [f, arg]) = (node.notation(), node.children()) else {
+                continue;
+            };
+            if !f.spelt_alike(function) || found.iter().any(|a| a.arg.spelt_alike(arg))
+            {
+                continue;
+            }
+            let fact = page::made(known.env.g, IN, vec![arg.clone(), domain.clone()]);
+            let asked = ArgAsked { arg, fact: &fact };
+            let said = binder_placed(asked, &s.start, known, library)
+                .or_else(|| placing.place_argument(asked));
+            if let Some(said) = said {
+                found.push(AppliedDomain {
+                    applies: Applies::Typed,
+                    binders: binder_letters(&s.start, arg, known),
+                    arg: arg.clone(),
+                    said,
+                });
+            }
+        }
+        if !found.is_empty() {
+            out.insert(line, found);
+        }
     }
     out
 }

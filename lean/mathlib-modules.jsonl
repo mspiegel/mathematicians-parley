@@ -47,6 +47,7 @@
 {"key":"Finset.sum_congr rfl","kind":"const","modules":[]}
 {"key":"Finset.sum_mul","kind":"const","modules":["Mathlib.Algebra.BigOperators.Ring.Finset"]}
 {"key":"Finset.sum_sub_distrib","kind":"const","modules":["Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}
+{"key":"Iff.mp","kind":"const","modules":[]}
 {"key":"Iff.rfl","kind":"const","modules":[]}
 {"key":"Int.cast_id","kind":"const","modules":[]}
 {"key":"Int.cast_inj","kind":"const","modules":["Mathlib.Data.Int.Cast.Lemmas"]}
@@ -572,6 +573,7 @@
 {"key":"Finset.Icc (sorry : ℤ) (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"Finset.mem_Icc.mp a","kind":"term","modules":["Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Order.Defs.PartialOrder","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Ineq","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"Finset.sum_congr (f := a) (sorry : Prop) (by skip)","kind":"term","modules":["Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Eq","Mathlib.Algebra.BigOperators.Group.Finset.Basic"]}
+{"key":"Iff.mp (sorry : Prop) a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"Int.cast_injective a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Eq","Mathlib.Data.Int.Cast.Defs","Mathlib.Data.Int.Cast.Lemmas"]}
 {"key":"Int.emod_nonneg (sorry : Prop) (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"Int.gcd (sorry : ℤ) (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.GCD","Mathlib.Tactic.Positivity.Basic"]}

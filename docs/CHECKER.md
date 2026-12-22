@@ -548,6 +548,14 @@ out at that step.
   problem of the step, which the checker reports, so no backend meets it.
   Lean puts the define's equation in at each argument; Metamath proves the
   membership from the entry.
+- `functions_put`: for each substitution that puts another function for one
+  a `let` or `obtain` line types, f of `let f : D → ℝ`, by the line it is
+  on: each application of f in what it is put into, with what says the
+  argument is in D, an entry as `domains_read` has them. A Lean function is
+  defined off D too, so f = g gives f(c) = g(c) there only by c ∈ D. For
+  Metamath the two are one function, and it reads none of these. An
+  application nothing places is left out and is no problem of the page's;
+  Lean declines the step.
 - `conclusion_domains`: the conclusion's applications, which the last step
   carried to the statement as set.mm writes it reads, each placed from what
   the proof holds at its outermost level, with the last step's reason line,

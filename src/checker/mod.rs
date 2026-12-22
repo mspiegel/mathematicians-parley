@@ -1773,6 +1773,12 @@ fn theorem_record(
         &reads,
         &bound_reads,
     );
+    record.functions_put = citations::functions_put(
+        thm,
+        c.library,
+        &c.known[i],
+        [&record.substituted, &record.substituted_rows],
+    );
     record.conclusion_domains =
         citations::conclusion_domains(thm, &c.known[i], c.library, c.scopes);
     record.function_types = citations::function_types(thm, &c.known[i]);
