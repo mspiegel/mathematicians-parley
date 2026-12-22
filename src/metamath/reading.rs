@@ -1524,6 +1524,26 @@ impl<'a> Elaborator<'a> {
         Ok(own)
     }
 
+    /// The variable of the name a block's `let` line fixes, `node` what the
+    /// line says: the name's own (`fixed_var`), and where the set it is in
+    /// binds the name again, `t ∈ {t ∈ ℝ : P(t)}`, one apart from the
+    /// set's, as the claim the block proves reads its letter
+    /// (`bound_apart`).
+    pub fn let_var(&mut self, node: &Node, scope: &Rpn) -> Checked<String> {
+        let name = node.leftmost().text();
+        let rebound = node.children().iter().skip(1).any(|part| {
+            part.walk().iter().any(|n| {
+                self.bound_holes(n)
+                    .iter()
+                    .any(|&at| n.children()[at].text() == name)
+            })
+        });
+        match rebound {
+            true => self.fixed_var(&format!("{name}{APART}"), scope),
+            false => self.fixed_var(&name, scope),
+        }
+    }
+
     /// A kernel variable no name in this proof is already standing for.
     ///
     /// Running out is raised, not declined: it is the tool at its limit, a

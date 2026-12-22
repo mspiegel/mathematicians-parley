@@ -108,6 +108,8 @@ public import Parley.Stdlib.Derivatives.OpenIntervalOpen
 public import Parley.Stdlib.Derivatives.OpenWithoutPoint
 public import Parley.Stdlib.Derivatives.DifferentiableOnPart
 public import Parley.Stdlib.Derivatives.DerivativeRealOn
+public import Parley.Stdlib.Derivatives.DerivativeType
+public import Parley.Stdlib.Derivatives.DifferentiableOnContinuous
 public import Parley.Stdlib.Derivatives.DerivativeLocalOn
 public import Parley.Stdlib.Derivatives.ContinuousRestricted
 public import Parley.Stdlib.Derivatives.RolleOnPart
@@ -220,6 +222,8 @@ public import Parley.Stdlib.Numbers.AbsBounds
 public import Parley.Stdlib.Numbers.SumWithConjugateReal
 public import Parley.Stdlib.Polynomials.ProductOfLinearFactors
 public import Parley.Stdlib.Polynomials.ProductOfLinearFactorsComplex
+public import Parley.Stdlib.Polynomials.PowerSumOnTheReals
+public import Parley.Stdlib.Polynomials.PolynomialOnTheReals
 public import Parley.Stdlib.Sets.SubsetAntisymmetric
 public import Parley.Stdlib.Sums.ProductIntegerTerms
 public import Parley.Stdlib.Sums.ProductConstant
@@ -863,6 +867,21 @@ public import Parley.Proofs.Wiedijk.Lhopital.CauchyQuotient
 public import Parley.Proofs.Wiedijk.Lhopital.QuotientTwoPoints
 public import Parley.Proofs.Wiedijk.Lhopital.QuotientBetween
 public import Parley.Proofs.Wiedijk.Lhopital.Lhopital
+public import Parley.Proofs.Wiedijk.LiouvilleNumber.FactorialGap
+public import Parley.Proofs.Wiedijk.LiouvilleNumber.TermsReal
+public import Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumReal
+public import Parley.Proofs.Wiedijk.LiouvilleNumber.TailBound
+public import Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumStep
+public import Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumsIncrease
+public import Parley.Proofs.Wiedijk.LiouvilleNumber.LaterAtLeast
+public import Parley.Proofs.Wiedijk.LiouvilleNumber.LaterAtMost
+public import Parley.Proofs.Wiedijk.LiouvilleNumber.ScaledSumInteger
+public import Parley.Proofs.Wiedijk.LiouvilleNumber.LiouvilleNumber
+public import Parley.Proofs.Wiedijk.Liouville.ContinuousBoundedBothWays
+public import Parley.Proofs.Wiedijk.Liouville.MeanValueBound
+public import Parley.Proofs.Wiedijk.Liouville.ValueAtAFraction
+public import Parley.Proofs.Wiedijk.Liouville.NearARoot
+public import Parley.Proofs.Wiedijk.Liouville.Liouville
 public import Parley.Proofs.Wiedijk.MeanValue.MeanValue
 public import Parley.Proofs.Wiedijk.PerfectNumbers.EuclidPerfect
 public import Parley.Proofs.Wiedijk.PerfectNumbers.OddPart
@@ -1047,6 +1066,9 @@ public import Parley.Tests.Elaborator.AMemberInItsOwnRange.AMemberIsANumber
 public import Parley.Tests.Elaborator.AMemberInItsOwnRange.ATermOfTheMemberIsANumber
 public import Parley.Tests.Elaborator.AMemberInItsOwnRange.APowerOfTheMemberIsANumber
 public import Parley.Tests.Elaborator.AMemberInItsOwnRange.AMemberNamedI
+public import Parley.Tests.Elaborator.AMemberNamedAsTheSetsLetter.AMemberNamedAsTheLetterOfItsSet
+public import Parley.Tests.Elaborator.AMemberNamedAsTheSetsLetter.AMemberNamedAsTheLetterOfAPhrasesSet
+public import Parley.Tests.Elaborator.AMemberNamedAsTheSetsLetter.AMemberOfItsSetClaimed
 public import Parley.Tests.Elaborator.AMembershipABareFromBuilds.AMembershipFromLinesTogether
 public import Parley.Tests.Elaborator.AMembershipABareFromBuilds.AProductMembershipFromALine
 public import Parley.Tests.Elaborator.AMembershipCarriedByAnEquation.AMembershipCarriedByAnEquation
@@ -1244,6 +1266,7 @@ public import Parley.Tests.Elaborator.AnNthDerivative.ANumberToABracketedPower
 public import Parley.Tests.Elaborator.AnObtainFromASecondSentence.FourPositiveAndEven
 public import Parley.Tests.Elaborator.AnObtainFromASecondSentence.AnObtainFromASecondSentence
 public import Parley.Tests.Elaborator.AnObtainFromTwoSentences.AnObtainFromTwoSentences
+public import Parley.Tests.Elaborator.AnObtainInAnotherOrder.AnObtainInAnotherOrder
 public import Parley.Tests.Elaborator.AnOddFactorOfAnEvenProduct.AnOddFactorOfAnEvenProduct
 public import Parley.Tests.Elaborator.AnOrderClaimedWithAnIdentity.AnOrderClaimedWithAnIdentity
 public import Parley.Tests.Elaborator.AnOtherFormRestatedUnderForAll.APartRestatedUnderForAll
@@ -2107,6 +2130,8 @@ public import Parley.Tests.Stdlib.Derivatives.AMultipleHasTheMultipleOfTheDeriva
 public import Parley.Tests.Stdlib.Derivatives.FunctionsAgreeingNearAPointShareItsDerivative
 public import Parley.Tests.Stdlib.Derivatives.APolynomialHasItsTermByTermDerivative
 public import Parley.Tests.Stdlib.Derivatives.AFunctionFilledInAtItsLimitIsContinuous
+public import Parley.Tests.Stdlib.Derivatives.ADerivativeHasAType
+public import Parley.Tests.Stdlib.Derivatives.ContinuousWhereDifferentiable
 public import Parley.Tests.Stdlib.Divisibility.AnEvenNumberIsDivisibleByTwo
 public import Parley.Tests.Stdlib.Divisibility.AnOddNumberIsAnIntegerTwoDoesNotDivide
 public import Parley.Tests.Stdlib.Divisibility.OddNotEven
@@ -2166,6 +2191,7 @@ public import Parley.Tests.Stdlib.Functions.FunctionMinusNumberType
 public import Parley.Tests.Stdlib.Functions.NumberMinusFunctionType
 public import Parley.Tests.Stdlib.Functions.FunctionByRuleDomain
 public import Parley.Tests.Stdlib.Functions.FunctionByRuleDomainOfARule
+public import Parley.Tests.Stdlib.Functions.FunctionByRuleOn
 public import Parley.Tests.Stdlib.Geometry.Point
 public import Parley.Tests.Stdlib.Geometry.AngleReal
 public import Parley.Tests.Stdlib.Geometry.Isosceles
@@ -2420,6 +2446,11 @@ public import Parley.Tests.Stdlib.Polynomials.BernoulliValue
 public import Parley.Tests.Stdlib.Polynomials.APolynomialAtAFraction
 public import Parley.Tests.Stdlib.Polynomials.APolynomialRealAtAReal
 public import Parley.Tests.Stdlib.Polynomials.ARootIsolated
+public import Parley.Tests.Stdlib.Polynomials.APolynomialDerivativeReal
+public import Parley.Tests.Stdlib.Polynomials.APolynomialContinuousOnTheReals
+public import Parley.Tests.Stdlib.Polynomials.APolynomialDifferentiableOnTheReals
+public import Parley.Tests.Stdlib.Polynomials.APolynomialDerivativeContinuous
+public import Parley.Tests.Stdlib.Polynomials.APowerSumOnTheReals
 public import Parley.Tests.Stdlib.Polynomials.AnAlgebraicNumberIsARoot
 public import Parley.Tests.Stdlib.Polynomials.ARealProductOfLinearFactors
 public import Parley.Tests.Stdlib.Polynomials.ARealCoefficientsOfEqualPolynomials

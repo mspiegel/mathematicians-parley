@@ -211,9 +211,24 @@ impl<'a> Proof<'a> {
                 .filter(|p| p.len() == conjunct_count(&at_page, &self.writer))
                 .unwrap_or_default();
             let values = self.set_values();
-            let mut lean_names = Vec::new();
+            // The names in the order Lean's pattern takes the parts, each by
+            // the place in the "there is" the checker found its sentence at
+            // (`ObtainedPart::owed`): "F(L) = 0. F is a polynomial." of an
+            // item that says them the other way round.
+            let mut lean_names: Vec<(usize, String)> = Vec::new();
             for (index, name) in body.iter().enumerate() {
                 let at = claimed.iter().zip(&names).find(|(_, n)| *n == name);
+                let owed_at = at
+                    .and_then(|((place, _, _), _)| {
+                        self.rec
+                            .obtained_parts
+                            .get(&step.just.line)?
+                            .iter()
+                            .filter(|p| p.sentence == *place)
+                            .map(|p| p.owed)
+                            .min()
+                    })
+                    .unwrap_or(index);
                 let page = at.map(|((_, _, p), _)| p.clone());
                 // The part of the "there is" the checker found the sentence
                 // to be (`ObtainedPart::owed`), as Lean states it.
@@ -269,7 +284,7 @@ impl<'a> Proof<'a> {
                 let lean = match &owed {
                     Some(stated) => Some(stated.clone()),
                     None => self
-                        .recorded_part(step, index)
+                        .recorded_part(step, owed_at)
                         .and_then(|read| self.writer.formula(&read).built()),
                 };
                 let differs = match (&page, &lean, met) {
@@ -284,7 +299,7 @@ impl<'a> Proof<'a> {
                 match (differs, page, lean) {
                     (true, Some(says), Some(lean)) => {
                         let as_obtained = format!("{name}_obtained");
-                        lean_names.push(as_obtained.clone());
+                        lean_names.push((owed_at, as_obtained.clone()));
                         restated.push(Restated {
                             name: name.clone(),
                             says,
@@ -296,13 +311,16 @@ impl<'a> Proof<'a> {
                         });
                     }
                     _ => {
-                        lean_names.push(name.clone());
+                        lean_names.push((owed_at, name.clone()));
                         if let Some(stated) = owed {
                             as_stated.push((name.clone(), stated));
                         }
                     }
                 }
             }
+            lean_names.sort_by_key(|(owed_at, _)| *owed_at);
+            let lean_names: Vec<String> =
+                lean_names.into_iter().map(|(_, name)| name).collect();
             pattern.push(shaped_pattern(&said, &lean_names, &self.writer));
         }
         self.push_at(

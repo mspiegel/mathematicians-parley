@@ -66,6 +66,10 @@ theorem mun_function_by_rule_domain {α : Type*} [Nonempty α] (A : Set α) (E :
     A = A :=
   rfl
 
+theorem mun_function_by_rule_on {α : Type*} [Nonempty α] (A : Set α) (E : α → α) :
+    True :=
+  trivial
+
 theorem mun_function_sum_value {α : Type*} [Nonempty α] (f : α → ℝ) (g : α → ℝ) (X : Set α) (Y : Set α) (x : α) (h1 : x ∈ X) (h2 : x ∈ Y) :
     (f + g) x = f x + g x :=
   rfl

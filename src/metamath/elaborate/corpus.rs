@@ -627,17 +627,18 @@ impl<'a> Elaborator<'a> {
         let mut pushed = self.cited_pushes(step, &full, &applied)?;
         // The theorem keeps its bound letters apart, and a class put in it
         // that binds one of them again would hand two of them one letter:
-        // its statement is read with its own letters moved off
-        // (`unshadowed`), and `concluded` carries that back to the claim.
+        // what it concludes is taken over letters of its own
+        // (`concluded_apart`), and `concluded` carries that back to the
+        // claim.
         let mut whole = whole;
         if pushed.letters_meet() {
-            let Some(unshadowed) = self.unshadowed(&self.to_term(&whole)) else {
+            let Some(apart) = self.concluded_apart(&pushed, pair.is_some())? else {
                 return Err(self.defect(
                     step.line,
                     "no letter is left to move the cited theorem's bound letters apart from the classes put in it",
                 ));
             };
-            whole = self.rpn(&unshadowed);
+            whole = apart;
             applied = match &pair {
                 Some(pair) => t!(pair, whole, "wi"),
                 None => whole.clone(),

@@ -24,6 +24,19 @@ import mundane theorem    stdlib/sums/sum-termwise
 import mundane theorem    stdlib/sums/range-bounds
 import mundane theorem    stdlib/sums/range-extended
 import definition         stdlib/sums/range-between
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/continuity/continuous-on
+import theorem            stdlib/derivatives/derivative-value
+import theorem            stdlib/derivatives/derivative-finite-sum
+import mundane theorem    stdlib/derivatives/derivative-type
+import theorem            stdlib/derivatives/differentiable-on-continuous
+import mundane theorem    stdlib/calculus/open-interval-real
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-last
 
 define polynomial: F is a polynomial means
        there is n ∈ ℕ₀ with there is a : {0, …, n} → ℂ with F(z) = Σ(k = 0 to n) a(k)·zᵏ.
@@ -1126,3 +1139,273 @@ let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D
 
 25. There is c : {0, …, j + 1} → ℂ with for all t ∈ ℂ, ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) c(k)·tᵏ.
     exhibit, from 18, 24
+
+theorem power-sum-on-the-reals
+  note        The derivative of a sum of powers at every real, a term at a
+              time.
+  let a : ℕ₀ → ℝ                                                      (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  let h : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, h(x) = Σ(k = 0 to n + 1) a(k)·xᵏ             (H4)
+  then h is differentiable on ℝ. For all x ∈ ℝ, h′(x) = Σ(k = 0 to n) (k + 1)·a(k + 1)·xᵏ.
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+2.  For all c ∈ ℝ, h has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·cᵏ at c.
+    proof
+    let c ∈ ℝ                                                         (K1)
+
+    2.1.  (c − 1, c + 1) ⊆ ℝ
+          mun:open-interval-real a := c − 1, b := c + 1
+
+    2.2.  h has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·cᵏ at c
+          thm:derivative-finite-sum D := ℝ, r := 1, from H4, 1, 2.1
+
+3.  For all c ∈ ℝ, h is differentiable at c.
+    proof
+    let c ∈ ℝ                                                         (K2)
+
+    3.1.  There exists L ∈ ℝ such that h has derivative L at c.
+          exhibit, from 2
+
+    3.2.  h is differentiable at c
+          def:differentiable-at, from 3.1
+
+4.  h is differentiable on ℝ
+    def:differentiable-on, from 3
+
+5.  For all x ∈ ℝ, h′(x) = Σ(k = 0 to n) (k + 1)·a(k + 1)·xᵏ.
+    proof
+    let x ∈ ℝ                                                         (K3)
+
+    5.1.  h has derivative Σ(k = 0 to n) (k + 1)·a(k + 1)·xᵏ at x
+          instantiate c := x in line 2
+
+    5.2.  h′(x) = Σ(k = 0 to n) (k + 1)·a(k + 1)·xᵏ
+          thm:derivative-value D := ℝ, c := x, from 1, 5.1
+
+6.  h is differentiable on ℝ. For all x ∈ ℝ, h′(x) = Σ(k = 0 to n) (k + 1)·a(k + 1)·xᵏ.
+    join 4, 5
+
+theorem polynomial-on-the-reals
+  note        On the real line F is a sum of powers with real coefficients,
+              0 after the last, so it has a derivative everywhere. That
+              derivative is a sum of powers too, so it has one as well and is
+              continuous.
+  let F : ℂ → ℂ                                                       (H1)
+  assume F is a polynomial with integer coefficients                  (H2)
+  let f : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, f(x) = F(x)                                   (H4)
+  then f is continuous on ℝ. f is differentiable on ℝ. f′ : ℝ → ℝ. f′ is continuous on ℝ.
+
+1.  There is n ∈ ℕ₀ with there is a : {0, …, n} → ℤ with F(z) = Σ(k = 0 to n) a(k)·zᵏ for all z ∈ ℂ.
+    P2, from H2
+
+2.  n ∈ ℕ₀. a : {0, …, n} → ℤ. F(z) = Σ(k = 0 to n) a(k)·zᵏ for all z ∈ ℂ.
+    obtain n, a from line 1
+
+let b(k) = a(k)    if k ≤ n
+           0       otherwise,  for k ∈ ℕ₀                             (D1)
+    reads the coefficients with 0 after them
+
+3.  For all k ∈ ℕ₀, b(k) ∈ ℝ.
+    proof
+    let k ∈ ℕ₀                                                        (K1)
+
+    3.1.  k ≤ n or not k ≤ n
+          axi:excluded-middle P := k ≤ n
+
+    3.2.  b(k) ∈ ℝ
+          cases, from 3.1
+
+          case
+          assume k ≤ n                                                (C1)
+
+          3.2.1.  b(k) = a(k)
+                  D1, from C1
+
+          3.2.2.  k ∈ {0, …, n}
+                  def:range-between a := 0, b := n
+                  requires 0 ≤ k: inequalities, from K1
+                  requires k ≤ n: from C1
+
+          3.2.3.  a(k) ∈ ℤ
+                  mun:function-value f := a, from 3.2.2
+
+          3.2.4.  b(k) ∈ ℝ
+                  membership, from 3.2.1, 3.2.3
+
+          case
+          assume not k ≤ n                                            (C2)
+
+          3.2.5.  b(k) = 0
+                  D1, from C2
+
+          3.2.6.  b(k) ∈ ℝ
+                  membership, from 3.2.5
+
+4.  b : ℕ₀ → ℝ
+    mun:function-into, from 3
+    requires b is a function on ℕ₀: from D1
+
+5.  b(n + 1) = 0
+    D1
+    requires not n + 1 ≤ n: inequalities
+
+6.  b((n + 1) + 1) = 0
+    D1
+    requires not (n + 1) + 1 ≤ n: inequalities
+
+7.  For all x ∈ ℝ, f(x) = Σ(k = 0 to n + 1) b(k)·xᵏ.
+    proof
+    let x ∈ ℝ                                                         (K2)
+
+    7.1.  For all k ∈ {0, …, n}, a(k)·xᵏ = b(k)·xᵏ.
+          proof
+          let k ∈ {0, …, n}                                           (K3)
+
+          7.1.1.  k ≤ n
+                  mun:range-bounds a := 0, b := n, from K3
+
+          7.1.2.  b(k) = a(k)
+                  D1, from 7.1.1
+
+          7.1.3.  a(k)·xᵏ = b(k)·xᵏ
+                  substitute b(k) = a(k) (line 7.1.2)
+
+    7.2.  For all k ∈ {0, …, n + 1}, b(k)·xᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n + 1}                                       (K4)
+
+          7.2.1.  b(k) ∈ ℝ
+                  instantiate k := k in line 3
+
+          7.2.2.  b(k)·xᵏ ∈ ℝ
+                  membership, from 7.2.1
+
+    7.3.  For all k ∈ {0, …, n}, b(k)·xᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n}                                           (K5)
+
+          7.3.1.  b(k) ∈ ℝ
+                  instantiate k := k in line 3
+
+          7.3.2.  b(k)·xᵏ ∈ ℝ
+                  membership, from 7.3.1
+
+    7.4.  Σ(k = 0 to n) b(k)·xᵏ ∈ ℝ
+          mun:sum-real a := 0, b := n, from 7.3
+
+    7.5.  F(x) = Σ(k = 0 to n) a(k)·xᵏ
+          instantiate z := x in line 2
+
+    7.6.  f(x) = Σ(k = 0 to n + 1) b(k)·xᵏ
+          calculation
+            f(x) = F(x)                                          instantiate x := x in H4
+                 = Σ(k = 0 to n) a(k)·xᵏ                         7.5
+                 = Σ(k = 0 to n) b(k)·xᵏ                         mun:sum-termwise a := 0, b := n, from 7.1, 7.3
+                 = Σ(k = 0 to n) b(k)·xᵏ + 0·xⁿ⁺¹                algebra
+                 = Σ(k = 0 to n) b(k)·xᵏ + b(n + 1)·xⁿ⁺¹         substitute line 5
+                 = Σ(k = 0 to n + 1) b(k)·xᵏ                     mun:sum-last, from 7.2
+          requires Σ(k = 0 to n) b(k)·xᵏ ∈ ℝ: from 7.4
+
+8.  f is differentiable on ℝ. For all x ∈ ℝ, f′(x) = Σ(k = 0 to n) (k + 1)·b(k + 1)·xᵏ.
+    thm:power-sum-on-the-reals a := b, h := f, from 4, 7
+
+9.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+10. f is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, from 8, 9
+
+11. f′ : ℝ → ℝ
+    mun:derivative-type D := ℝ, from 8, 9
+
+let d(k) = (k + 1)·b(k + 1), for k ∈ ℕ₀                               (D2)
+    reads the derivative's coefficients
+
+12. For all k ∈ ℕ₀, d(k) ∈ ℝ.
+    proof
+    let k ∈ ℕ₀                                                        (K6)
+
+    12.1. b(k + 1) ∈ ℝ
+          instantiate k := k + 1 in line 3
+
+    12.2. d(k) ∈ ℝ
+          membership, from D2, 12.1
+
+13. d : ℕ₀ → ℝ
+    mun:function-into, from 12
+    requires d is a function on ℕ₀: from D2
+
+14. d(n + 1) = 0
+    calculation
+      d(n + 1) = ((n + 1) + 1)·b((n + 1) + 1)      D2
+               = ((n + 1) + 1)·0                   substitute line 6
+               = 0                                 algebra
+
+15. For all x ∈ ℝ, f′(x) = Σ(k = 0 to n + 1) d(k)·xᵏ.
+    proof
+    let x ∈ ℝ                                                         (K7)
+
+    15.1. For all k ∈ {0, …, n}, (k + 1)·b(k + 1)·xᵏ = d(k)·xᵏ.
+          proof
+          let k ∈ {0, …, n}                                           (K8)
+
+          15.1.1. d(k) = (k + 1)·b(k + 1)
+                  D2
+
+          15.1.2. (k + 1)·b(k + 1)·xᵏ = d(k)·xᵏ
+                  substitute d(k) = (k + 1)·b(k + 1) (line 15.1.1)
+
+    15.2. For all k ∈ {0, …, n + 1}, d(k)·xᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n + 1}                                       (K9)
+
+          15.2.1. d(k) ∈ ℝ
+                  instantiate k := k in line 12
+
+          15.2.2. d(k)·xᵏ ∈ ℝ
+                  membership, from 15.2.1
+
+    15.3. For all k ∈ {0, …, n}, d(k)·xᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n}                                           (K10)
+
+          15.3.1. d(k) ∈ ℝ
+                  instantiate k := k in line 12
+
+          15.3.2. d(k)·xᵏ ∈ ℝ
+                  membership, from 15.3.1
+
+    15.4. For all k ∈ {0, …, n}, (k + 1)·b(k + 1)·xᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n}                                           (K11)
+
+          15.4.1. b(k + 1) ∈ ℝ
+                  instantiate k := k + 1 in line 3
+
+          15.4.2. (k + 1)·b(k + 1)·xᵏ ∈ ℝ
+                  membership, from 15.4.1
+
+    15.5. Σ(k = 0 to n) d(k)·xᵏ ∈ ℝ
+          mun:sum-real a := 0, b := n, from 15.3
+
+    15.6. f′(x) = Σ(k = 0 to n + 1) d(k)·xᵏ
+          calculation
+            f′(x) = Σ(k = 0 to n) (k + 1)·b(k + 1)·xᵏ             instantiate x := x in line 8
+                  = Σ(k = 0 to n) d(k)·xᵏ                         mun:sum-termwise a := 0, b := n, from 15.1, 15.3, 15.4
+                  = Σ(k = 0 to n) d(k)·xᵏ + 0·xⁿ⁺¹                algebra
+                  = Σ(k = 0 to n) d(k)·xᵏ + d(n + 1)·xⁿ⁺¹         substitute line 14
+                  = Σ(k = 0 to n + 1) d(k)·xᵏ                     mun:sum-last, from 15.2
+          requires Σ(k = 0 to n) d(k)·xᵏ ∈ ℝ: from 15.5
+
+16. f′ is differentiable on ℝ
+    thm:power-sum-on-the-reals a := d, h := f′, from 11, 13, 15
+
+17. f′ is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, f := f′, from 9, 11, 16
+
+18. f is continuous on ℝ. f is differentiable on ℝ. f′ : ℝ → ℝ. f′ is continuous on ℝ.
+    join 10, 8, 11, 17

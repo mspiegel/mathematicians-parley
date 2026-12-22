@@ -1554,6 +1554,10 @@ impl<'a> Proof<'a> {
                 );
             }
             SubstitutedInto::Line(_) | SubstitutedInto::RowAbove => {
+                let body = match inner.formula(&marked) {
+                    Route::Built(b) => b,
+                    Route::Declined(d) => return Route::Declined(d),
+                };
                 let into = match (&rec.into, row) {
                     (SubstitutedInto::Line(at), _) => match self.put_into_line(at) {
                         Route::Built(p) => p.proof,
@@ -1564,12 +1568,16 @@ impl<'a> Proof<'a> {
                         Some(GivenEquation {
                             above: Some(above), ..
                         }),
-                    ) => above.proof.clone(),
+                    ) => match &above.says {
+                        // "f′ is a function on S", S its own domain, is
+                        // `True` as it stands, and `S = S` where a set is
+                        // put for S.
+                        Some(says) if says.is_truth() && !body.is_truth() => {
+                            Printed::constant("rfl", doc::Source::Core, LeanType::Prop)
+                        }
+                        _ => above.proof.clone(),
+                    },
                     _ => return Route::no("a row's substitution with no row above"),
-                };
-                let body = match inner.formula(&marked) {
-                    Route::Built(b) => b,
-                    Route::Declined(d) => return Route::Declined(d),
                 };
                 applied(
                     "Eq.subst",
@@ -2467,16 +2475,29 @@ impl<'a> Proof<'a> {
         let Some(first) = rows.first() else {
             return Route::no("substitute rows with no row");
         };
-        let Some(mut above) = self
-            .named
-            .get(first.cite.trim())
-            .and_then(|n| n.first())
-            .cloned()
-        else {
-            return Route::no(format!(
-                "a first row citing {}, which has no Lean name",
-                first.cite
-            ));
+        // A first row Lean's types make true is `True`, whose line has no
+        // name.
+        let typed = match self.tree(&first.formula) {
+            Route::Built(node) => writer
+                .formula(&node)
+                .built()
+                .filter(Printed::is_truth)
+                .map(|says| super::super::algebra::Cited {
+                    node,
+                    proof: trivial(),
+                    says: Some(says),
+                }),
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let mut above = match (&typed, self.named.get(first.cite.trim())) {
+            (Some(_), _) => "trivial".to_string(),
+            (None, Some(names)) if !names.is_empty() => names[0].clone(),
+            (None, _) => {
+                return Route::no(format!(
+                    "a first row citing {}, which has no Lean name",
+                    first.cite
+                ))
+            }
         };
         let ends = self.rec.substitute_ends.get(&just.line);
         // The row above as Lean has it, its name and statement: the cited
@@ -2487,19 +2508,21 @@ impl<'a> Proof<'a> {
             .and_then(|e| e.first.as_ref())
             .filter(|at| at.sentence.is_some() || at.part.is_some());
         let mut above_cited: Option<super::super::algebra::Cited> = match (
+            typed,
             self.trees.get(first.cite.trim()).map(Vec::as_slice),
             first_at,
         ) {
-            (Some(_), Some(at)) => match self.line_part(at) {
+            (Some(typed), _, _) => Some(typed),
+            (None, Some(_), Some(at)) => match self.line_part(at) {
                 Route::Built(c) => Some(c),
                 Route::Declined(d) => return Route::Declined(d),
             },
-            (Some([one]), None) => Some(one.cited()),
-            (Some(several), None) => {
+            (None, Some([one]), None) => Some(one.cited()),
+            (None, Some(several), None) => {
                 let parts = several.iter().map(LineSentence::cited).collect();
                 self.row_of_sentences(&first.formula, parts, writer)
             }
-            (None, _) => None,
+            (None, None, _) => None,
         };
         let mut haves = Vec::new();
         // A first row written the other way round from its line is the line
@@ -2569,6 +2592,16 @@ impl<'a> Proof<'a> {
                 Route::Built(p) => p,
                 Route::Declined(d) => return Route::Declined(d),
             };
+            // A row Lean's types make true needs nothing put in.
+            if row_says.is_truth() {
+                above_cited = Some(super::super::algebra::Cited {
+                    node: row_node,
+                    proof: trivial(),
+                    says: Some(row_says),
+                });
+                above = "trivial".to_string();
+                continue;
+            }
             let Some(reason) = &row.reason else {
                 return Route::no("a row after the first with no reason");
             };

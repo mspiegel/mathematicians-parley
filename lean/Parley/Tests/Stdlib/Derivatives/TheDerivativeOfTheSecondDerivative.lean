@@ -39,7 +39,7 @@ namespace Parley.Tests.Stdlib.Derivatives.TheDerivativeOfTheSecondDerivative
 theorem the_derivative_of_the_second_derivative (g : ℝ → ℝ) :
     LeanBridges.Functions.SameFunction (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) (2 : ℤ)).2) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (((Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) (2 : ℤ)).1 x - (Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) (2 : ℤ)).1 c) / (x - c) - L) < ε)))) (Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) (2 + 1 : ℤ)).1 {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) (2 : ℤ)).2) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (((Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) (2 : ℤ)).1 x - (Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) (2 : ℤ)).1 c) / (x - c) - L) < ε))} (Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) (2 + 1 : ℤ)).2 := by
   -- 1. thm:next-derivative D := ℝ, f := g, k := 2
-  have r74_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
-  exact (Parley.Stdlib.Derivatives.NextDerivative.next_derivative (D := (Set.univ : Set ℝ)) r74_1 (f := g) (Set.mapsTo_univ _ _) (k := (2 : ℤ)) (by norm_num))
+  have r76_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
+  exact (Parley.Stdlib.Derivatives.NextDerivative.next_derivative (D := (Set.univ : Set ℝ)) r76_1 (f := g) (Set.mapsTo_univ _ _) (k := (2 : ℤ)) (by norm_num))
 
 end Parley.Tests.Stdlib.Derivatives.TheDerivativeOfTheSecondDerivative

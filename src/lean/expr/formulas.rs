@@ -110,12 +110,22 @@ impl Writer<'_> {
         // numbers, a set of numbers it takes; of things, a set of things. A
         // map is a function on the domain it writes. Functions combined at
         // each point, f + g, are Mathlib's function of the whole type, one
-        // on a set each function they combine takes.
+        // on a set each function they combine takes. A function whose
+        // definition gives its domain, f′, is one on a set written otherwise
+        // where the two sets are equal.
         if let (FUNCTION_ON, [f, set]) = (node.notation(), node.children()) {
             if let (MAP, [_, domain, _]) = (f.notation(), f.children()) {
                 if domain.by_shape() == set.by_shape() {
                     return Route::Built(Printed::truth());
                 }
+            }
+            match self.own_domain(f, set) {
+                Route::Built(Some(domain)) => return domain.equation(),
+                Route::Built(None) if f.notation() == MAP => {
+                    return Route::Built(Printed::truth())
+                }
+                Route::Built(None) => {}
+                Route::Declined(d) => return Route::Declined(d),
             }
             let takes = match Pointwise::of(f) {
                 Some(p) => p.functions().iter().all(|g| self.letter_takes(g, set)),
@@ -230,6 +240,22 @@ impl Writer<'_> {
                 let [f, from, to] = node.children() else {
                     return Route::no("a function type of other than three parts");
                 };
+                // Of a function whose definition gives its domain, f′ : D →
+                // ℝ: that the domain is D too, `HasType f′ A D ℝ`.
+                match self.own_domain(f, from) {
+                    Route::Built(None) => {}
+                    Route::Built(Some(domain)) => {
+                        return match (self.function_printed(f), self.set_term(to)) {
+                            (Route::Built(g), Route::Built(y)) => {
+                                Route::Built(domain.typed(g, y))
+                            }
+                            (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                                Route::Declined(d)
+                            }
+                        }
+                    }
+                    Route::Declined(d) => return Route::Declined(d),
+                }
                 // Between sets of numbers, g : D → ℝ: that g maps the one
                 // into the other, at the function's own types.
                 let Some(FunctionTypes {

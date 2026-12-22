@@ -1040,6 +1040,50 @@ impl<'a> Elaborator<'a> {
         })
     }
 
+    /// What the cited theorem of `pushed` concludes, at what the citation
+    /// gives its classes, each letter it binds in its conclusion alone given
+    /// one nothing holds: one letter of the theorem's is one letter
+    /// throughout, as applying it asks. A letter its hypotheses write too,
+    /// where it has any (`supposes`), keeps the one they were supplied over.
+    /// None when no letter is left to move one to.
+    pub(super) fn concluded_apart(
+        &self,
+        pushed: &Pushed,
+        supposes: bool,
+    ) -> Checked<Option<Rpn>> {
+        let words: Vec<&str> = pushed
+            .statement
+            .iter()
+            .skip(1)
+            .map(|s| s.as_str())
+            .collect();
+        let states = self.b.syntax().parse(&words, "wff")?;
+        let (supposed, concludes) = match (supposes, states.children()) {
+            (true, [supposed, concludes]) => (names_of(supposed), concludes.clone()),
+            _ => (Default::default(), states.clone()),
+        };
+        let mut binding = Binding::new();
+        let mut bound: Vec<Symbol> = Vec::new();
+        for (float, value) in pushed.floats.iter().zip(&pushed.values) {
+            let own = float.typecode.as_str() == "setvar"
+                && !supposed.contains(&float.variable);
+            match own {
+                true => bound.push(float.variable),
+                false => {
+                    binding.insert(float.variable, self.to_term(value));
+                }
+            }
+        }
+        let fresh = {
+            let spelt: Vec<&Term> = binding.values().collect();
+            self.unheld_for(bound, &spelt)
+        };
+        Ok(fresh.map(|fresh| {
+            binding.extend(fresh);
+            self.rpn(&concludes.substitute(&binding))
+        }))
+    }
+
     /// What each letter of a cited corpus theorem stands for where the
     /// citation fixes it, as a term in the step's own names, each read in
     /// the names as they stand before any is given, as the checker read the

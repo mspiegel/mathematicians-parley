@@ -29,6 +29,7 @@ import mundane theorem    stdlib/functions/number-plus-function-type as function
 import mundane theorem    stdlib/functions/function-minus-number-type as functions-function-minus-number-type
 import mundane theorem    stdlib/functions/number-minus-function-type as functions-number-minus-function-type
 import mundane theorem    stdlib/functions/function-by-rule-domain as functions-function-by-rule-domain
+import mundane theorem    stdlib/functions/function-by-rule-on as functions-function-by-rule-on
 
 theorem composition-function
   let A be a set                                                      (H1)
@@ -347,3 +348,11 @@ theorem function-by-rule-domain-of-a-rule
 
 1.  the domain of (the function g on {t ∈ ℝ : t > 0} with g(c) = c + 1) = {t ∈ ℝ : t > 0}
     mun:functions-function-by-rule-domain E := (the map sending c ∈ {t ∈ ℝ : t > 0} to c + 1)
+
+theorem function-by-rule-on
+  let A be a set                                                      (H1)
+  let E be a function on A                                            (H2)
+  then (the function g on A with g(x) = E(x)) is a function on A
+
+1.  (the function g on A with g(x) = E(x)) is a function on A
+    mun:functions-function-by-rule-on, from H2

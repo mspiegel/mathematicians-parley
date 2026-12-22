@@ -783,7 +783,7 @@ impl<'a> Elaborator<'a> {
                         // bind.
                         let node = said.clone();
                         let name = node.leftmost().text().to_string();
-                        let var = self.fixed_var(&name, &block.scope.clone())?;
+                        let var = self.let_var(&node, &block.scope.clone())?;
                         self.names.insert(name.clone(), t!(var, "cv"));
                         block.variable = Some(var);
                         // `let X be a set` fixes a name over nothing, so
@@ -1016,7 +1016,7 @@ impl<'a> Elaborator<'a> {
             };
             if let (Intro::Let, Some(node)) = (o.kind, &said) {
                 let name = node.leftmost().text().to_string();
-                let var = self.fixed_var(&name, &block.scope.clone())?;
+                let var = self.let_var(node, &block.scope.clone())?;
                 self.names.insert(name.clone(), t!(var, "cv"));
                 if lets == 0 {
                     block.variable = Some(var);

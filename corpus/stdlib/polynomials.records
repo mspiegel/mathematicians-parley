@@ -148,6 +148,28 @@ mundane theorem integer-polynomial-real
   metamath-hypotheses H1, H2, H3
   lean-proof  LeanBridges.Polynomials.integer_polynomial_real F h1 x
 
+theorem power-sum-on-the-reals
+  let a : ℕ₀ → ℝ                                                      (H1)
+  let n ∈ ℕ₀                                                          (H2)
+  let h : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, h(x) = Σ(k = 0 to n + 1) a(k)·x^k            (H4)
+  then        h is differentiable on ℝ.
+              For all x ∈ ℝ, h′(x) = Σ(k = 0 to n) (k + 1)·a(k + 1)·x^k.
+  metamath-proof stdlib/polynomials/power-sum-on-the-reals
+  lean-proof  stdlib/polynomials/power-sum-on-the-reals
+
+theorem polynomial-on-the-reals
+  let F : ℂ → ℂ                                                       (H1)
+  assume F is a polynomial with integer coefficients                  (H2)
+  let f : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, f(x) = F(x)                                   (H4)
+  then        f is continuous on ℝ. f is differentiable on ℝ.
+              f′ : ℝ → ℝ. f′ is continuous on ℝ.
+  metamath-proof stdlib/polynomials/polynomial-on-the-reals
+  note        F on the real line: continuous, differentiable everywhere, and
+              its derivative is a sum of powers too, so continuous.
+  lean-proof  stdlib/polynomials/polynomial-on-the-reals
+
 theorem roots-isolated
   let F : ℂ → ℂ                                                       (H1)
   assume F is a polynomial with integer coefficients                  (H2)

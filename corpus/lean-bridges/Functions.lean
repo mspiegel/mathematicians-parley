@@ -54,6 +54,13 @@ item, `by rfl`, holds whether its equation is one of functions or not. -/
 @[refl] theorem SameFunction.refl {α β : Type*} (f : α → β) (A : Set α) : SameFunction f f A A :=
   ⟨rfl, fun _ _ => rfl⟩
 
+/-- g : D → Y of a function g whose own definition gives its domain A, the
+derivative f′, defined where f is differentiable: A is D, and g sends D into
+Y. A function a statement lets has its type said by `Set.MapsTo` alone, D
+being its domain. -/
+@[expose] def HasType {α β : Type*} (g : α → β) (A D : Set α) (Y : Set β) : Prop :=
+  A = D ∧ Set.MapsTo g D Y
+
 /-- The functions from X to Y: functions on X itself whose values are in Y.
 A page's function has values on X alone, so these are the page's functions
 one for one, and as many, X empty among them; a function on X's whole type

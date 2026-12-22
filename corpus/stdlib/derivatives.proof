@@ -69,6 +69,8 @@ import theorem            stdlib/continuity/extreme-value-minimum
 import theorem            stdlib/continuity/continuous-sum
 import theorem            stdlib/continuity/continuous-linear
 import mundane theorem    stdlib/functions/function-sum-type
+import mundane theorem    stdlib/functions/function-by-rule-on
+import axiom              stdlib/sets/extensionality
 
 define has-derivative: f has derivative L at c means
        for all ε > 0, there exists δ > 0 such that if 0 < |x − c| < δ then |(f(x) − f(c))/(x − c) − L| < ε.
@@ -3345,6 +3347,119 @@ mundane theorem derivative-real-on
 
 5.  f′(x) ∈ ℝ
     thm:derivative-real c := x, from H1, 2, 4
+
+mundane theorem derivative-type
+  note        f′ is defined where f is differentiable, which is all of D and
+              nowhere else.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  assume f is differentiable on D                                     (H3)
+  then f′ : D → ℝ
+
+1.  For all c ∈ D, f is differentiable at c.
+    D3 U := D, from H3
+
+2.  For all t ∈ {t ∈ ℝ : f is differentiable at t}, t ∈ D.
+    proof
+    let t ∈ {t ∈ ℝ : f is differentiable at t}                        (K1)
+
+    2.1.  t ∈ ℝ and f is differentiable at t
+          def:set-builder u := t, from K1
+
+    2.2.  There exists L ∈ ℝ such that f has derivative L at t.
+          D2 c := t, from 2.1
+
+    2.3.  L ∈ ℝ. f has derivative L at t.
+          obtain L from line 2.2
+
+    2.4.  t ∈ D
+          mun:derivative-point-in-domain c := t, from H1, 2.1, 2.3
+
+3.  For all t ∈ D, t ∈ {t ∈ ℝ : f is differentiable at t}.
+    proof
+    let t ∈ D                                                         (K2)
+
+    3.1.  t ∈ ℝ
+          mun:in-subset, from H1, K2
+
+    3.2.  f is differentiable at t
+          instantiate c := t in line 1, from K2
+
+    3.3.  t ∈ {t ∈ ℝ : f is differentiable at t}
+          def:set-builder u := t, from 3.1, 3.2
+
+4.  {t ∈ ℝ : f is differentiable at t} = D
+    axi:extensionality, from 2, 3
+
+5.  f′ = (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t)
+    D4
+
+6.  (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t) is a function on {t ∈ ℝ : f is differentiable at t}
+    mun:function-by-rule-on A := {t ∈ ℝ : f is differentiable at t}, E := (the map sending t ∈ {t ∈ ℝ : f is differentiable at t} to the y ∈ ℝ such that f has derivative y at t)
+
+7.  f′ is a function on D
+    substitute
+      (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t) is a function on {t ∈ ℝ : f is differentiable at t}    6
+      f′ is a function on {t ∈ ℝ : f is differentiable at t}    substitute line 5
+      f′ is a function on D                                     substitute line 4
+
+8.  D ⊆ D
+    mun:subset-self X := D
+
+9.  For all x ∈ D, f′(x) ∈ ℝ.
+    mun:derivative-real-on U := D, from H1, H3, 8
+
+10. f′ : D → ℝ
+    mun:function-into E := f′, X := D, Y := ℝ, from 7, 9
+
+theorem differentiable-on-continuous
+  note        f is continuous at each point of D, being differentiable there.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  assume f is differentiable on D                                     (H3)
+  then f is continuous on D
+
+1.  For all c ∈ D, f is differentiable at c.
+    D3 U := D, from H3
+
+2.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+    proof
+    let c ∈ D                                                         (K1)
+    let ε ∈ ℝ                                                         (K2)
+    assume ε > 0                                                      (K3)
+
+    2.1.  c ∈ ℝ
+          mun:in-subset, from H1, K1
+
+    2.2.  f is differentiable at c
+          instantiate c := c in line 1, from K1
+
+    2.3.  There exists L ∈ ℝ such that f has derivative L at c.
+          D2, from 2.2
+
+    2.4.  L ∈ ℝ. f has derivative L at c.
+          obtain L from line 2.3
+
+    2.5.  f is continuous at c
+          thm:differentiable-continuous, from H1, 2.1, 2.4
+
+    2.6.  For all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+          thm:continuous-at-epsilon, from H1, 2.1, 2.5
+
+    2.7.  There exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+          instantiate ε := ε in line 2.6, from K3
+
+3.  D ⊆ D
+    mun:subset-self X := D
+
+4.  D ⊆ the domain of f
+    substitute
+      D ⊆ D                          3
+      D ⊆ the domain of f            mun:function-domain, from H2
+
+5.  f is continuous on D
+    def:continuous-on, from 2, 4
 
 theorem derivative-local-on
   note        About each point of U there is an interval inside U, where f

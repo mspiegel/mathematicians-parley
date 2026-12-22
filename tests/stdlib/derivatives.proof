@@ -12,6 +12,8 @@ import theorem            stdlib/derivatives/derivative-scaled
 import theorem            stdlib/derivatives/derivative-local
 import theorem            stdlib/derivatives/derivative-finite-sum
 import theorem            stdlib/derivatives/continuous-extension
+import mundane theorem    stdlib/derivatives/derivative-type
+import theorem            stdlib/derivatives/differentiable-on-continuous
 import definition         stdlib/derivatives/differentiable-on
 import definition         stdlib/continuity/continuous-on
 import definition         stdlib/calculus/open
@@ -160,3 +162,21 @@ theorem a-function-filled-in-at-its-limit-is-continuous
 
 1.  G is continuous on V
     thm:continuous-extension U := V, c := t, L := p, f := u, F := G, from H1, H2, H3, H5, H6, H7, H8, H9, H10
+
+theorem a-derivative-has-a-type
+  let D ⊆ ℝ                                                           (H1)
+  let u : D → ℝ                                                       (H2)
+  assume u is differentiable on D                                     (H3)
+  then u′ : D → ℝ
+
+1.  u′ : D → ℝ
+    mun:derivative-type f := u, from H1, H3
+
+theorem continuous-where-differentiable
+  let D ⊆ ℝ                                                           (H1)
+  let u : D → ℝ                                                       (H2)
+  assume u is differentiable on D                                     (H3)
+  then u is continuous on D
+
+1.  u is continuous on D
+    thm:differentiable-on-continuous f := u, from H1, H3

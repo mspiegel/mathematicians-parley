@@ -4,7 +4,12 @@ import definition         stdlib/polynomials/B
 import theorem            stdlib/polynomials/integer-polynomial-at-a-fraction
 import mundane theorem    stdlib/polynomials/integer-polynomial-real
 import theorem            stdlib/polynomials/roots-isolated
+import theorem            stdlib/polynomials/polynomial-on-the-reals
+import theorem            stdlib/polynomials/power-sum-on-the-reals
 import theorem            stdlib/polynomials/algebraic-root
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/differentiable-on
 import definition         stdlib/polynomials/transcendental
 import theorem           stdlib/polynomials/product-of-linear-factors
 import theorem           stdlib/polynomials/coefficients-of-equal-polynomials
@@ -72,6 +77,59 @@ theorem a-root-isolated
 
 1.  There exists δ > 0 such that r = β for all r ∈ ℝ with (|β − r| ≤ δ and G(r) = 0).
     thm:roots-isolated F := G, N := n, α := β, from H2, H4, H6
+
+theorem a-polynomial-derivative-real
+  let G : ℂ → ℂ                                                       (H1)
+  assume G is a polynomial with integer coefficients                  (H2)
+  let g : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, g(x) = G(x)                                   (H4)
+  then g is continuous on ℝ. g is differentiable on ℝ. g′ : ℝ → ℝ. g′ is continuous on ℝ.
+
+1.  g is continuous on ℝ. g is differentiable on ℝ. g′ : ℝ → ℝ. g′ is continuous on ℝ.
+    thm:polynomial-on-the-reals F := G, f := g, from H2, H4
+
+theorem a-polynomial-continuous-on-the-reals
+  let G : ℂ → ℂ                                                       (H1)
+  assume G is a polynomial with integer coefficients                  (H2)
+  let g : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, g(x) = G(x)                                   (H4)
+  then g is continuous on ℝ
+
+1.  g is continuous on ℝ
+    thm:polynomial-on-the-reals F := G, f := g, from H2, H4
+
+theorem a-polynomial-differentiable-on-the-reals
+  let G : ℂ → ℂ                                                       (H1)
+  assume G is a polynomial with integer coefficients                  (H2)
+  let g : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, g(x) = G(x)                                   (H4)
+  then g is differentiable on ℝ
+
+1.  g is differentiable on ℝ
+    thm:polynomial-on-the-reals F := G, f := g, from H2, H4
+
+theorem a-polynomial-derivative-continuous
+  let G : ℂ → ℂ                                                       (H1)
+  assume G is a polynomial with integer coefficients                  (H2)
+  let g : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, g(x) = G(x)                                   (H4)
+  then g′ is continuous on ℝ
+
+1.  g′ is continuous on ℝ
+    thm:polynomial-on-the-reals F := G, f := g, from H2, H4
+
+theorem a-power-sum-on-the-reals
+  let b : ℕ₀ → ℝ                                                      (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  let g : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, g(x) = Σ(k = 0 to m + 1) b(k)·xᵏ             (H4)
+  then g′(2) = Σ(k = 0 to m) (k + 1)·b(k + 1)·2ᵏ
+
+1.  For all x ∈ ℝ, g′(x) = Σ(k = 0 to m) (k + 1)·b(k + 1)·xᵏ.
+    thm:power-sum-on-the-reals a := b, n := m, h := g, from H1, H4
+
+2.  g′(2) = Σ(k = 0 to m) (k + 1)·b(k + 1)·2ᵏ
+    instantiate x := 2 in line 1
 
 theorem an-algebraic-number-is-a-root
   let β ∈ ℂ                                                           (H1)

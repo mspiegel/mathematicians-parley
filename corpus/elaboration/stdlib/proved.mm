@@ -2466,6 +2466,9 @@ $d x y E $.
     ( cv cfv cvv wcel wral cmpt cdm wceq fvex rgenw dmmptg ax-mp )
     ADZCEZFGZABHABQIJBKRABPCLMABQFNO $.
 
+  gfnmptfv $p |- ( x e. A |-> ( E ` x ) ) Fn A $=
+    ( cv cfv cmpt fvex eqid fnmpti ) ABADZCEZABKFZJCGLHI $.
+
   gfnfvima $p |- ( ( F : A --> B /\ S C_ A /\ D e. S ) -> ( F ` D ) e. ( F " S ) ) $=
     ( wf wfn wss wcel cfv cima ffn fnfvima syl3an1 )
     ABEFEAGDAHCDICEJEDKIABELADECMN $.

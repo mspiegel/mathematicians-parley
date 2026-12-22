@@ -1032,15 +1032,17 @@ pub fn part_bounds_of(
         }
         // What it substitutes into, its equation, and what each side put at
         // the recorded places makes (`CheckedTheorem::substituted`, of the
-        // step, its sentences and its rows).
+        // step and of each row of its calculation, its sentences and the
+        // rows of its `substitute`).
         let rows_end = thm
             .steps
             .get(i + 1)
             .map_or(usize::MAX, |next| next.just.line);
         let substituted = record
             .substituted
-            .get(&step.just.line)
-            .into_iter()
+            .iter()
+            .filter(|(line, _)| (step.just.line..rows_end).contains(*line))
+            .map(|(_, s)| s)
             .chain(
                 record
                     .substituted_sentences

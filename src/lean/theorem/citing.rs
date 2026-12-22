@@ -1131,6 +1131,10 @@ impl<'a> Proof<'a> {
         };
         let mut args = Vec::new();
         let group = self.group_given(sentence, binding);
+        let domains = match self.domains_shown(cited) {
+            Route::Built(shown) => shown,
+            Route::Declined(d) => return Route::Declined(d),
+        };
         // The functions given as what the item's header says they are.
         let mut computed: BTreeSet<String> = BTreeSet::new();
         for b in &sentence.binders {
@@ -1211,17 +1215,23 @@ impl<'a> Proof<'a> {
                             .supplied
                             .iter()
                             .find(|s| s.at.as_ref() == Some(at))
-                            .and_then(|s| match self.naming_line(s, &wanted) {
-                                Some(line) => Self::from_naming_line(&line),
-                                None => match self
-                                    .supplied_hypothesis(s, &wanted, binding)
-                                {
-                                    Route::Built(p) => Some(p),
-                                    Route::Declined(d) => {
-                                        unsupplied = Some(d);
-                                        None
-                                    }
-                                },
+                            .and_then(|s| {
+                                match (
+                                    self.supplied_across(s, &wanted, &domains),
+                                    self.naming_line(s, &wanted),
+                                ) {
+                                    (Some(across), _) => Some(across),
+                                    (None, Some(line)) => Self::from_naming_line(&line),
+                                    (None, None) => match self
+                                        .supplied_hypothesis(s, &wanted, binding)
+                                    {
+                                        Route::Built(p) => Some(p),
+                                        Route::Declined(d) => {
+                                            unsupplied = Some(d);
+                                            None
+                                        }
+                                    },
+                                }
                             }),
                         // The citing proof's define of the same recursion,
                         // whose hypothesis states the rules alike.
@@ -3280,6 +3290,15 @@ impl<'a> Proof<'a> {
         // copy, whose terms carry the types Lean's statement of an item over
         // any ring leaves to Lean, is what the closer compares with the
         // claim.
+        let domains = match self.domains_shown(cited) {
+            Route::Built(shown) => shown,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        if let (Some(says), Some(claim)) = (&says, &claim_lean) {
+            if let Some(closed) = self.closed_across(&term, says, claim, &domains) {
+                return Route::Built(closed);
+            }
+        }
         let alike = match (&as_written, &says) {
             (Some(w), Some(s)) => one_statement(w, s),
             _ => false,

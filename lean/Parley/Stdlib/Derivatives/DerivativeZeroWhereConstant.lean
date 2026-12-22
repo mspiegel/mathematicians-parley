@@ -72,19 +72,19 @@ theorem derivative_zero_where_constant (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Se
         have hI : x - c ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (c : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hK4.1))
         exact hI
       -- 3.1.5. calculation
-      have r3000_3 : x - c ≠ 0 := by exact s3_1_4
+      have r3002_3 : x - c ≠ 0 := by exact s3_1_4
       have s3_1_5 : (f x - f c) / (x - c) = 0 := by
         calc (f x - f c) / (x - c) = (f c - f c) / (x - c) := congrArg (fun t : ℝ => (t - f c) / (x - c)) s3_1_3
-          _ = 0 := by have hz1 : x - c ≠ 0 := r3000_3; field
+          _ = 0 := by have hz1 : x - c ≠ 0 := r3002_3; field
       -- 3.1.6. calculation
-      have r3008_1 : x - c ≠ 0 := by exact s3_1_4
+      have r3010_1 : x - c ≠ 0 := by exact s3_1_4
       have s3_1_6 : abs ((f x - f c) / (x - c) - (L : ℝ)) = 0 := by
         calc abs ((f x - f c) / (x - c) - (L : ℝ)) = abs (0 - (L : ℝ)) := congrArg (fun t : ℝ => abs (t - (L : ℝ))) s3_1_5
           _ = abs (0 - 0) := by (have h := congrArg (fun t : ℤ => abs (0 - t)) hD6; push_cast at h ⊢; exact_mod_cast h)
           _ = abs 0 := by norm_num
           _ = 0 := by exact_mod_cast Parley.Items.Stdlib.Numbers.mun_abs_zero
       -- 3.1.7. transitivity, from 3.1.6, K2
-      have r3016_1 : x - c ≠ 0 := by exact s3_1_4
+      have r3018_1 : x - c ≠ 0 := by exact s3_1_4
       exact Eq.trans_lt s3_1_6 hK2
     -- 3.2. exhibit, from H5, 2, 3.1
     exact ⟨r, ⟨⟨hH5, s2⟩, s3_1⟩⟩

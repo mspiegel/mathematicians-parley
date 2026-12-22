@@ -5,6 +5,7 @@
 use super::*;
 use crate::metamath::{numerals, tables};
 use crate::Problem;
+use std::iter;
 
 /// Why an entry naming an item hypothesis the step supplies no fact for
 /// (`names_unsupplied`) does not reach what the lemma asks.
@@ -424,18 +425,20 @@ impl Elaborator<'_> {
 
     /// ( scope -> ask ) from the cited sentence's own condition or letter, as
     /// the checker recorded it supplied (`premise_given`, `Cited::firsts`),
-    /// carried as an item hypothesis is.
+    /// carried as an item hypothesis is; or from what the item's hypotheses
+    /// say and it, in the order the lemmas ask them: f(x) ≤ 0 of the
+    /// condition f(x) < 0 by `ltle`, which asks f(x) ∈ ℝ first.
     fn by_premise(&mut self, ask: &Term, scope: &Rpn) -> Checked<Route<Proof>> {
         let Some(given) = self.hypotheses_given.clone() else {
             return Ok(Route::no("the citation reads no premise"));
         };
-        let items: Vec<Rpn> = self
+        let items: Vec<ItemFact> = self
             .item_facts
             .as_ref()
-            .map(|i| i.items.iter().map(|f| f.said.clone()).collect())
+            .map(|i| i.items.clone())
             .unwrap_or_default();
         for (said, proof) in given.entries() {
-            if items.contains(&said) {
+            if items.iter().any(|f| f.said == said) {
                 continue;
             }
             let premise = ItemFact {
@@ -445,6 +448,11 @@ impl Elaborator<'_> {
                 proof,
             };
             if let Built(p) = self.asked_from_items(ask, &[&premise], scope)? {
+                return Ok(Built(p));
+            }
+            let beside: Vec<&ItemFact> =
+                items.iter().chain(iter::once(&premise)).collect();
+            if let Built(p) = self.asked_from_items(ask, &beside, scope)? {
                 return Ok(Built(p));
             }
         }

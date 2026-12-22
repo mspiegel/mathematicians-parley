@@ -46,6 +46,9 @@ const SAME_FUNCTION: &str = "LeanBridges.Functions.SameFunction";
 /// f = f on a set, the same function on the same domain.
 const SAME_FUNCTION_REFL: &str = "LeanBridges.Functions.SameFunction.refl";
 
+/// g : D → Y of a function whose definition gives its domain.
+const HAS_TYPE: &str = "LeanBridges.Functions.HasType";
+
 /// The functions from X to Y, in the bridges: functions on X itself.
 const FUNCTIONS_FROM: &str = "LeanBridges.Functions.functions_from";
 
@@ -57,6 +60,42 @@ const PERMUTATIONS: &str = "LeanBridges.Functions.permutations";
 struct FunctionSide {
     function: Printed,
     domain: Printed,
+}
+
+/// A function's domain by its own definition, and the set a line says it is
+/// a function on (`Writer::own_domain`).
+pub struct OwnDomain {
+    /// The set its definition gives.
+    pub own: Printed,
+    /// The set the line says.
+    pub said: Printed,
+}
+
+impl OwnDomain {
+    /// "g is a function on D": `A = D`.
+    pub fn equation(self) -> Route<Printed> {
+        relation_of("=", self.own, self.said)
+    }
+
+    /// "g : D → Y": `HasType g A D Y`.
+    pub fn typed(self, function: Printed, codomain: Printed) -> Printed {
+        Printed::applied(
+            HAS_TYPE,
+            Source::Bridge(BridgeModule::Functions),
+            vec![function, self.own, self.said, codomain],
+            LeanType::Prop,
+        )
+    }
+}
+
+/// The arguments of `HasType g A D Y`; None of any other statement.
+pub(super) fn has_type_args(says: &Printed) -> Option<&[super::doc::Arg]> {
+    match &says.kind {
+        TermKind::App { head, args, .. } if matches!(&head.kind, TermKind::Const(c) if c.name == HAS_TYPE) => {
+            Some(args)
+        }
+        _ => None,
+    }
 }
 
 /// Whether a set as Lean writes it is all of its type, `(Set.univ : Set ℝ)`.
@@ -1529,6 +1568,19 @@ impl Writer<'_> {
         let [f, from, to] = node.children() else {
             return None;
         };
+        // A function whose definition gives its domain, f′: its type is
+        // `formula`'s to write (`own_domain`), and that it is one-to-one or
+        // onto has no form that says its domain.
+        match self.own_domain(f, from) {
+            Route::Built(None) => {}
+            Route::Built(Some(_)) if parts.len() == 1 => return None,
+            Route::Built(Some(_)) => {
+                return Some(Route::no(
+                    "a function whose definition gives its domain, said to be one-to-one or onto",
+                ))
+            }
+            Route::Declined(d) => return Some(Route::Declined(d)),
+        }
         // A map between sets, or a function between number systems, whose
         // sets are all of its types; or maps between sets composed, g ∘ f,
         // as `map_term` writes them.
@@ -2088,6 +2140,27 @@ impl Writer<'_> {
             vec![left.function, right.function, left.domain, right.domain],
             LeanType::Prop,
         )))
+    }
+
+    /// The domain a function's own definition gives it, where a line says
+    /// it is a function on `set` and Lean writes that set otherwise: f′'s
+    /// `{c | f is differentiable at c}`, of "f′ : D → ℝ". None for a letter,
+    /// whose domain is what its line says, and where the two are one set but
+    /// for their bound letters. None too of functions combined at each point,
+    /// f + g, whose domain is the common part of the sets the letters' own
+    /// lines say.
+    pub fn own_domain(&self, f: &Node, set: &Node) -> Route<Option<OwnDomain>> {
+        if f.is_name() || Pointwise::of(f).is_some() || !self.is_function(f) {
+            return Route::Built(None);
+        }
+        match (self.the_domain(f), self.set_term(set)) {
+            (Route::Built(own), Route::Built(said)) => {
+                let [a, b] = [&own, &said].map(super::doc::forms::bound_renamed);
+                let one = super::doc::forms::written_alike(&a, &b);
+                Route::Built((!one).then_some(OwnDomain { own, said }))
+            }
+            (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
+        }
     }
 
     /// Whether a term is a function of one argument: a letter typed as one,

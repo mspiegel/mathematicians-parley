@@ -68,8 +68,8 @@ theorem derivative_local_on (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E 
     -- 4.6. obtain r from line 4.5
     obtain ⟨r, ⟨s4_6a, s4_6b⟩⟩ := s4_5
     -- 4.7. mun:subset-transitive, from 4.6
-    have r3405_1 : U ⊆ D ∩ E := ((Parley.Items.Stdlib.Sets.def_subset (X := U) (Y := D ∩ E))).mpr s3
-    have s4_7 : (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ D ∩ E := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := (Set.Ioo (c - r) (c + r) : Set ℝ)) (Y := U) (Z := D ∩ E) s4_6b r3405_1)
+    have r3520_1 : U ⊆ D ∩ E := ((Parley.Items.Stdlib.Sets.def_subset (X := U) (Y := D ∩ E))).mpr s3
+    have s4_7 : (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ D ∩ E := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := (Set.Ioo (c - r) (c + r) : Set ℝ)) (Y := U) (Z := D ∩ E) s4_6b r3520_1)
     -- 4.8. proof
     have s4_8 : ∀ x ∈ (Set.Ioo (c - r) (c + r) : Set ℝ), f x = F x := by
       intro x hK3

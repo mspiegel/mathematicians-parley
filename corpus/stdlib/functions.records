@@ -140,6 +140,16 @@ mundane theorem function-by-rule-domain
               `E := (the map sending c ∈ A to e)`, and the item is then
               said of e.
 
+mundane theorem function-by-rule-on
+  let A be a set                                                      (H1)
+  let E be a function on A                                            (H2)
+  then        (the function g on A with g(x) = E(x)) is a function on A
+  metamath-proof metamath-bridges/functions/gfnmptfv
+  lean-proof  trivial
+  note        A function named by its rule is a function on the set its rule
+              is given on, E given for a map as `function-by-rule-domain`'s
+              is.
+
 mundane theorem function-sum-value
   let X be a set                                                      (H1)
   let Y be a set                                                      (H2)

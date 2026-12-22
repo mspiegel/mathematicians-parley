@@ -834,13 +834,17 @@ impl<'a> Proof<'a> {
     /// its value (`forms::alike_once_set`), nothing is left. Where Lean
     /// casts such a letter to a type its value is not in, `(S 1 : ℚ)` of an
     /// S in ℤ, the cast stands around the value once it is put in, to be
-    /// pushed into it. A header function is read the same, by its value
-    /// (`define_values`).
+    /// pushed into it; and so does the cast a function's rule writes of its
+    /// letter, `((n + 1 : ℤ) : ℝ) + 1` of `d k = (k : ℝ) + 1` at n + 1
+    /// (`forms::casts_an_argument`). A header function is read the same, by
+    /// its value (`define_values`).
     pub(super) fn unfolds_to_casts(&self, one: &Printed, other: &Printed) -> bool {
         let values = self.define_values();
         !forms::alike_once_set(one, other, &values)
-            && (forms::casts_set_letter(one, &values)
-                || forms::casts_set_letter(other, &values))
+            && [one, other].into_iter().any(|side| {
+                forms::casts_set_letter(side, &values)
+                    || forms::casts_an_argument(side, &values)
+            })
     }
 
     /// How many sentences the line `line` writes, by the reference that

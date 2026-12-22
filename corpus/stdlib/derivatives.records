@@ -446,6 +446,22 @@ mundane theorem derivative-real-on
   metamath-proof stdlib/derivatives/derivative-real-on
   lean-proof  stdlib/derivatives/derivative-real-on
 
+mundane theorem derivative-type
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  assume f is differentiable on D                                     (H3)
+  then        f′ : D → ℝ
+  metamath-proof stdlib/derivatives/derivative-type
+  lean-proof  stdlib/derivatives/derivative-type
+
+theorem differentiable-on-continuous
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  assume f is differentiable on D                                     (H3)
+  then        f is continuous on D
+  metamath-proof stdlib/derivatives/differentiable-on-continuous
+  lean-proof  stdlib/derivatives/differentiable-on-continuous
+
 theorem derivative-local-on
   let D ⊆ ℝ                                                           (H1)
   let E ⊆ ℝ                                                           (H2)

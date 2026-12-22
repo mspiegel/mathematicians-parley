@@ -168,6 +168,13 @@ lemma gdmmptfv
   3 dmmptg |- ( A. x e. A ( E ` x ) e. _V -> dom ( x e. A |-> ( E ` x ) ) = A )
   4 ax-mp 2 3 |- dom ( x e. A |-> ( E ` x ) ) = A
 
+# ( x e. A |-> ( E ` x ) ) Fn A
+lemma gfnmptfv
+  |- ( x e. A |-> ( E ` x ) ) Fn A
+  1 fvex |- ( E ` x ) e. _V
+  2 eqid |- ( x e. A |-> ( E ` x ) ) = ( x e. A |-> ( E ` x ) )
+  3 fnmpti 1 2 |- ( x e. A |-> ( E ` x ) ) Fn A
+
 # ( ( F : A --> B /\ S C_ A /\ D e. S ) -> ( F ` D ) e. ( F " S ) )
 lemma gfnfvima
   |- ( ( F : A --> B /\ S C_ A /\ D e. S ) -> ( F ` D ) e. ( F " S ) )
