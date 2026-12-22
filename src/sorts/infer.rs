@@ -771,6 +771,18 @@ impl Signature {
         })
     }
 
+    /// Whether some hole takes a sort the same hole of `other` does not, so
+    /// that what fills a pattern both write says which is meant. A hole
+    /// either leaves open tells nothing apart.
+    pub fn told_apart(&self, other: &Signature) -> bool {
+        let mut store = Store::default();
+        let (ours, _) = self.fresh(&mut store);
+        let (theirs, _) = other.fresh(&mut store);
+        ours.iter()
+            .zip(&theirs)
+            .any(|(a, b)| store.unify(a, b).is_declined())
+    }
+
     /// What a node of this signature produces, where the sorts of what fills
     /// its holes settle a result the signature leaves to a variable:
     /// application's β, from the function in its first hole, so cos(x) is a
@@ -1874,6 +1886,7 @@ fn slot_kind(reader: &mut Reader, said: &SlotKind, store: &mut Store) {
             SortTerm::function(thing_sort(*from), thing_sort(*to))
         }
         KindSaid::Point => POINT,
+        KindSaid::Number => NUMBER,
     };
     reader.env.insert(Symbol::of(&said.slot), sort);
 }

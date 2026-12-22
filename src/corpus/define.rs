@@ -372,6 +372,9 @@ pub enum KindSaid {
     Function { from: Thing, to: Thing },
     /// `M is a point`, or one of `M, A and B are points`.
     Point,
+    /// `c is a number`, or one of `ξ, c and x are numbers`: a number of no
+    /// system the phrase says.
+    Number,
 }
 
 /// What a function a `where` part names takes or gives.
@@ -706,6 +709,24 @@ impl Phrase {
             })
             .collect::<Vec<_>>()
             .join(" ")
+    }
+
+    /// The slots nothing after the meaning says the kind of. A phrase naming
+    /// a value has none: its `for` part gives every slot its condition.
+    pub fn unsaid_slots(&self) -> Vec<&str> {
+        if self.names == PhraseNames::Value {
+            return Vec::new();
+        }
+        let mut slots = self.slots();
+        slots.retain(|slot| !self.kinds.iter().any(|k| k.slot == *slot));
+        slots
+    }
+
+    /// Whether it is a symbol, `f′` or `f⁽ᵏ⁾`, and not words.
+    pub fn is_symbol(&self) -> bool {
+        self.pieces
+            .iter()
+            .any(|p| matches!(p, Piece::Marked { .. }))
     }
 
     /// The words between its slots, for a message and for the reads line
@@ -2264,22 +2285,23 @@ struct WherePart {
 /// letters range over: those of its `where` part, cut between commas, and
 /// each sentence after its meaning. Read into what they say; or a decline
 /// saying what is wrong. Each piece is `<slot> is a set`, `<slot> is a
-/// point` or `<slot> is a function from <things> to <things>`, things being
-/// numbers or points, and names a slot of the phrase that no other piece
-/// names; or a list of slots, `M, A and B are points`; or a range, `ε, δ
-/// range over ℝ`, whose letters are no slots and are each given one range.
+/// point`, `<slot> is a number` or `<slot> is a function from <things> to
+/// <things>`, things being numbers or points, and names a slot of the phrase
+/// that no other piece names; or a list of slots, `M, A and B are points` or
+/// `ξ, c and x are numbers`; or a range, `ε, δ range over ℝ`, whose letters
+/// are no slots and are each given one range.
 fn slot_kinds(name: &str, pieces: &[String], slots: &[&str]) -> Route<WherePart> {
     let mut out: Vec<SlotKind> = Vec::new();
     let mut ranges: Vec<RangeSaid> = Vec::new();
     for piece in pieces {
-        if let Some(points) = points_line(piece) {
-            for slot in points {
+        if let Some(ListedSlots { slots: named, kind }) = listed_slots(piece) {
+            for slot in named {
                 if let Declined(d) = slot_named_once(name, slot, slots, &out) {
                     return Declined(d);
                 }
                 out.push(SlotKind {
                     slot: slot.to_string(),
-                    kind: KindSaid::Point,
+                    kind: kind.clone(),
                 });
             }
             continue;
@@ -2315,7 +2337,7 @@ fn slot_kinds(name: &str, pieces: &[String], slots: &[&str]) -> Route<WherePart>
         };
         let (Some(kind), Some(slot)) = (kind, words.first()) else {
             return Route::no(format!(
-                "define {name}: {} after `where` is neither `<slot> is a set`, `<slots> are points`, `<slot> is a function from <numbers or points> to <numbers or points>` nor `<letters> range over <set>`",
+                "define {name}: {} after `where` is neither `<slot> is a set`, `<slots> are points`, `<slots> are numbers`, `<slot> is a function from <numbers or points> to <numbers or points>` nor `<letters> range over <set>`",
                 repr(piece)
             ));
         };
@@ -2351,21 +2373,53 @@ fn slot_named_once(
     Built(())
 }
 
-/// The letters a piece of a `where` part says are points: M of `M is a
-/// point`, and M, A and B of `M, A and B are points`. None for any other
-/// piece.
-fn points_line(piece: &str) -> Option<Vec<&str>> {
-    if let Some(one) = piece.strip_suffix(" is a point") {
-        return is_one_name(one.trim()).then(|| vec![one.trim()]);
-    }
-    let listed = piece.strip_suffix(" are points")?;
-    let letters: Vec<&str> = listed
-        .split(',')
-        .flat_map(|part| part.split(" and "))
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .collect();
-    (letters.len() >= 2 && letters.iter().all(|l| is_one_name(l))).then_some(letters)
+/// The words a piece of a `where` part ends with that say one slot, or each
+/// of the slots listed before them, is a point or a number.
+struct ListedKind {
+    one: &'static str,
+    several: &'static str,
+    kind: KindSaid,
+}
+
+const LISTED_KINDS: [ListedKind; 2] = [
+    ListedKind {
+        one: " is a point",
+        several: " are points",
+        kind: KindSaid::Point,
+    },
+    ListedKind {
+        one: " is a number",
+        several: " are numbers",
+        kind: KindSaid::Number,
+    },
+];
+
+/// The slots one piece of a `where` part names, and what it says each is.
+struct ListedSlots<'p> {
+    slots: Vec<&'p str>,
+    kind: KindSaid,
+}
+
+/// The slots a piece of a `where` part says are points or numbers: M of `M
+/// is a point`, and ξ, c and x of `ξ, c and x are numbers`. None for any
+/// other piece.
+fn listed_slots(piece: &str) -> Option<ListedSlots<'_>> {
+    LISTED_KINDS.iter().find_map(|said| {
+        let kind = said.kind.clone();
+        if let Some(one) = piece.strip_suffix(said.one) {
+            let slots = vec![one.trim()];
+            return is_one_name(slots[0]).then_some(ListedSlots { slots, kind });
+        }
+        let slots: Vec<&str> = piece
+            .strip_suffix(said.several)?
+            .split(',')
+            .flat_map(|part| part.split(" and "))
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .collect();
+        (slots.len() >= 2 && slots.iter().all(|l| is_one_name(l)))
+            .then_some(ListedSlots { slots, kind })
+    })
 }
 
 /// A piece read as a range, `ε, δ range over ℝ` or `ε, δ and x range over
@@ -2392,7 +2446,7 @@ fn range_said(piece: &str) -> Option<RangeSaid> {
 }
 
 /// A `where` part cut into its pieces at commas, the letters listed before
-/// a range or a list of points joined to it: `W is a set, ε, δ range over
+/// a range or a list of points or numbers joined to it: `W is a set, ε, δ range over
 /// ℝ` is `W is a set` and `ε, δ range over ℝ`, and `M, A, B are points` one
 /// piece. A lone word that nothing such follows is a piece of its own.
 fn range_pieces(text: &str) -> Vec<String> {
@@ -2403,7 +2457,8 @@ fn range_pieces(text: &str) -> Vec<String> {
             listed.push(piece);
             continue;
         }
-        if range_said(piece).is_some() || piece.ends_with(" are points") {
+        let lists = LISTED_KINDS.iter().any(|k| piece.ends_with(k.several));
+        if range_said(piece).is_some() || lists {
             listed.push(piece);
             out.push(listed.join(", "));
         } else {

@@ -23,7 +23,7 @@ use crate::corpus::{
     RecordKind, ScopeId, Theorem,
 };
 
-use crate::corpus::define::{PhraseHole, PhraseNames};
+use crate::corpus::define::{Phrase, PhraseHole, PhraseNames};
 use crate::corpus::{phrases, skeleton};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{tokens, Written};
@@ -637,15 +637,92 @@ struct SettledSlots {
 /// (`infer::sort_lines_of_record`); a slot left open as a whole is
 /// `structure::check_phrases`'s to report. A grammar that does not build
 /// is the checker's to report, and leaves the sorts as they are.
-pub fn settle_phrases(records: &mut [Record], scopes: &[FileScope]) {
+///
+/// A phrase whose pattern another notation writes too, with no slot's sort
+/// to tell the two apart (`phrases::taken_by`), then loses its notation, so
+/// that it changes how nothing else reads; the checker says why
+/// (`structure::check_phrases`). The sorts are settled again from the first
+/// without it, since what read by it may have settled otherwise.
+pub fn settle_phrases(records: &mut Vec<Record>, scopes: &[FileScope]) {
     let defines = phrases::phrase_defines(scopes);
+    loop {
+        settle_slots(records, scopes, &defines);
+        let taken = taken_phrases(records, &defines);
+        if taken.is_empty() {
+            return;
+        }
+        records.retain(|r| r.kind != RecordKind::Notation || !taken.contains(&r.name));
+        for p in &defines {
+            let name = phrases::notation_name(p.line, &p.said);
+            if let Some(n) = notation_named(records, &name) {
+                n.fields
+                    .insert("sort".to_string(), phrases::open_sort(&p.said));
+            }
+        }
+    }
+}
+
+/// The notation of each phrase that a notation before it keeps it from
+/// having (`phrases::taken_by`), by name.
+fn taken_phrases(
+    records: &[Record],
+    defines: &[phrases::PhraseDefine<'_>],
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for p in defines {
+        let name = phrases::notation_name(p.line, &p.said);
+        let made = records
+            .iter()
+            .position(|r| r.kind == RecordKind::Notation && r.name == name);
+        let Some(at) = made else {
+            continue;
+        };
+        let before = records[..at].iter().filter(|r| !out.contains(&r.name));
+        let sort = records[at].field_or_empty("sort");
+        if phrases::taken_by(&p.said, sort, before).is_some() {
+            out.push(name);
+        }
+    }
+    out
+}
+
+/// The notation record of this name.
+fn notation_named<'r>(records: &'r mut [Record], name: &str) -> Option<&'r mut Record> {
+    records
+        .iter_mut()
+        .find(|r| r.kind == RecordKind::Notation && r.name == name)
+}
+
+/// The `sort` line of a phrase's notation, as the reading of `made`, the
+/// definition record its define stands for, settles its slots.
+pub fn phrase_sort(said: &Phrase, made: &Record, env: Env) -> String {
+    match said.names {
+        // A hole per letter its pattern writes, the letter a phrase binds in
+        // each of its holes.
+        PhraseNames::Statement => {
+            let letters: Vec<&str> =
+                said.holes().into_iter().map(PhraseHole::letter).collect();
+            let holes = infer::sort_lines_of_record(made, env, &letters);
+            format!("{} → formula", holes.join(", "))
+        }
+        PhraseNames::Value => infer::value_phrase_sort(made, env, &said.slots()),
+    }
+}
+
+/// Write what each phrase's slots take into its notation record, reading
+/// the meanings until nothing changes (`settle_phrases`).
+fn settle_slots(
+    records: &mut [Record],
+    scopes: &[FileScope],
+    defines: &[phrases::PhraseDefine<'_>],
+) {
     for _ in 0..=defines.len() {
         let Ok(g) = Grammar::load(records) else {
             return;
         };
         let env = Env { g: &g, scopes };
         let mut settled_now: Vec<SettledSlots> = Vec::new();
-        for p in &defines {
+        for p in defines {
             let made = records.iter().find(|r| {
                 r.kind == RecordKind::Definition
                     && r.path == p.line.path
@@ -654,23 +731,9 @@ pub fn settle_phrases(records: &mut [Record], scopes: &[FileScope]) {
             let Some(made) = made else {
                 continue;
             };
-            let sort = match p.said.names {
-                // A hole per letter its pattern writes, the letter a phrase
-                // binds in each of its holes.
-                PhraseNames::Statement => {
-                    let letters: Vec<&str> =
-                        p.said.holes().into_iter().map(PhraseHole::letter).collect();
-                    let holes = infer::sort_lines_of_record(made, env, &letters);
-                    format!("{} → formula", holes.join(", "))
-                }
-                PhraseNames::Value => {
-                    infer::value_phrase_sort(made, env, &p.said.slots())
-                }
-            };
-            let name = phrases::notation_name(p.line, &p.said);
             settled_now.push(SettledSlots {
-                notation: name,
-                sort,
+                notation: phrases::notation_name(p.line, &p.said),
+                sort: phrase_sort(&p.said, made, env),
             });
         }
         let mut changed = false;
@@ -679,10 +742,7 @@ pub fn settle_phrases(records: &mut [Record], scopes: &[FileScope]) {
             sort,
         } in settled_now
         {
-            let notation = records
-                .iter_mut()
-                .find(|r| r.kind == RecordKind::Notation && r.name == name);
-            if let Some(n) = notation {
+            if let Some(n) = notation_named(records, &name) {
                 if n.field("sort") != Some(sort.as_str()) {
                     n.fields.insert("sort".to_string(), sort);
                     changed = true;

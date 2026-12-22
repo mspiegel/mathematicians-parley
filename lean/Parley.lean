@@ -1284,6 +1284,9 @@ public import Parley.Tests.Elaborator.ArgumentsEqualByAlgebra.ValuesOfTwoArgumen
 public import Parley.Tests.Elaborator.ArgumentsEqualByAlgebra.AValueOfTwoArgumentsCitedAtArgumentsEqualByAlgebra
 public import Parley.Tests.Elaborator.ArgumentsEqualByAlgebra.ValuesAtHalvesAdded
 public import Parley.Tests.Elaborator.ArgumentsEqualByAlgebra.AValueUnequalAtAnArgumentSubstituted
+public import Parley.Tests.Elaborator.BetweenOfNumbersAndOfPoints.ANumberBetweenEndsInOrder
+public import Parley.Tests.Elaborator.BetweenOfNumbersAndOfPoints.ANumberBetweenEndsReversed
+public import Parley.Tests.Elaborator.BetweenOfNumbersAndOfPoints.APointAndANumberBetween
 public import Parley.Tests.Elaborator.BothDirections.OneMore
 public import Parley.Tests.Elaborator.BoundNames.SeriesUnderItsOwnLetters
 public import Parley.Tests.Elaborator.BoundNames.CitationUnderABoundName

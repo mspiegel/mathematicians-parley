@@ -971,6 +971,31 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "its phrase is written `_ is a point` as notation is-a-point is",
         ),
+        // A phrase two notations write is told apart by what its define says
+        // its slots are, so the define says it of each, and two defines of
+        // numbers may not share one.
+        case(
+            "write a phrase another notation writes, not saying what its slots are",
+            vec![
+                edit("tests/elaborator/a-phrase-with-and.proof", Some("d is a common divisor of a and b means".to_string()), "d is between a and b means".to_string()),
+            ],
+            "its phrase is written `_ is between _ and _` as notation between is, and its `where` part does not say what d, a and b are",
+        ),
+        case(
+            "write a phrase of numbers another define writes of numbers",
+            vec![
+                edit("tests/elaborator/a-phrase-with-and.proof", Some("d is a common divisor of a and b means".to_string()), "d is between a and b means".to_string()),
+                edit("tests/elaborator/a-phrase-with-and.proof", Some("d divides b                           (D1)".to_string()), "d divides b, where d, a and b are numbers   (D1)".to_string()),
+            ],
+            "its phrase is written `_ is between _ and _` as notation stdlib/calculus/between-numbers is, and no slot's sort tells the two apart",
+        ),
+        case(
+            "leave the where part off the library's between of numbers",
+            vec![
+                edit("corpus/stdlib/calculus.proof", Some("(x < ξ and ξ < c),\n       where ξ, c and x are numbers ".to_string()), "(x < ξ and ξ < c) ".to_string()),
+            ],
+            "define D4: its phrase is written `_ is between _ and _` as notation between is, and its `where` part does not say what ξ, c and x are",
+        ),
         // A phrase's `where` part says a slot is a set or a function, a kind
         // and no fact, for a slot its meaning leaves open.
         case(

@@ -17,8 +17,9 @@ use super::module_of;
 use super::proof::{DefineLine, FileScope, Hypothesis, Intro, Range, UnderDefine};
 use super::records::{Record, RecordKind};
 use crate::formula::page::Written;
+use crate::notations::IS_A_POINT;
 use crate::outcome::Built;
-use crate::sorts::infer::sort_variable;
+use crate::sorts::infer::{signature, sort_variable};
 
 /// A define of a phrase as the records are made from: the define, what it
 /// says, and the lines under it.
@@ -228,34 +229,70 @@ pub fn definition_record(p: &PhraseDefine<'_>) -> Record {
 
 /// Add to the records the two each define of a phrase stands for, each slot
 /// taking a sort of its own until the meaning is read. A phrase whose
-/// pattern, or its negation's, another notation already writes gets no
-/// notation, so that it changes how nothing else reads; the checker says why
-/// (`structure::check_phrases`).
+/// pattern, or its negation's, is one another notation writes and shares
+/// with none (`never_shared`) gets no notation, so that it changes how
+/// nothing else reads; the checker says why (`structure::check_phrases`).
+/// Whether any other shared pattern is told apart waits on the sorts of the
+/// slots (`sorts::settle_phrases`).
 pub fn add_phrase_records(records: &mut Vec<Record>, scopes: &[FileScope]) {
-    let mut written: Vec<String> = records
-        .iter()
-        .filter(|r| r.kind == RecordKind::Notation)
-        .flat_map(|r| patterns_written(r.field_or_empty("pattern")))
-        .collect();
     for p in phrase_defines(scopes) {
-        let patterns = p.said.patterns();
-        if !patterns.iter().any(|s| written.contains(s)) {
+        let refused = records
+            .iter()
+            .any(|r| writes_alike(&p.said, r) && never_shared(&p.said, r));
+        if !refused {
             records.push(notation_record(&p, &open_sort(&p.said)));
-            written.extend(patterns);
         }
         records.push(definition_record(&p));
     }
 }
 
-/// The patterns a notation record's `pattern` field writes, two spaces or
-/// more apart.
-fn patterns_written(field: &str) -> Vec<String> {
-    field
+/// The first of `others` that keeps the phrase from having a notation, its
+/// slots taking what `sort` says: a notation writing a pattern of the
+/// phrase's, where the pattern is never shared, the define does not say what
+/// each of its slots is, or no slot's sort tells the two apart (`SYNTAX.md`,
+/// "A phrase may be one another notation writes").
+pub fn taken_by<'r>(
+    said: &Phrase,
+    sort: &str,
+    others: impl IntoIterator<Item = &'r Record>,
+) -> Option<&'r Record> {
+    let unsaid = !said.unsaid_slots().is_empty();
+    others.into_iter().find(|r| {
+        writes_alike(said, r)
+            && (unsaid
+                || never_shared(said, r)
+                || !told_apart(sort, r.field_or_empty("sort")))
+    })
+}
+
+/// Whether the record is a notation writing a pattern the phrase writes.
+pub fn writes_alike(said: &Phrase, r: &Record) -> bool {
+    r.kind == RecordKind::Notation && said.patterns().iter().any(|p| writes(r, p))
+}
+
+/// Whether the notation record writes `pattern`, among its patterns two
+/// spaces or more apart.
+pub fn writes(r: &Record, pattern: &str) -> bool {
+    r.field_or_empty("pattern")
         .split("  ")
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
-        .map(String::from)
-        .collect()
+        .any(|p| p.trim() == pattern)
+}
+
+/// Whether the phrase may not share a pattern with the notation, whatever
+/// their slots take. A symbol, `f′`, reads one way only. `P is a point` is
+/// how a line says what P is, so a letter's sort cannot be what tells a
+/// second meaning from it.
+pub fn never_shared(said: &Phrase, r: &Record) -> bool {
+    said.is_symbol() || r.name == *IS_A_POINT.name()
+}
+
+/// Whether two `sort` fields of one pattern differ at some hole
+/// (`Signature::told_apart`). A field that does not read tells nothing.
+fn told_apart(ours: &str, theirs: &str) -> bool {
+    match (signature(ours), signature(theirs)) {
+        (Built(a), Built(b)) => a.told_apart(&b),
+        _ => false,
+    }
 }
 
 /// A record made from the define `d`, at its line. Neither a notation nor a

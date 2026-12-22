@@ -45,7 +45,7 @@ theorem convergent_abs_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : Filter.Tendsto
   -- 1. def:tends-to, from H3
   have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := x) (L := L))).mp hH3
   -- 2. instantiate ε := 1 in line 1
-  have r288_1 : (0 : ℤ) < 1 := by norm_num
+  have r293_1 : (0 : ℤ) < 1 := by norm_num
   have s2 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < 1) := by exact (s1 (1 : ℝ) (by norm_num))
   -- 3. obtain N from line 2
   obtain ⟨N, s3a, s3b⟩ := s2
@@ -55,14 +55,14 @@ theorem convergent_abs_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : Filter.Tendsto
   have s5 : ∃ C : ℝ, ∀ i : ℤ, i ∈ Finset.Icc 1 N → abs (x i) ≤ C := by exact (s4 N s3a)
   -- 6. obtain C from line 5
   obtain ⟨C, s6⟩ := s5
-  set B : ℝ := max C (abs L + 1) with hD4
-  -- 7. mun:le-max x := C, y := |L| + 1, from D4
+  set B : ℝ := max C (abs L + 1) with hD5
+  -- 7. mun:le-max x := C, y := |L| + 1, from D5
   have s7 : C ≤ B := by
-    simp only [hD4] at ⊢
+    simp only [hD5] at ⊢
     exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := C) (y := abs L + 1))
-  -- 8. mun:le-max x := C, y := |L| + 1, from D4
+  -- 8. mun:le-max x := C, y := |L| + 1, from D5
   have s8 : abs L + 1 ≤ B := by
-    simp only [hD4] at ⊢
+    simp only [hD5] at ⊢
     exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := C) (y := abs L + 1))
   -- 9. proof
   have s9 : ∀ m : ℤ, 0 < m → abs (x m) ≤ B := by

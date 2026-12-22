@@ -505,7 +505,9 @@ this order:
 2. **The sorts of the holes.** This decides the two overloaded patterns. `|_|`
    is absolute value, cardinality or distance according to what is inside, and
    `_(_)` is a function applied to an argument, a number times a bracketed one,
-   or a property holding of something, according to what is on the left.
+   or a property holding of something, according to what is on the left. It
+   decides as well a phrase a define shares with another notation, `_ is
+   between _ and _` of points and of numbers.
 3. **The place it fills.** This decides `(_, _)`, whose holes cannot tell its
    readings apart. A pair of numbers names
    - where the hole it fills wants a set, the open interval between its ends;
@@ -789,6 +791,8 @@ substitution in the corpus comes close.
 <slot kind>   ::= <slot> `is a set`
                 | <slot> `is a point`
                 | <slot> { `,` <slot> } `and` <slot> `are points`
+                | <slot> `is a number`
+                | <slot> { `,` <slot> } `and` <slot> `are numbers`
                 | <slot> `is a function from` <things> `to` <things>
 <slot condition> ::= <slot> ( `∈` | `⊆` ) <term>
                    | <slot> `a function from` <things> `to` <things>
@@ -912,13 +916,17 @@ slots. Each phrase is a pattern of its own, as `f(x)` and
 α26 and on. The phrase and its negation, with `not` after `is`, or `does
 not` and the verb's plain form in place of a verb,
 are added to the grammar of the file that writes the define and of each file
-that imports it, and to no other; a phrase another notation already writes
-is a defect where it is declared, and is added to no grammar. A verb's plain
+that imports it, and to no other. A phrase another notation already writes
+is added beside it where its `where` part says what every slot is and some
+slot takes another sort than the other notation's hole; the sorts of the
+holes then tell the two apart (Applying a notation). Otherwise it is a defect
+where it is declared, and is added to no grammar; so is a symbol another
+notation writes, and `_ is a point`, whatever their slots take. A verb's plain
 form drops its final `s`, or `es` after s, x, z, ch or sh, and `has` gives
 `have`. Each slot takes
 the sort its meaning gives the letter. A `where` part gives a slot its sort
-before the meaning is read, a set of things of a sort left open, a point, or a
-function between the sorts it names, and adds nothing to what the phrase says.
+before the meaning is read, a set of things of a sort left open, a point, a
+number, or a function between the sorts it names, and adds nothing to what the phrase says.
 A `commutes` line names two slots whose order does not matter: the phrase's
 notation commutes their holes, as a record's `commutes` field says, and the
 checker holds that swapping them in the meaning gives the same claim. The

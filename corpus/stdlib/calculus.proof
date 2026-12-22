@@ -29,6 +29,11 @@ define open: U is open means
        where δ ranges over ℝ                                           (D3)
        reads U holds an interval about each of its points
 
+define between-numbers: ξ is between c and x means
+       (c < ξ and ξ < x) or (x < ξ and ξ < c),
+       where ξ, c and x are numbers                                    (D4)
+       reads ξ lies strictly between c and x, whichever is the smaller
+
 theorem limit-at-most
   note        A bound the terms keep from some point on, the limit keeps.
               Were L above B, the terms would come within L − B of L, and
@@ -301,15 +306,15 @@ theorem convergent-abs-bounded
 6.  C ∈ ℝ. For all i ∈ {1, …, N}, |x(i)| ≤ C.
     obtain C from line 5
 
-let B = max(C, |L| + 1), a real number                                (D4)
+let B = max(C, |L| + 1), a real number                                (D5)
     mun:max-real x := C, y := |L| + 1
     reads a bound for the first N terms and for the rest
 
 7.  C ≤ B
-    mun:le-max x := C, y := |L| + 1, from D4
+    mun:le-max x := C, y := |L| + 1, from D5
 
 8.  |L| + 1 ≤ B
-    mun:le-max x := C, y := |L| + 1, from D4
+    mun:le-max x := C, y := |L| + 1, from D5
 
 9.  For all m ∈ ℕ, |x(m)| ≤ B.
     proof

@@ -171,4 +171,8 @@ theorem def_open (U : Set ℝ) :
     U ⊆ (Set.univ : Set ℝ) ∧ (∀ x ∈ U, ∃ δ : ℝ, δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ U) ↔ U ⊆ (Set.univ : Set ℝ) ∧ (∀ x ∈ U, ∃ δ : ℝ, δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ U) :=
   Iff.rfl
 
+theorem def_between_numbers {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] (c : K) (x : K) (ξ : K) :
+    c < ξ ∧ ξ < x ∨ x < ξ ∧ ξ < c ↔ c < ξ ∧ ξ < x ∨ x < ξ ∧ ξ < c :=
+  Iff.rfl
+
 end Parley.Items.Stdlib.Calculus

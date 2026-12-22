@@ -1647,8 +1647,9 @@ define clique: W is a clique in E of size at least n means
 ```
 
 Each piece after `where`, between commas, is `<slot> is a set`, `<slot> is
-a point` or `<slot> is a function from <things> to <things>`, things being
-numbers or points; or a list of slots, `M, A and B are points`. `|AM|` is a
+a point`, `<slot> is a number` or `<slot> is a function from <things> to
+<things>`, things being numbers or points; or a list of slots, `M, A and B
+are points` or `ξ, c and x are numbers`. `|AM|` is a
 distance only of points, and otherwise the absolute value of a product, so
 a meaning that writes it says what its letters are: `M is the midpoint of
 «AB» means … |AM| = |MB|, where M, A and B are points`. A piece
@@ -1656,7 +1657,8 @@ says a kind and no fact. The meaning is what follows `means`, up to the
 comma before `where`, and a fact the phrase should bring, such as `W is
 finite`, is written in the meaning. A `where` part names only slots, each
 once, and only a slot the meaning does not settle by itself; naming one it
-settles already is a defect. Slots the meaning relates share what it leaves
+settles already is a defect, except in a phrase another notation writes too
+(below), which names them all. Slots the meaning relates share what it leaves
 open: here W holds things of any sort, and E holds sets of those things. A
 piece may also say what a letter its quantifiers bound ranges over, `ε, δ
 range over ℝ`, so the meaning may write `for all ε > 0`.
@@ -1690,6 +1692,28 @@ does not tend to L at c` is `not (f tends to L at c)`, and `f does not have
 derivative L at c` is `not (f has derivative L at c)`. A
 phrase whose own words write "and" or "or", `d is a common divisor of a and
 b`, is bracketed beside "and" and "or" as betweenness is (Formulas).
+
+**A phrase may be one another notation writes, of things of another sort.**
+`P is between A and B` is said of points, and the library says it of numbers
+too:
+
+```proof
+define between-numbers: ξ is between c and x means
+       (c < ξ and ξ < x) or (x < ξ and ξ < c),
+       where ξ, c and x are numbers                                    (D4)
+       reads ξ lies strictly between c and x, whichever is the smaller
+```
+
+What stands in the slots says which is meant, as it says whether `|x|` is an
+absolute value or a size. So the define says in its `where` part what every
+slot is, the ones its meaning would settle among them: the sorts that tell
+two meanings apart are on the page and not worked out. A notation record says
+them in its `sort` field. Some slot must take a sort the other notation does
+not take there. Two phrases of numbers may not be written alike, and leaving
+a slot unsaid is a defect at the define too. Where a file has both, a
+letter in one says what it is before it stands there, `let P be a point` or
+`let ξ ∈ ℝ`. Two things are never shared: a symbol, `f′`, and `P is a point`,
+which is how a line says what P is.
 
 **A phrase may bind a letter**, as a limit binds x:
 
@@ -1773,8 +1797,8 @@ followed by an index raised in brackets, `f†⁽ᵏ⁾`, or a slot with the ind
 alone, `f⁽ᵏ⁾`. The `for` part says what each slot takes. A mark is one
 character that is no letter, digit, bracket, or raised or lowered
 character, and no token another notation writes, so a symbol reads one way
-only. A symbol whose pattern another notation already writes is refused, as
-a phrase's is: a define never overrides a meaning. The derivative, `define
+only. A symbol whose pattern another notation already writes is refused,
+whatever its slots take: a define never overrides a meaning. The derivative, `define
 derivative: f′ is …`, is refused until the library stage removes the database's `derivative`, which
 writes `_′` today. A file writes the symbol only where it defines it above
 or imports it, `import definition stdlib/calculus/derivative`. Elsewhere

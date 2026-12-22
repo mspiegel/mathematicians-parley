@@ -1,0 +1,55 @@
+import definition         stdlib/calculus/between-numbers
+import mundane theorem    stdlib/reasoning/or-left
+import mundane theorem    stdlib/reasoning/or-right
+
+theorem a-number-between-ends-in-order
+  note        ξ is between c and x, of numbers, where c < ξ < x.
+  let c ∈ ℝ                                                           (H1)
+  let x ∈ ℝ                                                           (H2)
+  let ξ ∈ ℝ                                                           (H3)
+  assume c < ξ                                                        (H4)
+  assume ξ < x                                                        (H5)
+  then ξ is between c and x
+
+1.  c < ξ and ξ < x
+    join H4, H5
+
+2.  (c < ξ and ξ < x) or (x < ξ and ξ < c)
+    mun:or-left, from 1
+
+3.  ξ is between c and x
+    def:between-numbers, from 2
+
+theorem a-number-between-ends-reversed
+  note        ξ is between c and x, of numbers, where x < ξ < c.
+  let c ∈ ℝ                                                           (H1)
+  let x ∈ ℝ                                                           (H2)
+  let ξ ∈ ℝ                                                           (H3)
+  assume x < ξ                                                        (H4)
+  assume ξ < c                                                        (H5)
+  then ξ is between c and x
+
+1.  x < ξ and ξ < c
+    join H4, H5
+
+2.  (c < ξ and ξ < x) or (x < ξ and ξ < c)
+    mun:or-right, from 1
+
+3.  ξ is between c and x
+    def:between-numbers, from 2
+
+theorem a-point-and-a-number-between
+  note        The two readings of "is between" in one sentence, told apart by
+              what stands in them: of points it is the geometry's, and of
+              numbers the define's.
+  let A be a point                                                    (H1)
+  let B be a point                                                    (H2)
+  let P be a point                                                    (H3)
+  let c ∈ ℝ                                                           (H4)
+  let x ∈ ℝ                                                           (H5)
+  assume P is between A and B                                         (H6)
+  assume there exists ξ ∈ ℝ such that (ξ is between c and x) and ξ > 0    (H7)
+  then (P is between A and B) and (there exists ξ ∈ ℝ such that (ξ is between c and x) and ξ > 0)
+
+1.  (P is between A and B) and (there exists ξ ∈ ℝ such that (ξ is between c and x) and ξ > 0)
+    join H6, H7

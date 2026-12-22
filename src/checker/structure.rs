@@ -2554,8 +2554,9 @@ pub fn phrase_readings(
 /// (`SYNTAX.md`, "A define may name a phrase"): it has a `reads` line and a
 /// label of its own; its meaning reads; the letters of its phrase are the
 /// letters its meaning leaves free, each a slot, and the meaning settles
-/// what each slot takes; and its phrase is no pattern another notation
-/// already writes. `records` hold the two records each define stands for
+/// what each slot takes; and where its phrase is a pattern another notation
+/// already writes, the sort of some slot tells the two apart
+/// (`phrase_taken`). `records` hold the two records each define stands for
 /// (`corpus::phrases`).
 pub fn check_phrases(
     report: &mut Report,
@@ -2587,20 +2588,8 @@ pub fn check_phrases(
                 say(report, "carries no `reads` line".to_string());
             }
             let name = phrases::notation_name(d, &p);
-            let patterns = p.patterns();
-            let taken = env
-                .g
-                .notations
-                .iter()
-                .find(|n| n.name != name && patterns.contains(&n.pattern));
-            if let Some(n) = taken {
-                say(
-                    report,
-                    format!(
-                        "its phrase is written `{}` as notation {} is",
-                        n.pattern, n.name
-                    ),
-                );
+            if let Some(why) = phrase_taken(&p, d, &name, records, env) {
+                say(report, why);
                 continue;
             }
             // A symbol's mark is a token of its own, so `f†` reads one way.
@@ -2695,13 +2684,21 @@ pub fn check_phrases(
                 if !settles(sorts, slot) {
                     say(
                         report,
-                        format!("its meaning does not say what {slot} is: a number, a set, a point; a `where` part may say it is a point, a set or a function"),
+                        format!("its meaning does not say what {slot} is: a number, a set, a point; a `where` part may say it is a point, a number, a set or a function"),
                     );
                 }
             }
             // A `where` part says only what the meaning leaves open; a `for`
-            // part gives every slot its condition, said or not.
-            if p.names == PhraseNames::Statement && !made.slot_kinds.is_empty() {
+            // part gives every slot its condition, said or not. A phrase
+            // another notation writes too says what every slot is, which is
+            // what tells the two apart (`phrase_taken`).
+            let shared = records
+                .iter()
+                .any(|r| r.name != name && phrases::writes_alike(&p, r));
+            if p.names == PhraseNames::Statement
+                && !shared
+                && !made.slot_kinds.is_empty()
+            {
                 let mut alone = made.clone();
                 alone.slot_kinds.clear();
                 let unaided = sorts::sorts_of_record(&alone, env);
@@ -2719,6 +2716,54 @@ pub fn check_phrases(
             }
         }
     }
+}
+
+/// What is wrong with a define whose phrase another notation writes too
+/// (`phrases::taken_by`), if anything. `name` is the notation the define
+/// has, or would have: one that may not stand beside the other is left
+/// without, so that everything else reads as before
+/// (`sorts::settle_phrases`). Of two defines writing one phrase, the first
+/// too says what its slots are.
+fn phrase_taken(
+    p: &Phrase,
+    d: &DefineLine,
+    name: &str,
+    records: &[Record],
+    env: crate::sorts::Env,
+) -> Option<String> {
+    let has_notation = records
+        .iter()
+        .any(|r| r.kind == RecordKind::Notation && r.name == name);
+    let unsaid = p.unsaid_slots();
+    if has_notation && unsaid.is_empty() {
+        return None;
+    }
+    let made = records.iter().find(|r| {
+        r.kind == RecordKind::Definition
+            && r.path == d.path
+            && r.phrase.as_deref() == Some(d.label.as_str())
+    })?;
+    let sort = sorts::phrase_sort(p, made, env);
+    let other = phrases::taken_by(p, &sort, records.iter().filter(|r| r.name != name))?;
+    let patterns = p.patterns();
+    let shared = patterns
+        .iter()
+        .find(|s| phrases::writes(other, s))
+        .unwrap_or(&patterns[0]);
+    let why = if phrases::never_shared(p, other) {
+        String::new()
+    } else if !unsaid.is_empty() {
+        format!(
+            ", and its `where` part does not say what {}",
+            slots_are(&unsaid)
+        )
+    } else {
+        ", and no slot's sort tells the two apart".to_string()
+    };
+    Some(format!(
+        "its phrase is written `{shared}` as notation {} is{why}",
+        other.name
+    ))
 }
 
 /// What is wrong with a phrase define's `commutes` line, if anything: it
@@ -2848,22 +2893,24 @@ pub fn commuting_meanings(
 /// reason may as well be another, a bracket left out, so the slots are
 /// offered and not blamed.
 fn unread_meaning(p: &Phrase, reason: &str) -> String {
-    let unsaid: Vec<&str> = p
-        .slots()
-        .into_iter()
-        .filter(|s| !p.kinds.iter().any(|k| k.slot == *s))
-        .collect();
-    let Some((last, rest)) = unsaid.split_last() else {
+    let unsaid = p.unsaid_slots();
+    if unsaid.is_empty() {
         return format!("its meaning does not read: {reason}");
-    };
-    let named = match rest {
-        [] => last.to_string(),
-        _ => format!("{} and {last}", rest.join(", ")),
-    };
+    }
     format!(
-        "its meaning does not read: {reason}. Nothing says what {named} {}; a `where` part may say it, a point, a set or a function",
-        if rest.is_empty() { "is" } else { "are" }
+        "its meaning does not read: {reason}. Nothing says what {}; a `where` part may say it, a point, a number, a set or a function",
+        slots_are(&unsaid)
     )
+}
+
+/// Slots as a message names them before saying what they are: `M is`, `M, A
+/// and B are`.
+fn slots_are(slots: &[&str]) -> String {
+    match slots {
+        [] => String::new(),
+        [one] => format!("{one} is"),
+        [rest @ .., last] => format!("{} and {last} are", rest.join(", ")),
+    }
 }
 
 /// The `for` conditions of a phrase naming a value, each read as a tree.
