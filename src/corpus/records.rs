@@ -340,7 +340,6 @@ pub const FIELDS: [(RecordKind, &[&str]); 6] = [
             "bounds",
             "joins",
             "wraps",
-            "fills",
             "repeats",
             "shadowed",
             "wanted",

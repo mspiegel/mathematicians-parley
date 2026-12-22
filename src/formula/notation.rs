@@ -329,11 +329,6 @@ pub struct Notation {
     pub nests: Option<Vec<Nest>>,
     pub bounds: Option<Bounds>,
     pub joins: Option<Join>,
-    /// For a spelling that writes fewer holes than the notation it spells,
-    /// the hole of that notation it fills with a notation of no holes, the
-    /// set the page names in words: "there is a polynomial q with …" is
-    /// "there is q ∈ (the polynomials) with …" (`fills`).
-    pub fill: Option<Wrap>,
     /// A hole that may be followed by more of its kind (`repeats`).
     pub repeat: Option<Repeat>,
     /// Whether a name the text introduces with the same letter is read as
@@ -484,17 +479,6 @@ impl Notation {
             };
             return Some(Binds::new(vec![0], (2..2 + after).collect()));
         }
-        // A filled hole is a part of the node the page never writes, so the
-        // written holes from it on stand one place further along.
-        if let Some(f) = &self.fill {
-            let shift = |holes: &[usize]| -> Vec<usize> {
-                holes
-                    .iter()
-                    .map(|h| if *h + 1 >= f.hole { h + 1 } else { *h })
-                    .collect()
-            };
-            return Some(Binds::new(shift(&binds.held), shift(&binds.body)));
-        }
         if self.places.is_none() && self.joins.is_none() {
             return Some(Binds {
                 run: self.repeat.as_ref().map(|r| r.run),
@@ -557,9 +541,6 @@ regex!(SPELLS, r"^\s*(\S+)\s+(\S+)");
 // `wraps hole 2 in powerset`: the node built puts that hole's term inside
 // the named notation, so `for all X ⊆ A` is `for all X ∈ 𝒫A` exactly.
 regex!(WRAPS, r"^\s*hole\s+(\d+)\s+in\s+(\S+)\s*$");
-// `fills hole 2 with polynomials`: the node built has, as that hole of the
-// notation spelt, the named notation of no holes, which the page never writes.
-regex!(FILLS, r"^\s*hole\s+(\d+)\s+with\s+(\S+)\s*$");
 // `repeats hole 4 after , building _ csn cun`: the hole may be followed by
 // more of its kind, each after the separator, and each adds that term,
 // with `_` its own, to what the node stands for. `repeats holes 3 and 4
@@ -868,7 +849,6 @@ pub fn compile_notations(
         let folded = NEGATES.captures(r.field_or_empty("negates"));
         let spells = SPELLS.captures(r.field_or_empty("spells"));
         let wraps = WRAPS.captures(r.field_or_empty("wraps"));
-        let fills = FILLS.captures(r.field_or_empty("fills"));
         let places: Option<Vec<usize>> = r.field("places").map(|p| {
             p.split_whitespace()
                 .filter_map(|n| n.parse::<usize>().ok())
@@ -1050,9 +1030,6 @@ pub fn compile_notations(
                 nests: nests.clone(),
                 bounds: bounds.clone(),
                 joins: joins.clone(),
-                fill: fills
-                    .as_ref()
-                    .map(|f| Wrap::new(f[1].parse().unwrap(), &f[2])),
                 repeat: repeat.clone(),
                 shadowed: r.field("shadowed").is_some(),
                 phrase: r.phrase.is_some(),
@@ -1080,14 +1057,7 @@ pub fn compile_notations(
     // `not (n is odd)`, down to what stands in the outer node.
     let mut literals: IndexMap<String, String> = IndexMap::new();
     let mut yields: IndexMap<String, String> = IndexMap::new();
-    let mut whole_sorts: IndexMap<String, String> = IndexMap::new();
     for n in &out {
-        if let Some((_, result)) = n.sort.as_deref().and_then(|s| s.rsplit_once('→'))
-        {
-            whole_sorts
-                .entry(n.key().to_string())
-                .or_insert_with(|| str::trim(result).to_string());
-        }
         literals
             .entry(n.key().to_string())
             .or_insert_with(|| n.literal.clone());
@@ -1107,14 +1077,6 @@ pub fn compile_notations(
             let literal = literals.get(&w.name).cloned().unwrap_or_default();
             let made = yields.get(&w.name).cloned().unwrap_or_default();
             w.fill_in(literal, made);
-        }
-        // A filled set's node is the whole sort its record gives, `set of
-        // function from number to number`, since what it holds is what a
-        // name its binder introduces is.
-        if let Some(f) = &mut n.fill {
-            let literal = literals.get(&f.name).cloned().unwrap_or_default();
-            let made = whole_sorts.get(&f.name).cloned().unwrap_or_default();
-            f.fill_in(literal, made);
         }
         let joining = n.joins.as_mut().map(|j| &mut j.by);
         let bounding = n.bounds.as_mut().and_then(|b| b.join.as_mut());

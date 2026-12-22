@@ -1268,50 +1268,13 @@ fn folded(n: &Notation, node: Node, begin: Option<usize>, end: Option<usize>) ->
 struct BinderSides {
     part_of: IndexMap<String, bool>,
     named_set: IndexMap<String, Option<&'static str>>,
-    /// The literal standing just before a filling binder's name, and what
-    /// the set it fills holds.
-    named_after: IndexMap<String, Sort>,
 }
 
 impl BinderSides {
     fn read(g: &Grammar) -> BinderSides {
         let (part_of, named_set) = sides_of_sorts(g);
-        BinderSides {
-            part_of,
-            named_set,
-            named_after: named_after(g),
-        }
+        BinderSides { part_of, named_set }
     }
-}
-
-/// The literal standing just before each filling binder's name, and what
-/// the set it fills holds (`BinderSides::named_after`).
-fn named_after(g: &Grammar) -> IndexMap<String, Sort> {
-    let mut named_after: IndexMap<String, Sort> = IndexMap::new();
-    for n in &g.notations {
-        let (Some(fill), Some(binds)) = (&n.fill, &n.binds) else {
-            continue;
-        };
-        let Some(held) = Whole::read(&fill.yields)
-            .and_then(Sort::whole)
-            .and_then(|s| holds(&s))
-        else {
-            continue;
-        };
-        let mut seen = 0;
-        for (k, part) in n.parts.iter().enumerate() {
-            if !part.is_hole() {
-                continue;
-            }
-            if binds.holds(seen, n.holes.len()) && k > 0 {
-                if let Some(lit) = n.parts[k - 1].literal() {
-                    named_after.insert(lit.to_string(), held.clone());
-                }
-            }
-            seen += 1;
-        }
-    }
-    named_after
 }
 
 /// `BinderSides::part_of` and `named_set`, from the binders' `sort` fields.
@@ -1557,9 +1520,7 @@ fn bound_sorts(
         if x.kind != TokenKind::Name || !sort_of(&x.text).is_unknown() {
             continue;
         }
-        if let Some(held) = sides.named_after.get(word.text.as_str()) {
-            out.entry(x.text).or_insert(held.clone());
-        } else if let Some(Some(category)) = sides.named_set.get(word.text.as_str()) {
+        if let Some(Some(category)) = sides.named_set.get(word.text.as_str()) {
             out.entry(x.text).or_insert(Sort::of(category));
         }
     }
@@ -3246,14 +3207,6 @@ impl<'a> Parser<'a> {
             kids = places.iter().map(|p| kids[p - 1].clone()).collect();
         } else if let Some(gone) = gone {
             kids.remove(gone);
-        }
-        // A part the page names in words and never writes, "a polynomial",
-        // stands in the node as the notation it is.
-        if let Some(f) = &n.fill {
-            let sort = Whole::read(&f.yields)
-                .and_then(Sort::whole)
-                .unwrap_or_else(|| Sort::of("set"));
-            kids.insert(f.hole - 1, Node::of(f.spelling, sort, Vec::new()));
         }
         // Where it was read from: its first token, or the value it extends,
         // to its last token.

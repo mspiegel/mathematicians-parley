@@ -35,28 +35,6 @@ impl Grammar {
                 return self.fill(n, inner.children());
             }
         }
-        // A set the page names in words and never writes, filled by the
-        // spelling that names it: `q ∈ polynomials` is `q is a polynomial`.
-        for n in self.writing(node.spelling()) {
-            let Some(f) = &n.fill else { continue };
-            let at = f.hole.saturating_sub(1);
-            let named = node.children().get(at).is_some_and(|c| {
-                c.notation() == f.spelling.notation && c.children().is_empty()
-            });
-            if n.spelling() == node.spelling()
-                && named
-                && holes(n) + 1 == node.children().len()
-            {
-                let rest: Vec<Node> = node
-                    .children()
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, _)| *i != at)
-                    .map(|(_, c)| c.clone())
-                    .collect();
-                return self.fill(n, &rest);
-            }
-        }
         // A set the page never writes alone, joined from two holes by the
         // spelling that writes it: "there is f ∈ (the functions from X to
         // Y) with …" is `there is f : X → Y with …`.
@@ -114,7 +92,6 @@ impl Grammar {
                 && n.bounds.is_none()
                 && n.joins.is_none()
                 && n.wrap.is_none()
-                && n.fill.is_none()
         })
     }
 
@@ -164,7 +141,6 @@ impl Grammar {
                 && n.bounds.is_none()
                 && n.joins.is_none()
                 && n.wrap.is_none()
-                && n.fill.is_none()
                 && (holes(n) == node.children().len()
                     || n.repeat
                         .as_ref()
@@ -322,7 +298,6 @@ fn joins_a_set(n: &Notation) -> bool {
         && n.nests.is_none()
         && n.bounds.is_none()
         && n.wrap.is_none()
-        && n.fill.is_none()
 }
 
 /// Whether a pattern writes holes the node it builds does not hold, and adds
@@ -334,7 +309,6 @@ fn leaves_holes_out(n: &Notation) -> bool {
         && n.bounds.is_none()
         && n.joins.is_none()
         && n.wrap.is_none()
-        && n.fill.is_none()
 }
 
 /// The letters a pattern's left-out holes may be written with, in the order

@@ -386,9 +386,9 @@ pub fn under_claim_binders(claim: &Node, fact: &Node) -> Node {
 /// What a binder says of the letter it binds, `x ∈ S`, at the letter and
 /// the domain: "for all X ⊆ A" is built as "for all X ∈ 𝒫A", and says X ∈
 /// 𝒫A. The tree is built, not read from text, so a letter of any sort is
-/// put in it: "there is a polynomial q with …" asks `q ∈ (the
-/// polynomials)`, which no reading of `x ∈ S` with x a function gives,
-/// since `_ ∈ _` reads a term on its left.
+/// put in it: "there is f : X → Y with …" asks `f ∈ (the functions
+/// from X to Y)`, which no reading of `x ∈ S` with x a function gives, since
+/// `_ ∈ _` reads a term on its left.
 pub fn bound_in(letter: &Node, domain: &Node, g: &Grammar) -> Node {
     page::made(g, IN, vec![letter.clone(), domain.clone()])
 }

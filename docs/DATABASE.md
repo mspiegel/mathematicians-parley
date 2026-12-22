@@ -874,7 +874,7 @@ item, 633 cite a mundane theorem and 26 a definition.
 ### Follow-ups
 
 1. **Symbols with no definition are to get one where a proof needs it:** ∅,
-   {x}, |X|, "is finite", ℕ, ℤ, ℂ and "is a polynomial". No proof unfolds
+   {x}, |X|, "is finite", ℕ, ℤ and ℂ. No proof unfolds
    any of them: a proof about ℕ argues by `induction`, which set.mm proves from ℕ's definition
    below the readable layer, and a proof about ℂ asks of it only that i·i =
    −1 and that ℝ lies inside it. Their honest definitions are harder than
@@ -914,8 +914,3 @@ item, 633 cite a mundane theorem and 26 a definition.
    column with a unit vector is closer to both backends. A library
    definition is the textbook's, and the backends bridge to it, as for
    `series-sum` and `continuous-on`. The column form can be a theorem.
-4. **polynomial gets a definition**, the one `SYNTAX.md` gives, in place of
-   set.mm's `Poly`, which the page never writes. Every `let p be a
-   polynomial` becomes `let p : ℂ → ℂ be a polynomial`: about 35 lines in
-   `factor`, `liouville`, `liouville-number`, the two set.mm factor proofs,
-   the tests and `polynomials.records`.

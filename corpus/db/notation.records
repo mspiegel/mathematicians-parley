@@ -123,13 +123,6 @@
 #   wraps       that one hole's term goes inside another notation in the
 #               node: `wraps hole 2 in powerset` makes "there is C ⊆ A with
 #               …" the tree of "there is C ∈ 𝒫A with …".
-#   fills       that the node has, as one hole of the notation spelt, a
-#               notation of no holes the page names in words and never
-#               writes: `fills hole 2 with polynomials` makes "there is a
-#               polynomial q with …" the tree of "there is q ∈ (the
-#               polynomials) with …". The holes written stand one place
-#               further along from it, and a name the spelling binds right
-#               after its words has the sort the filled set holds.
 #   repeats     that a hole, or a run of neighbouring holes, may be followed
 #               by any number more of its kind, each after a token, and what
 #               each adds to the term: `repeats hole 4 after , building _

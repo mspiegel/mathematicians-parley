@@ -666,7 +666,7 @@ out at that step.
   the line giving a function's type or a point, and a line in scope that a bound or
   a finite set the record gives the step is said by, or a define read for
   one (`LEAN.md`). It lists the theorem's sorts too (`sorts`): the lines
-  letting a set, a point, a polynomial, a function, a group or a graph.
+  letting a set, a point, a function, a group or a graph.
   Metamath checks each proof against the lines and the sorts, with its own
   finer origins for memberships said once (R1, R2); Lean checks each step's
   proof against all of it (`LEAN.md`, "What a step rests on").

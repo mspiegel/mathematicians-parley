@@ -1433,7 +1433,7 @@ and a field outside them is refused:
 
 | kind | fields |
 |---|---|
-| `notation` | `pattern`, `sort`, `level`, `assoc`, `commutes`, `identity`, `negates`, `spells`, `places`, `nests`, `bounds`, `joins`, `wraps`, `fills`, `repeats`, `shadowed`, `wanted`, `binds`, `reads`, `member`, `metamath-builds`, `metamath-syntax`, `decided`, `lean-builds`, `note` |
+| `notation` | `pattern`, `sort`, `level`, `assoc`, `commutes`, `identity`, `negates`, `spells`, `places`, `nests`, `bounds`, `joins`, `wraps`, `repeats`, `shadowed`, `wanted`, `binds`, `reads`, `member`, `metamath-builds`, `metamath-syntax`, `decided`, `lean-builds`, `note` |
 | `method` | `form`, `block`, `parts`, `parts-repeat`, `part-opens`, `checks`, `decides`, `hypotheses`, `specified-in`, `metamath-proof`, `note` |
 | `axiom`, `theorem`, `lemma` | `metamath-proof`, `lean-proof`, `note` |
 | `definition` | `sort`, `metamath-builds`, `lean-builds`, `reads`, `metamath-proof`, `lean-proof`, `symbol`, `defines`, `decided`, `note` |

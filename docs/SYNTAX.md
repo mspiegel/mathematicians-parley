@@ -83,7 +83,7 @@ theorem even-square
   phrase said of the function alone, so a define of "p is a …" gives `let
   p : A → B be a …`.
   "There is f : X → Y with …" is the "there is" of the functions from X to
-  Y, a set the page never writes (`GRAMMAR.md`, `fills`), and an
+  Y, a set the page never writes (`GRAMMAR.md`, `joins`), and an
   obtain from it states f : X → Y as the membership of f.
   In the same way "for all f : X → Y, …" is the "for all" of the
   functions from X to Y. A proof of one is a block that opens with

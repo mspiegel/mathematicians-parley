@@ -508,10 +508,10 @@ is `{G : Type*} [Group G]`, its operation `*`, its identity `1`. A citation of
 an item stated of a group G gives it the citing theorem's group, by the
 value of the item's letter or else the theorem's own, in the item's types
 as well as its terms: `g ∈ (H : Set P)` where the page lets P, not `(H : Set
-G)` (`group_given`). A polynomial
-is a function from ℂ to ℂ among the bridges' polynomials. One with integer
-coefficients is among the bridges' `integerPolynomials`, set.mm's Poly ℤ:
-the functions a polynomial over ℤ gives. deg(F) is the bridges' `degree F`,
+G)` (`group_given`). "F is a polynomial"
+is written out as its define, coefficients and all. The bridges'
+`given_by_coefficients` says that is a function some Mathlib polynomial
+gives, over ℂ or over ℤ. deg(F) is the bridges' `degree F`,
 a natural number. It is the degree of the polynomial over ℂ that gives F
 (there is only one, as ℂ is infinite), and 0 where no polynomial gives F, as
 set.mm's deg is.
