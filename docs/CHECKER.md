@@ -551,7 +551,8 @@ out at that step.
 - `functions_put`: for each substitution that puts another function for one
   a `let` or `obtain` line types, f of `let f : D → ℝ`, by the line it is
   on: each application of f in what it is put into, with what says the
-  argument is in D, an entry as `domains_read` has them. A Lean function is
+  argument is in D, an entry as `domains_read` has them. A letter run over
+  `the domain of f` is placed by that set. A Lean function is
   defined off D too, so f = g gives f(c) = g(c) there only by c ∈ D. For
   Metamath the two are one function, and it reads none of these. An
   application nothing places is left out and is no problem of the page's;

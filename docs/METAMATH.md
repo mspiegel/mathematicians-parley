@@ -456,15 +456,17 @@ that may itself say "for all Y ∈ K", binding the same letter. So:
   whatever the binder — a "for all", a "there is", a union, a map, a
   set-builder or a sum — and however deep it stands. Every letter the fact
   binds is moved to one nothing holds, and renamed from there to the
-  claim's (`renaming_apart`), so no letter is caught on the way; a renamed
+  claim's (`rebound_proof`), so no letter is caught on the way; a renamed
   part is carried up through each constructor above it by the closed lemma
   for that place (`rules::RENAMED`, `rules::PREDICATE_LIFT`), and a class
   renamed by the letter lemma `rules::BINDERS` gives its binder. A part that is
   the same in both terms and holds none of the letters bound above it is
   left as it stands on both sides (`letters_fresh`): in `Σ(k = 0 to n)
   f⁽ᵏ⁾(c)` against the same sum over p, the frecs term of f's derivatives is
-  not renamed, since no lemma carries a renamed part into its two-letter
-  map, and it holds neither k nor p;
+  not renamed, since it holds neither k nor p. Where a recursion does differ,
+  its step is renamed by `mpoeq3ia` and the change carried up by
+  `gfrecseq3i`. The functions of one symbol at different slots bind the same
+  letters;
 - the claim's own bound letters are moved to such letters, the claim proved
   over them, and `respelt` carries it back (`over_other_letters`);
 - a definition's lemma in deduction form is unfolded at the innermost scope

@@ -916,8 +916,13 @@ lemmas is the equation at the point, `e.value hc : f c = g c`, and hc, that c
 is in the domain, is what the checker's record says places it there
 (`functions_put`). Where the point is a letter a "for all" or a "there is"
 over the whole domain gives, the step is `refine Iff.mp ?_ l;
-agrees_at_members e`: the bridge tactic walks the line and the claim together
-to each point, and meets x ∈ D on the way. The step declines where nothing
+agrees_at_members e.value`: the bridge tactic walks the line and the claim
+together to each point, and meets x ∈ D on the way. `the domain of f` is
+rewritten by the equation's first half, `e.1`, and `f : D → ℝ` by
+`e.mapsTo`, or `e.hasType` where g's definition gives its own domain. The
+tactic is given the rule it rewrites by: `e.value`, or `e.value_right` where
+the line speaks of f's domain, since the letter then runs over g's. The step
+declines where nothing
 places the point in the domain, where the letter runs over a part of the
 domain or is bound inside a term (a sum's index), where the point is a term
 holding a bound letter, `f(x + 1)`, and where f is applied inside its own
