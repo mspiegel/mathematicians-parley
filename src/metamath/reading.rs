@@ -1463,8 +1463,9 @@ impl<'a> Elaborator<'a> {
     }
 
     /// The setvar a binder's name stands for: the letter's own label where
-    /// it names a setvar no phrase the theorem meets binds (`phrase_bound`)
-    /// and no other name stands for (`written_as`), and a spare otherwise —
+    /// it names a setvar no phrase the theorem meets binds (`phrase_bound`),
+    /// no symbol's function does (`symbol_letters`) and no other name
+    /// stands for (`written_as`), and a spare otherwise —
     /// the same one every time, since the name is one name wherever the
     /// proof writes it.
     pub fn binder_var(&mut self, name: &str) -> Checked<String> {
@@ -1477,6 +1478,7 @@ impl<'a> Elaborator<'a> {
             Some(l)
                 if self.is_setvar(&l)
                     && !self.phrase_bound().contains(l.as_str())
+                    && !self.symbol_letters.iter().any(|drawn| *drawn == *l)
                     && self
                         .written_as
                         .get(l.as_str())
@@ -1494,10 +1496,12 @@ impl<'a> Elaborator<'a> {
     /// The variable a fixed name takes: its own letter where nothing else is
     /// holding it, because the claim the block states binds that letter and
     /// the two have to agree, and where no phrase the theorem meets binds
-    /// it (`phrase_bound`); a spare otherwise.
+    /// it (`phrase_bound`), nor a symbol's function (`symbol_letters`); a
+    /// spare otherwise.
     pub fn fixed_var(&mut self, name: &str, scope: &Rpn) -> Checked<String> {
         let mut held = self.names_held();
         held.extend(self.phrase_bound().iter().cloned());
+        held.extend(self.symbol_letters.iter().cloned());
         for t in scope.tokens() {
             if self
                 .b
@@ -1553,6 +1557,7 @@ impl<'a> Elaborator<'a> {
         held.extend(self.reserved.iter().cloned());
         held.extend(self.bound_as.values().cloned());
         held.extend(self.phrase_bound().iter().cloned());
+        held.extend(self.symbol_letters.iter().cloned());
         while !self.spare.is_empty() && held.contains(&self.spare[0]) {
             self.spare.remove(0);
         }

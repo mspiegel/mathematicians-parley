@@ -1103,8 +1103,12 @@ impl Writer<'_> {
             Route::Built(s) => s,
             Route::Declined(d) => return Route::Declined(d),
         };
+        // A function given for the letter, f′ for the g of "for all g : D →
+        // ℝ", as a citation's value is written.
         if !f.is_name() {
-            return Route::no("a membership of the functions of other than a letter");
+            return self
+                .function_printed(f)
+                .map(|f| maps_to(f, sets.from, sets.to));
         }
         let ty = self
             .letters

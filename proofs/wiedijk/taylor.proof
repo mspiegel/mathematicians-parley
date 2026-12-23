@@ -1,0 +1,1456 @@
+import definition         stdlib/calculus/between-numbers
+import mundane theorem    stdlib/calculus/closed-within-open
+import definition         stdlib/calculus/interval
+import definition         stdlib/calculus/open-interval
+import mundane theorem    stdlib/calculus/open-interval-real
+import definition         stdlib/continuity/continuous-at
+import theorem            stdlib/continuity/continuous-at-epsilon
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/counting/factorial
+import definition         stdlib/derivatives/derivative
+import mundane theorem    stdlib/derivatives/derivative-combination
+import theorem            stdlib/derivatives/derivative-difference
+import mundane theorem    stdlib/derivatives/derivative-domain
+import mundane theorem    stdlib/derivatives/derivative-function
+import theorem            stdlib/derivatives/derivative-linear
+import theorem            stdlib/derivatives/derivative-power
+import theorem            stdlib/derivatives/derivative-real
+import theorem            stdlib/derivatives/derivative-shift
+import theorem            stdlib/derivatives/derivative-sum-by-rule
+import theorem            stdlib/derivatives/derivative-unique
+import theorem            stdlib/derivatives/derivative-value
+import definition         stdlib/derivatives/differentiable-at
+import theorem            stdlib/derivatives/differentiable-continuous
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/derivatives/nth-derivative
+import mundane theorem    stdlib/derivatives/nth-derivative-function
+import mundane theorem    stdlib/derivatives/nth-derivative-value
+import mundane theorem    stdlib/derivatives/nth-derivatives-defined
+import mundane theorem    stdlib/derivatives/open-within-closed
+import theorem            stdlib/derivatives/rolle-on-part
+import mundane theorem    stdlib/functions/equal-functions-at-a-point
+import mundane theorem    stdlib/functions/function-difference-type
+import mundane theorem    stdlib/functions/function-difference-value
+import mundane theorem    stdlib/functions/function-domain
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/numbers/nat-minus-one
+import mundane theorem    stdlib/numbers/nat0-successor
+import mundane theorem    stdlib/numbers/power-nonzero
+import mundane theorem    stdlib/numbers/unequal-cases
+import mundane theorem    stdlib/numbers/zero-power
+import axiom              stdlib/reasoning/excluded-middle
+import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/sets/intersection-commutes
+import mundane theorem    stdlib/sets/intersection-of-part
+import mundane theorem    stdlib/sets/set-builder-subset
+import definition         stdlib/sets/subset
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/sets/subset-transitive
+import definition         stdlib/sums/range-between
+import mundane theorem    stdlib/sums/range-bounds
+import mundane theorem    stdlib/sums/sum-last
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-single
+import mundane theorem    stdlib/sums/sum-termwise
+import theorem            stdlib/taylor/derivative-first
+import mundane theorem    stdlib/taylor/derivative-first-at-a-point
+import definition         stdlib/taylor/taylor-polynomial
+import theorem            stdlib/taylor/taylor-polynomial-derivative
+
+theorem continuous-where-differentiable
+  note        f is continuous at each point where it has a derivative, so on
+              any part of its domain made of such points.
+  ε, δ range over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let E ⊆ D                                                           (H3)
+  assume f is differentiable on E                                     (H4)
+  then f is continuous on E
+
+1.  For all c ∈ E, f is differentiable at c.
+    def:differentiable-on U := E, from H4
+
+2.  For all c ∈ E, for all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ E with |x − c| < δ.
+    proof
+    let c ∈ E                                                         (K1)
+    let ε ∈ ℝ                                                         (K2)
+    assume ε > 0                                                      (K3)
+
+    2.1.  c ∈ D
+          mun:in-subset, from H3, K1
+
+    2.2.  c ∈ ℝ
+          mun:in-subset, from H1, 2.1
+
+    2.3.  f is differentiable at c
+          instantiate c := c in line 1, from K1
+
+    2.4.  There exists L ∈ ℝ such that f has derivative L at c.
+          def:differentiable-at, from 2.3
+
+    2.5.  L ∈ ℝ. f has derivative L at c.
+          obtain L from line 2.4
+
+    2.6.  f is continuous at c
+          thm:differentiable-continuous, from H1, 2.2, 2.5
+
+    2.7.  For all ε > 0, there exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+          thm:continuous-at-epsilon, from H1, 2.2, 2.6
+
+    2.8.  There exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+          instantiate ε := ε in line 2.7, from K3
+
+    2.9.  δ ∈ ℝ. δ > 0. |f(x) − f(c)| < ε for all x ∈ D with |x − c| < δ.
+          obtain δ from line 2.8
+
+    2.10. |f(x) − f(c)| < ε for all x ∈ E with |x − c| < δ
+          proof
+          let x ∈ E                                                   (K4)
+          assume |x − c| < δ                                          (K5)
+
+          2.10.1. x ∈ D
+                  mun:in-subset, from H3, K4
+
+          2.10.2. |f(x) − f(c)| < ε
+                  instantiate x := x in line 2.9, from K5, 2.10.1
+
+    2.11. There exists δ > 0 such that |f(x) − f(c)| < ε for all x ∈ E with |x − c| < δ.
+          exhibit, from 2.9, 2.10
+
+3.  E ⊆ the domain of f
+    substitute
+      E ⊆ D                          H3
+      E ⊆ the domain of f            mun:function-domain, from H2
+
+4.  f is continuous on E
+    def:continuous-on D := E, from 2, 3
+
+theorem equal-slopes-inside
+  note        f − g is 0 at both ends, so Rolle's theorem gives a point
+              between them where its derivative, the difference of the
+              slopes, is 0.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : ℝ → ℝ                                                       (H3)
+  let u ∈ ℝ                                                           (H4)
+  let v ∈ ℝ                                                           (H5)
+  assume u < v                                                        (H6)
+  assume [u, v] ⊆ D                                                   (H7)
+  assume for all t ∈ [u, v], f is differentiable at t                 (H8)
+  assume for all t ∈ ℝ, g is differentiable at t                      (H9)
+  assume f(u) = g(u)                                                  (H10)
+  assume f(v) = g(v)                                                  (H11)
+  then there is ξ ∈ (u, v) with f′(ξ) = g′(ξ)
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+2.  f − g : D ∩ ℝ → ℝ
+    mun:function-difference-type X := D, Y := ℝ, from H1, H2, H3, 1
+
+3.  D ∩ ℝ = D
+    calculation
+      D ∩ ℝ = ℝ ∩ D      mun:intersection-commutes Y := D, Z := ℝ
+            = D           mun:intersection-of-part X := ℝ, Y := D, from H1
+
+4.  f − g : D → ℝ
+    substitute D ∩ ℝ = D (line 3) into line 2
+
+5.  For all t ∈ [u, v], f′(t) ∈ ℝ and g′(t) ∈ ℝ and f − g has derivative f′(t) − g′(t) at t.
+    proof
+    let t ∈ [u, v]                                                    (K1)
+
+    5.1.  f is differentiable at t
+          instantiate t := t in H8, from K1
+
+    5.2.  g is differentiable at t
+          instantiate t := t in H9
+
+    5.3.  f′(t) ∈ ℝ. f has derivative f′(t) at t.
+          thm:derivative-real c := t, from H1, 5.1
+
+    5.4.  g′(t) ∈ ℝ. g has derivative g′(t) at t.
+          thm:derivative-real D := ℝ, f := g, c := t, from H3, 1, 5.2
+
+    5.5.  f − g has derivative f′(t) − g′(t) at t
+          thm:derivative-difference E := ℝ, L := f′(t), M := g′(t), c := t, from H1, H2, H3, 1, 5.3, 5.4
+
+    5.6.  f′(t) ∈ ℝ and g′(t) ∈ ℝ and f − g has derivative f′(t) − g′(t) at t
+          join 5.3, 5.4, 5.5
+
+6.  For all t ∈ [u, v], f − g is differentiable at t.
+    proof
+    let t ∈ [u, v]                                                    (K2)
+
+    6.1.  f′(t) ∈ ℝ and g′(t) ∈ ℝ and f − g has derivative f′(t) − g′(t) at t
+          instantiate t := t in line 5, from K2
+
+    6.2.  f − g is differentiable at t
+          def:differentiable-at f := f − g, c := t, from 6.1
+
+7.  f − g is differentiable on [u, v]
+    def:differentiable-on f := f − g, U := [u, v], from 6
+
+8.  f − g is continuous on [u, v]
+    thm:continuous-where-differentiable f := f − g, E := [u, v], from H1, H7, 4, 7
+
+9.  (u, v) ⊆ [u, v]
+    mun:open-within-closed a := u, b := v
+
+10. For all t ∈ (u, v), f − g is differentiable at t.
+    proof
+    let t ∈ (u, v)                                                    (K3)
+
+    10.1. t ∈ [u, v]
+          mun:in-subset, from K3, 9
+
+    10.2. f − g is differentiable at t
+          instantiate t := t in line 6, from 10.1
+
+11. f − g is differentiable on (u, v)
+    def:differentiable-on f := f − g, U := (u, v), from 10
+
+12. u ≤ v
+    inequalities
+      u < v          H6
+      u ≤ v          weakening
+
+13. u ∈ [u, v]
+    def:interval x := u, a := u, b := v
+    requires u ≤ u: inequalities
+    requires u ≤ v: from 12
+
+14. v ∈ [u, v]
+    def:interval x := v, a := u, b := v
+    requires u ≤ v: from 12
+    requires v ≤ v: inequalities
+
+15. u ∈ D
+    mun:in-subset, from H7, 13
+
+16. v ∈ D
+    mun:in-subset, from H7, 14
+
+17. (f − g)(u) = (f − g)(v)
+    calculation
+      (f − g)(u) = f(u) − g(u)      mun:function-difference-value X := D, Y := ℝ, x := u, from H2, H3, 15
+                 = 0                algebra, from H10
+                 = f(v) − g(v)      algebra, from H11
+                 = (f − g)(v)       mun:function-difference-value X := D, Y := ℝ, x := v, from H2, H3, 16
+    requires g(u) ∈ ℝ: from H3
+    requires g(v) ∈ ℝ: from H3
+
+18. ξ ∈ (u, v). f − g has derivative 0 at ξ.
+    obtain ξ: thm:rolle-on-part f := f − g, a := u, b := v, from H1, H6, H7, 4, 8, 11, 17
+
+19. ξ ∈ [u, v]
+    mun:in-subset, from 9, 18
+
+20. f′(ξ) ∈ ℝ and g′(ξ) ∈ ℝ and f − g has derivative f′(ξ) − g′(ξ) at ξ
+    instantiate t := ξ in line 5, from 19
+
+21. f′(ξ) − g′(ξ) = 0
+    thm:derivative-unique f := f − g, L := f′(ξ) − g′(ξ), M := 0, c := ξ, from H1, 4, 18, 20
+
+22. f′(ξ) = g′(ξ)
+    algebra, from 21
+    requires f′(ξ) ∈ ℝ: from 20
+    requires g′(ξ) ∈ ℝ: from 20
+
+23. There is ξ ∈ (u, v) with f′(ξ) = g′(ξ).
+    exhibit, from 18, 22
+
+theorem equal-slopes-between
+  note        `equal-slopes-inside` on [c, z] or on [z, c], whichever of the
+              two is an interval.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let g : ℝ → ℝ                                                       (H3)
+  let a ∈ ℝ                                                           (H4)
+  let b ∈ ℝ                                                           (H5)
+  assume (a, b) ⊆ D                                                   (H6)
+  let c ∈ (a, b)                                                      (H7)
+  let z ∈ (a, b)                                                      (H8)
+  assume z ≠ c                                                        (H9)
+  assume for all t ∈ (a, b), f is differentiable at t                 (H10)
+  assume for all t ∈ ℝ, g is differentiable at t                      (H11)
+  assume f(c) = g(c)                                                  (H12)
+  assume f(z) = g(z)                                                  (H13)
+  then there is ξ ∈ (a, b) with (ξ is between c and z) and f′(ξ) = g′(ξ)
+
+1.  z < c or c < z
+    mun:unequal-cases x := z, y := c, from H9
+
+2.  There is ξ ∈ (a, b) with (ξ is between c and z) and f′(ξ) = g′(ξ).
+    cases, from 1
+
+    case
+    assume z < c                                                      (C1)
+
+    2.1.  [z, c] ⊆ (a, b)
+          mun:closed-within-open p := z, q := c, from H7, H8
+
+    2.2.  [z, c] ⊆ D
+          mun:subset-transitive X := [z, c], Y := (a, b), Z := D, from H6, 2.1
+
+    2.3.  For all t ∈ [z, c], f is differentiable at t.
+          proof
+          let t ∈ [z, c]                                              (K1)
+
+          2.3.1.  t ∈ (a, b)
+                  mun:in-subset, from K1, 2.1
+
+          2.3.2.  f is differentiable at t
+                  instantiate t := t in H10, from 2.3.1
+
+    2.4.  ξ ∈ (z, c). f′(ξ) = g′(ξ).
+          obtain ξ: thm:equal-slopes-inside u := z, v := c, from C1, H1, H2, H3, H11, H12, H13, 2.2, 2.3
+
+    2.5.  z < ξ and ξ < c
+          def:open-interval x := ξ, a := z, b := c, from 2.4
+
+    2.6.  ξ is between c and z
+          def:between-numbers, from 2.5
+
+    2.7.  (z, c) ⊆ [z, c]
+          mun:open-within-closed a := z, b := c
+
+    2.8.  ξ ∈ [z, c]
+          mun:in-subset, from 2.4, 2.7
+
+    2.9.  ξ ∈ (a, b)
+          mun:in-subset, from 2.1, 2.8
+
+    2.10. There is ξ ∈ (a, b) with (ξ is between c and z) and f′(ξ) = g′(ξ).
+          exhibit, from 2.4, 2.6, 2.9
+
+    case
+    assume c < z                                                      (C2)
+
+    2.11. [c, z] ⊆ (a, b)
+          mun:closed-within-open p := c, q := z, from H7, H8
+
+    2.12. [c, z] ⊆ D
+          mun:subset-transitive X := [c, z], Y := (a, b), Z := D, from H6, 2.11
+
+    2.13. For all t ∈ [c, z], f is differentiable at t.
+          proof
+          let t ∈ [c, z]                                              (K2)
+
+          2.13.1. t ∈ (a, b)
+                  mun:in-subset, from K2, 2.11
+
+          2.13.2. f is differentiable at t
+                  instantiate t := t in H10, from 2.13.1
+
+    2.14. ξ ∈ (c, z). f′(ξ) = g′(ξ).
+          obtain ξ: thm:equal-slopes-inside u := c, v := z, from C2, H1, H2, H3, H11, H12, H13, 2.12, 2.13
+
+    2.15. c < ξ and ξ < z
+          def:open-interval x := ξ, a := c, b := z, from 2.14
+
+    2.16. ξ is between c and z
+          def:between-numbers, from 2.15
+
+    2.17. (c, z) ⊆ [c, z]
+          mun:open-within-closed a := c, b := z
+
+    2.18. ξ ∈ [c, z]
+          mun:in-subset, from 2.14, 2.17
+
+    2.19. ξ ∈ (a, b)
+          mun:in-subset, from 2.11, 2.18
+
+    2.20. There is ξ ∈ (a, b) with (ξ is between c and z) and f′(ξ) = g′(ξ).
+          exhibit, from 2.14, 2.16, 2.19
+
+theorem between-nested
+  note        A point between c and a point between c and z is between c and z.
+  let c ∈ ℝ                                                           (H1)
+  let z ∈ ℝ                                                           (H2)
+  let w ∈ ℝ                                                           (H3)
+  let ξ ∈ ℝ                                                           (H4)
+  assume w is between c and z                                         (H5)
+  assume ξ is between c and w                                         (H6)
+  then ξ is between c and z
+
+1.  (c < w and w < z) or (z < w and w < c)
+    def:between-numbers, from H5
+
+2.  (c < ξ and ξ < w) or (w < ξ and ξ < c)
+    def:between-numbers, from H6
+
+3.  ξ is between c and z
+    cases, from 1, 2
+
+    case
+    assume c < w and w < z                                            (C1)
+    assume c < ξ and ξ < w                                            (C2)
+
+    3.1.  c < ξ
+          restate C2
+
+    3.2.  ξ < z
+          transitivity, from C1, C2
+
+    3.3.  c < ξ and ξ < z
+          join 3.1, 3.2
+
+    3.4.  ξ is between c and z
+          def:between-numbers, from 3.3
+
+    case
+    assume c < w and w < z                                            (C3)
+    assume w < ξ and ξ < c                                            (C4)
+
+    3.5.  w < ξ
+          restate C4
+
+    3.6.  ξ < c
+          restate C4
+
+    3.7.  w < c
+          transitivity, from 3.5, 3.6
+
+    3.8.  w ≤ c
+          inequalities
+            w < c          3.7
+            w ≤ c          weakening
+
+    3.9.  c < w
+          restate C3
+
+    3.10. not c < w
+          inequalities, from 3.8, contradicting 3.9
+
+    case
+    assume z < w and w < c                                            (C5)
+    assume c < ξ and ξ < w                                            (C6)
+
+    3.11. c < ξ
+          restate C6
+
+    3.12. ξ < w
+          restate C6
+
+    3.13. c < w
+          transitivity, from 3.11, 3.12
+
+    3.14. c ≤ w
+          inequalities
+            c < w          3.13
+            c ≤ w          weakening
+
+    3.15. w < c
+          restate C5
+
+    3.16. not w < c
+          inequalities, from 3.14, contradicting 3.15
+
+    case
+    assume z < w and w < c                                            (C7)
+    assume w < ξ and ξ < c                                            (C8)
+
+    3.17. ξ < c
+          restate C8
+
+    3.18. z < ξ
+          transitivity, from C7, C8
+
+    3.19. z < ξ and ξ < c
+          join 3.17, 3.18
+
+    3.20. ξ is between c and z
+          def:between-numbers, from 3.19
+
+theorem remainder-term-derivative
+  note        The power rule at x − c, and (n + 1)! = n!·(n + 1).
+  let c ∈ ℝ                                                           (H1)
+  let K ∈ ℝ                                                           (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  let r : ℝ → ℝ                                                       (H4)
+  assume for all t ∈ ℝ, r(t) = K/(n + 1)!·(t − c)ⁿ⁺¹                  (H5)
+  then for all x ∈ ℝ, r has derivative K/n!·(x − c)ⁿ at x
+
+let p(t) = tⁿ⁺¹, for t ∈ ℝ                                            (D1)
+    reads the power n + 1
+
+let s(t) = (t − c)ⁿ⁺¹, for t ∈ ℝ                                      (D2)
+    reads the power n + 1 moved to c
+
+1.  For all t ∈ ℝ, p(t) = tⁿ⁺¹.
+    D1
+
+2.  p : ℝ → ℝ
+    mun:function-into
+    requires p is a function on ℝ: from D1
+    requires for all t ∈ ℝ, p(t) ∈ ℝ: membership, from D1
+
+3.  s : ℝ → ℝ
+    mun:function-into
+    requires s is a function on ℝ: from D2
+    requires for all t ∈ ℝ, s(t) ∈ ℝ: membership, from D2
+
+4.  For all t ∈ ℝ, s(t) = p(t − c).
+    proof
+    let t ∈ ℝ                                                         (K1)
+
+    4.1.  s(t) = p(t − c)
+          calculation
+            s(t) = (t − c)ⁿ⁺¹      D2
+                 = p(t − c)        D1
+
+5.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+6.  n + 1 ∈ ℕ
+    mun:nat0-successor k := n
+
+7.  (n + 1)! = n!·(n + 1)
+    def:factorial
+
+8.  For all x ∈ ℝ, r has derivative K/n!·(x − c)ⁿ at x.
+    proof
+    let x ∈ ℝ                                                         (K2)
+
+    8.1.  ((x − c) − 1, (x − c) + 1) ⊆ ℝ
+          mun:open-interval-real a := (x − c) − 1, b := (x − c) + 1
+
+    8.2.  p has derivative (n + 1)·(x − c)⁽ⁿ⁺¹⁾⁻¹ at x − c
+          thm:derivative-power D := ℝ, h := p, n := n + 1, c := x − c, r := 1, from 1, 2, 5, 6, 8.1
+          requires (n + 1) − 1 ∈ ℕ₀: mun:nat-minus-one n := n + 1, from 6
+
+    8.3.  s has derivative (n + 1)·(x − c)⁽ⁿ⁺¹⁾⁻¹ at x
+          thm:derivative-shift g := p, h := s, b := c, c := x, from 2, 3, 4, 8.2
+          requires (n + 1) − 1 ∈ ℕ₀: mun:nat-minus-one n := n + 1, from 6
+
+    8.4.  s has derivative (n + 1)·(x − c)ⁿ at x
+          substitute
+            s has derivative (n + 1)·(x − c)⁽ⁿ⁺¹⁾⁻¹ at x      8.3
+            s has derivative (n + 1)·(x − c)ⁿ at x            algebra
+
+    8.5.  For all t ∈ ℝ, r(t) = K/(n + 1)!·s(t) − 0·s(t).
+          proof
+          let t ∈ ℝ                                                   (K3)
+
+          8.5.1.  r(t) = K/(n + 1)!·s(t) − 0·s(t)
+                  calculation
+                    r(t) = K/(n + 1)!·(t − c)ⁿ⁺¹            instantiate t := t in H5
+                         = K/(n + 1)!·s(t)                  D2
+                         = K/(n + 1)!·s(t) − 0·s(t)         algebra
+                  requires s(t) ∈ ℝ: from 3
+
+    8.6.  r has derivative K/(n + 1)!·((n + 1)·(x − c)ⁿ) − 0·((n + 1)·(x − c)ⁿ) at x
+          mun:derivative-combination D := ℝ, f := s, g := s, h := r, c := x, p := K/(n + 1)!, q := 0, L := (n + 1)·(x − c)ⁿ, M := (n + 1)·(x − c)ⁿ, from H4, 3, 5, 8.4, 8.5
+
+    8.7.  K/(n + 1)!·((n + 1)·(x − c)ⁿ) − 0·((n + 1)·(x − c)ⁿ) = K/n!·(x − c)ⁿ
+          calculation
+            K/(n + 1)!·((n + 1)·(x − c)ⁿ) − 0·((n + 1)·(x − c)ⁿ) = K/(n!·(n + 1))·((n + 1)·(x − c)ⁿ) − 0·((n + 1)·(x − c)ⁿ)    substitute line 7
+                                                                 = K/n!·(x − c)ⁿ      algebra
+          requires n + 1 ∈ ℕ: from 6
+
+    8.8.  r has derivative K/n!·(x − c)ⁿ at x
+          substitute K/(n + 1)!·((n + 1)·(x − c)ⁿ) − 0·((n + 1)·(x − c)ⁿ) = K/n!·(x − c)ⁿ (line 8.7) into line 8.6
+
+theorem taylor-step
+  note        P plus the remainder term is equal to f at c and at z, so its
+              slope is that of f somewhere between them, and its slope is
+              the Taylor polynomial of f′ plus the next remainder term.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let a ∈ ℝ                                                           (H3)
+  let b ∈ ℝ                                                           (H4)
+  assume (a, b) ⊆ D                                                   (H5)
+  let c ∈ (a, b)                                                      (H6)
+  let z ∈ (a, b)                                                      (H7)
+  assume z ≠ c                                                        (H8)
+  assume for all t ∈ (a, b), f is differentiable at t                 (H9)
+  let n ∈ ℕ₀                                                          (H10)
+  let K ∈ ℝ                                                           (H11)
+  assume c ∈ the domain of f⁽ⁿ⁺¹⁾                                     (H12)
+  let P : ℝ → ℝ                                                       (H13)
+  assume P = the Taylor polynomial of f of degree n + 1 at c          (H14)
+  let Q : ℝ → ℝ                                                       (H15)
+  assume Q = the Taylor polynomial of f′ of degree n at c             (H16)
+  assume P(c) = f(c)                                                  (H17)
+  assume f(z) = P(z) + K/((n + 1) + 1)!·(z − c)⁽ⁿ⁺¹⁾⁺¹                (H18)
+  then there is w ∈ (a, b) with (w is between c and z) and f′(w) = Q(w) + K/(n + 1)!·(w − c)ⁿ⁺¹
+
+let r(t) = K/((n + 1) + 1)!·(t − c)⁽ⁿ⁺¹⁾⁺¹, for t ∈ ℝ                 (D1)
+    reads the remainder term
+
+let g(t) = P(t) + r(t), for t ∈ ℝ                                     (D2)
+    reads P with the remainder term
+
+1.  For all t ∈ ℝ, r(t) = K/((n + 1) + 1)!·(t − c)⁽ⁿ⁺¹⁾⁺¹.
+    D1
+
+2.  r : ℝ → ℝ
+    mun:function-into
+    requires r is a function on ℝ: from D1
+    requires for all t ∈ ℝ, r(t) ∈ ℝ: membership, from D1
+
+3.  g : ℝ → ℝ
+    mun:function-into
+    requires g is a function on ℝ: from D2
+    requires for all t ∈ ℝ, g(t) ∈ ℝ: membership, from D2, H13, 2
+
+4.  For all t ∈ ℝ, g(t) = P(t) + r(t).
+    D2
+
+5.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+6.  For all x ∈ ℝ, P has derivative Q(x) at x.
+    thm:taylor-polynomial-derivative, from H1, H2, H12, H13, H14, H15, H16
+
+7.  For all x ∈ ℝ, r has derivative K/(n + 1)!·(x − c)ⁿ⁺¹ at x.
+    thm:remainder-term-derivative n := n + 1, from 1, 2
+
+8.  For all x ∈ ℝ, g has derivative Q(x) + K/(n + 1)!·(x − c)ⁿ⁺¹ at x.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    8.1.  P has derivative Q(x) at x
+          instantiate x := x in line 6
+
+    8.2.  r has derivative K/(n + 1)!·(x − c)ⁿ⁺¹ at x
+          instantiate x := x in line 7
+
+    8.3.  g has derivative Q(x) + K/(n + 1)!·(x − c)ⁿ⁺¹ at x
+          thm:derivative-sum-by-rule D := ℝ, f := P, g := r, h := g, c := x, L := Q(x), M := K/(n + 1)!·(x − c)ⁿ⁺¹, from H13, 2, 3, 4, 5, 8.1, 8.2
+          requires Q(x) ∈ ℝ: from H15
+
+9.  For all x ∈ ℝ, g is differentiable at x.
+    proof
+    let x ∈ ℝ                                                         (K2)
+
+    9.1.  g has derivative Q(x) + K/(n + 1)!·(x − c)ⁿ⁺¹ at x
+          instantiate x := x in line 8
+
+    9.2.  g is differentiable at x
+          def:differentiable-at f := g, c := x, from 9.1
+          requires Q(x) + K/(n + 1)!·(x − c)ⁿ⁺¹ ∈ ℝ: membership, from H15
+
+10. (n + 1) + 1 ∈ ℕ
+    mun:nat0-successor k := n + 1
+
+11. 0⁽ⁿ⁺¹⁾⁺¹ = 0
+    mun:zero-power n := (n + 1) + 1, from 10
+
+12. c − c = 0
+    algebra
+
+13. f(c) = g(c)
+    calculation
+      f(c) = P(c)                                              H17
+           = P(c) + K/((n + 1) + 1)!·0                         algebra
+           = P(c) + K/((n + 1) + 1)!·0⁽ⁿ⁺¹⁾⁺¹                  substitute line 11
+           = P(c) + K/((n + 1) + 1)!·(c − c)⁽ⁿ⁺¹⁾⁺¹            substitute line 12
+           = P(c) + r(c)                                       D1
+           = g(c)                                              D2
+    requires P(c) ∈ ℝ: from H13
+
+14. f(z) = g(z)
+    calculation
+      f(z) = P(z) + K/((n + 1) + 1)!·(z − c)⁽ⁿ⁺¹⁾⁺¹            H18
+           = P(z) + r(z)                                       D1
+           = g(z)                                              D2
+
+15. w ∈ (a, b). w is between c and z. f′(w) = g′(w).
+    obtain w: thm:equal-slopes-between, from H1, H2, H5, H6, H7, H8, H9, 3, 9, 13, 14
+
+16. g has derivative Q(w) + K/(n + 1)!·(w − c)ⁿ⁺¹ at w
+    instantiate x := w in line 8
+
+17. g′(w) = Q(w) + K/(n + 1)!·(w − c)ⁿ⁺¹
+    thm:derivative-value D := ℝ, f := g, c := w, L := Q(w) + K/(n + 1)!·(w − c)ⁿ⁺¹, from 3, 5, 16
+    requires Q(w) + K/(n + 1)!·(w − c)ⁿ⁺¹ ∈ ℝ: membership, from H15
+
+18. f′(w) = Q(w) + K/(n + 1)!·(w − c)ⁿ⁺¹
+    transitivity, from 15, 17
+
+19. There is w ∈ (a, b) with (w is between c and z) and f′(w) = Q(w) + K/(n + 1)!·(w − c)ⁿ⁺¹.
+    exhibit, from 15, 18
+
+theorem differentiable-where-a-later-derivative-is
+  note        f⁽ⁿ⁺¹⁾ is the n-th derivative of f′, so where it is defined f′ is.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  let t ∈ the domain of f⁽ⁿ⁺¹⁾                                        (H4)
+  then t ∈ D. f is differentiable at t.
+
+1.  f′ : {s ∈ ℝ : f is differentiable at s} → ℝ
+    mun:derivative-function, from H1
+
+2.  {s ∈ ℝ : f is differentiable at s} ⊆ ℝ
+    mun:set-builder-subset
+
+3.  (f′)⁽ⁿ⁾ = f⁽ⁿ⁺¹⁾
+    thm:derivative-first k := n, from H1
+
+4.  t ∈ the domain of (f′)⁽ⁿ⁾
+    substitute (f′)⁽ⁿ⁾ = f⁽ⁿ⁺¹⁾ (line 3) into H4
+
+5.  For all j ∈ {0, …, n}, t ∈ the domain of (f′)⁽ʲ⁾.
+    mun:nth-derivatives-defined D := {s ∈ ℝ : f is differentiable at s}, f := f′, k := n, c := t, from 1, 2, 4
+
+6.  0 ∈ {0, …, n}
+    def:range-between k := 0, a := 0, b := n
+    requires 0 ≤ n: from H3
+
+7.  t ∈ the domain of (f′)⁽⁰⁾
+    instantiate j := 0 in line 5, from 6
+
+8.  (f′)⁽⁰⁾ = f′
+    def:nth-derivative
+
+9.  t ∈ the domain of f′
+    substitute (f′)⁽⁰⁾ = f′ (line 8) into line 7
+
+10. t ∈ the domain of f. f is differentiable at t.
+    mun:derivative-domain c := t, from H1, 9
+
+11. t ∈ D
+    substitute
+      t ∈ the domain of f            10
+      t ∈ D                          mun:function-domain, from H2
+
+12. t ∈ D. f is differentiable at t.
+    join 10, 11
+
+theorem taylor-polynomial-real
+  note        Each coefficient f⁽ᵏ⁾(c)/k! is a real number, so the sum is.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  let c ∈ ℝ                                                           (H4)
+  assume c ∈ the domain of f⁽ⁿ⁾                                       (H5)
+  then for all k ∈ {0, …, n}, f⁽ᵏ⁾(c)/k! ∈ ℝ. the Taylor polynomial of f of degree n at c : ℝ → ℝ.
+
+1.  For all j ∈ {0, …, n}, c ∈ the domain of f⁽ʲ⁾.
+    mun:nth-derivatives-defined k := n, from H1, H5
+
+2.  For all k ∈ {0, …, n}, f⁽ᵏ⁾(c)/k! ∈ ℝ.
+    proof
+    let k ∈ {0, …, n}                                                 (K1)
+
+    2.1.  c ∈ the domain of f⁽ᵏ⁾
+          instantiate j := k in line 1, from K1
+
+    2.2.  f⁽ᵏ⁾(c) ∈ ℝ
+          mun:nth-derivative-value, from H1, 2.1
+
+    2.3.  f⁽ᵏ⁾(c)/k! ∈ ℝ
+          membership, from 2.2
+
+let R = (x ∈ ℝ ↦ Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ)                   (D1)
+    reads the Taylor polynomial
+
+3.  R = (x ∈ ℝ ↦ Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ)
+    D1
+
+4.  For all x ∈ ℝ, R(x) ∈ ℝ.
+    proof
+    let x ∈ ℝ                                                         (K2)
+
+    4.1.  For all k ∈ {0, …, n}, f⁽ᵏ⁾(c)/k!·(x − c)ᵏ ∈ ℝ.
+          proof
+          let k ∈ {0, …, n}                                           (K3)
+
+          4.1.1.  f⁽ᵏ⁾(c)/k! ∈ ℝ
+                  instantiate k := k in line 2, from K3
+
+          4.1.2.  f⁽ᵏ⁾(c)/k!·(x − c)ᵏ ∈ ℝ
+                  membership, from 4.1.1
+
+    4.2.  Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ ∈ ℝ
+          mun:sum-real a := 0, b := n, from 4.1
+
+    4.3.  R(x) = (y ∈ ℝ ↦ Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(y − c)ᵏ)(x)
+          substitute line 3
+
+    4.4.  R(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+          restate 4.3
+
+    4.5.  R(x) ∈ ℝ
+          substitute R(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ (line 4.4) into line 4.2
+
+5.  R : ℝ → ℝ
+    mun:function-into, from 4
+    requires R is a function on ℝ: from D1
+
+6.  the Taylor polynomial of f of degree n at c = (x ∈ ℝ ↦ Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ)
+    def:taylor-polynomial, from H5
+
+7.  the Taylor polynomial of f of degree n at c = R
+    transitivity, from 6, 3
+
+8.  the Taylor polynomial of f of degree n at c : ℝ → ℝ
+    substitute the Taylor polynomial of f of degree n at c = R (line 7) into line 5
+
+9.  For all k ∈ {0, …, n}, f⁽ᵏ⁾(c)/k! ∈ ℝ. the Taylor polynomial of f of degree n at c : ℝ → ℝ.
+    join 2, 8
+
+theorem sum-at-the-centre
+  note        A sum of powers of 0 is its first term.
+  let a : ℕ₀ → ℝ                                                      (H1)
+  then for all n ∈ ℕ₀, Σ(k = 0 to n) a(k)·0ᵏ = a(0)
+
+1.  For all n ∈ ℕ₀, Σ(k = 0 to n) a(k)·0ᵏ = a(0).
+    induction on n starting at 0
+
+    base
+    1.1.  Σ(k = 0 to 0) a(k)·0ᵏ = a(0)
+          calculation
+            Σ(k = 0 to 0) a(k)·0ᵏ = a(0)·0⁰      mun:sum-single
+                                  = a(0)         algebra
+          requires a(0) ∈ ℝ: from H1
+
+    step
+    let n ∈ ℕ₀                                                        (K1)
+    assume step 1 is true for n, the induction hypothesis             (IH)
+
+    1.2.  n + 1 ∈ ℕ
+          mun:nat0-successor k := n
+
+    1.3.  0ⁿ⁺¹ = 0
+          mun:zero-power n := n + 1, from 1.2
+
+    1.4.  Σ(k = 0 to n + 1) a(k)·0ᵏ = a(0)
+          calculation
+            Σ(k = 0 to n + 1) a(k)·0ᵏ = Σ(k = 0 to n) a(k)·0ᵏ + a(n + 1)·0ⁿ⁺¹      mun:sum-last
+                                      = a(0) + a(n + 1)·0ⁿ⁺¹                       substitute IH
+                                      = a(0) + a(n + 1)·0                          substitute line 1.3
+                                      = a(0)                                       algebra
+          requires a(0) ∈ ℝ: from H1
+          requires a(n + 1) ∈ ℝ: from H1
+
+theorem zeroth-derivative-at-a-point
+  note        f⁽⁰⁾ is f, so the two have one value.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ the domain of f⁽⁰⁾                                          (H3)
+  then f⁽⁰⁾(c) = f(c)
+
+1.  f⁽⁰⁾ = f
+    def:nth-derivative
+
+2.  the domain of f⁽⁰⁾ ⊆ ℝ. f⁽⁰⁾ : the domain of f⁽⁰⁾ → ℝ.
+    mun:nth-derivative-function k := 0, from H1, H2
+
+3.  f⁽⁰⁾(c) = f(c)
+    mun:equal-functions-at-a-point X := the domain of f⁽⁰⁾, Y := D, f := f⁽⁰⁾, g := f, Z := ℝ, from H2, H3, 1, 2
+
+theorem taylor-polynomial-at-centre
+  note        Every term after the first has the factor c − c.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  let c ∈ ℝ                                                           (H4)
+  assume c ∈ the domain of f⁽ⁿ⁾                                       (H5)
+  let P : ℝ → ℝ                                                       (H6)
+  assume P = the Taylor polynomial of f of degree n at c              (H7)
+  then P(c) = f(c)
+
+let a(k) = f⁽ᵏ⁾(c)/k!    if k ≤ n
+           0             otherwise,  for k ∈ ℕ₀                       (D1)
+    reads the coefficients of P, with 0 after them
+
+1.  For all k ∈ {0, …, n}, f⁽ᵏ⁾(c)/k! ∈ ℝ.
+    thm:taylor-polynomial-real, from H1, H2, H5
+
+2.  For all k ∈ {0, …, n}, a(k) = f⁽ᵏ⁾(c)/k!.
+    proof
+    let k ∈ {0, …, n}                                                 (K1)
+
+    2.1.  k ≤ n
+          mun:range-bounds a := 0, b := n, from K1
+
+    2.2.  a(k) = f⁽ᵏ⁾(c)/k!
+          D1, from 2.1
+
+3.  For all k ∈ ℕ₀, a(k) ∈ ℝ.
+    proof
+    let k ∈ ℕ₀                                                        (K2)
+
+    3.1.  k ≤ n or not k ≤ n
+          axi:excluded-middle P := k ≤ n
+
+    3.2.  a(k) ∈ ℝ
+          cases, from 3.1
+
+          case
+          assume k ≤ n                                                (C1)
+
+          3.2.1.  k ∈ {0, …, n}
+                  def:range-between a := 0, b := n
+                  requires 0 ≤ k: from K2
+                  requires k ≤ n: from C1
+
+          3.2.2.  f⁽ᵏ⁾(c)/k! ∈ ℝ
+                  instantiate k := k in line 1, from 3.2.1
+
+          3.2.3.  a(k) = f⁽ᵏ⁾(c)/k!
+                  D1, from C1
+
+          3.2.4.  a(k) ∈ ℝ
+                  membership, from 3.2.2, 3.2.3
+
+          case
+          assume not k ≤ n                                            (C2)
+
+          3.2.5.  a(k) = 0
+                  D1, from C2
+
+          3.2.6.  a(k) ∈ ℝ
+                  membership, from 3.2.5
+
+4.  a : ℕ₀ → ℝ
+    mun:function-into, from 3
+    requires a is a function on ℕ₀: from D1
+
+5.  the Taylor polynomial of f of degree n at c = the function R on ℝ with R(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+    def:taylor-polynomial, from H5
+
+6.  P = the function R on ℝ with R(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+    transitivity, from H7, 5
+
+7.  c − c = 0
+    algebra
+
+8.  For all k ∈ {0, …, n}, f⁽ᵏ⁾(c)/k!·(c − c)ᵏ = a(k)·0ᵏ.
+    proof
+    let k ∈ {0, …, n}                                                 (K3)
+
+    8.1.  a(k) = f⁽ᵏ⁾(c)/k!
+          instantiate k := k in line 2, from K3
+
+    8.2.  f⁽ᵏ⁾(c)/k!·(c − c)ᵏ = a(k)·0ᵏ
+          calculation
+            f⁽ᵏ⁾(c)/k!·(c − c)ᵏ = a(k)·(c − c)ᵏ      substitute line 8.1
+                                = a(k)·0ᵏ            substitute line 7
+
+9.  For all k ∈ {0, …, n}, a(k)·0ᵏ ∈ ℝ.
+    membership, from 4
+
+10. For all k ∈ {0, …, n}, f⁽ᵏ⁾(c)/k!·(c − c)ᵏ ∈ ℝ.
+    proof
+    let k ∈ {0, …, n}                                                 (K4)
+
+    10.1. f⁽ᵏ⁾(c)/k!·(c − c)ᵏ = a(k)·0ᵏ
+          instantiate k := k in line 8, from K4
+
+    10.2. a(k)·0ᵏ ∈ ℝ
+          instantiate k := k in line 9, from K4
+
+    10.3. f⁽ᵏ⁾(c)/k!·(c − c)ᵏ ∈ ℝ
+          substitute f⁽ᵏ⁾(c)/k!·(c − c)ᵏ = a(k)·0ᵏ (line 10.1) into line 10.2
+
+11. For all m ∈ ℕ₀, Σ(k = 0 to m) a(k)·0ᵏ = a(0).
+    thm:sum-at-the-centre, from 4
+
+12. For all j ∈ {0, …, n}, c ∈ the domain of f⁽ʲ⁾.
+    mun:nth-derivatives-defined k := n, from H1, H2, H5
+
+13. 0 ∈ {0, …, n}
+    def:range-between a := 0, b := n
+    requires 0 ≤ n: from H3
+
+14. c ∈ the domain of f⁽⁰⁾
+    instantiate j := 0 in line 12, from 13
+
+15. f⁽⁰⁾(c) ∈ ℝ
+    mun:nth-derivative-value, from H1, H2, 14
+
+16. f⁽⁰⁾(c) = f(c)
+    thm:zeroth-derivative-at-a-point, from H1, H2, 14
+
+17. P(c) = (the function R on ℝ with R(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ)(c)
+    substitute line 6
+
+18. P(c) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(c − c)ᵏ
+    restate 17
+
+19. a(0) = f⁽⁰⁾(c)/0!
+    instantiate k := 0 in line 2, from 13
+
+20. 0! = 1
+    def:factorial
+
+21. f(c) ∈ ℝ
+    substitute f⁽⁰⁾(c) = f(c) (line 16) into line 15
+
+22. P(c) = f(c)
+    calculation
+      P(c) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(c − c)ᵏ      18
+           = Σ(k = 0 to n) a(k)·0ᵏ                  mun:sum-termwise a := 0, b := n, from 8, 9, 10
+           = a(0)                                   instantiate m := n in line 11
+           = f⁽⁰⁾(c)/0!                             19
+           = f(c)/0!                                substitute line 16
+           = f(c)/1                                 substitute line 20
+           = f(c)                                   algebra
+    requires f(c) ∈ ℝ: from 21
+
+theorem between-apart
+  note        A point between c and z is not c.
+  let c ∈ ℝ                                                           (H1)
+  let z ∈ ℝ                                                           (H2)
+  let w ∈ ℝ                                                           (H3)
+  assume w is between c and z                                         (H4)
+  then w ≠ c
+
+1.  (c < w and w < z) or (z < w and w < c)
+    def:between-numbers, from H4
+
+2.  w ≠ c
+    cases, from 1
+
+    case
+    assume c < w and w < z                                            (C1)
+
+    2.1.  c < w
+          restate C1
+
+    2.2.  w ≠ c
+          inequalities
+            c < w          2.1
+            w > c          restate
+            w ≠ c          weakening
+
+    case
+    assume z < w and w < c                                            (C2)
+
+    2.3.  w < c
+          restate C2
+
+    2.4.  w ≠ c
+          inequalities
+            w < c          2.3
+            w ≠ c          weakening
+
+theorem taylor-polynomial-of-degree-zero
+  note        Its one term is f(c)/0! times (x − c)⁰.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let x ∈ ℝ                                                           (H4)
+  then (the Taylor polynomial of f of degree 0 at c)(x) = f(c)
+
+1.  f(c) ∈ ℝ
+    membership, from H2, H3
+
+2.  c ∈ ℝ
+    mun:in-subset, from H1, H3
+
+3.  f⁽⁰⁾ = f
+    def:nth-derivative
+
+4.  c ∈ the domain of f
+    substitute
+      c ∈ D                          H3
+      c ∈ the domain of f            mun:function-domain, from H2
+
+5.  c ∈ the domain of f⁽⁰⁾
+    substitute f⁽⁰⁾ = f (line 3) into line 4
+
+6.  the Taylor polynomial of f of degree 0 at c = the function R on ℝ with R(y) = Σ(k = 0 to 0) f⁽ᵏ⁾(c)/k!·(y − c)ᵏ
+    def:taylor-polynomial, from 5
+
+7.  (the Taylor polynomial of f of degree 0 at c)(x) = (the function R on ℝ with R(y) = Σ(k = 0 to 0) f⁽ᵏ⁾(c)/k!·(y − c)ᵏ)(x)
+    substitute line 6
+
+8.  f⁽⁰⁾(c) = f(c)
+    thm:zeroth-derivative-at-a-point, from H1, H2, 5
+
+9.  For all k ∈ {0, …, 0}, f⁽ᵏ⁾(c)/k! ∈ ℝ.
+    thm:taylor-polynomial-real n := 0, from H1, H2, 2, 5
+
+10. For all k ∈ {0, …, 0}, f⁽ᵏ⁾(c)/k!·(x − c)ᵏ ∈ ℝ.
+    proof
+    let k ∈ {0, …, 0}                                                 (K1)
+
+    10.1. f⁽ᵏ⁾(c)/k! ∈ ℝ
+          instantiate k := k in line 9, from K1
+
+    10.2. f⁽ᵏ⁾(c)/k!·(x − c)ᵏ ∈ ℝ
+          membership, from 2, 10.1
+
+11. 0! = 1
+    def:factorial
+
+12. (the Taylor polynomial of f of degree 0 at c)(x) = Σ(k = 0 to 0) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
+    restate 7
+
+13. (the Taylor polynomial of f of degree 0 at c)(x) = f(c)
+    calculation
+      (the Taylor polynomial of f of degree 0 at c)(x) = Σ(k = 0 to 0) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ      12
+                                                       = f⁽⁰⁾(c)/0!·(x − c)⁰                    mun:sum-single, from 10
+                                                       = f(c)/0!·(x − c)⁰                       substitute line 8
+                                                       = f(c)/1·(x − c)⁰                        substitute line 11
+                                                       = f(c)                                   algebra
+    requires f(c) ∈ ℝ: from 1
+    requires c ∈ ℝ: from 2
+
+theorem taylor-first-case
+  note        Taylor's theorem for the polynomial of degree 0: the mean value
+              theorem, on either side of c.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let c ∈ (a, b)                                                      (H3)
+  let K ∈ ℝ                                                           (H4)
+  let D ⊆ ℝ                                                           (H5)
+  let g : D → ℝ                                                       (H6)
+  let z ∈ (a, b)                                                      (H7)
+  assume (a, b) ⊆ the domain of g⁽⁰⁺¹⁾                                (H8)
+  assume z ≠ c                                                        (H9)
+  assume g(z) = (the Taylor polynomial of g of degree 0 at c)(z) + K/(0 + 1)!·(z − c)⁰⁺¹    (H10)
+  then there is ξ ∈ (a, b) with (ξ is between c and z) and g⁽⁰⁺¹⁾(ξ) = K
+
+1.  For all t ∈ (a, b), t ∈ D.
+    proof
+    let t ∈ (a, b)                                                    (K1)
+
+    1.1.  t ∈ the domain of g⁽⁰⁺¹⁾
+          mun:in-subset, from H8, K1
+
+    1.2.  t ∈ D
+          thm:differentiable-where-a-later-derivative-is n := 0, from H5, H6, 1.1
+
+2.  (a, b) ⊆ D
+    def:subset, from 1
+
+3.  For all t ∈ (a, b), g is differentiable at t.
+    proof
+    let t ∈ (a, b)                                                    (K2)
+
+    3.1.  t ∈ the domain of g⁽⁰⁺¹⁾
+          mun:in-subset, from H8, K2
+
+    3.2.  g is differentiable at t
+          thm:differentiable-where-a-later-derivative-is n := 0, from H5, H6, 3.1
+
+4.  c ∈ D
+    mun:in-subset, from H3, 2
+
+5.  g(c) ∈ ℝ
+    membership, from H6, 4
+
+6.  (the Taylor polynomial of g of degree 0 at c)(z) = g(c)
+    thm:taylor-polynomial-of-degree-zero f := g, x := z, from H5, H6, 4
+
+let r(t) = K·t + (g(c) − K·c), for t ∈ ℝ                              (D1)
+    reads the line through (c, g(c)) with slope K
+
+7.  For all t ∈ ℝ, r(t) = K·t + (g(c) − K·c).
+    D1
+
+8.  r : ℝ → ℝ
+    mun:function-into
+    requires r is a function on ℝ: from D1
+    requires for all t ∈ ℝ, r(t) ∈ ℝ: membership, from D1, 5
+
+9.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+10. For all t ∈ ℝ, r has derivative K at t.
+    proof
+    let t ∈ ℝ                                                         (K3)
+
+    10.1. (t − 1, t + 1) ⊆ ℝ
+          mun:open-interval-real a := t − 1, b := t + 1
+
+    10.2. r has derivative K at t
+          thm:derivative-linear D := ℝ, h := r, m := K, b := g(c) − K·c, c := t, r := 1, from 5, 7, 8, 9, 10.1
+
+11. For all t ∈ ℝ, r is differentiable at t.
+    proof
+    let t ∈ ℝ                                                         (K4)
+
+    11.1. r has derivative K at t
+          instantiate t := t in line 10
+
+    11.2. r is differentiable at t
+          def:differentiable-at f := r, c := t, from 11.1
+
+12. g(c) = r(c)
+    calculation
+      g(c) = K·c + (g(c) − K·c)      algebra
+           = r(c)                    D1
+    requires g(c) ∈ ℝ: from 5
+
+13. 1! = 1
+    def:factorial
+
+14. g(z) = r(z)
+    calculation
+      g(z) = (the Taylor polynomial of g of degree 0 at c)(z) + K/(0 + 1)!·(z − c)⁰⁺¹      H10
+           = g(c) + K/(0 + 1)!·(z − c)⁰⁺¹            substitute line 6
+           = g(c) + K/1!·(z − c)¹                    arithmetic
+           = g(c) + K/1·(z − c)¹                     substitute line 13
+           = K·z + (g(c) − K·c)                      algebra
+           = r(z)                                    D1
+    requires g(c) ∈ ℝ: from 5
+
+15. ξ ∈ (a, b). ξ is between c and z. g′(ξ) = r′(ξ).
+    obtain ξ: thm:equal-slopes-between, from H3, H5, H6, H7, H9, 2, 3, 8, 11, 12, 14
+
+16. r has derivative K at ξ
+    instantiate t := ξ in line 10
+
+17. r′(ξ) = K
+    thm:derivative-value D := ℝ, f := r, c := ξ, L := K, from 8, 9, 16
+
+18. ξ ∈ the domain of g⁽⁰⁺¹⁾
+    mun:in-subset, from H8, 15
+
+19. g⁽⁰⁺¹⁾(ξ) = (g′)⁽⁰⁾(ξ)
+    mun:derivative-first-at-a-point k := 0, from H5, H6, 18
+
+20. (g′)⁽⁰⁾ = g⁽⁰⁺¹⁾
+    thm:derivative-first k := 0, from H5, H6
+
+21. ξ ∈ the domain of (g′)⁽⁰⁾
+    substitute (g′)⁽⁰⁾ = g⁽⁰⁺¹⁾ (line 20) into line 18
+
+22. {t ∈ ℝ : g is differentiable at t} ⊆ ℝ
+    mun:set-builder-subset
+
+23. g′ : {t ∈ ℝ : g is differentiable at t} → ℝ
+    mun:derivative-function, from H5, H6
+
+24. (g′)⁽⁰⁾(ξ) = g′(ξ)
+    thm:zeroth-derivative-at-a-point D := {t ∈ ℝ : g is differentiable at t}, f := g′, from 21, 22, 23
+
+25. g⁽⁰⁺¹⁾(ξ) = K
+    calculation
+      g⁽⁰⁺¹⁾(ξ) = (g′)⁽⁰⁾(ξ)      19
+                = g′(ξ)           24
+                = r′(ξ)           15
+                = K               17
+
+26. There is ξ ∈ (a, b) with (ξ is between c and z) and g⁽⁰⁺¹⁾(ξ) = K.
+    exhibit, from 15, 25
+
+theorem taylor-for-each-degree
+  note        By induction on the degree, for all functions at once: if f is
+              its polynomial of degree n + 1 plus the remainder term at z,
+              then f′ is its own polynomial of degree n plus the next
+              remainder term at a point w between c and z.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let c ∈ (a, b)                                                      (H3)
+  let K ∈ ℝ                                                           (H4)
+  then for all n ∈ ℕ₀, for all D ⊆ ℝ, for all g : D → ℝ, for all z ∈ (a, b), if (a, b) ⊆ the domain of g⁽ⁿ⁺¹⁾ and z ≠ c and g(z) = (the Taylor polynomial of g of degree n at c)(z) + K/(n + 1)!·(z − c)ⁿ⁺¹ then there is ξ ∈ (a, b) with (ξ is between c and z) and g⁽ⁿ⁺¹⁾(ξ) = K
+
+1.  For all n ∈ ℕ₀, for all D ⊆ ℝ, for all g : D → ℝ, for all z ∈ (a, b), if (a, b) ⊆ the domain of g⁽ⁿ⁺¹⁾ and z ≠ c and g(z) = (the Taylor polynomial of g of degree n at c)(z) + K/(n + 1)!·(z − c)ⁿ⁺¹ then there is ξ ∈ (a, b) with (ξ is between c and z) and g⁽ⁿ⁺¹⁾(ξ) = K.
+    induction on n starting at 0
+
+    base
+    1.1.  For all D ⊆ ℝ, for all g : D → ℝ, for all z ∈ (a, b), if (a, b) ⊆ the domain of g⁽⁰⁺¹⁾ and z ≠ c and g(z) = (the Taylor polynomial of g of degree 0 at c)(z) + K/(0 + 1)!·(z − c)⁰⁺¹ then there is ξ ∈ (a, b) with (ξ is between c and z) and g⁽⁰⁺¹⁾(ξ) = K.
+          proof
+          let D ⊆ ℝ                                                   (K1)
+          let g : D → ℝ                                               (K2)
+          let z ∈ (a, b)                                              (K3)
+          assume (a, b) ⊆ the domain of g⁽⁰⁺¹⁾ and z ≠ c and g(z) = (the Taylor polynomial of g of degree 0 at c)(z) + K/(0 + 1)!·(z − c)⁰⁺¹    (A1)
+
+          1.1.1.  There is ξ ∈ (a, b) with (ξ is between c and z) and g⁽⁰⁺¹⁾(ξ) = K.
+                  thm:taylor-first-case, from A1, H3, K1, K2, K3
+
+    step
+    let n ∈ ℕ₀                                                        (K4)
+    assume step 1 is true for n, the induction hypothesis             (IH)
+    by          proof
+    let D ⊆ ℝ                                                         (K5)
+    let g : D → ℝ                                                     (K6)
+    let z ∈ (a, b)                                                    (K7)
+    assume (a, b) ⊆ the domain of g⁽⁽ⁿ⁺¹⁾⁺¹⁾ and z ≠ c and g(z) = (the Taylor polynomial of g of degree n + 1 at c)(z) + K/((n + 1) + 1)!·(z − c)⁽ⁿ⁺¹⁾⁺¹    (A2)
+
+    1.2.  (a, b) ⊆ the domain of g⁽⁽ⁿ⁺¹⁾⁺¹⁾
+          restate A2
+
+    1.3.  z ≠ c
+          restate A2
+
+    1.4.  g(z) = (the Taylor polynomial of g of degree n + 1 at c)(z) + K/((n + 1) + 1)!·(z − c)⁽ⁿ⁺¹⁾⁺¹
+          restate A2
+
+    1.5.  For all t ∈ (a, b), t ∈ D.
+          proof
+          let t ∈ (a, b)                                              (K8)
+
+          1.5.1.  t ∈ the domain of g⁽⁽ⁿ⁺¹⁾⁺¹⁾
+                  mun:in-subset, from K8, 1.2
+
+          1.5.2.  t ∈ D
+                  thm:differentiable-where-a-later-derivative-is n := n + 1, from K5, K6, 1.5.1
+
+    1.6.  (a, b) ⊆ D
+          def:subset, from 1.5
+
+    1.7.  For all t ∈ (a, b), g is differentiable at t.
+          proof
+          let t ∈ (a, b)                                              (K9)
+
+          1.7.1.  t ∈ the domain of g⁽⁽ⁿ⁺¹⁾⁺¹⁾
+                  mun:in-subset, from K9, 1.2
+
+          1.7.2.  g is differentiable at t
+                  thm:differentiable-where-a-later-derivative-is n := n + 1, from K5, K6, 1.7.1
+
+    1.8.  c ∈ the domain of g⁽⁽ⁿ⁺¹⁾⁺¹⁾
+          mun:in-subset, from H3, 1.2
+
+    1.9.  For all j ∈ {0, …, (n + 1) + 1}, c ∈ the domain of g⁽ʲ⁾.
+          mun:nth-derivatives-defined k := (n + 1) + 1, from K5, K6, 1.8
+
+    1.10. n + 1 ∈ {0, …, (n + 1) + 1}
+          def:range-between a := 0, b := (n + 1) + 1
+          requires 0 ≤ n + 1: inequalities, from K4
+          requires n + 1 ≤ (n + 1) + 1: inequalities
+
+    1.11. c ∈ the domain of g⁽ⁿ⁺¹⁾
+          instantiate j := n + 1 in line 1.9, from 1.10
+
+    1.12. {t ∈ ℝ : g is differentiable at t} ⊆ ℝ
+          mun:set-builder-subset
+
+    1.13. g′ : {t ∈ ℝ : g is differentiable at t} → ℝ
+          mun:derivative-function, from K5, K6
+
+    1.14. (g′)⁽ⁿ⁾ = g⁽ⁿ⁺¹⁾
+          thm:derivative-first k := n, from K5, K6
+
+    1.15. c ∈ the domain of (g′)⁽ⁿ⁾
+          substitute (g′)⁽ⁿ⁾ = g⁽ⁿ⁺¹⁾ (line 1.14) into line 1.11
+
+    let P = the Taylor polynomial of g of degree n + 1 at c           (D1)
+        reads the polynomial of g
+
+    let Q = the Taylor polynomial of g′ of degree n at c              (D2)
+        reads the polynomial of g′
+
+    1.16. P = the Taylor polynomial of g of degree n + 1 at c
+          D1
+
+    1.17. Q = the Taylor polynomial of g′ of degree n at c
+          D2
+
+    1.18. the Taylor polynomial of g of degree n + 1 at c : ℝ → ℝ
+          thm:taylor-polynomial-real n := n + 1, from K5, K6, 1.11
+
+    1.19. P : ℝ → ℝ
+          substitute P = the Taylor polynomial of g of degree n + 1 at c (line 1.16) into line 1.18
+
+    1.20. the Taylor polynomial of g′ of degree n at c : ℝ → ℝ
+          thm:taylor-polynomial-real D := {t ∈ ℝ : g is differentiable at t}, f := g′, from 1.12, 1.13, 1.15
+
+    1.21. Q : ℝ → ℝ
+          substitute Q = the Taylor polynomial of g′ of degree n at c (line 1.17) into line 1.20
+
+    1.22. P(c) = g(c)
+          thm:taylor-polynomial-at-centre n := n + 1, from K5, K6, 1.11, 1.16, 1.19
+
+    1.23. g(z) = P(z) + K/((n + 1) + 1)!·(z − c)⁽ⁿ⁺¹⁾⁺¹
+          substitute P = the Taylor polynomial of g of degree n + 1 at c (line 1.16) into line 1.4
+
+    1.24. w ∈ (a, b). w is between c and z. g′(w) = Q(w) + K/(n + 1)!·(w − c)ⁿ⁺¹.
+          obtain w: thm:taylor-step f := g, from H3, K5, K6, K7, 1.3, 1.6, 1.7, 1.11, 1.16, 1.17, 1.19, 1.21, 1.22, 1.23
+
+    1.25. g′(w) = (the Taylor polynomial of g′ of degree n at c)(w) + K/(n + 1)!·(w − c)ⁿ⁺¹
+          substitute Q = the Taylor polynomial of g′ of degree n at c (line 1.17) into line 1.24
+
+    1.26. (g′)⁽ⁿ⁺¹⁾ = g⁽⁽ⁿ⁺¹⁾⁺¹⁾
+          thm:derivative-first k := n + 1, from K5, K6
+
+    1.27. (a, b) ⊆ the domain of (g′)⁽ⁿ⁺¹⁾
+          substitute (g′)⁽ⁿ⁺¹⁾ = g⁽⁽ⁿ⁺¹⁾⁺¹⁾ (line 1.26) into line 1.2
+
+    1.28. w ≠ c
+          thm:between-apart, from 1.24
+
+    1.29. There is ξ ∈ (a, b) with (ξ is between c and w) and (g′)⁽ⁿ⁺¹⁾(ξ) = K.
+          instantiate D := {t ∈ ℝ : g is differentiable at t}, g := g′, z := w in IH, from 1.12, 1.13, 1.24, 1.25, 1.27, 1.28
+
+    1.30. ξ ∈ (a, b). ξ is between c and w. (g′)⁽ⁿ⁺¹⁾(ξ) = K.
+          obtain ξ from line 1.29
+
+    1.31. ξ ∈ the domain of g⁽⁽ⁿ⁺¹⁾⁺¹⁾
+          mun:in-subset, from 1.2, 1.30
+
+    1.32. g⁽⁽ⁿ⁺¹⁾⁺¹⁾(ξ) = (g′)⁽ⁿ⁺¹⁾(ξ)
+          mun:derivative-first-at-a-point k := n + 1, from K5, K6, 1.31
+
+    1.33. g⁽⁽ⁿ⁺¹⁾⁺¹⁾(ξ) = K
+          transitivity, from 1.32, 1.30
+
+    1.34. ξ is between c and z
+          thm:between-nested, from 1.24, 1.30
+
+    1.35. There is ξ ∈ (a, b) with (ξ is between c and z) and g⁽⁽ⁿ⁺¹⁾⁺¹⁾(ξ) = K.
+          exhibit, from 1.30, 1.33, 1.34
+
+theorem taylor
+  note        Taylor's theorem with the remainder in Lagrange's form.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  let a ∈ ℝ                                                           (H4)
+  let b ∈ ℝ                                                           (H5)
+  assume (a, b) ⊆ the domain of f⁽ⁿ⁺¹⁾                                (H6)
+  let c ∈ (a, b)                                                      (H7)
+  let x ∈ (a, b)                                                      (H8)
+  assume x ≠ c                                                        (H9)
+  let P : ℝ → ℝ                                                       (H10)
+  assume P = the Taylor polynomial of f of degree n at c              (H11)
+  then there is ξ ∈ (a, b) with (ξ is between c and x) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹
+
+1.  x ∈ the domain of f⁽ⁿ⁺¹⁾
+    mun:in-subset, from H6, H8
+
+2.  x ∈ D
+    thm:differentiable-where-a-later-derivative-is, from H1, H2, 1
+
+3.  f(x) ∈ ℝ
+    membership, from H2, 2
+
+4.  P(x) ∈ ℝ
+    membership, from H10
+
+5.  x − c ≠ 0
+    algebra, from H9
+
+6.  (x − c)ⁿ⁺¹ ≠ 0
+    mun:power-nonzero, from 5
+
+let K = (f(x) − P(x))·(n + 1)!/(x − c)ⁿ⁺¹, a real number              (D1)
+    membership, from 3, 4, 6
+    reads the number the remainder term needs at x
+
+7.  f(x) = P(x) + K/(n + 1)!·(x − c)ⁿ⁺¹
+    calculation
+      f(x) = P(x) + ((f(x) − P(x))·(n + 1)!/(x − c)ⁿ⁺¹)/(n + 1)!·(x − c)ⁿ⁺¹      algebra
+           = P(x) + K/(n + 1)!·(x − c)ⁿ⁺¹                                        D1
+    requires f(x) ∈ ℝ: from 3
+    requires P(x) ∈ ℝ: from 4
+    requires (x − c)ⁿ⁺¹ ≠ 0: from 6
+
+8.  f(x) = (the Taylor polynomial of f of degree n at c)(x) + K/(n + 1)!·(x − c)ⁿ⁺¹
+    substitute P = the Taylor polynomial of f of degree n at c (H11) into line 7
+
+9.  For all m ∈ ℕ₀, for all D ⊆ ℝ, for all g : D → ℝ, for all z ∈ (a, b), if (a, b) ⊆ the domain of g⁽ᵐ⁺¹⁾ and z ≠ c and g(z) = (the Taylor polynomial of g of degree m at c)(z) + K/(m + 1)!·(z − c)ᵐ⁺¹ then there is ξ ∈ (a, b) with (ξ is between c and z) and g⁽ᵐ⁺¹⁾(ξ) = K.
+    thm:taylor-for-each-degree, from H7
+
+10. There is ξ ∈ (a, b) with (ξ is between c and x) and f⁽ⁿ⁺¹⁾(ξ) = K.
+    instantiate m := n, D := D, g := f, z := x in line 9, from H1, H2, H6, H8, H9, 8
+
+11. ξ ∈ (a, b). ξ is between c and x. f⁽ⁿ⁺¹⁾(ξ) = K.
+    obtain ξ from line 10
+
+12. f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹
+    substitute f⁽ⁿ⁺¹⁾(ξ) = K (line 11) into line 7
+
+13. There is ξ ∈ (a, b) with (ξ is between c and x) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − c)ⁿ⁺¹.
+    exhibit, from 11, 12

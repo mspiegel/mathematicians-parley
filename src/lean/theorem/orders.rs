@@ -1715,10 +1715,15 @@ impl<'a> Proof<'a> {
                     _ => return Route::no(format!("no value for {}", letter.text())),
                 },
             };
+            // The set the letter is in, at the values given before it: for
+            // all E ⊆ ℝ and g : E → ℝ, read at a set for E, g's own domain.
+            let set = &matching::substitute_apart(set, &binding, writer.ctx);
             binding.insert(Symbol::of(&letter.text()), value.clone());
-            // A member of a set: the value, and that it is in the set.
-            if let Some(members) = writer.members_of(set) {
-                match writer.element_term(&value, &members) {
+            // A function or map between sets: it, and that it maps the one
+            // into the other. Asked before whether the set has members, as
+            // where the quantifier is written (`Writer::quantified`).
+            if let (FUNCTIONS_FROM, [from, to]) = (set.notation(), set.children()) {
+                match self.function_given(writer, &value, from, to) {
                     Route::Built(p) => {
                         given.push((p.clone(), true));
                         args.push(p);
@@ -1732,10 +1737,9 @@ impl<'a> Proof<'a> {
                 body = inner;
                 continue;
             }
-            // A function or map between sets: it, and that it maps the one
-            // into the other.
-            if let (FUNCTIONS_FROM, [from, to]) = (set.notation(), set.children()) {
-                match self.function_given(writer, &value, from, to) {
+            // A member of a set: the value, and that it is in the set.
+            if let Some(members) = writer.members_of(set) {
+                match writer.element_term(&value, &members) {
                     Route::Built(p) => {
                         given.push((p.clone(), true));
                         args.push(p);

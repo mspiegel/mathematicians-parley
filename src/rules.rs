@@ -102,6 +102,10 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     ("crn", &[0], "rneqd"),
     // A domain, as the sign of a permutation is built: pmSgn of its own.
     ("cdm", &[0], "dmeqd"),
+    // A function given by recursion, whose step is a map of two arguments:
+    // the rules of g⁽ᵏ⁾ hold g, which a "for all g" binds.
+    ("cmpo", &[4], "mpoeq3dv"),
+    ("cfrecs", &[2], "gfrecseq3d"),
     ("cun", &[0], "uneq1d"),
     ("cun", &[1], "uneq2d"),
     ("cun", &[0, 1], "uneq12d"),

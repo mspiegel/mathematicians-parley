@@ -1598,23 +1598,39 @@ impl<'a> Proof<'a> {
         }
         // Of the function's domain, the equation's own half, A = B; of its
         // type, that the two take the same set into the same set.
-        let mut whole = Vec::new();
-        if domain {
-            whole.push("1");
-        }
-        if typed {
-            match self.type_put(rec) {
-                Route::Built(lemma) => whole.push(lemma),
-                Route::Declined(d) => return Route::Declined(d),
-            }
-        }
-        let whole = whole.into_iter().map(|field| Printed {
+        let half = |field: &str| Printed {
             kind: TermKind::Field {
                 inner: Box::new(t::bracket(equation.clone())),
                 field: field.to_string(),
             },
             ty: None,
-        });
+        };
+        let mut whole = Vec::new();
+        if domain {
+            // The line and the claim are both rewritten, so either way round
+            // makes them one. A set the other is written with, the D of the
+            // domain of f⁽⁰⁾, is the one put: `simp` would rewrite it again
+            // inside what it had put.
+            let grows = sets::same_domain(&stated).is_some_and(|d| {
+                let (from, to) = match rec.put.turned {
+                    false => (d.of_left, d.of_right),
+                    true => (d.of_right, d.of_left),
+                };
+                let from = bare_term(from).text();
+                to.walk().iter().any(|part| part.text() == from)
+                    && bare_term(to).text() != from
+            });
+            whole.push(match grows {
+                true => t::backwards(half("1")),
+                false => t::forwards(half("1")),
+            });
+        }
+        if typed {
+            match self.type_put(rec) {
+                Route::Built(lemma) => whole.push(t::forwards(half(lemma))),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
         let rules: Vec<_> = lemmas
             .into_values()
             .map(|l| {
@@ -1633,7 +1649,8 @@ impl<'a> Proof<'a> {
                     ty: None,
                 })
             })
-            .chain(values.into_iter().chain(whole).map(t::forwards))
+            .chain(values.into_iter().map(t::forwards))
+            .chain(whole)
             .collect();
         let into = match (&rec.into, row) {
             (SubstitutedInto::ClaimSide(_), _) if members => {

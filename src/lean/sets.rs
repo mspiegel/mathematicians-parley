@@ -123,6 +123,29 @@ pub(super) fn is_same_function(stated: &Printed) -> bool {
     }
 }
 
+/// The two domains an equation of functions on sets says are one, the A and
+/// B of `SameFunction f g A B`, f's first.
+pub(super) struct SameDomain<'a> {
+    pub of_left: &'a Printed,
+    pub of_right: &'a Printed,
+}
+
+/// The domains `stated` says are one, where it is an equation of functions
+/// on sets (`is_same_function`).
+pub(super) fn same_domain(stated: &Printed) -> Option<SameDomain<'_>> {
+    use super::doc::Arg::Explicit;
+    match &stated.kind {
+        TermKind::Paren(inner) => same_domain(inner),
+        TermKind::App { args, .. } if is_same_function(stated) => {
+            let [_, _, Explicit(of_left), Explicit(of_right)] = args.as_slice() else {
+                return None;
+            };
+            Some(SameDomain { of_left, of_right })
+        }
+        _ => None,
+    }
+}
+
 /// The proof of an equation Lean states with one term on both sides,
 /// `stated`: `rfl`, and of two functions on a set, `SameFunction f f A A`
 /// (`Writer::function_equality`), the bridge's `SameFunction.refl f A`.

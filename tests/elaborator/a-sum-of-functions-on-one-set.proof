@@ -25,3 +25,18 @@ theorem a-sum-of-functions-on-one-set-with-derivative-zero
 
 3.  f has derivative 0 + m at c
     mun:derivative-plus-linear f := f + h, g := f, K := 0, from H1, H2, H4, H6, H7, 2
+
+theorem a-sum-with-a-function-on-the-line-with-derivative-zero
+  note        The same where h is on all of ℝ: D and ℝ have D in common.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let h : ℝ → ℝ                                                       (H3)
+  let c ∈ D                                                           (H4)
+  let m ∈ ℝ                                                           (H5)
+  assume f + h has derivative 0 at c                                  (H6)
+  assume for all x ∈ D, f(x) = (f + h)(x) + m·x                       (H7)
+  assume f + h : D → ℝ                                                (H8)
+  then f has derivative 0 + m at c
+
+1.  f has derivative 0 + m at c
+    mun:derivative-plus-linear f := f + h, g := f, K := 0, from H1, H2, H4, H6, H7, H8

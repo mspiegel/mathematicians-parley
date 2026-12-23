@@ -1668,16 +1668,12 @@ impl<'a> Proof<'a> {
             // The checker met the item as written, and Lean writes one set
             // two ways in the two: the domain of functions combined at each
             // point as the common part of theirs, `D ∩ D`, where the item
-            // writes the set its letter is typed on, `D`
-            // (`forms::one_once_self_intersected`). `Set.inter_self`
-            // takes both to the one form.
-            if as_written
-                && says.text() != claim.text()
-                && forms::one_once_self_intersected(says, claim)
-            {
+            // writes the set its letter is typed on, `D`. The lemmas of
+            // `forms::one_once_intersected` take both to the one form.
+            let once = forms::one_once_intersected(says, claim);
+            if let Some(rules) = once.filter(|_| as_written) {
                 return Route::Built(super::super::doc::Proof::By(t::simpa_only(
-                    vec!["Set.inter_self"],
-                    term,
+                    rules, term,
                 )));
             }
             return several_ways(apart(node, &reduced, claim, &values, facing));
@@ -2910,14 +2906,13 @@ impl<'a> Proof<'a> {
         );
         // One set Lean writes two ways in the line and what is asked, the
         // domain of functions combined at each point as the common part of
-        // theirs, `D ∩ D`, beside the set an item's letter is typed on, `D`
-        // (`forms::one_once_self_intersected`): `Set.inter_self`
-        // takes both to the one form.
-        if !(by_norm_cast && formed) && forms::one_once_self_intersected(&says, wanted)
-        {
+        // theirs, `D ∩ D`, beside the set an item's letter is typed on, `D`:
+        // the lemmas of `forms::one_once_intersected` take both to the one
+        // form.
+        let once = forms::one_once_intersected(&says, wanted);
+        if let Some(rules) = once.filter(|_| !(by_norm_cast && formed)) {
             return Route::Built(t::by_term(doc::Proof::By(t::simpa_only(
-                vec!["Set.inter_self"],
-                proof,
+                rules, proof,
             ))));
         }
         if !(by_norm_cast && formed) {

@@ -7,7 +7,7 @@
 //! another. Any other parting, a sentence the item says otherwise than the
 //! line, is no question of form and is not reported.
 
-use super::super::sets::is_same_function;
+use super::super::sets::{is_same_function, is_univ};
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 
@@ -400,31 +400,47 @@ pub fn cast_unit_lemmas(term: &Term) -> Vec<&'static str> {
     out
 }
 
-/// The term with each intersection of a set with itself, `D ∩ D`, taken as
-/// the set, everywhere, as `simp only [Set.inter_self]` takes it. The
+/// The term with each intersection that is one of its two sets taken as that
+/// set, everywhere, as `simp only` with the lemmas put in `by` takes it:
+/// `D ∩ D` by `Set.inter_self`, and `D ∩ Set.univ` by `Set.inter_univ`. The
 /// writer writes the domain of functions combined at each point as the
 /// common part of theirs (`Writer::the_domain`), and an item's function
 /// letter by the set its `let` types it on, so the two write one set two
-/// ways where the functions combined share a domain.
-pub fn with_self_intersections_dropped(term: &Term) -> Term {
+/// ways where the functions combined share a domain, or one is on all of ℝ.
+fn with_intersections_dropped(term: &Term, by: &mut Vec<&'static str>) -> Term {
     let mut out = term.clone();
     for child in out.children_mut() {
-        *child = with_self_intersections_dropped(child);
+        *child = with_intersections_dropped(child, by);
     }
-    if let TermKind::Infix { op, lhs, rhs } = &out.kind {
-        if op.symbol == "∩" && bare(lhs).text() == bare(rhs).text() {
-            return (**lhs).clone();
-        }
+    let TermKind::Infix { op, lhs, rhs } = &out.kind else {
+        return out;
+    };
+    if op.symbol != "∩" {
+        return out;
     }
-    out
+    let (kept, lemma) = if bare(lhs).text() == bare(rhs).text() {
+        (lhs, "Set.inter_self")
+    } else if is_univ(bare(rhs)) {
+        (lhs, "Set.inter_univ")
+    } else if is_univ(bare(lhs)) {
+        (rhs, "Set.univ_inter")
+    } else {
+        return out;
+    };
+    if !by.contains(&lemma) {
+        by.push(lemma);
+    }
+    bare(kept).clone()
 }
 
-/// Whether the two are one term once `Set.inter_self` has taken each `D ∩ D`
-/// in them as `D`, as Lean compares terms: `(0 : ℝ)` and a `0` of ℝ are
-/// one, however each is printed.
-pub fn one_once_self_intersected(a: &Term, b: &Term) -> bool {
-    let [a, b] = [a, b].map(with_self_intersections_dropped);
-    one_term_once_set(&a, &b, &Values::new())
+/// The lemmas that make the two one term by taking each `D ∩ D` and `D ∩
+/// Set.univ` in them as `D`, where they are one so, as Lean compares terms:
+/// `(0 : ℝ)` and a `0` of ℝ are one, however each is printed. None where
+/// they are not, or hold no such intersection.
+pub fn one_once_intersected(a: &Term, b: &Term) -> Option<Vec<&'static str>> {
+    let mut by = Vec::new();
+    let [a, b] = [a, b].map(|t| with_intersections_dropped(t, &mut by));
+    (!by.is_empty() && one_term_once_set(&a, &b, &Values::new())).then_some(by)
 }
 
 /// The term with each identity element the rewrites `lemmas` drop taken
