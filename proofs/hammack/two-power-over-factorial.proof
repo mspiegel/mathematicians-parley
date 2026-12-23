@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import theorem            stdlib/numbers/archimedean
 import definition         stdlib/counting/factorial
 import mundane theorem    stdlib/counting/factorial-nat
@@ -99,9 +99,9 @@ theorem two-power-over-factorial
   n ranges over ℕ
   let a : ℕ → ℝ                                                       (H1)
   assume for all n ∈ ℕ, a(n) = 2ⁿ/n!                                 (H2)
-  then        a(n) → 0 as n → ∞
+  then lim(n → ∞) a(n) = 0
   suffices    for all ε > 0, there exists N ∈ ℕ such that |a(n)| < ε for all n ≥ N   (G)
-              def:tends-to L := 0, from G, H1
+              def:sequence-limit L := 0, from G, H1
   by          proof
 
 let ε ∈ ℝ                                                             (K1)

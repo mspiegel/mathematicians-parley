@@ -9,10 +9,7 @@ public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Lemma
@@ -26,11 +23,8 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 
 /-! Written from proofs/setmm/limit-unique.proof by parley build lean. -/
 
@@ -38,7 +32,7 @@ public section
 
 namespace Parley.Proofs.Setmm.LimitUnique.LimitAtMost
 
-lemma limit_at_most (x : ℤ → ℝ) (A : ℝ) (B : ℝ) (hH4 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds A)) (hH5 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds B)) :
+lemma limit_at_most (x : ℤ → ℝ) (A : ℝ) (B : ℝ) (hH4 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - A) < ε))) (hH5 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - B) < ε))) :
     A ≤ B := by
   -- 1. proof
   have s1 : ∀ r : ℝ, r > 0 → A < B + r := by
@@ -46,10 +40,10 @@ lemma limit_at_most (x : ℤ → ℝ) (A : ℝ) (B : ℝ) (hH4 : Filter.Tendsto 
     intro hA1
     -- 1.1. inequalities
     have s1_1 : r / 2 > 0 := by linarith only [hA1]
-    -- 1.2. def:tends-to, from H4
-    have s1_2 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - A) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := x) (L := A))).mp hH4
-    -- 1.3. def:tends-to L := B, from H5
-    have s1_3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - B) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := x) (L := B))).mp hH5
+    -- 1.2. def:sequence-limit, from H4
+    have s1_2 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - A) < ε)) := hH4
+    -- 1.3. def:sequence-limit L := B, from H5
+    have s1_3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - B) < ε)) := hH5
     -- 1.4. instantiate ε := r/2 in line 1.2, from 1.1
     have s1_4 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - A) < r / 2) := by exact (s1_2 (r / 2) s1_1)
     -- 1.5. instantiate ε := r/2 in line 1.3, from 1.1

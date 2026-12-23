@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import mundane theorem    stdlib/numbers/abs-difference-lt
 
 theorem sum-of-limits
@@ -11,11 +11,11 @@ theorem sum-of-limits
   let b : ℕ → ℝ                                                       (H2)
   let L ∈ ℝ                                                           (H3)
   let M ∈ ℝ                                                           (H4)
-  assume a(n) → L as n → ∞                                            (H5)
-  assume b(n) → M as n → ∞                                            (H6)
-  then        a(n) + b(n) → L + M as n → ∞
+  assume lim(n → ∞) a(n) = L                                          (H5)
+  assume lim(n → ∞) b(n) = M                                          (H6)
+  then lim(n → ∞) (a(n) + b(n)) = L + M
   suffices    for all ε > 0, there exists N ∈ ℕ such that |a(n) + b(n) − (L + M)| < ε for all n ≥ N   (G)
-              def:tends-to L := L + M, from G
+              def:sequence-limit x := (n ∈ ℕ ↦ a(n) + b(n)), L := L + M, from G
   by          proof
 
 let ε ∈ ℝ                                                             (K1)
@@ -27,10 +27,10 @@ assume ε > 0                                                          (A1)
       ε/2 > 0            multiplying by 1/2
 
 2.  For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
-    def:tends-to, from H5
+    def:sequence-limit, from H5
 
 3.  For all ε > 0, there exists N ∈ ℕ such that |b(n) − M| < ε for all n ≥ N.
-    def:tends-to x := b, L := M, from H6
+    def:sequence-limit x := b, L := M, from H6
 
 4.  There exists N ∈ ℕ such that |a(n) − L| < ε/2 for all n ≥ N.
     instantiate ε := ε/2 in line 2, from 1

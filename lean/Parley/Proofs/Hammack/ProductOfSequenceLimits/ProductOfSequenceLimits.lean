@@ -12,10 +12,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
@@ -33,11 +30,8 @@ public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Set
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 public import Parley.Proofs.Hammack.ProductOfSequenceLimits.BoundedTimesSmall
 public import Parley.Proofs.Wiedijk.TriangleInequality.TriangleInequality
 
@@ -47,8 +41,8 @@ public section
 
 namespace Parley.Proofs.Hammack.ProductOfSequenceLimits.ProductOfSequenceLimits
 
-theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ) (M : ℝ) (hH5 : Filter.Tendsto (fun n : ℤ => (a n : ℝ)) Filter.atTop (nhds L)) (hH6 : Filter.Tendsto (fun n : ℤ => (b n : ℝ)) Filter.atTop (nhds M)) :
-    Filter.Tendsto (fun n : ℤ => (a n * b n : ℝ)) Filter.atTop (nhds (L * M)) := by
+theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ) (M : ℝ) (hH5 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε))) (hH6 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (b n - M) < ε))) :
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ c : ℤ, 0 < c → c ≥ N → abs ((fun n : ℤ => a n * b n) c - L * M) < ε))) := by
   -- 1. mun:abs-nonneg x := L
   have s1 : abs L ≥ 0 := by
     have hI : abs L ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (L : ℂ))))
@@ -91,10 +85,10 @@ theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ)
     have s7_8 : 0 < min 1 (ε / (2 * t)) := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mpr ⟨by norm_num, s7_6⟩
     -- 7.9. inequalities, from D3, 7.8
     have s7_9 : m > 0 := by linarith only [s7_8, hD3]
-    -- 7.10. def:tends-to x := a, from H5
-    have s7_10 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := L))).mp hH5
-    -- 7.11. def:tends-to x := b, L := M, from H6
-    have s7_11 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (b n - M) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := b) (L := M))).mp hH6
+    -- 7.10. def:sequence-limit x := a, from H5
+    have s7_10 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε)) := hH5
+    -- 7.11. def:sequence-limit x := b, L := M, from H6
+    have s7_11 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (b n - M) < ε)) := hH6
     -- 7.12. instantiate ε := m in line 7.10, from 7.9
     have s7_12 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < m) := by exact (s7_10 m s7_9)
     -- 7.13. instantiate ε := ε/(2·s) in line 7.11, from 7.3
@@ -161,7 +155,7 @@ theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ)
         _ = ε := by ring1
     -- 7.21. exhibit, from 7.20
     exact ⟨P + Q, add_pos (s7_14a) (s7_15a), s7_20⟩
-  -- 8. def:tends-to L := L·M, from 7
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := (fun n : ℤ => a n * b n)) (L := L * M))).mpr s7
+  -- 8. def:sequence-limit x := (n ∈ ℕ ↦ a(n)·b(n)), L := L·M, from 7
+  exact s7
 
 end Parley.Proofs.Hammack.ProductOfSequenceLimits.ProductOfSequenceLimits

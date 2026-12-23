@@ -4,9 +4,6 @@ public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -21,11 +18,8 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 
 /-! Written from proofs/setmm/limit-negative.proof by parley build lean. -/
 
@@ -33,14 +27,14 @@ public section
 
 namespace Parley.Proofs.Setmm.LimitNegative.LimitNegative
 
-theorem limit_negative (x : ℤ → ℝ) (L : ℝ) (hH3 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds L)) :
-    Filter.Tendsto (fun n : ℤ => (-x n : ℝ)) Filter.atTop (nhds (-L)) := by
+theorem limit_negative (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε))) :
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((fun n : ℤ => -x n) a - -L) < ε))) := by
   -- the theorem. proof
   have hG : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (-x n - -L) < ε)) := by
     intro ε
     intro hA1
-    -- 1. def:tends-to, from H3
-    have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := x) (L := L))).mp hH3
+    -- 1. def:sequence-limit, from H3
+    have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε)) := hH3
     -- 2. instantiate ε := ε in line 1, from A1
     have s2 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε) := by exact (s1 ε hA1)
     -- 3. obtain N from line 2
@@ -62,7 +56,7 @@ theorem limit_negative (x : ℤ → ℝ) (L : ℝ) (hH3 : Filter.Tendsto (fun n 
       exact Eq.subst (motive := (fun t : ℝ => t < ε)) s4_4.symm s4_1
     -- 5. exhibit, from 4
     exact ⟨N, s3a, s4⟩
-  -- the suffices line. def:tends-to L := −L, from G
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := (fun n : ℤ => -x n)) (L := -L))).mpr hG
+  -- the suffices line. def:sequence-limit x := (n ∈ ℕ ↦ −x(n)), L := −L, from G
+  exact hG
 
 end Parley.Proofs.Setmm.LimitNegative.LimitNegative

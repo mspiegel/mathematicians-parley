@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import theorem            stdlib/numbers/archimedean
 import mundane theorem    stdlib/numbers/abs-difference-lt
 import mundane theorem    stdlib/numbers/exponent-step
@@ -14,7 +14,7 @@ theorem one-minus-half-power-limit
   n ranges over ℕ
   let a : ℕ → ℝ                                                       (H1)
   assume for all n ∈ ℕ, a(n) = 1 − 1/2ⁿ                               (H2)
-  then a(n) → 1 as n → ∞
+  then lim(n → ∞) a(n) = 1
 
 1.  For all k ∈ ℕ, k ≤ 2ᵏ.
     induction on k starting at 1
@@ -114,5 +114,5 @@ theorem one-minus-half-power-limit
     2.3.  There exists N ∈ ℕ such that |a(n) − 1| < ε for all n ≥ N.
           exhibit, from 2.2
 
-3.  a(n) → 1 as n → ∞
-    def:tends-to L := 1, from 2
+3.  lim(n → ∞) a(n) = 1
+    def:sequence-limit L := 1, from 2

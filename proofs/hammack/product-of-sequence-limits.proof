@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import theorem            proofs/wiedijk/triangle-inequality/triangle-inequality
 import mundane theorem    stdlib/numbers/abs-nonneg
 import mundane theorem    stdlib/numbers/abs-product
@@ -71,9 +71,9 @@ theorem product-of-sequence-limits
   let b : ℕ → ℝ                                                       (H2)
   let L ∈ ℝ                                                           (H3)
   let M ∈ ℝ                                                           (H4)
-  assume a(n) → L as n → ∞                                            (H5)
-  assume b(n) → M as n → ∞                                            (H6)
-  then a(n)·b(n) → L·M as n → ∞
+  assume lim(n → ∞) a(n) = L                                          (H5)
+  assume lim(n → ∞) b(n) = M                                          (H6)
+  then lim(n → ∞) a(n)·b(n) = L·M
 
 1.  |L| ≥ 0
     mun:abs-nonneg x := L
@@ -148,10 +148,10 @@ let t = |M| + 1, a real number                                        (D2)
           inequalities, from D3, 7.8
 
     7.10. For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
-          def:tends-to x := a, from H5
+          def:sequence-limit x := a, from H5
 
     7.11. For all ε > 0, there exists N ∈ ℕ such that |b(n) − M| < ε for all n ≥ N.
-          def:tends-to x := b, L := M, from H6
+          def:sequence-limit x := b, L := M, from H6
 
     7.12. There exists N ∈ ℕ such that |a(n) − L| < m for all n ≥ N.
           instantiate ε := m in line 7.10, from 7.9
@@ -268,5 +268,5 @@ let t = |M| + 1, a real number                                        (D2)
     7.21. There exists N ∈ ℕ such that |a(n)·b(n) − L·M| < ε for all n ≥ N.
           exhibit, from 7.20
 
-8.  a(n)·b(n) → L·M as n → ∞
-    def:tends-to L := L·M, from 7
+8.  lim(n → ∞) a(n)·b(n) = L·M
+    def:sequence-limit x := (n ∈ ℕ ↦ a(n)·b(n)), L := L·M, from 7

@@ -15,8 +15,9 @@ use super::grammar::Grammar;
 use super::node::{Node, Sort};
 use super::notation::{binds_tighter, Notation, Part, Tighter, RAISED_HOLE};
 use super::notation_id::Spelling;
+use super::page;
 use super::token::raised;
-use crate::notations::{LOGICAL_NOT, NUMERAL};
+use crate::notations::{APPLICATION, LOGICAL_NOT, MAP, NATURALS, NUMERAL};
 
 impl Grammar {
     /// The node as page text.
@@ -45,7 +46,7 @@ impl Grammar {
             if let Some(n) = self.placed_by(node.spelling()).filter(|n| {
                 n.places.as_ref().map(Vec::len) == Some(node.children().len())
             }) {
-                return self.fill(n, &with_letter_left_out(n, node));
+                return self.fill(n, &with_letter_left_out(self, n, node));
             }
         }
         match self.plain(node) {
@@ -103,6 +104,15 @@ impl Grammar {
         let literal = spelling.text();
         self.of_record(spelling.notation)
             .find(|n| *n.literal == *literal && leaves_holes_out(n))
+    }
+
+    /// Which child of a node its pattern writes as a formula and reads as a
+    /// function (`Maps`), counted from 0: the sequence of `lim(n → ∞) 1/n =
+    /// 0`. None for a node of any other notation.
+    pub fn mapped_child(&self, node: &Node) -> Option<usize> {
+        let n = self.placed_by(node.spelling())?;
+        let m = n.maps?;
+        n.places.as_ref()?.iter().position(|p| *p == m.formula)
     }
 
     /// The pattern of this record and literal that joins two neighbouring
@@ -322,7 +332,7 @@ const LEFT_OUT_LETTERS: [&str; 8] = ["x", "t", "s", "u", "v", "w", "y", "z"];
 /// node writes nowhere, so that the text is plain to a reader. The parser
 /// reads those holes as one name and drops them, so whatever letter they
 /// hold, even one the node writes, the text reads back as the node.
-fn with_letter_left_out(n: &Notation, node: &Node) -> Vec<Node> {
+fn with_letter_left_out(g: &Grammar, n: &Notation, node: &Node) -> Vec<Node> {
     let places = n.places.as_deref().unwrap_or_default();
     let letter = match node.left_out() {
         Some(written) => written.as_str(),
@@ -335,6 +345,32 @@ fn with_letter_left_out(n: &Notation, node: &Node) -> Vec<Node> {
                 .unwrap_or(LEFT_OUT_LETTERS[0])
         }
     };
+    let mapped = n.maps.and_then(|m| {
+        let at = places.iter().position(|p| *p == m.formula)?;
+        Some((m, node.children()[at].clone()))
+    });
+    // A function the pattern writes by its value, a map by its rule in its
+    // own letter and any other applied to the letter (`Maps`).
+    if let Some((m, function)) = mapped {
+        let (letter, value) = match (function.notation(), function.children()) {
+            (MAP, [own, domain, rule]) if domain.spelling() == NATURALS => {
+                (own.clone(), rule.clone())
+            }
+            _ => {
+                let letter = Node::name(Sort::none(), letter);
+                let applied =
+                    page::made_by_name(g, APPLICATION, vec![function, letter.clone()]);
+                (letter, applied)
+            }
+        };
+        return (1..=holes(n))
+            .map(|hole| match places.iter().position(|p| *p == hole) {
+                _ if hole == m.formula => value.clone(),
+                Some(i) => node.children()[i].clone(),
+                None => letter.clone(),
+            })
+            .collect();
+    }
     (1..=holes(n))
         .map(|hole| match places.iter().position(|p| *p == hole) {
             Some(i) => node.children()[i].clone(),

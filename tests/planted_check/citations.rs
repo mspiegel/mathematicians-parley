@@ -1166,9 +1166,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a term said not zero that nothing below divides by",
             vec![
-                edit("proofs/setmm/limit-constant-multiple.proof", Some("    def:tends-to L := C·L, from 4\n".to_string()), "    def:tends-to L := C·L, from 4\n    requires 2·(|C| + 1) ≠ 0: weakening, from 3\n".to_string()),
+                edit("proofs/setmm/limit-constant-multiple.proof", Some("    def:sequence-limit x := (n ∈ ℕ ↦ C·x(n)), L := C·L, from 4\n".to_string()), "    def:sequence-limit x := (n ∈ ℕ ↦ C·x(n)), L := C·L, from 4\n    requires 2·(|C| + 1) ≠ 0: weakening, from 3\n".to_string()),
             ],
-            "the requires line of step 5 says 2·(|C| + 1) ≠ 0, and neither def:tends-to nor the step's other lines ask for it",
+            "the requires line of step 5 says 2·(|C| + 1) ≠ 0, and neither def:sequence-limit nor the step's other lines ask for it",
         ),
         // Counting by parts asks that two parts which meet be one part.
         case(

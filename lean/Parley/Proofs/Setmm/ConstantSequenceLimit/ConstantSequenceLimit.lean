@@ -4,10 +4,7 @@ public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Order.Basic
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -23,11 +20,8 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 
 /-! Written from proofs/setmm/constant-sequence-limit.proof by parley build lean. -/
 
@@ -36,7 +30,7 @@ public section
 namespace Parley.Proofs.Setmm.ConstantSequenceLimit.ConstantSequenceLimit
 
 theorem constant_sequence_limit (c : ℝ) (x : ℤ → ℝ) (hH3 : ∀ n : ℤ, 0 < n → x n = c) :
-    Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds c) := by
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - c) < ε))) := by
   -- the theorem. proof
   have hG : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - c) < ε)) := by
     intro ε
@@ -55,7 +49,7 @@ theorem constant_sequence_limit (c : ℝ) (x : ℤ → ℝ) (hH3 : ∀ n : ℤ, 
       exact Eq.trans_lt s1_2 hA1
     -- 2. exhibit, from 1
     exact ⟨(1 : ℤ), by norm_num, s1⟩
-  -- the suffices line. def:tends-to L := c, from G
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := x) (L := c))).mpr hG
+  -- the suffices line. def:sequence-limit L := c, from G
+  exact hG
 
 end Parley.Proofs.Setmm.ConstantSequenceLimit.ConstantSequenceLimit

@@ -8,10 +8,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -26,11 +23,8 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 public import Parley.Proofs.Setmm.LimitLemmas.ScaledSmall
 
 /-! Written from proofs/setmm/limit-constant-multiple.proof by parley build lean. -/
@@ -39,8 +33,8 @@ public section
 
 namespace Parley.Proofs.Setmm.LimitConstantMultiple.LimitConstantMultiple
 
-theorem limit_constant_multiple (x : ℤ → ℝ) (L : ℝ) (C : ℝ) (hH4 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds L)) :
-    Filter.Tendsto (fun n : ℤ => (C * x n : ℝ)) Filter.atTop (nhds (C * L)) := by
+theorem limit_constant_multiple (x : ℤ → ℝ) (L : ℝ) (C : ℝ) (hH4 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε))) :
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((fun n : ℤ => C * x n) a - C * L) < ε))) := by
   -- 1. mun:abs-nonneg x := C
   have s1 : abs C ≥ 0 := by
     have hI : abs C ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (C : ℂ))))
@@ -57,8 +51,8 @@ theorem limit_constant_multiple (x : ℤ → ℝ) (L : ℝ) (C : ℝ) (hH4 : Fil
     have s4_1 : ε / (2 * (abs C + 1)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := 2 * (abs C + 1)) hA1 s3)
     -- 4.2. membership
     have r37_1 : 2 * (abs C + 1) ≠ 0 := ne_of_gt (by linarith only [s3])
-    -- 4.3. def:tends-to, from H4
-    have s4_3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := x) (L := L))).mp hH4
+    -- 4.3. def:sequence-limit, from H4
+    have s4_3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε)) := hH4
     -- 4.4. instantiate ε := ε/(2·(|C| + 1)) in line 4.3, from 4.1, 4.2
     have r44_1 : abs C + 1 > 0 := by exact s2
     have s4_4 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε / (2 * (abs C + 1))) := by exact (s4_3 (ε / (2 * (abs C + 1))) s4_1)
@@ -80,7 +74,7 @@ theorem limit_constant_multiple (x : ℤ → ℝ) (L : ℝ) (C : ℝ) (hH4 : Fil
       exact row1
     -- 4.7. exhibit, from 4.6
     exact ⟨N, s4_5a, s4_6⟩
-  -- 5. def:tends-to L := C·L, from 4
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := (fun n : ℤ => C * x n)) (L := C * L))).mpr s4
+  -- 5. def:sequence-limit x := (n ∈ ℕ ↦ C·x(n)), L := C·L, from 4
+  exact s4
 
 end Parley.Proofs.Setmm.LimitConstantMultiple.LimitConstantMultiple

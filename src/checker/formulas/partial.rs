@@ -588,7 +588,22 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
         }
         _ => None,
     };
+    let mapped = known.env.g.mapped_child(node);
     for (i, kid) in kids.iter().enumerate() {
+        // A formula a limit writes and holds as a map is no function the
+        // page names: its operations are asked here, at every member of the
+        // map's set, as a named function's are of its rule (`rule_read`).
+        if mapped == Some(i) {
+            if let (MAP, [_, _, _]) = (kid.notation(), kid.children()) {
+                let every = kid.children().to_vec();
+                if let Some(said) =
+                    page::made_as(known.env.g, "for all _ ∈ _, _", every)
+                {
+                    walk(&said, place, reading, out);
+                }
+                continue;
+            }
+        }
         match &opened_at {
             Some((body, inner)) if *body == i => walk(kid, inner, reading, out),
             _ => walk(kid, place, reading, out),

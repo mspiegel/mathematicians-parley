@@ -2784,6 +2784,15 @@ impl<'a> Elaborator<'a> {
             step,
             &[said_tree, said_bare, wanted_bare, wanted_tree],
         )?;
+        // Where the record reads a map applied as its rule, the trees with
+        // every change made have it read and the ones with the elements
+        // kept do not, `|A/n|` against `|(n ∈ ℕ ↦ A/n)(n) − 0|`. It is
+        // read in all four, so that `tidied` has the elements alone to
+        // cross; `carried_in_tree` reads the maps `said` and `wanted` write.
+        let read: Vec<Term> = match met.applies_map() {
+            true => read.iter().map(|t| self.page_maps_read(t)).collect(),
+            false => read,
+        };
         let [said_tree, said_bare, wanted_bare, wanted_tree] =
             <[Term; 4]>::try_from(read)
                 .map_err(|_| {

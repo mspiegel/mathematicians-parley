@@ -116,6 +116,18 @@ pub struct Join {
     pub by: Wrap,
 }
 
+/// A notation's `maps` line, `hole 2 over hole 1 in ℕ`: a formula in the
+/// letter another hole writes, which the node it builds holds as the function
+/// sending each n ∈ ℕ to it. `lim(n → ∞) 1/n = 0` is said of `n ∈ ℕ ↦ 1/n`,
+/// and `lim(n → ∞) x(n) = L` of x.
+#[derive(Clone, Copy, Debug)]
+pub struct Maps {
+    /// The hole holding the formula, counted from 1.
+    pub formula: usize,
+    /// The hole holding the letter.
+    pub letter: usize,
+}
+
 /// One binder of a pattern that spells a binder once for each of several
 /// names (`nests`): its two holes, counted from 1.
 #[derive(Clone, Debug)]
@@ -329,6 +341,8 @@ pub struct Notation {
     pub nests: Option<Vec<Nest>>,
     pub bounds: Option<Bounds>,
     pub joins: Option<Join>,
+    /// A hole read as a function of the letter another writes (`maps`).
+    pub maps: Option<Maps>,
     /// A hole that may be followed by more of its kind (`repeats`).
     pub repeat: Option<Repeat>,
     /// Whether a name the text introduces with the same letter is read as
@@ -446,6 +460,10 @@ impl Notation {
             Some(places) => places.get(child)?.checked_sub(1)?,
             None => child,
         };
+        // A formula read as a function (`maps`) is one in the node.
+        if self.maps.is_some_and(|m| m.formula == hole + 1) {
+            return Some("function");
+        }
         self.holes.get(hole).map(String::as_str)
     }
 
@@ -648,6 +666,8 @@ regex!(
     JOINS,
     r"^\s*hole\s+(\d+)\s+to\s+hole\s+(\d+)\s+by\s+(\S+)\s*$"
 );
+// `maps hole 2 over hole 1 in ℕ` (`Maps`).
+regex!(MAPS, r"^\s*hole\s+(\d+)\s+over\s+hole\s+(\d+)\s+in\s+ℕ\s*$");
 // `bounds hole 1 by hole 2, joined to hole 3 by conjunction`: the name in
 // hole 1 ranges over its declared set, holes 1 to 2 are the condition, and
 // the condition goes in front of hole 3 by the named notation.
@@ -915,9 +935,34 @@ pub fn compile_notations(
                 })
             }
         };
+        let maps: Option<Maps> = match r.field("maps") {
+            None => None,
+            Some(said) => {
+                let Some(m) = MAPS.captures(said) else {
+                    return Err(Problem::new(
+                        &r.path,
+                        r.lines.get("maps").copied().unwrap_or(r.line),
+                        format!(
+                            "notation {}: `maps {}` is not `hole N over hole M in ℕ`",
+                            r.name,
+                            str::trim(said)
+                        ),
+                    ));
+                };
+                Some(Maps {
+                    formula: m[1].parse().unwrap(),
+                    letter: m[2].parse().unwrap(),
+                })
+            }
+        };
         let binds = binding(r)?;
         let instead = instead_of(r)?;
-        let (holes, yields) = categories(r, raw, binds.as_ref());
+        let (mut holes, yields) = categories(r, raw, binds.as_ref());
+        // Its `sort` field says what the node holds, a function, where the
+        // text writes the function's value.
+        if let Some(hole) = maps.and_then(|m| holes.get_mut(m.formula - 1)) {
+            *hole = "any".to_string();
+        }
         let repeat = repeat_of(r, holes.len())?;
         let mut shapes: Vec<Vec<Part>> = Vec::new();
         for pat in patterns_of(raw) {
@@ -1030,6 +1075,7 @@ pub fn compile_notations(
                 nests: nests.clone(),
                 bounds: bounds.clone(),
                 joins: joins.clone(),
+                maps,
                 repeat: repeat.clone(),
                 shadowed: r.field("shadowed").is_some(),
                 phrase: r.phrase.is_some(),

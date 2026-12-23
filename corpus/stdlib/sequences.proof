@@ -1,0 +1,5 @@
+define sequence-limit: lim(n → ∞) x(n) = L means
+       for all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
+       n ranges over ℕ. ε ranges over ℝ.
+       x is a function from numbers to numbers.                         (D1)
+       reads x(n) is as close to L as wanted from some n on

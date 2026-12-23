@@ -80,7 +80,7 @@ impl<'a> Elaborator<'a> {
     /// rule at the value (`applied_body`), parts first, as the checker reads
     /// a claim and its lines (`SYNTAX.md`, a map): (the function h on D with
     /// h(x) = C)(x) is C. A function a name stands for is left as written.
-    fn page_maps_read(&mut self, term: &Term) -> Term {
+    pub(in crate::metamath) fn page_maps_read(&mut self, term: &Term) -> Term {
         if term.variable().is_some() || term.children().is_empty() {
             return term.clone();
         }

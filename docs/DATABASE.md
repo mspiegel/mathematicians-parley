@@ -417,6 +417,10 @@ a hole marked as binding. `corpus/db/notation.records` describes the fields, and
 formula mixing two levels that convention does not relate is rejected rather
 than guessed at.
 
+`maps hole 2 over hole 1 in ℕ`: the formula in hole 2 is read as the function
+sending each n ∈ ℕ to it, n being the letter in hole 1. The record a sequence
+limit's define makes has this field.
+
 Three things about a notation are then mechanical and the checker enforces all
 three: that every record says its `sort`, readable; that it gives one sort
 per hole its patterns have; and that a pattern declares an associativity

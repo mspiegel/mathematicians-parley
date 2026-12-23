@@ -430,17 +430,34 @@ pub enum Piece {
     },
     /// The opening of a phrase that binds a letter: a word, a bracket, the
     /// letter, an arrow and a slot closing the bracket, `lim(x → a)`. The
-    /// letter is no slot: what the phrase says does not hold it.
+    /// letter is no slot: what the phrase says does not hold it. A
+    /// sequence's limit writes ∞ where the slot stands, `lim(n → ∞)`.
     Binding {
         word: String,
         letter: String,
-        slot: String,
+        slot: Option<String>,
     },
     /// A slot applied to the letter a phrase binds, `f(x)`.
     Applied {
         slot: String,
         letter: String,
     },
+    /// The slot applied to the letter of `lim(n → ∞) x(n) = L`, in whose
+    /// place a use writes any formula, read as the function sending each
+    /// n ∈ ℕ to it.
+    Mapped {
+        slot: String,
+        letter: String,
+    },
+}
+
+/// The two holes of a pattern read together as a function, counted from 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MappedHoles {
+    /// The hole holding the function's value, a formula in the letter.
+    pub formula: usize,
+    /// The hole holding the letter.
+    pub letter: usize,
 }
 
 /// One hole of a phrase's pattern, by the letter the define writes there.
@@ -450,13 +467,18 @@ pub enum PhraseHole<'p> {
     Slot(&'p str),
     /// The letter a phrase binds, which the node does not hold.
     Bound(&'p str),
+    /// A slot holding a function, where the pattern takes the function's
+    /// value at the bound letter.
+    Mapped(&'p str),
 }
 
 impl<'p> PhraseHole<'p> {
     /// The letter the define writes in the hole.
     pub fn letter(self) -> &'p str {
         match self {
-            PhraseHole::Slot(letter) | PhraseHole::Bound(letter) => letter,
+            PhraseHole::Slot(letter)
+            | PhraseHole::Bound(letter)
+            | PhraseHole::Mapped(letter) => letter,
         }
     }
 }
@@ -483,11 +505,14 @@ impl Piece {
                 .collect(),
             Piece::Word(_) => Vec::new(),
             Piece::Binding { letter, slot, .. } => {
-                vec![PhraseHole::Bound(letter), PhraseHole::Slot(slot)]
+                iter::once(PhraseHole::Bound(letter))
+                    .chain(slot.as_deref().map(PhraseHole::Slot))
+                    .collect()
             }
             Piece::Applied { slot, letter } => {
                 vec![PhraseHole::Slot(slot), PhraseHole::Bound(letter)]
             }
+            Piece::Mapped { slot, .. } => vec![PhraseHole::Mapped(slot)],
         }
     }
 
@@ -496,7 +521,7 @@ impl Piece {
         self.holes()
             .into_iter()
             .filter_map(|hole| match hole {
-                PhraseHole::Slot(slot) => Some(slot),
+                PhraseHole::Slot(slot) | PhraseHole::Mapped(slot) => Some(slot),
                 PhraseHole::Bound(_) => None,
             })
             .collect()
@@ -518,8 +543,12 @@ impl Piece {
                 mark.map(String::from).unwrap_or_default(),
                 if index.is_some() { "^(_)" } else { "" }
             ),
+            Piece::Binding {
+                word, slot: None, ..
+            } => format!("{word}(_ → ∞)"),
             Piece::Binding { word, .. } => format!("{word}(_ → _)"),
             Piece::Applied { .. } => "_(_)".to_string(),
+            Piece::Mapped { .. } => "_".to_string(),
         }
     }
 }
@@ -620,10 +649,24 @@ impl Phrase {
         let kept: Vec<usize> = holes
             .iter()
             .enumerate()
-            .filter(|(_, hole)| matches!(hole, PhraseHole::Slot(_)))
+            .filter(|(_, hole)| !matches!(hole, PhraseHole::Bound(_)))
             .map(|(at, _)| at + 1)
             .collect();
         (kept.len() < holes.len()).then_some(kept)
+    }
+
+    /// The hole of its pattern a use fills with a formula in the bound
+    /// letter, and the letter's hole, counted from 1: 2 and 1 of `lim(_ →
+    /// ∞) _ = _`. None for a phrase that takes no such formula.
+    pub fn mapped(&self) -> Option<MappedHoles> {
+        let holes = self.holes();
+        let at = |wanted: fn(&PhraseHole<'_>) -> bool| {
+            holes.iter().position(wanted).map(|at| at + 1)
+        };
+        Some(MappedHoles {
+            formula: at(|h| matches!(h, PhraseHole::Mapped(_)))?,
+            letter: at(|h| matches!(h, PhraseHole::Bound(_)))?,
+        })
     }
 
     /// Whether the phrase binds a letter, as `lim(x → a) f(x) = L` does.
@@ -703,9 +746,12 @@ impl Phrase {
                     format!("{slot}{mark}{index}")
                 }
                 Piece::Binding { word, letter, slot } => {
-                    format!("{word}({letter} → {slot})")
+                    let to = slot.as_deref().unwrap_or("∞");
+                    format!("{word}({letter} → {to})")
                 }
-                Piece::Applied { slot, letter } => format!("{slot}({letter})"),
+                Piece::Applied { slot, letter } | Piece::Mapped { slot, letter } => {
+                    format!("{slot}({letter})")
+                }
             })
             .collect::<Vec<_>>()
             .join(" ")
@@ -741,7 +787,8 @@ impl Phrase {
                 Piece::Slot(_)
                 | Piece::Run { .. }
                 | Piece::Marked { .. }
-                | Piece::Applied { .. } => None,
+                | Piece::Applied { .. }
+                | Piece::Mapped { .. } => None,
             })
             .collect()
     }
@@ -1790,17 +1837,22 @@ fn binding_opening(w: &str) -> Option<(&str, &str)> {
 /// is, and is none of the slots. Or a decline saying what is wrong with it.
 fn binding_pieces(name: &str, phrase: &str, said: &[&str]) -> Route<Vec<Piece>> {
     let shape = format!(
-        "define {name}: a phrase binding a letter is written as `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a slot closing the bracket, then a slot applied to the letter, `=` and a slot, and {} is not",
+        "define {name}: a phrase binding a letter is written as `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a slot or ∞ closing the bracket, then a slot applied to the letter, `=` and a slot, and {} is not",
         repr(phrase)
     );
     let [opening, arrow, closing, applied, equals, value] = said else {
         return Route::no(shape);
     };
     let read = binding_opening(opening).and_then(|(word, letter)| {
-        let slot = closing.strip_suffix(')').filter(|s| is_one_name(s))?;
+        let point = closing.strip_suffix(')')?;
+        let slot = match point {
+            "∞" => None,
+            _ => Some(point).filter(|s| is_one_name(s)),
+        };
         let (function, argument) = applied.split_once('(')?;
         let argument = argument.strip_suffix(')')?;
-        let fits = *arrow == "→"
+        let fits = (slot.is_some() || point == "∞")
+            && *arrow == "→"
             && *equals == "="
             && is_one_name(function)
             && is_one_name(argument)
@@ -1816,16 +1868,24 @@ fn binding_pieces(name: &str, phrase: &str, said: &[&str]) -> Route<Vec<Piece>> 
             repr(applied)
         ));
     }
+    let (function, bound) = (function.to_string(), letter.to_string());
+    let applied = match slot {
+        Some(_) => Piece::Applied {
+            slot: function,
+            letter: bound,
+        },
+        None => Piece::Mapped {
+            slot: function,
+            letter: bound,
+        },
+    };
     let pieces = vec![
         Piece::Binding {
             word: word.to_string(),
             letter: letter.to_string(),
-            slot: slot.to_string(),
+            slot: slot.map(String::from),
         },
-        Piece::Applied {
-            slot: function.to_string(),
-            letter: letter.to_string(),
-        },
+        applied,
         Piece::Word("=".to_string()),
         Piece::Slot(value.to_string()),
     ];

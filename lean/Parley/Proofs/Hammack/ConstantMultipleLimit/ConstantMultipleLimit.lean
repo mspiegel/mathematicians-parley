@@ -8,11 +8,8 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
@@ -28,11 +25,8 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 
 /-! Written from proofs/hammack/constant-multiple-limit.proof by parley build lean. -/
 
@@ -40,8 +34,8 @@ public section
 
 namespace Parley.Proofs.Hammack.ConstantMultipleLimit.ConstantMultipleLimit
 
-theorem constant_multiple_limit (a : ℤ → ℝ) (c : ℝ) (L : ℝ) (hH4 : Filter.Tendsto (fun n : ℤ => (a n : ℝ)) Filter.atTop (nhds L)) :
-    Filter.Tendsto (fun n : ℤ => (c * a n : ℝ)) Filter.atTop (nhds (c * L)) := by
+theorem constant_multiple_limit (a : ℤ → ℝ) (c : ℝ) (L : ℝ) (hH4 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε))) :
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ b : ℤ, 0 < b → b ≥ N → abs ((fun n : ℤ => c * a n) b - c * L) < ε))) := by
   -- 1. mun:abs-nonneg x := c
   have s1 : abs c ≥ 0 := by
     have hI : abs c ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (c : ℂ))))
@@ -58,8 +52,8 @@ theorem constant_multiple_limit (a : ℤ → ℝ) (c : ℝ) (L : ℝ) (hH4 : Fil
     have s4_1 : ε / (abs c + 1) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := abs c + 1) hA1 s2)
     -- 4.2. membership
     have r39_1 : abs c + 1 ≠ 0 := by exact s3
-    -- 4.3. def:tends-to, from H4
-    have s4_3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := L))).mp hH4
+    -- 4.3. def:sequence-limit, from H4
+    have s4_3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε)) := hH4
     -- 4.4. instantiate ε := ε/(|c| + 1) in line 4.3, from 4.1, 4.2
     have r46_1 : abs c + 1 > 0 := by exact s2
     have s4_4 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε / (abs c + 1)) := by exact (s4_3 (ε / (abs c + 1)) s4_1)
@@ -99,7 +93,7 @@ theorem constant_multiple_limit (a : ℤ → ℝ) (c : ℝ) (L : ℝ) (hH4 : Fil
       exact LT.lt.trans_eq (lt_of_le_of_lt (LE.le.trans_eq (Eq.trans_le s4_6_9 s4_6_10) s4_6_7.symm) s4_6_5) s4_6_6
     -- 4.7. exhibit, from 4.6
     exact ⟨N, s4_5a, s4_6⟩
-  -- 5. def:tends-to L := c·L, from 4
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := (fun n : ℤ => c * a n)) (L := c * L))).mpr s4
+  -- 5. def:sequence-limit x := (n ∈ ℕ ↦ c·a(n)), L := c·L, from 4
+  exact s4
 
 end Parley.Proofs.Hammack.ConstantMultipleLimit.ConstantMultipleLimit

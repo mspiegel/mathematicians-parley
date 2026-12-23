@@ -8,6 +8,10 @@ const LIMIT_FILE: &str = "tests/elaborator/limit-define.proof";
 /// The library's limit define, its meaning followed by sentences.
 const LIMIT_DEFINE: &str = "corpus/stdlib/limits.proof";
 
+/// The theorems citing the library's sequence limit, a phrase whose slot a
+/// use writes as a formula in the letter it binds.
+const SEQUENCE_LIMIT_FILE: &str = "tests/elaborator/sequence-limit-define.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         // A phrase binding a letter writes the letter once more, as the
@@ -69,7 +73,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("define limit: lim(x → a) f(x) = L means".to_string()),
                 "define limit: lim(x → a) f(x) is L means".to_string(),
             )],
-            "define limit: a phrase binding a letter is written as `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a slot closing the bracket, then a slot applied to the letter, `=` and a slot, and 'lim(x → a) f(x) is L' is not",
+            "define limit: a phrase binding a letter is written as `lim(x → a) f(x) = L`, a word, a bracket, the letter, `→` and a slot or ∞ closing the bracket, then a slot applied to the letter, `=` and a slot, and 'lim(x → a) f(x) is L' is not",
         ),
         // A use writes one letter in both places the phrase binds it.
         case(
@@ -101,6 +105,37 @@ pub(super) fn cases() -> Vec<Case> {
                 "  then lim(s → c) g(s) < M".to_string(),
             )],
             "stdlib/limits/limit does not fit at '<' in 'lim(s → c) g(s) < M'",
+        ),
+        // After `lim(n → ∞)` a use writes any formula in the letter, which is
+        // read as the sequence it gives; a function standing alone is no
+        // formula in it, and the limit is no term either.
+        case(
+            "a sequence's limit of a function and not of its value",
+            vec![edit(
+                SEQUENCE_LIMIT_FILE,
+                Some("assume lim(n → ∞) y(n) ≠ M".to_string()),
+                "assume lim(n → ∞) y ≠ M".to_string(),
+            )],
+            "takes the value of a function at n, as in y(n)",
+        ),
+        case(
+            "a sequence's limit standing as a term",
+            vec![edit(
+                SEQUENCE_LIMIT_FILE,
+                Some("  then lim(k → ∞) y(k) = M".to_string()),
+                "  then lim(k → ∞) y(k) < M".to_string(),
+            )],
+            "'lim(k → ∞) y(k) < M' ends early",
+        ),
+        // The formula's conditions are asked at every n ∈ ℕ.
+        case(
+            "a sequence's limit of a formula with no value at some n",
+            vec![edit(
+                SEQUENCE_LIMIT_FILE,
+                Some("assume lim(n → ∞) 1/n = 0".to_string()),
+                "assume lim(n → ∞) 1/(n − 3) = 0".to_string(),
+            )],
+            "n − 3 ≠ 0",
         ),
         // A step citing a theorem of its own file reads the defines that
         // theorem is stated over, those above it, and no other: D2 is

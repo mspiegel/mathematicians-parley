@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import lemma              proofs/setmm/limit-lemmas/scaled-small
 import mundane theorem    stdlib/numbers/abs-nonneg
 import mundane theorem    stdlib/numbers/quotient-positive
@@ -12,8 +12,8 @@ theorem limit-constant-multiple
   let x : ℕ → ℝ                                                       (H1)
   let L ∈ ℝ                                                           (H2)
   let C ∈ ℝ                                                           (H3)
-  assume x(n) → L as n → ∞                                            (H4)
-  then C·x(n) → C·L as n → ∞
+  assume lim(n → ∞) x(n) = L                                          (H4)
+  then lim(n → ∞) C·x(n) = C·L
 
 1.  |C| ≥ 0
     mun:abs-nonneg x := C
@@ -39,7 +39,7 @@ theorem limit-constant-multiple
           requires 2·(|C| + 1) ≠ 0: weakening, from 3
 
     4.3.  For all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
-          def:tends-to, from H4
+          def:sequence-limit, from H4
 
     4.4.  There exists N ∈ ℕ such that |x(n) − L| < ε/(2·(|C| + 1)) for all n ≥ N.
           instantiate ε := ε/(2·(|C| + 1)) in line 4.3, from 4.1, 4.2
@@ -72,5 +72,5 @@ theorem limit-constant-multiple
     4.7.  There exists N ∈ ℕ such that |C·x(n) − C·L| < ε for all n ≥ N.
           exhibit, from 4.6
 
-5.  C·x(n) → C·L as n → ∞
-    def:tends-to L := C·L, from 4
+5.  lim(n → ∞) C·x(n) = C·L
+    def:sequence-limit x := (n ∈ ℕ ↦ C·x(n)), L := C·L, from 4

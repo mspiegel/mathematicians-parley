@@ -24,9 +24,10 @@ use crate::corpus::{Record, RecordKind};
 use crate::matching::{FxIndexMap, FxIndexSet};
 use crate::memo::{Frozen, Memo, Seeded};
 use crate::notations::{
-    AND, AT_LEAST, AT_MOST, EQUALITY, FUNCTION_DIFFERENCE, FUNCTION_MINUS_NUMBER,
-    FUNCTION_PLUS_NUMBER, FUNCTION_PRODUCT, FUNCTION_SUM, GREATER, LESS, LOGICAL_NOT,
-    NUMBER_MINUS_FUNCTION, NUMBER_PLUS_FUNCTION, NUMBER_TIMES_FUNCTION, ORDER,
+    AND, APPLICATION, AT_LEAST, AT_MOST, EQUALITY, FUNCTION_DIFFERENCE,
+    FUNCTION_MINUS_NUMBER, FUNCTION_PLUS_NUMBER, FUNCTION_PRODUCT, FUNCTION_SUM,
+    GREATER, LESS, LOGICAL_NOT, MAP, NATURALS, NUMBER_MINUS_FUNCTION,
+    NUMBER_PLUS_FUNCTION, NUMBER_TIMES_FUNCTION, ORDER,
 };
 use crate::outcome::{Built, Checked, Decline, Declined, Problem, Route};
 use crate::sorts::infer::{function_sort, signature, NotationSorts};
@@ -3044,6 +3045,19 @@ impl<'a> Parser<'a> {
                 return Ok(None);
             }
         }
+        if let Some(m) = n.maps {
+            let (letter, value) = (&kids[m.letter - 1], &kids[m.formula - 1]);
+            if !letter.is_name() {
+                return self.no(|| format!("`{}` binds a letter", n.pattern));
+            }
+            if value.sort().is("function") {
+                let (what, letter) = (value.text(), letter.text());
+                let why = format!("`{}` takes the value of a function at {letter}, as in {what}({letter})", n.pattern);
+                self.refuse(self.i, Refusal::Said(why.clone()));
+                return self.no(|| why);
+            }
+            kids[m.formula - 1] = self.function_of(letter, value);
+        }
         // A part the hole takes as any term is read as its sort calls for
         // where the other parts settle that: in A = (1, 2), with A a point,
         // the pair is the point with those coordinates.
@@ -3276,6 +3290,37 @@ impl<'a> Parser<'a> {
             _ => node,
         };
         Ok(Some(folded(n, node, begin, end)))
+    }
+
+    /// `value`, a formula in `letter`, as the function sending each member
+    /// of ℕ to it: x of x(n), and `n ∈ ℕ ↦ 1/n` of 1/n.
+    fn function_of(&self, letter: &Node, value: &Node) -> Node {
+        if let (APPLICATION, [f, at]) = (value.notation(), value.children()) {
+            if at.is_name()
+                && at.text() == letter.text()
+                && !f.names().contains(letter.text().as_str())
+            {
+                return f.clone();
+            }
+        }
+        let naturals = page::made(self.g, NATURALS, Vec::new());
+        let kids = vec![letter.clone(), naturals, value.clone()];
+        let full: Vec<Sort> = kids.iter().map(|k| sort_in_full(self.g, k)).collect();
+        let filled: Filled<'_> = full.iter().collect();
+        let sort = self
+            .g
+            .notation_sorts()
+            .signature(MAP)
+            .and_then(|s| s.settled(&filled));
+        let map = page::made_by_name(self.g, MAP, kids);
+        let map = match sort {
+            Some(sort) => Node::of(map.spelling(), sort, map.children().to_vec()),
+            None => map,
+        };
+        match value.span() {
+            Some(span) => map.spanned(span.from, span.to),
+            None => map,
+        }
     }
 
     /// The sort of the matrix or function a node of `n` makes of `kids`,

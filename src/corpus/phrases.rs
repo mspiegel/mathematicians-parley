@@ -66,7 +66,7 @@ pub fn open_sort(said: &Phrase) -> String {
     let mut vars: Vec<String> = Vec::new();
     for hole in said.holes() {
         match hole {
-            PhraseHole::Slot(_) => {
+            PhraseHole::Slot(_) | PhraseHole::Mapped(_) => {
                 vars.push(sort_variable(slot));
                 slot += 1;
             }
@@ -115,6 +115,13 @@ pub fn notation_record(p: &PhraseDefine<'_>, sort: &str) -> Record {
     if let Some(places) = p.said.places() {
         let places: Vec<String> = places.iter().map(usize::to_string).collect();
         fields.insert("places".to_string(), places.join(" "));
+    }
+    // A formula in the letter, read as the function on ℕ it gives.
+    if let Some(mapped) = p.said.mapped() {
+        fields.insert(
+            "maps".to_string(),
+            format!("hole {} over hole {} in ℕ", mapped.formula, mapped.letter),
+        );
     }
     if let Some(level) = level(&p.said) {
         let levels: Vec<&str> = patterns.iter().map(|_| level).collect();

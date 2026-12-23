@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import theorem            stdlib/numbers/archimedean
 import definition         stdlib/numbers/abs
 import mundane theorem    stdlib/numbers/multiply-le
@@ -12,9 +12,9 @@ theorem two-over-square-limit
   n ranges over ℕ
   let a : ℕ → ℝ                                                       (H1)
   assume for all n ∈ ℕ, a(n) = 5 + 2/n²                               (H2)
-  then        a(n) → 5 as n → ∞
+  then lim(n → ∞) a(n) = 5
   suffices    for all ε > 0, there exists N ∈ ℕ such that |a(n) − 5| < ε for all n ≥ N   (G)
-              def:tends-to L := 5, from G
+              def:sequence-limit L := 5, from G
   by          proof
 
 let ε ∈ ℝ                                                             (K1)

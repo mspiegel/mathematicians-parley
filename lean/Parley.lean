@@ -21,6 +21,7 @@ public import Parley.Items.Stdlib.Sums
 public import Parley.Items.Stdlib.Trigonometry
 public import Parley.Items.Stdlib.Continuity
 public import Parley.Items.Stdlib.Limits
+public import Parley.Items.Stdlib.Sequences
 public import Parley.Items.Stdlib.Taylor
 public import Parley.Items.Proofs.Wiedijk.Ballot
 public import Parley.Items.Proofs.Wiedijk.ErdosSzekeres
@@ -1884,6 +1885,14 @@ public import Parley.Tests.Elaborator.RelationsWrittenTheOtherWay.ACongruenceSwa
 public import Parley.Tests.Elaborator.RequiresInABlock.AMethodRequiresLineInADirection
 public import Parley.Tests.Elaborator.RequiresInABlock.AMethodRequiresLineInAContradiction
 public import Parley.Tests.Elaborator.RowsReadEitherWay.ARowMultipliedByANegativeNumberReadFromItsOtherSide
+public import Parley.Tests.Elaborator.SequenceLimitDefine.ASequenceLimitUnfolded
+public import Parley.Tests.Elaborator.SequenceLimitDefine.ASequenceLimitFolded
+public import Parley.Tests.Elaborator.SequenceLimitDefine.ASequenceLimitWithItsLetterRenamed
+public import Parley.Tests.Elaborator.SequenceLimitDefine.NoSequenceLimitIsNotALimit
+public import Parley.Tests.Elaborator.SequenceLimitDefine.ALimitOfAFormulaUnfolded
+public import Parley.Tests.Elaborator.SequenceLimitDefine.ALimitOfAFormulaFoldedFromItsLineLessZero
+public import Parley.Tests.Elaborator.SequenceLimitDefine.ANamedSequenceFoldedFromItsLineLessZero
+public import Parley.Tests.Elaborator.SequenceLimitDefine.ALimitOfAFormulaFolded
 public import Parley.Tests.Elaborator.SetsADefineNames.AConjunctOfAProperty
 public import Parley.Tests.Elaborator.SetsADefineNames.AMemberFromAProperty
 public import Parley.Tests.Elaborator.SetsADefineNames.PartsADefineGives

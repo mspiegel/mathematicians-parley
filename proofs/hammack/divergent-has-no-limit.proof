@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import mundane theorem    stdlib/numbers/abs-difference-lt
 
 theorem divergent-has-no-limit
@@ -8,16 +8,16 @@ theorem divergent-has-no-limit
   n ranges over ℕ
   let a : ℕ → ℝ                                                       (H1)
   assume for all M ∈ ℝ, there exists N ∈ ℕ such that a(n) > M for all n > N   (H2)
-  then there is no L ∈ ℝ with a(n) → L as n → ∞
+  then there is no L ∈ ℝ with lim(n → ∞) a(n) = L
   by          contradiction
 
-suppose there is L ∈ ℝ with a(n) → L as n → ∞                         (S)
+suppose there is L ∈ ℝ with lim(n → ∞) a(n) = L                       (S)
 
-1.  L ∈ ℝ. a(n) → L as n → ∞.
+1.  L ∈ ℝ. lim(n → ∞) a(n) = L.
     obtain L from S
 
 2.  For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
-    def:tends-to, from 1
+    def:sequence-limit, from 1
 
 3.  There exists N ∈ ℕ such that |a(n) − L| < 1 for all n ≥ N.
     instantiate ε := 1 in line 2

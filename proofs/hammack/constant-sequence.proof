@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import mundane theorem    stdlib/numbers/abs-zero
 
 theorem constant-sequence
@@ -9,9 +9,9 @@ theorem constant-sequence
   let c ∈ ℝ                                                           (H1)
   let a : ℕ → ℝ                                                       (H2)
   assume for all n ∈ ℕ, a(n) = c                                     (H3)
-  then        a(n) → c as n → ∞
+  then lim(n → ∞) a(n) = c
   suffices    for all ε > 0, there exists N ∈ ℕ such that |a(n) − c| < ε for all n ≥ N   (G)
-              def:tends-to L := c, from G
+              def:sequence-limit L := c, from G
   by          proof
 
 let ε ∈ ℝ                                                             (K1)

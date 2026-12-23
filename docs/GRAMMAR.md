@@ -800,6 +800,8 @@ substitution in the corpus comes close.
 <phrase>      ::= <slot> `is` <article> <first> { <piece> }
                 | <slot> `is` <first> { <piece> }
                 | <slot> <verb> { <piece> }
+                | <word> `(` <name> `→` ( <slot> | `∞` ) `)`
+                  <slot> `(` <name> `)` `=` <slot>
 <verb>        ::= a <word> other than `is` that ends in `s`
 <first>       ::= <word> | <attached slot>
 <piece>       ::= <word> | <slot> | <attached slot>
@@ -913,7 +915,10 @@ which makes each `<name>` in it a slot and keeps a symbol before or after it
 as written: `△«PQR»` writes the pattern `△___`. A phrase has any number of
 slots. Each phrase is a pattern of its own, as `f(x)` and
 `f(x, y)` are, and its slots take sort variables in turn, past ω as α25,
-α26 and on. The phrase and its negation, with `not` after `is`, or `does
+α26 and on. In a phrase that binds a letter, the two `<name>`s
+are one letter, which it binds and which is no slot. After `∞)`, a use may
+write any term in place of the slot applied to the letter, and it is read as
+the map sending the letter to that term. The phrase and its negation, with `not` after `is`, or `does
 not` and the verb's plain form in place of a verb,
 are added to the grammar of the file that writes the define and of each file
 that imports it, and to no other. A phrase another notation already writes
@@ -1441,7 +1446,7 @@ and a field outside them is refused:
 
 | kind | fields |
 |---|---|
-| `notation` | `pattern`, `sort`, `level`, `assoc`, `commutes`, `identity`, `negates`, `spells`, `places`, `nests`, `bounds`, `joins`, `wraps`, `repeats`, `shadowed`, `wanted`, `binds`, `reads`, `member`, `metamath-builds`, `metamath-syntax`, `decided`, `lean-builds`, `note` |
+| `notation` | `pattern`, `sort`, `level`, `assoc`, `commutes`, `identity`, `negates`, `spells`, `places`, `nests`, `bounds`, `joins`, `maps`, `wraps`, `repeats`, `shadowed`, `wanted`, `binds`, `reads`, `member`, `metamath-builds`, `metamath-syntax`, `decided`, `lean-builds`, `note` |
 | `method` | `form`, `block`, `parts`, `parts-repeat`, `part-opens`, `checks`, `decides`, `hypotheses`, `specified-in`, `metamath-proof`, `note` |
 | `axiom`, `theorem`, `lemma` | `metamath-proof`, `lean-proof`, `note` |
 | `definition` | `sort`, `metamath-builds`, `lean-builds`, `reads`, `metamath-proof`, `lean-proof`, `symbol`, `defines`, `decided`, `note` |

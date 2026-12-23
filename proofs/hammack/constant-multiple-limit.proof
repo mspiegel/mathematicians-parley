@@ -1,4 +1,4 @@
-import definition         stdlib/calculus/tends-to
+import definition         stdlib/sequences/sequence-limit
 import mundane theorem    stdlib/numbers/abs-nonneg
 import mundane theorem    stdlib/numbers/abs-real
 import mundane theorem    stdlib/numbers/abs-product
@@ -14,8 +14,8 @@ theorem constant-multiple-limit
   let a : ℕ → ℝ                                                       (H1)
   let c ∈ ℝ                                                           (H2)
   let L ∈ ℝ                                                           (H3)
-  assume a(n) → L as n → ∞                                            (H4)
-  then c·a(n) → c·L as n → ∞
+  assume lim(n → ∞) a(n) = L                                          (H4)
+  then lim(n → ∞) c·a(n) = c·L
 
 1.  |c| ≥ 0
     mun:abs-nonneg x := c
@@ -41,7 +41,7 @@ theorem constant-multiple-limit
           requires |c| + 1 ≠ 0: from 3
 
     4.3.  For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
-          def:tends-to, from H4
+          def:sequence-limit, from H4
 
     4.4.  There exists N ∈ ℕ such that |a(n) − L| < ε/(|c| + 1) for all n ≥ N.
           instantiate ε := ε/(|c| + 1) in line 4.3, from 4.1, 4.2
@@ -102,5 +102,5 @@ theorem constant-multiple-limit
     4.7.  There exists N ∈ ℕ such that |c·a(n) − c·L| < ε for all n ≥ N.
           exhibit, from 4.6
 
-5.  c·a(n) → c·L as n → ∞
-    def:tends-to L := c·L, from 4
+5.  lim(n → ∞) c·a(n) = c·L
+    def:sequence-limit x := (n ∈ ℕ ↦ c·a(n)), L := c·L, from 4

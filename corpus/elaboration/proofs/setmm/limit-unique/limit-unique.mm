@@ -6,9 +6,10 @@ $( proofs/setmm/limit-unique/limit-unique, elaborated from proofs/setmm/limit-un
 $[ proofs/setmm/limit-unique/limit-at-most.mm $]
 
 ${
-  $d A n $.
-  $d B n $.
-  $d C n $.
-  proofs.setmm.limit-unique.limit-unique $p |- ( ( ( ( ( A : NN --> RR /\ B e. RR ) /\ C e. RR ) /\ ( n e. NN |-> ( A ` n ) ) ~~> B ) /\ ( n e. NN |-> ( A ` n ) ) ~~> C ) -> B = C ) $=
-    ( cn cr wf wcel wa cv cfv cmpt cli wbr wceq cle simpl id syl simpr jca proofs.setmm.limit-unique.limit-at-most wb letri3 syl2anc mpbird ) EFAGZBFHZIZCFHZIZDEDJZAKZLZBMNZIZUNCMNZIZBCOZBCPNZCBPNZIZURUTVAURURUTURUPUQURUKUOURUIUJURUGUHURUPUGUPUQQZUPUKUGUKUOQZUKUIUGUIUJQZUIUGUGUGUHQZUGRZSZSZSZSZURUPUHVCUPUKUHVDUKUIUHVEUGUHTZSZSZSZUAURUPUJVCUPUKUJVDUIUJTZSZSZUAURUPUOVCUKUOTZSZUAUPUQTZUAABCDUBSURUGUJIZUHIZUQIZUOIVAURWDUOURWCUQURWBUHURUGUJVKVRUAVOUAWAUAVTUAACBDUBSUAURUHUJUSVBUCVOVRBCUDUEUF $.
+  $d k m n $.
+  $d A k m n $.
+  $d B k m n $.
+  $d C k m n $.
+  proofs.setmm.limit-unique.limit-unique $p |- ( ( ( ( ( A : NN --> RR /\ B e. RR ) /\ C e. RR ) /\ A. k e. RR ( 0 < k -> E. m e. NN A. n e. NN ( m <_ n -> ( abs ` ( ( A ` n ) - B ) ) < k ) ) ) /\ A. k e. RR ( 0 < k -> E. m e. NN A. n e. NN ( m <_ n -> ( abs ` ( ( A ` n ) - C ) ) < k ) ) ) -> B = C ) $=
+    ( cn cr wf wcel wa cc0 cv clt wbr cle cfv cmin co cabs wi wral wrex wceq simpl id syl simpr jca proofs.setmm.limit-unique.limit-at-most wb letri3 syl2anc mpbird ) GHAIZBHJZKZCHJZKZLDMZNOZEMZFMZPOZVCAQZBRSZTQZUTNOZUAZFGUBZEGUCZUAZDHUBZKZVAVDVECRSZTQZUTNOZUAZFGUBZEGUCZUAZDHUBZKZBCUDZBCPOZCBPOZKZWCWEWFWCWCWEWCVNWBWCUSVMWCUQURWCUOUPWCVNUOVNWBUEZVNUSUOUSVMUEZUSUQUOUQURUEZUQUOUOUOUPUEZUOUFZUGZUGZUGZUGZWCVNUPWHVNUSUPWIUSUQUPWJUOUPUHZUGZUGZUGZUIWCVNURWHVNUSURWIUQURUHZUGZUGZUIWCVNVMWHUSVMUHZUGZUIVNWBUHZUIABCDEFUJUGWCUOURKZUPKZWBKZVMKWFWCXIVMWCXHWBWCXGUPWCUOURWPXCUIWTUIXFUIXEUIACBDEFUJUGUIWCUPURWDWGUKWTXCBCULUMUN $.
 $}

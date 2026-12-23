@@ -1268,7 +1268,7 @@ G, and the reader meets G before the fact. A define over the theorem's own
 number the index runs over.** `Σ(k = 1 to n) t(k)` of `let t(j) = j + 1, for
 j ∈ ℕ` applies t at 1, …, n, each in ℕ, and asks no requires line: the sum's
 range says it. `Σ(k = 0 to n) t(k)` applies t at 0, which its rule says
-nothing of, and is refused. The index of a limit, n of `S(n) → K as n → ∞`,
+nothing of, and is refused. The index of a limit, n of `lim(n → ∞) S(n) = K`,
 runs over ℕ, so a define on ℕ, ℕ₀ or ℤ may be applied there.
 
 **A map is a function without a name.** `the map sending x ∈ A to e` is read
@@ -1730,13 +1730,29 @@ The letter written before the arrow is bound, not a slot. It is written
 once more, as the argument of the slot after the bracket, and nowhere else,
 as `the function P on A with P(x) = e` writes P twice. So `lim(t → c) g(t)
 = M` is the same formula with t for x, and a use's letter never meets one
-inside the meaning. The slots are a, f and L. What follows the bracket is a
+inside the meaning. The slots are a, f and L. In `lim(x → a)`, what follows the bracket is a
 slot applied to the bound letter and nothing else: `lim(x → 2) (x² + 3x) =
 10` does not read. The function is named first, `let g be the function on ℝ
 with g(x) = x² + 3x`, and then `lim(x → 2) g(x) = 10`. The whole sentence is
 the statement, and `lim(x → a) f(x)` alone is not a term. Its negation is
 written with `≠`: `lim(x → a) f(x) ≠ L` is `not (lim(x → a) f(x) = L)`.
 After "not" the phrase takes brackets, as a phrase in words does.
+
+**A sequence's limit is a phrase of the same kind**, with ∞ where the point
+stands:
+
+```proof
+define sequence-limit: lim(n → ∞) x(n) = L means
+       for all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
+       n ranges over ℕ. ε ranges over ℝ.
+       x is a function from numbers to numbers.                         (D1)
+       reads x(n) is as close to L as wanted from some n on
+```
+
+The slots are x and L. What follows the bracket may be any formula in n:
+`lim(n → ∞) 1/n = 0` is said of the sequence sending n ∈ ℕ to 1/n. The
+formula's conditions are asked for every n ∈ ℕ. `lim(n → ∞) x(n) ≠ L` is its
+negation.
 
 A define of a phrase is an item of its file. A step uses what the phrase
 means by citing it, by its label in its own file, `D1 n := 6, from 2`, and
