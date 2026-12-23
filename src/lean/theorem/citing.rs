@@ -7,7 +7,7 @@ use std::slice;
 use super::super::doc::{forms, CountForm, LeanType, Op, Source, TermKind};
 use super::super::expr::{FunctionTypes, Members};
 use super::super::templates::Num;
-use super::super::{doc, tactics as t};
+use super::super::{doc, names, tactics as t};
 use super::*;
 use crate::checker::record::{SuppliedBy, Unfolded, Unfolding};
 use crate::checker::written::names_value;
@@ -3148,8 +3148,12 @@ impl<'a> Proof<'a> {
         let all_put = defines
             .iter()
             .fold(node.clone(), |n, d| self.put_define(&n, d));
+        // Or Lean writes the two as one: the domain of a function on D is D.
         let same_sides = all_put.notation() == EQUALITY
-            && matches!(all_put.children(), [l, r] if l.spelt_alike(r));
+            && (matches!(all_put.children(), [l, r] if l.spelt_alike(r))
+                || claim_lean
+                    .as_ref()
+                    .is_some_and(|c| self.one_term_with_defines(c, &defines)));
         if same_sides && headers.is_empty() && !all_put.spelt_alike(node) {
             let goal = RewriteAt {
                 at: super::super::doc::Location::Goal,
@@ -3230,6 +3234,25 @@ impl<'a> Proof<'a> {
             ));
         }
         Route::Built(haves_then(before, closed))
+    }
+
+    /// Whether the sides of the equation Lean writes as `claim` are one term
+    /// once the names of `defines` are their values, which `simp only` with
+    /// the defines' equations closes: `H = D` with H the domain of a
+    /// function on D, whose `set` value is D.
+    fn one_term_with_defines(&self, claim: &Printed, defines: &[CitedDefine]) -> bool {
+        let TermKind::Infix { op, lhs, rhs } = &bare_term(claim).kind else {
+            return false;
+        };
+        let mut values = self.set_values();
+        values.retain(|name, _| {
+            defines
+                .iter()
+                .any(|d| d.params.is_empty() && *name == names::letter(&d.name.text()))
+        });
+        let [left, right] =
+            [lhs, rhs].map(|side| forms::with_values(side, &values, values.len()));
+        op.symbol == "=" && substitution::written_alike(Some(left), Some(right))
     }
 
     /// The proof a citation gives of its claim, once its term is projected to

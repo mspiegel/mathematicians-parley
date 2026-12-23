@@ -1669,13 +1669,11 @@ impl<'a> Proof<'a> {
             // two ways in the two: the domain of functions combined at each
             // point as the common part of theirs, `D ∩ D`, where the item
             // writes the set its letter is typed on, `D`
-            // (`forms::with_self_intersections_dropped`). `Set.inter_self`
+            // (`forms::one_once_self_intersected`). `Set.inter_self`
             // takes both to the one form.
-            let one_set =
-                |p: &Printed| forms::with_self_intersections_dropped(p).text();
             if as_written
                 && says.text() != claim.text()
-                && one_set(says) == one_set(claim)
+                && forms::one_once_self_intersected(says, claim)
             {
                 return Route::Built(super::super::doc::Proof::By(t::simpa_only(
                     vec!["Set.inter_self"],
@@ -2913,10 +2911,10 @@ impl<'a> Proof<'a> {
         // One set Lean writes two ways in the line and what is asked, the
         // domain of functions combined at each point as the common part of
         // theirs, `D ∩ D`, beside the set an item's letter is typed on, `D`
-        // (`forms::with_self_intersections_dropped`): `Set.inter_self`
+        // (`forms::one_once_self_intersected`): `Set.inter_self`
         // takes both to the one form.
-        let one_set = |p: &Printed| forms::with_self_intersections_dropped(p).text();
-        if !(by_norm_cast && formed) && one_set(&says) == one_set(wanted) {
+        if !(by_norm_cast && formed) && forms::one_once_self_intersected(&says, wanted)
+        {
             return Route::Built(t::by_term(doc::Proof::By(t::simpa_only(
                 vec!["Set.inter_self"],
                 proof,

@@ -103,11 +103,28 @@ impl<'a> Elaborator<'a> {
         let (one, other) = if turned { (b, a) } else { (a, b) };
         let start = self.itself(&self.rpn(one), scope).proof;
         let (value, proof) = take!(self.recursion_value(one, one, start, scope, held)?);
-        if self.rpn(&value) != self.rpn(other) {
-            return Ok(Route::no(
-                "the recorded rule's value is not the other side as written",
-            ));
-        }
+        let (said, want) = (self.rpn(&value), self.rpn(other));
+        // The rule binds the letters the define was written with, f♯⁽¹⁾ =
+        // the function g with g(x) = f♯⁽⁰⁾(x + 1), and the page may bind
+        // others.
+        let proof = match said == want {
+            true => proof,
+            false if self.rebound(&said, &want) => {
+                let renamed = take!(self.rebound_proof(&value, other)?);
+                let same = t!(&said, &want, "wceq");
+                let renamed = pf!(self.b; same, scope, renamed, "a1i");
+                self.b.ap(
+                    "eqtrd",
+                    &binds! {"ph" => scope, "A" => self.rpn(one), "B" => &said, "C" => &want},
+                    &[&proof, &renamed],
+                )
+            }
+            false => {
+                return Ok(Route::no(
+                    "the recorded rule's value is not the other side as written",
+                ))
+            }
+        };
         if !turned {
             return Ok(Built(proof));
         }

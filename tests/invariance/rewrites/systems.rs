@@ -117,7 +117,13 @@ fn named(ctx: &Context, path: &str, text: &str, levels: usize) -> Rewritten {
         // opener may take one, `direction` (D1), as a define does.
         let number = 1 + labels_owned(thm)
             .into_iter()
-            .chain(scope.defines.iter().map(|d| d.label.clone()))
+            .chain(
+                scope
+                    .defines
+                    .iter()
+                    .chain(&scope.phrases)
+                    .map(|d| d.label.clone()),
+            )
             .filter_map(|l| l.strip_prefix('D')?.parse::<usize>().ok())
             .max()
             .unwrap_or(0);

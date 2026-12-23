@@ -1366,16 +1366,16 @@ impl<'a> Elaborator<'a> {
             let mut rest = goal_rpn.clone();
             for (later, join) in antecedents[i + 1..].iter().zip(&joins[i + 1..]).rev()
             {
+                // One that is the scope is here too: only the first slot is
+                // the scope's own place, and any other is discharged below.
                 let said = self.rpn(&later.substitute(&binding));
-                if said != where_ {
-                    // A biconditional crossed the other way puts the claim on
-                    // the left.
-                    rest = if *join == Join::Turned {
-                        t!(rest, said, "wb")
-                    } else {
-                        t!(said, rest, join_token(*join))
-                    };
-                }
+                // A biconditional crossed the other way puts the claim on
+                // the left.
+                rest = if *join == Join::Turned {
+                    t!(rest, said, "wb")
+                } else {
+                    t!(said, rest, join_token(*join))
+                };
             }
             // What decides the fold is whether what has been built so far
             // states its claim outright or states it under the scope.
@@ -1427,13 +1427,11 @@ impl<'a> Elaborator<'a> {
                 let mut remaining = goal_rpn.clone();
                 for (later, join) in antecedents[i..].iter().zip(&joins[i..]).rev() {
                     let said = self.rpn(&later.substitute(&binding));
-                    if said != where_ {
-                        remaining = if *join == Join::Turned {
-                            t!(remaining, said, "wb")
-                        } else {
-                            t!(said, remaining, join_token(*join))
-                        };
-                    }
+                    remaining = if *join == Join::Turned {
+                        t!(remaining, said, "wb")
+                    } else {
+                        t!(said, remaining, join_token(*join))
+                    };
                 }
                 let under_frame = if first {
                     pf!(self.b; remaining, where_, proof, "a1i")

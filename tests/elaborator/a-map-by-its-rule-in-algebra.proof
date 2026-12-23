@@ -71,3 +71,20 @@ theorem a-constant-map-written-by-its-rule-is-continuous
 
 8.  (the function h on D with h(x) = C) is continuous on D
     def:continuous-on f := (the function h on D with h(x) = C), from 5, 7
+
+theorem a-domain-named-by-a-define
+  note        Lean writes the domain of h as D, so the name written out
+              leaves D = D.
+  let D ⊆ ℝ                                                           (H1)
+  let C ∈ ℝ                                                           (H2)
+  let h : D → ℝ                                                       (H3)
+  then the domain of h = D
+
+let H = the domain of h                                               (D1)
+       reads the domain of h
+
+1.  H = D
+    mun:function-domain f := h, Y := ℝ, from D1, H3
+
+2.  the domain of h = D
+    substitute H = the domain of h (D1) into line 1

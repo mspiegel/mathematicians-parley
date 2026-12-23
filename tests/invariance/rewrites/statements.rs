@@ -376,6 +376,7 @@ pub fn parts_named(ctx: &Context, path: &str, text: &str) -> Rewritten {
             .defines
             .iter()
             .chain(&scope.defines)
+            .chain(&scope.phrases)
             .filter_map(|d| d.label.strip_prefix('D')?.parse::<usize>().ok())
             .max()
             .unwrap_or(0);

@@ -1133,6 +1133,9 @@ pub fn statement_part_bounds_of(
         .collect();
     rest.sort_by(|(a, _), (b, _)| (a.line, &a.text).cmp(&(b.line, &b.text)));
     let mut rest: Vec<Node> = rest.into_iter().map(|(_, n)| n.clone()).collect();
+    // What a `let` the page does not read as a formula asserts, `let p be a
+    // polynomial`, which the statement says as it says any line.
+    rest.extend(record.asserted.iter().flatten().cloned());
     // Each as Lean states it, its defines written out (`statement_written`).
     rest.extend(record.statement_written.values().cloned());
     let header = record.introduced.first().cloned().unwrap_or_default();

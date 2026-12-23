@@ -63,3 +63,16 @@ theorem the-first-derivative
 
 3.  f⁽⁰⁺¹⁾ = f′
     substitute f⁽⁰⁾ = f (line 1) into line 2
+
+theorem an-equal-function-named-as-the-phrase-binds
+  note        The derivative's define says "for all x", and x here is the function put in: the x inside is spelt otherwise.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let x : D → ℝ                                                       (H3)
+  let c ∈ ℝ                                                           (H4)
+  assume f = x                                                        (H5)
+  assume f has derivative 2 at c                                      (H6)
+  then x has derivative 2 at c
+
+1.  x has derivative 2 at c
+    substitute f = x (H5) into H6

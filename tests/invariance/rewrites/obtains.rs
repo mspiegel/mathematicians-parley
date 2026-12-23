@@ -4,7 +4,7 @@ use std::cmp::Reverse;
 
 use parley::corpus::proof::{DefineLine, Justification};
 use parley::corpus::{define, ScopeId, Step};
-use parley::notations::{FUNCTION_TYPE, IN};
+use parley::notations::{APPLICATION, FUNCTION_TYPE, IN};
 use parley::outcome;
 use regex::escape;
 
@@ -763,6 +763,26 @@ pub(super) fn step_on<'t>(
     })
 }
 
+/// Whether the step's claim applies a map written by its rule, `(x ↦ x²)(c)`.
+/// The value must be in the map's domain, which such a step says in a
+/// requires line, and a `restate` carries none (`SYNTAX.md`). A claim that
+/// does not read is one the rewrite leaves alone.
+fn reads_map_at_value(ctx: &Context, thm: &Theorem, step: &Step) -> bool {
+    let sorts = sorts_in_scope(
+        thm,
+        Env {
+            g: &ctx.g,
+            scopes: &ctx.corpus.scopes,
+        },
+    );
+    read_all(ctx, &sorts, &step.claim).map_or(true, |trees| {
+        trees.iter().flat_map(Node::walk).any(|n| {
+            n.notation() == APPLICATION
+                && n.children().first().is_some_and(|f| !f.is_name())
+        })
+    })
+}
+
 /// Each line cited once, by a step's `from` list, first restated by a step
 /// of its own that `restate`s it, written just above the citing step, which
 /// cites the new step instead (`SYNTAX.md`: `restate`'s claim is its one
@@ -816,7 +836,9 @@ pub fn cited_lines_restated(ctx: &Context, path: &str, text: &str) -> Rewritten 
                         // An obtain's memberships are said there once, and no
                         // later step writes them (`SYNTAX.md`).
                         .is_some_and(|s| {
-                            !s.impossible && !s.just.head.is(Method::Obtain)
+                            !s.impossible
+                                && !s.just.head.is(Method::Obtain)
+                                && !reads_map_at_value(ctx, thm, s)
                         })
             });
             if let Some(r) = restated {

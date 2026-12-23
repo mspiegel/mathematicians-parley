@@ -41,3 +41,11 @@ theorem the-symbol-at-a-point
     f♯⁽¹⁾(0) = f♯⁽⁰⁾(0 + 1)    4
              = f(0 + 1)        substitute line 2
              = f(1)            arithmetic
+
+theorem the-symbol-one-step-on-at-another-letter
+  note        The define writes the rule at x, and the page may bind any letter.
+  let f : ℝ → ℝ    (H1)
+  then f♯⁽¹⁾ = (the function g on ℝ with g(b) = f♯⁽⁰⁾(b + 1))
+
+1.  f♯⁽¹⁾ = (the function g on ℝ with g(b) = f♯⁽⁰⁾(b + 1))
+    D1

@@ -55,3 +55,13 @@ theorem a-library-theorem-at-a-derivative
 
 1.  ((f′)′)⁽ᵏ⁾ = (f′)⁽ᵏ⁺¹⁾
     thm:derivative-first D := {t ∈ ℝ : f is differentiable at t}, f := f′, from H4, H5
+
+theorem a-library-theorem-at-a-derivative-turned-round
+  note        An equation of functions cited the other way round than the item says it.
+  let E ⊆ ℝ                                                           (H1)
+  let f : E → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  then f⁽ᵏ⁺¹⁾ = (f′)⁽ᵏ⁾
+
+1.  f⁽ᵏ⁺¹⁾ = (f′)⁽ᵏ⁾
+    thm:derivative-first D := E, from H1, H2

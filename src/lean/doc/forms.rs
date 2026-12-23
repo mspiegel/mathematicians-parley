@@ -7,6 +7,7 @@
 //! another. Any other parting, a sentence the item says otherwise than the
 //! line, is no question of form and is not reported.
 
+use super::super::sets::is_same_function;
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 
@@ -416,6 +417,14 @@ pub fn with_self_intersections_dropped(term: &Term) -> Term {
         }
     }
     out
+}
+
+/// Whether the two are one term once `Set.inter_self` has taken each `D ∩ D`
+/// in them as `D`, as Lean compares terms: `(0 : ℝ)` and a `0` of ℝ are
+/// one, however each is printed.
+pub fn one_once_self_intersected(a: &Term, b: &Term) -> bool {
+    let [a, b] = [a, b].map(with_self_intersections_dropped);
+    one_term_once_set(&a, &b, &Values::new())
 }
 
 /// The term with each identity element the rewrites `lemmas` drop taken
@@ -1677,8 +1686,8 @@ pub struct CastsApart {
     pub lift: bool,
 }
 
-/// A statement turned round: an equation's sides swapped, a congruence's,
-/// or those of the equation a negation denies.
+/// A statement turned round: an equation's sides swapped, one of functions
+/// on sets among them (`SameFunction`), a congruence's, or those of the equation a negation denies.
 pub fn turned_statement(term: &Term) -> Term {
     match &term.kind {
         TermKind::Paren(inner) => turned_statement(inner),
@@ -1691,8 +1700,21 @@ pub fn turned_statement(term: &Term) -> Term {
             },
             ty: term.ty.clone(),
         },
+        TermKind::App { .. } if is_same_function(term) => same_function_turned(term),
         _ => turned(term),
     }
+}
+
+/// `SameFunction f g A B` turned round, `SameFunction g f B A`, as its
+/// `.symm` states it: each function goes with its own domain.
+fn same_function_turned(term: &Term) -> Term {
+    let mut out = term.clone();
+    if let TermKind::App { args, .. } = &mut out.kind {
+        for pair in args.as_chunks_mut::<2>().0 {
+            pair.swap(0, 1);
+        }
+    }
+    out
 }
 
 /// The statements an "and", an "or", an "if", an "if and only if" or a "not"

@@ -222,6 +222,24 @@ pub struct Reading<'a> {
     pub ctx: &'a Context,
     pub unfolds: Option<&'a Unfolds>,
     pub budget: u8,
+    /// The letters the ground's binders above the place being matched bind.
+    bound: Option<&'a BoundAbove<'a>>,
+}
+
+/// The letters one binder of the ground binds, and those of the binders it
+/// stands in.
+struct BoundAbove<'a> {
+    letters: Vec<Symbol>,
+    outer: Option<&'a BoundAbove<'a>>,
+}
+
+impl BoundAbove<'_> {
+    /// Whether `node` names a letter bound here or further out.
+    fn named_in(&self, node: &Node, ctx: &Context) -> bool {
+        let names = free_names(node, &ctx.binders);
+        self.letters.iter().any(|l| names.contains(l.as_str()))
+            || self.outer.is_some_and(|o| o.named_in(node, ctx))
+    }
 }
 
 impl<'a> Reading<'a> {
@@ -231,6 +249,7 @@ impl<'a> Reading<'a> {
             ctx,
             unfolds: None,
             budget: 0,
+            bound: None,
         }
     }
 
@@ -241,6 +260,7 @@ impl<'a> Reading<'a> {
             ctx,
             unfolds: Some(unfolds),
             budget: 8,
+            bound: None,
         }
     }
 
@@ -1925,7 +1945,7 @@ fn fit_each(
             binding.insert(pattern.text(), seen);
             return false;
         }
-        binding.insert(pattern.text(), ground.clone());
+        binding.insert(pattern.text(), value_outside(ground, ctx));
         return then_kept(true, before, binding, then);
     }
     if applies_variable(pattern, variables, &ctx) {
@@ -1942,12 +1962,13 @@ fn fit_each(
         {
             return fit_each(&filled, ground, binding, variables, sites, ctx, then);
         }
-        if let Some(filled) = map_at_argument(pattern, binding, ctx).filter(|_| !own) {
-            return fit_each(&filled, ground, binding, variables, sites, ctx, then);
-        }
-        if let Some(fits) =
-            own_map_at(pattern, ground, binding, variables, ctx).filter(|_| own)
-        {
+        if argument_open(pattern, binding, variables, &ctx) {
+            if let Some(filled) =
+                map_at_argument(pattern, binding, ctx).filter(|_| !own)
+            {
+                return fit_each(&filled, ground, binding, variables, sites, ctx, then);
+            }
+        } else if let Some(fits) = map_at_read_argument(pattern, ground, binding, ctx) {
             return then_kept(fits, before, binding, then);
         }
         if let Some(fits) = family(pattern, ground, binding, variables, sites, ctx) {
@@ -1967,6 +1988,20 @@ fn fit_each(
     }
     let ground = &spelt_head(ground, &ctx);
     fit_structure(pattern, ground, binding, variables, sites, ctx, then)
+}
+
+/// What a letter of the item stands for where it meets `ground`: the page's
+/// term as written, but a map applied to a letter bound above it, h(x) under
+/// "for all x ∈ D" with h the map sending x ∈ D to C, is the map's rule
+/// there, C, where the rule names no such letter. The item's letter stands
+/// outside the binder, where x is nothing.
+fn value_outside(ground: &Node, ctx: Reading<'_>) -> Node {
+    ctx.bound
+        .filter(|above| above.named_in(ground, &ctx))
+        .and_then(|above| {
+            map_applied(ground, &ctx).filter(|rule| !above.named_in(rule, &ctx))
+        })
+        .unwrap_or_else(|| ground.clone())
 }
 
 /// t(u) where t is bound already to a rule and u holds a letter of the item
@@ -2016,29 +2051,36 @@ fn map_at_argument(
     )
 }
 
-/// t(u) where t is bound to a map naming the page's letter of t's name
-/// (`names_its_letter`), u holding no letter still to be bound: the map's
-/// rule at u, read through the binding, is the page's own term, compared
-/// with the ground as written. `continuous-bounded`'s f(x), with f the map
-/// sending y ∈ [c, d] to f(y), is the page's f(x). None where t is bound
-/// to no map, or u has a letter still to be bound.
-fn own_map_at(
+/// Whether what the pattern applies its function letter to holds a letter of
+/// the item still to be bound.
+fn argument_open(
+    pattern: &Node,
+    binding: &Binding,
+    variables: &BTreeSet<String>,
+    ctx: &Context,
+) -> bool {
+    pattern.children()[1..].iter().any(|arg| {
+        free_names(arg, &ctx.binders)
+            .into_iter()
+            .any(|n| variables.contains(&n) && !binding.contains_key(&Symbol::of(&n)))
+    })
+}
+
+/// t(u) where t is bound to a map and u holds no letter still to be bound
+/// (`argument_open`): the map's rule at u, read through the binding, is the
+/// page's own term, compared with the ground as written. A letter in it is
+/// the page's whatever the item's letters are named: `continuous-bounded`'s
+/// f(x), with f the map sending y ∈ [c, d] to f(y), is the page's f(x), and
+/// `continuous-on`'s f(x), with f the map sending y ∈ C to D, is the page's
+/// D and not the item's. None where t is bound to no map.
+fn map_at_read_argument(
     pattern: &Node,
     ground: &Node,
     binding: &Binding,
-    variables: &BTreeSet<String>,
     ctx: Reading<'_>,
 ) -> Option<bool> {
     let stands = value_read(binding.get(&pattern.children()[0].text())?, ctx);
     let args = &pattern.children()[1..];
-    let open = args.iter().any(|arg| {
-        free_names(arg, &ctx.binders)
-            .into_iter()
-            .any(|n| variables.contains(&n) && !binding.contains_key(&Symbol::of(&n)))
-    });
-    if open {
-        return None;
-    }
     let mut children = vec![stands];
     children.extend(args.iter().map(|arg| read_at(arg, binding, &ctx)));
     let applied = Node::of(pattern.spelling(), pattern.sort().clone(), children);
@@ -2159,6 +2201,17 @@ fn fit_structure(
             .partition(|&i| holds_site(&pattern.children()[i], sites));
         first.extend(deciding);
         first.extend(checking);
+        let above = BoundAbove {
+            letters: held.iter().map(|&i| ground.children()[i].text()).collect(),
+            outer: ctx.bound,
+        };
+        let ctx = match held.is_empty() {
+            true => ctx,
+            false => Reading {
+                bound: Some(&above),
+                ..ctx
+            },
+        };
         let mut marked = |b: &mut Binding| {
             written = true;
             then(b)

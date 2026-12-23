@@ -1,0 +1,12 @@
+theorem a-value-put-into-a-line-claimed-turned-round
+  note        The line is of integers and the claim of reals, so the line is
+              widened first, inside the proof of the claim turned.
+  let F ∈ ℤ                                                           (H1)
+  let G ∈ ℤ                                                           (H2)
+  let r ∈ ℝ                                                           (H3)
+  assume G = F                                                        (H4)
+  assume G = r/2                                                      (H5)
+  then F = r/2
+
+1.  F = r/2
+    substitute G = r/2 (H5) into H4

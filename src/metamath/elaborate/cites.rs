@@ -527,7 +527,7 @@ impl<'a> Elaborator<'a> {
                 return Ok(None);
             }
             let side = self.side_of(step, concluded.way, paired.reading)?;
-            self.premise_given(step, &cited, k, scope, facts)?;
+            let known = self.premise_given(step, &cited, k, scope, facts)?;
             let instance = self.sentence_read(
                 step,
                 &cited,
@@ -542,7 +542,7 @@ impl<'a> Elaborator<'a> {
                 side,
                 paired.reading.part,
                 scope,
-                facts,
+                &known,
                 step,
                 seed,
             )?;
@@ -570,7 +570,10 @@ impl<'a> Elaborator<'a> {
     /// side it is read from, proved from where the checker recorded its
     /// parts stand (`firsts_proof`), and given to the lemma as a recorded
     /// hypothesis is (`hypotheses_given`). Nothing for a sentence read as
-    /// written.
+    /// written. Gives back what the lemma may rest on: `facts`, and of a
+    /// define read at a point the point's place in the map's domain, which
+    /// applying the map there asks, and which the line may say by another
+    /// name for the domain.
     fn premise_given(
         &mut self,
         step: &Step,
@@ -578,10 +581,10 @@ impl<'a> Elaborator<'a> {
         k: usize,
         scope: &Rpn,
         facts: &Facts,
-    ) -> Checked<()> {
+    ) -> Checked<Facts> {
         let concluded = &cited.concluded[k];
         if concluded.way == citing::Way::AsWritten {
-            return Ok(());
+            return Ok(facts.clone());
         }
         let firsts = cited.firsts.get(k).map_or(&[][..], Vec::as_slice);
         let premise = match concluded.way {
@@ -610,8 +613,8 @@ impl<'a> Elaborator<'a> {
         };
         // The step's requires lines, each proved from what its reason names,
         // as a recorded hypothesis is carried from them (`recorded_hypotheses`).
-        let facts = &facts.with(&self.supplied(Some(step), scope, facts)?);
-        let Some(proof) = self.firsts_proof(step, firsts, &premise, scope, facts)?
+        let supplied = &facts.with(&self.supplied(Some(step), scope, facts)?);
+        let Some(proof) = self.firsts_proof(step, firsts, &premise, scope, supplied)?
         else {
             return Err(self.defect(
                 step.line,
@@ -625,8 +628,13 @@ impl<'a> Elaborator<'a> {
         };
         let given = self.hypotheses_given.get_or_insert_with(Facts::new);
         let given = given.clone();
-        self.know(&given, premise, proof);
-        Ok(())
+        self.know(&given, premise.clone(), proof.clone());
+        if concluded.way != citing::Way::AtAPoint {
+            return Ok(facts.clone());
+        }
+        let known = facts.copy();
+        self.know(&known, premise, proof);
+        Ok(known)
     }
 
     /// ( scope -> goal ) for an obtain citing a record: the sentence the

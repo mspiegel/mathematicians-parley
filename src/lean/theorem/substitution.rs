@@ -71,7 +71,13 @@ impl<'a> Proof<'a> {
                 let rest = match p {
                     doc::Proof::Term(t) => Tactic::Exact(t),
                     doc::Proof::By(t) => t,
-                    doc::Proof::Block(ts) => Tactic::Seq(ts),
+                    // On one line, the `by` of a `have` takes in all that
+                    // follows it, so it is bracketed.
+                    doc::Proof::Block(ts) => Tactic::Seq(
+                        ts.into_iter()
+                            .map(super::conversions::have_bracketed)
+                            .collect(),
+                    ),
                 };
                 // `symm` turns a relation; a denial of an equation, `¬ y =
                 // v j`, which `symm` does not take, is turned by `Ne.symm`.
@@ -1566,7 +1572,7 @@ impl<'a> Proof<'a> {
             let Some(written) = self.rec.page.at(key) else {
                 continue;
             };
-            for part in read_as(read, written, &rec.start) {
+            for part in read_as(read, written, &rec.start, self.writer.ctx) {
                 let found =
                     self.sources
                         .congruences
@@ -3479,9 +3485,13 @@ impl<'a> Proof<'a> {
 
 /// Each part of `read`, a sentence as the page writes it, that is `wanted`
 /// in `written`, the same sentence with its phrases written out: the two
-/// walked together as far as they are built alike.
-fn read_as(read: &Node, written: &Node, wanted: &Node) -> Vec<Node> {
-    if written.spelt_alike(wanted) {
+/// walked together as far as they are built alike. The record may spell a
+/// letter `wanted` binds otherwise, where what is put in is named as it is.
+fn read_as(read: &Node, written: &Node, wanted: &Node, ctx: &Context) -> Vec<Node> {
+    let same =
+        matching::alike_how(written, wanted, ctx, &IndexMap::new(), &IndexMap::new())
+            .is_some_and(|m| m.renamed_only());
+    if same {
         return vec![read.clone()];
     }
     let alike = read.notation() == written.notation()
@@ -3492,14 +3502,14 @@ fn read_as(read: &Node, written: &Node, wanted: &Node) -> Vec<Node> {
     read.children()
         .iter()
         .zip(written.children())
-        .flat_map(|(r, w)| read_as(r, w, wanted))
+        .flat_map(|(r, w)| read_as(r, w, wanted, ctx))
         .collect()
 }
 
 /// Whether two terms Lean writes are one, apart at most in the letters
 /// their binders bind (`forms::bound_renamed`); false where either is not
 /// written.
-fn written_alike(a: Option<Printed>, b: Option<Printed>) -> bool {
+pub(super) fn written_alike(a: Option<Printed>, b: Option<Printed>) -> bool {
     let alike = |t: &Printed| doc::forms::bound_renamed(terms::bare_term(t)).untyped();
     match (a, b) {
         (Some(a), Some(b)) => alike(&a) == alike(&b),
