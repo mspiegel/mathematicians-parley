@@ -32,9 +32,9 @@ theorem open_within_closed (a : ℝ) (b : ℝ) :
     -- 1. def:open-interval, from K1
     have s1 : (True ∧ a < x) ∧ x < b := ⟨⟨by trivial, by exact (((Parley.Items.Stdlib.Calculus.def_open_interval (x := x) (a := a) (b := b))).mp hK1).1.2⟩, by exact (((Parley.Items.Stdlib.Calculus.def_open_interval (x := x) (a := a) (b := b))).mp hK1).2⟩
     -- 2. def:interval
-    have r3112_1 : a ≤ x := by linarith only [s1.1.2]
-    have r3112_2 : x ≤ b := by linarith only [s1.2]
-    exact ((Parley.Items.Stdlib.Calculus.def_interval (x := x) (a := a) (b := b))).mpr ⟨⟨by trivial, r3112_1⟩, r3112_2⟩
+    have r3118_1 : a ≤ x := by linarith only [s1.1.2]
+    have r3118_2 : x ≤ b := by linarith only [s1.2]
+    exact ((Parley.Items.Stdlib.Calculus.def_interval (x := x) (a := a) (b := b))).mpr ⟨⟨by trivial, r3118_1⟩, r3118_2⟩
   -- the suffices line. def:subset, from G
   exact ((Parley.Items.Stdlib.Sets.def_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)))).mpr hG
 

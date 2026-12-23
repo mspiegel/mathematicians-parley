@@ -11,7 +11,7 @@ use crate::checker::record::{
     PassedCondition,
 };
 use crate::matching::{Meeting, Tree};
-use crate::metamath::matcher::Reads;
+use crate::metamath::matcher::{binds_somewhere, bound_moved, Reads};
 use crate::metamath::spell::Binds;
 use crate::metamath::tables::RecordedLetter;
 use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL, FOR_ALL, MEMBERSHIP};
@@ -1506,19 +1506,28 @@ impl<'a> Elaborator<'a> {
 
     /// |- term e. _V from the lemmas `rules::CLOSED_SETHOOD` names, each asked
     /// of the parts it asks for; a decline naming a head none covers.
-    pub(super) fn closed_set(&self, term: &Term) -> Route<Proof> {
+    pub(super) fn closed_set(&mut self, term: &Term) -> Checked<Route<Proof>> {
+        if let Some(apart) = self.map_domain_apart(term) {
+            let same = take!(self.rebound_proof(term, &apart)?);
+            let made = take!(self.closed_set(&apart)?);
+            return Ok(Built(self.b.ap(
+                "eqeltri",
+                &binds! {"A" => self.rpn(term), "B" => self.rpn(&apart), "C" => "cvv"},
+                &[&same, &made],
+            )));
+        }
         let label = if term.variable().is_none() {
             term.label().and_then(|l| lookup(rules::CLOSED_SETHOOD, l))
         } else {
             None
         };
         let Some(label) = label else {
-            return Route::no(format!(
+            return Ok(Route::no(format!(
                 "nothing says a {} is a set",
                 term.label().unwrap_or("None")
-            ));
+            )));
         };
-        let sig = self.sig(label);
+        let sig = self.sig(label).clone();
         let binds: Binds = sig
             .floats
             .iter()
@@ -1527,12 +1536,33 @@ impl<'a> Elaborator<'a> {
             .collect();
         let mut asked = Vec::new();
         for said in &sig.essentials {
-            match self.closed_set(&self.to_term(&binds[said[1].as_str()])) {
-                Built(p) => asked.push(p),
-                Declined(d) => return Declined(d),
-            }
+            let part = self.to_term(&binds[said[1].as_str()]);
+            asked.push(take!(self.closed_set(&part)?));
         }
-        Built(self.b.ap(label, &binds, &asked.iter().collect::<Vec<_>>()))
+        Ok(Built(self.b.ap(
+            label,
+            &binds,
+            &asked.iter().collect::<Vec<_>>(),
+        )))
+    }
+
+    /// `term`, a map whose domain binds the map's own letter again, t of
+    /// (t ∈ {t ∈ ℝ : P(t)} ↦ B) as (f′)′ is written out, with the domain's
+    /// moved to a letter nothing holds: `mptex` keeps the letter out of the
+    /// domain. None where the domain does not bind it.
+    fn map_domain_apart(&self, term: &Term) -> Option<Term> {
+        let (Some("cmpt"), [letter, domain, _]) = (term.label(), term.children())
+        else {
+            return None;
+        };
+        let own = letter.variable()?;
+        if !binds_somewhere(domain, own) {
+            return None;
+        }
+        let spare = self.unheld(&[term])?;
+        let mut kids = term.children().to_vec();
+        kids[1] = bound_moved(domain, own, &spare);
+        Some(term.with_children(kids))
     }
 
     /// Each part of every line `step` cites, known apart in `known`: "A. B"

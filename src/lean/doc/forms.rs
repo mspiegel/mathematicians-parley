@@ -2390,6 +2390,8 @@ fn written_alike_but_forms(a: &Term, b: &Term) -> bool {
         (TermKind::Const(x), TermKind::Const(y)) => x == y,
         (TermKind::Infix { op: x, .. }, TermKind::Infix { op: y, .. }) => x == y,
         (TermKind::Count { .. }, TermKind::Count { .. }) => true,
+        // A pair's halves are two terms: f⁽ᵏ⁾ is `p.1`, and its domain `p.2`.
+        (TermKind::Field { field: x, .. }, TermKind::Field { field: y, .. }) => x == y,
         (x, y) => mem::discriminant(x) == mem::discriminant(y),
     };
     let (xs, ys) = (children(&a), children(&b));

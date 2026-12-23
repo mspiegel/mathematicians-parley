@@ -26,6 +26,6 @@ namespace Parley.Tests.Elaborator.AnEqualFunctionPutAtAPoint.AnEqualFunctionIsLe
 theorem an_equal_function_is_least_at_the_point (a : ℝ) (b : ℝ) (f : ℝ → ℝ) (hH3 : Set.MapsTo f (Set.Ioo a b : Set ℝ) (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH4 : Set.MapsTo g (Set.Ioo a b : Set ℝ) (Set.univ : Set ℝ)) (c : ℝ) (hH5 : c ∈ (Set.Ioo a b : Set ℝ)) (hH6 : LeanBridges.Functions.SameFunction f g (Set.Ioo a b : Set ℝ) (Set.Ioo a b : Set ℝ)) (hH7 : ∀ x ∈ (Set.Ioo a b : Set ℝ), f c ≤ f x) :
     (∀ x ∈ (Set.Ioo a b : Set ℝ), g c ≤ g x) := by
   -- 1. substitute f = g (H6) into H7
-  refine Iff.mp ?_ hH7; simp only [(hH6).value (hH5)]; agrees_at_members (hH6)
+  refine Iff.mp ?_ hH7; simp only [(hH6).value (hH5)]; agrees_at_members ((hH6).value)
 
 end Parley.Tests.Elaborator.AnEqualFunctionPutAtAPoint.AnEqualFunctionIsLeastAtThePoint

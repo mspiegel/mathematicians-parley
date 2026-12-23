@@ -27,6 +27,6 @@ namespace Parley.Tests.Elaborator.AnEqualFunctionPutAtAPoint.AnEqualFunctionTake
 theorem an_equal_function_takes_the_value_somewhere (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH3 : Set.MapsTo g D (Set.univ : Set ℝ)) (hH4 : LeanBridges.Functions.SameFunction g f D D) (hH5 : ∃ x ∈ D, f x = 0) :
     (∃ x ∈ D, g x = 0) := by
   -- 1. substitute f = g (H4) into H5
-  refine Iff.mp ?_ hH5; agrees_at_members (hH4.symm)
+  refine Iff.mp ?_ hH5; agrees_at_members ((hH4.symm).value)
 
 end Parley.Tests.Elaborator.AnEqualFunctionPutAtAPoint.AnEqualFunctionTakesTheValueSomewhere

@@ -88,13 +88,13 @@ theorem derivative_plus_linear (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
         have hI : x - c ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (c : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hK4.1))
         exact hI
       -- 6.4.8. calculation
-      have r4058_4 : x - c ≠ 0 := by exact s6_4_7
+      have r4064_4 : x - c ≠ 0 := by exact s6_4_7
       have s6_4_8 : (g x - g c) / (x - c) - (K + m) = (f x - f c) / (x - c) - K := by
         calc (g x - g c) / (x - c) - (K + m) = (f x + m * x - g c) / (x - c) - (K + m) := congrArg (fun t : ℝ => (t - g c) / (x - c) - (K + m)) s6_4_6
           _ = (f x + m * x - (f c + m * c)) / (x - c) - (K + m) := congrArg (fun t : ℝ => (f x + m * x - t) / (x - c) - (K + m)) s5
-          _ = (f x - f c) / (x - c) - K := by have hz1 : x - c ≠ 0 := r4058_4; field
+          _ = (f x - f c) / (x - c) - K := by have hz1 : x - c ≠ 0 := r4064_4; field
       -- 6.4.9. calculation
-      have r4068_1 : x - c ≠ 0 := by exact s6_4_7
+      have r4074_1 : x - c ≠ 0 := by exact s6_4_7
       calc abs ((g x - g c) / (x - c) - (K + m)) = abs ((f x - f c) / (x - c) - K) := congrArg (fun t : ℝ => abs t) s6_4_8
         _ < ε := s6_4_1
     -- 6.5. exhibit, from 6.2, 6.3, 6.4

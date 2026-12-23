@@ -1326,12 +1326,22 @@ pub fn finite_of(ctx: &Context, thm: &Theorem, record: &CheckedTheorem) -> SaidF
     finite::said_finite(&hypothesis_lines(thm, record), &defines, &lines, &positive)
 }
 
+/// The record's page in the order it is written: by line, and on one line by
+/// text. What the first line to say a thing decides is read of the page so,
+/// and not in the order its entries are kept, which the spelling of any one
+/// of them changes.
+fn page_in_order(record: &CheckedTheorem) -> Vec<&Node> {
+    let mut entries: Vec<(&record::PartKey, &Node)> = record.page.entries().collect();
+    entries.sort_by(|a, b| (a.0.line, &a.0.text).cmp(&(b.0.line, &b.0.text)));
+    entries.into_iter().map(|(_, node)| node).collect()
+}
+
 /// The number system each set letter of numbers holds, read from the
 /// record's page (`citing::number_sets::set_letter_systems`). A backend
 /// that writes the page otherwise reads it again of the page it writes, as
 /// `finite_of`.
 pub fn set_systems_of(record: &CheckedTheorem) -> IndexMap<String, System> {
-    let lines: Vec<&Node> = record.page.entries().map(|(_, node)| node).collect();
+    let lines = page_in_order(record);
     let mut out = number_sets::set_letter_systems(&lines);
     // A set of numbers no line places among narrower ones, `let A be a set`
     // with 3 ∈ A, holds complex numbers, set.mm's numbers: the page says no
@@ -1358,12 +1368,7 @@ pub fn thing_types_of(
     known: &Known,
 ) -> ThingTypes {
     let hypotheses = hypothesis_lines(thm, record);
-    let mut entries: Vec<(&record::PartKey, &Node)> = record.page.entries().collect();
-    entries.sort_by(|a, b| (a.0.line, &a.0.text).cmp(&(b.0.line, &b.0.text)));
-    let lines: Vec<&Node> = hypotheses
-        .iter()
-        .chain(entries.into_iter().map(|(_, node)| node))
-        .collect();
+    let lines: Vec<&Node> = hypotheses.iter().chain(page_in_order(record)).collect();
     let mut given: Vec<(String, Node)> = Vec::new();
     for step in &thm.steps {
         if !step.just.head.is(Method::Instantiate) {
@@ -1383,7 +1388,7 @@ pub fn thing_types_of(
 /// is in, the widest of them, A of `A ∈ ℝ ∖ ℚ` (`CheckedTheorem::
 /// element_systems`), read from the record's page as `set_systems_of`.
 pub fn element_systems_of(record: &CheckedTheorem) -> IndexMap<String, System> {
-    let lines: Vec<&Node> = record.page.entries().map(|(_, node)| node).collect();
+    let lines = page_in_order(record);
     number_sets::element_systems(&lines, &record.set_systems)
 }
 
@@ -1391,7 +1396,7 @@ pub fn element_systems_of(record: &CheckedTheorem) -> IndexMap<String, System> {
 /// numbers, with their systems (`CheckedTheorem::function_systems`), read
 /// from the record's page as `set_systems_of`.
 pub fn function_systems_of(record: &CheckedTheorem) -> IndexMap<String, Between> {
-    let lines: Vec<&Node> = record.page.entries().map(|(_, node)| node).collect();
+    let lines = page_in_order(record);
     number_sets::function_systems(&lines, &record.set_systems)
 }
 

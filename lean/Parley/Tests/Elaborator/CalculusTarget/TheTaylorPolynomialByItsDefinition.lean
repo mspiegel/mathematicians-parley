@@ -40,7 +40,7 @@ namespace Parley.Tests.Elaborator.CalculusTarget.TheTaylorPolynomialByItsDefinit
 
 theorem the_taylor_polynomial_by_its_definition (f : ℝ → ℝ) (n : ℤ) (hH2 : 0 ≤ n) (c : ℝ) (hH4 : c ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) n).2) :
     (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) := by
-  -- 1. def:taylor-polynomial
+  -- 1. def:taylor-polynomial, from H4
   exact rfl
 
 end Parley.Tests.Elaborator.CalculusTarget.TheTaylorPolynomialByItsDefinition

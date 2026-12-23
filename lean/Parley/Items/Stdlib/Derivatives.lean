@@ -19,7 +19,6 @@ public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Data.Set.Prod
 public import Mathlib.Order.Defs.Lattice
-public import Mathlib.Order.Defs.LinearOrder
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Order.Lattice
@@ -56,6 +55,14 @@ theorem nthDerivative_rule_1 (f : ℝ → ℝ) (D_f : Set ℝ) :
 theorem nthDerivative_rule_2 (f : ℝ → ℝ) (D_f : Set ℝ) :
     ∀ k : ℤ, 0 ≤ k → (Parley.Items.Stdlib.Derivatives.nthDerivative f D_f) (k + 1) = ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ ((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f) k).2) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f) k).1 x - ((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f) k).1 c) / (x - c) - L) < ε)))), {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ ((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f) k).2) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f) k).1 x - ((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f) k).1 c) / (x - c) - L) < ε))}) := by
   exact (Classical.choose_spec (nthDerivative_exists f D_f)).2
+
+theorem mun_nth_derivative_function_1 (f : ℝ → ℝ) (D : Set ℝ) (h1 : D ⊆ (Set.univ : Set ℝ)) (k : ℤ) (h2 : 0 ≤ k) :
+    (Parley.Items.Stdlib.Derivatives.nthDerivative f D k).2 ⊆ (Set.univ : Set ℝ) :=
+  fun _ _ => trivial
+
+theorem mun_nth_derivative_function_2 (f : ℝ → ℝ) (D : Set ℝ) (h1 : D ⊆ (Set.univ : Set ℝ)) (k : ℤ) (h2 : 0 ≤ k) :
+    Set.MapsTo (Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 (Parley.Items.Stdlib.Derivatives.nthDerivative f D k).2 (Set.univ : Set ℝ) :=
+  fun _ _ => trivial
 
 theorem def_has_derivative (f : ℝ → ℝ) (D_f : Set ℝ) (L : ℝ) (c : ℝ) :
     (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D_f) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))) ↔ (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D_f) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))) :=

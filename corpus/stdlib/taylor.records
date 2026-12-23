@@ -16,3 +16,38 @@ theorem derivative-first
   then        (f′)⁽ᵏ⁾ = f⁽ᵏ⁺¹⁾
   metamath-proof stdlib/taylor/derivative-first
   lean-proof  stdlib/taylor/derivative-first
+
+mundane theorem derivative-first-value
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let E ⊆ ℝ                                                           (H3)
+  let g : E → ℝ                                                       (H4)
+  assume g = f′                                                       (H5)
+  let k ∈ ℕ₀                                                          (H6)
+  let c ∈ the domain of f⁽ᵏ⁺¹⁾                                        (H7)
+  then        f⁽ᵏ⁺¹⁾(c) = g⁽ᵏ⁾(c)
+  metamath-proof stdlib/taylor/derivative-first-value
+  lean-proof  stdlib/taylor/derivative-first-value
+
+mundane theorem derivative-first-at-a-point
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  let c ∈ the domain of f⁽ᵏ⁺¹⁾                                        (H4)
+  then        f⁽ᵏ⁺¹⁾(c) = (f′)⁽ᵏ⁾(c)
+  metamath-proof stdlib/taylor/derivative-first-at-a-point
+  lean-proof  stdlib/taylor/derivative-first-at-a-point
+
+theorem taylor-polynomial-derivative
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  let c ∈ ℝ                                                           (H4)
+  assume c ∈ the domain of f⁽ⁿ⁺¹⁾                                     (H5)
+  let P : ℝ → ℝ                                                       (H6)
+  assume P = the Taylor polynomial of f of degree n + 1 at c          (H7)
+  let Q : ℝ → ℝ                                                       (H8)
+  assume Q = the Taylor polynomial of f′ of degree n at c             (H9)
+  then        for all x ∈ ℝ, P has derivative Q(x) at x
+  metamath-proof stdlib/taylor/taylor-polynomial-derivative
+  lean-proof  stdlib/taylor/taylor-polynomial-derivative

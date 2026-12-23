@@ -597,6 +597,9 @@ pub struct Elaborator<'a> {
     /// A symbol given by recursion with a term in its slot -> its function
     /// (`symbol_function`).
     pub symbol_functions: IndexMap<SymbolKey, Rpn>,
+    /// The letters symbols' functions bind, in the order first drawn, which
+    /// the next one binds again (`function_letter`).
+    pub symbol_letters: Vec<String>,
     pub file_given: bool,
     pub last: Option<String>,
     /// The scope frames, innermost last.
@@ -799,6 +802,7 @@ impl<'a> Elaborator<'a> {
             recursion_maps: IndexMap::new(),
             recursions: IndexMap::new(),
             symbol_functions: IndexMap::new(),
+            symbol_letters: Vec::new(),
             recurring: None,
             file_given: false,
             last: None,

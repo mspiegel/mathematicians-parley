@@ -44,6 +44,12 @@ import definition         stdlib/calculus/open
 import mundane theorem    stdlib/calculus/open-interval-real
 import axiom              stdlib/reasoning/excluded-middle
 import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/functions/equal-functions-at-a-point
+import mundane theorem    stdlib/numbers/integer-step
+import mundane theorem    stdlib/sets/set-builder-subset
+import mundane theorem    stdlib/reasoning/modus-ponens
+import definition         stdlib/sums/range-between
+import mundane theorem    stdlib/sums/range-bounds
 import theorem            stdlib/continuity/product-close
 import theorem            stdlib/numbers/triangle-inequality
 import mundane theorem    stdlib/functions/function-sum-value
@@ -4887,3 +4893,354 @@ let h(x) = (f(b) − f(a))·g(x) − (g(b) − g(a))·f(x), for x ∈ D       (D
 
 33. There is ξ ∈ (a, b) with (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ).
     exhibit, from 18, 32
+
+theorem derivative-shift
+  note        h is g moved b to the right, so h's difference quotient at x is
+              g's at x − b.
+  ε, δ range over ℝ
+  let g : ℝ → ℝ                                                       (H1)
+  let h : ℝ → ℝ                                                       (H2)
+  let b ∈ ℝ                                                           (H3)
+  let c ∈ ℝ                                                           (H4)
+  let L ∈ ℝ                                                           (H5)
+  assume for all x ∈ ℝ, h(x) = g(x − b)                               (H6)
+  assume g has derivative L at c − b                                  (H7)
+  then h has derivative L at c
+  suffices    for all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ)    (G)
+              D1 f := h, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  For all ε > 0, there exists δ > 0 such that (c − b − δ, c − b + δ) ⊆ the domain of g, and (|(g(x) − g(c − b))/(x − (c − b)) − L| < ε for all x ∈ ℝ with 0 < |x − (c − b)| < δ).
+    D1 f := g, c := c − b, from H7
+
+2.  There exists δ > 0 such that (c − b − δ, c − b + δ) ⊆ the domain of g, and (|(g(x) − g(c − b))/(x − (c − b)) − L| < ε for all x ∈ ℝ with 0 < |x − (c − b)| < δ).
+    instantiate ε := ε in line 1, from A1
+
+3.  p ∈ ℝ. p > 0. (c − b − p, c − b + p) ⊆ the domain of g. |(g(x) − g(c − b))/(x − (c − b)) − L| < ε for all x ∈ ℝ with 0 < |x − (c − b)| < p.
+    obtain p from line 2
+
+4.  |(g(x) − g(c − b))/(x − (c − b)) − L| < ε for all x ∈ ℝ with 0 < |x − (c − b)| < p
+    restate 3
+
+5.  (c − p, c + p) ⊆ ℝ
+    mun:open-interval-real a := c − p, b := c + p
+
+6.  (c − p, c + p) ⊆ the domain of h
+    substitute
+      (c − p, c + p) ⊆ ℝ                    5
+      (c − p, c + p) ⊆ the domain of h      mun:function-domain f := h, from H2
+
+7.  h(c) = g(c − b)
+    instantiate x := c in H6
+
+8.  |(h(x) − h(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < p
+    proof
+    let x ∈ ℝ                                                         (K2)
+    assume 0 < |x − c| < p                                            (A2)
+
+    8.1.  (x − b) − (c − b) = x − c
+          algebra
+
+    8.2.  0 < |(x − b) − (c − b)| < p
+          substitute (x − b) − (c − b) = x − c (line 8.1) into A2
+
+    8.3.  |(g(x − b) − g(c − b))/((x − b) − (c − b)) − L| < ε
+          instantiate x := x − b in line 4, from 8.2
+
+    8.4.  x − c ≠ 0
+          mun:abs-positive x := x − c, from A2
+
+    8.5.  |(g(x − b) − g(c − b))/(x − c) − L| < ε
+          substitute (x − b) − (c − b) = x − c (line 8.1) into line 8.3
+          requires x − c ≠ 0: from 8.4
+
+    8.6.  h(x) = g(x − b)
+          instantiate x := x in H6
+
+    8.7.  |(h(x) − g(c − b))/(x − c) − L| < ε
+          substitute h(x) = g(x − b) (line 8.6) into line 8.5
+          requires x − c ≠ 0: from 8.4
+
+    8.8.  |(h(x) − h(c))/(x − c) − L| < ε
+          substitute h(c) = g(c − b) (line 7) into line 8.7
+          requires x − c ≠ 0: from 8.4
+
+9.  There exists δ > 0 such that (c − δ, c + δ) ⊆ the domain of h, and (|(h(x) − h(c))/(x − c) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
+    exhibit, from 3, 6, 8
+
+mundane theorem derivative-function
+  note        f′ is defined where f is differentiable, and its values are
+              real.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  then f′ : {t ∈ ℝ : f is differentiable at t} → ℝ
+
+1.  f′ = (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t)
+    D4
+
+2.  (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t) is a function on {t ∈ ℝ : f is differentiable at t}
+    mun:function-by-rule-on A := {t ∈ ℝ : f is differentiable at t}, E := (the map sending t ∈ {t ∈ ℝ : f is differentiable at t} to the y ∈ ℝ such that f has derivative y at t)
+
+3.  f′ is a function on {t ∈ ℝ : f is differentiable at t}
+    substitute
+      (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t) is a function on {t ∈ ℝ : f is differentiable at t}    2
+      f′ is a function on {t ∈ ℝ : f is differentiable at t}    substitute line 1
+
+4.  For all x ∈ {t ∈ ℝ : f is differentiable at t}, f′(x) ∈ ℝ.
+    proof
+    let x ∈ {t ∈ ℝ : f is differentiable at t}                        (K1)
+
+    4.1.  x ∈ ℝ and f is differentiable at x
+          def:set-builder u := x, from K1
+
+    4.2.  f′(x) ∈ ℝ
+          thm:derivative-real c := x, from H1, 4.1
+
+5.  f′ : {t ∈ ℝ : f is differentiable at t} → ℝ
+    mun:function-into E := f′, X := {t ∈ ℝ : f is differentiable at t}, Y := ℝ, from 3, 4
+
+mundane theorem value-in-domain
+  note        A real function takes a real value wherever it is defined.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ the domain of f                                             (H3)
+  then f(c) ∈ ℝ
+
+1.  the domain of f = D
+    mun:function-domain, from H2
+
+2.  c ∈ D
+    substitute the domain of f = D (line 1) into H3
+
+3.  f(c) ∈ ℝ
+    mun:function-value, from 2
+
+mundane theorem derivative-domain
+  note        f′ is defined only where f is differentiable, and f is
+              differentiable only at points of its own domain.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ the domain of f′                                            (H3)
+  then c ∈ the domain of f. f is differentiable at c.
+
+1.  f′ = (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t)
+    D4
+
+2.  the domain of (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t) = {t ∈ ℝ : f is differentiable at t}
+    mun:function-by-rule-domain A := {t ∈ ℝ : f is differentiable at t}, E := (the map sending t ∈ {t ∈ ℝ : f is differentiable at t} to the y ∈ ℝ such that f has derivative y at t)
+
+3.  c ∈ {t ∈ ℝ : f is differentiable at t}
+    substitute
+      c ∈ the domain of f′                          H3
+      c ∈ the domain of (the function g on {t ∈ ℝ : f is differentiable at t} with g(t) = the y ∈ ℝ such that f has derivative y at t)    substitute line 1
+      c ∈ {t ∈ ℝ : f is differentiable at t}        substitute line 2
+
+4.  c ∈ ℝ and f is differentiable at c
+    def:set-builder u := c, from 3
+
+5.  There exists L ∈ ℝ such that f has derivative L at c.
+    D2, from 4
+
+6.  L ∈ ℝ. f has derivative L at c.
+    obtain L from line 5
+
+7.  c ∈ D
+    mun:derivative-point-in-domain, from H1, 4, 6
+
+8.  c ∈ the domain of f
+    substitute
+      c ∈ D                    7
+      c ∈ the domain of f      mun:function-domain, from H2
+
+9.  c ∈ the domain of f. f is differentiable at c.
+    join 8, 4
+
+mundane theorem function-on-its-domain
+  note        The domain of f is the set its type names.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  then the domain of f ⊆ ℝ. f : the domain of f → ℝ.
+
+1.  the domain of f = D
+    mun:function-domain, from H2
+
+2.  the domain of f ⊆ ℝ
+    substitute the domain of f = D (line 1) into H1
+
+3.  f : the domain of f → ℝ
+    substitute the domain of f = D (line 1) into H2
+
+4.  the domain of f ⊆ ℝ. f : the domain of f → ℝ.
+    join 2, 3
+
+mundane theorem nth-derivative-function
+  note        Each derivative of f is a function from a set of reals to ℝ, by
+              induction on k.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  then the domain of f⁽ᵏ⁾ ⊆ ℝ. f⁽ᵏ⁾ : the domain of f⁽ᵏ⁾ → ℝ.
+
+1.  For all m ∈ ℕ₀, there exists E ⊆ ℝ such that f⁽ᵐ⁾ : E → ℝ.
+    induction on m starting at 0
+
+    base
+    1.1.  f⁽⁰⁾ = f
+          D5
+
+    1.2.  f⁽⁰⁾ : D → ℝ
+          substitute f⁽⁰⁾ = f (line 1.1) into H2
+
+    1.3.  There exists E ⊆ ℝ such that f⁽⁰⁾ : E → ℝ.
+          exhibit, from H1, 1.2
+
+    step
+    let m ∈ ℕ₀                                                        (K1)
+    assume step 1 is true for m, the induction hypothesis             (K2)
+
+    1.4.  E ⊆ ℝ. f⁽ᵐ⁾ : E → ℝ.
+          obtain E from K2
+
+    1.5.  (f⁽ᵐ⁾)′ : {t ∈ ℝ : f⁽ᵐ⁾ is differentiable at t} → ℝ
+          mun:derivative-function D := E, f := f⁽ᵐ⁾, from 1.4
+
+    1.6.  f⁽ᵐ⁺¹⁾ = (f⁽ᵐ⁾)′
+          D5
+
+    1.7.  f⁽ᵐ⁺¹⁾ : {t ∈ ℝ : f⁽ᵐ⁾ is differentiable at t} → ℝ
+          substitute f⁽ᵐ⁺¹⁾ = (f⁽ᵐ⁾)′ (line 1.6) into line 1.5
+
+    1.8.  {t ∈ ℝ : f⁽ᵐ⁾ is differentiable at t} ⊆ ℝ
+          mun:set-builder-subset
+
+    1.9.  There exists E ⊆ ℝ such that f⁽ᵐ⁺¹⁾ : E → ℝ.
+          exhibit, from 1.7, 1.8
+
+2.  There exists E ⊆ ℝ such that f⁽ᵏ⁾ : E → ℝ.
+    instantiate m := k in line 1
+
+3.  E ⊆ ℝ. f⁽ᵏ⁾ : E → ℝ.
+    obtain E from line 2
+
+4.  the domain of f⁽ᵏ⁾ ⊆ ℝ. f⁽ᵏ⁾ : the domain of f⁽ᵏ⁾ → ℝ.
+    mun:function-on-its-domain D := E, f := f⁽ᵏ⁾, from 3
+
+mundane theorem nth-derivative-value
+  note        A derivative of f takes real values, wherever it is defined.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  let c ∈ the domain of f⁽ᵏ⁾                                          (H4)
+  then f⁽ᵏ⁾(c) ∈ ℝ
+
+1.  the domain of f⁽ᵏ⁾ ⊆ ℝ. f⁽ᵏ⁾ : the domain of f⁽ᵏ⁾ → ℝ.
+    mun:nth-derivative-function, from H1
+
+2.  f⁽ᵏ⁾(c) ∈ ℝ
+    mun:value-in-domain D := the domain of f⁽ᵏ⁾, f := f⁽ᵏ⁾, from H4, 1
+
+mundane theorem nth-derivatives-defined
+  note        Where the k-th derivative is defined, so is each before it: by
+              induction on k, a point of the domain of a derivative being a
+              point of the domain of what it is the derivative of.
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  let c ∈ the domain of f⁽ᵏ⁾                                          (H4)
+  then for all j ∈ {0, …, k}, c ∈ the domain of f⁽ʲ⁾
+
+1.  For all m ∈ ℕ₀, if c ∈ the domain of f⁽ᵐ⁾ then for all j ∈ {0, …, m}, c ∈ the domain of f⁽ʲ⁾.
+    induction on m starting at 0
+
+    base
+    1.1.  If c ∈ the domain of f⁽⁰⁾ then for all j ∈ {0, …, 0}, c ∈ the domain of f⁽ʲ⁾.
+          proof
+          assume c ∈ the domain of f⁽⁰⁾                               (A1)
+          let j ∈ {0, …, 0}                                           (K1)
+
+          1.1.1.  0 ≤ j
+                  mun:range-bounds a := 0, b := 0, from K1
+
+          1.1.2.  j ≤ 0
+                  mun:range-bounds a := 0, b := 0, from K1
+
+          1.1.3.  j = 0
+                  antisymmetry, from 1.1.1, 1.1.2
+
+          1.1.4.  c ∈ the domain of f⁽ʲ⁾
+                  substitute j = 0 (line 1.1.3) into A1
+
+    step
+    let m ∈ ℕ₀                                                        (K2)
+    assume step 1 is true for m, the induction hypothesis             (IH)
+    by          proof
+    assume c ∈ the domain of f⁽ᵐ⁺¹⁾                                   (A2)
+    let j ∈ {0, …, m + 1}                                             (K3)
+
+    1.2.  the domain of f⁽ᵐ⁾ ⊆ ℝ. f⁽ᵐ⁾ : the domain of f⁽ᵐ⁾ → ℝ.
+          mun:nth-derivative-function k := m, from H1
+
+    1.3.  the domain of f⁽ᵐ⁺¹⁾ ⊆ ℝ. f⁽ᵐ⁺¹⁾ : the domain of f⁽ᵐ⁺¹⁾ → ℝ.
+          mun:nth-derivative-function k := m + 1, from H1
+
+    1.4.  (f⁽ᵐ⁾)′ : {t ∈ ℝ : f⁽ᵐ⁾ is differentiable at t} → ℝ
+          mun:derivative-function D := the domain of f⁽ᵐ⁾, f := f⁽ᵐ⁾, from 1.2
+
+    1.5.  {t ∈ ℝ : f⁽ᵐ⁾ is differentiable at t} ⊆ ℝ
+          mun:set-builder-subset
+
+    1.6.  the domain of (f⁽ᵐ⁾)′ ⊆ ℝ. (f⁽ᵐ⁾)′ : the domain of (f⁽ᵐ⁾)′ → ℝ.
+          mun:function-on-its-domain D := {t ∈ ℝ : f⁽ᵐ⁾ is differentiable at t}, f := (f⁽ᵐ⁾)′, from 1.4, 1.5
+
+    1.7.  f⁽ᵐ⁺¹⁾ = (f⁽ᵐ⁾)′
+          D5
+
+    1.8.  c ∈ the domain of (f⁽ᵐ⁾)′
+          mun:equal-functions-at-a-point X := the domain of f⁽ᵐ⁺¹⁾, Y := the domain of (f⁽ᵐ⁾)′, f := f⁽ᵐ⁺¹⁾, g := (f⁽ᵐ⁾)′, Z := ℝ, from A2, 1.3, 1.6, 1.7
+
+    1.9.  c ∈ the domain of f⁽ᵐ⁾
+          mun:derivative-domain D := the domain of f⁽ᵐ⁾, f := f⁽ᵐ⁾, from 1.2, 1.8
+
+    1.10. For all i ∈ {0, …, m}, c ∈ the domain of f⁽ⁱ⁾.
+          mun:modus-ponens, from IH, 1.9
+
+    1.11. j ≤ m or not j ≤ m
+          axi:excluded-middle P := j ≤ m
+
+    1.12. c ∈ the domain of f⁽ʲ⁾
+          cases, from 1.11
+
+          case
+          assume j ≤ m                                                (C1)
+
+          1.12.1. j ∈ {0, …, m}
+                  def:range-between k := j, a := 0, b := m
+                  requires 0 ≤ j: mun:range-bounds a := 0, b := m + 1, from K3
+                  requires j ≤ m: from C1
+
+          1.12.2. c ∈ the domain of f⁽ʲ⁾
+                  instantiate i := j in line 1.10, from 1.12.1
+
+          case
+          assume not j ≤ m                                            (C2)
+
+          1.12.3. j ≤ m + 1
+                  mun:range-bounds a := 0, b := m + 1, from K3
+
+          1.12.4. m < j
+                  inequalities, from C2
+
+          1.12.5. m + 1 ≤ j
+                  mun:integer-step n := j, from 1.12.4
+
+          1.12.6. j = m + 1
+                  antisymmetry, from 1.12.3, 1.12.5
+
+          1.12.7. c ∈ the domain of f⁽ʲ⁾
+                  substitute j = m + 1 (line 1.12.6) into A2
+
+2.  For all j ∈ {0, …, k}, c ∈ the domain of f⁽ʲ⁾.
+    instantiate m := k in line 1, from H4

@@ -226,4 +226,12 @@ theorem mun_bijection_onto {α β : Type*} [Nonempty α] [Nonempty β] (X : Set 
     ∃ f : α → β, Set.MapsTo f X Y ∧ (Set.MapsTo f X Y ∧ Set.SurjOn f X Y) :=
   by obtain ⟨f, hf⟩ := h1; exact ⟨f, hf.mapsTo, hf.mapsTo, hf.surjOn⟩
 
+theorem mun_equal_functions_at_a_point_1 {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (Y : Set α) (f : α → β) (g : α → β) (c : α) (Z : Set β) (h1 : LeanBridges.Functions.SameFunction f g X Y) (h2 : c ∈ X) (hf : Set.MapsTo f X Z) (hg : Set.MapsTo g Y Z) :
+    c ∈ Y :=
+  h1.1 ▸ h2
+
+theorem mun_equal_functions_at_a_point_2 {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (Y : Set α) (f : α → β) (g : α → β) (c : α) (Z : Set β) (h1 : LeanBridges.Functions.SameFunction f g X Y) (h2 : c ∈ X) (hf : Set.MapsTo f X Z) (hg : Set.MapsTo g Y Z) :
+    f c = g c :=
+  h1.2 h2
+
 end Parley.Items.Stdlib.Functions

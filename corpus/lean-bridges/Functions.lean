@@ -62,11 +62,23 @@ theorem SameFunction.value {α β : Type*} {f g : α → β} {A B : Set α}
     (h : SameFunction f g A B) {x : α} (hx : x ∈ A) : f x = g x :=
   h.2 hx
 
-/-- `h : SameFunction f g A B` puts g(x) for f(x) in the goal `P ↔ Q`, two
+/-- f(x) = g(x) from f = g, at a point x of g's domain. -/
+theorem SameFunction.value_right {α β : Type*} {f g : α → β} {A B : Set α}
+    (h : SameFunction f g A B) {x : α} (hx : x ∈ B) : f x = g x :=
+  h.2 (h.1.symm ▸ hx)
+
+/-- f takes A into Z just where g does, from f = g. -/
+theorem SameFunction.mapsTo {α β : Type*} {f g : α → β} {A B : Set α}
+    (h : SameFunction f g A B) {Z : Set β} : Set.MapsTo f A Z ↔ Set.MapsTo g A Z :=
+  ⟨fun m => m.congr h.2, fun m => m.congr h.2.symm⟩
+
+/-- `rule : x ∈ A → f x = g x` puts g(x) for f(x) in the goal `P ↔ Q`, two
 statements alike but for that, where x is a letter a "for all x ∈ A" or a
 "there is x ∈ A" gives: the two are walked together to each point, and
-x ∈ A is what was met on the way. -/
-macro "agrees_at_members" h:term : tactic =>
+x ∈ A is what was met on the way. From f = g the rule is
+`SameFunction.value`, or `SameFunction.value_right` in statements where g's
+domain has been put for f's. -/
+macro "agrees_at_members" rule:term : tactic =>
   `(tactic| (
     repeat' first
       | exact Iff.rfl
@@ -78,7 +90,7 @@ macro "agrees_at_members" h:term : tactic =>
       | refine forall_congr' fun _ => ?_
       | refine imp_congr ?_ ?_
       | refine exists_congr fun _ => ?_
-    all_goals simp (disch := assumption) only [LeanBridges.Functions.SameFunction.value $h]))
+    all_goals simp (disch := assumption) only [$rule:term]))
 
 /-- A phrase says the same of f as of g, from `h : SameFunction f g A B`:
 f has derivative L at c just where g does. The two statements are walked
@@ -103,6 +115,12 @@ Y. A function a statement lets has its type said by `Set.MapsTo` alone, D
 being its domain. -/
 @[expose] def HasType {α β : Type*} (g : α → β) (A D : Set α) (Y : Set β) : Prop :=
   A = D ∧ Set.MapsTo g D Y
+
+/-- f takes A into Z just where g, whose own domain is B, is typed on A, from
+f = g. -/
+theorem SameFunction.hasType {α β : Type*} {f g : α → β} {A B : Set α}
+    (h : SameFunction f g A B) {Z : Set β} : Set.MapsTo f A Z ↔ HasType g B A Z :=
+  ⟨fun m => ⟨h.1.symm, m.congr h.2⟩, fun m => m.2.congr h.2.symm⟩
 
 /-- The functions from X to Y: functions on X itself whose values are in Y.
 A page's function has values on X alone, so these are the page's functions

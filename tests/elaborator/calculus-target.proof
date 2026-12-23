@@ -30,4 +30,4 @@ theorem the-taylor-polynomial-by-its-definition
   then the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
 
 1.  the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ
-    def:taylor-polynomial
+    def:taylor-polynomial, from H4

@@ -2412,11 +2412,7 @@ impl<'a> Proof<'a> {
                     }
                 }
                 if !met.drops_identity() {
-                    return Route::Built(Printed::constant(
-                        "rfl",
-                        super::super::doc::Source::Core,
-                        super::super::doc::LeanType::Prop,
-                    ));
+                    return Route::Built(super::super::sets::identity_proof(wanted));
                 }
                 let mut rules: Vec<&'static str> = Vec::new();
                 for d in met.identities() {

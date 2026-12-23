@@ -1016,7 +1016,9 @@ impl<'a> Library<'a> {
             let lines: Vec<(Intro, Written)> = item
                 .hypotheses
                 .iter()
-                .filter(|h| h.line < stated.line())
+                // A define's `for` conditions stand on the line that
+                // concludes its value, and all of them come before it.
+                .filter(|h| defines || h.line < stated.line())
                 .map(|h| (h.kind, h.body(&item.path)))
                 .collect();
             let wants = self.facts(&lines, sorts);

@@ -553,6 +553,7 @@ pub const CLASS_LIFT: &[(&str, usize, &str)] = &[
     ("crn", 0, "rneqi"),
     ("cfv", 0, "fveq2i"),
     ("cfv", 1, "fveq1i"),
+    ("cfrecs", 2, "gfrecseq3i"),
     ("cdm", 0, "dmeqi"),
     ("cun", 0, "uneq1i"),
     ("cun", 1, "uneq2i"),

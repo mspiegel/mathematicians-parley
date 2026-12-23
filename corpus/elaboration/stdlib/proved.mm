@@ -2437,6 +2437,12 @@ $d x y E $.
     ( wceq wf wb feq3 ax-mp ) ABFCADGCBDGHEABCDIJ $.
   $}
 
+  ${
+    gfrecseq3i.1 $e |- F = G $.
+  gfrecseq3i $p |- frecs ( R , A , F ) = frecs ( R , A , G ) $=
+    ( wceq cfrecs eqid frecseq123 mp3an ) BBFAAFCDFABCGABDGFBHAHEAABBCDIJ $.
+  $}
+
   gf1cnvfv1 $p |- ( ( F : A -1-1-> B /\ C e. A ) -> ( `' F ` ( F ` C ) ) = C ) $=
     ( wf1 crn wf1o wcel cfv ccnv wceq f1f1orn f1ocnvfv1 sylan )
     ABDEADFZDGCAHCDIDJICKABDLAOCDMN $.

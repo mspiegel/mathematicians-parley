@@ -7,7 +7,7 @@ use super::super::congruence::PutAt;
 use super::super::doc::{Arg, LeanType, Location, Op, TacticArg, TermKind};
 use super::super::expr::{letter_type_of, NaturalForm};
 use super::super::templates::Num;
-use super::super::{doc, tactics as t};
+use super::super::{doc, sets, tactics as t};
 use super::*;
 use crate::checker::record::{
     Besides, DomainSaid, ShownBy, Substituted, SubstitutedInto,
@@ -1531,9 +1531,11 @@ impl<'a> Proof<'a> {
     /// (`Congruences::putting`) at the equation e, taken at the phrase
     /// before what is inside it, and e's value at each point `was` is
     /// applied at (`agreeing_at`), in the line put into and in the claim
-    /// alike. Where a point is a letter a "for all" or a "there is" gives,
-    /// the line is taken to the claim by the two said to be equivalent,
-    /// `refine Iff.mp ?_ l`, and the bridge's `agrees_at_members`. Of a side
+    /// alike; of `the domain of f`, `e.1`, and of `f : D → ℝ`, `e.mapsTo` or
+    /// `e.hasType` (`type_put`). Where a point is a letter a "for all" or a
+    /// "there is" gives, the line is taken to the claim by the two said to be
+    /// equivalent, `refine Iff.mp ?_ l`, and the bridge's
+    /// `agrees_at_members`. Of a side
     /// of the claim, the two sides are then one term. An equation of
     /// functions on the whole type is Lean's own, and is rewritten with.
     /// Declined where `was` stands neither in a phrase nor applied.
@@ -1559,6 +1561,7 @@ impl<'a> Proof<'a> {
         let as_read = self.rec.page_as_read.as_ref().unwrap_or(&self.rec.page);
         let mut lemmas = BTreeMap::new();
         let mut points = Vec::new();
+        let (mut domain, mut typed) = (false, false);
         for (key, read) in as_read.entries() {
             let Some(written) = self.rec.page.at(key) else {
                 continue;
@@ -1575,6 +1578,8 @@ impl<'a> Proof<'a> {
                 };
                 lemmas.extend(found.lemmas);
                 points.extend(found.points);
+                domain |= found.domain;
+                typed |= found.typed;
             }
         }
         let AgreeAt { values, members } =
@@ -1582,9 +1587,28 @@ impl<'a> Proof<'a> {
                 Route::Built(at) => at,
                 Route::Declined(d) => return Route::Declined(d),
             };
-        if lemmas.is_empty() && values.is_empty() && !members {
+        if lemmas.is_empty() && values.is_empty() && !members && !domain && !typed {
             return Route::no("a function put for another nowhere it stands");
         }
+        // Of the function's domain, the equation's own half, A = B; of its
+        // type, that the two take the same set into the same set.
+        let mut whole = Vec::new();
+        if domain {
+            whole.push("1");
+        }
+        if typed {
+            match self.type_put(rec) {
+                Route::Built(lemma) => whole.push(lemma),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
+        let whole = whole.into_iter().map(|field| Printed {
+            kind: TermKind::Field {
+                inner: Box::new(t::bracket(equation.clone())),
+                field: field.to_string(),
+            },
+            ty: None,
+        });
         let rules: Vec<_> = lemmas
             .into_values()
             .map(|l| {
@@ -1603,7 +1627,7 @@ impl<'a> Proof<'a> {
                     ty: None,
                 })
             })
-            .chain(values.into_iter().map(t::forwards))
+            .chain(values.into_iter().chain(whole).map(t::forwards))
             .collect();
         let into = match (&rec.into, row) {
             (SubstitutedInto::ClaimSide(_), _) if members => {
@@ -1646,14 +1670,59 @@ impl<'a> Proof<'a> {
         if !rules.is_empty() {
             steps.push(t::simp_only(false, None, rules, None));
         }
+        // Where the domain is spoken of, the other function's has been put for
+        // it, and each letter met runs over that.
+        let value = Printed {
+            kind: TermKind::Field {
+                inner: Box::new(t::bracket(equation)),
+                field: match domain {
+                    true => "value_right",
+                    false => "value",
+                }
+                .to_string(),
+            },
+            ty: None,
+        };
         steps.push(Tactic::Call {
             tactic: doc::TacticRef::Bridge {
                 name: "agrees_at_members",
                 module: BridgeModule::Functions,
             },
-            args: vec![TacticArg::Term(t::bracket(equation))],
+            args: vec![TacticArg::Term(t::bracket(value))],
         });
         Route::Built(doc::Proof::By(Tactic::Seq(steps)))
+    }
+
+    /// The bridge's lemma that carries `f : D → ℝ` across f = g, by how Lean
+    /// states what the substitution makes: `mapsTo` of `Set.MapsTo g D ℝ`,
+    /// and `hasType` of a function whose definition gives its domain,
+    /// `HasType g B D ℝ` (`Writer::own_domain`). Declined of a line that
+    /// states f's own type so.
+    fn type_put(&self, rec: &Substituted) -> Route<&'static str> {
+        let [left, right] = rec.equation.children() else {
+            return Route::no("a recorded equation of no two sides");
+        };
+        let now = match rec.put.turned {
+            false => right,
+            true => left,
+        };
+        let made = matching::put_at_places(&rec.start, &rec.put.places, now);
+        let says_domain = |stated: &Printed| {
+            let parts = stated.walk();
+            parts.iter().any(|p| sets::has_type_args(p).is_some())
+        };
+        match (self.writer.formula(&rec.start), self.writer.formula(&made)) {
+            (Route::Built(start), _) if says_domain(&start) => {
+                Route::no("a function put for one whose own domain its type says")
+            }
+            (Route::Built(_), Route::Built(made)) => {
+                Route::Built(match says_domain(&made) {
+                    true => "hasType",
+                    false => "mapsTo",
+                })
+            }
+            (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
+        }
     }
 
     /// How an equation of functions on sets, `equation`, puts another

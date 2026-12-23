@@ -13,8 +13,8 @@ use crate::corpus::{proof, DefineLine, HeadArgument, Hypothesis};
 use crate::matching::{free_names, DroppedAt, ReadOutAt};
 use crate::methods::membership::{self, Shown, UsedBare};
 use crate::notations::{
-    INTEGRAL, NATURALS, NATURALS0, PRODUCT_OVER, SERIES, SUM, SUM_OVER, TENDS_TO,
-    THERE_IS,
+    DOMAIN, INTEGRAL, NATURALS, NATURALS0, PRODUCT_OVER, SERIES, SUM, SUM_OVER,
+    TENDS_TO, THERE_IS,
 };
 use crate::{citing, matching, sorts, Checked};
 
@@ -744,7 +744,19 @@ pub fn functions_put(
             {
                 continue;
             }
-            let fact = page::made(known.env.g, IN, vec![arg.clone(), domain.clone()]);
+            // A letter the statement runs over `the domain of f` is asked of
+            // that set, which is D said another way; any other argument of D.
+            let own_domain = s
+                .start
+                .walk()
+                .into_iter()
+                .filter_map(|n| binder_set(&n, arg, known))
+                .find(|set| {
+                    set.notation() == DOMAIN
+                        && set.children().iter().all(|of| of.spelt_alike(function))
+                });
+            let within = own_domain.unwrap_or_else(|| domain.clone());
+            let fact = page::made(known.env.g, IN, vec![arg.clone(), within]);
             let asked = ArgAsked { arg, fact: &fact };
             let said = binder_placed(asked, &s.start, known, library)
                 .or_else(|| placing.place_argument(asked));

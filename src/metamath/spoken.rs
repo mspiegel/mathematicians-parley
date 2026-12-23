@@ -466,7 +466,7 @@ impl Elaborator<'_> {
         let Some(key) = self
             .symbol_functions
             .iter()
-            .find_map(|(key, made)| (*made == function).then_some(key))
+            .find_map(|(key, made)| (self.rebound(made, &function)).then_some(key))
         else {
             return Ok(None);
         };
@@ -913,7 +913,9 @@ impl Elaborator<'_> {
                     holes.resize(*n, None);
                 }
                 match &holes[n - 1] {
-                    Some(held) => self.rpn(held) == self.rpn(term),
+                    // One hole the target writes twice holds one thing
+                    // whatever letters it binds at each: the f of f′ at f′.
+                    Some(held) => self.rebound(&self.rpn(held), &self.rpn(term)),
                     None => {
                         holes[n - 1] = Some(term.clone());
                         true

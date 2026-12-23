@@ -110,8 +110,20 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
         let [f, d, e] = t.children() else {
             continue;
         };
-        let Some(v) = stands.get(&f.text()).filter(|v| v.is_name()) else {
+        // A term the item's function stands for, f′ or f⁽ᵏ⁾, has no let: its
+        // sets are those of the line the step cites that says its type.
+        let Some(v) = stands.get(&f.text()) else {
             continue;
+        };
+        let types_it = |fact: &Node| match v.is_name() {
+            true => typing(fact, &v.text()),
+            false => {
+                TYPING.contains(&fact.notation())
+                    && fact.children().first().is_some_and(|g| {
+                        let none = IndexMap::new();
+                        matching::alike(g, v, &library.ctx, &none, &none)
+                    })
+            }
         };
         // A line the step cites that types the function says its sets where
         // the item's statement says f's type, and matching the item against
@@ -125,14 +137,16 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
                 .chain(&g.gives)
                 .any(|n| n.walk().iter().any(|m| typing(m, &f.text())))
         });
-        let cited = parts.facts.iter().any(|fact| typing(fact, &v.text()));
+        let cited = parts.facts.iter().any(types_it);
         if named && cited {
             continue;
         }
         // A function the proof defines has no let to type it: its sets are
         // those of the line the step cites that says its type, `g : D → ℝ`.
-        let by_let = ours.iter().find(|s| s.children()[0].text() == v.text());
-        let by_line = || parts.facts.iter().find(|fact| typing(fact, &v.text()));
+        let by_let = ours
+            .iter()
+            .find(|s| v.is_name() && s.children()[0].text() == v.text());
+        let by_line = || parts.facts.iter().find(|fact| types_it(fact));
         let Some(said) = by_let.or_else(by_line).cloned() else {
             continue;
         };

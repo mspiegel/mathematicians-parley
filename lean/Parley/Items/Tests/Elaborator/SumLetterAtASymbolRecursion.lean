@@ -28,15 +28,15 @@ public section
 
 namespace Parley.Items.Tests.Elaborator.SumLetterAtASymbolRecursion
 
-theorem def_derived_sum (c : ℝ) (f : ℝ → ℝ) (D_f : Set ℝ) (n : ℤ) (hn : 0 ≤ n) :
+theorem def_derived_sum (f : ℝ → ℝ) (D_f : Set ℝ) (n : ℤ) (h1 : 0 ≤ n) (c : ℝ) :
     (∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f k).1 c : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f k).1 c : ℝ)) :=
   by rfl
 
-theorem def_derived_map (c : ℝ) (f : ℝ → ℝ) (D_f : Set ℝ) (n : ℤ) (hn : 0 ≤ n) :
+theorem def_derived_map (f : ℝ → ℝ) (D_f : Set ℝ) (n : ℤ) (h1 : 0 ≤ n) (c : ℝ) :
     (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f k).1 c : ℝ)) = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D_f k).1 c : ℝ)) :=
   by rfl
 
-theorem def_powers_map (c : ℝ) (f : ℝ → ℝ) (n : ℤ) (hn : 0 ≤ n) :
+theorem def_powers_map (f : ℝ → ℝ) (n : ℤ) (h1 : 0 ≤ n) (c : ℝ) :
     (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, (f c * x ^ k.toNat : ℝ)) = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, (f c * x ^ k.toNat : ℝ)) :=
   by rfl
 

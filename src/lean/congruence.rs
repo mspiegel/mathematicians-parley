@@ -27,7 +27,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
 use crate::notations::{
     APPLICATION, BICONDITIONAL, COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION,
-    DISJUNCTION, FOR_ALL, IMPLICATION, LOGICAL_NOT, THERE_IS,
+    DISJUNCTION, DOMAIN, FOR_ALL, FUNCTION_TYPE, IMPLICATION, LOGICAL_NOT, THERE_IS,
 };
 
 /// The lemma that a phrase says the same of the function in one of its
@@ -65,6 +65,11 @@ pub struct Putting {
     pub lemmas: BTreeMap<String, Congruence>,
     /// Each point the function is applied at outside every phrase.
     pub points: Vec<PutAt>,
+    /// Whether the sentence speaks of the function's domain, `the domain of
+    /// f`, outside every phrase with a lemma.
+    pub domain: bool,
+    /// Whether the sentence types the function, `f : D → ℝ`.
+    pub typed: bool,
 }
 
 /// A point a function is applied at, x of f(x).
@@ -227,9 +232,12 @@ impl Congruences {
     /// What puts another function for `function` in `read`, a sentence as
     /// the page writes it, phrases and all: for each phrase with the
     /// function in a slot, its own lemma, or, of a phrase naming a value,
-    /// those of the phrases its meaning says of that slot; and each point it
-    /// is applied at. None where the function stands anywhere else, `the
-    /// domain of f`, or is applied inside its own argument, f(f(x)).
+    /// those of the phrases its meaning says of that slot; each point it is
+    /// applied at; and whether its domain is spoken of or its type said.
+    /// None where the function stands anywhere else, is applied inside its
+    /// own argument, f(f(x)), or is typed in a sentence that speaks of its
+    /// domain too, `f : the domain of f → ℝ`: the domain is then put first,
+    /// and the type no longer stands on the set the equation is said on.
     pub fn putting(
         &self,
         read: &Node,
@@ -241,13 +249,13 @@ impl Congruences {
             bound: Vec::new(),
             stated: true,
         };
-        self.walked(read, function, grammar, &above, &mut out)
-            .then_some(out)
+        let found = self.walked(read, function, grammar, &above, &mut out);
+        (found && !(out.domain && out.typed)).then_some(out)
     }
 
     /// `putting` of one term standing under `above`, what it finds put on
     /// `out`; whether the function stands nowhere in it but in a phrase's
-    /// slot or applied.
+    /// slot, applied, typed or with its domain spoken of.
     fn walked(
         &self,
         read: &Node,
@@ -285,6 +293,19 @@ impl Congruences {
                 _,
             ) => {}
             _ => below.stated = false,
+        }
+        match (read.notation(), read.children()) {
+            (DOMAIN, [of]) if is_function(of) => {
+                out.domain = true;
+                return true;
+            }
+            (FUNCTION_TYPE, [typed, from, to]) if is_function(typed) => {
+                out.typed = true;
+                return [from, to]
+                    .iter()
+                    .all(|set| self.walked(set, function, grammar, &below, out));
+            }
+            _ => {}
         }
         let phrase = self.phrases.get(&read.notation());
         read.children().iter().enumerate().all(|(i, child)| {

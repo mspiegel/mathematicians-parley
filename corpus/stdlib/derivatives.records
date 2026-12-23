@@ -584,3 +584,71 @@ theorem cauchy-mean-value
   then        there is ξ ∈ (a, b) with (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ)
   metamath-proof stdlib/derivatives/cauchy-mean-value
   lean-proof  stdlib/derivatives/cauchy-mean-value
+
+theorem derivative-shift
+  let g : ℝ → ℝ                                                       (H1)
+  let h : ℝ → ℝ                                                       (H2)
+  let b ∈ ℝ                                                           (H3)
+  let c ∈ ℝ                                                           (H4)
+  let L ∈ ℝ                                                           (H5)
+  assume for all x ∈ ℝ, h(x) = g(x − b)                               (H6)
+  assume g has derivative L at c − b                                  (H7)
+  then        h has derivative L at c
+  metamath-proof stdlib/derivatives/derivative-shift
+  lean-proof  stdlib/derivatives/derivative-shift
+
+mundane theorem derivative-function
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  then        f′ : {t ∈ ℝ : f is differentiable at t} → ℝ
+  metamath-proof stdlib/derivatives/derivative-function
+  lean-proof  stdlib/derivatives/derivative-function
+
+mundane theorem value-in-domain
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ the domain of f                                             (H3)
+  then        f(c) ∈ ℝ
+  metamath-proof stdlib/derivatives/value-in-domain
+  lean-proof  stdlib/derivatives/value-in-domain
+
+mundane theorem derivative-domain
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ the domain of f′                                            (H3)
+  then        c ∈ the domain of f. f is differentiable at c.
+  metamath-proof stdlib/derivatives/derivative-domain
+  lean-proof  stdlib/derivatives/derivative-domain
+
+mundane theorem function-on-its-domain
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  then        the domain of f ⊆ ℝ. f : the domain of f → ℝ.
+  metamath-proof stdlib/derivatives/function-on-its-domain
+  lean-proof  stdlib/derivatives/function-on-its-domain
+
+mundane theorem nth-derivative-function
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  then        the domain of f⁽ᵏ⁾ ⊆ ℝ. f⁽ᵏ⁾ : the domain of f⁽ᵏ⁾ → ℝ.
+  metamath-proof stdlib/derivatives/nth-derivative-function
+  lean-proof  fun _ _ => trivial ; fun _ _ => trivial
+
+mundane theorem nth-derivative-value
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  let c ∈ the domain of f⁽ᵏ⁾                                          (H4)
+  then        f⁽ᵏ⁾(c) ∈ ℝ
+  metamath-proof stdlib/derivatives/nth-derivative-value
+  lean-proof  stdlib/derivatives/nth-derivative-value
+
+mundane theorem nth-derivatives-defined
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  let c ∈ the domain of f⁽ᵏ⁾                                          (H4)
+  then        for all j ∈ {0, …, k}, c ∈ the domain of f⁽ʲ⁾
+  metamath-proof stdlib/derivatives/nth-derivatives-defined
+  lean-proof  stdlib/derivatives/nth-derivatives-defined

@@ -1322,10 +1322,27 @@ impl Elaborator<'_> {
                     true => (self.rpn(body), item.proof.clone()),
                     false => {
                         let mark = t!(self.rpn(bound), "cv");
-                        let moved = self.rpn(&self.restated(body, &mark, &x));
+                        // A letter the line binds again inside, h of a
+                        // derivative written out, is moved off first where it
+                        // is the line's own or the lemma's: put there, the
+                        // lemma's letter would be caught by it.
+                        let mut body = body.clone();
+                        for own in [bound, &self.to_term(&setvar)] {
+                            let Some(own) = own.variable() else { continue };
+                            if !binds_somewhere(&body, own) {
+                                continue;
+                            }
+                            let Some(spare) = self.unheld(&[&said, wanted, &body])
+                            else {
+                                return Ok(Route::no("no letter left to move one off"));
+                            };
+                            body = bound_moved(&body, own, &spare);
+                        }
+                        let moved = self.rpn(&self.restated(&body, &mark, &x));
                         let renamed = t!(moved, setvar, over, "wral");
-                        let Some(iff) =
-                            self.renaming(&said, &self.to_term(&renamed))?
+                        let renamed_term = self.to_term(&renamed);
+                        let Route::Built(iff) =
+                            self.rebound_proof(&said, &renamed_term)?
                         else {
                             return Ok(Route::no(
                                 "the line's letter is not renamed to the lemma's",

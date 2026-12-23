@@ -358,7 +358,7 @@ impl<'a> Elaborator<'a> {
 
     /// ( scope -> want ) from `proof` of ( scope -> said ), where the two
     /// differ only in the letters they bind (`rebound`): ∀x ∈ ℕ as ∀q ∈ ℕ,
-    /// carried across by `renaming_apart`. The one way the build carries a
+    /// carried across by `rebound_proof`. The one way the build carries a
     /// fact over renamed letters. None where they differ otherwise.
     pub fn renamed_across(
         &mut self,
@@ -370,7 +370,8 @@ impl<'a> Elaborator<'a> {
         if !self.rebound(said, want) {
             return Ok(None);
         }
-        let Some(across) = self.renaming_apart(said, want)? else {
+        let (one, other) = (self.to_term(said), self.to_term(want));
+        let Route::Built(across) = self.rebound_proof(&one, &other)? else {
             return Ok(None);
         };
         let tied = pf!(self.b; t!(said, want, "wb"), scope, across, "a1i");

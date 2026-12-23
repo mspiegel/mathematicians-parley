@@ -1,5 +1,7 @@
 import definition         stdlib/derivatives/derivative
 import definition         stdlib/derivatives/nth-derivative
+import definition         stdlib/derivatives/differentiable-at
+import theorem            stdlib/taylor/derivative-first
 
 theorem a-symbol-recursion-at-another-letter
   note        The define writes its rules with the letter f. A step on h reads them with h in its place, in the call of the rule too.
@@ -41,3 +43,15 @@ theorem a-symbol-recursion-under-induction
 
 2.  f⁽ᵏ⁺¹⁾ = (f⁽ᵏ⁾)′
     instantiate m := k in line 1
+
+theorem a-library-theorem-at-a-derivative
+  note        The theorem is read with f′ for its f, so (f′)′ stands inside the recursion, its bound letters spelt otherwise than the claim spells them.
+  let E ⊆ ℝ                                                           (H1)
+  let f : E → ℝ                                                       (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  assume {t ∈ ℝ : f is differentiable at t} ⊆ ℝ                       (H4)
+  assume f′ : {t ∈ ℝ : f is differentiable at t} → ℝ                  (H5)
+  then ((f′)′)⁽ᵏ⁾ = (f′)⁽ᵏ⁺¹⁾
+
+1.  ((f′)′)⁽ᵏ⁾ = (f′)⁽ᵏ⁺¹⁾
+    thm:derivative-first D := {t ∈ ℝ : f is differentiable at t}, f := f′, from H4, H5

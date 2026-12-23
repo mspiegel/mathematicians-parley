@@ -11,6 +11,7 @@
 //! The value a step citing the define takes is proved from `frr2`
 //! (`elaborate::recursion`).
 
+use std::collections::BTreeSet;
 use std::slice;
 
 use indexmap::IndexMap;
@@ -403,6 +404,17 @@ impl<'a> Elaborator<'a> {
         if let Some(function) = self.symbol_functions.get(&key) {
             return Ok(function.clone());
         }
+        // f′ in the slot is one term whatever letters it binds, and its
+        // function is made once: another would draw letters of its own for
+        // everything the rules bind.
+        let made = self.symbol_functions.iter().find_map(|(other, function)| {
+            (other.notation == key.notation && self.rebound(&other.slot, &key.slot))
+                .then(|| function.clone())
+        });
+        if let Some(function) = made {
+            self.symbol_functions.insert(key, function.clone());
+            return Ok(function);
+        }
         let kept = self.names.insert(symbol.slot.clone(), filled.clone());
         let read = RulesRead {
             sets: slice::from_ref(&symbol.index_set),
@@ -448,10 +460,12 @@ impl<'a> Elaborator<'a> {
         }
         let domain = shape.domain(&over);
         let order = self.order_of(said, &shape, &over)?;
-        let point_letter = self.spare_var()?;
-        let function_letter = self.spare_var()?;
-        let free_point = self.spare_var()?;
-        let free_function = self.spare_var()?;
+        let filled = symbol.as_ref().map(|s| s.slot.term.clone());
+        let mut drawn = BTreeSet::new();
+        let point_letter = self.function_letter(filled.as_ref(), &mut drawn)?;
+        let function_letter = self.function_letter(filled.as_ref(), &mut drawn)?;
+        let free_point = self.function_letter(filled.as_ref(), &mut drawn)?;
+        let free_function = self.function_letter(filled.as_ref(), &mut drawn)?;
         let point = t!(point_letter, "cv");
         let (notation, slot) = match symbol {
             Some(s) => (Some(s.notation), Some(s.slot)),
@@ -522,7 +536,7 @@ impl<'a> Elaborator<'a> {
                 let bound = self.letters_bound(&self.to_term(&tuple_of(&values)));
                 let mut apart = state::Binding::new();
                 for letter in bound {
-                    let fresh = self.spare_var()?;
+                    let fresh = self.function_letter(filled.as_ref(), &mut drawn)?;
                     apart.insert(letter, self.var_of(&fresh));
                 }
                 let moved: Vec<Rpn> = values
@@ -553,6 +567,38 @@ impl<'a> Elaborator<'a> {
             },
         );
         Ok(function)
+    }
+
+    /// A letter for a recursion's function to bind, none of `drawn`, which
+    /// it is added to. The functions of a symbol at two slots, f⁽ᵏ⁾ and
+    /// (f′)⁽ᵏ⁾, stand beside each other and bind the same letters; one
+    /// standing in the other's slot, `filled`, keeps its own, so that no
+    /// letter is bound inside a binder of itself. A letter once drawn here
+    /// is no name's (`spare_var`). A recursion that gives no symbol draws
+    /// its letters fresh.
+    fn function_letter(
+        &mut self,
+        filled: Option<&Rpn>,
+        drawn: &mut BTreeSet<String>,
+    ) -> Checked<String> {
+        let Some(slot) = filled else {
+            return self.spare_var();
+        };
+        let again = self
+            .symbol_letters
+            .iter()
+            .find(|l| !drawn.contains(*l) && !slot.has(l))
+            .cloned();
+        let letter = match again {
+            Some(letter) => letter,
+            None => {
+                let letter = self.spare_var()?;
+                self.symbol_letters.push(letter.clone());
+                letter
+            }
+        };
+        drawn.insert(letter.clone());
+        Ok(letter)
     }
 
     /// The order a recursion's calls are below their heads by

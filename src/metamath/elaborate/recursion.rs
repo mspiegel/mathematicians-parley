@@ -410,7 +410,7 @@ impl<'a> Elaborator<'a> {
     /// D e. _V for a set of points: a product of sets, each a number
     /// system set.mm says is a set (`CLOSED_SETHOOD`).
     fn set_closed(&mut self, d: &Rpn) -> Checked<Proof> {
-        match self.closed_set(&self.to_term(d)) {
+        match self.closed_set(&self.to_term(d))? {
             Built(p) => Ok(p),
             Declined(why) => Err(why.into_problem(&self.thm.path, self.at)),
         }
@@ -795,7 +795,7 @@ impl<'a> Elaborator<'a> {
                 &[&first, &second],
             )));
         }
-        let made = take!(self.closed_set(&said));
+        let made = take!(self.closed_set(&said)?);
         Ok(Built(pf!(self.b; claim, scope, made, "a1i")))
     }
 

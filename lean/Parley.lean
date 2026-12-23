@@ -119,6 +119,14 @@ public import Parley.Stdlib.Derivatives.MeanValue
 public import Parley.Stdlib.Derivatives.ContinuousCombination
 public import Parley.Stdlib.Derivatives.DerivativeCombination
 public import Parley.Stdlib.Derivatives.CauchyMeanValue
+public import Parley.Stdlib.Derivatives.DerivativeShift
+public import Parley.Stdlib.Derivatives.DerivativeFunction
+public import Parley.Stdlib.Derivatives.ValueInDomain
+public import Parley.Stdlib.Derivatives.DerivativeDomain
+public import Parley.Stdlib.Derivatives.FunctionOnItsDomain
+public import Parley.Stdlib.Derivatives.NthDerivativeFunction
+public import Parley.Stdlib.Derivatives.NthDerivativeValue
+public import Parley.Stdlib.Derivatives.NthDerivativesDefined
 public import Parley.Stdlib.Divisibility.LeastCombinationDivides
 public import Parley.Stdlib.Divisibility.Bezout
 public import Parley.Stdlib.Divisibility.CoprimeDivides
@@ -139,6 +147,7 @@ public import Parley.Stdlib.Functions.FunctionPlusNumberType
 public import Parley.Stdlib.Functions.NumberPlusFunctionType
 public import Parley.Stdlib.Functions.FunctionMinusNumberType
 public import Parley.Stdlib.Functions.NumberMinusFunctionType
+public import Parley.Stdlib.Functions.EqualFunctionsAtAPoint
 public import Parley.Stdlib.Geometry.VerticalAngles
 public import Parley.Stdlib.Geometry.ExteriorAngleGreater
 public import Parley.Stdlib.Geometry.ExteriorAngleGreaterOther
@@ -231,6 +240,9 @@ public import Parley.Stdlib.Sums.ProductFactor
 public import Parley.Stdlib.Sums.ProductReorder
 public import Parley.Stdlib.Sums.RangeOrOutside
 public import Parley.Stdlib.Taylor.DerivativeFirst
+public import Parley.Stdlib.Taylor.DerivativeFirstValue
+public import Parley.Stdlib.Taylor.DerivativeFirstAtAPoint
+public import Parley.Stdlib.Taylor.TaylorPolynomialDerivative
 public import Parley.Proofs.Euclid.AMidpointByCoordinates.AMidpointByCoordinates
 public import Parley.Proofs.Euclid.AcuteAngleBySquares.AcuteAngleBySquares
 public import Parley.Proofs.Euclid.AltitudeMeanProportional.AltitudeMeanProportional
@@ -1186,6 +1198,7 @@ public import Parley.Tests.Elaborator.ASymbolDefineReadAtAPoint.ASymbolDefineRea
 public import Parley.Tests.Elaborator.ASymbolRecursionOfAnotherFunction.ASymbolRecursionAtAnotherLetter
 public import Parley.Tests.Elaborator.ASymbolRecursionOfAnotherFunction.ASymbolRecursionAtADerivative
 public import Parley.Tests.Elaborator.ASymbolRecursionOfAnotherFunction.ASymbolRecursionUnderInduction
+public import Parley.Tests.Elaborator.ASymbolRecursionOfAnotherFunction.ALibraryTheoremAtADerivative
 public import Parley.Tests.Elaborator.ASymbolRecursionOverASetBuilder.ASymbolRecursionOverASetBuilder
 public import Parley.Tests.Elaborator.ASymbolRecursionOverASetBuilder.ALiftByItsDefinition
 public import Parley.Tests.Elaborator.ASymbolRecursionRenamedThroughout.ASymbolRecursionRenamedThroughout
@@ -1235,6 +1248,10 @@ public import Parley.Tests.Elaborator.AnAssumeLineOfSeveralSentences.AnAssumeLin
 public import Parley.Tests.Elaborator.AnAssumeLineOfSeveralSentences.AnOpeningAssumeOfSeveralSentences
 public import Parley.Tests.Elaborator.AnAtomNotSaidReal.AnOrderOfTwoRoots
 public import Parley.Tests.Elaborator.AnEntrywiseMatrix.AMatrixUnit
+public import Parley.Tests.Elaborator.AnEqualFunctionHasTheDomain.APointOfAnEqualFunction
+public import Parley.Tests.Elaborator.AnEqualFunctionHasTheDomain.AnEqualFunctionHasTheType
+public import Parley.Tests.Elaborator.AnEqualFunctionHasTheDomain.AnEqualFunctionHasTheDomainOfTheLetter
+public import Parley.Tests.Elaborator.AnEqualFunctionHasTheDomain.AnEqualFunctionHasTheDomainAndTheValue
 public import Parley.Tests.Elaborator.AnEqualFunctionPutAtAPoint.AnEqualFunctionHasTheValue
 public import Parley.Tests.Elaborator.AnEqualFunctionPutAtAPoint.AnEqualFunctionHasTheValues
 public import Parley.Tests.Elaborator.AnEqualFunctionPutAtAPoint.AnEqualFunctionAtAPointAndInAPhrase
@@ -1280,6 +1297,11 @@ public import Parley.Tests.Elaborator.AnIntervalMemberIsCited.AnIntervalMemberIn
 public import Parley.Tests.Elaborator.AnIntervalMemberIsCited.AMemberOfAnIntervalIsANumber
 public import Parley.Tests.Elaborator.AnIntervalMemberIsCited.AnIntervalWithoutAPoint
 public import Parley.Tests.Elaborator.AnItemAtAMember.AnItemAtAMemberAsAStep
+public import Parley.Tests.Elaborator.AnItemCitedAtADerivative.TheLetterOfTheCitedSum
+public import Parley.Tests.Elaborator.AnItemCitedAtADerivative.TheDomainOfTheDerivativeOfAFunction
+public import Parley.Tests.Elaborator.AnItemCitedAtADerivative.TheDomainOfASymbolObtained
+public import Parley.Tests.Elaborator.AnItemCitedAtADerivative.TheDerivativesOfSevenFunctions
+public import Parley.Tests.Elaborator.AnItemCitedAtADerivative.TheSecondDerivativeAsARecursionStarts
 public import Parley.Tests.Elaborator.AnItemLetterNothingFixes.ALemmaWithAnUnusedMap
 public import Parley.Tests.Elaborator.AnItemLetterNothingFixes.CitingItGivingNoMap
 public import Parley.Tests.Elaborator.AnNthDerivative.ANumberToABracketedPower
@@ -2551,6 +2573,7 @@ public import Parley.Tests.Stdlib.Sums.ARealProductExtended
 public import Parley.Tests.Stdlib.Sums.ARealProductEmptyRange
 public import Parley.Tests.Stdlib.Sums.ARealSumAddOne
 public import Parley.Tests.Stdlib.Taylor.TheSecondDerivativeOfTheDerivative
+public import Parley.Tests.Stdlib.Taylor.TheTaylorPolynomialOfDegreeThreeDifferentiated
 public import Parley.Tests.Stdlib.Trigonometry.CosComplex
 public import Parley.Tests.Stdlib.Trigonometry.SinComplex
 public import Parley.Tests.Stdlib.Trigonometry.CosNegative

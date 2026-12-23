@@ -582,3 +582,15 @@ mundane theorem bijection-onto
               pairing of X with Y is a function from X onto Y. That it is
               one-to-one as well is not said, since no proof asks it.
   lean-proof  by obtain ⟨f, hf⟩ := h1; exact ⟨f, hf.mapsTo, hf.mapsTo, hf.surjOn⟩
+
+mundane theorem equal-functions-at-a-point
+  let X be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let Z be a set                                                      (H3)
+  let f : X → Z                                                       (H4)
+  let g : Y → Z                                                       (H5)
+  assume f = g                                                        (H6)
+  let c ∈ X                                                           (H7)
+  then        c ∈ Y. f(c) = g(c).
+  metamath-proof stdlib/functions/equal-functions-at-a-point
+  lean-proof  h1.1 ▸ h2 ; h1.2 h2

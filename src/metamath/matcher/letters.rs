@@ -23,29 +23,37 @@ fn binds_any(term: &Term) -> bool {
     if term.variable().is_some() {
         return false;
     }
-    term.label().and_then(rules::walked).is_some()
+    term.label() == Some(MAP_OF_TWO)
+        || term.label().and_then(rules::walked).is_some()
         || term.children().iter().any(binds_any)
 }
 
+/// The label of a map of two arguments, which binds two letters where every
+/// binder the renaming walks by its table (`rules::walked`) binds one.
+const MAP_OF_TWO: &str = "cmpo";
+
 /// How many binders the renaming walks (`rules::walked`) stand one inside
-/// another in `term`, at the most.
+/// another in `term`, at the most, a map of two arguments counted as two.
 fn binders_deep(term: &Term) -> usize {
     if term.variable().is_some() {
         return 0;
     }
-    let here = usize::from(term.label().and_then(rules::walked).is_some());
+    let here = match term.label() {
+        Some(MAP_OF_TWO) => 2,
+        label => usize::from(label.and_then(rules::walked).is_some()),
+    };
     here + term.children().iter().map(binders_deep).max().unwrap_or(0)
 }
 
 /// Whether a binder the table has and the renaming does not walk, an
-/// integral or a map of two arguments, stands anywhere in `term`.
+/// integral, stands anywhere in `term`.
 fn binds_unwalked(term: &Term) -> bool {
     if term.variable().is_some() {
         return false;
     }
-    let here = term
-        .label()
-        .is_some_and(|l| rules::binder(l).is_some() && rules::walked(l).is_none());
+    let here = term.label().is_some_and(|l| {
+        l != MAP_OF_TWO && rules::binder(l).is_some() && rules::walked(l).is_none()
+    });
     here || term.children().iter().any(binds_unwalked)
 }
 
@@ -221,8 +229,7 @@ impl<'a> Elaborator<'a> {
     /// part the twin has as it stands, holding none of those letters, stays
     /// as it is in both: no renaming above it reaches into it, and the
     /// letters it goes to are ones nothing holds. A recursion's function
-    /// at a sum's index, frecs(T, D, G), is so left whole, whose G no lemma
-    /// carries a renamed part into.
+    /// at a sum's index, frecs(T, D, G), is so left whole.
     fn letters_fresh(
         &mut self,
         term: &Term,
@@ -241,6 +248,9 @@ impl<'a> Elaborator<'a> {
         let Some(label) = term.label().map(str::to_string) else {
             return Ok(Route::no("a binder in a term with no head"));
         };
+        if label == MAP_OF_TWO {
+            return self.map_of_two_fresh(term, twin, around, fresh);
+        }
         let binder = rules::walked(&label);
         let twin = twin.filter(|t| {
             t.label() == term.label() && t.children().len() == term.children().len()
@@ -308,6 +318,79 @@ impl<'a> Elaborator<'a> {
         kids[b.letter] = to;
         let there = here.with_children(kids);
         let step = take!(self.lemma_between(b.letter_lemma, &here, &there, &[])?);
+        let proof = self.moves_joined(term, &here, &there, proof, step);
+        Ok(Built(Moved {
+            to: there,
+            proof: Some(proof),
+        }))
+    }
+
+    /// `letters_fresh` of a map of two arguments, ( x e. A , y e. B |-> C ),
+    /// the step of a function given by recursion: what its rule binds is
+    /// moved first and carried up through the map (`mpoeq3ia`), and then its
+    /// two letters (`map_of_two_renamed`), to the two of `fresh` above those
+    /// the rule's go to. Declined where a letter is bound in A or B.
+    fn map_of_two_fresh(
+        &mut self,
+        term: &Term,
+        twin: Option<&Term>,
+        around: &BTreeSet<Symbol>,
+        fresh: &[Term],
+    ) -> Checked<Route<Moved>> {
+        let [x, y, first, second, rule] = term.children() else {
+            return Ok(Route::no("a map of two arguments of other than five parts"));
+        };
+        if binds_any(first) || binds_any(second) {
+            return Ok(Route::no(
+                "no lemma carries a renamed domain of a map of two",
+            ));
+        }
+        let twin = twin.filter(|t| {
+            t.label() == term.label() && t.children().len() == term.children().len()
+        });
+        let mut inside = around.clone();
+        for t in [Some(term), twin].into_iter().flatten() {
+            inside.extend(t.children()[..2].iter().filter_map(Term::variable_symbol));
+        }
+        let twin_rule = twin.map(|t| &t.children()[4]);
+        let moved = take!(self.letters_fresh(rule, twin_rule, &inside, fresh)?);
+        let mut kids = term.children().to_vec();
+        kids[4] = moved.to.clone();
+        let here = term.with_children(kids.clone());
+        let mut proof = None;
+        if let Some(shown) = moved.proof {
+            let given = Shown {
+                claim: self.sameness(&self.rpn(rule), &self.rpn(&moved.to), false),
+                proof: shown,
+            };
+            proof = Some(take!(self.lemma_between(
+                "mpoeq3ia",
+                term,
+                &here,
+                &[given]
+            )?));
+        }
+        let deep = binders_deep(term);
+        let (Some(to_x), Some(to_y)) = (fresh.get(deep - 1), fresh.get(deep - 2))
+        else {
+            return Ok(Route::no(
+                "too few letters to rename a term's bound letters to",
+            ));
+        };
+        let mut put = Binding::new();
+        for (from, to) in [(x, to_x), (y, to_y)] {
+            let Some(letter) = from.variable_symbol() else {
+                return Ok(Route::no("a map of two arguments binding no letter"));
+            };
+            put.insert(letter, to.clone());
+        }
+        kids[0] = to_x.clone();
+        kids[1] = to_y.clone();
+        kids[4] = moved.to.substitute(&put);
+        let there = here.with_children(kids);
+        let Some(step) = self.map_of_two_renamed(&here, &there)? else {
+            return Ok(Route::no("the two letters of a map do not rename"));
+        };
         let proof = self.moves_joined(term, &here, &there, proof, step);
         Ok(Built(Moved {
             to: there,

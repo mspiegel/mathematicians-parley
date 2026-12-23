@@ -322,6 +322,29 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 4.3.3 cites D3 at i, so it needs i ∈ {1, …, N}, and nothing it cites or requires says it",
         ),
+        // A define naming a value gives it only where its `for` part holds:
+        // half of a is for a ∈ ℝ, and z is in ℂ.
+        case(
+            "read a define naming a value where its for part is unsaid",
+            vec![edit(
+                "proofs/zz/half-of-a-complex-number.proof",
+                None,
+                "define half: the half of a is a/2, for a ∈ ℝ                          (D1)\n       reads half of a number\n\ntheorem half-of-a-complex-number\n  let z ∈ ℂ                                                           (H1)\n  then the half of z = z/2\n\n1.  the half of z = z/2\n    D1\n".to_string(),
+            )],
+            "step 1 cites def:half, which asks for z ∈ ℝ, and what it cites does not supply it",
+        ),
+        // So of a condition speaking of the slots before it: the Taylor
+        // polynomial of f of degree n at c is for c in the domain of f⁽ⁿ⁾,
+        // and nothing puts c there.
+        case(
+            "read a define naming a value where a condition on two slots is unsaid",
+            vec![edit(
+                "proofs/zz/taylor-where-undefined.proof",
+                None,
+                "import definition         stdlib/derivatives/nth-derivative\nimport definition         stdlib/taylor/taylor-polynomial\n\ntheorem taylor-where-undefined\n  let f : ℝ → ℝ                                                       (H1)\n  let n ∈ ℕ₀                                                          (H2)\n  let c ∈ ℝ                                                           (H3)\n  then the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ\n\n1.  the Taylor polynomial of f of degree n at c = the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ\n    def:taylor-polynomial\n".to_string(),
+            )],
+            "step 1 cites def:taylor-polynomial, which asks for c ∈ the domain of f^(n), and what it cites does not supply it",
+        ),
         // A cited line read through a define is the define's rule at the
         // argument the line writes, and holds only where that argument is in
         // the domain: u ∈ I(k) says u is a size of a run ending at k only

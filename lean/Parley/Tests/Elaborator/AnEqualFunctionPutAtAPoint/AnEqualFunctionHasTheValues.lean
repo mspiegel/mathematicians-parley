@@ -26,6 +26,6 @@ namespace Parley.Tests.Elaborator.AnEqualFunctionPutAtAPoint.AnEqualFunctionHasT
 theorem an_equal_function_has_the_values (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH3 : Set.MapsTo g D (Set.univ : Set ℝ)) (hH4 : LeanBridges.Functions.SameFunction f g D D) (hH5 : ∀ x ∈ D, f x > 0) :
     (∀ x ∈ D, g x > 0) := by
   -- 1. substitute f = g (H4) into H5
-  refine Iff.mp ?_ hH5; agrees_at_members (hH4)
+  refine Iff.mp ?_ hH5; agrees_at_members ((hH4).value)
 
 end Parley.Tests.Elaborator.AnEqualFunctionPutAtAPoint.AnEqualFunctionHasTheValues
