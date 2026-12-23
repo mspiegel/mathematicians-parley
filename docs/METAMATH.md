@@ -465,8 +465,11 @@ that may itself say "for all Y ∈ K", binding the same letter. So:
   f⁽ᵏ⁾(c)` against the same sum over p, the frecs term of f's derivatives is
   not renamed, since it holds neither k nor p. Where a recursion does differ,
   its step is renamed by `mpoeq3ia` and the change carried up by
-  `gfrecseq3i`. The functions of one symbol at different slots bind the same
-  letters;
+  `gfrecseq3i`. Where a "for all g" is renamed over g⁽ⁿ⁾, the recursion's
+  rules hold g itself, and the change of g is carried through them by
+  `mpoeq3dv` and the bridge `gfrecseq3d`. The functions of one symbol at
+  different slots bind the same letters, and no letter the page binds or
+  fixes is given one of those;
 - the claim's own bound letters are moved to such letters, the claim proved
   over them, and `respelt` carries it back (`over_other_letters`);
 - a definition's lemma in deduction form is unfolded at the innermost scope

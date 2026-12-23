@@ -19,8 +19,8 @@ statement's variables.
 
 ## State
 
-All fifty-one are written and elaborate from set.mm with nothing assumed;
-none is chosen and not yet started. Each of the fifty-one has its proof in
+All fifty-two are written and elaborate from set.mm with nothing assumed;
+none is chosen and not yet started. Each of the fifty-two has its proof in
 `proofs/wiedijk/` and its design record in `docs/pilot/`, under the same name:
 
 | # | proof | # | proof |
@@ -50,7 +50,7 @@ none is chosen and not yet started. Each of the fifty-one has its proof in
 | 45 | chords | 46 | ceva |
 | 47 | law-of-cosines | 48 | lhopital |
 | 49 | leibniz | 50 | liouville |
-| 51 | liouville-number | | |
+| 51 | liouville-number | 52 | taylor |
 
 Theorem 17 holds both halves of the Euclid–Euler theorem. Theorem 38 is the
 existence half of the fundamental theorem of arithmetic only; uniqueness is
@@ -72,8 +72,9 @@ interval, set.mm's `lhop`. Theorem 49 is Leibniz's series for π, set.mm's
 goes through the power series of arctan and Abel's theorem. Theorems 50 and
 51 together are Wiedijk's #18: 50 is Liouville's approximation theorem,
 set.mm's `aaliou`, and 51 that Σ 1/2^(k!) is transcendental, set.mm's
-`aaliou3`. The informal
-sources of 3, 6, 7, 10, 14 and 20 were written from memory and checked
+`aaliou3`. Theorem 52 is Wiedijk's #35, Taylor's theorem with the remainder
+in Lagrange's form. set.mm's `taylth` is the form with Peano's remainder,
+and is not cited. The informal sources of 3, 6, 7, 10, 14 and 20 were written from memory and checked
 against the book after their pilots: only 6 follows Hammack's proof, and
 14 and 20 are ProofWiki's arguments, not his.
 

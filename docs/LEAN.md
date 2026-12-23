@@ -621,7 +621,9 @@ A name for functions combined at each point, `let F = f + h`, is written as
 the function of the types they take and give, defined where they all are.
 Where Lean writes one set two ways, the domain of functions on one set as
 `D ∩ D` beside an item's `D`, the step is closed by
-`simpa only [Set.inter_self]`.
+`simpa only [Set.inter_self]`. Where one of the functions is on all of ℝ,
+the domain is `D ∩ Set.univ`, and the lemma is `Set.inter_univ`, or
+`Set.univ_inter` where that function comes first.
 
 ## Matrices
 
@@ -919,8 +921,11 @@ over the whole domain gives, the step is `refine Iff.mp ?_ l;
 agrees_at_members e.value`: the bridge tactic walks the line and the claim
 together to each point, and meets x ∈ D on the way. `the domain of f` is
 rewritten by the equation's first half, `e.1`, and `f : D → ℝ` by
-`e.mapsTo`, or `e.hasType` where g's definition gives its own domain. The
-tactic is given the rule it rewrites by: `e.value`, or `e.value_right` where
+`e.mapsTo`, or `e.hasType` where g's definition gives its own domain. Where
+the set `e.1` replaces stands inside the set put for it, as D does in Lean's
+domain of f⁽⁰⁾, the rule is `← e.1`: `simp` would otherwise rewrite the D it
+had just put, without end. The line and the claim are both rewritten, so
+either way makes them one. The tactic is given the rule it rewrites by: `e.value`, or `e.value_right` where
 the line speaks of f's domain, since the letter then runs over g's. The step
 declines where nothing
 places the point in the domain, where the letter runs over a part of the

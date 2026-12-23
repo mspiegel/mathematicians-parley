@@ -77,7 +77,9 @@ Re-prove on the new definitions: `proofs/wiedijk/mean-value`, `liouville`, `lhop
 
 ## Stage 5 — Taylor's theorem
 
-`between-numbers` is a define of `stdlib/calculus` (done, 923739f94): `ξ is between c and x means (c < ξ and ξ < x) or (x < ξ and ξ < c), where ξ, c and x are numbers`, told apart from the geometry's "between" by its slots' sorts. Nothing is taken from branch `taylor`. Library, in `stdlib/taylor`: `define taylor-polynomial: the Taylor polynomial of f of degree n at c is the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ, for …`; its derivative is the polynomial of f′ of degree n − 1 (done: `taylor-polynomial-derivative`, in both backends). Proof `proofs/wiedijk/taylor.proof`: K chosen so φ(x) = 0, stage k a define, induction on k with Rolle giving a zero between c and the previous one. WIEDIJK.md updated (asked).
+`between-numbers` is a define of `stdlib/calculus` (done, 923739f94): `ξ is between c and x means (c < ξ and ξ < x) or (x < ξ and ξ < c), where ξ, c and x are numbers`, told apart from the geometry's "between" by its slots' sorts. Nothing is taken from branch `taylor`. Library, in `stdlib/taylor`: `define taylor-polynomial: the Taylor polynomial of f of degree n at c is the function P on ℝ with P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(c)/k!·(x − c)ᵏ, for …`; its derivative is the polynomial of f′ of degree n − 1 (done: `taylor-polynomial-derivative`, in both backends).
+
+**Done (2026-12-23).** `proofs/wiedijk/taylor.proof`, in both backends. The proof is not the one first planned here, a chain of zeros of the derivatives of one φ. It is by induction on the degree, for all functions at once, and the step passes from f to f′. `docs/pilot/taylor.md` says why.
 
 ## Stages 6 and 7 — later, planned separately
 
