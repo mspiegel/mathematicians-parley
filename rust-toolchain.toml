@@ -1,0 +1,7 @@
+# The Rust every working tree builds with. Clippy's list of item kinds in
+# `clippy.toml` must name exactly the kinds its version knows, so one list does
+# not serve two versions: 1.100 needs `test_binder_constraints`, and 1.99
+# refuses it. Moving this pin means checking that list.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
