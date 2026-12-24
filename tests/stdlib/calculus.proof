@@ -1,14 +1,7 @@
-import definition         stdlib/sequences/sequence-limit
-import definition         stdlib/sequences/series
 import mundane theorem    stdlib/calculus/integral-point
-import theorem            stdlib/calculus/convergent-abs-bounded
 import definition         stdlib/calculus/open-interval
 import mundane theorem    stdlib/calculus/open-interval-real
 import mundane theorem    stdlib/calculus/closed-within-open
-import theorem            stdlib/sequences/series-value-from-zero
-import theorem            stdlib/calculus/monotone-limit
-import theorem            stdlib/calculus/limit-at-most
-import theorem            stdlib/calculus/limit-at-least
 
 theorem integral-over-a-point
   let c ∈ ℝ                                                           (H1)
@@ -17,15 +10,6 @@ theorem integral-over-a-point
 
 1.  ∫(c to c) g(s) ds = 0
     mun:integral-point a := c, f := g
-
-theorem a-convergent-bounded-on-both-sides
-  let y : ℕ → ℝ                                                       (H1)
-  let M ∈ ℝ                                                           (H2)
-  assume lim(n → ∞) y(n) = M                                          (H3)
-  then there exists B ∈ ℝ such that for all m ∈ ℕ, |y(m)| ≤ B
-
-1.  there exists B ∈ ℝ such that for all m ∈ ℕ, |y(m)| ≤ B
-    thm:convergent-abs-bounded x := y, L := M, from H3
 
 theorem inside-an-open-interval
   let a ∈ ℝ                                                           (H1)
@@ -53,47 +37,3 @@ theorem closed-between-two-inner-points
 
 1.  [p, q] ⊆ (a, b)
     mun:closed-within-open, from H3, H4
-
-theorem a-series-from-its-zeroth-term
-  let s : ℕ₀ → ℝ                                                      (H1)
-  assume lim(m → ∞) Σ(j = 0 to m) s(j) = 3                            (H2)
-  then Σ(j = 0 to ∞) s(j) = 3
-
-1.  Σ(j = 0 to ∞) s(j) = 3
-    thm:series-value-from-zero t := s, L := 3, from H2
-
-theorem an-increasing-bounded-sequence-converges
-  let y : ℕ → ℝ                                                       (H1)
-  assume for all m ∈ ℕ, y(m) ≤ y(m + 1)                               (H2)
-  let C ∈ ℝ                                                           (H3)
-  assume for all m ∈ ℕ, y(m) ≤ C                                      (H4)
-  then there is M ∈ ℝ with lim(n → ∞) y(n) = M
-
-1.  There is M ∈ ℝ with lim(n → ∞) y(n) = M.
-    thm:monotone-limit x := y, B := C, from H2, H4
-
-theorem a-limit-below-a-late-bound
-  let y : ℕ → ℝ                                                       (H1)
-  let M ∈ ℝ                                                           (H2)
-  n ranges over ℕ
-  assume lim(n → ∞) y(n) = M                                          (H3)
-  let C ∈ ℝ                                                           (H4)
-  let K ∈ ℕ                                                           (H5)
-  assume y(n) ≤ C for all n ≥ K                                       (H6)
-  then M ≤ C
-
-1.  M ≤ C
-    thm:limit-at-most x := y, L := M, B := C, N := K, from H3, H6
-
-theorem a-limit-above-a-late-bound
-  let y : ℕ → ℝ                                                       (H1)
-  let M ∈ ℝ                                                           (H2)
-  n ranges over ℕ
-  assume lim(n → ∞) y(n) = M                                          (H3)
-  let C ∈ ℝ                                                           (H4)
-  let K ∈ ℕ                                                           (H5)
-  assume C ≤ y(n) for all n ≥ K                                       (H6)
-  then C ≤ M
-
-1.  C ≤ M
-    thm:limit-at-least x := y, L := M, B := C, N := K, from H3, H6

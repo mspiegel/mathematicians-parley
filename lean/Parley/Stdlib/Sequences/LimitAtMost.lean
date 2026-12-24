@@ -25,11 +25,11 @@ public import Mathlib.Tactic.Ring.Basic
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Sequences
 
-/-! Written from corpus/stdlib/calculus.proof by parley build lean. -/
+/-! Written from corpus/stdlib/sequences.proof by parley build lean. -/
 
 public section
 
-namespace Parley.Stdlib.Calculus.LimitAtMost
+namespace Parley.Stdlib.Sequences.LimitAtMost
 
 theorem limit_at_most (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε))) (B : ℝ) (N : ℤ) (hH5 : 0 < N) (hH6 : ∀ n : ℤ, 0 < n → n ≥ N → x n ≤ B) :
     L ≤ B := by
@@ -39,7 +39,7 @@ theorem limit_at_most (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, ε > 0 �
   have s1 : B < L := by linarith only [hS]
   -- 2. inequalities
   have s2 : L - B > 0 := by linarith only [s1]
-  -- 3. def:sequence-limit, from H3
+  -- 3. D1, from H3
   have s3 : ∀ ε : ℝ, ε > 0 → (∃ M : ℤ, 0 < M ∧ (∀ n : ℤ, 0 < n → n ≥ M → abs (x n - L) < ε)) := hH3
   -- 4. instantiate ε := L − B in line 3, from 2
   have s4 : ∃ M : ℤ, 0 < M ∧ (∀ n : ℤ, 0 < n → n ≥ M → abs (x n - L) < L - B) := by exact (s3 (L - B) s2)
@@ -67,4 +67,4 @@ theorem limit_at_most (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, ε > 0 �
   have s14 : ¬ x (M + N) ≤ B := by linarith only [s13]
   exact s14 s9
 
-end Parley.Stdlib.Calculus.LimitAtMost
+end Parley.Stdlib.Sequences.LimitAtMost

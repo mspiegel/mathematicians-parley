@@ -73,9 +73,9 @@ public import Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumReal
 public import Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumStep
 public import Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumsIncrease
 public import Parley.Proofs.Wiedijk.LiouvilleNumber.ScaledSumInteger
-public import Parley.Stdlib.Calculus.LimitAtLeast
-public import Parley.Stdlib.Calculus.LimitAtMost
-public import Parley.Stdlib.Calculus.MonotoneLimit
+public import Parley.Stdlib.Sequences.LimitAtLeast
+public import Parley.Stdlib.Sequences.LimitAtMost
+public import Parley.Stdlib.Sequences.MonotoneLimit
 public import Parley.Stdlib.Sequences.SeriesValue
 
 /-! Written from proofs/wiedijk/liouville-number.proof by parley build lean. -/
@@ -113,7 +113,7 @@ theorem liouville_number :
     calc (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 2 / 2 ^ LeanBridges.Counting.factorial (1 + 1 : ℤ) := by exact (s6 n hK3 hK3)
       _ = 1 := s5
   -- 8. obtain L: thm:monotone-limit x := (n ∈ ℕ ↦ s(n)), B := 1, from 2, 7
-  obtain ⟨L, s8⟩ := (Parley.Stdlib.Calculus.MonotoneLimit.monotone_limit (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (by intro n h_n; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s2 n h_n); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h) (B := (1 : ℝ)) (by intro n h_n; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s7 n h_n); simp only [Rat.cast_sum, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
+  obtain ⟨L, s8⟩ := (Parley.Stdlib.Sequences.MonotoneLimit.monotone_limit (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (by intro n h_n; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s2 n h_n); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h) (B := (1 : ℝ)) (by intro n h_n; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s7 n h_n); simp only [Rat.cast_sum, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
   -- 9. contradiction
   have s9 : ¬ IsAlgebraic ℤ (L : ℂ) := by
     intro hS
@@ -172,7 +172,7 @@ theorem liouville_number :
     have s9_15 : (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) < L := by
       calc (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) < (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 1 / (e : ℝ) := (show (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) < (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 1 / (e : ℝ) by have h := (Rat.cast_lt (K := ℝ)).mpr s9_14; simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
         _ = (∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) := by have h := (Rat.cast_inj (α := ℝ)).mpr s9_12.symm; simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h
-        _ ≤ L := by exact (Parley.Stdlib.Calculus.LimitAtLeast.limit_at_least (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (L := L) s8 (B := ∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) (N := r + 1) (add_pos (hD2_pos) (by norm_num)) (by intro n h_n h_3; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s9_10 n h_n h_3); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
+        _ ≤ L := by exact (Parley.Stdlib.Sequences.LimitAtLeast.limit_at_least (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (L := L) s8 (B := ∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) (N := r + 1) (add_pos (hD2_pos) (by norm_num)) (by intro n h_n h_3; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s9_10 n h_n h_3); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
     -- 9.16. inequalities
     have s9_16 : L ≠ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) := by linarith only [s9_15]
     -- 9.17. lem:later-at-most n := r
@@ -182,7 +182,7 @@ theorem liouville_number :
       have e_w : 2 ^ LeanBridges.Counting.factorial (r + 1) = (e : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) hD4.symm; push_cast at h; linear_combination h
       exact Eq.subst (motive := (fun t : ℚ => ∀ i : ℤ, 0 < i → i ≥ r → (∑ k ∈ Finset.Icc (1 : ℤ) i, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 2 / t)) e_w s9_17
     -- 9.19. thm:limit-at-most x := (n ∈ ℕ ↦ s(n)), B := s(r) + 2/e, N := r, from 8, 9.18
-    have s9_19 : L ≤ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 2 / (e : ℝ) := by exact (Parley.Stdlib.Calculus.LimitAtMost.limit_at_most (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (L := L) s8 (B := (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 2 / (e : ℝ)) (N := r) hD2_pos (by intro n h_n h_3; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s9_18 n h_n h_3); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
+    have s9_19 : L ≤ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 2 / (e : ℝ) := by exact (Parley.Stdlib.Sequences.LimitAtMost.limit_at_most (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) (L := L) s8 (B := (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 2 / (e : ℝ)) (N := r) hD2_pos (by intro n h_n h_3; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s9_18 n h_n h_3); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
     -- 9.20. mun:quotient-positive x := 2, y := e
     have r544_1 : e > 0 := by linarith only [hD4_pos, hD4]
     have s9_20 : 2 / (e : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (2 : ℚ)) (y := (e : ℚ)) (by norm_num) (by exact_mod_cast r544_1))

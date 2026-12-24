@@ -31,13 +31,13 @@ public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Sequences
 public import Parley.Items.Stdlib.Sets
-public import Parley.Stdlib.Calculus.IncreasingTerms
+public import Parley.Stdlib.Sequences.IncreasingTerms
 
-/-! Written from corpus/stdlib/calculus.proof by parley build lean. -/
+/-! Written from corpus/stdlib/sequences.proof by parley build lean. -/
 
 public section
 
-namespace Parley.Stdlib.Calculus.MonotoneLimit
+namespace Parley.Stdlib.Sequences.MonotoneLimit
 
 theorem monotone_limit (x : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → x n ≤ x (n + 1)) (B : ℝ) (hH4 : ∀ n : ℤ, 0 < n → x n ≤ B) :
     (∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε))) := by
@@ -66,7 +66,7 @@ theorem monotone_limit (x : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → x n ≤ x
   -- 8. def:upper-bound, from 7
   have s8 : ∀ s ∈ x '' ({n : ℤ | 0 < n} ∩ {n : ℤ | 0 < n}), s ≤ c := s7a
   -- 9. mun:increasing-terms, from H2
-  have s9 : ∀ n : ℤ, 0 < n → (∀ m : ℤ, 0 < m → m ≤ n → x m ≤ x n) := by exact (Parley.Stdlib.Calculus.IncreasingTerms.increasing_terms (x := x) hH2)
+  have s9 : ∀ n : ℤ, 0 < n → (∀ m : ℤ, 0 < m → m ≤ n → x m ≤ x n) := by exact (Parley.Stdlib.Sequences.IncreasingTerms.increasing_terms (x := x) hH2)
   -- 10. proof
   have s10 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - c) < ε)) := by
     intro ε
@@ -123,9 +123,9 @@ theorem monotone_limit (x : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → x n ≤ x
       exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x n) (c := c) (δ := ε))).mpr ⟨s10_7_7.1, s10_7_7.2⟩
     -- 10.8. exhibit, from 10.7
     exact ⟨N, s10_4a, s10_7⟩
-  -- 11. def:sequence-limit L := c, from 10
+  -- 11. D1 L := c, from 10
   have s11 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - c) < ε)) := s10
   -- 12. exhibit, from 11
   exact ⟨c, s11⟩
 
-end Parley.Stdlib.Calculus.MonotoneLimit
+end Parley.Stdlib.Sequences.MonotoneLimit

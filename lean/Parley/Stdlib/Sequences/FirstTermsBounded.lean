@@ -30,11 +30,11 @@ public import Mathlib.Tactic.Set
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Sums
 
-/-! Written from corpus/stdlib/calculus.proof by parley build lean. -/
+/-! Written from corpus/stdlib/sequences.proof by parley build lean. -/
 
 public section
 
-namespace Parley.Stdlib.Calculus.FirstTermsBounded
+namespace Parley.Stdlib.Sequences.FirstTermsBounded
 
 theorem first_terms_bounded (x : ℤ → ℝ) :
     (∀ K : ℤ, 0 < K → (∃ C : ℝ, ∀ m : ℤ, m ∈ Finset.Icc 1 K → abs (x m) ≤ C)) := by
@@ -105,4 +105,4 @@ theorem first_terms_bounded (x : ℤ → ℝ) :
     -- 1.9. exhibit, from 1.8
     exact ⟨E, s1_8⟩
 
-end Parley.Stdlib.Calculus.FirstTermsBounded
+end Parley.Stdlib.Sequences.FirstTermsBounded

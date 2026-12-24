@@ -20,11 +20,11 @@ public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Parley.Items.Stdlib.Numbers
 
-/-! Written from corpus/stdlib/calculus.proof by parley build lean. -/
+/-! Written from corpus/stdlib/sequences.proof by parley build lean. -/
 
 public section
 
-namespace Parley.Stdlib.Calculus.IncreasingTerms
+namespace Parley.Stdlib.Sequences.IncreasingTerms
 
 theorem increasing_terms (x : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → x n ≤ x (n + 1)) :
     (∀ n : ℤ, 0 < n → (∀ m : ℤ, 0 < m → m ≤ n → x m ≤ x n)) := by
@@ -67,4 +67,4 @@ theorem increasing_terms (x : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → x n ≤
       -- 1.6.7. inequalities
       linarith only [s1_6_6]
 
-end Parley.Stdlib.Calculus.IncreasingTerms
+end Parley.Stdlib.Sequences.IncreasingTerms

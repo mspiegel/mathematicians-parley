@@ -27,15 +27,15 @@ public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Parley.Stdlib.Sequences.SeriesValueFromZero
 
-/-! Written from tests/stdlib/calculus.proof by parley build lean. -/
+/-! Written from tests/stdlib/sequences.proof by parley build lean. -/
 
 public section
 
-namespace Parley.Tests.Stdlib.Calculus.ASeriesFromItsZerothTerm
+namespace Parley.Tests.Stdlib.Sequences.ASeriesFromItsZerothTerm
 
 theorem a_series_from_its_zeroth_term (s : ℤ → ℝ) (hH2 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((∑ j ∈ Finset.Icc (0 : ℤ) n, (s j : ℝ)) - 3) < ε))) :
     LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((∑ k ∈ Finset.Icc (0 : ℤ) a, (s k : ℝ)) - L) < ε))) = 3 := by
   -- 1. thm:series-value-from-zero t := s, L := 3, from H2
   exact (Parley.Stdlib.Sequences.SeriesValueFromZero.series_value_from_zero (t := s) (L := (3 : ℝ)) hH2)
 
-end Parley.Tests.Stdlib.Calculus.ASeriesFromItsZerothTerm
+end Parley.Tests.Stdlib.Sequences.ASeriesFromItsZerothTerm

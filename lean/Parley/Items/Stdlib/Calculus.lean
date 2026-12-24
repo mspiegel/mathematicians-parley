@@ -1,15 +1,11 @@
 module
 
 public import Batteries.Util.ExtendedBinder
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Algebra.Order.Group.Unbundled.Abs
-public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Analysis.InnerProductSpace.Basic
@@ -18,12 +14,8 @@ public import Mathlib.Analysis.Normed.Group.Defs
 public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Basic.SetLike.Basic
-public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Int.Cast.Defs
-public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.Set.Basic
 public import Mathlib.Data.Set.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -37,17 +29,13 @@ public import Mathlib.Order.Defs.Lattice
 public import Mathlib.Order.Defs.LinearOrder
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
-public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Order.Lattice
-public import Mathlib.Tactic.NormNum.Abs
 public import Mathlib.Tactic.NormNum.Basic
-public import Mathlib.Tactic.NormNum.BigOperators
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity.Basic
-public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.SetNotationForOrder
 public import Mathlib.Tactic.TypeStar
 
@@ -92,10 +80,6 @@ theorem mun_integer_sup_above (S : Set ℤ) (x : ℤ) (h1 : S ⊆ (Set.univ : Se
 theorem mun_integral_point (f : ℝ → ℝ) (X : Set ℝ) (a : ℝ) :
     (∫ t in a..a, (f t : ℝ)) = 0 :=
   by (simp_all; done)
-
-theorem mun_first_terms_bounded (x : ℤ → ℝ) :
-    ∀ K : ℤ, 0 < K → (∃ C : ℝ, ∀ m : ℤ, m ∈ Finset.Icc 1 K → abs (x m) ≤ C) :=
-  fun K _ => ⟨∑ m ∈ Finset.Icc 1 (K : ℤ), |x m|, fun m hm => Finset.single_le_sum (f := fun m => |x m|) (fun i _ => abs_nonneg _) hm⟩
 
 theorem def_upper_bound {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] (S : Set K) (u : K) :
     (∀ s ∈ S, s ≤ u) ↔ (∀ s ∈ S, s ≤ u) :=

@@ -24,41 +24,40 @@ public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Set
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Reasoning
 public import Parley.Items.Stdlib.Sequences
 public import Parley.Items.Stdlib.Sums
 
-/-! Written from corpus/stdlib/calculus.proof by parley build lean. -/
+/-! Written from corpus/stdlib/sequences.proof by parley build lean. -/
 
 public section
 
-namespace Parley.Stdlib.Calculus.ConvergentAbsBounded
+namespace Parley.Stdlib.Sequences.ConvergentAbsBounded
 
 theorem convergent_abs_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε))) :
     (∃ B : ℝ, ∀ m : ℤ, 0 < m → abs (x m) ≤ B) := by
-  -- 1. def:sequence-limit, from H3
+  -- 1. D1, from H3
   have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε)) := hH3
   -- 2. instantiate ε := 1 in line 1
-  have r294_1 : (0 : ℤ) < 1 := by norm_num
+  have r411_1 : (0 : ℤ) < 1 := by norm_num
   have s2 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < 1) := by exact (s1 (1 : ℝ) (by norm_num))
   -- 3. obtain N from line 2
   obtain ⟨N, s3a, s3b⟩ := s2
   -- 4. mun:first-terms-bounded
-  have s4 : ∀ K : ℤ, 0 < K → (∃ C : ℝ, ∀ m : ℤ, m ∈ Finset.Icc 1 K → abs (x m) ≤ C) := by exact (Parley.Items.Stdlib.Calculus.mun_first_terms_bounded (x := x))
+  have s4 : ∀ K : ℤ, 0 < K → (∃ C : ℝ, ∀ m : ℤ, m ∈ Finset.Icc 1 K → abs (x m) ≤ C) := by exact (Parley.Items.Stdlib.Sequences.mun_first_terms_bounded (x := x))
   -- 5. instantiate K := N in line 4
   have s5 : ∃ C : ℝ, ∀ i : ℤ, i ∈ Finset.Icc 1 N → abs (x i) ≤ C := by exact (s4 N s3a)
   -- 6. obtain C from line 5
   obtain ⟨C, s6⟩ := s5
-  set B : ℝ := max C (abs L + 1) with hD5
-  -- 7. mun:le-max x := C, y := |L| + 1, from D5
+  set B : ℝ := max C (abs L + 1) with hD3
+  -- 7. mun:le-max x := C, y := |L| + 1, from D3
   have s7 : C ≤ B := by
-    simp only [hD5] at ⊢
+    simp only [hD3] at ⊢
     exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := C) (y := abs L + 1))
-  -- 8. mun:le-max x := C, y := |L| + 1, from D5
+  -- 8. mun:le-max x := C, y := |L| + 1, from D3
   have s8 : abs L + 1 ≤ B := by
-    simp only [hD5] at ⊢
+    simp only [hD3] at ⊢
     exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := C) (y := abs L + 1))
   -- 9. proof
   have s9 : ∀ m : ℤ, 0 < m → abs (x m) ≤ B := by
@@ -100,4 +99,4 @@ theorem convergent_abs_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, 
   -- 10. exhibit, from 9
   exact ⟨B, s9⟩
 
-end Parley.Stdlib.Calculus.ConvergentAbsBounded
+end Parley.Stdlib.Sequences.ConvergentAbsBounded

@@ -26,7 +26,7 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Parley.Proofs.Wiedijk.Harmonic.HarmonicUnbounded
-public import Parley.Stdlib.Calculus.ConvergentBounded
+public import Parley.Stdlib.Sequences.ConvergentBounded
 
 /-! Written from proofs/wiedijk/harmonic.proof by parley build lean. -/
 
@@ -41,7 +41,7 @@ theorem harmonic :
   -- 1. obtain L from S
   obtain ⟨L, s1⟩ := hS
   -- 2. obtain B: thm:convergent-bounded, from 1
-  obtain ⟨B, s2⟩ := (Parley.Stdlib.Calculus.ConvergentBounded.convergent_bounded (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / (k : ℝ) : ℝ))) (L := L) s1)
+  obtain ⟨B, s2⟩ := (Parley.Stdlib.Sequences.ConvergentBounded.convergent_bounded (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / (k : ℝ) : ℝ))) (L := L) s1)
   -- 3. obtain N: thm:harmonic-unbounded M := B
   obtain ⟨N, s3a, s3b⟩ := (Parley.Proofs.Wiedijk.Harmonic.HarmonicUnbounded.harmonic_unbounded (M := B))
   -- 4. instantiate m := N in line 2

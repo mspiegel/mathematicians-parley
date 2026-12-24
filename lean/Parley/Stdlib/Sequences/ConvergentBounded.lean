@@ -17,19 +17,19 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Parley.Stdlib.Calculus.ConvergentAbsBounded
 public import Parley.Stdlib.Numbers.AbsBounds
+public import Parley.Stdlib.Sequences.ConvergentAbsBounded
 
-/-! Written from corpus/stdlib/calculus.proof by parley build lean. -/
+/-! Written from corpus/stdlib/sequences.proof by parley build lean. -/
 
 public section
 
-namespace Parley.Stdlib.Calculus.ConvergentBounded
+namespace Parley.Stdlib.Sequences.ConvergentBounded
 
 theorem convergent_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε))) :
     (∃ B : ℝ, ∀ m : ℤ, 0 < m → x m ≤ B) := by
   -- 1. obtain B: thm:convergent-abs-bounded, from H3
-  obtain ⟨B, s1⟩ := (Parley.Stdlib.Calculus.ConvergentAbsBounded.convergent_abs_bounded (x := x) (L := L) hH3)
+  obtain ⟨B, s1⟩ := (Parley.Stdlib.Sequences.ConvergentAbsBounded.convergent_abs_bounded (x := x) (L := L) hH3)
   -- 2. proof
   have s2 : ∀ m : ℤ, 0 < m → x m ≤ B := by
     intro m hK1
@@ -42,4 +42,4 @@ theorem convergent_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, ε >
   -- 3. exhibit, from 2
   exact ⟨B, s2⟩
 
-end Parley.Stdlib.Calculus.ConvergentBounded
+end Parley.Stdlib.Sequences.ConvergentBounded

@@ -105,7 +105,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a record proved by a proof that cites it",
             vec![
-                edit("corpus/stdlib/numbers.records", Some("  lean-proof  stdlib/numbers/abs-bounds".to_string()), "  lean-proof  stdlib/calculus/convergent-bounded".to_string()),
+                edit("corpus/stdlib/numbers.records", Some("  lean-proof  stdlib/numbers/abs-bounds".to_string()), "  lean-proof  stdlib/sequences/convergent-bounded".to_string()),
             ],
             "theorem convergent-bounded cites itself",
         ),

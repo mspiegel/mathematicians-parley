@@ -1,6 +1,6 @@
 import definition         stdlib/sequences/sequence-limit
-import theorem            stdlib/calculus/monotone-limit
-import theorem            stdlib/calculus/limit-at-most
+import theorem            stdlib/sequences/monotone-limit
+import theorem            stdlib/sequences/limit-at-most
 import mundane theorem    stdlib/functions/function-into
 
 define u(n) := 1/n, for n ∈ ℕ                                         (D0)

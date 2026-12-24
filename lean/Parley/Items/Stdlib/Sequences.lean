@@ -2,8 +2,11 @@ module
 
 public import Reasoning
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
+public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Basic.SetLike.Basic
 public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.Notation
@@ -18,11 +21,15 @@ public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Positivity.Finset
 
-/-! Written from corpus/stdlib/sequences.proof by parley build lean. -/
+/-! Written from corpus/stdlib/sequences.records by parley build lean. -/
 
 public section
 
 namespace Parley.Items.Stdlib.Sequences
+
+theorem mun_first_terms_bounded (x : ℤ → ℝ) :
+    ∀ K : ℤ, 0 < K → (∃ C : ℝ, ∀ m : ℤ, m ∈ Finset.Icc 1 K → abs (x m) ≤ C) :=
+  fun K _ => ⟨∑ m ∈ Finset.Icc 1 (K : ℤ), |x m|, fun m hm => Finset.single_le_sum (f := fun m => |x m|) (fun i _ => abs_nonneg _) hm⟩
 
 theorem def_sequence_limit (x : ℝ → ℝ) (L : ℝ) :
     (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x (n : ℝ) - L) < ε))) ↔ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x (n : ℝ) - L) < ε))) :=

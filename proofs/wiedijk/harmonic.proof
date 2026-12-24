@@ -1,6 +1,6 @@
 import definition         stdlib/sequences/sequence-limit
 import theorem            stdlib/numbers/archimedean-natural
-import theorem            stdlib/calculus/convergent-bounded
+import theorem            stdlib/sequences/convergent-bounded
 import mundane theorem    stdlib/sums/sum-split
 import mundane theorem    stdlib/sums/sum-le
 import mundane theorem    stdlib/sums/sum-constant

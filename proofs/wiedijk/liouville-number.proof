@@ -27,9 +27,9 @@ import mundane theorem    stdlib/functions/function-into
 import theorem            stdlib/numbers/bernoulli-inequality
 import theorem            stdlib/numbers/archimedean-natural
 import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
-import theorem            stdlib/calculus/monotone-limit
-import theorem            stdlib/calculus/limit-at-most
-import theorem            stdlib/calculus/limit-at-least
+import theorem            stdlib/sequences/monotone-limit
+import theorem            stdlib/sequences/limit-at-most
+import theorem            stdlib/sequences/limit-at-least
 import theorem            stdlib/sequences/series-value
 import definition         stdlib/polynomials/integer-polynomial
 import definition         stdlib/polynomials/transcendental
