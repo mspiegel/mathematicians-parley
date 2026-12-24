@@ -1,0 +1,24 @@
+theorem a-calculation-row-that-drops-a-zero
+  note        algebra reads (x − 0)ᵏ as xᵏ where it is a row's reason, as it
+              does where it is a step's.
+  let x ∈ ℝ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let k ∈ ℕ₀                                                          (H3)
+  assume c = 3                                                        (H4)
+  then c·(x − 0)ᵏ = xᵏ·3
+
+1.  c·(x − 0)ᵏ = xᵏ·3
+    calculation
+      c·(x − 0)ᵏ = 3·(x − 0)ᵏ      substitute H4
+                 = xᵏ·3            algebra
+
+theorem two-rows-that-drop-a-zero
+  note        The second row's power stands as the first row wrote it.
+  let x ∈ ℝ                                                           (H1)
+  let k ∈ ℕ₀                                                          (H2)
+  then 2·(x − 0)ᵏ + (1·x)ᵏ = 3·xᵏ
+
+1.  2·(x − 0)ᵏ + (1·x)ᵏ = 3·xᵏ
+    calculation
+      2·(x − 0)ᵏ + (1·x)ᵏ = (1·x)ᵏ + 2·(x − 0)ᵏ      algebra
+                          = 3·xᵏ                     algebra

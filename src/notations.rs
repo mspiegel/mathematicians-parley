@@ -152,7 +152,7 @@ notations! {
     MATRIX_NEGATION = 120, "matrix-negation";
     MATRIX_OVER_NUMBER = 121, "matrix-over-number";
     ZERO_VECTOR = 122, "zero-vector";
-    DOMAIN = 123, "domain";
+    DOMAIN = 123, "domain", [DOMAIN_OF = 1, "thedomainof"];
     THE_ONE_SUCH_THAT = 124, "the-one-such-that";
     FUNCTION_SUM = 125, "function-sum";
     FUNCTION_DIFFERENCE = 126, "function-difference";

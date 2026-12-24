@@ -435,7 +435,12 @@ pub(super) fn dull_step_moved(
         }
         // Who cites it: only requires lines may.
         let mut citers: Vec<(usize, usize)> = Vec::new();
-        let mut otherwise = false;
+        // The reason under a let, or a requires line of the let's, is above the
+        // step the line would move into.
+        let mut otherwise = thm.defines.iter().any(|d| {
+            d.reason.as_ref().is_some_and(|r| r.lines().contains(&no))
+                || d.requires.iter().any(|r| r.lines().contains(&no))
+        });
         for (s, other) in thm.steps.iter().enumerate() {
             if s == n {
                 continue;

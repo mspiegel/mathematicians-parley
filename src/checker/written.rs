@@ -356,6 +356,16 @@ pub fn written_out(
     {
         at.write_out(&out);
     }
+    // The line that says a function's argument is in its domain, which is
+    // `the domain of f′` where no line types f′ (`citations::functions_put`).
+    for applied in written.functions_put.values_mut().flatten() {
+        if let super::record::DomainSaid::Line { at, .. }
+        | super::record::DomainSaid::Introduced(at)
+        | super::record::DomainSaid::TakenFrom(at) = &mut applied.said
+        {
+            at.write_out(&out);
+        }
+    }
     for part in written.joined_claim.values_mut().flatten() {
         *part = out(part);
     }

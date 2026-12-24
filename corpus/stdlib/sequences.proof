@@ -2527,3 +2527,54 @@ theorem series-tails-vanish
     thm:limit-of-equal-terms a := (n ∈ ℕ ↦ L − Σ(k = 0 to n − 1) t(k)), b := (n ∈ ℕ ↦ Σ(k = n to ∞) t(k)), L := 0, K := 1, from 10, 12
     requires (n ∈ ℕ ↦ L − Σ(k = 0 to n − 1) t(k)) : ℕ → ℝ: mun:function-into, from 11
     requires (n ∈ ℕ ↦ Σ(k = n to ∞) t(k)) : ℕ → ℝ: mun:function-into, from 13
+
+theorem limit-by-a-bound
+  note        a(n) is within e(n) of L, and e(n) is below ε in size from some
+              N on.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let a : ℕ → ℝ                                                       (H1)
+  let e : ℕ → ℝ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume for all n ∈ ℕ, |a(n) − L| ≤ e(n)                             (H4)
+  assume lim(n → ∞) e(n) = 0                                          (H5)
+  then lim(n → ∞) a(n) = L
+  suffices    for all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N   (G)
+              D1 x := a, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  For all ε > 0, there exists N ∈ ℕ such that |e(n) − 0| < ε for all n ≥ N.
+    D1 x := e, from H5
+
+2.  There exists N ∈ ℕ such that |e(n) − 0| < ε for all n ≥ N.
+    instantiate ε := ε in line 1, from A1
+
+3.  P ∈ ℕ. |e(n) − 0| < ε for all n ≥ P.
+    obtain P from line 2
+
+4.  |a(n) − L| < ε for all n ≥ P
+    proof
+    let n ∈ ℕ                                                         (K2)
+    assume n ≥ P                                                      (A2)
+
+    4.1.  |a(n) − L| ≤ e(n)
+          instantiate n := n in H4
+
+    4.2.  |e(n) − 0| < ε
+          instantiate n := n in line 3, from A2
+
+    4.3.  e(n) < 0 + ε
+          mun:abs-difference-lt x := e(n), c := 0, δ := ε, from 4.2
+          requires e(n) ∈ ℝ: from H2
+
+    4.4.  |a(n) − L| < ε
+          calculation
+            |a(n) − L| ≤ e(n)       4.1
+                       < 0 + ε      4.3
+                       = ε          algebra
+
+5.  There exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
+    exhibit, from 4

@@ -54,7 +54,7 @@ theorem bernoulli_value (n : ℤ) (hH1 : 0 ≤ n) (x : ℂ) :
     -- 1.1. inequalities, from J
     linarith only [(Finset.mem_Icc.mp hJ).2]
   -- 2. def:B
-  have r45_1 : ∀ k : ℤ, k ∈ Finset.Icc 0 (n - 1) → n - k + 1 > 0 := by exact s1
+  have r46_1 : ∀ k : ℤ, k ∈ Finset.Icc 0 (n - 1) → n - k + 1 > 0 := by exact s1
   exact (Parley.Items.Stdlib.Polynomials.def_B (n := n) hH1 (x := x))
 
 end Parley.Tests.Stdlib.Polynomials.BernoulliValue

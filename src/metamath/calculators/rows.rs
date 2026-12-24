@@ -237,15 +237,18 @@ impl<'a> Elaborator<'a> {
 
     /// Whether dropping identity elements changes an atom of `term`, a part
     /// `field` reads as a whole, F(0 + 1) for F(1): what is under +, −, ·, /,
-    /// a power or a negation is the field's to read, and an identity element
-    /// there is one it reads already.
+    /// a power to a numeral or a negation is the field's to read, and an
+    /// identity element there is one it reads already. A power to anything
+    /// else is one atom (`field::Power::Atom`), (x − 0)ᵏ for xᵏ.
     pub(super) fn drops_inside_atom(&self, term: &Term) -> bool {
         if term.variable().is_some() || term.children().is_empty() {
             return false;
         }
         let arithmetic = field::Op::applied(term).is_some()
             || (term.label() == Some(field::NEG) && term.children().len() == 1);
-        if arithmetic {
+        let power_whole = field::Op::applied(term) == Some(field::Op::Exp)
+            && numerals::value(&term.children()[1]).is_none();
+        if arithmetic && !power_whole {
             let operands = match field::Op::applied(term) {
                 Some(_) => &term.children()[..2],
                 None => term.children(),

@@ -1145,14 +1145,18 @@ pub fn obtained(
                 let mut said = need.clone();
                 said.push(target.clone());
                 let claimed = of.letters(&said);
-                let mut start = seed.clone();
-                for (name, value) in
-                    fixed_by_claim(&target, claims, names, seed, &claimed, library)
-                {
-                    start.entry(name).or_insert(value);
-                }
-                let found =
-                    supply(&need, facts, &start, &variables, library, &sites, false);
+                // The claim may write an equation of the body turned round,
+                // `g′(ξ) = f′(ξ)`, and which way it is read decides what f and
+                // g are: the facts say which.
+                let ways =
+                    fixed_by_claim(&target, claims, names, seed, &claimed, library);
+                let found = ways.into_iter().find_map(|fixed| {
+                    let mut start = seed.clone();
+                    for (name, value) in fixed {
+                        start.entry(name).or_insert(value);
+                    }
+                    supply(&need, facts, &start, &variables, library, &sites, false)
+                });
                 if let Some(binding) = found {
                     if conjuncts(&target, library)
                         .iter()
@@ -1183,8 +1187,10 @@ pub fn obtained(
 /// place, and what that gives the item's own letters is kept. The bound
 /// letters are fixed before the claim is read, because an equation reads
 /// either way round: `L(i) = |T|` read against `u = E(s)` with s free
-/// would give E := L at s := i, where s is T. Empty where the item gives no
-/// "there is" written as one, or the claim says something else, which
+/// would give E := L at s := i, where s is T. One for each way round the
+/// body's equations may be read (`either_way`), as the item writes them
+/// first, and always one at least: empty where the item gives no "there is"
+/// written as one, or the claim says something else, which
 /// `check_obtained_claims` reports.
 fn fixed_by_claim(
     target: &Node,
@@ -1193,9 +1199,9 @@ fn fixed_by_claim(
     seed: &Binding,
     variables: &BTreeSet<String>,
     library: &Cite,
-) -> Binding {
+) -> Vec<Binding> {
     let said: Vec<Node> = claims.iter().flat_map(|c| conjuncts(c, library)).collect();
-    let mut fixed = Binding::new();
+    let mut fixed = vec![Binding::new()];
     for part in conjuncts(target, library) {
         // The letters each level binds, in order, and the body under the last.
         let mut bound: Vec<&Node> = Vec::new();
@@ -1219,20 +1225,51 @@ fn fixed_by_claim(
             bound.iter().map(|l| l.text().to_string()).collect();
         let mut open = variables.clone();
         open.extend(bound.iter().cloned());
-        let pieces = conjuncts(body, library);
-        let Some(binding) =
-            supply(&pieces, &said, &start, &open, library, &Sites::new(), false)
-        else {
-            continue;
-        };
-        for (name, value) in binding {
-            if variables.contains(name.as_str())
-                && !bound.contains(name.as_str())
-                && !seed.contains_key(&name)
-            {
-                fixed.entry(name).or_insert(value);
-            }
+        let mut ways: Vec<Vec<Node>> = vec![Vec::new()];
+        for piece in conjuncts(body, library) {
+            let facings = either_way(&piece, library);
+            ways = facings
+                .iter()
+                .flat_map(|facing| {
+                    ways.iter().map(move |way| {
+                        let mut way = way.clone();
+                        way.push(facing.clone());
+                        way
+                    })
+                })
+                .collect();
         }
+        let found: Vec<Binding> = ways
+            .iter()
+            .filter_map(|pieces| {
+                supply(pieces, &said, &start, &open, library, &Sites::new(), false)
+            })
+            .map(|binding| {
+                binding
+                    .into_iter()
+                    .filter(|(name, _)| {
+                        variables.contains(name.as_str())
+                            && !bound.contains(name.as_str())
+                            && !seed.contains_key(name)
+                    })
+                    .collect()
+            })
+            .collect();
+        if found.is_empty() {
+            continue;
+        }
+        fixed = found
+            .iter()
+            .flat_map(|more: &Binding| {
+                fixed.iter().map(move |had| {
+                    let mut both = had.clone();
+                    for (name, value) in more {
+                        both.entry(*name).or_insert_with(|| value.clone());
+                    }
+                    both
+                })
+            })
+            .collect();
     }
     fixed
 }

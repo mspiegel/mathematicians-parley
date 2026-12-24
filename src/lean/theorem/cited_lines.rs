@@ -857,6 +857,9 @@ impl<'a> Proof<'a> {
     /// step names as an integer's `toNat`, cast back, `((2^p − 1).toNat :
     /// ℤ)`, is put back as the integer first where the line writes that
     /// integer outside any `toNat` (`put_back`), by its name's own equation.
+    /// A claim that something is in the whole of a type, x ∈ ℝ, holds by the
+    /// type whatever the line says (`terms::in_univ`): the page says it of x
+    /// where Lean has x's type and no statement.
     pub(super) fn proof_meeting(
         &self,
         proof: Printed,
@@ -867,7 +870,9 @@ impl<'a> Proof<'a> {
             .put_back(wanted)
             .filter(|b| b.integers.iter().any(|u| writes_outside_to_nat(says, u)));
         let Some(back) = back else {
-            return self.proof_meeting_as_written(proof, says, wanted);
+            return self
+                .proof_meeting_as_written(proof, says, wanted)
+                .or_else(|| super::terms::in_univ(wanted).map(Proved::Term));
         };
         let met = self.proof_meeting_as_written(proof, says, &back.left)?;
         Some(Proved::Term(back.then(met.term())))

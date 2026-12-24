@@ -120,3 +120,31 @@ lemma gefge1p
   53 0red |- ( A e. RR -> 0 e. RR )
   54 id |- ( A e. RR -> A e. RR )
   55 ltlecasei 8 52 53 54 |- ( A e. RR -> ( 1 + A ) <_ ( exp ` A ) )
+
+# `gsinbelow`: for an angle strictly between 0 and π/2, the sine is below the
+# angle and the angle times the cosine is below the sine. The first is
+# `sinltx`; the second is `tangtx`, the angle below the tangent, with the
+# tangent written as sine over cosine and the cosine, above 0, multiplied up.
+lemma gsinbelow
+  |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( ( sin ` A ) < A /\ ( A x. ( cos ` A ) ) < ( sin ` A ) ) )
+  1 elioore |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> A e. RR )
+  2 sincosq1sgn |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( 0 < ( sin ` A ) /\ 0 < ( cos ` A ) ) )
+  3 simprd 2 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> 0 < ( cos ` A ) )
+  4 recoscld 1 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( cos ` A ) e. RR )
+  5 resincld 1 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( sin ` A ) e. RR )
+  6 eliooord |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( 0 < A /\ A < ( _pi / 2 ) ) )
+  7 simpld 6 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> 0 < A )
+  8 elrpd 1 7 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> A e. RR+ )
+  9 sinltx |- ( A e. RR+ -> ( sin ` A ) < A )
+  10 syl 8 9 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( sin ` A ) < A )
+  11 tangtx |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> A < ( tan ` A ) )
+  12 recnd 1 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> A e. CC )
+  13 gt0ne0d 3 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( cos ` A ) =/= 0 )
+  14 tanval |- ( ( A e. CC /\ ( cos ` A ) =/= 0 ) -> ( tan ` A ) = ( ( sin ` A ) / ( cos ` A ) ) )
+  15 syl2anc 12 13 14 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( tan ` A ) = ( ( sin ` A ) / ( cos ` A ) ) )
+  16 breqtrd 11 15 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> A < ( ( sin ` A ) / ( cos ` A ) ) )
+  17 jca 4 3 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( ( cos ` A ) e. RR /\ 0 < ( cos ` A ) ) )
+  18 ltmuldiv |- ( ( A e. RR /\ ( sin ` A ) e. RR /\ ( ( cos ` A ) e. RR /\ 0 < ( cos ` A ) ) ) -> ( ( A x. ( cos ` A ) ) < ( sin ` A ) <-> A < ( ( sin ` A ) / ( cos ` A ) ) ) )
+  19 syl3anc 1 5 17 18 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( ( A x. ( cos ` A ) ) < ( sin ` A ) <-> A < ( ( sin ` A ) / ( cos ` A ) ) ) )
+  20 mpbird 16 19 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( A x. ( cos ` A ) ) < ( sin ` A ) )
+  21 jca 10 20 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( ( sin ` A ) < A /\ ( A x. ( cos ` A ) ) < ( sin ` A ) ) )

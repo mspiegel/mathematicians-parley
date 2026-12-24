@@ -223,3 +223,14 @@ mundane theorem arctan-real
   then        arctan(x) ∈ ℝ
   metamath-proof atanrecl
   lean-proof  by (simp_all; done)
+
+theorem sin-below-angle
+  let a ∈ (0, π/2)                                                    (H1)
+  then        sin(a) < a. a·cos(a) < sin(a).
+  metamath-proof metamath-bridges/calculus/gsinbelow
+  metamath-reads part 1, part 2
+  lean-proof  Real.sin_lt h1.1 ; (lt_div_iff₀ (Real.cos_pos_of_mem_Ioo ⟨by linarith [h1.1, Real.pi_pos], h1.2⟩)).mp ((Real.lt_tan h1.1 h1.2).trans_eq (Real.tan_eq_sin_div_cos a))
+  note        An arc of the unit circle is longer than its half-chord and
+              shorter than the tangent at its end. Parley's sin and cos are
+              the backends' own, so this is taken from them, as
+              one-plus-at-most-exp is for exp.

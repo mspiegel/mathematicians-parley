@@ -133,6 +133,11 @@ public import Parley.Stdlib.Divisibility.PrimePowersUnique
 public import Parley.Stdlib.Divisibility.ProductCoprime
 public import Parley.Stdlib.Divisibility.ProductCongruentTermwise
 public import Parley.Stdlib.Divisibility.ProductCongruent
+public import Parley.Stdlib.Exponential.ExpNearZero
+public import Parley.Stdlib.Exponential.DerivativeExpMultiple
+public import Parley.Stdlib.Exponential.DerivativeExp
+public import Parley.Stdlib.Exponential.ExpNthDerivative
+public import Parley.Stdlib.Exponential.ExpIncreasing
 public import Parley.Stdlib.Functions.FunctionSumType
 public import Parley.Stdlib.Functions.FunctionDifferenceType
 public import Parley.Stdlib.Functions.FunctionProductType
@@ -258,6 +263,7 @@ public import Parley.Stdlib.Sequences.TermsFromAStart
 public import Parley.Stdlib.Sequences.SeriesValueFrom
 public import Parley.Stdlib.Sequences.SeriesWithoutFirstTerms
 public import Parley.Stdlib.Sequences.SeriesTailsVanish
+public import Parley.Stdlib.Sequences.LimitByABound
 public import Parley.Stdlib.Sets.SubsetAntisymmetric
 public import Parley.Stdlib.Sums.ProductIntegerTerms
 public import Parley.Stdlib.Sums.ProductConstant
@@ -580,6 +586,9 @@ public import Parley.Proofs.Identities.CosinesAroundAThirdOfPi.CosinesAroundAThi
 public import Parley.Proofs.Identities.ExpIsIncreasing.ExpIsIncreasing
 public import Parley.Proofs.Identities.ExpOfLnPlusOne.ExpOfLnPlusOne
 public import Parley.Proofs.Identities.ExpTimesExpNegative.ExpTimesExpNegative
+public import Parley.Proofs.Identities.ExponentialSeries.ExpNearItsPolynomial
+public import Parley.Proofs.Identities.ExponentialSeries.LimitOfExponentialSums
+public import Parley.Proofs.Identities.ExponentialSeries.ExponentialSeries
 public import Parley.Proofs.Identities.FourthPowersAndTheDoubleAngle.FourthPowersAndTheDoubleAngle
 public import Parley.Proofs.Identities.LnAboveOneIsPositive.LnAboveOneIsPositive
 public import Parley.Proofs.Identities.LnOfGeometricMean.LnOfGeometricMean
@@ -1005,6 +1014,8 @@ public import Parley.Tests.Docs.Syntax.TriangleByCases
 public import Parley.Tests.Docs.Syntax.NothingToShow
 public import Parley.Tests.Docs.Tri.TriOne
 public import Parley.Tests.Elaborator.ACalculationAsksNoMembership.ACalculationAsksNoMembership
+public import Parley.Tests.Elaborator.ACalculationRowThatDropsAZero.ACalculationRowThatDropsAZero
+public import Parley.Tests.Elaborator.ACalculationRowThatDropsAZero.TwoRowsThatDropAZero
 public import Parley.Tests.Elaborator.ACancelledFactorAgainstADroppedOne.TheOneDroppedOnTheRight
 public import Parley.Tests.Elaborator.ACancelledFactorAgainstADroppedOne.TheOneDroppedOnTheLeft
 public import Parley.Tests.Elaborator.ACaseEndingOnItsClaimTurned.ACaseEndingOnItsClaimTurned
@@ -1026,6 +1037,7 @@ public import Parley.Tests.Elaborator.ACitedLetterBoundInItsOwnHypothesis.Positi
 public import Parley.Tests.Elaborator.ACitedLetterBoundInItsOwnHypothesis.PositiveAtThree
 public import Parley.Tests.Elaborator.ACitedLineNarrowsALetter.ACitedLineNarrowsALetter
 public import Parley.Tests.Elaborator.AClaimFollowedByIsAlso.AlsoOfAPhrase
+public import Parley.Tests.Elaborator.AClaimFollowedByIsAlso.AnEvenSquareWrittenOut
 public import Parley.Tests.Elaborator.AClosedConjunctionJoinedByAnd.TwoNumeralFactsJoinedByAnd
 public import Parley.Tests.Elaborator.AClosedConjunctionJoinedByAnd.TwoRealFactsJoinedByAnd
 public import Parley.Tests.Elaborator.ACongruenceChainOpeningWithAnEquation.ACongruenceChainOpeningWithAnEquation
@@ -1056,12 +1068,15 @@ public import Parley.Tests.Elaborator.ADerivativeInASumAndInAHypothesis.ASumOfOn
 public import Parley.Tests.Elaborator.ADerivativeInASumAndInAHypothesis.AHypothesisOfEveryFunctionAtADerivative
 public import Parley.Tests.Elaborator.ADerivativeInASumAndInAHypothesis.AHypothesisOfTheNthDerivativesOfEveryFunction
 public import Parley.Tests.Elaborator.ADerivativeInASumAndInAHypothesis.APointOfTheZerothDerivative
+public import Parley.Tests.Elaborator.ADerivativePutAtALetterItsDefineBinds.ADerivativePutAtALetterItsDefineBinds
+public import Parley.Tests.Elaborator.ADerivativePutAtALetterItsDefineBinds.ADerivativePutInTwoSentences
 public import Parley.Tests.Elaborator.ADerivativeTyped.ADerivativeTyped
 public import Parley.Tests.Elaborator.ADirectionEndingOnAProofBlock.ADirectionEndingOnAProofBlock
 public import Parley.Tests.Elaborator.ADividesFoldWithItsWitness.ADividesFoldWithItsWitness
 public import Parley.Tests.Elaborator.ADivisorMultiplyingAQuotient.ADivisorMultiplyingAQuotient
 public import Parley.Tests.Elaborator.ADivisorNegatingAQuotient.ADivisorNegatingAQuotient
 public import Parley.Tests.Elaborator.ADivisorNegatingAQuotient.AnAbsoluteValueOverItsNegation
+public import Parley.Tests.Elaborator.ADivisorOnBothSidesOfADefine.ADivisorOnBothSidesOfADefine
 public import Parley.Tests.Elaborator.AFactARequiresLineImplies.AFactARequiresLineImplies
 public import Parley.Tests.Elaborator.AFactRestatedInItsOtherForm.APartRestated
 public import Parley.Tests.Elaborator.AFactRestatedInItsOtherForm.AMemberOfAPowerSetRestated
@@ -1087,6 +1102,9 @@ public import Parley.Tests.Elaborator.AFunctionOfThreeArguments.AMapOfThreeAppli
 public import Parley.Tests.Elaborator.AFunctionOfThreeArguments.AMapOfTwoWrittenShort
 public import Parley.Tests.Elaborator.AFunctionOfThreeArguments.AMapOfThreeWrittenShort
 public import Parley.Tests.Elaborator.AFunctionOnALongerRange.AFunctionOnALongerRange
+public import Parley.Tests.Elaborator.AFunctionOnTheLinePutWithItsDomain.AFunctionOnTheLinePutWithItsDomain
+public import Parley.Tests.Elaborator.AFunctionOnTheLinePutWithItsDomain.AFunctionPutInTwoSentences
+public import Parley.Tests.Elaborator.AFunctionOnTheLinePutWithItsDomain.AFunctionPutInASentenceTurnedRound
 public import Parley.Tests.Elaborator.AFunctionSaidToBeWhatAPhraseSays.AValueOfAPolynomial
 public import Parley.Tests.Elaborator.AFunctionSaidToBeWhatAPhraseSays.TheTheoremCitedOfAnotherFunction
 public import Parley.Tests.Elaborator.AFunctionTypeWidened.AFunctionTypeWidened
@@ -1204,6 +1222,7 @@ public import Parley.Tests.Elaborator.ARealLetterInARange.ARealLetterAtLeastItsR
 public import Parley.Tests.Elaborator.ARealLetterInARange.ARealLetterAtMostItsRangesEnd
 public import Parley.Tests.Elaborator.ARealLetterInARange.ARealLetterAtMostALetter
 public import Parley.Tests.Elaborator.ARealLetterInARange.ARealLettersRangeSaysACondition
+public import Parley.Tests.Elaborator.ARealNumberInADomain.ARealNumberInADomain
 public import Parley.Tests.Elaborator.ARecursionHeaderAndAnAssumption.ARecursionHeaderAndAnAssumption
 public import Parley.Tests.Elaborator.ARecursionIsAFunctionOn.ARecursionIsAFunctionOn
 public import Parley.Tests.Elaborator.ARecursionRenamed.ARecursionRuleForAll
@@ -1295,6 +1314,7 @@ public import Parley.Tests.Elaborator.AValueWithAComma.AValueWithACommaLast
 public import Parley.Tests.Elaborator.AWitnessTheCheckerRead.ASetMemberBesideAnEquation
 public import Parley.Tests.Elaborator.AlgebraAndInequalitiesAtAMember.AlgebraAtAMember
 public import Parley.Tests.Elaborator.AlgebraAndInequalitiesAtAMember.InequalitiesAtAMember
+public import Parley.Tests.Elaborator.AnAbsoluteValueOfADefine.AnAbsoluteValueOfADefine
 public import Parley.Tests.Elaborator.AnAreaWeakened.AnAreaWeakened
 public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentSaidByItsLetAndARange
 public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentLetOverARange
@@ -1370,6 +1390,8 @@ public import Parley.Tests.Elaborator.AnObtainFromASecondSentence.FourPositiveAn
 public import Parley.Tests.Elaborator.AnObtainFromASecondSentence.AnObtainFromASecondSentence
 public import Parley.Tests.Elaborator.AnObtainFromTwoSentences.AnObtainFromTwoSentences
 public import Parley.Tests.Elaborator.AnObtainInAnotherOrder.AnObtainInAnotherOrder
+public import Parley.Tests.Elaborator.AnObtainedEquationTurnedRound.TwoFunctionsAgreeSomewhere
+public import Parley.Tests.Elaborator.AnObtainedEquationTurnedRound.AnObtainedEquationTurnedRound
 public import Parley.Tests.Elaborator.AnOddFactorOfAnEvenProduct.AnOddFactorOfAnEvenProduct
 public import Parley.Tests.Elaborator.AnOrderClaimedWithAnIdentity.AnOrderClaimedWithAnIdentity
 public import Parley.Tests.Elaborator.AnOrderTurnedByANegativeProduct.AProductTurnedByMinusOne
@@ -2295,6 +2317,11 @@ public import Parley.Tests.Stdlib.Divisibility.ModValue
 public import Parley.Tests.Stdlib.Divisibility.ModBelow
 public import Parley.Tests.Stdlib.Divisibility.ZeroDivides
 public import Parley.Tests.Stdlib.Divisibility.PrimeDividesPower
+public import Parley.Tests.Stdlib.Exponential.ExpNearZeroAtATenth
+public import Parley.Tests.Stdlib.Exponential.ExpOfMinusThreeTimes
+public import Parley.Tests.Stdlib.Exponential.ExpOnAnInterval
+public import Parley.Tests.Stdlib.Exponential.TheSeventhDerivativeOfExp
+public import Parley.Tests.Stdlib.Exponential.ExpInOrder
 public import Parley.Tests.Stdlib.Functions.CompositionFunction
 public import Parley.Tests.Stdlib.Functions.CompositionValue
 public import Parley.Tests.Stdlib.Functions.CompositionOneToOne
@@ -2593,6 +2620,7 @@ public import Parley.Tests.Stdlib.Polynomials.APowerSumOnTheReals
 public import Parley.Tests.Stdlib.Polynomials.AnAlgebraicNumberIsARoot
 public import Parley.Tests.Stdlib.Polynomials.ARealProductOfLinearFactors
 public import Parley.Tests.Stdlib.Polynomials.ARealCoefficientsOfEqualPolynomials
+public import Parley.Tests.Stdlib.Polynomials.APolynomialWrittenOut
 public import Parley.Tests.Stdlib.Reasoning.DisjunctiveSyllogismLeft
 public import Parley.Tests.Stdlib.Reasoning.ModusPonens
 public import Parley.Tests.Stdlib.Reasoning.ModusPonensForAll
@@ -2628,6 +2656,7 @@ public import Parley.Tests.Stdlib.Sequences.ABoundedSeriesOfSquares
 public import Parley.Tests.Stdlib.Sequences.ASeriesFromItsSecondTerm
 public import Parley.Tests.Stdlib.Sequences.TheRestOfASeries
 public import Parley.Tests.Stdlib.Sequences.ValuesFromTheSixth
+public import Parley.Tests.Stdlib.Sequences.ASequenceNearItsLimit
 public import Parley.Tests.Stdlib.Sets.Choice
 public import Parley.Tests.Stdlib.Sets.Extensionality
 public import Parley.Tests.Stdlib.Sets.EmptySet
@@ -2689,4 +2718,5 @@ public import Parley.Tests.Stdlib.Trigonometry.CosSupplement
 public import Parley.Tests.Stdlib.Trigonometry.SinSupplement
 public import Parley.Tests.Stdlib.Trigonometry.ArctanValues
 public import Parley.Tests.Stdlib.Trigonometry.ArctanReal
+public import Parley.Tests.Stdlib.Trigonometry.TheSineAndItsAngle
 public import Parley.Tests.CastTable

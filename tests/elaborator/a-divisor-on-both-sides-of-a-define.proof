@@ -1,0 +1,30 @@
+theorem a-divisor-on-both-sides-of-a-define
+  note        w is x − c by the link citing D1 alone: the link before it
+              divides by x − c and the one after by w, so the calculation
+              needs both requires lines.
+  let x ∈ ℝ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let u ∈ ℝ                                                           (H3)
+  let v ∈ ℝ                                                           (H4)
+  assume u = 3·v                                                      (H5)
+  assume x − c ≠ 0                                                    (H6)
+  then u/(x − c) = 3·(v/(x − c))
+
+let w = x − c, a real number                                          (D1)
+    membership
+    reads how far x is from c
+
+1.  w ≠ 0
+    substitute w = x − c (D1) into H6
+
+2.  u/(x − c) = 3·(v/w)
+    calculation
+      u/(x − c) = 3·v/(x − c)      substitute u = 3·v (H5)
+                = 3·v/w            D1
+                = 3·(v/w)          algebra
+    requires x − c ≠ 0: from H6
+    requires w ≠ 0: from 1
+
+3.  u/(x − c) = 3·(v/(x − c))
+    substitute w = x − c (D1) into line 2
+    requires w ≠ 0: from 1

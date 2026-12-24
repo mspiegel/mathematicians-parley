@@ -807,9 +807,14 @@ impl Elaborator<'_> {
             return Ok(Built(proof));
         }
         let given = self.to_term(said);
-        if let Built(alike) =
-            self.written_out_alike(&given, wanted, scope, &Facts::new())?
-        {
+        // Whatever the statement, a name a `let` gave is read as what it
+        // names: w ∈ ℝ for ( x − c ) ∈ ℝ, 0 < w for 0 < ( x − c ). Its
+        // equation is among the facts at the citation.
+        let facts = self
+            .item_facts
+            .as_ref()
+            .map_or_else(Facts::new, |i| i.at_citation.copy());
+        if let Built(alike) = self.written_out_alike(&given, wanted, scope, &facts)? {
             return Ok(Built(pf!(self.b; scope, said, want, proof, alike, "mpbid")));
         }
         // The same claim over other bound letters: ∀x ∈ ℕ as ∀q ∈ ℕ
@@ -838,7 +843,7 @@ impl Elaborator<'_> {
             }
             let turned_term = self.to_term(&turned);
             if let Built(alike) =
-                self.written_out_alike(&turned_term, wanted, scope, &Facts::new())?
+                self.written_out_alike(&turned_term, wanted, scope, &facts)?
             {
                 return Ok(Built(
                     pf!(self.b; scope, turned, want, turned_proof, alike, "mpbid"),
@@ -852,9 +857,17 @@ impl Elaborator<'_> {
             return Ok(self.no("{} is not {}", &[said, &want]));
         };
         let (term, at) = (self.rpn(term), self.rpn(at));
+        // The two apart in a `let` and in the system both: w ∈ ℝ for
+        // ( x − c ) ∈ ℂ. The `let` is read first, in the line's own system.
+        let mut proof = proof;
         if term != at {
-            return Ok(self.no("{} is not {}", &[said, &want]));
+            let there = t!(at, self.rpn(from), "wcel");
+            let there_term = self.to_term(&there);
+            let alike =
+                take!(self.written_out_alike(&given, &there_term, scope, &facts)?);
+            proof = pf!(self.b; scope, said, there, proof, alike, "mpbid");
         }
+        let term = at;
         if let Some(p) = self.matrices_widened(&term, from, to, proof.clone(), scope) {
             return Ok(Built(p));
         }

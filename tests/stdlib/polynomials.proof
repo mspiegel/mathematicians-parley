@@ -1,3 +1,4 @@
+import definition         stdlib/polynomials/polynomial
 import definition         stdlib/polynomials/integer-polynomial
 import definition         stdlib/counting/C
 import definition         stdlib/polynomials/B
@@ -159,3 +160,11 @@ theorem a-real-coefficients-of-equal-polynomials
 
 1.  a(k) = b(k)
     thm:coefficients-of-equal-polynomials, from H4, H5
+
+theorem a-polynomial-written-out
+  let G : ℂ → ℂ                                                       (H1)
+  assume G is a polynomial                                            (H2)
+  then there is m ∈ ℕ₀ with there is c : {0, …, m} → ℂ with for all z ∈ ℂ, G(z) = Σ(k = 0 to m) c(k)·zᵏ
+
+1.  There is m ∈ ℕ₀ with there is c : {0, …, m} → ℂ with for all z ∈ ℂ, G(z) = Σ(k = 0 to m) c(k)·zᵏ.
+    def:polynomial, from H1, H2

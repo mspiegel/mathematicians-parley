@@ -12,12 +12,16 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Algebra.Order.Floor.Defs
+public import Mathlib.Algebra.Order.GroupWithZero.Basic
+public import Mathlib.Algebra.Order.GroupWithZero.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.Cast.Defs
@@ -25,9 +29,11 @@ public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Init
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Set.Defs
+public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.LinearOrder
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Set.Defs
+public import Mathlib.Tactic.CancelDenoms.Core
 public import Mathlib.Tactic.Linarith.Lemmas
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.DivMod
@@ -161,5 +167,13 @@ theorem mun_arctan_values_2 :
 theorem mun_arctan_real (x : ℝ) :
     True :=
   by (simp_all; done)
+
+theorem thm_sin_below_angle_1 (a : ℝ) (h1 : a ∈ (Set.Ioo (0 : ℝ) (Real.pi / 2) : Set ℝ)) :
+    Real.sin a < a :=
+  Real.sin_lt h1.1
+
+theorem thm_sin_below_angle_2 (a : ℝ) (h1 : a ∈ (Set.Ioo (0 : ℝ) (Real.pi / 2) : Set ℝ)) :
+    a * Real.cos a < Real.sin a :=
+  (lt_div_iff₀ (Real.cos_pos_of_mem_Ioo ⟨by linarith [h1.1, Real.pi_pos], h1.2⟩)).mp ((Real.lt_tan h1.1 h1.2).trans_eq (Real.tan_eq_sin_div_cos a))
 
 end Parley.Items.Stdlib.Trigonometry

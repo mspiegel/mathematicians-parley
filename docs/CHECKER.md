@@ -548,10 +548,11 @@ out at that step.
   problem of the step, which the checker reports, so no backend meets it.
   Lean puts the define's equation in at each argument; Metamath proves the
   membership from the entry.
-- `functions_put`: for each substitution that puts another function for one
-  a `let` or `obtain` line types, f of `let f : D → ℝ`, by the line it is
-  on: each application of f in what it is put into, with what says the
-  argument is in D, an entry as `domains_read` has them. A letter run over
+- `functions_put`: for each substitution that puts another function for f,
+  by the line it is on: each application of f in what it is put into, with
+  what says the argument is in f's domain, D of `let f : D → ℝ`, or `the
+  domain of f` where no line types f, as none does f′; an entry as
+  `domains_read` has them. A letter run over
   `the domain of f` is placed by that set. A Lean function is
   defined off D too, so f = g gives f(c) = g(c) there only by c ∈ D. For
   Metamath the two are one function, and it reads none of these. An

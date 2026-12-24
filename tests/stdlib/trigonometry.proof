@@ -1,3 +1,4 @@
+import theorem            stdlib/trigonometry/sin-below-angle
 import definition         stdlib/trigonometry/cos
 import definition         stdlib/trigonometry/sin
 import mundane theorem    stdlib/trigonometry/cos-complex as trigonometry-cos-complex
@@ -136,3 +137,10 @@ theorem arctan-real
 
 1.  arctan(y) ∈ ℝ
     mun:trigonometry-arctan-real x := y
+
+theorem the-sine-and-its-angle
+  let t ∈ (0, π/2)                                                    (H1)
+  then sin(t) < t. t·cos(t) < sin(t).
+
+1.  sin(t) < t. t·cos(t) < sin(t).
+    thm:sin-below-angle a := t, from H1

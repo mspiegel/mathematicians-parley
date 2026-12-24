@@ -1,3 +1,4 @@
+import theorem            stdlib/sequences/limit-by-a-bound
 import definition         stdlib/sequences/sequence-limit
 import definition         stdlib/sequences/series
 import theorem            stdlib/sequences/convergent-abs-bounded
@@ -307,3 +308,13 @@ theorem values-from-the-sixth
 
 1.  For all i ∈ {6, …, 9}, p(i) ∈ ℝ.
     mun:terms-from-a-start t := p, m := 6, n := 9, from H1
+
+theorem a-sequence-near-its-limit
+  let p : ℕ → ℝ                                                       (H1)
+  let d : ℕ → ℝ                                                       (H2)
+  assume for all m ∈ ℕ, |p(m) − 4| ≤ d(m)                             (H3)
+  assume lim(m → ∞) d(m) = 0                                          (H4)
+  then lim(m → ∞) p(m) = 4
+
+1.  lim(m → ∞) p(m) = 4
+    thm:limit-by-a-bound a := p, e := d, L := 4, from H1, H2, H3, H4

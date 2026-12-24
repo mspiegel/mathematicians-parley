@@ -145,8 +145,9 @@ pub struct ItemHypotheses {
     pub lemmas: Vec<String>,
     /// The citation's scope, which the items are proved under.
     pub scope: Rpn,
-    /// The facts at the citation, read only for a letter's sethood, which
-    /// its `let` line seals there (`sethoods`).
+    /// The facts at the citation, read only for what a `let` line seals
+    /// there: a letter's sethood (`sethoods`), and the equation of a term it
+    /// names (`item_widened`).
     pub at_citation: Facts,
 }
 

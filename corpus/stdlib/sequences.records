@@ -295,3 +295,13 @@ theorem series-tails-vanish
   then        lim(N → ∞) Σ(k = N to ∞) t(k) = 0
   metamath-proof stdlib/sequences/series-tails-vanish
   lean-proof  stdlib/sequences/series-tails-vanish
+
+theorem limit-by-a-bound
+  let a : ℕ → ℝ                                                       (H1)
+  let e : ℕ → ℝ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume for all n ∈ ℕ, |a(n) − L| ≤ e(n)                             (H4)
+  assume lim(n → ∞) e(n) = 0                                          (H5)
+  then        lim(n → ∞) a(n) = L
+  metamath-proof stdlib/sequences/limit-by-a-bound
+  lean-proof  stdlib/sequences/limit-by-a-bound

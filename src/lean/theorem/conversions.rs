@@ -738,6 +738,13 @@ pub(super) fn things_of_type(ty: &super::super::doc::LeanType) -> Vec<usize> {
 
 /// `show s by t`: a term saying s, proved by t.
 pub(super) fn shown(says: Printed, proof: super::super::doc::Proof) -> Printed {
+    // `show s by exact t`: Lean's `show` takes a proof after "by".
+    let proof = match proof {
+        super::super::doc::Proof::Term(t) => {
+            super::super::doc::Proof::By(Tactic::Exact(t))
+        }
+        by => by,
+    };
     Printed::of(
         super::super::doc::TermKind::Show {
             says: Box::new(says),

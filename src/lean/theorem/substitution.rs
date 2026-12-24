@@ -19,8 +19,8 @@ use crate::corpus::skeleton::Source;
 use crate::matching;
 use crate::matching::Binding;
 use crate::notations::{
-    BY_CASES, CARDINALITY, FOR_ALL, LOGICAL_NOT, MEMBERSHIP, MOD, NUMBER_SYSTEMS,
-    NUMERAL,
+    APPLICATION, BY_CASES, CARDINALITY, FOR_ALL, LOGICAL_NOT, MEMBERSHIP, MOD,
+    NUMBER_SYSTEMS, NUMERAL,
 };
 use crate::rules::System;
 
@@ -52,7 +52,9 @@ impl<'a> Proof<'a> {
     /// line, its change proved by its reason; a step's own equation from no
     /// line, by its proof (`GivenEquation`). A putting that meets the claim
     /// turned round (`Meeting::turned`), `b ≡ c` of the claim `c ≡ b`, turns
-    /// the goal first, `symm`, and proves it as written.
+    /// the goal first, `symm`, and proves it as written; one with an equation
+    /// turned inside it (`Meeting::turns`) is proved as the line has it, and
+    /// the equation turned there.
     pub(super) fn substituted_by_record(
         &self,
         line: usize,
@@ -61,9 +63,39 @@ impl<'a> Proof<'a> {
         row: Option<&GivenEquation>,
         writer: &Writer,
     ) -> Route<super::super::doc::Proof> {
-        let turned = self
-            .substitution_record(line, sentence, row.is_some_and(|r| r.above.is_some()))
-            .is_some_and(|r| r.meeting.turned);
+        let recorded = self.substitution_record(
+            line,
+            sentence,
+            row.is_some_and(|r| r.above.is_some()),
+        );
+        // An equation inside the claim turned round, one sentence's of "A. 5 =
+        // f(x)": the claim with it as the line has it is proved, and that
+        // equation turned at its place. A denial, `y ≠ x`, is turned whole.
+        let inside = recorded.map(|r| &r.meeting).filter(|met| {
+            claim.notation() != LOGICAL_NOT
+                && !met.turns.is_empty()
+                && !met.turns.iter().any(Vec::is_empty)
+        });
+        if let Some(met) = inside {
+            let Some(as_made) = met.with_turned(claim) else {
+                return Route::no("a turned equation where the claim has none");
+            };
+            let says = match writer.formula(&as_made) {
+                Route::Built(p) => p,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            let made =
+                self.substituted_as_written(line, sentence, &as_made, row, writer);
+            let made = match made {
+                Route::Built(p) => t::bracket(shown(says.clone(), p)),
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            return match super::terms::turned_at(made, &says, &met.turns) {
+                Some(p) => Route::Built(doc::Proof::Term(p)),
+                None => Route::no("an equation turned where no lemma turns it"),
+            };
+        }
+        let turned = recorded.is_some_and(|r| r.meeting.turned);
         let proof = self.substituted_as_written(line, sentence, claim, row, writer);
         match turned {
             false => proof,
@@ -1466,6 +1498,27 @@ impl<'a> Proof<'a> {
             })
     }
 
+    /// Whether putting the function `now` for `was` puts another set too:
+    /// Lean writes the two functions' domains apart, and `was` stands
+    /// somewhere it is not applied, as in `the domain of f` or a phrase,
+    /// where what Lean writes holds the domain. A motive's letter is a
+    /// function alone, whose place it would take and leave the set.
+    fn set_put_with_function(&self, rec: &Substituted, was: &Node, now: &Node) -> bool {
+        if self.writer.function_equality(&rec.equation).is_none() {
+            return false;
+        }
+        let domain = |side: &Node| self.writer.the_domain(side).built();
+        let applied_at = |place: &Vec<usize>| {
+            place.split_last().is_some_and(|(hole, above)| {
+                *hole == 0
+                    && at_path(&rec.start, above)
+                        .is_some_and(|n| n.notation() == APPLICATION)
+            })
+        };
+        !written_alike(domain(was), domain(now))
+            && !rec.put.places.iter().all(applied_at)
+    }
+
     /// The proof `equation` of the recorded equation `was = now`, facing
     /// with `was` on the left, as one a motive is carried along. An
     /// equation of two functions on sets (`Writer::function_equality`),
@@ -1827,9 +1880,21 @@ impl<'a> Proof<'a> {
                     "a function put for another at a term of a bound letter",
                 );
             }
-            let within = match self.domain_proof(entry, None) {
-                Route::Built(p) => p,
+            // A domain that is the whole of its type holds the point by the
+            // point's type, which no line of Lean's says: x of `let x ∈ ℝ`.
+            let whole = match self.writer.the_domain(was) {
+                Route::Built(d) => sets::is_univ(&d),
                 Route::Declined(d) => return Route::Declined(d),
+            };
+            let within = match whole {
+                true => applied(
+                    "Set.mem_univ",
+                    vec![Arg::Explicit(Printed::of(TermKind::Elided, LeanType::Prop))],
+                ),
+                false => match self.domain_proof(entry, None) {
+                    Route::Built(p) => p,
+                    Route::Declined(d) => return Route::Declined(d),
+                },
             };
             let value = Printed {
                 kind: TermKind::App {
@@ -1882,7 +1947,7 @@ impl<'a> Proof<'a> {
         // taken by no motive: either is put by the phrases' lemmas.
         let side_is_function = matches!(rec.into, SubstitutedInto::ClaimSide(_))
             && self.writer.is_function(&rec.start);
-        if side_is_function {
+        if side_is_function || self.set_put_with_function(rec, was, now) {
             return self.function_put(rec, was, equation, row, line);
         }
         let everywhere =
@@ -2059,13 +2124,28 @@ impl<'a> Proof<'a> {
         // As the checker recorded it, where it did; an equation from no line
         // by its own proof (`equation_given`).
         let given = self.equation_given(just);
-        let by_record = self.substituted_by_record(
-            just.line,
-            Some(k),
-            claim,
-            given.as_ref().map(|(_, g)| g),
-            writer,
-        );
+        let by_record = |sentence: Option<usize>, claim: &Node| {
+            self.substituted_by_record(
+                just.line,
+                sentence,
+                claim,
+                given.as_ref().map(|(_, g)| g),
+                writer,
+            )
+        };
+        // "A. B." made of a line "A and B" put into whole: the record is the
+        // whole claim's, of which the sentence is a part.
+        let sentences = self.claim_trees(just.line);
+        let together = sentences.len() > 1
+            && !self.rec.substituted_sentences.contains_key(&(just.line, k))
+            && (self.rec.substituted.get(&just.line))
+                .is_some_and(|r| matches!(r.into, SubstitutedInto::Line(_)));
+        let by_record = match together {
+            true => {
+                self.sentence_of_whole(sentences, k, |whole| by_record(None, whole))
+            }
+            false => by_record(Some(k), claim),
+        };
         let declined = match by_record {
             Route::Built(proof) => {
                 return Route::Built(match given.and_then(|(have, _)| have) {

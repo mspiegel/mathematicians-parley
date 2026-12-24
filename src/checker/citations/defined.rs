@@ -12,7 +12,9 @@ use crate::checker::record::{
 use crate::corpus::{proof, DefineLine, HeadArgument, Hypothesis};
 use crate::matching::{free_names, DroppedAt, ReadOutAt};
 use crate::methods::membership::{self, Shown, UsedBare};
-use crate::notations::{DOMAIN, INTEGRAL, MAP, PRODUCT_OVER, SUM, SUM_OVER, THERE_IS};
+use crate::notations::{
+    DOMAIN, DOMAIN_OF, INTEGRAL, MAP, PRODUCT_OVER, SUM, SUM_OVER, THERE_IS,
+};
 use crate::{citing, matching, sorts, Checked};
 
 /// A defined function by name, with the domain of each argument in order.
@@ -690,9 +692,10 @@ pub fn domains_read(
     out
 }
 
-/// For each substitution that puts another function for one a line types, f
-/// of `let f : D → ℝ`, by the line it is on, each application of f in what
-/// it is put into, with what says the argument is in D
+/// For each substitution that puts another function for f, by the line it
+/// is on, each application of f in what it is put into, with what says the
+/// argument is in f's domain, D of `let f : D → ℝ`, or `the domain of f`
+/// where no line types f, as none does f′
 /// (`CheckedTheorem::functions_put`): the binder that gives it there
 /// (`binder_placed`), or what places any argument at the reason
 /// (`DomainPlacing::place_argument`). An application none of these places
@@ -725,9 +728,9 @@ pub fn functions_put(
                 }
                 _ => None,
             });
-        let Some(domain) = domain else {
-            continue;
-        };
+        // A function no line types, f′ or f⁽ᵏ⁾, is asked of its own domain.
+        let own = || page::made(known.env.g, DOMAIN_OF, vec![function.clone()]);
+        let domain = domain.cloned().unwrap_or_else(own);
         let Some(placing) = DomainPlacing::new(thm, step, reason, known, library)
         else {
             continue;

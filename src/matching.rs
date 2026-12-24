@@ -3354,6 +3354,20 @@ pub fn alike_how<'c>(
         return alike_as_written(a, b, ctx, ours, theirs)
             .or_else(|| alike_unfolded(a, b, ctx, ours, theirs));
     }
+    // Two maps applied, each read as its rule at its argument: where map
+    // meets map and argument argument but for the letters they bind, the two
+    // are one term as written, and neither is applied to say so.
+    let applied = |s: Option<&Standardized>| {
+        head_rewrites(s)
+            .iter()
+            .any(|r| matches!(r, Rewrite::MapApplied))
+    };
+    if applied(first.as_deref()) && applied(second.as_deref()) {
+        let met = alike_as_written(a, b, ctx, ours, theirs);
+        if let Some(met) = met.filter(Meeting::renamed_only) {
+            return Some(met);
+        }
+    }
     // Where each head is only spelt otherwise, each is put in its standard
     // spelling at the head alone and the two compared again, so that their
     // parts meet part by part: an element both write, x − 0 in each, is

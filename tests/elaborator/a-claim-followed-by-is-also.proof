@@ -16,3 +16,14 @@ theorem also-of-a-phrase
 
 3.  There is m ∈ ℤ with a < m. m is also an even square.
     exhibit, from 2
+
+theorem an-even-square-written-out
+  let m ∈ ℕ                                                           (H1)
+  assume m is an even square                                          (H2)
+  then there is k ∈ ℕ with m = (2k)²
+
+1.  m ∈ ℕ and there is k ∈ ℕ with m = (2k)²
+    D1, from H2
+
+2.  There is k ∈ ℕ with m = (2k)².
+    restate 1

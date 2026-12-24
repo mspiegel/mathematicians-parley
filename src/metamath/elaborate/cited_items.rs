@@ -1648,14 +1648,22 @@ impl<'a> Elaborator<'a> {
             },
             (None, true) => match self.turned_claim(term) {
                 Some((turned, _)) => (turned, Toward::Turned),
-                // A congruence claimed the other way round from the line is
-                // put into the line's own turned form, which the line says
-                // (`line_says`).
                 None => {
-                    if let Some(turned) = self.pair_turned(&self.to_term(&start)) {
-                        start = self.rpn(&turned);
+                    let whole = self.to_term(term);
+                    // An equation inside the claim, one sentence's of "A. 5 =
+                    // f(x)", turned where the record places it.
+                    let inside = self.turned_at_places(&whole, &recorded.meeting.turns);
+                    if let Some(turned) = inside {
+                        (self.rpn(&turned), Toward::TurnedInside)
+                    // A congruence claimed the other way round from the line
+                    // is put into the line's own turned form, which the line
+                    // says (`line_says`).
+                    } else {
+                        if let Some(turned) = self.pair_turned(&self.to_term(&start)) {
+                            start = self.rpn(&turned);
+                        }
+                        (term.clone(), Toward::Claim)
                     }
-                    (term.clone(), Toward::Claim)
                 }
             },
             (None, false) => (term.clone(), Toward::Claim),
@@ -1734,6 +1742,15 @@ impl<'a> Elaborator<'a> {
                     Err(self.unreached(step.line, "a turned claim that is no equation"))
                 }
             },
+            Toward::TurnedInside => {
+                let met = [recorded.meeting.clone()];
+                match self.turned_as_met(&aim, made, &met, scope, facts)? {
+                    Some(back) if back.claim == *term => Ok(Built(back.proof)),
+                    _ => {
+                        Err(self.defect(step.line, "the substitution misses the claim"))
+                    }
+                }
+            }
             Toward::OtherForm(form) => {
                 let back = match self.crossing(form, &aim) {
                     Some(crossing) => {

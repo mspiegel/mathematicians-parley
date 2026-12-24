@@ -83,21 +83,23 @@ pub fn check_repeated(
                 })
                 .map(|(_, o)| o.clone())
                 .collect();
-            let says = |parts: &Parts| {
-                parts
-                    .facts
-                    .iter()
-                    .any(|f| known.alike_through(f, &said, Some(&unfolds)).is_some())
-            };
-            let mut uncited = lighter.clone();
-            uncited.just.refs.clear();
-            let bounded = bound_below(step, i, &said, known);
             // A calculation's citations are its links', each in hand at its
             // own link only: a requires line may serve a link that does not
             // cite the line saying its fact, `a·f(a) ∈ ℤ` for a link `≡
             // a·f(a) (mod p)  5.7` where another link cites the line saying
-            // f(a) ∈ {2, …, p − 2}.
+            // f(a) ∈ {2, …, p − 2}. So with a define a link cites, w = x − c:
+            // `w ≠ 0` and `x − c ≠ 0` are needed by links on its two sides.
             let calculation = !chain_links(&step.just, &thm.path).is_empty();
+            let through = (!calculation).then_some(&unfolds);
+            let says = |parts: &Parts| {
+                parts
+                    .facts
+                    .iter()
+                    .any(|f| known.alike_through(f, &said, through).is_some())
+            };
+            let mut uncited = lighter.clone();
+            uncited.just.refs.clear();
+            let bounded = bound_below(step, i, &said, known);
             let repeated = (says(&known.parts(&uncited, library)) && !bounded)
                 || (!calculation
                     && says(&known.parts(&lighter, library))

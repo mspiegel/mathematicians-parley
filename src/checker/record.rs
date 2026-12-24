@@ -997,13 +997,14 @@ pub struct CheckedTheorem {
     /// (`citations::domains_read`). A backend writing the define out at the
     /// argument proves the membership so.
     pub domains_read: IndexMap<usize, Vec<AppliedDomain>>,
-    /// For each substitution of a function a `let` or `obtain` line types,
-    /// by the line it is on, f of `substitute f = g`: each place what it is
-    /// put into applies f, with what says the argument is in the domain f's
-    /// type gives (`citations::functions_put`). A backend whose f is defined
-    /// off its domain puts g(c) for f(c) by that membership. The trees are
-    /// as the page reads (`page_as_read`). An application nothing places is
-    /// left out.
+    /// For each substitution of a function, by the line it is on, f of
+    /// `substitute f = g`: each place what it is put into applies f, with
+    /// what says the argument is in the domain f's type gives, or in `the
+    /// domain of f` where no line types f (`citations::functions_put`). A
+    /// backend whose f is defined off its domain puts g(c) for f(c) by that
+    /// membership. The trees are as the page reads (`page_as_read`), but for
+    /// what a line that says the membership writes, which is written out as
+    /// the line is. An application nothing places is left out.
     pub functions_put: IndexMap<usize, Vec<AppliedDomain>>,
     /// The conclusion's applications of the defines in scope, which the last
     /// step carried to the statement as set.mm writes it reads at each

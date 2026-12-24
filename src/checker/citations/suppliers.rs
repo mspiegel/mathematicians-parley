@@ -1033,7 +1033,16 @@ pub(super) fn map_types_unsaid(
         return Vec::new();
     }
     let parts = known.parts(step, library);
-    let stands = citing::stood_for(&parts, &name, library);
+    // An obtain takes its item's letters by the "there is" it reads, not by a
+    // conclusion it claims.
+    let mut stands = parts.seed.clone();
+    if let Some(Built(taken)) =
+        searched(step, search_of(step), known, library).as_deref()
+    {
+        for (letter, value) in &taken.binding {
+            stands.entry(*letter).or_insert_with(|| value.clone());
+        }
+    }
     // A map, or a derivative f′ or f^(n): a function with no type of its
     // own in scope. A rule a binder's letter fills is read otherwise.
     let typeless = |v: &Node| {

@@ -629,6 +629,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 2 cites thm:a-value-assumed, which asks for (the map sending y ∈ ℝ to y + 1) : ℝ → ℝ, and nothing the step names says it; a requires line says it",
         ),
+        // An obtain takes its item's letters as every citation does, and
+        // asks the same of a map it gives one.
+        case(
+            "a map an obtain gives for a function letter with no line saying its type",
+            vec![edit(
+                "proofs/wiedijk/harmonic.proof",
+                Some("    requires (n ∈ ℕ ↦ Σ(k = 1 to n) 1/k) : ℕ → ℝ: mun:function-into, from 2\n".to_string()),
+                String::new(),
+            )],
+            "step 3 cites thm:convergent-bounded, which asks for (the map sending n ∈ ℕ to Σ(k = 1 to n) 1 / k) : ℕ → ℝ, and nothing the step names says it; a requires line says it",
+        ),
         // Each atom a method combines is real, and the step says so where
         // the atom is not a letter, a numeral or built from them by the
         // operations a membership said once covers: L(p) is a value of a
