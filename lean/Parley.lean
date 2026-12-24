@@ -238,6 +238,13 @@ public import Parley.Stdlib.Sequences.IncreasingTerms
 public import Parley.Stdlib.Sequences.MonotoneLimit
 public import Parley.Stdlib.Sequences.SeriesValue
 public import Parley.Stdlib.Sequences.SeriesValueFromZero
+public import Parley.Stdlib.Sequences.LimitConstant
+public import Parley.Stdlib.Sequences.LimitSum
+public import Parley.Stdlib.Sequences.LimitDifference
+public import Parley.Stdlib.Sequences.LimitMultiple
+public import Parley.Stdlib.Sequences.BoundedTimesSmall
+public import Parley.Stdlib.Sequences.LimitProduct
+public import Parley.Stdlib.Sequences.LimitSqueeze
 public import Parley.Stdlib.Sets.SubsetAntisymmetric
 public import Parley.Stdlib.Sums.ProductIntegerTerms
 public import Parley.Stdlib.Sums.ProductConstant
@@ -2586,6 +2593,13 @@ public import Parley.Tests.Stdlib.Sequences.ASeriesFromItsZerothTerm
 public import Parley.Tests.Stdlib.Sequences.AnIncreasingBoundedSequenceConverges
 public import Parley.Tests.Stdlib.Sequences.ALimitBelowALateBound
 public import Parley.Tests.Stdlib.Sequences.ALimitAboveALateBound
+public import Parley.Tests.Stdlib.Sequences.TheLimitOfSeven
+public import Parley.Tests.Stdlib.Sequences.ASumWithAConstant
+public import Parley.Tests.Stdlib.Sequences.ADifferenceOfLimits
+public import Parley.Tests.Stdlib.Sequences.ThreeTimesASquare
+public import Parley.Tests.Stdlib.Sequences.AProductOfLimits
+public import Parley.Tests.Stdlib.Sequences.SqueezedFromTheFifthTerm
+public import Parley.Tests.Stdlib.Sequences.ASmallMultiple
 public import Parley.Tests.Stdlib.Sets.Choice
 public import Parley.Tests.Stdlib.Sets.Extensionality
 public import Parley.Tests.Stdlib.Sets.EmptySet

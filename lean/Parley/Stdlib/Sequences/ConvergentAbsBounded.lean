@@ -40,7 +40,7 @@ theorem convergent_abs_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, 
   -- 1. D1, from H3
   have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε)) := hH3
   -- 2. instantiate ε := 1 in line 1
-  have r411_1 : (0 : ℤ) < 1 := by norm_num
+  have r422_1 : (0 : ℤ) < 1 := by norm_num
   have s2 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < 1) := by exact (s1 (1 : ℝ) (by norm_num))
   -- 3. obtain N from line 2
   obtain ⟨N, s3a, s3b⟩ := s2

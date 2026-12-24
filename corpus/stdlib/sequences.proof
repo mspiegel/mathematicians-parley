@@ -20,6 +20,17 @@ import mundane theorem    stdlib/sets/in-subset
 import definition         stdlib/calculus/upper-bound
 import definition         stdlib/calculus/least-upper-bound
 import axiom              stdlib/calculus/completeness
+import mundane theorem    stdlib/numbers/abs-nonneg
+import mundane theorem    stdlib/numbers/abs-product
+import mundane theorem    stdlib/numbers/abs-zero
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/numbers/lt-min
+import mundane theorem    stdlib/numbers/min-real
+import mundane theorem    stdlib/numbers/product-nonneg
+import mundane theorem    stdlib/numbers/quotient-positive
+import mundane theorem    stdlib/numbers/quotient-real
+import mundane theorem    stdlib/numbers/real-closure
+import definition         stdlib/numbers/min
 
 define sequence-limit: lim(n → ∞) x(n) = L means
        for all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
@@ -835,3 +846,726 @@ theorem series-value-from-zero
 
 5.  Σ(k = 0 to ∞) t(k) = L
     transitivity, from 3, 4
+
+theorem limit-constant
+  note        Every term is c, at distance |c − c| = 0 from c, which is less
+              than any ε > 0; N = 1 will do.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let c ∈ ℝ                                                           (H1)
+  then lim(n → ∞) c = c
+
+1.  c − c = 0
+    algebra
+
+2.  |c − c| = 0
+    calculation
+      |c − c| = |0|     substitute line 1
+              = 0       mun:abs-zero
+
+3.  For all ε > 0, there exists N ∈ ℕ such that |c − c| < ε for all n ≥ N.
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (A1)
+
+    3.1.  For all n ≥ 1, |c − c| < ε.
+          proof
+          let n ∈ ℕ                                                   (K2)
+          assume n ≥ 1                                                (A2)
+
+          3.1.1.  |c − c| < ε
+                  transitivity, from 2, A1
+
+    3.2.  There exists N ∈ ℕ such that |c − c| < ε for all n ≥ N.
+          exhibit, from 3.1
+
+4.  lim(n → ∞) c = c
+    D1 x := (n ∈ ℕ ↦ c), L := c, from 3
+
+theorem limit-sum
+  note        Take P for a and Q for b, each with ε/2. From P + Q on, both
+              terms are within ε/2 of their limits, so the sum is within ε
+              of L + M.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let a : ℕ → ℝ                                                       (H1)
+  let b : ℕ → ℝ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume lim(n → ∞) a(n) = L                                          (H5)
+  assume lim(n → ∞) b(n) = M                                          (H6)
+  then lim(n → ∞) (a(n) + b(n)) = L + M
+  suffices    for all ε > 0, there exists N ∈ ℕ such that |a(n) + b(n) − (L + M)| < ε for all n ≥ N   (G)
+              D1 x := (n ∈ ℕ ↦ a(n) + b(n)), L := L + M, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  ε/2 > 0
+    inequalities
+      ε > 0              A1
+      ε/2 > 0            multiplying by 1/2
+
+2.  For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
+    D1, from H5
+
+3.  For all ε > 0, there exists N ∈ ℕ such that |b(n) − M| < ε for all n ≥ N.
+    D1 x := b, L := M, from H6
+
+4.  There exists N ∈ ℕ such that |a(n) − L| < ε/2 for all n ≥ N.
+    instantiate ε := ε/2 in line 2, from 1
+
+5.  There exists N ∈ ℕ such that |b(n) − M| < ε/2 for all n ≥ N.
+    instantiate ε := ε/2 in line 3, from 1
+
+6.  P ∈ ℕ. |a(n) − L| < ε/2 for all n ≥ P.
+    obtain P from line 4
+
+7.  Q ∈ ℕ. |b(n) − M| < ε/2 for all n ≥ Q.
+    obtain Q from line 5
+
+8.  Q > 0
+    inequalities, from 7
+
+9.  P + Q ≥ P
+    inequalities
+      Q > 0              8
+      P + Q > P          adding P
+      P + Q ≥ P          weakening
+
+10. P > 0
+    inequalities, from 6
+
+11. P + Q ≥ Q
+    inequalities
+      P > 0              10
+      P + Q > Q          adding Q
+      P + Q ≥ Q          weakening
+
+12. For all n ≥ P + Q, |a(n) + b(n) − (L + M)| < ε.
+    proof
+    let n ∈ ℕ                                                         (K2)
+    assume n ≥ P + Q                                                  (A2)
+
+    12.1. n ≥ P
+          transitivity, from A2, 9
+
+    12.2. n ≥ Q
+          transitivity, from A2, 11
+
+    12.3. |a(n) − L| < ε/2
+          instantiate n := n in line 6, from 12.1
+
+    12.4. |b(n) − M| < ε/2
+          instantiate n := n in line 7, from 12.2
+
+    12.5. L − ε/2 < a(n) and a(n) < L + ε/2
+          mun:abs-difference-lt x := a(n), c := L, δ := ε/2, from 12.3
+          requires a(n) ∈ ℝ: from H1
+
+    12.6. M − ε/2 < b(n) and b(n) < M + ε/2
+          mun:abs-difference-lt x := b(n), c := M, δ := ε/2, from 12.4
+          requires b(n) ∈ ℝ: from H2
+
+    12.7. L + M − ε < a(n) + b(n)
+          inequalities, from 12.5, 12.6
+          requires a(n) ∈ ℝ: from H1
+          requires b(n) ∈ ℝ: from H2
+
+    12.8. a(n) + b(n) < L + M + ε
+          inequalities, from 12.5, 12.6
+          requires a(n) ∈ ℝ: from H1
+          requires b(n) ∈ ℝ: from H2
+
+    12.9. L + M − ε < a(n) + b(n) and a(n) + b(n) < L + M + ε
+          join 12.7, 12.8
+
+    12.10. |a(n) + b(n) − (L + M)| < ε
+           mun:abs-difference-lt x := a(n) + b(n), c := L + M, δ := ε, from 12.9
+           requires a(n) + b(n) ∈ ℝ: membership, from H1, H2
+
+13. There exists N ∈ ℕ such that |a(n) + b(n) − (L + M)| < ε for all n ≥ N.
+    exhibit, from 12
+
+theorem limit-difference
+  note        Take P for a and Q for b, each with ε/2. From P + Q on, both
+              terms are within ε/2 of their limits, so the difference is
+              within ε of L − M.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let a : ℕ → ℝ                                                       (H1)
+  let b : ℕ → ℝ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume lim(n → ∞) a(n) = L                                          (H5)
+  assume lim(n → ∞) b(n) = M                                          (H6)
+  then lim(n → ∞) (a(n) − b(n)) = L − M
+  suffices    for all ε > 0, there exists N ∈ ℕ such that |a(n) − b(n) − (L − M)| < ε for all n ≥ N   (G)
+              D1 x := (n ∈ ℕ ↦ a(n) − b(n)), L := L − M, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  ε/2 > 0
+    inequalities
+      ε > 0              A1
+      ε/2 > 0            multiplying by 1/2
+
+2.  For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
+    D1, from H5
+
+3.  For all ε > 0, there exists N ∈ ℕ such that |b(n) − M| < ε for all n ≥ N.
+    D1 x := b, L := M, from H6
+
+4.  There exists N ∈ ℕ such that |a(n) − L| < ε/2 for all n ≥ N.
+    instantiate ε := ε/2 in line 2, from 1
+
+5.  There exists N ∈ ℕ such that |b(n) − M| < ε/2 for all n ≥ N.
+    instantiate ε := ε/2 in line 3, from 1
+
+6.  P ∈ ℕ. |a(n) − L| < ε/2 for all n ≥ P.
+    obtain P from line 4
+
+7.  Q ∈ ℕ. |b(n) − M| < ε/2 for all n ≥ Q.
+    obtain Q from line 5
+
+8.  Q > 0
+    inequalities, from 7
+
+9.  P + Q ≥ P
+    inequalities
+      Q > 0              8
+      P + Q > P          adding P
+      P + Q ≥ P          weakening
+
+10. P > 0
+    inequalities, from 6
+
+11. P + Q ≥ Q
+    inequalities
+      P > 0              10
+      P + Q > Q          adding Q
+      P + Q ≥ Q          weakening
+
+12. For all n ≥ P + Q, |a(n) − b(n) − (L − M)| < ε.
+    proof
+    let n ∈ ℕ                                                         (K2)
+    assume n ≥ P + Q                                                  (A2)
+
+    12.1. n ≥ P
+          transitivity, from A2, 9
+
+    12.2. n ≥ Q
+          transitivity, from A2, 11
+
+    12.3. |a(n) − L| < ε/2
+          instantiate n := n in line 6, from 12.1
+
+    12.4. |b(n) − M| < ε/2
+          instantiate n := n in line 7, from 12.2
+
+    12.5. L − ε/2 < a(n) and a(n) < L + ε/2
+          mun:abs-difference-lt x := a(n), c := L, δ := ε/2, from 12.3
+          requires a(n) ∈ ℝ: from H1
+
+    12.6. M − ε/2 < b(n) and b(n) < M + ε/2
+          mun:abs-difference-lt x := b(n), c := M, δ := ε/2, from 12.4
+          requires b(n) ∈ ℝ: from H2
+
+    12.7. −M − ε/2 < −b(n)
+          inequalities
+            b(n) < M + ε/2           12.6
+            −b(n) > −M − ε/2         multiplying by −1
+            −M − ε/2 < −b(n)         restate
+          requires b(n) ∈ ℝ: from H2
+
+    12.8. −b(n) < −M + ε/2
+          inequalities
+            M − ε/2 < b(n)           12.6
+            −M + ε/2 > −b(n)         multiplying by −1
+            −b(n) < −M + ε/2         restate
+          requires b(n) ∈ ℝ: from H2
+
+    12.9. L − M − ε < a(n) − b(n)
+          inequalities, from 12.5, 12.7
+          requires a(n) ∈ ℝ: from H1
+          requires b(n) ∈ ℝ: from H2
+
+    12.10. a(n) − b(n) < L − M + ε
+           inequalities, from 12.5, 12.8
+           requires a(n) ∈ ℝ: from H1
+           requires b(n) ∈ ℝ: from H2
+
+    12.11. L − M − ε < a(n) − b(n) and a(n) − b(n) < L − M + ε
+           join 12.9, 12.10
+
+    12.12. |a(n) − b(n) − (L − M)| < ε
+           mun:abs-difference-lt x := a(n) − b(n), c := L − M, δ := ε, from 12.11
+           requires a(n) − b(n) ∈ ℝ: membership, from H1, H2
+
+13. There exists N ∈ ℕ such that |a(n) − b(n) − (L − M)| < ε for all n ≥ N.
+    exhibit, from 12
+
+theorem limit-multiple
+  note        With d = |c| + 1, which is above 0, the terms of a are within
+              ε/d of L from some N on, so those of c·a are within |c|·ε/d,
+              less than ε, of c·L.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let a : ℕ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume lim(n → ∞) a(n) = L                                          (H4)
+  then lim(n → ∞) c·a(n) = c·L
+
+1.  |c| ≥ 0
+    mun:abs-nonneg x := c
+
+2.  |c| + 1 > 0
+    inequalities, from 1
+
+3.  |c| + 1 ≠ 0
+    inequalities
+      |c| + 1 > 0      2
+      |c| + 1 ≠ 0      weakening
+
+4.  For all ε > 0, there exists N ∈ ℕ such that |c·a(n) − c·L| < ε for all n ≥ N.
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (A1)
+
+    4.1.  ε/(|c| + 1) > 0
+          mun:quotient-positive x := ε, y := |c| + 1, from A1, 2
+
+    4.2.  ε/(|c| + 1) ∈ ℝ
+          membership
+          requires |c| + 1 ≠ 0: from 3
+
+    4.3.  For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
+          D1, from H4
+
+    4.4.  There exists N ∈ ℕ such that |a(n) − L| < ε/(|c| + 1) for all n ≥ N.
+          instantiate ε := ε/(|c| + 1) in line 4.3, from 4.1, 4.2
+          requires |c| + 1 > 0: from 2
+
+    4.5.  N ∈ ℕ. |a(n) − L| < ε/(|c| + 1) for all n ≥ N.
+          obtain N from line 4.4
+
+    4.6.  For all n ≥ N, |c·a(n) − c·L| < ε.
+          proof
+          let n ∈ ℕ                                                   (K2)
+          assume n ≥ N                                                (A2)
+
+          4.6.1.  a(n) − L ∈ ℝ
+                  membership, from H1
+
+          4.6.2.  |a(n) − L| ∈ ℝ
+                  mun:abs-real x := a(n) − L, from 4.6.1
+
+          4.6.3.  |a(n) − L| < ε/(|c| + 1)
+                  instantiate n := n in line 4.5, from A2
+                  requires |c| + 1 > 0: from 2
+
+          4.6.4.  |a(n) − L| ≥ 0
+                  mun:abs-nonneg x := a(n) − L, from 4.6.1
+
+          4.6.5.  (|c| + 1)·|a(n) − L| < (|c| + 1)·(ε/(|c| + 1))
+                  mun:less-scaled x := |a(n) − L|, y := ε/(|c| + 1), c := |c| + 1, from 2, 4.6.2, 4.6.3
+
+          4.6.6.  (|c| + 1)·(ε/(|c| + 1)) = ε
+                  algebra
+                  requires |c| + 1 ≠ 0: from 3
+
+          4.6.7.  (|c| + 1)·|a(n) − L| = |c|·|a(n) − L| + |a(n) − L|
+                  algebra, from 4.6.2
+
+          4.6.8.  |c·(a(n) − L)| = |c|·|a(n) − L|
+                  mun:abs-product x := c, y := a(n) − L, from 4.6.1
+
+          4.6.9.  |c·a(n) − c·L| = |c|·|a(n) − L|
+                  substitute
+                    |c·(a(n) − L)| = |c|·|a(n) − L|      4.6.8
+                    |c·a(n) − c·L| = |c|·|a(n) − L|      algebra
+                  requires a(n) ∈ ℝ: from H1
+
+          4.6.10. |c|·|a(n) − L| ≤ |c|·|a(n) − L| + |a(n) − L|
+                  inequalities
+                    |a(n) − L| ≥ 0                                  4.6.4
+                    |c|·|a(n) − L| + |a(n) − L| ≥ |c|·|a(n) − L|    adding |c|·|a(n) − L|
+                    |c|·|a(n) − L| ≤ |c|·|a(n) − L| + |a(n) − L|    restate
+                  requires |a(n) − L| ∈ ℝ: from 4.6.2
+
+          4.6.11. |c·a(n) − c·L| < ε
+                  transitivity, from 4.6.9, 4.6.10, 4.6.7, 4.6.5, 4.6.6
+                  requires |a(n) − L| ∈ ℝ: from 4.6.2
+                  requires |c| + 1 ≠ 0: from 3
+
+    4.7.  There exists N ∈ ℕ such that |c·a(n) − c·L| < ε for all n ≥ N.
+          exhibit, from 4.6
+
+5.  lim(n → ∞) c·a(n) = c·L
+    D1 x := (n ∈ ℕ ↦ c·a(n)), L := c·L, from 4
+
+mundane theorem bounded-times-small
+  note        If |C| is below K and |u| is below d, then |C·u| = |C|·|u| is
+              at most K·|u|, since K − |C| and |u| are not negative, and
+              K·|u| is below K·d.
+  let C ∈ ℝ                                                           (H1)
+  let u ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  let d ∈ ℝ                                                           (H4)
+  assume K > 0                                                        (H5)
+  assume |C| < K                                                      (H6)
+  assume |u| < d                                                      (H7)
+  then |C·u| < K·d
+
+1.  |u| ≥ 0
+    mun:abs-nonneg x := u
+
+2.  K − |C| > 0
+    inequalities
+      |C| < K              H6
+      0 < K − |C|          adding −|C|
+      K − |C| > 0          restate
+
+3.  K − |C| ≥ 0
+    inequalities
+      K − |C| > 0          2
+      K − |C| ≥ 0          weakening
+
+4.  (K − |C|)·|u| ≥ 0
+    mun:product-nonneg x := K − |C|, y := |u|, from 1, 3
+
+5.  K·|u| − |C|·|u| ≥ 0
+    substitute
+      (K − |C|)·|u| ≥ 0        4
+      K·|u| − |C|·|u| ≥ 0      algebra
+
+6.  |C|·|u| ≤ K·|u|
+    inequalities
+      K·|u| − |C|·|u| ≥ 0    5
+      K·|u| ≥ |C|·|u|        adding |C|·|u|
+      |C|·|u| ≤ K·|u|        restate
+
+7.  |C·u| < K·d
+    calculation
+      |C·u| = |C|·|u|     mun:abs-product x := C, y := u
+            ≤ K·|u|       6
+            < K·d         mun:less-scaled x := |u|, y := d, c := K, from H5, H7
+
+theorem limit-product
+  note        Write a(n)·b(n) − L·M as a(n)·(b(n) − M) + M·(a(n) − L). Once
+              a(n) is within 1 of L, |a(n)| is below s = |L| + 1; so with
+              b(n) within ε/(2s) of M the first term is below ε/2, and with
+              a(n) within ε/(2t) of L, where t = |M| + 1, the second is.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let a : ℕ → ℝ                                                       (H1)
+  let b : ℕ → ℝ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume lim(n → ∞) a(n) = L                                          (H5)
+  assume lim(n → ∞) b(n) = M                                          (H6)
+  then lim(n → ∞) a(n)·b(n) = L·M
+
+1.  |L| ≥ 0
+    mun:abs-nonneg x := L
+
+let s = |L| + 1, a real number                                        (D3)
+    mun:real-closure x := |L|, y := 1
+    reads one more than the size of L
+
+2.  s > 0
+    inequalities, from D3, 1
+
+3.  |M| ≥ 0
+    mun:abs-nonneg x := M
+
+let t = |M| + 1, a real number                                        (D4)
+    mun:real-closure x := |M|, y := 1
+    reads one more than the size of M
+
+4.  t > 0
+    inequalities, from D4, 3
+
+5.  |M| < |M| + 1
+    inequalities
+
+6.  |M| < t
+    substitute t = |M| + 1 (D4) into line 5
+
+7.  For all ε > 0, there exists N ∈ ℕ such that |a(n)·b(n) − L·M| < ε for all n ≥ N.
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (A1)
+
+    7.1.  2·s > 0
+          inequalities
+            s > 0              2
+            2·s > 0            multiplying by 2
+
+    7.2.  2·s ≠ 0
+          inequalities
+            2·s > 0            7.1
+            2·s ≠ 0            weakening
+
+    7.3.  ε/(2·s) > 0
+          mun:quotient-positive x := ε, y := 2·s, from A1, 7.1
+
+    7.4.  2·t > 0
+          inequalities
+            t > 0              4
+            2·t > 0            multiplying by 2
+
+    7.5.  2·t ≠ 0
+          inequalities
+            2·t > 0            7.4
+            2·t ≠ 0            weakening
+
+    7.6.  ε/(2·t) > 0
+          mun:quotient-positive x := ε, y := 2·t, from A1, 7.4
+
+    7.7.  ε/(2·t) ∈ ℝ
+          mun:quotient-real x := ε, y := 2·t, from 7.5
+
+    let m = min(1, ε/(2·t)), a real number                            (D5)
+           mun:min-real x := 1, y := ε/(2·t), from 7.7
+           requires 2·t ≠ 0: from 7.5
+           reads the smaller of 1 and ε/(2·t)
+
+    7.8.  0 < min(1, ε/(2·t))
+          mun:lt-min z := 0, x := 1, y := ε/(2·t), from 7.6
+          requires t > 0: from 4
+
+    7.9.  m > 0
+          inequalities, from D5, 7.8
+
+    7.10. For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
+          D1 x := a, from H5
+
+    7.11. For all ε > 0, there exists N ∈ ℕ such that |b(n) − M| < ε for all n ≥ N.
+          D1 x := b, L := M, from H6
+
+    7.12. There exists N ∈ ℕ such that |a(n) − L| < m for all n ≥ N.
+          instantiate ε := m in line 7.10, from 7.9
+
+    7.13. There exists N ∈ ℕ such that |b(n) − M| < ε/(2·s) for all n ≥ N.
+          instantiate ε := ε/(2·s) in line 7.11, from 7.3
+          requires s > 0: from 2
+
+    7.14. P ∈ ℕ. |a(n) − L| < m for all n ≥ P.
+          obtain P from line 7.12
+
+    7.15. Q ∈ ℕ. |b(n) − M| < ε/(2·s) for all n ≥ Q.
+          obtain Q from line 7.13
+
+    7.16. Q > 0
+          inequalities, from 7.15
+
+    7.17. P + Q ≥ P
+          inequalities
+            Q > 0              7.16
+            P + Q > P          adding P
+            P + Q ≥ P          weakening
+
+    7.18. P > 0
+          inequalities, from 7.14
+
+    7.19. P + Q ≥ Q
+          inequalities
+            P > 0              7.18
+            P + Q > Q          adding Q
+            P + Q ≥ Q          weakening
+
+    7.20. For all n ≥ P + Q, |a(n)·b(n) − L·M| < ε.
+          proof
+          let n ∈ ℕ                                                   (K2)
+          assume n ≥ P + Q                                            (A2)
+
+          7.20.1.  n ≥ P
+                   transitivity, from A2, 7.17
+
+          7.20.2.  n ≥ Q
+                   transitivity, from A2, 7.19
+
+          7.20.3.  |a(n) − L| < m
+                   instantiate n := n in line 7.14, from 7.20.1
+
+          7.20.4.  |b(n) − M| < ε/(2·s)
+                   instantiate n := n in line 7.15, from 7.20.2
+                   requires s > 0: from 2
+
+          7.20.5.  |a(n) − L| < 1 and |a(n) − L| < ε/(2·t)
+                   mun:lt-min z := |a(n) − L|, x := 1, y := ε/(2·t), from D5, 7.20.3
+                   requires t > 0: from 4
+                   requires |a(n) − L| ∈ ℝ: mun:abs-real x := a(n) − L, from H1
+
+          7.20.6.  a(n) − L + L = a(n)
+                   algebra
+                   requires a(n) ∈ ℝ: from H1
+
+          7.20.7.  |a(n)| ≤ |a(n) − L| + |L|
+                   calculation
+                     |a(n)| = |a(n) − L + L|              substitute line 7.20.6
+                            ≤ |a(n) − L| + |L|            thm:triangle-inequality a := a(n) − L, b := L
+                   requires a(n) − L ∈ ℝ: from H1
+
+          7.20.8.  |a(n) − L| + |L| < |L| + 1
+                   inequalities
+                     |a(n) − L| < 1                       7.20.5
+                     |a(n) − L| + |L| < |L| + 1           adding |L|
+                   requires |a(n) − L| ∈ ℝ: mun:abs-real x := a(n) − L, from H1
+
+          7.20.9.  |a(n)| < |L| + 1
+                   transitivity, from 7.20.7, 7.20.8
+                   requires |a(n)| ∈ ℝ: mun:abs-real x := a(n), from H1
+                   requires |a(n) − L| ∈ ℝ: mun:abs-real x := a(n) − L, from H1
+
+          7.20.10. |a(n)| < s
+                   substitute s = |L| + 1 (D3) into line 7.20.9
+
+          7.20.11. |a(n)·(b(n) − M)| < ε/2
+                   calculation
+                     |a(n)·(b(n) − M)| < s·(ε/(2·s))      mun:bounded-times-small C := a(n), u := b(n) − M, K := s, d := ε/(2·s), from 2, 7.20.4, 7.20.10
+                                       = ε/2              algebra
+                   requires a(n) ∈ ℝ: from H1
+                   requires b(n) − M ∈ ℝ: from H2
+                   requires 2·s ≠ 0: from 7.2
+
+          7.20.12. |M·(a(n) − L)| < ε/2
+                   calculation
+                     |M·(a(n) − L)| < t·(ε/(2·t))         mun:bounded-times-small C := M, u := a(n) − L, K := t, d := ε/(2·t), from 4, 6, 7.20.5
+                                    = ε/2                 algebra
+                   requires a(n) − L ∈ ℝ: from H1
+                   requires 2·t ≠ 0: from 7.5
+
+          7.20.13. a(n)·b(n) − L·M = a(n)·(b(n) − M) + M·(a(n) − L)
+                   algebra
+                   requires a(n) ∈ ℝ: from H1
+                   requires b(n) ∈ ℝ: from H2
+
+          7.20.14. |a(n)·(b(n) − M)| + |M·(a(n) − L)| < ε/2 + ε/2
+                   inequalities, from 7.20.11, 7.20.12
+                   requires |a(n)·(b(n) − M)| ∈ ℝ: mun:abs-real x := a(n)·(b(n) − M), from H1, H2
+                   requires |M·(a(n) − L)| ∈ ℝ: mun:abs-real x := M·(a(n) − L), from H1
+
+          7.20.15. |a(n)·b(n) − L·M| < ε
+                   calculation
+                     |a(n)·b(n) − L·M| = |a(n)·(b(n) − M) + M·(a(n) − L)|                      substitute line 7.20.13
+                                       ≤ |a(n)·(b(n) − M)| + |M·(a(n) − L)|                    thm:triangle-inequality a := a(n)·(b(n) − M), b := M·(a(n) − L)
+                                       < ε/2 + ε/2                                              7.20.14
+                                       = ε                                                      algebra
+                   requires a(n)·(b(n) − M) ∈ ℝ: membership, from H1, H2
+                   requires M·(a(n) − L) ∈ ℝ: membership, from H1
+
+    7.21. There exists N ∈ ℕ such that |a(n)·b(n) − L·M| < ε for all n ≥ N.
+          exhibit, from 7.20
+
+8.  lim(n → ∞) a(n)·b(n) = L·M
+    D1 x := (n ∈ ℕ ↦ a(n)·b(n)), L := L·M, from 7
+
+theorem limit-squeeze
+  note        From K on the term b(n) lies between a(n) and c(n), which are
+              within ε of L from some P and Q on. So from P + Q + K on,
+              b(n) is within ε of L.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let a : ℕ → ℝ                                                       (H1)
+  let b : ℕ → ℝ                                                       (H2)
+  let c : ℕ → ℝ                                                       (H3)
+  let L ∈ ℝ                                                           (H4)
+  let K ∈ ℕ                                                           (H5)
+  assume a(n) ≤ b(n) for all n ≥ K                                    (H6)
+  assume b(n) ≤ c(n) for all n ≥ K                                    (H7)
+  assume lim(n → ∞) a(n) = L                                          (H8)
+  assume lim(n → ∞) c(n) = L                                          (H9)
+  then lim(n → ∞) b(n) = L
+  suffices    for all ε > 0, there exists N ∈ ℕ such that |b(n) − L| < ε for all n ≥ N   (G)
+              D1 x := b, from G
+  by          proof
+
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  For all ε > 0, there exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
+    D1 x := a, from H8
+
+2.  For all ε > 0, there exists N ∈ ℕ such that |c(n) − L| < ε for all n ≥ N.
+    D1 x := c, from H9
+
+3.  There exists N ∈ ℕ such that |a(n) − L| < ε for all n ≥ N.
+    instantiate ε := ε in line 1, from A1
+
+4.  There exists N ∈ ℕ such that |c(n) − L| < ε for all n ≥ N.
+    instantiate ε := ε in line 2, from A1
+
+5.  P ∈ ℕ. |a(n) − L| < ε for all n ≥ P.
+    obtain P from line 3
+
+6.  Q ∈ ℕ. |c(n) − L| < ε for all n ≥ Q.
+    obtain Q from line 4
+
+7.  P + Q + K ≥ P
+    inequalities, from H5, 6
+
+8.  P + Q + K ≥ Q
+    inequalities, from H5, 5
+
+9.  P + Q + K ≥ K
+    inequalities, from 5, 6
+
+10. For all n ≥ P + Q + K, |b(n) − L| < ε.
+    proof
+    let n ∈ ℕ                                                         (K2)
+    assume n ≥ P + Q + K                                              (A2)
+
+    10.1. n ≥ P
+          transitivity, from A2, 7
+
+    10.2. n ≥ Q
+          transitivity, from A2, 8
+
+    10.3. n ≥ K
+          transitivity, from A2, 9
+
+    10.4. |a(n) − L| < ε
+          instantiate n := n in line 5, from 10.1
+
+    10.5. |c(n) − L| < ε
+          instantiate n := n in line 6, from 10.2
+
+    10.6. a(n) ≤ b(n)
+          instantiate n := n in H6, from 10.3
+
+    10.7. b(n) ≤ c(n)
+          instantiate n := n in H7, from 10.3
+
+    10.8. L − ε < a(n)
+          mun:abs-difference-lt x := a(n), c := L, δ := ε, from 10.4
+          requires a(n) ∈ ℝ: from H1
+
+    10.9. c(n) < L + ε
+          mun:abs-difference-lt x := c(n), c := L, δ := ε, from 10.5
+          requires c(n) ∈ ℝ: from H3
+
+    10.10. L − ε < b(n)
+           transitivity, from 10.8, 10.6
+           requires a(n) ∈ ℝ: from H1
+           requires b(n) ∈ ℝ: from H2
+
+    10.11. b(n) < L + ε
+           transitivity, from 10.7, 10.9
+           requires b(n) ∈ ℝ: from H2
+           requires c(n) ∈ ℝ: from H3
+
+    10.12. L − ε < b(n) and b(n) < L + ε
+           join 10.10, 10.11
+
+    10.13. |b(n) − L| < ε
+           mun:abs-difference-lt x := b(n), c := L, δ := ε, from 10.12
+           requires b(n) ∈ ℝ: from H2
+
+11. There exists N ∈ ℕ such that |b(n) − L| < ε for all n ≥ N.
+    exhibit, from 10

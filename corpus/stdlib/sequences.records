@@ -106,3 +106,78 @@ theorem series-value-from-zero
   then        Σ(k = 0 to ∞) t(k) = L
   metamath-proof stdlib/sequences/series-value-from-zero
   lean-proof  stdlib/sequences/series-value-from-zero
+
+theorem limit-constant
+  let c ∈ ℝ                                                           (H1)
+  then        lim(n → ∞) c = c
+  metamath-proof stdlib/sequences/limit-constant
+  lean-proof  stdlib/sequences/limit-constant
+
+theorem limit-sum
+  let a : ℕ → ℝ                                                       (H1)
+  let b : ℕ → ℝ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume lim(n → ∞) a(n) = L                                          (H5)
+  assume lim(n → ∞) b(n) = M                                          (H6)
+  then        lim(n → ∞) (a(n) + b(n)) = L + M
+  metamath-proof stdlib/sequences/limit-sum
+  lean-proof  stdlib/sequences/limit-sum
+
+theorem limit-difference
+  let a : ℕ → ℝ                                                       (H1)
+  let b : ℕ → ℝ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume lim(n → ∞) a(n) = L                                          (H5)
+  assume lim(n → ∞) b(n) = M                                          (H6)
+  then        lim(n → ∞) (a(n) − b(n)) = L − M
+  metamath-proof stdlib/sequences/limit-difference
+  lean-proof  stdlib/sequences/limit-difference
+
+theorem limit-multiple
+  let a : ℕ → ℝ                                                       (H1)
+  let c ∈ ℝ                                                           (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume lim(n → ∞) a(n) = L                                          (H4)
+  then        lim(n → ∞) c·a(n) = c·L
+  metamath-proof stdlib/sequences/limit-multiple
+  lean-proof  stdlib/sequences/limit-multiple
+
+mundane theorem bounded-times-small
+  let C ∈ ℝ                                                           (H1)
+  let u ∈ ℝ                                                           (H2)
+  let K ∈ ℝ                                                           (H3)
+  let d ∈ ℝ                                                           (H4)
+  assume K > 0                                                        (H5)
+  assume |C| < K                                                      (H6)
+  assume |u| < d                                                      (H7)
+  then        |C·u| < K·d
+  metamath-proof stdlib/sequences/bounded-times-small
+  lean-proof  stdlib/sequences/bounded-times-small
+
+theorem limit-product
+  let a : ℕ → ℝ                                                       (H1)
+  let b : ℕ → ℝ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume lim(n → ∞) a(n) = L                                          (H5)
+  assume lim(n → ∞) b(n) = M                                          (H6)
+  then        lim(n → ∞) a(n)·b(n) = L·M
+  metamath-proof stdlib/sequences/limit-product
+  lean-proof  stdlib/sequences/limit-product
+
+theorem limit-squeeze
+  n ranges over ℕ
+  let a : ℕ → ℝ                                                       (H1)
+  let b : ℕ → ℝ                                                       (H2)
+  let c : ℕ → ℝ                                                       (H3)
+  let L ∈ ℝ                                                           (H4)
+  let K ∈ ℕ                                                           (H5)
+  assume a(n) ≤ b(n) for all n ≥ K                                    (H6)
+  assume b(n) ≤ c(n) for all n ≥ K                                    (H7)
+  assume lim(n → ∞) a(n) = L                                          (H8)
+  assume lim(n → ∞) c(n) = L                                          (H9)
+  then        lim(n → ∞) b(n) = L
+  metamath-proof stdlib/sequences/limit-squeeze
+  lean-proof  stdlib/sequences/limit-squeeze
