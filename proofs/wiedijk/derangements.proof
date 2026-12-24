@@ -10,6 +10,7 @@ import mundane theorem    stdlib/counting/card-nat0
 import mundane theorem    stdlib/counting/card-singleton
 import mundane theorem    stdlib/counting/card-subset
 import mundane theorem    stdlib/counting/card-zero
+import theorem            stdlib/counting/count-functions
 import theorem            stdlib/counting/count-one-to-one
 import definition         stdlib/counting/factorial
 import mundane theorem    stdlib/counting/factorial-product
@@ -2094,3 +2095,211 @@ lemma table-end
       T(n, m) = Σ(j = 0 to n) (−1)ʲ·C(n, j)·(m + (n − j))!      D1
               = Σ(j = 0 to n) n!·((−1)ʲ/j!)                     4
               = n!·Σ(k = 0 to n) (−1)ᵏ/k!                       mun:sum-scaled
+
+lemma permutations-moving-one-more
+  note        Of the permutations that fix S and move B, those that also
+              move a are all but those that fix a.
+  let A be a set                                                      (H1)
+  assume A is finite                                                  (H2)
+  let B ⊆ A                                                           (H3)
+  let S ⊆ A                                                           (H4)
+  let a ∈ A                                                           (H5)
+  let N = {σ ∈ the functions from A to A : ((σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x) and for all x ∈ B ∪ {a}, σ(x) ≠ x}    (D1)
+         reads the permutations of A that fix S and move B and a
+  let X = {σ ∈ the functions from A to A : ((σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x) and for all x ∈ B, σ(x) ≠ x}    (D2)
+         reads those that fix S and move B
+  let Y = {σ ∈ the functions from A to A : ((σ : A → A is one-to-one) and for all x ∈ S ∪ {a}, σ(x) = x) and for all x ∈ B, σ(x) ≠ x}    (D3)
+         reads those that fix S and a and move B
+  then |N| = |X| − |Y|
+
+1.  |A| ∈ ℕ₀
+    mun:card-nat0, from H2
+
+2.  |the functions from A to A| = |A|^|A|
+    thm:count-functions, from H2
+    requires |A| ∈ ℕ₀: from 1
+
+3.  |A|^|A| ∈ ℕ₀
+    membership, from 1
+
+4.  (the functions from A to A) is finite
+    mun:card-finite, from 2, 3
+
+5.  a ∈ B ∪ {a}
+    mun:in-union-singleton
+
+6.  For all σ ∈ Y, σ ∈ X.
+    proof
+    let σ ∈ Y                                                         (K1)
+
+    6.1.  σ ∈ the functions from A to A. ((σ : A → A is one-to-one) and for all x ∈ S ∪ {a}, σ(x) = x) and for all x ∈ B, σ(x) ≠ x.
+          def:set-builder, from D3, K1
+
+    6.2.  For all x ∈ S ∪ {a}, σ(x) = x.
+          restate 6.1
+
+    6.3.  For all x ∈ S, σ(x) = x.
+          proof
+          let x ∈ S                                                   (K2)
+
+          6.3.1.  x ∈ S ∪ {a}
+                  mun:in-union-left, from K2
+
+          6.3.2.  σ(x) = x
+                  instantiate x := x in line 6.2, from 6.3.1
+
+    6.4.  ((σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x) and for all x ∈ B, σ(x) ≠ x
+          join 6.1, 6.3
+
+    6.5.  σ ∈ X
+          def:set-builder, from D2, 6.1, 6.4
+
+7.  Y ⊆ X
+    def:subset, from 6
+
+8.  For all σ ∈ N, σ ∈ X ∖ Y.
+    proof
+    let σ ∈ N                                                         (K3)
+
+    8.1.  σ ∈ the functions from A to A. ((σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x) and for all x ∈ B ∪ {a}, σ(x) ≠ x.
+          def:set-builder, from D1, K3
+
+    8.2.  For all x ∈ B ∪ {a}, σ(x) ≠ x.
+          restate 8.1
+
+    8.3.  For all x ∈ B, σ(x) ≠ x.
+          proof
+          let x ∈ B                                                   (K4)
+
+          8.3.1.  x ∈ B ∪ {a}
+                  mun:in-union-left, from K4
+
+          8.3.2.  σ(x) ≠ x
+                  instantiate x := x in line 8.2, from 8.3.1
+
+    8.4.  ((σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x) and for all x ∈ B, σ(x) ≠ x
+          join 8.1, 8.3
+
+    8.5.  σ ∈ X
+          def:set-builder, from D2, 8.1, 8.4
+
+    8.6.  σ(a) ≠ a
+          instantiate x := a in line 8.2, from 5
+
+    8.7.  σ ∉ Y
+          contradiction
+          suppose σ ∈ Y                                               (S1)
+
+          8.7.1.  σ ∈ the functions from A to A. ((σ : A → A is one-to-one) and for all x ∈ S ∪ {a}, σ(x) = x) and for all x ∈ B, σ(x) ≠ x.
+                  def:set-builder, from D3, S1
+
+          8.7.2.  a ∈ S ∪ {a}
+                  mun:in-union-singleton
+
+          8.7.3.  For all x ∈ S ∪ {a}, σ(x) = x.
+                  restate 8.7.1
+
+          8.7.4.  σ(a) = a
+                  instantiate x := a in line 8.7.3, from 8.7.2, contradicting 8.6
+
+    8.8.  σ ∈ X ∖ Y
+          def:difference, from 8.5, 8.7
+
+9.  For all σ ∈ X ∖ Y, σ ∈ N.
+    proof
+    let σ ∈ X ∖ Y                                                     (K5)
+
+    9.1.  σ ∈ X. σ ∉ Y.
+          def:difference, from K5
+
+    9.2.  σ ∈ the functions from A to A. ((σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x) and for all x ∈ B, σ(x) ≠ x.
+          def:set-builder, from D2, 9.1
+
+    9.3.  For all x ∈ S, σ(x) = x.
+          restate 9.2
+
+    9.4.  For all x ∈ B, σ(x) ≠ x.
+          restate 9.2
+
+    9.5.  σ(a) ≠ a
+          contradiction
+          suppose σ(a) = a                                            (S2)
+
+          9.5.1.  For all x ∈ S ∪ {a}, σ(x) = x.
+                  proof
+                  let x ∈ S ∪ {a}                                     (K6)
+
+                  9.5.1.1. x ∈ S or x ∈ {a}
+                           def:union, from K6
+
+                  9.5.1.2. σ(x) = x
+                           cases, from 9.5.1.1
+
+                           case
+                           assume x ∈ S                               (C1)
+
+                           9.5.1.2.1. σ(x) = x
+                                      instantiate x := x in line 9.3, from C1
+
+                           case
+                           assume x ∈ {a}                             (C2)
+
+                           9.5.1.2.2. x = a
+                                      def:singleton, from C2
+
+                           9.5.1.2.3. σ(x) = x
+                                      calculation
+                                        σ(x) = σ(a)      substitute line 9.5.1.2.2
+                                             = a         S2
+                                             = x         9.5.1.2.2
+
+          9.5.2.  ((σ : A → A is one-to-one) and for all x ∈ S ∪ {a}, σ(x) = x) and for all x ∈ B, σ(x) ≠ x
+                  join 9.2, 9.5.1
+
+          9.5.3.  σ ∈ Y
+                  def:set-builder, from D3, 9.2, 9.5.2, contradicting 9.1
+
+    9.6.  For all x ∈ B ∪ {a}, σ(x) ≠ x.
+          proof
+          let x ∈ B ∪ {a}                                             (K7)
+
+          9.6.1.  x ∈ B or x ∈ {a}
+                  def:union, from K7
+
+          9.6.2.  σ(x) ≠ x
+                  cases, from 9.6.1
+
+                  case
+                  assume x ∈ B                                        (C3)
+
+                  9.6.2.1. σ(x) ≠ x
+                           instantiate x := x in line 9.4, from C3
+
+                  case
+                  assume x ∈ {a}                                      (C4)
+
+                  9.6.2.2. x = a
+                           def:singleton, from C4
+
+                  9.6.2.3. σ(x) ≠ x
+                           substitute x = a (line 9.6.2.2) into line 9.5
+
+    9.7.  ((σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x) and for all x ∈ B ∪ {a}, σ(x) ≠ x
+          join 9.2, 9.6
+
+    9.8.  σ ∈ N
+          def:set-builder, from D1, 9.2, 9.7
+
+10. N = X ∖ Y
+    axi:extensionality, from 8, 9
+
+11. X ⊆ the functions from A to A
+    mun:set-builder-subset, from D2
+
+12. X is finite
+    mun:finite-part, from 4, 11
+
+13. |N| = |X| − |Y|
+    calculation
+      |N| = |X ∖ Y|        substitute line 10
+          = |X| − |Y|      mun:card-difference, from 7, 12
