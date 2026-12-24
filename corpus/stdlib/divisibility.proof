@@ -1,3 +1,20 @@
+import definition         stdlib/functions/one-to-one-onto
+import definition         stdlib/functions/onto
+import definition         stdlib/functions/one-to-one
+import mundane theorem    stdlib/numbers/quotient-positive
+import definition         stdlib/sums/range
+import mundane theorem    stdlib/numbers/multiply-le
+import mundane theorem    stdlib/numbers/divide-le
+import mundane theorem    stdlib/numbers/integer-step
+import mundane theorem    stdlib/numbers/quotient-nonneg
+import mundane theorem    stdlib/counting/range-size
+import mundane theorem    stdlib/numbers/nat0-as-int
+import mundane theorem    stdlib/numbers/floor-above
+import mundane theorem    stdlib/numbers/floor-integer
+import definition         stdlib/functions/bijection
+import mundane theorem    stdlib/counting/card-bijection
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/numbers/floor-below
 import axiom              stdlib/numbers/well-ordering
 import mundane theorem    stdlib/numbers/pos-int-nat
 import definition         stdlib/sets/set-builder
@@ -810,3 +827,173 @@ theorem product-congruent
 
 2.  ∏(x ∈ X) x·c ≡ ∏(x ∈ X) f(x) (mod n)
     thm:product-congruent-termwise, from H2, H6, 1
+
+theorem count-of-multiples
+  note        The multiples of d from 1 to x are d, 2·d, …, q·d, where q is
+              the whole part of x/d: sending j to d·j matches {1, …, q}
+              with them one to one.
+  let x ∈ ℕ₀                                                          (H1)
+  let d ∈ ℕ                                                           (H2)
+  then |{m ∈ {1, …, x} : d divides m}| = ⌊x/d⌋
+
+let q = ⌊x/d⌋, an integer                                             (D3)
+     mun:floor-integer x := x/d
+     reads how many times d goes into x
+
+1.  x/d ≥ 0
+    mun:quotient-nonneg, from H1, H2
+
+2.  x/d < q + 1
+    mun:floor-above x := x/d, from D3
+
+3.  0 < q + 1
+    transitivity, from 1, 2
+
+4.  0 + 1 ≤ q + 1
+    mun:integer-step m := 0, n := q + 1, from 3
+
+5.  0 ≤ q
+    inequalities
+      0 + 1 ≤ q + 1      4
+      0 ≤ q              adding −1
+
+6.  q ∈ ℕ₀
+    mun:nat0-as-int, from 5
+
+let g(j) = d·j, for j ∈ {1, …, q}                                     (D4)
+     reads the j-th multiple of d
+
+7.  For all j ∈ {1, …, q}, g(j) ∈ {m ∈ {1, …, x} : d divides m}.
+    proof
+    let j ∈ {1, …, q}                                                 (K1)
+
+    7.1.  j ∈ ℕ and j ≤ q
+          def:range, from K1
+
+    7.2.  j ≤ x/d
+          calculation
+            j ≤ q      7.1
+              ≤ x/d        mun:floor-below x := x/d, from D3
+
+    7.3.  d·j ≤ x
+          calculation
+            d·j ≤ d·(x/d)      mun:multiply-le, from H2, 7.2
+                = x            algebra
+
+    7.4.  d·j ∈ {1, …, x}
+          def:range, from 7.3
+
+    7.5.  d divides d·j
+          def:divides n := d·j, k := j
+
+    7.6.  d·j ∈ {m ∈ {1, …, x} : d divides m}
+          def:set-builder u := d·j, from 7.4, 7.5
+
+    7.7.  g(j) ∈ {m ∈ {1, …, x} : d divides m}
+          substitute d·j = g(j) (D4) into line 7.6
+          requires j ∈ {1, …, q}: from K1
+
+8.  g : {1, …, q} → {m ∈ {1, …, x} : d divides m}
+    mun:function-into E := g, from 7
+    requires g is a function on {1, …, q}: from D4
+
+9.  For all s, t ∈ {1, …, q}, if g(s) = g(t) then s = t.
+    proof
+    let s ∈ {1, …, q}                                                 (K2)
+    let t ∈ {1, …, q}                                                 (K3)
+    assume g(s) = g(t)                                                (K4)
+
+    9.1.  g(s) = d·s
+          D4, from K2
+
+    9.2.  g(t) = d·t
+          D4, from K3
+
+    9.3.  d·s = d·t
+          calculation
+            d·s = g(s)      9.1
+                = g(t)      K4
+                = d·t       9.2
+
+    9.4.  s·d = t·d
+          algebra, from 9.3
+
+    9.5.  s = t
+          mun:multiply-cancel, from H2, 9.4
+
+10. g : {1, …, q} → {m ∈ {1, …, x} : d divides m} is one-to-one
+    def:one-to-one, from 8, 9
+
+11. For all y ∈ {m ∈ {1, …, x} : d divides m}, there is j ∈ {1, …, q} with y = g(j).
+    proof
+    let y ∈ {m ∈ {1, …, x} : d divides m}                             (K5)
+
+    11.1. y ∈ {1, …, x} and d divides y
+          def:set-builder, from K5
+
+    11.2. y ∈ ℕ and y ≤ x
+          def:range, from 11.1
+
+    11.3. k ∈ ℤ. y = d·k.
+          obtain k: def:divides n := y, from 11.1
+
+    11.4. k = y/d
+          algebra, from 11.3
+
+    11.5. y/d > 0
+          mun:quotient-positive, from H2, 11.2
+
+    11.6. 0 < k
+          substitute y/d = k (line 11.4) into line 11.5
+
+    11.7. k ∈ ℕ
+          mun:pos-int-nat, from 11.6
+
+    11.8. y/d ≤ x/d
+          mun:divide-le, from H2, 11.2
+
+    11.9. k ≤ x/d
+          substitute y/d = k (line 11.4) into line 11.8
+
+    11.10. k < q + 1
+           transitivity, from 11.9, 2
+
+    11.11. k + 1 ≤ q + 1
+           mun:integer-step, from 11.10
+
+    11.12. k ≤ q
+           inequalities
+             k + 1 ≤ q + 1      11.11
+             k ≤ q              adding −1
+
+    11.13. k ∈ {1, …, q}
+           def:range, from 11.7, 11.12
+
+    11.14. g(k) = d·k
+           D4, from 11.13
+
+    11.15. y = g(k)
+           transitivity, from 11.3, 11.14
+           requires k ∈ {1, …, q}: from 11.13
+
+    11.16. there is j ∈ {1, …, q} with y = g(j)
+           exhibit, from 11.13, 11.15
+
+12. g : {1, …, q} → {m ∈ {1, …, x} : d divides m} is onto
+    def:onto, from 8, 11
+
+13. g : {1, …, q} → {m ∈ {1, …, x} : d divides m} is one-to-one and onto
+    def:one-to-one-onto, from 10, 12
+
+14. there is a bijection from {1, …, q} to {m ∈ {1, …, x} : d divides m}
+    def:bijection, from 13
+
+15. |{1, …, q}| = q
+    mun:range-size, from 6
+
+16. |{m ∈ {1, …, x} : d divides m}| = q
+    mun:card-bijection X := {1, …, q}, from 6, 14, 15
+
+17. |{m ∈ {1, …, x} : d divides m}| = ⌊x/d⌋
+    substitute q = ⌊x/d⌋ (D3) into line 16
+

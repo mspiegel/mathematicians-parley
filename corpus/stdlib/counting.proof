@@ -1,3 +1,16 @@
+import axiom              stdlib/reasoning/excluded-middle
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/sets/subset-empty
+import definition         stdlib/sets/singleton
+import mundane theorem    stdlib/sets/in-union-left
+import definition         stdlib/sets/difference
+import definition         stdlib/sets/union
+import mundane theorem    stdlib/sets/empty-subset
+import definition         stdlib/sets/subset
+import mundane theorem    stdlib/sets/union-subset
+import definition         stdlib/functions/image
+import mundane theorem    stdlib/sets/in-union-right
+import mundane theorem    stdlib/sets/singleton-subset
 import mundane theorem    stdlib/sets/nonempty-member
 
 mundane theorem card-nonempty
@@ -40,3 +53,197 @@ mundane theorem card-bijection
     calculation
       |Y| = |X|    2
           = m      H4
+
+theorem size-of-image
+  note        By induction on the parts Y of X, a member at a time. Adding a
+              to Y adds at most the one value f(a) to the values taken on Y,
+              so the values never outnumber the members.
+  let X be a set                                                      (H1)
+  let W be a set                                                      (H2)
+  let f : X → W                                                       (H3)
+  assume X is finite                                                  (H4)
+  then f[X] is finite. |f[X]| ≤ |X|.
+
+1.  For all Y ⊆ X, f[Y] is finite and |f[Y]| ≤ |Y|.
+    induction on Y starting at ∅
+    requires X is finite: from H4
+
+    base
+    1.1.  ∅ ⊆ X
+          mun:empty-subset
+
+    1.2.  For all u ∈ f[∅], u ∈ ∅.
+          proof
+          let u ∈ f[∅]                                                (K1)
+
+          1.2.1.  s ∈ ∅. u = f(s).
+                  obtain s: def:image Y := ∅, from K1, 1.1
+
+          1.2.2.  s ∉ ∅
+                  inspection, contradicting 1.2.1
+
+    1.3.  f[∅] ⊆ ∅
+          def:subset, from 1.2
+
+    1.4.  f[∅] = ∅
+          mun:subset-empty, from 1.3
+
+    1.5.  |∅| = 0
+          mun:card-empty
+
+    1.6.  ∅ is finite
+          mun:card-finite m := 0, from 1.5
+
+    1.7.  f[∅] is finite
+          substitute f[∅] = ∅ (line 1.4) into line 1.6
+
+    1.8.  |f[∅]| = |∅|
+          substitute f[∅] = ∅ (line 1.4)
+
+    1.9.  |f[∅]| ≤ |∅|
+          inequalities
+            |f[∅]| = |∅|      1.8
+            |f[∅]| ≤ |∅|      weakening
+          requires |∅| ∈ ℕ₀: mun:card-nat0, from 1.6
+
+    1.10. f[∅] is finite and |f[∅]| ≤ |∅|
+          join 1.7, 1.9
+
+    step
+    let Y ⊆ X                                                         (K)
+    assume step 1 is true for Y, the induction hypothesis             (IH)
+    let a ∈ X ∖ Y                                                     (K2)
+
+    1.11. a ∈ X. a ∉ Y.
+          def:difference, from K2
+
+    1.12. {a} ⊆ X
+          mun:singleton-subset, from 1.11
+
+    1.13. Y ∪ {a} ⊆ X
+          mun:union-subset, from K, 1.12
+
+    1.14. For all u ∈ f[Y ∪ {a}], u ∈ f[Y] ∪ {f(a)}.
+          proof
+          let u ∈ f[Y ∪ {a}]                                          (K3)
+
+          1.14.1. s ∈ Y ∪ {a}. u = f(s).
+                  obtain s: def:image Y := Y ∪ {a}, from K3, 1.13
+
+          1.14.2. s ∈ Y or s ∈ {a}
+                  def:union, from 1.14.1
+
+          1.14.3. u ∈ f[Y] ∪ {f(a)}
+                  cases, from 1.14.2
+
+                  case
+                  assume s ∈ Y                                        (C1)
+
+                  1.14.3.1. u ∈ f[Y]
+                            def:image, from C1, K, 1.14.1
+
+                  1.14.3.2. u ∈ f[Y] ∪ {f(a)}
+                            mun:in-union-left, from 1.14.3.1
+
+                  case
+                  assume s ∈ {a}                                      (C2)
+
+                  1.14.3.3. s = a
+                            def:singleton, from C2
+
+                  1.14.3.4. u = f(a)
+                            substitute s = a (line 1.14.3.3) into line 1.14.1
+
+                  1.14.3.5. u ∈ {f(a)}
+                            def:singleton, from 1.14.3.4
+
+                  1.14.3.6. u ∈ f[Y] ∪ {f(a)}
+                            mun:in-union-right, from 1.14.3.5
+
+    1.15. f[Y ∪ {a}] ⊆ f[Y] ∪ {f(a)}
+          def:subset, from 1.14
+
+    1.16. |{f(a)}| = 1
+          mun:card-singleton
+
+    1.17. {f(a)} is finite
+          mun:card-finite, from 1.16
+
+    1.18. f[Y] is finite. |f[Y]| ≤ |Y|.
+          restate IH
+
+    1.19. f[Y] ∪ {f(a)} is finite
+          mun:union-finite, from 1.17, 1.18
+
+    1.20. f[Y ∪ {a}] is finite
+          mun:finite-part, from 1.15, 1.19
+
+    1.21. Y is finite
+          mun:finite-part, from H4, K
+
+    1.22. |f[Y]| ∈ ℕ₀
+          mun:card-nat0, from 1.18
+
+    1.23. f(a) ∈ f[Y] or f(a) ∉ f[Y]
+          axi:excluded-middle P := f(a) ∈ f[Y]
+
+    1.24. |f[Y] ∪ {f(a)}| ≤ |f[Y]| + 1
+          cases, from 1.23
+
+          case
+          note f takes the value f(a) on Y already
+          assume f(a) ∈ f[Y]                                          (C3)
+
+          1.24.1. {f(a)} ⊆ f[Y]
+                  mun:singleton-subset, from C3
+
+          1.24.2. f[Y] ⊆ f[Y]
+                  mun:subset-self
+
+          1.24.3. f[Y] ∪ {f(a)} ⊆ f[Y]
+                  mun:union-subset, from 1.24.1, 1.24.2
+
+          1.24.4. |f[Y]| ≤ |f[Y]| + 1
+                  inequalities
+                  requires |f[Y]| ∈ ℕ₀: from 1.22
+
+          1.24.5. |f[Y] ∪ {f(a)}| ≤ |f[Y]| + 1
+                  calculation
+                    |f[Y] ∪ {f(a)}| ≤ |f[Y]|          mun:card-subset, from 1.24.3
+                                    ≤ |f[Y]| + 1      1.24.4
+
+          case
+          note f(a) is a new value
+          assume f(a) ∉ f[Y]                                          (C4)
+
+          1.24.6. |f[Y] ∪ {f(a)}| = |f[Y]| + 1
+                  mun:card-add-one, from C4, 1.18
+
+          1.24.7. |f[Y] ∪ {f(a)}| ≤ |f[Y]| + 1
+                  inequalities
+                    |f[Y] ∪ {f(a)}| = |f[Y]| + 1      1.24.6
+                    |f[Y] ∪ {f(a)}| ≤ |f[Y]| + 1      weakening
+                  requires |f[Y]| ∈ ℕ₀: from 1.22
+
+    1.25. |f[Y]| + 1 ≤ |Y| + 1
+          inequalities
+            |f[Y]| ≤ |Y|              1.18
+            |f[Y]| + 1 ≤ |Y| + 1      adding 1
+          requires |f[Y]| ∈ ℕ₀: from 1.22
+          requires |Y| ∈ ℕ₀: mun:card-nat0, from 1.21
+
+    1.26. |f[Y ∪ {a}]| ≤ |Y ∪ {a}|
+          calculation
+            |f[Y ∪ {a}]| ≤ |f[Y] ∪ {f(a)}|      mun:card-subset, from 1.15
+                         ≤ |f[Y]| + 1           1.24
+                         ≤ |Y| + 1              1.25
+                         = |Y ∪ {a}|            mun:card-add-one, from 1.11, 1.21
+
+    1.27. f[Y ∪ {a}] is finite and |f[Y ∪ {a}]| ≤ |Y ∪ {a}|
+          join 1.20, 1.26
+
+2.  X ⊆ X
+    mun:subset-self
+
+3.  f[X] is finite. |f[X]| ≤ |X|.
+    instantiate Y := X in line 1, from 2
