@@ -1,0 +1,932 @@
+import theorem            proofs/wiedijk/de-moivre/de-moivre
+import definition         stdlib/counting/C
+import mundane theorem    stdlib/counting/binomial-zero-index
+import theorem            stdlib/counting/pascal
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/functions/function-value
+import definition         stdlib/numbers/conj
+import mundane theorem    stdlib/numbers/conj-of-parts
+import mundane theorem    stdlib/numbers/exponent-step
+import definition         stdlib/numbers/i
+import mundane theorem    stdlib/numbers/i-complex
+import mundane theorem    stdlib/numbers/nat0-successor
+import mundane theorem    stdlib/numbers/power-of-power
+import mundane theorem    stdlib/numbers/product-nonneg
+import axiom              stdlib/reasoning/excluded-middle
+import mundane theorem    stdlib/sums/range-bounds
+import mundane theorem    stdlib/sums/range-difference
+import definition         stdlib/sums/range0
+import mundane theorem    stdlib/sums/sum-add-complex
+import mundane theorem    stdlib/sums/sum-complex
+import mundane theorem    stdlib/sums/sum-extended-complex
+import mundane theorem    stdlib/sums/sum-first-complex
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-scaled-complex
+import mundane theorem    stdlib/sums/sum-shift-complex
+import mundane theorem    stdlib/sums/sum-single-complex
+import mundane theorem    stdlib/sums/sum-termwise-complex
+import definition         stdlib/trigonometry/cos
+import definition         stdlib/trigonometry/sin
+
+lemma binomial-complex-step
+  note        Multiplying row m by x + y gives row m + 1. Times x, each term
+              keeps its k and gains a power of x; times y, each term moves to
+              k + 1. Each sum gains a zero term so that both run from 0 to
+              m + 1, and then the two coefficients at each k add up to
+              C(m + 1, k) by Pascal's rule.
+  let x ∈ ℂ                                                           (H1)
+  let y ∈ ℂ                                                           (H2)
+  let m ∈ ℕ₀                                                          (H3)
+  then (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y) = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+
+let t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ, for k ∈ {0, …, m}                         (D1)
+       reads the k-th term of row m
+
+let p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ, for k ∈ {0, …, m + 1}                 (D2)
+       reads row m's k-th coefficient, with the powers of row m + 1
+
+let q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ, for k ∈ {0, …, m + 1}             (D3)
+       reads row m's coefficient before the k-th, with the powers of row m + 1
+
+1.  For all k ∈ {0, …, m}, t(k) ∈ ℂ.
+    proof
+    let k ∈ {0, …, m}                                                 (J)
+
+    1.1.  t(k) ∈ ℂ
+          membership, from D1, J
+          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+
+2.  t : {0, …, m} → ℂ
+    mun:function-into, from 1
+    requires t is a function on {0, …, m}: from D1
+
+3.  For all k ∈ {0, …, m + 1}, p(k) ∈ ℂ.
+    proof
+    let k ∈ {0, …, m + 1}                                             (J)
+
+    3.1.  p(k) ∈ ℂ
+          membership, from D2, J
+          requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+4.  p : {0, …, m + 1} → ℂ
+    mun:function-into, from 3
+    requires p is a function on {0, …, m + 1}: from D2
+
+5.  For all k ∈ {0, …, m + 1}, q(k) ∈ ℂ.
+    proof
+    let k ∈ {0, …, m + 1}                                             (J)
+
+    5.1.  q(k) ∈ ℂ
+          membership, from D3, J
+          requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+6.  q : {0, …, m + 1} → ℂ
+    mun:function-into, from 5
+    requires q is a function on {0, …, m + 1}: from D3
+
+7.  Σ(k = 0 to m) t(k) ∈ ℂ
+    mun:sum-complex a := 0, b := m
+    requires t : {0, …, m} → ℂ: from 2
+
+8.  For all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℂ.
+    proof
+    requires (m + 1) − k ∈ ℕ: from 8.3
+    let k ∈ {0, …, m}                                                 (J)
+
+    8.1.  m − k ∈ ℕ₀
+          mun:range-difference a := 0, n := m, from J
+
+    8.2.  (m − k) + 1 ∈ ℕ
+          mun:nat0-successor k := m − k, from 8.1
+
+    8.3.  (m + 1) − k ∈ ℕ
+          substitute
+            (m − k) + 1 ∈ ℕ      8.2
+            (m + 1) − k ∈ ℕ      algebra
+
+    8.4.  C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℂ
+          membership
+          requires (m + 1) − k ∈ ℕ₀: from 8.3
+
+9.  For all k ∈ {0, …, m}, x·t(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
+    proof
+    requires for all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℂ: from 8
+    note times x, each term keeps its k and gains a power of x
+    let k ∈ {0, …, m}                                                 (J)
+
+    9.1.  t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ
+          D1, from J
+          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+
+    9.2.  (m − k) + 1 = (m + 1) − k
+          algebra
+
+    9.3.  xᵐ⁻ᵏ·x = x⁽ᵐ⁺¹⁾⁻ᵏ
+          calculation
+            xᵐ⁻ᵏ·x = x⁽ᵐ⁻ᵏ⁾⁺¹            mun:exponent-step a := x, m := m − k
+                        = x⁽ᵐ⁺¹⁾⁻ᵏ       substitute line 9.2
+          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+          requires (m − k) + 1 = (m + 1) − k: from 9.2
+
+    9.4.  x·t(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+          calculation
+            x·t(k) = x·(C(m, k)·xᵐ⁻ᵏ·yᵏ)             substitute line 9.1
+                   = C(m, k)·(xᵐ⁻ᵏ·x)·yᵏ             algebra
+                   = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ      substitute line 9.3
+          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+          requires (m − k) + 1 = (m + 1) − k: from 9.2
+
+10. m < m + 1
+    inequalities
+
+11. C(m, m + 1) = 0
+    def:C n := m, k := m + 1, from 10
+
+12. (m + 1) − (m + 1) = 0
+    algebra
+
+13. C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = 0
+    calculation
+      C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = C(m, m + 1)·x⁰·yᵐ⁺¹               substitute line 12
+                                                  = 0·x⁰·yᵐ⁺¹                     substitute line 11
+                                                  = 0                             algebra
+    requires (m + 1) − (m + 1) = 0: from 12
+
+14. Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹
+    mun:sum-extended-complex a := 0, n := m
+    requires m ≥ 0: from H3
+    requires (m + 1) − (m + 1) = 0: from 12
+    requires for all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℂ: from 8
+
+15. Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + 0
+    substitute C(m, m + 1)·x⁽ᵐ⁺¹⁾⁻⁽ᵐ⁺¹⁾·yᵐ⁺¹ = 0 (line 13) into line 14
+    requires for all k ∈ {0, …, m}, C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ ∈ ℂ: from 8
+
+16. x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+    calculation
+      x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) x·t(k)                          mun:sum-scaled-complex a := 0, b := m, c := x
+                             = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ      mun:sum-termwise-complex a := 0, b := m, from 8, 9
+    requires t : {0, …, m} → ℂ: from 2
+
+17. Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = x·(Σ(k = 0 to m) t(k))
+    substitute x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ (line 16) into line 15
+    requires Σ(k = 0 to m) t(k) ∈ ℂ: from 7
+
+18. For all k ∈ {0, …, m + 1}, p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
+    proof
+    let k ∈ {0, …, m + 1}                                             (J)
+
+    18.1. p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+          D2, from J
+          requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+19. x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m + 1) p(k)
+    calculation
+      x·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m + 1) C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ   17
+                             = Σ(k = 0 to m + 1) p(k)                         mun:sum-termwise-complex a := 0, b := m + 1, t := p, from 18
+    requires p : {0, …, m + 1} → ℂ: from 4
+
+20. For all k ∈ {0, …, m}, y·t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹.
+    proof
+    note times y, each term gains a power of y and moves to k + 1
+    let k ∈ {0, …, m}                                                 (J)
+
+    20.1.  t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ
+           D1, from J
+           requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+
+    20.2.  yᵏ⁺¹ = yᵏ·y
+           mun:exponent-step a := y, m := k
+
+    20.3.  y·t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹
+           calculation
+             y·t(k) = y·(C(m, k)·xᵐ⁻ᵏ·yᵏ)               substitute line 20.1
+                    = C(m, k)·xᵐ⁻ᵏ·(yᵏ·y)               algebra
+                    = C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹                 substitute line 20.2
+           requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+
+21. For all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ.
+    proof
+    requires m − (k − 1) ∈ ℕ₀: from 21.2
+    requires (k − 1) + 1 ∈ ℕ: from 21.4
+    let k ∈ {1, …, m + 1}                                             (J)
+
+    21.1. (m + 1) − k ∈ ℕ₀
+          mun:range-difference a := 1, n := m + 1, from J
+
+    21.2. m − (k − 1) ∈ ℕ₀
+          substitute
+            (m + 1) − k ∈ ℕ₀      21.1
+            m − (k − 1) ∈ ℕ₀      algebra
+
+    21.3. (k − 1) + 1 = k
+          algebra
+
+    21.4. (k − 1) + 1 ∈ ℕ
+          membership, from 21.3
+
+    21.5. C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ
+          membership
+          requires m − (k − 1) ∈ ℕ₀: from 21.2
+          requires (k − 1) + 1 = k: from 21.3
+
+22. For all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
+    proof
+    requires for all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ: from 21
+    let k ∈ {1, …, m + 1}                                             (J)
+
+    22.1.  m − (k − 1) = (m + 1) − k
+           algebra
+
+    22.2.  (k − 1) + 1 = k
+           algebra
+
+    22.3.  C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+           calculation
+             C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·y⁽ᵏ⁻¹⁾⁺¹    substitute line 22.1
+                                                         = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                 substitute line 22.2
+           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 1, n := m + 1, from J
+           requires m − (k − 1) = (m + 1) − k: from 22.1
+           requires (k − 1) + 1 = k: from 22.2
+
+23. C(m, 0 − 1) = 0
+    calculation
+      C(m, 0 − 1) = C(m, −1)    arithmetic
+                  = 0           def:C n := m
+
+24. C(m, 0 − 1)·xᵐ⁺¹·y⁰ = 0
+    calculation
+      C(m, 0 − 1)·xᵐ⁺¹·y⁰ = 0·xᵐ⁺¹·y⁰                substitute line 23
+                                = 0                  algebra
+
+25. Σ(k = 0 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = C(m, 0 − 1)·xᵐ⁺¹·y⁰ + Σ(k = 1 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+    mun:sum-first-complex n := m + 1
+
+26. Σ(k = 0 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ = Σ(k = 1 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+    substitute C(m, 0 − 1)·xᵐ⁺¹·y⁰ = 0 (line 24) into line 25
+
+27. For all k ∈ {0, …, m + 1}, q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
+    proof
+    let k ∈ {0, …, m + 1}                                             (J)
+
+    27.1. q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+          D3, from J
+          requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+28. y·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m + 1) q(k)
+    calculation
+      y·(Σ(k = 0 to m) t(k)) = Σ(k = 0 to m) y·t(k)                                                 mun:sum-scaled-complex a := 0, b := m, c := y
+                             = Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ⁺¹                                      mun:sum-termwise-complex a := 0, b := m, from 20
+                             = Σ(k = 1 to m + 1) C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹        mun:sum-shift-complex a := 0, b := m, c := 1
+                             = Σ(k = 1 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                     mun:sum-termwise-complex a := 1, b := m + 1, from 22
+                             = Σ(k = 0 to m + 1) C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                     26
+                             = Σ(k = 0 to m + 1) q(k)                                               mun:sum-termwise-complex a := 0, b := m + 1, t := q, from 27
+    requires t : {0, …, m} → ℂ: from 2
+    requires q : {0, …, m + 1} → ℂ: from 6
+    requires for all k ∈ {1, …, m + 1}, C(m, k − 1)·xᵐ⁻⁽ᵏ⁻¹⁾·y⁽ᵏ⁻¹⁾⁺¹ ∈ ℂ: from 21
+
+29. For all k ∈ {0, …, m + 1}, p(k) + q(k) = C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ.
+    proof
+    note then the two sums add term by term, and Pascal's rule joins the coefficients
+    let k ∈ {0, …, m + 1}                                             (J)
+
+    29.1.  p(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+           D2, from J
+           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+    29.2.  q(k) = C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+           D3, from J
+           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+    29.3.  C(m, k) + C(m, k − 1) = C(m + 1, k)
+           thm:pascal n := m
+
+    29.4.  p(k) + q(k) = C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+           calculation
+             p(k) + q(k) = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + q(k)                                        substitute line 29.1
+                         = C(m, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ + C(m, k − 1)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ              substitute line 29.2
+                         = (C(m, k) + C(m, k − 1))·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                               algebra
+                         = C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ                                           substitute line 29.3
+           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J
+
+30. For all k ∈ {0, …, m}, t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ.
+    proof
+    let k ∈ {0, …, m}                                                 (J)
+
+    30.1. t(k) = C(m, k)·xᵐ⁻ᵏ·yᵏ
+          D1, from J
+          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J
+
+31. Σ(k = 0 to m) t(k) = Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ
+    mun:sum-termwise-complex a := 0, b := m, from 30
+    requires t : {0, …, m} → ℂ: from 2
+
+32. (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y) = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+    calculation
+      (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y) = (Σ(k = 0 to m) t(k))·(x + y)                                 substitute line 31
+                                                    = x·(Σ(k = 0 to m) t(k)) + y·(Σ(k = 0 to m) t(k))         algebra
+                                                    = Σ(k = 0 to m + 1) p(k) + y·(Σ(k = 0 to m) t(k))         substitute line 19
+                                                    = Σ(k = 0 to m + 1) p(k) + Σ(k = 0 to m + 1) q(k)         substitute line 28
+                                                    = Σ(k = 0 to m + 1) (p(k) + q(k))                         mun:sum-add-complex a := 0, b := m + 1, t := p, u := q
+                                                    = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ        mun:sum-termwise-complex a := 0, b := m + 1, from 29
+    requires Σ(k = 0 to m) t(k) ∈ ℂ: from 7
+    requires p : {0, …, m + 1} → ℂ: from 4
+    requires q : {0, …, m + 1} → ℂ: from 6
+
+
+lemma binomial-complex
+  note        By induction on the power: (x + y)⁰ = 1 is the one term of row
+              0, and (x + y)ᵐ⁺¹ is (x + y)ᵐ·(x + y), which binomial-complex-step
+              turns into row m + 1.
+  let x ∈ ℂ                                                           (H1)
+  let y ∈ ℂ                                                           (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  then        (x + y)ⁿ = Σ(k = 0 to n) C(n, k)·xⁿ⁻ᵏ·yᵏ
+  suffices    for all m ∈ ℕ₀, (x + y)ᵐ = Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ          (G)
+              instantiate m := n in G
+  by          induction on m starting at 0
+
+base
+1.  C(0, 0) = 1
+    mun:binomial-zero-index n := 0
+
+2.  (x + y)⁰ = Σ(k = 0 to 0) C(0, k)·x⁰⁻ᵏ·yᵏ
+    calculation
+      (x + y)⁰ = 1                                         algebra
+                = x⁰·y⁰                                    algebra
+                = C(0, 0)·x⁰·y⁰                            substitute line 1
+                = Σ(k = 0 to 0) C(0, k)·x⁰⁻ᵏ·yᵏ            mun:sum-single-complex a := 0
+
+step
+let m ∈ ℕ₀                                                            (K)
+assume G is true for m, the induction hypothesis                      (IH)
+
+3.  (x + y)ᵐ⁺¹ = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ
+    calculation
+      (x + y)ᵐ⁺¹ = (x + y)ᵐ·(x + y)                                                mun:exponent-step a := x + y
+                      = (Σ(k = 0 to m) C(m, k)·xᵐ⁻ᵏ·yᵏ)·(x + y)                    substitute IH
+                      = Σ(k = 0 to m + 1) C(m + 1, k)·x⁽ᵐ⁺¹⁾⁻ᵏ·yᵏ           lem:binomial-complex-step
+
+
+lemma sum-in-pairs
+  note        Each term with an even index is taken with the odd one after it.
+  let f : ℕ₀ → ℂ                                                      (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  then Σ(k = 0 to 2m + 1) f(k) = Σ(j = 0 to m) (f(2j) + f(2j + 1))
+
+1.  For all M ∈ ℕ₀, Σ(k = 0 to 2M + 1) f(k) = Σ(j = 0 to M) (f(2j) + f(2j + 1)).
+    induction on M starting at 0
+
+    base
+    1.1.  2·0 + 1 = 0 + 1
+          arithmetic
+
+    1.2.  Σ(k = 0 to 0) f(k) = f(0)
+          mun:sum-single-complex a := 0, from H1
+
+    1.3.  Σ(j = 0 to 0) (f(2j) + f(2j + 1)) = f(2·0) + f(2·0 + 1)
+          mun:sum-single-complex a := 0
+
+    1.4.  Σ(k = 0 to 2·0 + 1) f(k) = Σ(j = 0 to 0) (f(2j) + f(2j + 1))
+          calculation
+            Σ(k = 0 to 2·0 + 1) f(k) = Σ(k = 0 to 0 + 1) f(k)                  substitute line 1.1
+                                     = Σ(k = 0 to 0) f(k) + f(0 + 1)           mun:sum-extended-complex a := 0, n := 0
+                                     = f(0) + f(0 + 1)                         substitute line 1.2
+                                     = f(2·0) + f(2·0 + 1)                     arithmetic
+                                     = Σ(j = 0 to 0) (f(2j) + f(2j + 1))       1.3
+
+    step
+    let M ∈ ℕ₀                                                        (K1)
+    assume step 1 is true for M, the induction hypothesis             (IH)
+
+    1.5.  2(M + 1) + 1 = ((2M + 1) + 1) + 1
+          algebra
+
+    1.6.  2M ≥ 0
+          mun:product-nonneg x := 2, y := M, from K1
+
+    1.7.  2M + 1 ≥ 0
+          inequalities, from 1.6
+
+    1.8.  (2M + 1) + 1 ≥ 0
+          inequalities, from 1.6
+
+    1.9.  Σ(j = 0 to M + 1) (f(2j) + f(2j + 1)) = Σ(j = 0 to M) (f(2j) + f(2j + 1)) + (f(2(M + 1)) + f(2(M + 1) + 1))
+          mun:sum-extended-complex a := 0, n := M
+          requires M ≥ 0: from K1
+
+    1.10. Σ(k = 0 to (2M + 1) + 1) f(k) = Σ(k = 0 to 2M + 1) f(k) + f((2M + 1) + 1)
+          mun:sum-extended-complex a := 0, n := 2M + 1
+          requires 2M + 1 ≥ 0: from 1.7
+
+    1.11. Σ(k = 0 to ((2M + 1) + 1) + 1) f(k) = Σ(k = 0 to (2M + 1) + 1) f(k) + f(((2M + 1) + 1) + 1)
+          mun:sum-extended-complex a := 0, n := (2M + 1) + 1
+          requires (2M + 1) + 1 ≥ 0: from 1.8
+
+    1.12. Σ(k = 0 to 2(M + 1) + 1) f(k) = Σ(j = 0 to M + 1) (f(2j) + f(2j + 1))
+          calculation
+            Σ(k = 0 to 2(M + 1) + 1) f(k) = Σ(k = 0 to ((2M + 1) + 1) + 1) f(k)                       substitute line 1.5
+                 = Σ(k = 0 to (2M + 1) + 1) f(k) + f(((2M + 1) + 1) + 1)                              1.11
+                 = (Σ(k = 0 to 2M + 1) f(k) + f((2M + 1) + 1)) + f(((2M + 1) + 1) + 1)                substitute line 1.10
+                 = Σ(k = 0 to 2M + 1) f(k) + (f(2(M + 1)) + f(2(M + 1) + 1))                          algebra
+                 = Σ(j = 0 to M) (f(2j) + f(2j + 1)) + (f(2(M + 1)) + f(2(M + 1) + 1))                substitute IH
+                 = Σ(j = 0 to M + 1) (f(2j) + f(2j + 1))                                              1.9
+          requires f(2(M + 1)) ∈ ℂ: from H1
+          requires f(2(M + 1) + 1) ∈ ℂ: from H1
+
+2.  Σ(k = 0 to 2m + 1) f(k) = Σ(j = 0 to m) (f(2j) + f(2j + 1))
+    instantiate M := m in line 1
+
+
+lemma sum-in-pairs-over-a-range
+  let m ∈ ℕ₀                                                          (H1)
+  let t : {0, …, 2m + 1} → ℂ                                          (H2)
+  then Σ(k = 0 to 2m + 1) t(k) = Σ(j = 0 to m) (t(2j) + t(2j + 1))
+
+let f(k) = t(k)      if k ∈ {0, …, 2m + 1}
+           0         otherwise,  for k ∈ ℕ₀                           (D1)
+     reads the terms, followed by zeros
+
+1.  For all k ∈ {0, …, 2m + 1}, f(k) = t(k).
+    proof
+    let k ∈ {0, …, 2m + 1}                                            (K1)
+
+    1.1.  f(k) = t(k)
+          D1, from K1
+
+2.  For all k ∈ ℕ₀, f(k) ∈ ℂ.
+    proof
+    let k ∈ ℕ₀                                                        (K2)
+
+    2.1.  k ∈ {0, …, 2m + 1} or k ∉ {0, …, 2m + 1}
+          axi:excluded-middle P := k ∈ {0, …, 2m + 1}
+
+    2.2.  f(k) ∈ ℂ
+          cases, from 2.1
+
+          case
+          assume k ∈ {0, …, 2m + 1}                                   (C1)
+
+          2.2.1.  f(k) = t(k)
+                  instantiate k := k in line 1, from C1
+
+          2.2.2.  f(k) ∈ ℂ
+                  membership, from 2.2.1
+                  requires t(k) ∈ ℂ: mun:function-value f := t, from C1, H2
+
+          case
+          assume k ∉ {0, …, 2m + 1}                                   (C2)
+
+          2.2.3.  f(k) = 0
+                  D1, from C2
+
+          2.2.4.  f(k) ∈ ℂ
+                  membership, from 2.2.3
+
+3.  f : ℕ₀ → ℂ
+    mun:function-into, from 2
+    requires f is a function on ℕ₀: from D1
+
+4.  For all j ∈ {0, …, m}, f(2j) + f(2j + 1) = t(2j) + t(2j + 1).
+    proof
+    let j ∈ {0, …, m}                                                 (K3)
+
+    4.1.  j ≤ m
+          mun:range-bounds, from K3
+
+    4.2.  2j + 1 ≤ 2m + 1
+          inequalities
+            j ≤ m              4.1
+            2j ≤ 2m            multiplying by 2
+            2j + 1 ≤ 2m + 1    adding 1
+
+    4.3.  2j ≤ 2m + 1
+          inequalities, from 4.2
+
+    4.4.  2j ∈ {0, …, 2m + 1}
+          def:range0, from 4.3
+
+    4.5.  2j + 1 ∈ {0, …, 2m + 1}
+          def:range0, from 4.2
+
+    4.6.  f(2j) = t(2j)
+          instantiate k := 2j in line 1, from 4.4
+
+    4.7.  f(2j + 1) = t(2j + 1)
+          instantiate k := 2j + 1 in line 1, from 4.5
+
+    4.8.  f(2j) + f(2j + 1) = t(2j) + t(2j + 1)
+          calculation
+            f(2j) + f(2j + 1) = t(2j) + f(2j + 1)      substitute line 4.6
+                              = t(2j) + t(2j + 1)      substitute line 4.7
+
+5.  For all j ∈ {0, …, m}, f(2j) + f(2j + 1) ∈ ℂ.
+    proof
+    let j ∈ {0, …, m}                                                 (K4)
+
+    5.1.  f(2j) + f(2j + 1) ∈ ℂ
+          membership, from 3
+
+6.  For all j ∈ {0, …, m}, t(2j) + t(2j + 1) ∈ ℂ.
+    proof
+    let j ∈ {0, …, m}                                                 (K5)
+
+    6.1.  f(2j) + f(2j + 1) = t(2j) + t(2j + 1)
+          instantiate j := j in line 4, from K5
+
+    6.2.  f(2j) + f(2j + 1) ∈ ℂ
+          instantiate j := j in line 5, from K5
+
+    6.3.  t(2j) + t(2j + 1) ∈ ℂ
+          substitute f(2j) + f(2j + 1) = t(2j) + t(2j + 1) (line 6.1) into line 6.2
+
+7.  Σ(k = 0 to 2m + 1) t(k) = Σ(j = 0 to m) (t(2j) + t(2j + 1))
+    calculation
+      Σ(k = 0 to 2m + 1) t(k) = Σ(k = 0 to 2m + 1) f(k)                mun:sum-termwise-complex a := 0, b := 2m + 1, from 1
+                              = Σ(j = 0 to m) (f(2j) + f(2j + 1))      lem:sum-in-pairs, from 3
+                              = Σ(j = 0 to m) (t(2j) + t(2j + 1))      mun:sum-termwise-complex a := 0, b := m, from 4
+    requires for all k ∈ {0, …, 2m + 1}, f(k) ∈ ℂ: from 2
+    requires for all j ∈ {0, …, m}, f(2j) + f(2j + 1) ∈ ℂ: from 5
+    requires for all j ∈ {0, …, m}, t(2j) + t(2j + 1) ∈ ℂ: from 6
+
+
+lemma equal-imaginary-parts
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  let d ∈ ℝ                                                           (H4)
+  assume a + i·b = c + i·d                                            (H5)
+  then b = d
+
+1.  a − i·b = c − i·d
+    calculation
+      a − i·b = conj(a + i·b)      mun:conj-of-parts a := a, b := b
+              = conj(c + i·d)      substitute H5
+              = c − i·d            mun:conj-of-parts a := c, b := d
+
+2.  i·i = −1
+    def:i
+
+3.  i·b = i·d
+    algebra, from H5, 1
+    requires i ∈ ℂ: mun:i-complex
+
+4.  b = d
+    calculation
+      b = −((i·i)·b)       algebra, from 2
+        = −(i·(i·b))       algebra
+        = −(i·(i·d))       substitute line 3
+        = −((i·i)·d)       algebra
+        = d                algebra, from 2
+    requires i ∈ ℂ: mun:i-complex
+
+
+lemma sine-of-an-odd-multiple
+  note        cos(nx) + i·sin(nx) is (cos(x) + i·sin(x))ⁿ, by De Moivre. In
+              the binomial expansion the odd powers of i·sin(x) are i times
+              a real number and the even ones are real, so the odd ones add
+              up to i·sin(nx).
+  let x ∈ ℝ                                                           (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  then sin((2m + 1)·x) = sin(x)·(Σ(j = 0 to m) C(2m + 1, 2j + 1)·(cos(x)²)^(m − j)·(−sin(x)²)^j)
+
+let N = 2m + 1, a natural number                                      (D1)
+     mun:nat0-successor k := 2m
+     reads the odd number
+
+let q = −sin(x)², a real number                                       (D2)
+     membership
+     reads the square of i·sin(x)
+
+let g = cos(x)², a real number                                        (D3)
+     membership
+     reads the square of cos(x)
+
+let v = i·sin(x), a complex number                                    (D4)
+     membership
+     requires i ∈ ℂ: mun:i-complex
+     reads the imaginary part with its i
+
+1.  i·i = −1
+    def:i
+
+2.  v² = q
+    calculation
+      v² = (i·sin(x))²         D4
+         = (i·i)·sin(x)²       algebra
+         = (−1)·sin(x)²        substitute line 1
+         = −sin(x)²            algebra
+         = q                   D2
+    requires i ∈ ℂ: mun:i-complex
+
+3.  For all k ∈ {0, …, N}, N − k ∈ ℕ₀.
+    proof
+    let k ∈ {0, …, N}                                                 (K1)
+
+    3.1.  N − k ∈ ℕ₀
+          mun:range-difference a := 0, n := N, from K1
+
+4.  For all j ∈ {0, …, m}, m − j ∈ ℕ₀.
+    proof
+    let j ∈ {0, …, m}                                                 (K2)
+
+    4.1.  m − j ∈ ℕ₀
+          mun:range-difference a := 0, n := m, from K2
+
+5.  For all j ∈ {0, …, m}, 2j ∈ {0, …, N}.
+    proof
+    let j ∈ {0, …, m}                                                 (K3)
+
+    5.1.  j ≤ m
+          mun:range-bounds, from K3
+
+    5.2.  2j + 1 ≤ 2m + 1
+          inequalities
+            j ≤ m              5.1
+            2j ≤ 2m            multiplying by 2
+            2j + 1 ≤ 2m + 1    adding 1
+
+    5.3.  2j ≤ 2m + 1
+          inequalities, from 5.2
+
+    5.4.  2j ≤ N
+          substitute 2m + 1 = N (D1) into line 5.3
+
+    5.5.  2j ∈ {0, …, N}
+          def:range0, from 5.4
+
+6.  For all j ∈ {0, …, m}, 2j + 1 ∈ {0, …, N}.
+    proof
+    let j ∈ {0, …, m}                                                 (K4)
+
+    6.1.  j ≤ m
+          mun:range-bounds, from K4
+
+    6.2.  2j + 1 ≤ 2m + 1
+          inequalities
+            j ≤ m              6.1
+            2j ≤ 2m            multiplying by 2
+            2j + 1 ≤ 2m + 1    adding 1
+
+    6.3.  2j + 1 ≤ N
+          substitute 2m + 1 = N (D1) into line 6.2
+
+    6.4.  2j + 1 ∈ {0, …, N}
+          def:range0, from 6.3
+
+7.  For all j ∈ {0, …, m}, N − 2j ∈ ℕ₀.
+    proof
+    let j ∈ {0, …, m}                                                 (K5)
+
+    7.1.  2j ∈ {0, …, N}
+          instantiate j := j in line 5, from K5
+
+    7.2.  N − 2j ∈ ℕ₀
+          instantiate k := 2j in line 3, from 7.1
+
+let f(k) = C(N, k)·cos(x)^(N − k)·v^k, for k ∈ {0, …, N}              (D5)
+     reads the k-th term of the binomial expansion of (cos(x) + v)ᴺ
+
+let u(j) = C(N, 2j)·cos(x)^(N − 2j)·q^j, for j ∈ {0, …, m}            (D6)
+     requires for all j ∈ {0, …, m}, N − 2j ∈ ℕ₀: from 7
+     reads the real term with the even index 2j
+
+let w(j) = C(N, 2j + 1)·g^(m − j)·q^j, for j ∈ {0, …, m}              (D7)
+     reads the term with the odd index 2j + 1, without its factor v
+
+8.  For all k ∈ {0, …, N}, f(k) ∈ ℂ.
+    proof
+    let k ∈ {0, …, N}                                                 (K6)
+
+    8.1.  f(k) ∈ ℂ
+          membership, from D5, K6
+          requires N − k ∈ ℕ₀: from 3
+
+9.  For all j ∈ {0, …, m}, u(j) ∈ ℝ.
+    proof
+    let j ∈ {0, …, m}                                                 (K7)
+
+    9.1.  u(j) ∈ ℝ
+          membership, from D6, K7
+          requires N − 2j ∈ ℕ₀: from 7
+
+10. For all j ∈ {0, …, m}, w(j) ∈ ℝ.
+    proof
+    let j ∈ {0, …, m}                                                 (K8)
+
+    10.1. w(j) ∈ ℝ
+          membership, from D7, K8
+          requires m − j ∈ ℕ₀: from 4
+
+11. f : {0, …, N} → ℂ
+    mun:function-into, from 8
+    requires f is a function on {0, …, N}: from D5
+
+12. u : {0, …, m} → ℝ
+    mun:function-into, from 9
+    requires u is a function on {0, …, m}: from D6
+
+13. w : {0, …, m} → ℝ
+    mun:function-into, from 10
+    requires w is a function on {0, …, m}: from D7
+
+14. For all j ∈ {0, …, m}, f(2j) = u(j).
+    proof
+    requires 2j ∈ {0, …, N}: from 14.1
+    requires N − 2j ∈ ℕ₀: from 14.2
+    let j ∈ {0, …, m}                                                 (K9)
+
+    14.1. 2j ∈ {0, …, N}
+          instantiate j := j in line 5, from K9
+
+    14.2. N − 2j ∈ ℕ₀
+          instantiate j := j in line 7, from K9
+
+    14.3. v^(2j) = q^j
+          calculation
+            v^(2j) = (v²)^j      mun:power-of-power a := v, m := 2, n := j
+                   = q^j         substitute line 2
+
+    14.4. f(2j) = C(N, 2j)·cos(x)^(N − 2j)·v^(2j)
+          D5, from 14.1
+          requires N − 2j ∈ ℕ₀: from 14.2
+
+    14.5. f(2j) = u(j)
+          calculation
+            f(2j) = C(N, 2j)·cos(x)^(N − 2j)·v^(2j)      14.4
+                  = C(N, 2j)·cos(x)^(N − 2j)·q^j         substitute line 14.3
+                  = u(j)                                 D6
+          requires 2j ∈ {0, …, N}: from 14.1
+          requires N − 2j ∈ ℕ₀: from 14.2
+          requires j ∈ {0, …, m}: from K9
+
+15. For all j ∈ {0, …, m}, f(2j + 1) = v·w(j).
+    proof
+    requires 2j + 1 ∈ {0, …, N}: from 15.1
+    requires m − j ∈ ℕ₀: from 15.2
+    let j ∈ {0, …, m}                                                 (K10)
+
+    15.1. 2j + 1 ∈ {0, …, N}
+          instantiate j := j in line 6, from K10
+
+    15.2. m − j ∈ ℕ₀
+          instantiate j := j in line 4, from K10
+
+    15.3. N − (2j + 1) ∈ ℕ₀
+          instantiate k := 2j + 1 in line 3, from 15.1
+
+    15.4. v^(2j) = (v²)^j
+          mun:power-of-power a := v, m := 2, n := j
+
+    15.5. v^(2j + 1) = q^j·v
+          calculation
+            v^(2j + 1) = v^(2j)·v      mun:exponent-step a := v, m := 2j
+                       = (v²)^j·v      substitute line 15.4
+                       = q^j·v         substitute line 2
+
+    15.6. N − (2j + 1) = 2(m − j)
+          algebra, from D1
+
+    15.7. cos(x)^(N − (2j + 1)) = g^(m − j)
+          calculation
+            cos(x)^(N − (2j + 1)) = cos(x)^(2(m − j))      substitute line 15.6
+                                  = (cos(x)²)^(m − j)      mun:power-of-power a := cos(x), m := 2, n := m − j
+                                  = g^(m − j)              D3
+          requires m − j ∈ ℕ₀: from 15.2
+          requires N − (2j + 1) ∈ ℕ₀: from 15.3
+
+    15.8. f(2j + 1) = C(N, 2j + 1)·cos(x)^(N − (2j + 1))·v^(2j + 1)
+          D5, from 15.1
+          requires N − (2j + 1) ∈ ℕ₀: from 15.3
+
+    15.9. f(2j + 1) = v·w(j)
+          calculation
+            f(2j + 1) = C(N, 2j + 1)·cos(x)^(N − (2j + 1))·v^(2j + 1)      15.8
+                      = C(N, 2j + 1)·g^(m − j)·v^(2j + 1)                  substitute line 15.7
+                      = C(N, 2j + 1)·g^(m − j)·(q^j·v)                     substitute line 15.5
+                      = v·(C(N, 2j + 1)·g^(m − j)·q^j)                     algebra
+                      = v·w(j)                                             D7
+          requires N − (2j + 1) ∈ ℕ₀: from 15.3
+          requires m − j ∈ ℕ₀: from 15.2
+          requires 2j + 1 ∈ {0, …, N}: from 15.1
+          requires j ∈ {0, …, m}: from K10
+
+16. For all j ∈ {0, …, m}, f(2j) + f(2j + 1) = u(j) + v·w(j).
+    proof
+    requires 2j ∈ {0, …, N}: from 16.1
+    requires 2j + 1 ∈ {0, …, N}: from 16.2
+    let j ∈ {0, …, m}                                                 (K11)
+
+    16.1. 2j ∈ {0, …, N}
+          instantiate j := j in line 5, from K11
+
+    16.2. 2j + 1 ∈ {0, …, N}
+          instantiate j := j in line 6, from K11
+
+    16.3. f(2j) = u(j)
+          instantiate j := j in line 14, from K11
+          requires 2j ∈ {0, …, N}: from 16.1
+
+    16.4. f(2j + 1) = v·w(j)
+          instantiate j := j in line 15, from K11
+          requires 2j + 1 ∈ {0, …, N}: from 16.2
+
+    16.5. f(2j) + f(2j + 1) = u(j) + v·w(j)
+          calculation
+            f(2j) + f(2j + 1) = u(j) + f(2j + 1)      substitute line 16.3
+                              = u(j) + v·w(j)         substitute line 16.4
+          requires 2j ∈ {0, …, N}: from 16.1
+          requires 2j + 1 ∈ {0, …, N}: from 16.2
+
+17. For all j ∈ {0, …, m}, u(j) + v·w(j) ∈ ℂ.
+    proof
+    let j ∈ {0, …, m}                                                 (K12)
+
+    17.1. u(j) + v·w(j) ∈ ℂ
+          membership
+          requires u(j) ∈ ℝ: from 9
+          requires w(j) ∈ ℝ: from 10
+
+18. For all j ∈ {0, …, m}, f(2j) + f(2j + 1) ∈ ℂ.
+    proof
+    requires 2j ∈ {0, …, N}: from 18.1
+    requires 2j + 1 ∈ {0, …, N}: from 18.2
+    let j ∈ {0, …, m}                                                 (K13)
+
+    18.1. 2j ∈ {0, …, N}
+          instantiate j := j in line 5, from K13
+
+    18.2. 2j + 1 ∈ {0, …, N}
+          instantiate j := j in line 6, from K13
+
+    18.3. f(2j) + f(2j + 1) = u(j) + v·w(j)
+          instantiate j := j in line 16, from K13
+          requires 2j ∈ {0, …, N}: from 18.1
+          requires 2j + 1 ∈ {0, …, N}: from 18.2
+
+    18.4. u(j) + v·w(j) ∈ ℂ
+          instantiate j := j in line 17, from K13
+
+    18.5. f(2j) + f(2j + 1) ∈ ℂ
+          substitute f(2j) + f(2j + 1) = u(j) + v·w(j) (line 18.3) into line 18.4
+          requires 2j ∈ {0, …, N}: from 18.1
+          requires 2j + 1 ∈ {0, …, N}: from 18.2
+
+19. (cos(x) + v)^N = Σ(k = 0 to N) f(k)
+    lem:binomial-complex x := cos(x), y := v, n := N, from D5
+
+20. Σ(k = 0 to N) f(k) = Σ(j = 0 to m) (f(2j) + f(2j + 1))
+    lem:sum-in-pairs-over-a-range t := f, from D1, 11
+
+21. For all j ∈ {0, …, m}, v·w(j) ∈ ℂ.
+    proof
+    let j ∈ {0, …, m}                                                 (K14)
+
+    21.1. v·w(j) ∈ ℂ
+          membership
+          requires w(j) ∈ ℝ: from 10
+
+22. v·(Σ(j = 0 to m) w(j)) = Σ(j = 0 to m) v·w(j)
+    mun:sum-scaled-complex a := 0, b := m, c := v, t := w
+    requires w : {0, …, m} → ℂ: from 13
+
+23. (cos(x) + v)^N = Σ(j = 0 to m) u(j) + v·(Σ(j = 0 to m) w(j))
+    calculation
+      (cos(x) + v)^N = Σ(k = 0 to N) f(k)                                      19
+                     = Σ(j = 0 to m) (f(2j) + f(2j + 1))                       20
+                     = Σ(j = 0 to m) (u(j) + v·w(j))                           mun:sum-termwise-complex a := 0, b := m, from 16
+                     = Σ(j = 0 to m) u(j) + Σ(j = 0 to m) v·w(j)               mun:sum-add-complex a := 0, b := m, t := u
+                     = Σ(j = 0 to m) u(j) + v·(Σ(j = 0 to m) w(j))             substitute line 22
+    requires for all j ∈ {0, …, m}, f(2j) + f(2j + 1) ∈ ℂ: from 18
+    requires for all j ∈ {0, …, m}, u(j) + v·w(j) ∈ ℂ: from 17
+    requires for all j ∈ {0, …, m}, v·w(j) ∈ ℂ: from 21
+    requires u : {0, …, m} → ℂ: from 12
+
+24. Σ(j = 0 to m) u(j) ∈ ℝ
+    mun:sum-real a := 0, b := m, from 12
+
+25. Σ(j = 0 to m) w(j) ∈ ℝ
+    mun:sum-real a := 0, b := m, from 13
+
+26. (cos(x) + i·sin(x))^N = cos(N·x) + i·sin(N·x)
+    thm:de-moivre n := N
+
+27. cos(N·x) + i·sin(N·x) = Σ(j = 0 to m) u(j) + i·(sin(x)·(Σ(j = 0 to m) w(j)))
+    calculation
+      cos(N·x) + i·sin(N·x) = (cos(x) + i·sin(x))^N                                            26
+                            = (cos(x) + v)^N                                                   D4
+                            = Σ(j = 0 to m) u(j) + v·(Σ(j = 0 to m) w(j))                      23
+                            = Σ(j = 0 to m) u(j) + (i·sin(x))·(Σ(j = 0 to m) w(j))             D4
+                            = Σ(j = 0 to m) u(j) + i·(sin(x)·(Σ(j = 0 to m) w(j)))             algebra
+    requires i ∈ ℂ: mun:i-complex
+    requires Σ(j = 0 to m) u(j) ∈ ℝ: from 24
+    requires Σ(j = 0 to m) w(j) ∈ ℝ: from 25
+
+28. sin(N·x) = sin(x)·(Σ(j = 0 to m) w(j))
+    lem:equal-imaginary-parts a := cos(N·x), b := sin(N·x), c := Σ(j = 0 to m) u(j), d := sin(x)·(Σ(j = 0 to m) w(j)), from 27
+    requires Σ(j = 0 to m) u(j) ∈ ℝ: from 24
+    requires sin(x)·(Σ(j = 0 to m) w(j)) ∈ ℝ: membership, from 25
+
+29. sin((2m + 1)·x) = sin(x)·(Σ(j = 0 to m) C(2m + 1, 2j + 1)·(cos(x)²)^(m − j)·(−sin(x)²)^j)
+    restate D1, D2, D3, D7, 28
+
