@@ -435,9 +435,7 @@ elaborator's order and not the author's.
 Which letter a statement binds is no part of what it says, and a lemma's
 disjointness conditions are about letters, so the letters a lemma keeps apart
 from its scope are chosen by one rule rather than searched for. A hypothesis
-saying Σ(k = 1 to n) … → 1 as n → ∞ binds k and n in the theorem's own scope,
-and `sersumlim`, which `def:stdlib/calculus/series-sum`'s metamath-proof names, keeps both
-apart from any scope it is used under; `gpartsfin`, which
+may bind a letter in the theorem's own scope: `gpartsfin`, which
 `mun:stdlib/counting/parts-finite`'s metamath-proof names, keeps its y apart from a scope
 that may itself say "for all Y ∈ K", binding the same letter. So:
 
@@ -2112,17 +2110,6 @@ holds before they are given the page's, or the page's x would be caught.
 Spellings are read in one direction, of what a lemma says, and never of a
 claim.
 
-The limit of a sequence is `climnnre`, which this corpus proves in
-`corpus/elaboration/stdlib/proved.mm`, because set.mm's `clim2` names its index apart
-from the map it reads, and a sequence the page writes as a rule in n is a map
-binding n. `climnnre` states the limit as the page does — for all ε ∈ ℝ with
-ε > 0 a natural number N past which every term is within ε — from
-`rlimclim`, `rlim2`, `ralrp` and `rexuzre`. The value of a series is
-`sersumlim`, proved there from `isumclim3` and `climuni`. Both are in
-deduction form, as set.mm's series lemmas are, and a definition lemma in
-deduction form assumes a formula it says nothing else about: that formula is
-the step's scope, and the lemma's hypotheses are asked under it.
-
 **What a requires line takes from the line it cites** is the fact as that
 line writes it, one of its sentences or what the line unfolds to where its
 reason is a definition the notation folds away (`unfolded_at`). Such a
@@ -2514,7 +2501,7 @@ which is what tells |x − c| of two numbers from |PQ| of two points, and a
 term with no reading is said in set.mm's spelling whole. "nothing says ∠QPR
 ∈ ℝ, which this step needs" was said of
 `( abs ` ( ( B - A ) ang ( C - A ) ) )`. A citation no clause of an item
-reaches says why each clause stopped: "no clause of def:series-sum gives
+reaches says why each clause stopped: "no clause of … reaches
 what step 5 claims: cannot settle 1 / T(k) ∈ ℝ". `tests/said_back.rs`
 elaborates every theorem with each sentence its steps claim said back and
 read again.

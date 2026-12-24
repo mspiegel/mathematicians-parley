@@ -888,7 +888,7 @@ item, 633 cite a mundane theorem and 26 a definition.
    {1, …, n}. set.mm's ℕ (`dfnn3`) is the intersection of every set of reals
    that holds 1 and is closed under adding 1, which needs a notation for the
    intersection of a set of sets, and ℤ (`elz`) is defined from ℕ.
-2. **`bijection` and `series-sum` state one direction of their meaning.**
+2. **`bijection` states one direction of its meaning.**
    `bijection` says a map that is one-to-one and onto gives a bijection, and
    `notation bijection` reads "there is a bijection from X to Y" as set.mm's
    equinumerosity. The way back is the theorem `bijection-onto`, which says
@@ -896,8 +896,7 @@ item, 633 cite a mundane theorem and 26 a definition.
    definition saying there is a bijection from X to Y exactly when some f :
    X → Y is one-to-one and onto could be written, since the formula language
    says "there is f : X → Y with …" and `f : X → Y is one-to-one and onto`,
-   and would replace both. `series-sum`
-   likewise says the partial sums' limit is the sum, and not the other way.
+   and would replace both.
 3. **Matrices, for Cramer's rule and Cayley–Hamilton.** A new file,
    `corpus/stdlib/matrices.records`, holds:
    - the permutations of a set and the sign of a permutation, which det
@@ -918,5 +917,5 @@ item, 633 cite a mundane theorem and 26 a definition.
 
    adj is defined by cofactors even though defining it by replacing a
    column with a unit vector is closer to both backends. A library
-   definition is the textbook's, and the backends bridge to it, as for
-   `series-sum` and `continuous-on`. The column form can be a theorem.
+   definition is the textbook's, and the backends bridge to it.
+   The column form can be a theorem.

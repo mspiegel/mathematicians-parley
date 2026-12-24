@@ -530,12 +530,12 @@ out at that step.
     cites gives the same membership and the `let` stands first on the page;
   - a binder's member: a "for all", a "there is", or a sum or product over
     a set runs it over the set it writes, an integral over the closed
-    interval between its ends, a series from 1 or 0 over ℕ or ℕ₀, with the
-    binder's set (`Member`), an entry for each set where several binders
-    give it;
+    interval between its ends, a map over the set it is given on, as a
+    sequence's limit or a series over ℕ or ℕ₀, with the binder's set
+    (`Member`), an entry for each set where several binders give it;
   - the line or `let` saying the argument is in the domain with points
     taken out, x ∈ V ∖ {v(0)} (`TakenFrom`);
-  - a sum's range (`SumRange`), or ℕ at a sequence's index (`LimitIndex`);
+  - a sum's range (`SumRange`);
   - the membership rule (`Shown`);
   - the membership rule applied to the argument with its define written
     out, each line it names with where the step supplies it

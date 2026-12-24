@@ -964,8 +964,9 @@ arithmetic, √8 = 2√2 or sin(9π/4) = √2/2, is proved value by value as the
 method table says, and an item
 stated over ℂ cited at reals is read back in ℝ (each complex operation read
 as the real one cast, as a citation is).
-x(n) → L as n → ∞ is `Filter.Tendsto (fun n : ℤ => x n) Filter.atTop (nhds L)`,
-proved from Mathlib's ε–N form in `Calculus.lean`; [a, b] is `Set.Icc a b`.
+lim(n → ∞) x(n) = L is written out as its define says it, for all ε > 0 an N
+past which |x(n) − L| < ε, and a series as the L its partial sums tend to;
+[a, b] is `Set.Icc a b`.
 Floor takes ℝ, as set.mm's does, and a term the theorem takes
 the floor of is a real wherever it is written. A claim about natural numbers
 inside a limit's proof is written in ℝ from the start.
