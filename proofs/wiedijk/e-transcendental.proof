@@ -1,0 +1,627 @@
+import definition         stdlib/counting/factorial
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/logarithms/exp
+import definition         stdlib/numbers/abs
+import definition         stdlib/sequences/sequence-limit
+import mundane theorem    stdlib/calculus/open-interval-real
+import mundane theorem    stdlib/derivatives/derivative-combination
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/logarithms/exp-positive
+import mundane theorem    stdlib/logarithms/exp-sum
+import mundane theorem    stdlib/numbers/exponent-step
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/numbers/nat-minus-one
+import mundane theorem    stdlib/numbers/nat0-successor
+import mundane theorem    stdlib/numbers/power-less
+import mundane theorem    stdlib/numbers/power-nat
+import mundane theorem    stdlib/numbers/power-nonneg
+import mundane theorem    stdlib/numbers/power-of-product
+import mundane theorem    stdlib/numbers/product-nonneg
+import mundane theorem    stdlib/numbers/quotient-nonneg
+import mundane theorem    stdlib/numbers/reciprocal-positive
+import mundane theorem    stdlib/numbers/zero-power
+import mundane theorem    stdlib/sets/subset-self
+import theorem            stdlib/derivatives/derivative-power
+import theorem            stdlib/derivatives/derivative-product-by-rule
+import theorem            stdlib/exponential/derivative-exp-multiple
+import theorem            stdlib/logarithms/one-plus-at-most-exp
+import theorem            stdlib/sequences/limit-by-a-bound
+import theorem            stdlib/sequences/limit-difference
+import theorem            stdlib/sequences/limit-multiple
+import theorem            stdlib/sequences/limit-one-over-n
+
+define weighted-integral: f has weighted integral M means
+       M ∈ ℝ and there is u : ℝ → ℝ with u(0) = M and (for all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0),
+       where f is a function from numbers to numbers                  (D1)
+       reads the integral of f(x)·exp(−x) over all x ≥ 0 is M, u(x) being its part from x on
+
+define integer-moments: g has integer moments means
+       g(0) ∈ ℤ and for all q ∈ ℕ₀, for all p : ℝ → ℝ, if for all x ∈ ℝ, p(x) = x^q·g(x) then there is N ∈ ℤ with p has weighted integral q!·g(0) + (q + 1)!·N,
+       where g is a function from numbers to numbers                  (D2)
+       reads x^q·g(x) has weighted integral q!·g(0), up to a multiple of (q + 1)!, as a polynomial with integer coefficients does
+
+lemma exp-power
+  let x ∈ ℝ                                                           (H1)
+  then for all m ∈ ℕ₀, exp(x)^m = exp(m·x)
+  by          induction on m starting at 0
+
+base
+1.  exp(x)^0 = exp(0·x)
+    calculation
+      exp(x)^0 = 1             algebra
+               = exp(0)        real arithmetic
+               = exp(0·x)      algebra
+
+step
+let m ∈ ℕ₀                                                            (K)
+assume the theorem is true for m, the induction hypothesis            (IH)
+
+2.  exp(x)^(m + 1) = exp((m + 1)·x)
+    calculation
+      exp(x)^(m + 1) = exp(x)^m·exp(x)       mun:exponent-step a := exp(x)
+                     = exp(m·x)·exp(x)       substitute IH
+                     = exp(m·x + x)          mun:exp-sum a := m·x, b := x
+                     = exp((m + 1)·x)        algebra
+
+lemma power-decays
+  note        With m = q + 1, n/m is below exp(n/m), so n^m is at most
+              m^m·exp(n), and n^q·exp(−n) is at most m^m/n.
+  let q ∈ ℕ₀                                                          (H1)
+  then lim(n → ∞) n^q·exp(−n) = 0
+
+let m = q + 1, a natural number                                       (D3)
+    mun:nat0-successor k := q
+    reads the next power
+
+let K = m^m, a natural number                                         (D4)
+    mun:power-nat a := m, m := m
+    reads a bound of n times each term
+
+1.  For all n ∈ ℕ, |n^q·exp(−n) − 0| ≤ K·(1/n).
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  1 + n/m ≤ exp(n/m)
+          thm:one-plus-at-most-exp x := n/m
+
+    1.2.  n/m < exp(n/m)
+          inequalities, from 1.1
+
+    1.3.  0 ≤ n/m
+          mun:quotient-nonneg x := n, y := m
+          requires n ≥ 0: inequalities, from K1
+          requires m > 0: inequalities, from D3
+
+    1.4.  (n/m)^m < exp(n/m)^m
+          mun:power-less x := n/m, y := exp(n/m), n := m, from 1.2, 1.3
+
+    1.5.  For all j ∈ ℕ₀, exp(n/m)^j = exp(j·(n/m)).
+          lem:exp-power x := n/m
+
+    1.6.  exp(n/m)^m = exp(m·(n/m))
+          instantiate j := m in line 1.5
+
+    1.7.  (n/m)^m < exp(n)
+          substitute
+            (n/m)^m < exp(n/m)^m            1.4
+            (n/m)^m < exp(m·(n/m))          substitute line 1.6
+            (n/m)^m < exp(n)                algebra
+
+    1.8.  K > 0
+          inequalities, from D4
+
+    1.9.  n = m·(n/m)
+          algebra
+
+    1.10. n^m = K·(n/m)^m
+          calculation
+            n^m = (m·(n/m))^m            substitute line 1.9
+                = m^m·(n/m)^m            mun:power-of-product a := m, b := n/m, n := m
+                = K·(n/m)^m              D4
+
+    1.11. n^m = n^q·n
+          calculation
+            n^m = n^(q + 1)              D3
+                = n^q·n                  mun:exponent-step a := n, m := q
+
+    1.12. n^q·n < K·exp(n)
+          calculation
+            n^q·n = n^m                  1.11
+                  = K·(n/m)^m            1.10
+                  < K·exp(n)             mun:less-scaled x := (n/m)^m, y := exp(n), c := K, from 1.7, 1.8
+
+    1.13. exp(−n) > 0
+          mun:exp-positive x := −n
+
+    1.14. exp(−n)·exp(n) = 1
+          calculation
+            exp(−n)·exp(n) = exp(−n + n)      mun:exp-sum a := −n, b := n
+                           = exp(0)           algebra
+                           = 1                real arithmetic
+
+    1.15. (n^q·exp(−n))·n < K
+          calculation
+            (n^q·exp(−n))·n = exp(−n)·(n^q·n)            algebra
+                            < exp(−n)·(K·exp(n))         mun:less-scaled x := n^q·n, y := K·exp(n), c := exp(−n), from 1.12, 1.13
+                            = K                          algebra, from 1.14
+
+    1.16. 1/n > 0
+          mun:reciprocal-positive x := n
+          requires n > 0: inequalities, from K1
+
+    1.17. n^q·exp(−n) < K·(1/n)
+          calculation
+            n^q·exp(−n) = (1/n)·((n^q·exp(−n))·n)       algebra
+                        < (1/n)·K                       mun:less-scaled x := (n^q·exp(−n))·n, y := K, c := 1/n, from 1.15, 1.16
+                        = K·(1/n)                       algebra
+
+    1.18. n^q ≥ 0
+          mun:power-nonneg a := n, m := q
+          requires n ≥ 0: inequalities, from K1
+
+    1.19. exp(−n) ≥ 0
+          inequalities
+            exp(−n) > 0       1.13
+            exp(−n) ≥ 0       weakening
+
+    1.20. n^q·exp(−n) ≥ 0
+          mun:product-nonneg x := n^q, y := exp(−n), from 1.18, 1.19
+
+    1.21. n^q·exp(−n) ≤ K·(1/n)
+          inequalities
+            n^q·exp(−n) < K·(1/n)       1.17
+            n^q·exp(−n) ≤ K·(1/n)       weakening
+
+    1.22. |n^q·exp(−n) − 0| ≤ K·(1/n)
+          calculation
+            |n^q·exp(−n) − 0| = |n^q·exp(−n)|       algebra
+                              = n^q·exp(−n)         def:abs x := n^q·exp(−n), from 1.20
+                              ≤ K·(1/n)             1.21
+
+2.  lim(n → ∞) 1/n = 0
+    thm:limit-one-over-n
+
+3.  For all n ∈ ℕ, 1/n ∈ ℝ.
+    membership
+
+4.  lim(n → ∞) K·(1/n) = K·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ 1/n), from 2
+    requires (n ∈ ℕ ↦ 1/n) : ℕ → ℝ: mun:function-into, from 3
+
+5.  lim(n → ∞) K·(1/n) = 0
+    substitute
+      lim(n → ∞) K·(1/n) = K·0      4
+      lim(n → ∞) K·(1/n) = 0        algebra
+
+6.  For all n ∈ ℕ, n^q·exp(−n) ∈ ℝ.
+    membership
+
+7.  For all n ∈ ℕ, K·(1/n) ∈ ℝ.
+    membership
+
+8.  lim(n → ∞) n^q·exp(−n) = 0
+    thm:limit-by-a-bound a := (n ∈ ℕ ↦ n^q·exp(−n)), e := (n ∈ ℕ ↦ K·(1/n)), from 1, 5
+    requires (n ∈ ℕ ↦ n^q·exp(−n)) : ℕ → ℝ: mun:function-into, from 6
+    requires (n ∈ ℕ ↦ K·(1/n)) : ℕ → ℝ: mun:function-into, from 7
+
+lemma weighted-integral-combination
+  note        The parts from x on combine as the functions do.
+  let f : ℝ → ℝ                                                       (H1)
+  let g : ℝ → ℝ                                                       (H2)
+  let h : ℝ → ℝ                                                       (H3)
+  let p ∈ ℝ                                                           (H4)
+  let q ∈ ℝ                                                           (H5)
+  assume for all x ∈ ℝ, h(x) = p·f(x) − q·g(x)                        (H6)
+  let L ∈ ℝ                                                           (H7)
+  let M ∈ ℝ                                                           (H8)
+  assume f has weighted integral L                                    (H9)
+  assume g has weighted integral M                                    (H10)
+  then h has weighted integral p·L − q·M
+
+1.  L ∈ ℝ and there is u : ℝ → ℝ with u(0) = L and (for all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    D1, from H9
+
+2.  u : ℝ → ℝ. u(0) = L. For all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x. lim(n → ∞) u(n) = 0.
+    obtain u from line 1
+
+3.  M ∈ ℝ and there is u : ℝ → ℝ with u(0) = M and (for all x ∈ ℝ, u has derivative −(g(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    D1 f := g, from H10
+
+4.  v : ℝ → ℝ. v(0) = M. For all x ∈ ℝ, v has derivative −(g(x)·exp(−x)) at x. lim(n → ∞) v(n) = 0.
+    obtain v from line 3
+
+let w(x) = p·u(x) − q·v(x), for x ∈ ℝ                                 (D3)
+    reads the part of h's integral from x on
+
+5.  For all x ∈ ℝ, w(x) ∈ ℝ.
+    membership, from D3, 2, 4
+
+6.  w : ℝ → ℝ
+    mun:function-into, from 5
+    requires w is a function on ℝ: from D3
+
+7.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+8.  For all x ∈ ℝ, w(x) = p·u(x) − q·v(x).
+    D3
+
+9.  For all x ∈ ℝ, w has derivative −(h(x)·exp(−x)) at x.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    let A = −(f(x)·exp(−x)), a real number                            (D4)
+        membership, from H1
+        reads the slope of u at x
+
+    let B = −(g(x)·exp(−x)), a real number                            (D5)
+        membership, from H2
+        reads the slope of v at x
+
+    9.1.  u has derivative A at x
+          instantiate x := x in line 2, from D4
+
+    9.2.  v has derivative B at x
+          instantiate x := x in line 4, from D5
+
+    9.3.  w has derivative p·A − q·B at x
+          mun:derivative-combination D := ℝ, f := u, g := v, from 2, 4, 6, 7, 8, 9.1, 9.2
+
+    9.4.  h(x) = p·f(x) − q·g(x)
+          instantiate x := x in H6
+
+    9.5.  p·A − q·B = −(h(x)·exp(−x))
+          algebra, from D4, D5, 9.4
+          requires f(x) ∈ ℝ: from H1
+          requires g(x) ∈ ℝ: from H2
+
+    9.6.  w has derivative −(h(x)·exp(−x)) at x
+          substitute p·A − q·B = −(h(x)·exp(−x)) (line 9.5) into line 9.3
+
+10. w(0) = p·L − q·M
+    calculation
+      w(0) = p·u(0) − q·v(0)       D3
+           = p·L − q·v(0)          substitute line 2
+           = p·L − q·M             substitute line 4
+
+11. For all n ∈ ℕ, u(n) ∈ ℝ.
+    membership, from 2
+
+12. For all n ∈ ℕ, v(n) ∈ ℝ.
+    membership, from 4
+
+13. (n ∈ ℕ ↦ u(n)) : ℕ → ℝ
+    mun:function-into, from 11
+
+14. (n ∈ ℕ ↦ v(n)) : ℕ → ℝ
+    mun:function-into, from 12
+
+15. lim(n → ∞) p·u(n) = p·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ u(n)), from 2, 13
+
+16. lim(n → ∞) q·v(n) = q·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ v(n)), from 4, 14
+
+17. For all n ∈ ℕ, p·u(n) ∈ ℝ.
+    membership, from 2
+
+18. For all n ∈ ℕ, q·v(n) ∈ ℝ.
+    membership, from 4
+
+19. lim(n → ∞) (p·u(n) − q·v(n)) = p·0 − q·0
+    thm:limit-difference a := (n ∈ ℕ ↦ p·u(n)), b := (n ∈ ℕ ↦ q·v(n)), from 15, 16
+    requires (n ∈ ℕ ↦ p·u(n)) : ℕ → ℝ: mun:function-into, from 17
+    requires (n ∈ ℕ ↦ q·v(n)) : ℕ → ℝ: mun:function-into, from 18
+
+20. lim(n → ∞) (p·u(n) − q·v(n)) = 0
+    substitute
+      lim(n → ∞) (p·u(n) − q·v(n)) = p·0 − q·0       19
+      lim(n → ∞) (p·u(n) − q·v(n)) = 0               algebra
+
+21.  lim(n → ∞) w(n) = 0
+    restate D3, 20
+
+22. There is u : ℝ → ℝ with u(0) = p·L − q·M and (for all x ∈ ℝ, u has derivative −(h(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    exhibit, from 6, 9, 10, 21
+
+23. h has weighted integral p·L − q·M
+    D1 f := h, M := p·L − q·M, from 22
+
+lemma power-times-exp
+  let m ∈ ℕ₀                                                          (H1)
+  let h : ℝ → ℝ                                                       (H2)
+  assume for all x ∈ ℝ, h(x) = x^(m + 1)·exp(−x)                      (H3)
+  let c ∈ ℝ                                                           (H4)
+  then h has derivative (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c) at c
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+2.  (c − 1, c + 1) ⊆ ℝ
+    mun:open-interval-real a := c − 1, b := c + 1
+
+let P(x) = x^(m + 1), for x ∈ ℝ                                       (D3)
+    reads the power
+
+let E(x) = exp((−1)·x), for x ∈ ℝ                                       (D4)
+    reads the decaying factor
+
+3.  For all x ∈ ℝ, P(x) ∈ ℝ.
+    membership, from D3
+
+4.  P : ℝ → ℝ
+    mun:function-into, from 3
+    requires P is a function on ℝ: from D3
+
+5.  For all x ∈ ℝ, E(x) ∈ ℝ.
+    membership, from D4
+
+6.  E : ℝ → ℝ
+    mun:function-into, from 5
+    requires E is a function on ℝ: from D4
+
+7.  For all x ∈ ℝ, P(x) = x^(m + 1).
+    D3
+
+8.  For all x ∈ ℝ, E(x) = exp((−1)·x).
+    D4
+
+9.  m + 1 ∈ ℕ
+    mun:nat0-successor k := m
+
+10. P has derivative (m + 1)·c^(m + 1 − 1) at c
+    thm:derivative-power D := ℝ, h := P, n := m + 1, r := 1, from 1, 2, 4, 7, 9
+    requires m + 1 − 1 ∈ ℕ₀: mun:nat-minus-one n := m + 1, from 9
+
+11. P has derivative (m + 1)·c^m at c
+    substitute
+      P has derivative (m + 1)·c^(m + 1 − 1) at c      10
+      P has derivative (m + 1)·c^m at c                algebra
+
+12. E has derivative (−1)·exp((−1)·c) at c
+    thm:derivative-exp-multiple D := ℝ, h := E, s := −1, r := 1, from 1, 2, 6, 8
+
+13. For all x ∈ ℝ, h(x) = P(x)·E(x).
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    13.1. h(x) = P(x)·E(x)
+          calculation
+            h(x) = x^(m + 1)·exp(−x)         H3
+                 = x^(m + 1)·exp((−1)·x)       algebra
+                 = P(x)·E(x)                 algebra, from D3, D4
+
+14. h has derivative (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) at c
+    thm:derivative-product-by-rule D := ℝ, f := P, g := E, L := (m + 1)·c^m, M := (−1)·exp((−1)·c), from H2, 1, 4, 6, 11, 12, 13
+
+15. (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) = (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c)
+    algebra, from D3, D4
+
+16. h has derivative (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c) at c
+    substitute (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) = (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c) (line 15) into line 14
+
+lemma weighted-integral-power
+  note        The integral of x^q·exp(−x) is q!. The part of x^(m + 1)·exp(−x)
+              from x on is (m + 1) times that of x^m·exp(−x), and
+              x^(m + 1)·exp(−x) more, by parts.
+  then for all q ∈ ℕ₀, for all f : ℝ → ℝ, if for all x ∈ ℝ, f(x) = x^q then f has weighted integral q!
+  by          induction on q starting at 0
+
+base
+1.  For all f : ℝ → ℝ, if for all x ∈ ℝ, f(x) = x^0 then f has weighted integral 0!.
+    proof
+    let f : ℝ → ℝ                                                     (K1)
+    assume for all x ∈ ℝ, f(x) = x^0                                  (A1)
+
+    let u(x) = x^0·exp(−x), for x ∈ ℝ                                 (D3)
+        reads the part of the integral of exp(−x) from x on
+
+    1.1.  For all x ∈ ℝ, u(x) ∈ ℝ.
+          membership, from D3
+
+    1.2.  u : ℝ → ℝ
+          mun:function-into, from 1.1
+          requires u is a function on ℝ: from D3
+
+    1.3.  u(0) = 0!
+          calculation
+            u(0) = 0^0·exp(−0)     D3
+                 = 0!              real arithmetic
+
+    1.4.  For all x ∈ ℝ, u(x) = exp((−1)·x).
+          algebra, from D3
+
+    1.5.  ℝ ⊆ ℝ
+          mun:subset-self X := ℝ
+
+    1.6.  For all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x.
+          proof
+          let x ∈ ℝ                                                   (K2)
+
+          1.6.1.  (x − 1, x + 1) ⊆ ℝ
+                  mun:open-interval-real a := x − 1, b := x + 1
+
+          1.6.2.  u has derivative (−1)·exp((−1)·x) at x
+                  thm:derivative-exp-multiple D := ℝ, h := u, s := −1, r := 1, from 1.2, 1.4, 1.5, 1.6.1
+
+          1.6.3.  f(x) = x^0
+                  instantiate x := x in A1
+
+          1.6.4.  (−1)·exp((−1)·x) = −(f(x)·exp(−x))
+                  algebra, from 1.6.3
+
+          1.6.5.  u has derivative −(f(x)·exp(−x)) at x
+                  substitute (−1)·exp((−1)·x) = −(f(x)·exp(−x)) (line 1.6.4) into line 1.6.2
+
+    1.7.  lim(n → ∞) n^0·exp(−n) = 0
+          lem:power-decays q := 0
+
+    1.8.  lim(n → ∞) u(n) = 0
+          restate D3, 1.7
+
+    1.9.  There is u : ℝ → ℝ with u(0) = 0! and (for all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+          exhibit, from 1.2, 1.3, 1.6, 1.8
+
+    1.10. f has weighted integral 0!
+          D1 M := 0!, from 1.9
+
+step
+let q ∈ ℕ₀                                                            (K)
+assume the theorem is true for q, the induction hypothesis            (IH)
+by          proof
+let f : ℝ → ℝ                                                         (K3)
+assume for all x ∈ ℝ, f(x) = x^(q + 1)                                (A2)
+
+let g(x) = x^q, for x ∈ ℝ                                             (D4)
+    reads the power before
+
+2.  For all x ∈ ℝ, g(x) ∈ ℝ.
+    membership, from D4
+
+3.  g : ℝ → ℝ
+    mun:function-into, from 2
+    requires g is a function on ℝ: from D4
+
+4.  For all x ∈ ℝ, g(x) = x^q.
+    D4
+
+5.  g has weighted integral q!
+    instantiate f := g in IH, from 3, 4
+
+6.  q! ∈ ℝ and there is u : ℝ → ℝ with u(0) = q! and (for all x ∈ ℝ, u has derivative −(g(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    D1 f := g, M := q!, from 5
+
+7.  v : ℝ → ℝ. v(0) = q!. For all x ∈ ℝ, v has derivative −(g(x)·exp(−x)) at x. lim(n → ∞) v(n) = 0.
+    obtain v from line 6
+
+let R(x) = x^(q + 1)·exp(−x), for x ∈ ℝ                               (D5)
+    reads the product the parts leave
+
+8.  For all x ∈ ℝ, R(x) ∈ ℝ.
+    membership, from D5
+
+9.  R : ℝ → ℝ
+    mun:function-into, from 8
+    requires R is a function on ℝ: from D5
+
+10. For all x ∈ ℝ, R(x) = x^(q + 1)·exp(−x).
+    D5
+
+let w(x) = (q + 1)·v(x) − (−1)·R(x), for x ∈ ℝ                        (D6)
+    reads the part of the integral of x^(q + 1)·exp(−x) from x on
+
+11. For all x ∈ ℝ, w(x) ∈ ℝ.
+    membership, from D6, 7, 9
+
+12. w : ℝ → ℝ
+    mun:function-into, from 11
+    requires w is a function on ℝ: from D6
+
+13. For all x ∈ ℝ, w(x) = (q + 1)·v(x) − (−1)·R(x).
+    D6
+
+14. ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+15. For all x ∈ ℝ, w has derivative −(f(x)·exp(−x)) at x.
+    proof
+    let x ∈ ℝ                                                         (K4)
+
+    let A = −(g(x)·exp(−x)), a real number                            (D7)
+        membership, from 3
+        reads the slope of v at x
+
+    let B = (q + 1)·x^q·exp(−x) − x^(q + 1)·exp(−x), a real number    (D8)
+        membership
+        reads the slope of R at x
+
+    15.1. v has derivative A at x
+          instantiate x := x in line 7, from D7
+
+    15.2. R has derivative (q + 1)·x^q·exp(−x) − x^(q + 1)·exp(−x) at x
+          lem:power-times-exp h := R, from 9, 10
+
+    15.3. R has derivative B at x
+          substitute (q + 1)·x^q·exp(−x) − x^(q + 1)·exp(−x) = B (D8) into line 15.2
+
+    15.4. w has derivative (q + 1)·A − (−1)·B at x
+          mun:derivative-combination D := ℝ, f := v, g := R, p := q + 1, q := −1, from 7, 9, 12, 13, 14, 15.1, 15.3
+
+    15.5. f(x) = x^(q + 1)
+          instantiate x := x in A2
+
+    15.6. (q + 1)·A − (−1)·B = −(f(x)·exp(−x))
+          calculation
+            (q + 1)·A − (−1)·B = −(x^(q + 1)·exp(−x))       algebra, from D4, D7, D8
+                               = −(f(x)·exp(−x))            substitute line 15.5
+
+    15.7. w has derivative −(f(x)·exp(−x)) at x
+          substitute (q + 1)·A − (−1)·B = −(f(x)·exp(−x)) (line 15.6) into line 15.4
+
+16.  0^(q + 1) = 0
+     mun:zero-power n := q + 1
+     requires q + 1 ∈ ℕ: mun:nat0-successor k := q
+
+17. R(0) = 0
+    calculation
+      R(0) = 0^(q + 1)·exp(−0)       D5
+           = 0·exp(−0)               substitute line 16
+           = 0                       real arithmetic
+
+18. w(0) = (q + 1)!
+    calculation
+      w(0) = (q + 1)·v(0) − (−1)·R(0)       D6
+           = (q + 1)·q! − (−1)·R(0)         substitute line 7
+           = (q + 1)·q! − (−1)·0            substitute line 17
+           = q!·(q + 1)                     algebra
+           = (q + 1)!                       def:factorial n := q
+
+19. For all n ∈ ℕ, v(n) ∈ ℝ.
+    membership, from 7
+
+20. (n ∈ ℕ ↦ v(n)) : ℕ → ℝ
+    mun:function-into, from 19
+
+21. lim(n → ∞) (q + 1)·v(n) = (q + 1)·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ v(n)), from 7, 20
+
+22. lim(n → ∞) n^(q + 1)·exp(−n) = 0
+    lem:power-decays q := q + 1
+
+23. lim(n → ∞) R(n) = 0
+    restate D5, 22
+
+24. For all n ∈ ℕ, R(n) ∈ ℝ.
+    membership, from 9
+
+25. (n ∈ ℕ ↦ R(n)) : ℕ → ℝ
+    mun:function-into, from 24
+
+26. lim(n → ∞) (−1)·R(n) = (−1)·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ R(n)), from 23, 25
+
+27. For all n ∈ ℕ, (q + 1)·v(n) ∈ ℝ.
+    membership, from 7
+
+28. For all n ∈ ℕ, (−1)·R(n) ∈ ℝ.
+    membership, from 9
+
+29. lim(n → ∞) ((q + 1)·v(n) − (−1)·R(n)) = (q + 1)·0 − (−1)·0
+    thm:limit-difference a := (n ∈ ℕ ↦ (q + 1)·v(n)), b := (n ∈ ℕ ↦ (−1)·R(n)), from 21, 26
+    requires (n ∈ ℕ ↦ (q + 1)·v(n)) : ℕ → ℝ: mun:function-into, from 27
+    requires (n ∈ ℕ ↦ (−1)·R(n)) : ℕ → ℝ: mun:function-into, from 28
+
+30. lim(n → ∞) ((q + 1)·v(n) − (−1)·R(n)) = 0
+    substitute
+      lim(n → ∞) ((q + 1)·v(n) − (−1)·R(n)) = (q + 1)·0 − (−1)·0       29
+      lim(n → ∞) ((q + 1)·v(n) − (−1)·R(n)) = 0                       algebra
+
+31. lim(n → ∞) w(n) = 0
+    restate D6, 30
+
+32. There is u : ℝ → ℝ with u(0) = (q + 1)! and (for all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    exhibit, from 12, 15, 18, 31
+
+33. f has weighted integral (q + 1)!
+    D1 M := (q + 1)!, from 32
+
