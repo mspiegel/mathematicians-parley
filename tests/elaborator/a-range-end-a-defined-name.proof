@@ -1,0 +1,45 @@
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/numbers/nat0-successor
+
+lemma values-of-a-function-to-an-odd-end
+  let m ∈ ℕ₀                                                          (H1)
+  let t : {0, …, 2m + 1} → ℂ                                          (H2)
+  then for all k ∈ {0, …, 2m + 1}, t(k) ∈ ℂ
+
+1.  For all k ∈ {0, …, 2m + 1}, t(k) ∈ ℂ.
+    membership, from H2
+
+theorem a-range-end-a-defined-name
+  note        f is a function on {0, …, N}, and the lemma asks one on
+              {0, …, 2m + 1}: N is that number by its define.
+  let m ∈ ℕ₀                                                          (H1)
+  let c ∈ ℂ                                                           (H2)
+  then for all k ∈ {0, …, 2m + 1}, c^k ∈ ℂ
+
+let N = 2m + 1, a natural number                                      (D1)
+    mun:nat0-successor k := 2m
+    reads the odd end
+
+let f(k) = c^k, for k ∈ {0, …, N}                                     (D2)
+    reads the powers of c
+
+1.  For all k ∈ {0, …, N}, f(k) ∈ ℂ.
+    membership, from D2
+
+2.  f : {0, …, N} → ℂ
+    mun:function-into, from 1
+    requires f is a function on {0, …, N}: from D2
+
+3.  For all k ∈ {0, …, N}, f(k) ∈ ℂ.
+    lem:values-of-a-function-to-an-odd-end t := f, from D1, 2
+
+4.  For all k ∈ {0, …, 2m + 1}, c^k ∈ ℂ.
+    proof
+    let k ∈ {0, …, 2m + 1}                                            (K1)
+
+    4.1.  f(k) ∈ ℂ
+          instantiate k := k in line 3, from D1, K1
+
+    4.2.  c^k ∈ ℂ
+          substitute f(k) = c^k (D2) into line 4.1
+          requires k ∈ {0, …, N}: from D1, K1

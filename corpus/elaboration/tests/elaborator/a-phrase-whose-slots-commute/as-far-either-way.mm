@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.a-phrase-whose-slots-commute.as-far-either-way $p |- ( ( ( ( A e. CC /\ B e. CC ) /\ C e. CC ) /\ ( abs ` ( A - C ) ) = ( abs ` ( B - C ) ) ) -> ( abs ` ( B - C ) ) = ( abs ` ( A - C ) ) ) $=
-    ( cc wcel wa cmin co cabs cfv wceq simpr wb eqcom a1i bicomd mpbid ) ADEZBDEZFZCDEZFZACGHZIJZBCGHZIJZKZFZUGUFUDKZUBUGLUHUIUGUIUGMUHUFUDNOPQ $.
+    ( cc wcel wa cmin co cabs cfv wceq simpr eqcomd ) ADEZBDEZFZCDEZFZACGHZIJZBCGHZIJZKZFTUBRUCLM $.
 $}

@@ -118,10 +118,11 @@ pub enum Members {
     Numbers(Num),
     /// The elements of the group of this page name, of Lean type G.
     Elements(String),
-    /// Functions on the set `on` itself, `↥X → β`, the members of the
-    /// functions from X to Y: a page's function has values on X alone, and
-    /// a Lean function on X's whole type has others besides. `from` is
-    /// what X holds, `to` what Y does.
+    /// Functions on the set `on`, the members of the functions from X to
+    /// Y: a page's function has values on X alone, and these are the Lean
+    /// functions on X's whole type with one value everywhere off X
+    /// (`Functions.functions_from`), so that they are the page's one for
+    /// one. `from` is what X holds, `to` what Y does.
     Maps {
         on: Box<super::doc::Term>,
         from: Box<Members>,
@@ -198,8 +199,8 @@ impl Members {
             Members::Sets(m) => LeanType::Set(Box::new(m.member_type())),
             Members::Numbers(n) => LeanType::Num(*n),
             Members::Elements(g) => LeanType::Elements(g.clone()),
-            Members::Maps { on, to, .. } => LeanType::Fun {
-                from: Box::new(LeanType::Within(on.clone())),
+            Members::Maps { from, to, .. } => LeanType::Fun {
+                from: Box::new(from.member_type()),
                 to: Box::new(to.member_type()),
             },
             Members::Pairs { first, second } => LeanType::Prod(

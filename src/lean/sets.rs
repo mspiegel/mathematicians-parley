@@ -52,7 +52,10 @@ const SAME_FUNCTION_REFL: &str = "LeanBridges.Functions.SameFunction.refl";
 /// g : D → Y of a function whose definition gives its domain.
 const HAS_TYPE: &str = "LeanBridges.Functions.HasType";
 
-/// The functions from X to Y, in the bridges: functions on X itself.
+/// A function held to a set, one value everywhere off it: how a function is
+/// a member of a set of functions (`Writer::function_member`).
+const HELD_TO: &str = "LeanBridges.Functions.heldTo";
+/// The functions from X to Y, in the bridges.
 const FUNCTIONS_FROM: &str = "LeanBridges.Functions.functions_from";
 
 /// The permutations of X, in the bridges: functions on X itself.
@@ -348,7 +351,7 @@ impl Writer<'_> {
                     second: Box::new(self.set_members(y)?),
                 })
             }
-            // The functions from X to Y hold functions on X itself.
+            // The functions from X to Y hold functions on X.
             notations::FUNCTIONS_FROM => {
                 let [from, to] = node.children() else {
                     return None;
@@ -359,7 +362,7 @@ impl Writer<'_> {
                     to: Box::new(self.set_members(to)?),
                 })
             }
-            // The permutations of X hold functions on X itself into X.
+            // The permutations of X hold functions on X into X.
             notations::PERMUTATIONS => {
                 let [on] = node.children() else {
                     return None;
@@ -532,7 +535,47 @@ impl Writer<'_> {
             (Members::Pairs { first, second }, Some(pair)) => {
                 self.pair_term(pair, &[(**first).clone(), (**second).clone()])
             }
+            // A function as a member of a set of functions.
+            (Members::Maps { .. }, _) => self.function_member(node),
             _ => self.set_term(node),
+        }
+    }
+
+    /// A function as a member of a set of functions: a letter that is one of
+    /// a set's members as it stands, and any other function f with domain X
+    /// held to X, `heldTo f X`, the one Lean function the set has for it.
+    fn function_member(&self, node: &Node) -> Route<Printed> {
+        if self.member_map(node).is_some() || !self.is_function(node) {
+            return self.set_term(node);
+        }
+        match (self.function_printed(node), self.the_domain(node)) {
+            (Route::Built(f), Route::Built(on)) => {
+                let ty = f.ty.clone();
+                Route::Built(Printed {
+                    ty,
+                    ..Printed::applied(
+                        HELD_TO,
+                        Source::Bridge(BridgeModule::Functions),
+                        vec![f, on],
+                        LeanType::Prop,
+                    )
+                })
+            }
+            (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
+        }
+    }
+
+    /// What a letter that is a member of a set of functions takes and gives;
+    /// None for any other term.
+    fn member_map(&self, f: &Node) -> Option<MapTypes> {
+        match self.letters.get(f.text().as_str()) {
+            Some(LetterType::Member(Members::Maps { from, to, .. })) if f.is_name() => {
+                Some(MapTypes {
+                    from: (**from).clone(),
+                    to: (**to).clone(),
+                })
+            }
+            _ => None,
         }
     }
 
@@ -581,6 +624,13 @@ impl Writer<'_> {
                     return Some(to.clone())
                 }
                 _ => {}
+            }
+        }
+        // So is σ(x) of σ, a member of a set of functions.
+        if node.notation() == APPLICATION {
+            if let Some(map) = node.children().first().and_then(|f| self.member_map(f))
+            {
+                return Some(map.to);
             }
         }
         // g⁻¹(y) is a member of the set g maps from.
@@ -1146,10 +1196,10 @@ impl Writer<'_> {
         }
     }
 
-    /// The functions from X to Y as a set: functions on X itself into Y's
-    /// type whose values are in Y, the bridges' `functions_from X Y`. A
-    /// page's function has values on X alone, so one Lean function on X is
-    /// one function of the page's, and the set has as many members as the
+    /// The functions from X to Y as a set: the bridges' `functions_from X
+    /// Y`, those that take X into Y and have one value everywhere off X. A
+    /// page's function has values on X alone, so each of these is one
+    /// function of the page's, and the set has as many members as the
     /// page's, X empty among them.
     fn functions_set(&self, node: &Node) -> Route<Printed> {
         let [from, to] = node.children() else {
@@ -1169,8 +1219,8 @@ impl Writer<'_> {
         }
     }
 
-    /// The permutations of X as a set: functions on X itself, as the
-    /// functions from X to Y are, that take X one-to-one onto X, the
+    /// The permutations of X as a set: functions on X, as the functions
+    /// from X to Y are, that take X one-to-one onto X, the
     /// bridges' `permutations X`.
     fn permutations_set(&self, node: &Node) -> Route<Printed> {
         let [set] = node.children() else {
@@ -1515,6 +1565,7 @@ impl Writer<'_> {
             .letters
             .get(f.text().as_str())
             .and_then(LetterType::map_of_one)
+            .or_else(|| self.member_map(f))
         {
             Some(MapTypes { from, to }) => (Some(from), Some(to.member_type())),
             None => (None, None),
@@ -1569,7 +1620,10 @@ impl Writer<'_> {
         }
         if f.is_name() {
             return match self.letters.get(f.text().as_str()) {
-                Some(ty @ LetterType::Map { .. }) => Some(Printed::letter(
+                Some(
+                    ty @ (LetterType::Map { .. }
+                    | LetterType::Member(Members::Maps { .. })),
+                ) => Some(Printed::letter(
                     super::names::letter(&f.text()),
                     ty.lean_type(),
                 )),
@@ -1626,16 +1680,8 @@ impl Writer<'_> {
             true => None,
             false => Some(self.map_term(f)?),
         };
-        // A member of the functions from X to Y is a function on X itself
-        // (`Members::Maps`), whose domain is all it takes.
-        let on = match self.letters.get(f.text().as_str()) {
-            Some(LetterType::Member(Members::Maps { on, .. })) if f.is_name() => {
-                Some(on.clone())
-            }
-            _ => None,
-        };
         if composed.is_none()
-            && on.is_none()
+            && self.member_map(f).is_none()
             && !matches!(
                 self.letters.get(f.text().as_str()),
                 Some(LetterType::Map { .. } | LetterType::Function { .. })
@@ -1656,23 +1702,6 @@ impl Writer<'_> {
             (Route::Declined(d), _) | (_, Route::Declined(d)) => {
                 return Some(Route::Declined(d))
             }
-        };
-        // Of a function on X itself, the domain the page says is X, all of
-        // what it takes: `Set.univ`.
-        let a = match on {
-            Some(on) if *on == a => Printed::of(
-                TermKind::Const(super::doc::ConstRef {
-                    name: "Set.univ".to_string(),
-                    source: Source::Mathlib,
-                }),
-                LeanType::Set(Box::new(LeanType::Within(on))),
-            ),
-            Some(_) => {
-                return Some(Route::no(
-                    "a function on one set said to map another into a set",
-                ))
-            }
-            None => a,
         };
         let map = composed.unwrap_or_else(|| Printed {
             kind: TermKind::Letter(super::names::letter(&f.text())),
@@ -2149,7 +2178,22 @@ impl Writer<'_> {
         let [f, g] = node.children() else {
             return None;
         };
-        if node.notation() != EQUALITY || !self.is_function(f) || !self.is_function(g) {
+        if node.notation() != EQUALITY {
+            return None;
+        }
+        // Beside a member of a set of functions, each is written as one.
+        let mapped =
+            |side: &Node| self.member_map(side).is_some() || self.is_function(side);
+        if mapped(f)
+            && mapped(g)
+            && (self.member_map(f).is_some() || self.member_map(g).is_some())
+        {
+            return Some(match (self.function_member(f), self.function_member(g)) {
+                (Route::Built(f), Route::Built(g)) => relation_of("=", f, g),
+                (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
+            });
+        }
+        if !self.is_function(f) || !self.is_function(g) {
             return None;
         }
         let sides = [f, g].map(|side| {

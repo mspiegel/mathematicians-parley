@@ -1,0 +1,12 @@
+theorem a-square-of-a-quotient-divided-by
+  note        1/(k·c/(2m + 1))² has (2m + 1)² over it, one polynomial once
+              multiplied out, not 0 because 2m + 1 is not.
+  let m ∈ ℕ                                                           (H1)
+  let k ∈ ℕ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume c > 0                                                        (H4)
+  then 1/(k·c/(2m + 1))² = (2m + 1)²/c²·(1/k²)
+
+1.  1/(k·c/(2m + 1))² = (2m + 1)²/c²·(1/k²)
+    algebra
+    requires c > 0: from H4

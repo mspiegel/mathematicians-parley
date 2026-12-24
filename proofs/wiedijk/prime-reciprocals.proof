@@ -1103,6 +1103,7 @@ let x = q², a natural number                                          (D3)
 
 18. For all j ∈ ℕ₀, |{m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + j} with p is prime and p divides m}| ≤ x·(R(K + j) − R(K)).
     lem:few-with-a-large-prime
+    requires for all j ∈ ℕ₀, K + j ∈ ℕ: mun:nat-plus-nat0
 
 19. |{m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + x} with p is prime and p divides m}| ≤ x·(R(K + x) − R(K))
     instantiate j := x in line 18

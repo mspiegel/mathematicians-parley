@@ -588,10 +588,15 @@ impl<'a> Elaborator<'a> {
                 // `said` in the same system and carried up to `system`.
                 let label = hold.system.label();
                 let derived = t!(self.term(&hold.term)?, label, "wcel");
-                let one = Facts::new();
+                let wanted = t!(said, label, "wcel");
+                // An identity element the two differ by, 1·s(x) for s(x),
+                // is dropped by what the facts show of the term it leaves.
+                let one = match derived == wanted {
+                    true => Facts::new(),
+                    false => facts.copy(),
+                };
                 self.know(&one, derived, proof);
-                let Some(held) = self.held(&one, &t!(said, label, "wcel"), scope)?
-                else {
+                let Some(held) = self.held(&one, &wanted, scope)? else {
                     return Ok(None);
                 };
                 return Ok(self

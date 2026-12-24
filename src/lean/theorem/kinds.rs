@@ -1162,10 +1162,21 @@ impl<'a> Proof<'a> {
                 return Route::no(format!("no value for {}", letter.text()));
             };
             let membership = shown.next();
-            // A member of a set: the value as the writer writes a member,
-            // and its membership by the line that says it.
-            if let Some(members) = self.writer.members_of(set) {
-                let term = match self.writer.element_term(value, &members) {
+            // A member of a set: the value as the writer writes a member, and
+            // its membership by the line that says it. A function is any
+            // that takes the one set into the other, as the quantifier binds
+            // it (`Writer::quantified`).
+            let term = match (set.notation(), set.children()) {
+                (FUNCTIONS_FROM, [from, to]) => {
+                    Some(self.function_given(&self.writer, value, from, to))
+                }
+                _ => self
+                    .writer
+                    .members_of(set)
+                    .map(|members| self.writer.element_term(value, &members)),
+            };
+            if let Some(term) = term {
+                let term = match term {
                     Route::Built(p) => p,
                     Route::Declined(d) => return Route::Declined(d),
                 };
@@ -1178,52 +1189,6 @@ impl<'a> Proof<'a> {
                 };
                 parts.push(fact);
                 lean_body = next;
-                body = inner;
-                continue;
-            }
-            // A function between sets of numbers: the function, of the types
-            // the quantifier gives it, and that it maps the one set into
-            // the other. Lean states that first in what the "there is"
-            // says, `∃ f, Set.MapsTo f A B ∧ …`, proved where the checker
-            // found it stated.
-            let function = match (set.notation(), set.children()) {
-                (FUNCTIONS_FROM, [from, to]) => {
-                    Some(self.function_given(&self.writer, value, from, to))
-                }
-                _ => None,
-            };
-            if let Some(function) = function {
-                let p = match function {
-                    Route::Built(p) => p,
-                    Route::Declined(d) => return Route::Declined(d),
-                };
-                let (asked, rest) = match exists_at(lean_body.as_ref(), &p) {
-                    ExistsAt {
-                        guard: Some(guard),
-                        body: next,
-                    } => (Some(guard), next),
-                    ExistsAt {
-                        guard: None,
-                        body: Some(next),
-                    } => match and_sides(&next) {
-                        Some(AndSides {
-                            left: first,
-                            right: rest,
-                        }) => (Some(first), Some(rest)),
-                        None => (None, Some(next)),
-                    },
-                    ExistsAt {
-                        guard: None,
-                        body: None,
-                    } => (None, None),
-                };
-                parts.push(p);
-                let Some(fact) = self.fact_shown(asked.as_ref(), &known, membership)
-                else {
-                    return Route::no(UNSHOWN_FACT);
-                };
-                parts.push(fact);
-                lean_body = rest;
                 body = inner;
                 continue;
             }

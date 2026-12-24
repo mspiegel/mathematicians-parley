@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.notations.vectors.a-number-times-a-vector $p |- ( ( ( ( ( A e. NN /\ B e. RR ) /\ C e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... 1 ) ) ) ) /\ D e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... 1 ) ) ) ) /\ D = ( ( ( ( 1 ... A ) X. ( 1 ... 1 ) ) X. { B } ) oF x. C ) ) -> ( ( ( ( 1 ... A ) X. ( 1 ... 1 ) ) X. { B } ) oF x. C ) = D ) $=
-    ( cn wcel cr wa c1 cfz co cxp cmap csn cmul cof wceq simpr wb eqcom a1i mpbid ) AEFZBGFZHZCGIAJKZIIJKZLZMKZFZHZDUIFZHZDUHBNZLZCOPZKZQZHZURUQDQZUMURRURUTSUSDUQTUAUB $.
+    ( cn wcel cr wa c1 cfz co cxp cmap csn cmul cof wceq simpr eqcomd ) AEFZBGFZHZCGIAJKZIIJKZLZMKZFZHZDUFFZHZDUEBNZLZCOPZKZQZHDUNUJUORS $.
 $}

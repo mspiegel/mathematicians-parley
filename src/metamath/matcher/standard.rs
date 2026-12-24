@@ -960,12 +960,7 @@ impl<'a> Elaborator<'a> {
             where_,
             held,
             None,
-            &Leaf::Rows(vec![
-                Row::ReadOut(maps.clone()),
-                Row::Renamed,
-                Row::InNoOrder,
-                Row::Plainly,
-            ]),
+            &Leaf::Rows(rows_met(maps)),
         )?);
         Ok(Built(self.chained(
             where_,
@@ -1766,6 +1761,12 @@ impl<'a> Elaborator<'a> {
                 out.want = written;
             }
             Reads::Met { met, said_in } => {
+                if met.drops_identity() {
+                    out.met_by.push(Row::Identity);
+                }
+                if met.crosses_other_form() {
+                    out.met_by.push(Row::OtherForm);
+                }
                 for read_out in met.read_outs() {
                     let maps = self.maps_of_name(&read_out.unfold.name);
                     match read_out.tree == said_in {
@@ -1911,19 +1912,7 @@ impl<'a> Elaborator<'a> {
             want,
             want_read,
         } = *ends;
-        let mut middle = vec![Row::Renamed, Row::InNoOrder, Row::Plainly];
-        if let Reads::Met { met, .. } = reads {
-            if met.drops_identity() {
-                middle.push(Row::Identity);
-            }
-            if met.crosses_other_form() {
-                middle.push(Row::OtherForm);
-            }
-        }
-        let maps = self.maps_readable(reads, given, want);
-        if !maps.is_empty() {
-            middle.insert(0, Row::ReadOut(maps));
-        }
+        let middle = rows_met(&self.maps_readable(reads, given, want));
         let mut links = Vec::new();
         let wff = self.is_wff(given);
         if self.rpn(given) != self.rpn(given_read) {
@@ -2457,4 +2446,17 @@ impl<'a> Elaborator<'a> {
         }
         Ok(Some(made))
     }
+}
+
+/// The rows a walk between two terms met as the record says takes: the maps
+/// `maps` lets each read, letters renamed, holes in no order put in order,
+/// the build's own names written out, and what else the two were met by.
+fn rows_met(maps: &MapsRead) -> Vec<Row> {
+    let mut rows = Vec::new();
+    if !maps.is_empty() {
+        rows.push(Row::ReadOut(maps.clone()));
+    }
+    rows.extend([Row::Renamed, Row::InNoOrder, Row::Plainly]);
+    rows.extend(maps.met_by.iter().cloned());
+    rows
 }

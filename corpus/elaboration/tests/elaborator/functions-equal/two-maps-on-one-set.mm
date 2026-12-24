@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.functions-equal.two-maps-on-one-set $p |- ( ( ( ( ( A e. _V /\ B e. _V ) /\ C : A --> B ) /\ D : A --> B ) /\ C = D ) -> D = C ) $=
-    ( cvv wcel wa wf wceq simpr wb eqcom a1i bicomd mpbid ) AEFZBEFZGZABCHZGZABDHZGZCDIZGZUCDCIZUBUCJUDUEUCUEUCKUDDCLMNO $.
+    ( cvv wcel wa wf wceq simpr eqcomd ) AEFZBEFZGZABCHZGZABDHZGZCDIZGCDRSJK $.
 $}

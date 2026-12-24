@@ -96,9 +96,9 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
       -- 9. obtain c from line 8
       obtain ⟨c, _, s9⟩ := s8
       -- 10. def:range-between k := j + 1, a := 1, b := m
-      have r693_1 : 1 ≤ j + 1 := by linarith only [hK4]
-      have r693_2 : j + 1 ≤ m := by exact hC2
-      have s10 : j + 1 ∈ Finset.Icc (1 : ℤ) m := ((Parley.Items.Stdlib.Sums.def_range_between (k := j + 1) (a := (1 : ℤ)) (b := m))).mpr ⟨r693_1, r693_2⟩
+      have r698_1 : 1 ≤ j + 1 := by linarith only [hK4]
+      have r698_2 : j + 1 ≤ m := by exact hC2
+      have s10 : j + 1 ∈ Finset.Icc (1 : ℤ) m := ((Parley.Items.Stdlib.Sums.def_range_between (k := j + 1) (a := (1 : ℤ)) (b := m))).mpr ⟨r698_1, r698_2⟩
       -- 11. mun:function-value f := p, from 10
       -- 12. mun:function-value f := q, from 10
       set u : ℤ → ℂ := fun k : ℤ => @ite _ (1 ≤ k) (Classical.propDecidable (1 ≤ k)) (c (k - 1)) 0 with hD2
@@ -113,18 +113,18 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
       -- 17. membership, from D4, 11, 12, 14, 16
       -- 18. mun:function-into, from 17
       -- 19. def:range-between k := 0, a := 0, b := j + 1
-      have r803_1 : 0 ≤ j + 1 := by linarith only [hK4]
-      have s19 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) (j + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := (0 : ℤ)) (a := (0 : ℤ)) (b := j + 1))).mpr ⟨by norm_num, r803_1⟩
+      have r808_1 : 0 ≤ j + 1 := by linarith only [hK4]
+      have s19 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) (j + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := (0 : ℤ)) (a := (0 : ℤ)) (b := j + 1))).mpr ⟨by norm_num, r808_1⟩
       -- 20. D2, from 19
-      have r807_1 : ¬ (1 : ℤ) ≤ 0 := by norm_num
-      have s20 : u 0 = 0 := by simp (disch := omega) only [hD2, ↓ite_eq_right r807_1]
+      have r812_1 : ¬ (1 : ℤ) ≤ 0 := by norm_num
+      have s20 : u 0 = 0 := by simp (disch := omega) only [hD2, ↓ite_eq_right r812_1]
       -- 21. def:range-between k := j + 1, a := 0, b := j + 1
-      have r811_1 : 0 ≤ j + 1 := by linarith only [hK4]
-      have r811_2 : j + 1 ≤ j + 1 := by linarith
-      have s21 : j + 1 ∈ Finset.Icc (0 : ℤ) (j + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := j + 1) (a := (0 : ℤ)) (b := j + 1))).mpr ⟨r811_1, r811_2⟩
+      have r816_1 : 0 ≤ j + 1 := by linarith only [hK4]
+      have r816_2 : j + 1 ≤ j + 1 := by linarith
+      have s21 : j + 1 ∈ Finset.Icc (0 : ℤ) (j + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := j + 1) (a := (0 : ℤ)) (b := j + 1))).mpr ⟨r816_1, r816_2⟩
       -- 22. D3, from 21
-      have r816_1 : ¬ j + 1 ≤ j := by linarith
-      have s22 : v (j + 1) = 0 := by simp (disch := omega) only [hD3, ↓ite_eq_right r816_1]
+      have r821_1 : ¬ j + 1 ≤ j := by linarith
+      have s22 : v (j + 1) = 0 := by simp (disch := omega) only [hD3, ↓ite_eq_right r821_1]
       -- 23. proof
       have s23 : ∀ k : ℤ, k ∈ Finset.Icc 0 j → v k = c k := by
         intro k hK7
@@ -132,7 +132,7 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
         -- 23.1. mun:range-bounds a := 0, b := j, from K7
         have s23_1 : k ≤ j := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (0 : ℤ)) (b := j) (k := k) hK7)
         -- 23.2. D3, from 23.1
-        have r827_1 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_extended (a := (0 : ℤ)) (b := j) (k := k) hK7)
+        have r832_1 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_extended (a := (0 : ℤ)) (b := j) (k := k) hK7)
         simp (disch := omega) only [hD3, ↓ite_eq_left s23_1]
       -- 24. proof
       have s24 : ∀ t : ℂ, (∏ x ∈ Finset.Icc (1 : ℤ) (j + 1), (t * p x - q x : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (d k * t ^ k.toNat : ℂ)) := by
@@ -170,9 +170,9 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
           -- 24.11.1. mun:range-bounds a := 1, b := j + 1, from K17
           have s24_11_1 : 1 ≤ k := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (1 : ℤ)) (b := j + 1) (k := k) hK17)
           -- 24.11.2. def:range-between a := 0, b := j + 1
-          have r978_1 : 0 ≤ k := by linarith only [s24_11_1]
-          have r978_2 : k ≤ j + 1 := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := j + 1) (k := k) hK17)
-          have s24_11_2 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := k) (a := (0 : ℤ)) (b := j + 1))).mpr ⟨r978_1, r978_2⟩
+          have r983_1 : 0 ≤ k := by linarith only [s24_11_1]
+          have r983_2 : k ≤ j + 1 := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := j + 1) (k := k) hK17)
+          have s24_11_2 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := k) (a := (0 : ℤ)) (b := j + 1))).mpr ⟨r983_1, r983_2⟩
           -- 24.11.3. D2, from 24.11.1, 24.11.2
           have s24_11_3 : u k = c (k - 1) := by simp (disch := omega) only [hD2, ↓ite_eq_left s24_11_1]
           -- 24.11.4. algebra
@@ -180,8 +180,8 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
           -- 24.11.5. membership, from 24.11.4
           have s24_11_5 : 0 ≤ k - 1 + 1 := le_of_le_of_eq (le_trans (by norm_num) (Finset.mem_Icc.mp hK17).1) (s24_11_4).symm
           -- 24.11.6. calculation
-          have r992_1 : 0 ≤ k - 1 + 1 := by exact s24_11_5
-          have r992_2 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s24_11_2
+          have r997_1 : 0 ≤ k - 1 + 1 := by exact s24_11_5
+          have r997_2 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s24_11_2
           calc p (j + 1) * c (k - 1) * t ^ (k - 1 + 1) = p (j + 1) * c (k - 1) * t ^ k.toNat := by (have h := congrArg (fun w : ℤ => p (j + 1) * c (k - 1) * t ^ w) s24_11_4; simp only [parley_zpow_toNat (n := k - 1 + 1) (h := s24_11_5), parley_zpow_toNat (n := k) (h := le_trans (by norm_num) s24_11_1)] at h ⊢; exact_mod_cast h)
             _ = p (j + 1) * u k * t ^ k.toNat := congrArg (fun w : ℂ => p (j + 1) * w * t ^ k.toNat) s24_11_3.symm
             _ = u k * p (j + 1) * t ^ k.toNat := by ring1
@@ -198,10 +198,10 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
           -- 24.15.1. mun:range-extended a := 0, b := j, from K21
           have s24_15_1 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_extended (a := (0 : ℤ)) (b := j) (k := k) hK21)
           -- 24.15.2. instantiate k := k in line 23, from K21
-          have r1044_1 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s24_15_1
+          have r1049_1 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s24_15_1
           have s24_15_2 : v k = c k := by exact (s23 k hK21)
           -- 24.15.3. calculation
-          have r1048_1 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s24_15_1
+          have r1053_1 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s24_15_1
           calc v k * q (j + 1) * t ^ k.toNat = c k * q (j + 1) * t ^ k.toNat := congrArg (fun w : ℂ => w * q (j + 1) * t ^ k.toNat) s24_15_2
             _ = q (j + 1) * (c k * t ^ k.toNat) := by ring1
         -- 24.16. proof
@@ -215,11 +215,11 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
           -- 24.18.1. D4, from K24
           have s24_18_1 : d k = u k * p (j + 1) - v k * q (j + 1) := by simp (disch := omega) only [hD4]
           -- 24.18.2. calculation
-          have r1086_1 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact hK24
+          have r1091_1 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact hK24
           calc u k * p (j + 1) * t ^ k.toNat - v k * q (j + 1) * t ^ k.toNat = (u k * p (j + 1) - v k * q (j + 1)) * t ^ k.toNat := by ring1
             _ = d k * t ^ k.toNat := congrArg (fun w : ℂ => w * t ^ k.toNat) s24_18_1.symm
         -- 24.19. calculation
-        have r1096_2 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s19
+        have r1101_2 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s19
         have s24_19 : (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℂ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℂ)) := by
           calc (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℂ)) = u 0 * p (j + 1) * t ^ 0 + (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℂ)) := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_first_complex (t := (fun k : ℤ => u k * p (j + 1) * t ^ k.toNat)) (n := j + 1) (add_nonneg (hK4) (by norm_num))); simp only [Int.cast_one, Int.cast_zero, zero_add, Int.reduceToNat] at h ⊢; exact_mod_cast h)
             _ = 0 * p (j + 1) * t ^ 0 + (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℂ)) := congrArg (fun w : ℂ => w * p (j + 1) * t ^ 0 + (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℂ))) s20
@@ -232,10 +232,10 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
             _ = (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun k : ℤ => p (j + 1) * c (k - 1) * t ^ (k - 1 + 1))) (u := (fun k : ℤ => u k * p (j + 1) * t ^ k.toNat)) (a := (1 : ℤ)) (b := j + 1) s24_11)
             _ = (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℂ)) := s24_19.symm
         -- 24.21. calculation
-        have r1115_1 : j ≥ 0 := by linarith only [hK4]
-        have r1115_2 : j + 1 ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s21
+        have r1120_1 : j ≥ 0 := by linarith only [hK4]
+        have r1120_2 : j + 1 ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s21
         have s24_21 : (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (v k * q (j + 1) * t ^ k.toNat : ℂ)) = q (j + 1) * (∑ k ∈ Finset.Icc (0 : ℤ) j, (c k * t ^ k.toNat : ℂ)) := by
-          calc (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (v k * q (j + 1) * t ^ k.toNat : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) j, (v k * q (j + 1) * t ^ k.toNat : ℂ)) + v (j + 1) * q (j + 1) * t ^ (j + 1).toNat := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended_complex (t := (fun k : ℤ => v k * q (j + 1) * t ^ k.toNat)) (a := (0 : ℤ)) (n := j) r1115_1)
+          calc (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (v k * q (j + 1) * t ^ k.toNat : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) j, (v k * q (j + 1) * t ^ k.toNat : ℂ)) + v (j + 1) * q (j + 1) * t ^ (j + 1).toNat := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended_complex (t := (fun k : ℤ => v k * q (j + 1) * t ^ k.toNat)) (a := (0 : ℤ)) (n := j) r1120_1)
             _ = (∑ k ∈ Finset.Icc (0 : ℤ) j, (v k * q (j + 1) * t ^ k.toNat : ℂ)) + 0 * q (j + 1) * t ^ (j + 1).toNat := congrArg (fun w : ℂ => (∑ k ∈ Finset.Icc (0 : ℤ) j, (v k * q (j + 1) * t ^ k.toNat : ℂ)) + w * q (j + 1) * t ^ (j + 1).toNat) s22
             _ = (∑ k ∈ Finset.Icc (0 : ℤ) j, (v k * q (j + 1) * t ^ k.toNat : ℂ)) := by ring1
             _ = (∑ k ∈ Finset.Icc (0 : ℤ) j, (q (j + 1) * (c k * t ^ k.toNat) : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun k : ℤ => v k * q (j + 1) * t ^ k.toNat)) (u := (fun k : ℤ => q (j + 1) * (c k * t ^ k.toNat))) (a := (0 : ℤ)) (b := j) s24_15)
@@ -243,8 +243,8 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
                 have hI : q (j + 1) * (∑ d ∈ Finset.Icc (0 : ℤ) j, (c d * t ^ d.toNat : ℂ)) = (∑ d ∈ Finset.Icc (0 : ℤ) j, (q (j + 1) * (c d * t ^ d.toNat) : ℂ)) := by exact ((Parley.Items.Stdlib.Sums.mun_sum_scaled_complex (t := (fun k : ℤ => c k * t ^ k.toNat)) (a := (0 : ℤ)) (b := j) (c := q (j + 1))))
                 exact hI.symm
         -- 24.22. calculation
-        have r1127_1 : 1 ≤ j + 1 := by linarith only [hK4]
-        calc (∏ x ∈ Finset.Icc (1 : ℤ) (j + 1), (t * p x - q x : ℂ)) = (∏ x ∈ Finset.Icc (1 : ℤ) j, (t * p x - q x : ℂ)) * (t * p (j + 1) - q (j + 1)) := by exact (Parley.Items.Stdlib.Sums.mun_product_extended_complex (t := (fun x : ℤ => t * p x - q x)) (a := (1 : ℤ)) (n := j) r1127_1)
+        have r1132_1 : 1 ≤ j + 1 := by linarith only [hK4]
+        calc (∏ x ∈ Finset.Icc (1 : ℤ) (j + 1), (t * p x - q x : ℂ)) = (∏ x ∈ Finset.Icc (1 : ℤ) j, (t * p x - q x : ℂ)) * (t * p (j + 1) - q (j + 1)) := by exact (Parley.Items.Stdlib.Sums.mun_product_extended_complex (t := (fun x : ℤ => t * p x - q x)) (a := (1 : ℤ)) (n := j) r1132_1)
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) j, (c k * t ^ k.toNat : ℂ)) * (t * p (j + 1) - q (j + 1)) := congrArg (fun w : ℂ => w * (t * p (j + 1) - q (j + 1))) s24_1
           _ = p (j + 1) * t * (∑ k ∈ Finset.Icc (0 : ℤ) j, (c k * t ^ k.toNat : ℂ)) - q (j + 1) * (∑ k ∈ Finset.Icc (0 : ℤ) j, (c k * t ^ k.toNat : ℂ)) := by ring1
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (u k * p (j + 1) * t ^ k.toNat : ℂ)) - q (j + 1) * (∑ k ∈ Finset.Icc (0 : ℤ) j, (c k * t ^ k.toNat : ℂ)) := congrArg (fun w : ℂ => w - q (j + 1) * (∑ k ∈ Finset.Icc (0 : ℤ) j, (c k * t ^ k.toNat : ℂ))) s24_20
@@ -256,7 +256,7 @@ theorem product_of_linear_factors_complex (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ →
       -- 25. exhibit, from 18, 24
       exact ⟨d, Set.mapsTo_univ _ _, s24⟩
   -- the suffices line. instantiate j := m in G
-  have r608_1 : m ≤ m := by linarith
-  exact (hG m hH1 r608_1)
+  have r613_1 : m ≤ m := by linarith
+  exact (hG m hH1 r613_1)
 
 end Parley.Stdlib.Polynomials.ProductOfLinearFactorsComplex

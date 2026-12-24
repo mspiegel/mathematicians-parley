@@ -71,7 +71,7 @@ lemma swap_one_to_one {α : Type*} [Nonempty α] (A : Set α) (a : α) (hH2 : a 
       -- 4.4.3. substitute s(x) = b (line 4.4.2) into H3
       have s4_4_3 : s x ∈ A := Eq.subst (motive := (fun t : α => t ∈ A)) s4_4_2.symm hH3
       -- 4.4.4. calculation
-      have r313_1 : s x ∈ A := by exact s4_4_3
+      have r314_1 : s x ∈ A := by exact s4_4_3
       have s4_4_4 : s (s x) = x := by
         calc s (s x) = s b := congrArg (fun t : α => s t) s4_4_2
           _ = a := s4_4_1
@@ -87,7 +87,7 @@ lemma swap_one_to_one {α : Type*} [Nonempty α] (A : Set α) (a : α) (hH2 : a 
         -- 4.4.6.2. substitute s(x) = a (line 4.4.6.1) into H2
         have s4_4_6_2 : s x ∈ A := Eq.subst (motive := (fun t : α => t ∈ A)) s4_4_6_1.symm hH2
         -- 4.4.6.3. calculation
-        have r338_1 : s x ∈ A := by exact s4_4_6_2
+        have r339_1 : s x ∈ A := by exact s4_4_6_2
         have s4_4_6_3 : s (s x) = x := by
           calc s (s x) = s a := congrArg (fun t : α => s t) s4_4_6_1
             _ = b := s2
@@ -100,7 +100,7 @@ lemma swap_one_to_one {α : Type*} [Nonempty α] (A : Set α) (a : α) (hH2 : a 
         -- 4.4.6.6. substitute s(x) = x (line 4.4.6.5) into K3
         have s4_4_6_6 : s x ∈ A := Eq.subst (motive := (fun t : α => t ∈ A)) s4_4_6_5.symm hK3
         -- 4.4.6.7. calculation
-        have r357_1 : s x ∈ A := by exact s4_4_6_6
+        have r358_1 : s x ∈ A := by exact s4_4_6_6
         have s4_4_6_7 : s (s x) = x := by
           calc s (s x) = s x := congrArg (fun t : α => s t) s4_4_6_5
             _ = x := s4_4_6_5
@@ -125,8 +125,8 @@ lemma swap_one_to_one {α : Type*} [Nonempty α] (A : Set α) (a : α) (hH2 : a 
     -- 7.2. instantiate x := y in line 4, from K6
     have s7_2 : s y ∈ A ∧ s (s y) = y := by exact (s4 y hK6)
     -- 7.3. calculation
-    have r392_1 : s x ∈ A := by exact s7_1.1
-    have r392_2 : s y ∈ A := by exact s7_2.1
+    have r393_1 : s x ∈ A := by exact s7_1.1
+    have r393_2 : s y ∈ A := by exact s7_2.1
     calc x = s (s x) := s7_1.2.symm
       _ = s (s y) := congrArg (fun t : α => s t) hA3
       _ = y := s7_2.2

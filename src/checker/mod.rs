@@ -3891,6 +3891,8 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
         c.real_functions,
         targets,
     );
+    formulas::check_arithmetic_holds(report, thm, k, targets);
+    formulas::check_real_arithmetic_holds(report, thm, k, targets);
     formulas::check_algebra_holds(report, thm, k, library);
     formulas::check_closed_by_arithmetic(report, thm, k, targets);
     formulas::check_closed_by_real_arithmetic(report, thm, k, targets);

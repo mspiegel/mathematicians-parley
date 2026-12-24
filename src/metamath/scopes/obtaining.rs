@@ -10,7 +10,7 @@ use crate::matching::{free_names, Tree};
 use crate::metamath;
 use crate::metamath::matcher::conjuncts_of;
 use crate::metamath::Kind;
-use crate::notations::FOR_ALL;
+use crate::notations::{FOR_ALL, SUBSET};
 
 impl<'a> Elaborator<'a> {
     /// X, where an induction runs over `over` = 𝒫X, the parts of X; None
@@ -1315,7 +1315,10 @@ impl<'a> Elaborator<'a> {
                 ),
             ));
         };
-        // Only a let with requires lines has anything to add to the facts.
+        // What the let says is held in the scope's own facts, and carried into
+        // each scope opened below it; its reason reads its requires lines too,
+        // where it has any.
+        let held = facts;
         let supplied = if after.requires.is_empty() {
             facts.clone()
         } else {
@@ -1381,7 +1384,7 @@ impl<'a> Elaborator<'a> {
             &[&equal, &in_set],
         );
         let proof = self.seal(proof, &kinded.label);
-        self.know(facts, membership.clone(), proof.clone());
+        self.know(held, membership.clone(), proof.clone());
         // The let's line says both, as a hypothesis line of two sentences
         // does, so a step citing it reads the membership as it reads the
         // equation, written out where it writes the name out.
@@ -1399,11 +1402,11 @@ impl<'a> Elaborator<'a> {
         );
         let term = t!(said.claim, membership, "wa");
         // Held as a fact too, so it is carried into each scope opened below.
-        self.know(facts, term.clone(), both.clone());
+        self.know(held, term.clone(), both.clone());
         self.lines
             .set(kinded.label.clone(), line.restated(term, both));
         self.let_into(kinded.name.clone(), set)?;
-        self.note_introduced(scope, facts)
+        self.note_introduced(scope, held)
     }
 
     /// One define taken: its name a spare variable, its equation laid down,
@@ -1562,6 +1565,18 @@ impl<'a> Elaborator<'a> {
                 }
                 (_, IN, [x, set]) if named(x) => {
                     domains.insert(x.text().to_string(), set.clone());
+                }
+                // A set said to be part of another is among its parts, where
+                // "there is F ⊆ J" runs.
+                (SUBSET, _, [part, whole]) if named(part) => {
+                    let whole = vec![whole.clone()];
+                    let Some(parts) = page::made_as(self.g, "𝒫_", whole) else {
+                        return Err(self.unreached(
+                            step.line,
+                            "the parts of a set, which no notation writes",
+                        ));
+                    };
+                    domains.insert(part.text().to_string(), parts);
                 }
                 _ => rest.push(said),
             }
@@ -1729,6 +1744,10 @@ impl<'a> Elaborator<'a> {
             let proof = self.carried(r, facts, &lines);
             self.know_conjuncts(&held, &line.claim, &proof, scope);
             self.know(&held, line.claim, proof);
+            // An obtain's line gives its letter's set apart from what it
+            // says of the letter, as set.mm quantifies over it: Y ∈ 𝒫S
+            // where the page writes Y ⊆ S.
+            self.know_on_line(r, facts, &held);
         }
         // The checker recorded where each part of the claim stands
         // (`CheckedTheorem::joined`, by sentence and part, of a join or a

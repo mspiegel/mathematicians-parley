@@ -58,8 +58,8 @@ lemma one_to_one_image_size {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Fin
     -- 4.2. mun:in-subset, from H4, K3
     have s4_2 : t ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := Y) (Y := A) (u := t) hH4 hK3)
     -- 4.3. calculation
-    have r147_1 : s ∈ Y := by exact hK2
-    have r147_2 : t ∈ Y := by exact hK3
+    have r148_1 : s ∈ Y := by exact hK2
+    have r148_2 : t ∈ Y := by exact hK3
     have s4_3 : f s = f t := by
       calc f s = h s := by simp (disch := omega) only [hD1]
         _ = h t := hA1

@@ -295,9 +295,27 @@ impl<'a> Suppliers<'a> {
         })
     }
 
-    /// Where `fact`, in its standard form, stands on a line: one the step
-    /// names, a requires line, a `let` line that says it once, or the
-    /// said-once walk's reason. None where no line says it.
+    /// `Through` where a line's "for all" gives `fact` at a letter a binder
+    /// runs over a set, `members` the memberships the binders give: K + j ∈ ℕ
+    /// of "for all j ∈ ℕ₀, K + j ∈ ℕ", under "for all j ∈ ℕ₀". None where no
+    /// line does.
+    pub(super) fn at_bound_letter(
+        &self,
+        fact: &Node,
+        members: &[Node],
+    ) -> Option<SuppliedBy> {
+        self.parts.facts.iter().find_map(|carrier| {
+            let member = members
+                .iter()
+                .find(|m| for_all_carries(carrier, m, fact, self.reading()))?;
+            let letter = member.children().first()?.text().to_string();
+            Some(SuppliedBy::Through {
+                carrier: Box::new(self.said(carrier)?),
+                member: Box::new(SuppliedBy::Bound { letter }),
+            })
+        })
+    }
+
     /// Where a requires line the citation reads says `fact`, placed as a
     /// line the step cites is (`requires_at`): a sentence of it, a part, or
     /// what it implies, `[0, 1] ⊆ ℝ` of `[0, 1] ∈ 𝒫ℝ`. None where none does.
@@ -314,6 +332,9 @@ impl<'a> Suppliers<'a> {
         .map(SuppliedBy::Line)
     }
 
+    /// Where `fact`, in its standard form, stands on a line: one the step
+    /// names, a requires line, a `let` line that says it once, or the
+    /// said-once walk's reason. None where no line says it.
     pub(super) fn said(&self, fact: &Node) -> Option<SuppliedBy> {
         let (known, library) = (self.known, self.library);
         let unfolds = Some(&self.unfolds);

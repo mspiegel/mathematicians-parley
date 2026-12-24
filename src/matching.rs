@@ -766,6 +766,37 @@ pub fn free_names(
     out
 }
 
+/// The letters the binders of `node` above the part at `at` hold there, `at`
+/// the way down to it, a child's index at each level: x of "for all x ∈ ℝ,
+/// w(x) = 1·s(x)" at 1·s(x).
+pub fn letters_bound_around(
+    node: &Node,
+    at: &[usize],
+    binders: &FxIndexMap<NotationId, Binds>,
+) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut here = node;
+    for &step in at {
+        let count = here.children().len();
+        let held = binders
+            .get(&here.notation())
+            .filter(|binds| binds.is_body(step, count))
+            .map(|binds| binds.held_in(count))
+            .unwrap_or_default();
+        let letters = held.into_iter().filter_map(|h| here.children().get(h));
+        out.extend(
+            letters
+                .filter(|l| l.is_name())
+                .map(|l| l.text().to_string()),
+        );
+        let Some(next) = here.children().get(step) else {
+            break;
+        };
+        here = next;
+    }
+    out
+}
+
 /// `free_names` of a part, `bound` holding the letters the binders around
 /// it hold.
 fn free_names_under(

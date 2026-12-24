@@ -50,10 +50,10 @@ public section
 namespace Parley.Proofs.Wiedijk.Birthday.Birthday
 
 theorem birthday :
-    ({a ∈ LeanBridges.Functions.functions_from (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ) (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ) | Set.MapsTo a Set.univ (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ) ∧ Set.InjOn a Set.univ}.ncard : ℚ) / ((LeanBridges.Functions.functions_from (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ) (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ)).ncard : ℚ) < 1 / 2 := by
-  set S : Set (↥((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ)) → ℤ) := LeanBridges.Functions.functions_from (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ) (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ) with hD1
+    ({a ∈ LeanBridges.Functions.functions_from (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ) (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ) | Set.MapsTo a (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ) (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ) ∧ Set.InjOn a (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ)}.ncard : ℚ) / ((LeanBridges.Functions.functions_from (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ) (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ)).ncard : ℚ) < 1 / 2 := by
+  set S : Set (ℤ → ℤ) := LeanBridges.Functions.functions_from (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ) (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ) with hD1
   have hD1_finite : S.Finite := by rw [hD1]; exact LeanBridges.Functions.functions_from_finite (Set.finite_Icc _ _) (Set.finite_Icc _ _)
-  set T : Set (↥((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ)) → ℤ) := {f ∈ S | Set.MapsTo f Set.univ (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ) ∧ Set.InjOn f Set.univ} with hD2
+  set T : Set (ℤ → ℤ) := {f ∈ S | Set.MapsTo f (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ) (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ) ∧ Set.InjOn f (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ)} with hD2
   have hD2_finite : T.Finite := by rw [hD2]; exact (hD1_finite).subset (fun _ h => h.1)
   -- 1. mun:range-finite a := 1, b := 23
   have s1 : (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (1 : ℤ)) (b := (23 : ℤ)))

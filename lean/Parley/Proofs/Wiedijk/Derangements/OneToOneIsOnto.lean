@@ -47,7 +47,7 @@ lemma one_to_one_is_onto {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite
   -- 4. mun:card-nat0, from H2
   have s4 : 0 ≤ (A.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := A) hH2)
   -- 5. calculation
-  have r208_1 : 0 ≤ (A.ncard : ℤ) := by exact s4
+  have r209_1 : 0 ≤ (A.ncard : ℤ) := by exact s4
   have s5 : ((A \ f '' (A ∩ A)).ncard : ℤ) = 0 := by
     calc ((A \ f '' (A ∩ A)).ncard : ℤ) = (A.ncard : ℤ) - ((f '' (A ∩ A)).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_difference (X := A) (Y := f '' (A ∩ A)) hH2 s3)
       _ = (A.ncard : ℤ) - (A.ncard : ℤ) := by

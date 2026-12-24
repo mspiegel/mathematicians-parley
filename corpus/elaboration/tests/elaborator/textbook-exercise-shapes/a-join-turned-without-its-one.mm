@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.textbook-exercise-shapes.a-join-turned-without-its-one $p |- ( ( ( A e. RR /\ B e. RR ) /\ ( A x. 1 ) = B ) -> B = A ) $=
-    ( cr wcel wa c1 cmul co wceq simpr cc simpl id syl recn mulrid eqeq1d mpbid eqcomd ) ACDZBCDZEZAFGHZBIZEZABUEUDABIUBUDJUEUCABUEAKDZUCAIUETUFUEUBTUBUDLUBTTTUALTMNNAONAPNQRS $.
+    ( cr wcel wa c1 cmul co wceq simpr cc simpl id syl recn mulrid eqeq1d mpbid wb eqcom a1i bicomd ) ACDZBCDZEZAFGHZBIZEZABIZBAIZUHUGUIUEUGJUHUFABUHAKDZUFAIUHUCUKUHUEUCUEUGLUEUCUCUCUDLUCMNNAONAPNQRUHUJUIUJUISUHBATUAUBR $.
 $}

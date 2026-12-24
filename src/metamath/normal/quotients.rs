@@ -1440,6 +1440,7 @@ impl Emitter {
             self.as_quotient(o, o1, u1, p1, &left.rpn(labels))?;
         let (a, b) = (Self::spell_run(&over), Self::spell_run(&under));
         let pair = take!(self.pair_of(o, &under)?);
+        let below = take!(self.denominator(o, &under)?);
         let joined = o.b().ap(
             "oveq1d",
             &binds! {"ph" => &self.under, "A" => left.rpn(labels), "B" => op(&a, &b, DIV),
@@ -1467,6 +1468,16 @@ impl Emitter {
         };
         let (made, numerator) = take!(self.power(o, &over, times)?);
         let (low, denominator) = take!(self.power(o, &under, times)?);
+        // Multiplied out, (2m + 1)² is one polynomial, not zero because
+        // 2m + 1 is not.
+        let raised = op(&b, &n(times), EXP);
+        let whole = self.whole_index(o, times);
+        let apart = o.b().ap(
+            "expne0d",
+            &binds! {"ph" => &self.under, "A" => &b, "N" => n(times)},
+            &[&below.complex, &below.nonzero, &whole],
+        );
+        self.keep_nonzero(o, &raised, &low, &apart, &denominator);
         let first_link = self.chain(
             o,
             &joined,

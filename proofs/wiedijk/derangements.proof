@@ -31,6 +31,7 @@ import definition         stdlib/functions/onto
 import mundane theorem    stdlib/functions/value-in-image
 import definition         stdlib/logarithms/exp
 import mundane theorem    stdlib/logarithms/exp-positive
+import mundane theorem    stdlib/logarithms/exp-sum
 import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/numbers/nat0-successor
 import axiom              stdlib/numbers/well-ordering
@@ -2779,13 +2780,24 @@ theorem derangement-limit
 7.  exp(1) > 0
     mun:exp-positive
 
-8.  e > 0
-    substitute
-      exp(1) > 0      7
-      e > 0           real arithmetic
+8.  exp(1) = e
+    real arithmetic
 
-9.  lim(n → ∞) |D(n)|/n! = 1/e
-    substitute
-      lim(n → ∞) |D(n)|/n! = exp(−1)      6
-      lim(n → ∞) |D(n)|/n! = 1/e          real arithmetic
-    requires e ≠ 0: weakening, from 8
+9.  e > 0
+    substitute exp(1) = e (line 8) into line 7
+
+10. e·exp(−1) = 1
+    calculation
+      e·exp(−1) = exp(1)·exp(−1)      substitute line 8
+                = exp(1 + (−1))       mun:exp-sum a := 1, b := −1
+                = 1                   real arithmetic
+
+11. exp(−1) = 1/e
+    calculation
+      exp(−1) = (e·exp(−1))/e      algebra
+              = 1/e                substitute line 10
+    requires e ≠ 0: weakening, from 9
+
+12. lim(n → ∞) |D(n)|/n! = 1/e
+    substitute exp(−1) = 1/e (line 11) into line 6
+    requires e ≠ 0: weakening, from 9

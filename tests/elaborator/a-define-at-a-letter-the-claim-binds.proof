@@ -1,0 +1,40 @@
+import mundane theorem    stdlib/numbers/nat-plus-nat0
+
+define R(n) := 1/n, for n ∈ ℕ                                         (D1)
+  reads a reciprocal
+
+lemma a-reciprocal-later-on
+  let K ∈ ℕ                                                           (H1)
+  then for all j ∈ ℕ₀, R(K + j)·(K + j) = 1
+
+1.  For all j ∈ ℕ₀, K + j ∈ ℕ.
+    mun:nat-plus-nat0
+
+2.  For all j ∈ ℕ₀, R(K + j)·(K + j) = 1.
+    proof
+    let j ∈ ℕ₀                                                        (K1)
+
+    2.1.  K + j ∈ ℕ
+          instantiate j := j in line 1
+
+    2.2.  R(K + j)·(K + j) = 1
+          calculation
+            R(K + j)·(K + j) = 1/(K + j)·(K + j)      D1
+                             = 1                      algebra
+          requires K + j ∈ ℕ: from 2.1
+
+theorem a-define-at-a-letter-the-claim-binds
+  note        R is read at K + j for every j, so the step says K + j is in
+              its domain.
+  let K ∈ ℕ                                                           (H1)
+  then 1/(K + 3)·(K + 3) = 1
+
+1.  For all j ∈ ℕ₀, R(K + j)·(K + j) = 1.
+    lem:a-reciprocal-later-on
+    requires for all j ∈ ℕ₀, K + j ∈ ℕ: mun:nat-plus-nat0
+
+2.  R(K + 3)·(K + 3) = 1
+    instantiate j := 3 in line 1
+
+3.  1/(K + 3)·(K + 3) = 1
+    restate D1, 2

@@ -646,7 +646,16 @@ impl<'a> Elaborator<'a> {
         let pattern = self.term_at_places(arg, &unnamed, &places)?;
         let open: BTreeSet<Symbol> =
             places.iter().filter_map(Term::variable_symbol).collect();
-        let Some(binding) = fit(&pattern, &ground, &Binding::new(), &open) else {
+        // The argument as the page writes it, r(y), or as a reading through
+        // the defines has it, with r written out (`entry_proof`).
+        let fitted = match fit(&pattern, &ground, &Binding::new(), &open) {
+            Some(binding) => Some(binding),
+            None => {
+                let named = self.names_out(&pattern);
+                fit(&named, &ground, &Binding::new(), &open)
+            }
+        };
+        let Some(binding) = fitted else {
             return Ok(None);
         };
         let mut added = LettersAdded::default();

@@ -33,9 +33,6 @@ pub enum LeanType {
     Universe,
     /// The subgroups of the group of that page name.
     Subgroup(String),
-    /// The members of a set as a type, `↥X`: what a function on X itself
-    /// takes, a member of the functions from X to Y.
-    Within(Box<Term>),
     /// Pairs of a member of the one type and one of the other, `ℤ × ℝ`.
     Prod(Box<LeanType>, Box<LeanType>),
     /// Unordered pairs of members of a type, `Sym2 α`: the two ends of a
@@ -70,9 +67,6 @@ impl LeanType {
                 from: inner(from),
                 to: inner(to),
             },
-            LeanType::Within(set) => {
-                LeanType::Within(Box::new(set.with_group(theirs, ours)))
-            }
             other => other.clone(),
         }
     }
@@ -132,7 +126,6 @@ impl LeanType {
             LeanType::Fun { from: a, to: b } | LeanType::Prod(a, b) => {
                 a.open() || b.open()
             }
-            LeanType::Within(set) => set.ty.as_ref().is_some_and(LeanType::open),
             _ => false,
         }
     }
@@ -164,7 +157,6 @@ impl LeanType {
             | LeanType::Elements(_)
             | LeanType::Universe
             | LeanType::Subgroup(_)
-            | LeanType::Within(_)
             | LeanType::Matrix { .. } => false,
         }
     }

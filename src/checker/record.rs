@@ -524,6 +524,10 @@ pub struct IdentityDropped {
     /// (`methods::membership::shown`): a numeral or a letter said once, a
     /// line it cites, or a requires line.
     pub shown: Shown,
+    /// The letters a binder of the formula holds at the element
+    /// (`matching::letters_bound_around`): x of "for all x ∈ ℝ, w(x) =
+    /// 1·s(x)", which is not the x a block of the step's may have let.
+    pub bound: BTreeSet<String>,
     /// Each letter `left` names that a binder of the formula binds over a
     /// set letter, with the fact the reason rests on that puts that set
     /// inside a number system (`membership::bound_systems`): x of "for all

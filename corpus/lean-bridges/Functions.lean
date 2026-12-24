@@ -122,42 +122,126 @@ theorem SameFunction.hasType {α β : Type*} {f g : α → β} {A B : Set α}
     (h : SameFunction f g A B) {Z : Set β} : Set.MapsTo f A Z ↔ HasType g B A Z :=
   ⟨fun m => ⟨h.1.symm, m.congr h.2⟩, fun m => m.2.congr h.2.symm⟩
 
-/-- The functions from X to Y: functions on X itself whose values are in Y.
-A page's function has values on X alone, so these are the page's functions
-one for one, and as many, X empty among them; a function on X's whole type
-would have values off X besides. -/
-@[expose] def functions_from {α β : Type*} (X : Set α) (Y : Set β) : Set (↥X → β) :=
-  {g | ∀ x, g x ∈ Y}
+/-- f held to X: what f gives on X, and one value everywhere off it, the
+same for every function. A page's function has values on X alone, and this
+is the one Lean function that stands for it among the members of a set of
+functions. -/
+noncomputable def heldTo {α β : Type*} [Nonempty β] (f : α → β) (X : Set α) (x : α) : β := by
+  classical
+  exact if x ∈ X then f x else Classical.arbitrary β
+
+/-- On X, f held to X is f. -/
+theorem heldTo_apply {α β : Type*} [Nonempty β] (f : α → β) {X : Set α} {x : α} (hx : x ∈ X) :
+    heldTo f X x = f x := by
+  simp [heldTo, hx]
+
+/-- The functions from X to Y: those that take X into Y and have the one
+value of `heldTo` everywhere off X. A page's function has values on X
+alone, so these are the page's functions one for one, and as many, X empty
+among them; with any values off X there would be more. -/
+@[expose] def functions_from {α β : Type*} [Nonempty β] (X : Set α) (Y : Set β) : Set (α → β) :=
+  {g | Set.MapsTo g X Y ∧ ∀ x ∉ X, g x = Classical.arbitrary β}
+
+/-- f held to X is one of the functions from X to Y just where f takes X
+into Y. -/
+theorem heldTo_mem {α β : Type*} [Nonempty β] {f : α → β} {X : Set α} {Y : Set β} :
+    heldTo f X ∈ functions_from X Y ↔ Set.MapsTo f X Y := by
+  constructor
+  · intro h x hx
+    exact heldTo_apply f hx ▸ h.1 hx
+  · intro h
+    exact ⟨fun x hx => (heldTo_apply f hx).symm ▸ h hx, fun x hx => by simp [heldTo, hx]⟩
+
+/-- One of the functions from X to Y is itself held to X. -/
+theorem heldTo_self {α β : Type*} [Nonempty β] {g : α → β} {X : Set α} {Y : Set β}
+    (h : g ∈ functions_from X Y) : heldTo g X = g := by
+  funext x
+  by_cases hx : x ∈ X
+  · exact heldTo_apply g hx
+  · simp [heldTo, hx, h.2 x hx]
+
+/-- Two functions held to X are one just where they agree on X. -/
+theorem heldTo_eq {α β : Type*} [Nonempty β] {f g : α → β} {X : Set α} :
+    heldTo f X = heldTo g X ↔ SameFunction f g X X := by
+  constructor
+  · intro h
+    exact ⟨rfl, fun x hx => by
+      rw [← heldTo_apply f hx, ← heldTo_apply g hx, h]⟩
+  · rintro ⟨-, h⟩
+    funext x
+    by_cases hx : x ∈ X
+    · rw [heldTo_apply f hx, heldTo_apply g hx, h hx]
+    · simp [heldTo, hx]
+
+/-- A function from ↥X to ↥Y as one of the functions from X to Y. -/
+noncomputable def ofSub {α β : Type*} [Nonempty β] {X : Set α} {Y : Set β} (h : ↥X → ↥Y)
+    (x : α) : β := by
+  classical
+  exact if hx : x ∈ X then h ⟨x, hx⟩ else Classical.arbitrary β
+
+/-- On X, it is what the function from ↥X gives. -/
+theorem ofSub_apply {α β : Type*} [Nonempty β] {X : Set α} {Y : Set β} (h : ↥X → ↥Y)
+    {x : α} (hx : x ∈ X) : ofSub h x = h ⟨x, hx⟩ := by
+  simp [ofSub, hx]
+
+/-- The functions from X to Y are the functions from ↥X to ↥Y. -/
+theorem functions_from_eq_range {α β : Type*} [Nonempty β] (X : Set α) (Y : Set β) :
+    functions_from X Y = Set.range (fun h : ↥X → ↥Y => ofSub h) := by
+  ext g
+  constructor
+  · rintro ⟨m, off⟩
+    refine ⟨fun x => ⟨g x, m x.2⟩, funext fun x => ?_⟩
+    by_cases hx : x ∈ X
+    · exact ofSub_apply _ hx
+    · simp [ofSub, hx, off x hx]
+  · rintro ⟨h, rfl⟩
+    refine ⟨fun x hx => ?_, fun x hx => by simp [ofSub, hx]⟩
+    simp only [ofSub_apply h hx]
+    exact (h ⟨x, hx⟩).2
+
+/-- Different functions from ↥X are different functions from X. -/
+theorem ofSub_injective {α β : Type*} [Nonempty β] {X : Set α} {Y : Set β} :
+    Function.Injective (fun h : ↥X → ↥Y => ofSub h) := by
+  intro h k e
+  funext x
+  have hx := congrFun e x
+  simp only [ofSub_apply _ x.2] at hx
+  exact Subtype.ext hx
 
 /-- The functions from a finite X to a finite Y are finitely many: each is
 one from X's members to Y's, of which there are finitely many. -/
-theorem functions_from_finite {α β : Type*} {X : Set α} {Y : Set β}
+theorem functions_from_finite {α β : Type*} [Nonempty β] {X : Set α} {Y : Set β}
     (hX : X.Finite) (hY : Y.Finite) : (functions_from X Y).Finite := by
   have := hX.to_subtype
   have := hY.to_subtype
-  refine (Set.finite_range (fun (g : ↥X → ↥Y) (x : ↥X) => (g x : β))).subset ?_
-  intro g hg
-  exact ⟨fun x => ⟨g x, hg x⟩, rfl⟩
+  rw [functions_from_eq_range]
+  exact Set.finite_range _
 
-/-- The permutations of X, set.mm's base of the symmetric group on X:
-functions on X itself that take X one-to-one onto X, as the functions from
-X to Y are functions on X itself. -/
-@[expose] def permutations {α : Type*} (X : Set α) : Set (↥X → α) :=
-  {g | ∃ e : Equiv.Perm ↥X, ∀ x, g x = e x}
+/-- The permutations of X, set.mm's base of the symmetric group on X: the
+functions from X to X that take X one-to-one onto X. -/
+@[expose] def permutations {α : Type*} [Nonempty α] (X : Set α) : Set (α → α) :=
+  {g | (∃ e : Equiv.Perm ↥X, ∀ x : ↥X, g x = e x) ∧ ∀ x ∉ X, g x = Classical.arbitrary α}
 
-/-- The value at x of a function on X itself, g(x) as the page writes it;
-0 off X, as a vector's entry is off the vector. -/
-@[expose] noncomputable def valueOf {α β : Type*} [Zero β] {X : Set α} (g : ↥X → β) (x : α) : β := by
-  classical
-  exact if h : x ∈ X then g ⟨x, h⟩ else 0
+/-- The permutations of X are the `Equiv.Perm`s of ↥X. -/
+theorem permutations_eq_range {α : Type*} [Nonempty α] (X : Set α) :
+    permutations X = Set.range (fun e : Equiv.Perm ↥X => ofSub e) := by
+  ext g
+  constructor
+  · rintro ⟨⟨e, he⟩, off⟩
+    refine ⟨e, funext fun x => ?_⟩
+    by_cases hx : x ∈ X
+    · exact (ofSub_apply _ hx).trans (he ⟨x, hx⟩).symm
+    · simp [ofSub, hx, off x hx]
+  · rintro ⟨e, rfl⟩
+    exact ⟨⟨e, fun x => ofSub_apply _ x.2⟩, fun x hx => by simp [ofSub, hx]⟩
 
 /-- The sign of a permutation of a finite X, 1 or −1, Mathlib's
 `Equiv.Perm.sign`; 0 of a map that is none or of an infinite X, as
 `x / 0` is 0: that the map is a permutation of a finite set is the sign's
 condition, which the checker asks wherever the sign is written. -/
-@[expose] noncomputable def sgn {α : Type*} {X : Set α} (g : ↥X → α) : ℤ := by
+@[expose] noncomputable def sgn {α : Type*} (X : Set α) (g : α → α) : ℤ := by
   classical
-  exact if h : X.Finite ∧ ∃ e : Equiv.Perm ↥X, ∀ x, g x = e x then
+  exact if h : X.Finite ∧ ∃ e : Equiv.Perm ↥X, ∀ x : ↥X, g x = e x then
     haveI := h.1.fintype
     ((Equiv.Perm.sign h.2.choose : ℤˣ) : ℤ)
   else 0

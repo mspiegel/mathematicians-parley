@@ -1735,6 +1735,7 @@ pub const SETHOOD: &[(&str, &str)] = &[
     ("cn", "nnex"),
     ("ciun", "iunexg"),
     ("ccnv", "cnvexg"),
+    ("ccom", "coexg"),
     ("cn0", "nn0ex"),
     ("cz", "zex"),
     ("cq", "qex"),

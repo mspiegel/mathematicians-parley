@@ -669,9 +669,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "an obtain whose membership is not the one its there is gives",
             vec![
-                edit("proofs/wiedijk/harmonic.proof", Some("2.  B ∈ ℝ. For all m ∈ ℕ, Σ(k = 1 to m) 1/k ≤ B.".to_string()), "2.  B ∈ ℚ. For all m ∈ ℕ, Σ(k = 1 to m) 1/k ≤ B.".to_string()),
+                edit("proofs/wiedijk/harmonic.proof", Some("3.  B ∈ ℝ. For all m ∈ ℕ, Σ(k = 1 to m) 1/k ≤ B.".to_string()), "3.  B ∈ ℚ. For all m ∈ ℕ, Σ(k = 1 to m) 1/k ≤ B.".to_string()),
             ],
-            "step 2 claims B ∈ ℚ, and what it obtains says B ∈ ℝ",
+            "step 3 claims B ∈ ℚ, and what it obtains says B ∈ ℝ",
         ),
         case(
             "an obtain whose function's type is not the one its there is gives",

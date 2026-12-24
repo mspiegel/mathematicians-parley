@@ -112,22 +112,23 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// A term with each finite sum, one holding no sum of its own, written
-    /// over `letter`: a sum a define names and the same sum a line writes
-    /// are then one term, whatever letters the two were written over.
+    /// A term with each finite sum and product, one holding neither inside
+    /// it, written over `letter`: a sum a define names and the same sum a
+    /// line writes are then one term, whatever letters the two were written
+    /// over.
     pub(super) fn sums_over(&self, term: &Term, letter: &str) -> Term {
         if term.variable().is_some() {
             return term.clone();
         }
         let kids = term.children();
-        if term.label() == Some("csu") && kids.len() == 3 {
+        if let (Some(run @ ("csu" | "cprod")), 3) = (term.label(), kids.len()) {
             let inner = self.rpn(&kids[1]);
-            if !inner.has("csu") {
+            if !inner.has("csu") && !inner.has("cprod") {
                 let from = self.rpn(&kids[2]);
                 let summand =
                     self.restated(&kids[1], &t!(from, "cv"), &t!(letter, "cv"));
                 return Term::apply(
-                    "csu",
+                    run,
                     vec![kids[0].clone(), summand, self.var_of(letter)],
                 );
             }
@@ -158,8 +159,8 @@ impl<'a> Elaborator<'a> {
             .iter()
             .filter(|r| self.line_written(r, lines).is_some())
             .collect();
-        // Every sum is written over one letter nothing holds, so that a sum
-        // a define names and the same sum a line writes are one term.
+        // Every sum and product is written over one letter nothing holds, so
+        // that one a define names and the same one a line writes are one term.
         let mut seen: Vec<Term> = vec![claim.clone(), self.to_term(scope)];
         seen.extend(cited.iter().map(|l| self.to_term(&l.claim)));
         let refs: Vec<&Term> = seen.iter().collect();
@@ -292,14 +293,18 @@ impl<'a> Elaborator<'a> {
             let Some(line) = self.line_written(r, &out.lines) else {
                 continue;
             };
-            let bare = self.rpn(&self.without_identities(&self.to_term(&line.claim)));
+            let bare = self.rpn(&self.sentences_bare(&self.to_term(&line.claim)));
             if bare == line.claim {
                 continue;
             }
             let held = self.carried(r, &out.facts, &out.lines);
-            let Some(proof) =
-                self.tidied(&held, &line.claim, &bare, scope, &out.facts)?
-            else {
+            // A define's own line written out says a rule is itself, and is
+            // that of the rule read bare: nothing is carried in it.
+            let carried = match self.says_itself(&bare, scope) {
+                Some(proof) => Some(proof),
+                None => self.tidied(&held, &line.claim, &bare, scope, &out.facts)?,
+            };
+            let Some(proof) = carried else {
                 return Ok(Route::no(
                     "a cited line is not carried to its identity elements dropped",
                 ));
@@ -321,6 +326,34 @@ impl<'a> Elaborator<'a> {
                 ..out.read.clone()
             },
         }))
+    }
+
+    /// A cited line with the identity elements of its sentences dropped, a
+    /// sentence said of every value of a letter left as it stands: the field
+    /// reads equations and denials, and lim(x → ∞) v(x) = 0 beside v(0) = M,
+    /// which writes |v(n) − 0| under its quantifiers, is no line of it.
+    fn sentences_bare(&self, line: &Term) -> Term {
+        match (line.label(), line.children()) {
+            (Some("wa"), [one, other]) => line.with_children(vec![
+                self.sentences_bare(one),
+                self.sentences_bare(other),
+            ]),
+            (Some("wral" | "wrex" | "wal" | "wex"), _) => line.clone(),
+            _ => self.without_identities(line),
+        }
+    }
+
+    /// ( scope -> A = A ), where `claim` is that; None for any other claim.
+    fn says_itself(&self, claim: &Rpn, scope: &Rpn) -> Option<Proof> {
+        let said = self.to_term(claim);
+        let (Some("wceq"), [one, other]) = (said.label(), said.children()) else {
+            return None;
+        };
+        let (one, other) = (self.rpn(one), self.rpn(other));
+        (one == other).then(|| {
+            self.b
+                .ap("eqidd", &binds! {"ph" => scope, "A" => &one}, &[])
+        })
     }
 
     /// A term of the step read as its lines were (`WrittenOut::read`): its

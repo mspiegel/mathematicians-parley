@@ -694,6 +694,20 @@ impl<'a> Elaborator<'a> {
         if as_said || block.by_part.is_some() {
             return Ok((said, proof));
         }
+        // The block's letter is a name inside it, so a binder of the claim
+        // binding the same letter, σ of σ ∈ {σ ∈ F : …}, is spelt apart from
+        // it there and as the claim spells it out here: one statement but
+        // for the letters it binds.
+        if said != claim {
+            let across = self.renamed_across(&said, proof, &claim, &scopes[0])?;
+            let Some(across) = across else {
+                return Err(self.defect(
+                    step.line,
+                    "the block's end is not the claim but for its bound letters",
+                ));
+            };
+            proof = across;
+        }
         Ok((claim, proof))
     }
 

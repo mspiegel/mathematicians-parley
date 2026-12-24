@@ -233,6 +233,9 @@ public import Parley.Stdlib.Polynomials.ProductOfLinearFactors
 public import Parley.Stdlib.Polynomials.ProductOfLinearFactorsComplex
 public import Parley.Stdlib.Polynomials.PowerSumOnTheReals
 public import Parley.Stdlib.Polynomials.PolynomialOnTheReals
+public import Parley.Stdlib.Polynomials.DescendingPowersStep
+public import Parley.Stdlib.Polynomials.DifferenceOfPolynomialValues
+public import Parley.Stdlib.Polynomials.SumOfRoots
 public import Parley.Stdlib.Sequences.LimitsInOrder
 public import Parley.Stdlib.Sequences.SequenceLimitUnique
 public import Parley.Stdlib.Sequences.LimitAtMost
@@ -858,6 +861,18 @@ public import Parley.Proofs.Wiedijk.Ballot.BallotRecurrence
 public import Parley.Proofs.Wiedijk.Ballot.TieCount
 public import Parley.Proofs.Wiedijk.Ballot.BallotCount
 public import Parley.Proofs.Wiedijk.Ballot.Ballot
+public import Parley.Proofs.Wiedijk.Basel.BinomialComplexStep
+public import Parley.Proofs.Wiedijk.Basel.BinomialComplex
+public import Parley.Proofs.Wiedijk.Basel.SumInPairs
+public import Parley.Proofs.Wiedijk.Basel.SumInPairsOverARange
+public import Parley.Proofs.Wiedijk.Basel.EqualImaginaryParts
+public import Parley.Proofs.Wiedijk.Basel.SineOfAnOddMultiple
+public import Parley.Proofs.Wiedijk.Basel.SineOfAMultipleOfPi
+public import Parley.Proofs.Wiedijk.Basel.QuarterTurnFacts
+public import Parley.Proofs.Wiedijk.Basel.CotangentSquaredBounds
+public import Parley.Proofs.Wiedijk.Basel.CosineDeterminesTheAngle
+public import Parley.Proofs.Wiedijk.Basel.CotangentSquaredDeterminesTheAngle
+public import Parley.Proofs.Wiedijk.Basel.AngleBelowAQuarterTurn
 public import Parley.Proofs.Wiedijk.Bezout.LeastCombinationDivides
 public import Parley.Proofs.Wiedijk.Bezout.Bezout
 public import Parley.Proofs.Wiedijk.Binomial.BinomialStep
@@ -883,6 +898,7 @@ public import Parley.Proofs.Wiedijk.Derangements.OneToOneImageSize
 public import Parley.Proofs.Wiedijk.Derangements.OneToOneIsOnto
 public import Parley.Proofs.Wiedijk.Derangements.SwapOneToOne
 public import Parley.Proofs.Wiedijk.Derangements.DifferenceOfADifference
+public import Parley.Proofs.Wiedijk.Derangements.PermutationsMovingOneMore
 public import Parley.Proofs.Wiedijk.DivisibilityByThree.CongruentTimes
 public import Parley.Proofs.Wiedijk.DivisibilityByThree.TenPowerCongruent
 public import Parley.Proofs.Wiedijk.DivisibilityByThree.DivisibilityByThree
@@ -891,6 +907,9 @@ public import Parley.Proofs.Wiedijk.ETranscendental.PowerDecays
 public import Parley.Proofs.Wiedijk.ETranscendental.WeightedIntegralCombination
 public import Parley.Proofs.Wiedijk.ETranscendental.PowerTimesExp
 public import Parley.Proofs.Wiedijk.ETranscendental.MeanValueOnTheLine
+public import Parley.Proofs.Wiedijk.ETranscendental.TimesLinear
+public import Parley.Proofs.Wiedijk.ETranscendental.SameValuesSameMoments
+public import Parley.Proofs.Wiedijk.ETranscendental.TimesPower
 public import Parley.Proofs.Wiedijk.ETranscendental.PowerAtMost
 public import Parley.Proofs.Wiedijk.ETranscendental.ProductAtMost
 public import Parley.Proofs.Wiedijk.ETranscendental.FactorsAtMost
@@ -953,6 +972,11 @@ public import Parley.Proofs.Wiedijk.PerfectNumbers.ThreeDivisors
 public import Parley.Proofs.Wiedijk.PerfectNumbers.EulerPerfect
 public import Parley.Proofs.Wiedijk.PrimeFactorisation.PrimeTimesProduct
 public import Parley.Proofs.Wiedijk.PrimeFactorisation.PrimeFactorisation
+public import Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals
+public import Parley.Proofs.Wiedijk.PrimeReciprocals.NextIsPrime
+public import Parley.Proofs.Wiedijk.PrimeReciprocals.NextIsNotPrime
+public import Parley.Proofs.Wiedijk.PrimeReciprocals.NoPrimesUpToOne
+public import Parley.Proofs.Wiedijk.PrimeReciprocals.ReciprocalSumGrows
 public import Parley.Proofs.Wiedijk.Ptolemy.Ptolemy
 public import Parley.Proofs.Wiedijk.Ptolemy.CyclicPtolemy
 public import Parley.Proofs.Wiedijk.Pythagoras.SimilarTriangles
@@ -1068,6 +1092,8 @@ public import Parley.Tests.Elaborator.AConjunctionRegrouped.AChainBesideAConjunc
 public import Parley.Tests.Elaborator.ACountOverAnotherLetter.AtMostTwoPositive
 public import Parley.Tests.Elaborator.ACountOverAnotherLetter.CitedOverAnotherLetter
 public import Parley.Tests.Elaborator.ADefineAppliedInAHypothesis.AHypothesisSubstitutedInto
+public import Parley.Tests.Elaborator.ADefineAtALetterTheClaimBinds.AReciprocalLaterOn
+public import Parley.Tests.Elaborator.ADefineAtALetterTheClaimBinds.ADefineAtALetterTheClaimBinds
 public import Parley.Tests.Elaborator.ADefineAtEveryMemberOfARange.ADefineAtEveryMemberOfARange
 public import Parley.Tests.Elaborator.ADefineCitedAsAStep.ADefineCitedAsAStep
 public import Parley.Tests.Elaborator.ADefineFillingACitedFunction.ValueAtOne
@@ -1077,6 +1103,7 @@ public import Parley.Tests.Elaborator.ADefinePutIntoALine.ADefinePutIntoALine
 public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.TermsOverK
 public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.ADefineStepOverB
 public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.ADefineRowOverT
+public import Parley.Tests.Elaborator.ADefineShiftedInAnEquation.ADefineShiftedInAnEquation
 public import Parley.Tests.Elaborator.ADefineSpeakingOfADomain.AFunctionDefinedAboveAPoint
 public import Parley.Tests.Elaborator.ADefineStandingAloneAsAMap.ADefineStandingAloneAsAMap
 public import Parley.Tests.Elaborator.ADefineWhoseBodyTheReadingRewrites.ADefineWhoseBodyTheReadingRewrites
@@ -1152,8 +1179,11 @@ public import Parley.Tests.Elaborator.AMapAppliedAtAPoint.AMapAppliedAtAPoint
 public import Parley.Tests.Elaborator.AMapApplied.AMapAppliedIsItsRule
 public import Parley.Tests.Elaborator.AMapApplied.AValueAssumed
 public import Parley.Tests.Elaborator.AMapApplied.AFunctionLetterGivenAsAMap
+public import Parley.Tests.Elaborator.AMapByCasesGivenByALet.ASwapIsAFunction
+public import Parley.Tests.Elaborator.AMapByCasesGivenByALet.AMapByCasesGivenByALet
 public import Parley.Tests.Elaborator.AMapByItsRuleInAlgebra.AConstantMapWrittenByItsRuleIsContinuous
 public import Parley.Tests.Elaborator.AMapByItsRuleInAlgebra.ADomainNamedByADefine
+public import Parley.Tests.Elaborator.AMapGivenToAnItemAtANumeral.ASumShiftedFrom0
 public import Parley.Tests.Elaborator.AMapNamingAnItemsLetter.AMapWhoseValueIsNamedAsTheDefinesSet
 public import Parley.Tests.Elaborator.AMapNamingAnItemsLetter.AMapOfOneValueIsReal
 public import Parley.Tests.Elaborator.AMapNamingAnItemsLetter.AMapOfOneValueCitedWithoutTheValue
@@ -1169,6 +1199,7 @@ public import Parley.Tests.Elaborator.AMemberInItsOwnRange.AMemberNamedI
 public import Parley.Tests.Elaborator.AMemberNamedAsTheSetsLetter.AMemberNamedAsTheLetterOfItsSet
 public import Parley.Tests.Elaborator.AMemberNamedAsTheSetsLetter.AMemberNamedAsTheLetterOfAPhrasesSet
 public import Parley.Tests.Elaborator.AMemberNamedAsTheSetsLetter.AMemberOfItsSetClaimed
+public import Parley.Tests.Elaborator.AMemberOfADefinedSetWithAWitness.AMemberOfADefinedSetWithAWitness
 public import Parley.Tests.Elaborator.AMembershipABareFromBuilds.AMembershipFromLinesTogether
 public import Parley.Tests.Elaborator.AMembershipABareFromBuilds.AProductMembershipFromALine
 public import Parley.Tests.Elaborator.AMembershipCarriedByAnEquation.AMembershipCarriedByAnEquation
@@ -1189,6 +1220,7 @@ public import Parley.Tests.Elaborator.AOneToOneValueCarried.AOneToOneValueCarrie
 public import Parley.Tests.Elaborator.APairNamingADefine.APairNamingADefine
 public import Parley.Tests.Elaborator.APartCountedSaidBack.APartWithASize
 public import Parley.Tests.Elaborator.APartCountedSaidBack.EveryPartWithASize
+public import Parley.Tests.Elaborator.APartObtainedFromADefinedSet.APartObtainedFromADefinedSet
 public import Parley.Tests.Elaborator.APartOfARequiresLineSupplies.APartOfARequiresLineSupplies
 public import Parley.Tests.Elaborator.APartSubstitutedInto.APartSubstitutedInto
 public import Parley.Tests.Elaborator.APhraseDefined.SixIsTriangular
@@ -1220,6 +1252,7 @@ public import Parley.Tests.Elaborator.APositiveDivisorByItsDerivation.ADivisorBu
 public import Parley.Tests.Elaborator.APowerNotZeroTurnedRound.APowerNotZeroTurnedRound
 public import Parley.Tests.Elaborator.APowerSaidNotZero.APowerSaidNotZero
 public import Parley.Tests.Elaborator.APremiseThatIsTheScope.AnOddNumberFoundByCases
+public import Parley.Tests.Elaborator.AProductFromADefine.AProductBoundedByItsDefine
 public import Parley.Tests.Elaborator.AProductFromAToBCitedOverASet.AProductFromAToBCitedOverASet
 public import Parley.Tests.Elaborator.AProductOfADefineSaidOnce.AProductOfADefineSaidOnce
 public import Parley.Tests.Elaborator.AProductOfADefineSaidOnce.AProductOfADefineInTheHeader
@@ -1233,9 +1266,12 @@ public import Parley.Tests.Elaborator.AQuotientUnderAnInnerBinder.AQuotientUnder
 public import Parley.Tests.Elaborator.AQuotientUnderAnInnerBinder.AQuotientUnderAnInnerForAllAtEveryMember
 public import Parley.Tests.Elaborator.ARangeAFunctionIsTypedOver.ARangeAFunctionIsTypedOver
 public import Parley.Tests.Elaborator.ARangeAFunctionIsTypedOver.ARangeAFunctionIsTypedOverRequired
+public import Parley.Tests.Elaborator.ARangeEndADefinedName.ValuesOfAFunctionToAnOddEnd
+public import Parley.Tests.Elaborator.ARangeEndADefinedName.ARangeEndADefinedName
 public import Parley.Tests.Elaborator.ARangeLineGivesItsBounds.AMethodReadsARangeLinesBounds
 public import Parley.Tests.Elaborator.ARangeLineGivesItsBounds.AnItemAsksARangeLinesBound
 public import Parley.Tests.Elaborator.ARangeMemberIsCited.ARangeMemberIsCited
+public import Parley.Tests.Elaborator.ARangeUnderALetterTheClaimBinds.ARangeUnderALetterTheClaimBinds
 public import Parley.Tests.Elaborator.ARealLetterInARange.ARealLetterAtLeastItsRangesStart
 public import Parley.Tests.Elaborator.ARealLetterInARange.ARealLetterAtMostItsRangesEnd
 public import Parley.Tests.Elaborator.ARealLetterInARange.ARealLetterAtMostALetter
@@ -1256,6 +1292,7 @@ public import Parley.Tests.Elaborator.ARootSaidReal.ARootSaidReal
 public import Parley.Tests.Elaborator.ASequenceGivenAsAMap.ALimitOfAMap
 public import Parley.Tests.Elaborator.ASequenceGivenAsAMap.ALateBoundOverAnotherLetter
 public import Parley.Tests.Elaborator.ASequenceGivenAsAMap.ALateBoundOfALetter
+public import Parley.Tests.Elaborator.ASetBuilderUnderItsOwnLetter.ASetBuilderUnderItsOwnLetter
 public import Parley.Tests.Elaborator.ASetImageFromAnEquation.ASetImageFromAnEquation
 public import Parley.Tests.Elaborator.ASetValuedDefineSized.FirstNumbersCounted
 public import Parley.Tests.Elaborator.ASetValuedDefineSized.FirstNumbersCountedAgain
@@ -1263,6 +1300,7 @@ public import Parley.Tests.Elaborator.ASineLessACosineInTheSecondQuadrant.ASineL
 public import Parley.Tests.Elaborator.ASquareInADivisorSaidNonzero.OnePlusSquarePositive
 public import Parley.Tests.Elaborator.ASquareInADivisorSaidNonzero.ASquareInADivisorSaidNonzero
 public import Parley.Tests.Elaborator.ASquareInADivisorSaidNonzero.ARequiresLineAtAnIntervalMember
+public import Parley.Tests.Elaborator.ASquareOfAQuotientDividedBy.ASquareOfAQuotientDividedBy
 public import Parley.Tests.Elaborator.ASquareRootByAlgebra.ASquareRootByAlgebra
 public import Parley.Tests.Elaborator.ASquareRootByAlgebra.ASquareOfASumWithARoot
 public import Parley.Tests.Elaborator.ASquareRootByAlgebra.ARootHalvedByInequalities
@@ -1332,6 +1370,7 @@ public import Parley.Tests.Elaborator.AValueWithAComma.AValueWithACommaLast
 public import Parley.Tests.Elaborator.AWitnessTheCheckerRead.ASetMemberBesideAnEquation
 public import Parley.Tests.Elaborator.AlgebraAndInequalitiesAtAMember.AlgebraAtAMember
 public import Parley.Tests.Elaborator.AlgebraAndInequalitiesAtAMember.InequalitiesAtAMember
+public import Parley.Tests.Elaborator.AlgebraFromALineSayingMore.AlgebraFromALineSayingMore
 public import Parley.Tests.Elaborator.AnAbsoluteValueOfADefine.AnAbsoluteValueOfADefine
 public import Parley.Tests.Elaborator.AnAreaWeakened.AnAreaWeakened
 public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentSaidByItsLetAndARange
@@ -1373,6 +1412,7 @@ public import Parley.Tests.Elaborator.AnIdentityASubstitutionMakes.AnIdentityASu
 public import Parley.Tests.Elaborator.AnIdentityASubstitutionMakes.AnIdentityASubstitutionMakesAtACoefficient
 public import Parley.Tests.Elaborator.AnIdentityDroppedUnderABinderOverASet.TheIdentityHasDerivativeOne
 public import Parley.Tests.Elaborator.AnIdentityOnARequiredNumber.AnIdentityOnARequiredNumber
+public import Parley.Tests.Elaborator.AnIdentityUnderALetterTheBlockLets.AnIdentityUnderALetterTheBlockLets
 public import Parley.Tests.Elaborator.AnIfAnItemConcludes.AnIfByModusPonens
 public import Parley.Tests.Elaborator.AnIfAnItemConcludes.AnIfByABiconditional
 public import Parley.Tests.Elaborator.AnIffOfThisCorpus.ZeroDividesRestated
@@ -1381,6 +1421,7 @@ public import Parley.Tests.Elaborator.AnIffOfThisCorpus.AnIffOfThisCorpusRightTo
 public import Parley.Tests.Elaborator.AnImpossibleLineByAlgebra.ASquareOfFiveIsNotZero
 public import Parley.Tests.Elaborator.AnImpossibleLineByAlgebra.ANumberEqualToARootIsNotOne
 public import Parley.Tests.Elaborator.AnInductionOverARangeItEnds.AnInductionOverARangeItEnds
+public import Parley.Tests.Elaborator.AnInductionOverPartsInASet.AnInductionOverPartsInASet
 public import Parley.Tests.Elaborator.AnInductionWhoseLetterAHypothesisBinds.AnInductionWhoseLetterAHypothesisBinds
 public import Parley.Tests.Elaborator.AnInstanceAskingTheFewestConditions.AnInstanceAskingTheFewestConditions
 public import Parley.Tests.Elaborator.AnInstanceSaidInSentencesOfAnd.AnInstanceSaidInSentencesOfAnd
@@ -1410,6 +1451,7 @@ public import Parley.Tests.Elaborator.AnObtainFromTwoSentences.AnObtainFromTwoSe
 public import Parley.Tests.Elaborator.AnObtainInAnotherOrder.AnObtainInAnotherOrder
 public import Parley.Tests.Elaborator.AnObtainedEquationTurnedRound.TwoFunctionsAgreeSomewhere
 public import Parley.Tests.Elaborator.AnObtainedEquationTurnedRound.AnObtainedEquationTurnedRound
+public import Parley.Tests.Elaborator.AnObtainedLetterAboveZero.AnObtainedLetterAboveZero
 public import Parley.Tests.Elaborator.AnOddFactorOfAnEvenProduct.AnOddFactorOfAnEvenProduct
 public import Parley.Tests.Elaborator.AnOrderClaimedWithAnIdentity.AnOrderClaimedWithAnIdentity
 public import Parley.Tests.Elaborator.AnOrderTurnedByANegativeProduct.AProductTurnedByMinusOne
@@ -2641,6 +2683,9 @@ public import Parley.Tests.Stdlib.Polynomials.AnAlgebraicNumberIsARoot
 public import Parley.Tests.Stdlib.Polynomials.ARealProductOfLinearFactors
 public import Parley.Tests.Stdlib.Polynomials.ARealCoefficientsOfEqualPolynomials
 public import Parley.Tests.Stdlib.Polynomials.APolynomialWrittenOut
+public import Parley.Tests.Stdlib.Polynomials.OneMorePower
+public import Parley.Tests.Stdlib.Polynomials.APolynomialLessItsValueAtAPoint
+public import Parley.Tests.Stdlib.Polynomials.TheRootsAddUp
 public import Parley.Tests.Stdlib.Reasoning.DisjunctiveSyllogismLeft
 public import Parley.Tests.Stdlib.Reasoning.ModusPonens
 public import Parley.Tests.Stdlib.Reasoning.ModusPonensForAll

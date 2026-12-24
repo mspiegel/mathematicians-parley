@@ -71,11 +71,11 @@ theorem polynomial_on_the_reals (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n �
   -- what this block shows, Lean's types give
   -- 4. mun:function-into, from 3
   -- 5. D1
-  have r1252_1 : ¬ n + 1 ≤ n := by linarith
-  have s5 : b (n + 1) = 0 := by simp (disch := omega) only [hD1, ↓ite_eq_right r1252_1]
+  have r1257_1 : ¬ n + 1 ≤ n := by linarith
+  have s5 : b (n + 1) = 0 := by simp (disch := omega) only [hD1, ↓ite_eq_right r1257_1]
   -- 6. D1
-  have r1256_1 : ¬ n + 1 + 1 ≤ n := by linarith
-  have s6 : b (n + 1 + 1) = 0 := by simp (disch := omega) only [hD1, ↓ite_eq_right r1256_1]
+  have r1261_1 : ¬ n + 1 + 1 ≤ n := by linarith
+  have s6 : b (n + 1 + 1) = 0 := by simp (disch := omega) only [hD1, ↓ite_eq_right r1261_1]
   -- 7. proof
   have s7 : ∀ x : ℝ, f x = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), (b k * x ^ k.toNat : ℝ)) := by
     intro x

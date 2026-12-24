@@ -11,8 +11,8 @@ use std::slice;
 
 use parley::checker::record::{
     Added, AlgebraMade, Cited, DomainSaid, DroppedIn, Facing, First, FirstAt, InDomain,
-    NonzeroBy, OrderFact, OrderPart, Restated, RowAndColumn, Shown, ShownPart,
-    StatedIn, SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
+    MemberBound, NonzeroBy, OrderFact, OrderPart, Restated, RowAndColumn, Shown,
+    ShownPart, StatedIn, SuppliedBy, Unfolded, Weighed, REQUIRES_PREFIX,
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
@@ -292,32 +292,7 @@ pub fn printed_but(
     }
     for (line, applied) in &record.domains_read {
         for one in applied {
-            let by = match &one.said {
-                DomainSaid::Line { at, .. } => place(at),
-                DomainSaid::Introduced(at) => {
-                    format!("its introduction, {}", place(at))
-                }
-                DomainSaid::TakenFrom(at) => {
-                    format!("the set it is taken from, {}", place(at))
-                }
-                DomainSaid::Member { set } => {
-                    format!("the claim's member, of {}", g.print(set))
-                }
-                DomainSaid::SumRange { range } => {
-                    format!("the sum's range, {}", g.print(range))
-                }
-                DomainSaid::Shown { shown, .. } => shown_words(shown, g),
-                DomainSaid::ShownReadOut { shown, read, .. } => {
-                    format!(
-                        "{}, written out as {}",
-                        shown_words(shown, g),
-                        g.print(read)
-                    )
-                }
-                DomainSaid::Supplied(by) => {
-                    format!("what supplies a hypothesis, {}", supplier(g, by))
-                }
-            };
+            let by = domain_said(&one.said, g);
             let whose = match one.define() {
                 Some(_) => "define's",
                 None => "map's",
@@ -979,16 +954,63 @@ fn order_part(part: &OrderPart, flipped: bool) -> String {
         write!(said, " weakened from {w:?}").unwrap();
     }
     if let Some(c) = &part.combination {
-        write!(said, " as {}", weighed(c)).unwrap();
+        write!(said, " as {}", weighed(c, &order_fact)).unwrap();
     }
     said
 }
 
+/// What puts a define's or a map's argument in its domain.
+fn domain_said(said: &DomainSaid, g: &Grammar) -> String {
+    match said {
+        DomainSaid::Line { at, .. } => place(at),
+        DomainSaid::Introduced(at) => {
+            format!("its introduction, {}", place(at))
+        }
+        DomainSaid::TakenFrom(at) => {
+            format!("the set it is taken from, {}", place(at))
+        }
+        DomainSaid::Member { set } => {
+            format!("the claim's member, of {}", g.print(set))
+        }
+        DomainSaid::SumRange { range } => {
+            format!("the sum's range, {}", g.print(range))
+        }
+        DomainSaid::Shown { shown, .. } => shown_words(shown, g),
+        DomainSaid::ShownReadOut { shown, read, .. } => {
+            format!(
+                "{}, written out as {}",
+                shown_words(shown, g),
+                g.print(read)
+            )
+        }
+        DomainSaid::Supplied(by) => {
+            format!("what supplies a hypothesis, {}", supplier(g, by))
+        }
+        DomainSaid::Between { low, high } => {
+            let bound = |b: &MemberBound| {
+                format!("{} by {}", g.print(&b.bound), g.print(&b.member))
+            };
+            format!(
+                "its ends, at least the first by {}, at most the last by {}",
+                weighed(low, &bound),
+                weighed(high, &bound)
+            )
+        }
+        DomainSaid::Valued { typed, by, at } => format!(
+            "the type {}, from {}, its own argument {} there by {}",
+            g.print(typed),
+            supplier(g, by),
+            g.print(&at.arg),
+            domain_said(&at.said, g)
+        ),
+    }
+}
+
 /// How an order step's part combines its facts (`record::Weighed`): each
 /// fact and the claim denied at its multiple, and a split's two readings.
-fn weighed(found: &Weighed<OrderFact>) -> String {
-    let added = |a: &Added<OrderFact>| match a {
-        Added::Fact(f) => order_fact(f),
+fn weighed<F>(found: &Weighed<F>, fact: &dyn Fn(&F) -> String) -> String {
+    let added = |a: &Added<F>| match a {
+        Added::Fact(f) => fact(f),
         Added::Denied => "the claim denied".to_string(),
     };
     match found {
@@ -1000,8 +1022,8 @@ fn weighed(found: &Weighed<OrderFact>) -> String {
         Weighed::Split { at, below, above } => format!(
             "{} taken both ways, below ({}), above ({})",
             added(at),
-            weighed(below),
-            weighed(above)
+            weighed(below, fact),
+            weighed(above, fact)
         ),
     }
 }

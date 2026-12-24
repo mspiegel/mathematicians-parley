@@ -1184,6 +1184,11 @@ impl IdentitiesRead {
                     given.facts,
                 );
                 shown_drops.push(IdentityDropped {
+                    bound: matching::letters_bound_around(
+                        &formula,
+                        &d.at,
+                        &known.env.g.binders(),
+                    ),
                     at: d.at,
                     dropped: d.dropped,
                     left: d.left,

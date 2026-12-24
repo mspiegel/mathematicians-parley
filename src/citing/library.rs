@@ -255,24 +255,26 @@ fn applied_functions<'t>(
             Introduction::read(body.clone()).name().map(str::to_string)
         })
         .collect();
-    let mut out = BTreeSet::new();
-    for tree in trees {
-        for node in tree.walk() {
-            let (APPLICATION | APPLICATION_TO_SEVERAL, Some(head)) =
-                (node.notation(), node.children().first())
-            else {
-                continue;
-            };
-            if head.is_name()
-                && env.g.functions.contains_key(head.text().as_str())
-                && sorts.imported.contains(head.text().as_str())
-                && !own.contains(head.text().as_str())
-            {
-                out.insert(head.text().to_string());
+    trees
+        .into_iter()
+        .flat_map(|tree| library_functions(tree, env.g))
+        .filter(|f| sorts.imported.contains(f.as_str()) && !own.contains(f))
+        .collect()
+}
+
+/// Each name a tree applies that is one of the library's functions, `denom`
+/// of `denom(x)`.
+pub fn library_functions(tree: &Node, g: &Grammar) -> Vec<String> {
+    tree.walk()
+        .into_iter()
+        .filter_map(|node| match (node.notation(), node.children().first()) {
+            (APPLICATION | APPLICATION_TO_SEVERAL, Some(head)) if head.is_name() => {
+                Some(head.text().to_string())
             }
-        }
-    }
-    out
+            _ => None,
+        })
+        .filter(|f| g.functions.contains_key(f.as_str()))
+        .collect()
 }
 
 /// A theorem this corpus proves, as a citation of it reads it: the theorem,

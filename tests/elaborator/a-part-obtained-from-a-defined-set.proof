@@ -1,0 +1,21 @@
+import definition         stdlib/sets/set-builder
+
+theorem a-part-obtained-from-a-defined-set
+  note        The set's condition says there is a part of J, and set.mm says
+              it of the members of 𝒫J.
+  let J be a set                                                      (H1)
+  assume J is finite                                                  (H2)
+  let d ∈ {k ∈ ℕ : there is F ⊆ J with k = |F| + 1}                   (H3)
+  then there is F ⊆ J with d = |F| + 1
+
+let S = {k ∈ ℕ : there is F ⊆ J with k = |F| + 1}                     (D1)
+    reads the sizes of the parts of J, each with one added
+
+1.  d ∈ S
+    restate D1, H3
+
+2.  F ⊆ J. d = |F| + 1.
+    obtain F: def:set-builder u := d, from D1, 1
+
+3.  There is F ⊆ J with d = |F| + 1.
+    exhibit, from 2

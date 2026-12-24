@@ -233,7 +233,9 @@ impl<'a> Elaborator<'a> {
                 if let Some(bound) =
                     fit(&rule.given, &term, &Binding::new(), &rule.names)
                 {
-                    if rule.gives.names().iter().all(|n| bound.contains_key(n)) {
+                    let fixed =
+                        rule.gives.names().iter().all(|n| bound.contains_key(n));
+                    if fixed && !self.asks_no_part(rule, &bound) {
                         return self.read_through(
                             &rule.gives.substitute(&bound),
                             named,
@@ -244,6 +246,28 @@ impl<'a> Elaborator<'a> {
             }
         }
         term
+    }
+
+    /// Whether what `rule` asks at `bound` is that one of set.mm's classes
+    /// is a part of a set it is not known to be a part of
+    /// (`rules::CLASS_PARTS`): `rexss` reads "there is p ∈ {a, …, b} with p
+    /// prime and …" as "there is a prime with …" only were every prime in
+    /// the range.
+    fn asks_no_part(&self, rule: &Rewrite, bound: &Binding) -> bool {
+        let says = self.statement(&rule.label);
+        let (Some("wi"), Some(asked)) = (says.label(), says.children().first()) else {
+            return false;
+        };
+        let asked = asked.substitute(bound);
+        let (Some("wss"), [part, whole]) = (asked.label(), asked.children()) else {
+            return false;
+        };
+        let known: Vec<&str> = rules::CLASS_PARTS
+            .iter()
+            .filter(|(p, _, _)| part.label() == Some(p))
+            .map(|(_, whole, _)| *whole)
+            .collect();
+        !known.is_empty() && !known.iter().any(|w| whole.label() == Some(w))
     }
 
     /// A term with each defined name standing free read as what it names,

@@ -983,9 +983,9 @@ impl Writer<'_> {
             return Route::no("a quantifier over a term that is no letter");
         }
         let exists = node.notation() == THERE_IS;
-        // A function letter the quantifier binds is a map on the whole type
+        // A function letter the quantifier binds is any map on the whole type
         // with `Set.MapsTo`, as a `let` line's is: only the set as an object
-        // is of functions on X itself (`Members::Maps`).
+        // is of functions with one value off X (`Members::Maps`).
         if set.notation() == FUNCTIONS_FROM {
             return self.quantified_over_functions(letter, set, body, exists);
         }
@@ -1100,6 +1100,17 @@ impl Writer<'_> {
             Route::Built(s) => s,
             Route::Declined(d) => return Route::Declined(d),
         };
+        // A member of a set of functions is in this one as it is in any.
+        if let Some(ty @ LetterType::Member(Members::Maps { .. })) =
+            self.letters.get(f.text().as_str()).filter(|_| f.is_name())
+        {
+            let letter =
+                Printed::letter(super::super::names::letter(&f.text()), ty.lean_type());
+            return match self.set_term(set) {
+                Route::Built(s) => relation_of("∈", letter, s),
+                Route::Declined(d) => Route::Declined(d),
+            };
+        }
         // A function given for the letter, f′ for the g of "for all g : D →
         // ℝ", as a citation's value is written.
         if !f.is_name() {
@@ -1116,8 +1127,8 @@ impl Writer<'_> {
         Route::Built(maps_to(letter, sets.from, sets.to))
     }
 
-    /// `σ ∈ the permutations of X` of a letter that is a function on X
-    /// itself (`Members::Maps`): `σ ∈ permutations X`.
+    /// `σ ∈ the permutations of X` of a letter that is a member of a set of
+    /// functions (`Members::Maps`): `σ ∈ permutations X`.
     fn in_permutations(&self, x: &Node, set: &Node) -> Route<Printed> {
         let Some(ty @ LetterType::Member(Members::Maps { .. })) =
             self.letters.get(x.text().as_str()).filter(|_| x.is_name())

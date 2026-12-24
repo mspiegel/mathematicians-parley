@@ -887,7 +887,7 @@ impl<'a> Elaborator<'a> {
     /// sets, carried to `wanted` where that spells the sets otherwise
     /// (`written_out_carried`). None where `wanted` is no membership in a set of
     /// maps, or the line writes no type that is held.
-    fn member_of_maps(
+    pub(in crate::metamath) fn member_of_maps(
         &mut self,
         at: &FirstAt,
         wanted: &Rpn,
@@ -902,15 +902,21 @@ impl<'a> Elaborator<'a> {
             return Ok(None);
         }
         let typed = self.recorded_statement(at)?;
+        if self.to_term(&typed).label() != Some("wf") {
+            return Ok(None);
+        }
+        let (typed, type_proof) = match self.held(facts, &typed, scope)? {
+            Some(proof) => (typed, proof),
+            None => match self.type_on_line(at, scope, facts)? {
+                Some(found) => found,
+                None => return Ok(None),
+            },
+        };
         let said = self.to_term(&typed);
-        let (Some("wf"), [domain, codomain, f]) = (said.label(), said.children())
-        else {
+        let [domain, codomain, f] = said.children() else {
             return Ok(None);
         };
         let (domain, codomain, f) = (self.rpn(domain), self.rpn(codomain), self.rpn(f));
-        let Some(type_proof) = self.held(facts, &typed, scope)? else {
-            return Ok(None);
-        };
         let member = t!(f, t!(codomain, domain, "cmap", "co"), "wcel");
         let mut sets = Vec::new();
         for set in [&codomain, &domain] {
@@ -934,6 +940,27 @@ impl<'a> Elaborator<'a> {
         let iff = pf!(self.b; scope, t!(set_b, set_a, "wa"), t!(member, typed, "wb"), both, law, "syl");
         let made = pf!(self.b; scope, member, typed, type_proof, iff, "mpbird");
         self.written_out_carried(&member, made, wanted, scope, facts)
+    }
+
+    /// The function's type the line `at` places says, one that is one-to-one
+    /// or onto read as the function's type (`as_function_type`), with its
+    /// proof under `scope`. None where the line does not say it.
+    fn type_on_line(
+        &mut self,
+        at: &FirstAt,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Proof)>> {
+        let lines = self.lines.clone();
+        let (Some(Implication::FunctionType { .. }), Some(implying)) =
+            (at.implied, at.implying.as_deref())
+        else {
+            return self.line_fact(at, scope, facts, &lines);
+        };
+        let implying = self.term(implying)?;
+        let says = self.line_says(&at.line, scope, facts, &lines)?;
+        let fact = self.said_on_line(&implying, &says)?;
+        Ok(fact.map(|fact| self.as_function_type(&fact, scope)))
     }
 
     /// A cited function's type whose function the citation's values give
@@ -2284,7 +2311,16 @@ impl<'a> Elaborator<'a> {
             if at.implied == Some(Implication::WiderCodomain) {
                 return self.type_widened(wanted, facts, scope);
             }
-            return self.held(facts, wanted, scope);
+            if let Some(p) = self.held(facts, wanted, scope)? {
+                return Ok(Some(p));
+            }
+            // A type the step's facts lack, or one asked over a set the
+            // line writes by a define's name, {0, …, 2m + 1} for the line's
+            // {0, …, N}: the line's own, carried as the record met the two.
+            let Some((said, proof)) = self.type_on_line(at, scope, facts)? else {
+                return Ok(None);
+            };
+            return self.line_met(&said, proof, wanted, meeting, scope, facts);
         }
         // set.mm asks a function's membership in the set of maps where the
         // page writes its type: "there is g : {1, …, n} → ℕ" is a "there
@@ -2301,19 +2337,7 @@ impl<'a> Elaborator<'a> {
                 // point or a function it obtains, which rests on the line's
                 // sort (`{line}∈`) as a `let` does.
                 let held = self.line_supplies(&at.line, scope, facts, &lines)?;
-                // Each origin the line, its sort, or a membership said once,
-                // which every step rests on unnamed (`rests_on_named`): an
-                // obtained point's membership of ℂ among them.
-                let sort = format!("{}∈", at.line);
-                for (said, proof) in facts.entries() {
-                    let on_line = !proof.origin.is_empty()
-                        && proof.origin.iter().all(|o| {
-                            *o == at.line || *o == sort || o.starts_with(SAID_ONCE)
-                        });
-                    if on_line {
-                        self.know_default(&held, said, proof);
-                    }
-                }
+                self.know_on_line(&at.line, facts, &held);
                 // The identity elements the record says the line or the
                 // hypothesis leaves out, |x| for |x − 0|, are dropped where
                 // it places them (`met_at_places`); places it says the line
@@ -2777,13 +2801,14 @@ impl<'a> Elaborator<'a> {
                 "the checker placed a change where one of the two it met has nothing it applies to",
             ));
         };
+        let four = self.cited_rules_as_maps(
+            step,
+            [said_tree, said_bare, wanted_bare, wanted_tree],
+        )?;
         // A letter a define read out binds that a name of the proof holds
         // is read as one nothing holds, the same in all four trees, so that
         // the two the meeting is of spell it alike (`read_apart_together`).
-        let read = self.read_apart_together(
-            step,
-            &[said_tree, said_bare, wanted_bare, wanted_tree],
-        )?;
+        let read = self.read_apart_together(step, &four)?;
         // Where the record reads a map applied as its rule, the trees with
         // every change made have it read and the ones with the elements
         // kept do not, `|A/n|` against `|(n ∈ ℕ ↦ A/n)(n) − 0|`. It is
@@ -3300,6 +3325,29 @@ impl<'a> Elaborator<'a> {
         self.said_on_line(&recorded, &says)
     }
 
+    /// Into `held`, each of `facts` that rests on `line` alone: each origin
+    /// the line, its sort (`{line}∈`), or a membership said once, which every
+    /// step rests on unnamed (`rests_on_named`), an obtained point's
+    /// membership of ℂ among them.
+    pub(in crate::metamath) fn know_on_line(
+        &mut self,
+        line: &str,
+        facts: &Facts,
+        held: &Facts,
+    ) {
+        let sort = format!("{line}∈");
+        for (said, proof) in facts.entries() {
+            let on_line = !proof.origin.is_empty()
+                && proof
+                    .origin
+                    .iter()
+                    .all(|o| *o == line || *o == sort || o.starts_with(SAID_ONCE));
+            if on_line {
+                self.know_default(held, said, proof);
+            }
+        }
+    }
+
     /// What the line says that is `recorded`, as written or over other
     /// bound letters, with its proof; None where it says no such thing.
     fn said_on_line(
@@ -3387,7 +3435,14 @@ impl<'a> Elaborator<'a> {
         }
         let lines = self.lines.clone();
         if let Some(rule) = at.implied {
-            return self.implied_proof(rule, at, term, held, scope, facts);
+            if let Some(p) = self.implied_proof(rule, at, term, held, scope, facts)? {
+                return Ok(Some(p));
+            }
+            // An obtain's line holds its letter's membership apart from what
+            // it says of the letter: `N ∈ ℕ`, which says 0 < N.
+            let known = held.copy();
+            self.know_on_line(&at.line, facts, &known);
+            return self.implied_proof(rule, at, term, &known, scope, facts);
         }
         let Some((said, proof)) = self.line_fact(at, scope, facts, &lines)? else {
             return Ok(None);

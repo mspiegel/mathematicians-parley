@@ -1,0 +1,31 @@
+import mundane theorem    stdlib/derivatives/derivative-combination
+import definition         stdlib/derivatives/has-derivative
+import mundane theorem    stdlib/sets/subset-self
+
+theorem an-identity-under-a-letter-the-block-lets
+  note        The 1 dropped from 1·s(x) stands under the letter H5 binds, and
+              the block lets a letter of that name.
+  let q ∈ ℝ                                                           (H1)
+  let v : ℝ → ℝ                                                       (H2)
+  let s : ℝ → ℝ                                                       (H3)
+  let w : ℝ → ℝ                                                       (H4)
+  assume for all x ∈ ℝ, w(x) = q·v(x) − 1·s(x)                        (H5)
+  assume for all x ∈ ℝ, v has derivative 2 at x                       (H6)
+  assume for all x ∈ ℝ, s has derivative 3 at x                       (H7)
+  then for all x ∈ ℝ, w has derivative q·2 − 1·3 at x
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+2.  For all x ∈ ℝ, w has derivative q·2 − 1·3 at x.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    2.1.  v has derivative 2 at x
+          instantiate x := x in H6
+
+    2.2.  s has derivative 3 at x
+          instantiate x := x in H7
+
+    2.3.  w has derivative q·2 − 1·3 at x
+          mun:derivative-combination D := ℝ, f := v, g := s, from H2, H3, H4, H5, 1, 2.1, 2.2

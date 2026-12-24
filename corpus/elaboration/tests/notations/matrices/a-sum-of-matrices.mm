@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.notations.matrices.a-sum-of-matrices $p |- ( ( ( ( ( ( A e. NN /\ B e. NN ) /\ C e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... B ) ) ) ) /\ D e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... B ) ) ) ) /\ E e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... B ) ) ) ) /\ E = ( ( C oF + D ) oF - C ) ) -> ( ( C oF + D ) oF - C ) = E ) $=
-    ( cn wcel wa cr c1 cfz co cxp cmap caddc cof cmin wceq simpr wb eqcom a1i mpbid ) AFGZBFGZHZCIJAKLZJBKLZMZNLZGZHZDUJGZHZEUJGZHZECDOPZLZCQPZLZRZHZVAUTERZUPVASVAVCTVBEUTUAUBUC $.
+    ( cn wcel wa cr c1 cfz co cxp cmap caddc cof cmin wceq simpr eqcomd ) AFGZBFGZHZCIJAKLZJBKLZMZNLZGZHZDUGGZHZEUGGZHZECDOPZLZCQPZLZRZHEUQUMURST $.
 $}

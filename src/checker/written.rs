@@ -20,7 +20,7 @@ use super::record::{
 use super::CheckedCorpus;
 use crate::citing::bounds::PartBounds;
 use crate::citing::finite::{FiniteBy, FiniteSets, Making};
-use crate::citing::{finite, number_sets, Group, Introduced, Want};
+use crate::citing::{finite, library_functions, number_sets, Group, Introduced, Want};
 use crate::corpus::proof::{Hypothesis, Intro};
 use crate::corpus::{define_parts, DefineParts, Record, RecordKind, Theorem};
 use crate::formula::node::ByShape;
@@ -611,6 +611,7 @@ fn read_without_written(
             let mut shown = was.shown.clone();
             shown.nodes_mut(&mut |n| *n = out(n));
             Some(IdentityDropped {
+                bound: was.bound.clone(),
                 at: d.at,
                 dropped: d.dropped,
                 left: d.left,
@@ -725,17 +726,32 @@ pub fn group_written(
         domains: &domains,
     };
     let out = |n: &Node| phrases_written(n, &writing, &BTreeSet::new(), 8);
-    Group {
-        wants: group
-            .wants
+    let wants: Vec<Want> = group
+        .wants
+        .iter()
+        .map(|w| Want {
+            tree: out(&w.tree),
+            ..w.clone()
+        })
+        .collect();
+    let gives: Vec<Node> = group.gives.iter().map(out).collect();
+    // A phrase's meaning may apply a library function the item's own words
+    // do not, the exp of "g has integer moments": it is no more a letter of
+    // the item than one its words apply.
+    let own = group.free_names(&grammar.binders());
+    let mut functions = group.functions.clone();
+    functions.extend(
+        wants
             .iter()
-            .map(|w| Want {
-                tree: out(&w.tree),
-                ..w.clone()
-            })
-            .collect(),
-        gives: group.gives.iter().map(out).collect(),
-        functions: group.functions.clone(),
+            .map(|w| &w.tree)
+            .chain(&gives)
+            .flat_map(|t| library_functions(t, grammar))
+            .filter(|f| !own.contains(f)),
+    );
+    Group {
+        wants,
+        gives,
+        functions,
         identities: group.identities.clone(),
         defines: group.defines,
     }

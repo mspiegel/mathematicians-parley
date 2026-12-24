@@ -1,0 +1,22 @@
+import mundane theorem    stdlib/counting/finite-part
+
+theorem a-part-said-with-other-things
+  note        The line an obtain gives says more than the part, and the claim
+              writes the part as a member of the power set.
+  let K ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  assume there is Y ⊆ {1, …, K} with there is s ∈ {1, …, K} with m = |Y|·s  (H3)
+  assume {1, …, K} is finite                                          (H4)
+  then there is Z ∈ 𝒫{1, …, K} with Z is finite
+
+1.  Y ⊆ {1, …, K}. s ∈ {1, …, K}. m = |Y|·s.
+    obtain Y, s from H3
+
+2.  Y ∈ 𝒫{1, …, K}
+    restate 1
+
+3.  Y is finite
+    mun:finite-part, from H4, 1
+
+4.  There is Z ∈ 𝒫{1, …, K} with Z is finite.
+    exhibit, from 2, 3

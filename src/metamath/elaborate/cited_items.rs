@@ -1006,6 +1006,13 @@ impl<'a> Elaborator<'a> {
         lines: &Lines,
     ) -> Checked<Proof> {
         if let Some(guard) = inst.guards.iter().find(|g| g.letter == letter) {
+            // A function given for "for all u : A → A" is asked of set.mm's
+            // set of maps, and the line writes its type.
+            if let SuppliedBy::Line(at) = &guard.by {
+                if let Some(proof) = self.member_of_maps(at, member, scope, facts)? {
+                    return Ok(proof);
+                }
+            }
             if let Some(proof) = self.recorded_as(
                 &guard.by,
                 guard.meeting.as_ref(),

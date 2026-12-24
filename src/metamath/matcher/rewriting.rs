@@ -840,7 +840,7 @@ impl<'a> Elaborator<'a> {
                 ),
             ));
         }
-        if matches!(head.as_str(), "wral" | "wrex") && slots == [0, 2] {
+        if matches!(head.as_str(), "wral" | "wrex" | "crab") && slots == [0, 2] {
             let lemma = rules::congruence(&head, &[0, 2])
                 .expect("a congruence for a domain and a body");
             return Built((
@@ -849,6 +849,25 @@ impl<'a> Elaborator<'a> {
                     lemma,
                     &binds! {"ph" => scope, "ps" => &was[0], "ch" => &now[0], "x" => &was[1], "A" => &was[2], "B" => &now[2]},
                     &[&deeper[1], &deeper[0]],
+                ),
+            ));
+        }
+        // A set-builder whose condition changes: `rabbidva` asks the change
+        // under the letter's membership of the domain, and it holds without.
+        if head == "crab" && slots == [0] {
+            let member = t!(was[1], "cv", was[2], "wcel");
+            let changed = t!(was[0], now[0], "wb");
+            let under = self.b.ap(
+                "adantr",
+                &binds! {"ph" => scope, "ps" => &changed, "ch" => &member},
+                &[&deeper[0]],
+            );
+            return Built((
+                spelt_now,
+                self.b.ap(
+                    "rabbidva",
+                    &binds! {"ph" => scope, "ps" => &was[0], "ch" => &now[0], "x" => &was[1], "A" => &was[2]},
+                    &[&under],
                 ),
             ));
         }

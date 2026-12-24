@@ -113,6 +113,10 @@ pub enum Row {
 pub struct MapsRead {
     pub given: Vec<Rpn>,
     pub want: Vec<Rpn>,
+    /// The other rows the record has the two met by, walked inside a rule
+    /// once it is read: the + 0 of h(ξ) = ∏(ξ + 0 − i)ᵖ dropped
+    /// (`Row::Identity`), or a set's other form (`Row::OtherForm`).
+    pub met_by: Vec<Row>,
 }
 
 impl MapsRead {
@@ -121,6 +125,7 @@ impl MapsRead {
         MapsRead {
             given: self.want.clone(),
             want: self.given.clone(),
+            met_by: self.met_by.clone(),
         }
     }
 

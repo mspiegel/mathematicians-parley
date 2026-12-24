@@ -1173,6 +1173,81 @@ impl<'a> Elaborator<'a> {
         let [body] = rule.children() else {
             return Ok(None);
         };
+        let Some(domain) = self.function_domain(other, name)? else {
+            return Ok(None);
+        };
+        let domain = matching::substitute_apart_by(&domain, binding, &self.g.binders());
+        Ok(self.map_over(rule, body, domain))
+    }
+
+    /// The map sending x ∈ `domain` to `body`, the body of the rule `rule`,
+    /// which holds x as its text. None where no letter is left to bind.
+    fn map_over(&self, rule: &Node, body: &Node, domain: Node) -> Option<Node> {
+        // The map binds a letter of its own, apart from every letter the
+        // step holds, the domain and the body write: where the map is
+        // applied at the bound letter of a sum or product over the
+        // domain, the two are kept apart (`fvmptd3`).
+        let used: BTreeSet<String> = body
+            .names()
+            .into_iter()
+            .chain(domain.names())
+            .chain(self.names.keys().cloned())
+            .collect();
+        let fresh = MAP_LETTERS.iter().find(|l| !used.contains(**l))?;
+        let sort = body
+            .walk()
+            .into_iter()
+            .find(|n| n.is_name() && n.text() == rule.text())
+            .map(|n| n.sort().clone())
+            .or_else(|| domain.sort().held())
+            .unwrap_or_else(Sort::unknown);
+        let letter = Node::name(sort, fresh);
+        let mut put = NodeBinding::new();
+        put.insert(rule.text(), letter.clone());
+        let body = matching::substitute_apart_by(body, &put, &self.g.binders());
+        page::made_as(
+            self.g,
+            "the map sending _ ∈ _ to _",
+            vec![letter, domain, body],
+        )
+    }
+
+    /// The map `rule` is where it is the rule of one of the proof's own
+    /// defines, x ↦ (d if x = c, x otherwise) of `let r(x) = …, for x ∈ A`,
+    /// over the define's domain. A theorem stated over a define of its own
+    /// is cited with the two defines read out, and its tree and the claim's
+    /// both hold the rule. None where no define of the proof has it.
+    fn defined_rule_as_map(&mut self, rule: &Node) -> Checked<Option<Node>> {
+        let [body] = rule.children() else {
+            return Ok(None);
+        };
+        for d in &self.thm.defines {
+            let Built(DefineParts::One(one)) = define_parts(&d.text) else {
+                continue;
+            };
+            let [param] = one.params.as_slice() else {
+                continue;
+            };
+            let own = self.read_one(&d.rule(&one.body))?;
+            let letter = self.read_one(&d.formula(&param.name))?;
+            let put = NodeBinding::from_iter([(letter.text(), rule_letter(rule))]);
+            let own = matching::substitute_apart_by(&own, &put, &self.g.binders());
+            if own.spelt_alike(body) {
+                let domain = self.read_one(&d.domain(param))?;
+                return Ok(self.map_over(rule, body, domain));
+            }
+        }
+        Ok(None)
+    }
+
+    /// The set the cited theorem `other` has its function letter `name` on,
+    /// in the theorem's names: X of `let t : X → ℤ`. None where no `let`
+    /// types the letter.
+    fn function_domain(
+        &mut self,
+        other: &'a Theorem,
+        name: &str,
+    ) -> Checked<Option<Node>> {
         for h in other.hypotheses.iter().filter(|h| h.kind == Intro::Let) {
             let typed = self.in_its_names(Item::Theorem(other), |me| {
                 me.hypothesis_node(Intro::Let, &h.body(&other.path))
@@ -1181,41 +1256,71 @@ impl<'a> Elaborator<'a> {
             else {
                 continue;
             };
-            if !(f.is_name() && f.text() == name) {
-                continue;
+            if f.is_name() && f.text() == name {
+                return Ok(Some(domain.clone()));
             }
-            let domain =
-                matching::substitute_apart_by(domain, binding, &self.g.binders());
-            // The map binds a letter of its own, apart from every letter the
-            // step holds, the domain and the body write: where the map is
-            // applied at the bound letter of a sum or product over the
-            // domain, the two are kept apart (`fvmptd3`).
-            let used: BTreeSet<String> = body
-                .names()
-                .into_iter()
-                .chain(domain.names())
-                .chain(self.names.keys().cloned())
-                .collect();
-            let Some(fresh) = MAP_LETTERS.iter().find(|l| !used.contains(**l)) else {
-                return Ok(None);
-            };
-            let sort = body
-                .walk()
-                .into_iter()
-                .find(|n| n.is_name() && n.text() == rule.text())
-                .map(|n| n.sort().clone())
-                .or_else(|| domain.sort().held())
-                .unwrap_or_else(Sort::unknown);
-            let letter = Node::name(sort, fresh);
-            let mut put = NodeBinding::new();
-            put.insert(rule.text(), letter.clone());
-            let body = matching::substitute_apart_by(body, &put, &self.g.binders());
-            return Ok(page::made_as(
-                self.g,
-                "the map sending _ ∈ _ to _",
-                vec![letter, domain, body],
-            ));
         }
         Ok(None)
     }
+
+    /// `trees`, of the corpus theorem `step` cites and its claim, with each
+    /// function the citation gives as a rule and a tree writes alone, s of
+    /// `s : A → A is one-to-one` or the define's name r read out for it,
+    /// read as the map the rule is (`rules_as_maps`). `trees` as they are
+    /// where the step cites none.
+    pub(super) fn cited_rules_as_maps(
+        &mut self,
+        step: &Step,
+        mut trees: [Node; 4],
+    ) -> Checked<[Node; 4]> {
+        let Some(cited) = self.citation_read(step) else {
+            return Ok(trees);
+        };
+        let binding: NodeBinding = cited.binding_with_written().into_iter().collect();
+        let Some(Item::Theorem(other)) = self.items.get(&cited.item).copied() else {
+            return Ok(trees);
+        };
+        for tree in &mut trees {
+            *tree = self.rules_as_maps(other, tree, &binding)?;
+        }
+        Ok(trees)
+    }
+
+    /// `node` with each rule of `binding`, a citation of the theorem
+    /// `other`, that it writes alone read as a map (`rule_as_map`).
+    fn rules_as_maps(
+        &mut self,
+        other: &'a Theorem,
+        node: &Node,
+        binding: &NodeBinding,
+    ) -> Checked<Node> {
+        if node.notation() == PROPERTY_OF {
+            let given: Vec<Symbol> = binding
+                .iter()
+                .filter(|(_, value)| value.spelt_alike(node))
+                .map(|(name, _)| *name)
+                .collect();
+            for name in given {
+                if let Some(map) = self.rule_as_map(other, &name, node, binding)? {
+                    return Ok(map);
+                }
+            }
+            let own = self.defined_rule_as_map(node)?;
+            return Ok(own.unwrap_or_else(|| node.clone()));
+        }
+        let mut parts = Vec::new();
+        for part in node.children() {
+            parts.push(self.rules_as_maps(other, part, binding)?);
+        }
+        Ok(node.with_children(parts))
+    }
+}
+
+/// The letter `rule` binds, x of x ↦ x·c, as a name.
+fn rule_letter(rule: &Node) -> Node {
+    let written = rule
+        .walk()
+        .into_iter()
+        .find(|n| n.is_name() && n.text() == rule.text());
+    written.unwrap_or_else(|| Node::name(Sort::unknown(), &rule.text()))
 }

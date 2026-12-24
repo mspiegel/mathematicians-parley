@@ -189,7 +189,8 @@ impl<'a> Elaborator<'a> {
                 "an identity element dropped where the record places no drop",
             ));
         };
-        let shown = self.drop_shown(&placed.step, &placed.drop, where_, held)?;
+        let shown =
+            self.drop_shown(&placed.step, &placed.drop, &placed.bound, where_, held)?;
         let offered = Facts::new();
         self.know(&offered, shown.claim, shown.proof);
         let goal_rpn = t!(self.rpn(term), self.rpn(kept), "wceq");

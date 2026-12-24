@@ -724,13 +724,29 @@ pub(in crate::checker) fn domains_asked(
             }
         })
         .collect();
-    let asked = applied(&written, &claim, false, known)
+    let asked: Vec<Applied> = applied(&written, &claim, false, known)
         .into_iter()
         .chain(applied_in_cited(step, &cited, known, known.ctx))
         .chain(read_over_cited_theorem(thm, step, scopes, known))
-        .map(|a| standard(&a.says, known.ctx).by_shape())
         .collect();
-    DomainsAsked(asked)
+    // One at a letter the claim binds is said of every value of the letter
+    // too: K + j ∈ ℕ as `for all j ∈ ℕ₀, K + j ∈ ℕ`.
+    let mut out = FxIndexSet::default();
+    for a in &asked {
+        let mut said = a.says.clone();
+        out.insert(standard(&said, known.ctx).by_shape());
+        for b in binder_letters(&claim, &a.arg, known) {
+            let letter = Node::name(Sort::of("number"), &b.letter);
+            let every = vec![letter, b.set, said];
+            let Some(whole) = page::made_as(known.env.g, "for all _ ∈ _, _", every)
+            else {
+                break;
+            };
+            said = whole;
+            out.insert(standard(&said, known.ctx).by_shape());
+        }
+    }
+    DomainsAsked(out)
 }
 
 /// The memberships a step asks of the arguments of the defined functions

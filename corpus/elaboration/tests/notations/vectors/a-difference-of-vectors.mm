@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.notations.vectors.a-difference-of-vectors $p |- ( ( ( ( ( A e. NN /\ B e. ( CC ^m ( ( 1 ... A ) X. ( 1 ... 1 ) ) ) ) /\ C e. ( CC ^m ( ( 1 ... A ) X. ( 1 ... 1 ) ) ) ) /\ D e. ( CC ^m ( ( 1 ... A ) X. ( 1 ... 1 ) ) ) ) /\ D = ( B oF - C ) ) -> ( B oF - C ) = D ) $=
-    ( cn wcel cc c1 cfz co cxp cmap wa cmin cof wceq simpr wb eqcom a1i mpbid ) AEFZBGHAIJZHHIJZKZLJZFZMZCUFFZMZDUFFZMZDBCNOZJZPZMZUOUNDPZULUOQUOUQRUPDUNSTUA $.
+    ( cn wcel cc c1 cfz co cxp cmap wa cmin cof wceq simpr eqcomd ) AEFZBGHAIJZHHIJZKZLJZFZMZCUCFZMZDUCFZMZDBCNOZJZPZMDUKUIULQR $.
 $}

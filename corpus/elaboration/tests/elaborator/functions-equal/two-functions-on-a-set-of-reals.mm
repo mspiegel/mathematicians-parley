@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.functions-equal.two-functions-on-a-set-of-reals $p |- ( ( ( ( A e. ~P RR /\ B : A --> RR ) /\ C : A --> RR ) /\ B = C ) -> C = B ) $=
-    ( cr cpw wcel wf wa wceq simpr wb eqcom a1i bicomd mpbid ) ADEZFZADBGZHZADCGZHZBCIZHZUBCBIZUAUBJUCUDUBUDUBKUCCBLMNO $.
+    ( cr cpw wcel wf wa wceq simpr eqcomd ) ADEZFZADBGZHZADCGZHZBCIZHBCQRJK $.
 $}

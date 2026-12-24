@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.notations.vectors.an-outer-product $p |- ( ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... 1 ) ) ) ) /\ C e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ C = ( B ( CCfld maMul <. ( 1 ... A ) , ( 1 ... 1 ) , ( 1 ... A ) >. ) tpos B ) ) -> ( B ( CCfld maMul <. ( 1 ... A ) , ( 1 ... 1 ) , ( 1 ... A ) >. ) tpos B ) = C ) $=
-    ( cn wcel cr c1 cfz co cxp cmap wa ctpos ccnfld cotp cmmul wceq simpr wb eqcom a1i mpbid ) ADEZBFGAHIZGGHIZJZKIZEZLZCFUDUDJZKIZEZLZCBBMZNUDUEUDOZPIZIZQZLZURUQCQZUMURRURUTSUSCUQTUAUB $.
+    ( cn wcel cr c1 cfz co cxp cmap wa ctpos ccnfld cotp cmmul wceq simpr eqcomd ) ADEZBFGAHIZGGHIZJZKIZEZLZCFUAUAJZKIZEZLZCBBMZNUAUBUAOZPIZIZQZLCUNUJUORS $.
 $}

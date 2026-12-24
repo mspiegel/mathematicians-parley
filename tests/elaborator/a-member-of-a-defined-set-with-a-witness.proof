@@ -1,0 +1,16 @@
+import definition         stdlib/sets/set-builder
+
+theorem a-member-of-a-defined-set-with-a-witness
+  note        The set's condition is a "there is" over a range the letter
+              ends.
+  let x ∈ ℕ                                                           (H1)
+  let K ∈ ℕ                                                           (H2)
+  let A(j) = {m ∈ {1, …, x} : there is p ∈ {K + 1, …, K + j} with p is prime and p divides m}, for j ∈ ℕ₀  (D1)
+         reads the numbers up to x with a prime factor past K
+  let j ∈ ℕ₀                                                          (H3)
+  let m ∈ {1, …, x}                                                   (H4)
+  assume there is p ∈ {K + 1, …, K + j} with p is prime and p divides m    (H5)
+  then m ∈ A(j)
+
+1.  m ∈ A(j)
+    def:set-builder u := m, from D1, H4, H5

@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.reading-equations.an-equation-turned-joined $p |- ( ( ( A e. RR /\ B e. RR ) /\ B = A ) -> A = B ) $=
-    ( cr wcel wa wceq simpr wb eqcom a1i mpbid ) ACDZBCDZEZBAFZEZOABFZNOGOQHPBAIJK $.
+    ( cr wcel wa wceq simpr eqcomd ) ACDZBCDZEZBAFZEBAKLGH $.
 $}

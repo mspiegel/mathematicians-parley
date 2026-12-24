@@ -622,6 +622,23 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "names arithmetic for",
         ),
+        // A row of a `substitute` gives a reason as a step does, and what
+        // `arithmetic` or `real arithmetic` says of it is worked out.
+        case(
+            "a substitute row naming arithmetic for a false change",
+            vec![
+                edit("tests/elaborator/substitute-rows.proof", Some("  then 12 < y\n\n1.  12 < y\n".to_string()), "  then 13 < y\n\n1.  13 < y\n".to_string()),
+                edit("tests/elaborator/substitute-rows.proof", Some("      12 < y           arithmetic\n".to_string()), "      13 < y           arithmetic\n".to_string()),
+            ],
+            "step 1 claims the change from 3·3 + 3 < y to 13 < y, which is false",
+        ),
+        case(
+            "a substitute row naming real arithmetic for a false change",
+            vec![
+                edit("proofs/identities/sqrt-two-plus-sqrt-three.proof", Some("√6·2 + 5 ∈ ℚ        real arithmetic\n".to_string()), "√6·2 + 6 ∈ ℚ        real arithmetic\n".to_string()),
+            ],
+            "which is false",
+        ),
         // `membership` claims a term is in a number system and nothing else.
         case(
             "membership named for a claim that is no membership",

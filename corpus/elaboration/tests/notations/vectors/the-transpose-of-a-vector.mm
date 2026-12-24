@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.notations.vectors.the-transpose-of-a-vector $p |- ( ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... 1 ) ) ) ) /\ C e. ( RR ^m ( ( 1 ... 1 ) X. ( 1 ... A ) ) ) ) /\ C = tpos B ) -> tpos B = C ) $=
-    ( cn wcel cr c1 cfz co cxp cmap wa ctpos wceq simpr wb eqcom a1i mpbid ) ADEZBFGAHIZGGHIZJZKIZEZLZCFUBUAJZKIZEZLZCBMZNZLZULUKCNZUJULOULUNPUMCUKQRS $.
+    ( cn wcel cr c1 cfz co cxp cmap wa ctpos wceq simpr eqcomd ) ADEZBFGAHIZGGHIZJZKIZEZLZCFSRJZKIZEZLZCBMZNZLCUHUGUIOP $.
 $}

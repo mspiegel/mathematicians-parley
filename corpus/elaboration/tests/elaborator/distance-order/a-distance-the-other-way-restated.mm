@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.distance-order.a-distance-the-other-way-restated $p |- ( ( ( A e. CC /\ B e. CC ) /\ ( abs ` ( A - B ) ) = 3 ) -> ( abs ` ( B - A ) ) = 3 ) $=
-    ( cc wcel wa cmin co cabs cfv c3 wceq simpr simpl syl id abssubd eqcomd eqeq1d mpbid ) ACDZBCDZEZABFGZHIZJKZEZUEBAFGZHIZJKUBUELUFUDUHJUFUHUDUFBAUFUBUAUBUEMZTUALNUFUBTUIUBTTTUAMTONNPQRS $.
+    ( cc wcel wa cmin co cabs cfv c3 wceq simpr eqcomd wb eqcom a1i simpl syl id abssubd eqeq2d bitrd bicomd mpbid ) ACDZBCDZEZABFGZHIZJKZEZJUIKZBAFGZHIZJKZUKUIJUGUJLMUKUOULUKUOJUNKZULUOUPNUKUNJOPUKUNUIJUKBAUKUGUFUGUJQZUEUFLRUKUGUEUQUGUEUEUEUFQUESRRTUAUBUCUD $.
 $}

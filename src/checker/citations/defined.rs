@@ -1059,7 +1059,11 @@ pub fn function_types(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<Node>
 /// Each letter of `arg` a binder in `formula` gives, with the set it runs
 /// over: a "for all"'s domain, a sum's range. A letter two binders give is
 /// taken at the outermost, as a reading meets it first.
-fn binder_letters(formula: &Node, arg: &Node, known: &Known) -> Vec<BinderLetter> {
+pub(super) fn binder_letters(
+    formula: &Node,
+    arg: &Node,
+    known: &Known,
+) -> Vec<BinderLetter> {
     let names = arg.names();
     let mut out: Vec<BinderLetter> = Vec::new();
     for node in formula.walk() {
@@ -1348,6 +1352,19 @@ impl<'a> DomainPlacing<'a> {
             shown_in_domain(asked, &facts, &self.given, &hand, known)
         })
         .or_else(|| supplied_in_domain(self.reason, asked, known, library))
+        .or_else(|| {
+            let members = binder_members(&self.claim, asked.arg, known);
+            Suppliers::new(
+                self.reason,
+                &self.reason.just.refs,
+                None,
+                None,
+                known,
+                library,
+            )
+            .at_bound_letter(asked.fact, &members)
+            .map(DomainSaid::Supplied)
+        })
         .or_else(|| {
             let member = self.member.as_ref()?;
             known.alike(member, asked.fact).then(|| {
@@ -3352,18 +3369,40 @@ pub(super) fn member_taken_from(fact: &Node, library: &Library) -> Option<Node> 
     ))
 }
 
-/// Each application of a define in what a theorem states, sentence by
-/// sentence, with what says its argument is in the define's domain. An
-/// argument holding a letter the statement binds is left out: its binder
-/// says where it lies. A sequence by recursion is not written out by a rule
-/// (`sorts::statement_definitions`), and asks nothing here. A sentence that
-/// does not read is `check_formulas`'s to report.
+/// Each application of a define in what a theorem states, as
+/// `applications_in_statement` gives them, but for one at an argument
+/// holding a letter the statement binds: its binder says where it lies.
 pub(super) fn stated_applications(
     functions: &[Defined],
     written: &Written,
     known: &Known,
     library: &Library,
 ) -> Vec<Applied> {
+    applications_in_statement(functions, written, known, library)
+        .into_iter()
+        .filter(|found| !found.bound)
+        .map(|found| found.asked)
+        .collect()
+}
+
+/// An application a statement writes (`applications_in_statement`).
+struct StatedApplication {
+    asked: Applied,
+    /// Whether its argument holds a letter the statement binds.
+    bound: bool,
+}
+
+/// Each application of a define in what a theorem states, sentence by
+/// sentence, with what says its argument is in the define's domain. A
+/// sequence by recursion is not written out by a rule
+/// (`sorts::statement_definitions`), and asks nothing here. A sentence that
+/// does not read is `check_formulas`'s to report.
+fn applications_in_statement(
+    functions: &[Defined],
+    written: &Written,
+    known: &Known,
+    library: &Library,
+) -> Vec<StatedApplication> {
     let functions: Vec<Defined> =
         functions.iter().filter(|f| !f.recursive).cloned().collect();
     let mut out = Vec::new();
@@ -3374,11 +3413,12 @@ pub(super) fn stated_applications(
     {
         let mut bound = BTreeSet::new();
         letters_bound(&stated, &library.ctx, &mut bound);
-        out.extend(
-            applied(&functions, &stated, false, known)
-                .into_iter()
-                .filter(|a| a.arg.names().is_disjoint(&bound)),
-        );
+        out.extend(applied(&functions, &stated, false, known).into_iter().map(
+            |asked| StatedApplication {
+                bound: !asked.arg.names().is_disjoint(&bound),
+                asked,
+            },
+        ));
     }
     out
 }
@@ -4075,8 +4115,9 @@ pub(super) fn outermost(thm: &Theorem) -> Option<Step> {
 }
 
 /// The entries for the conclusion's applications of the defines in scope,
-/// which the last step carried to its statement reads at each argument
-/// (`check_statement_domains`): each placed as that check accepts it,
+/// which the last step carried to its statement reads at each argument:
+/// each placed as `check_statement_domains` accepts it, one at a letter the
+/// conclusion binds among them, R(K + j) under its "for all j ∈ ℕ₀",
 /// from what the proof holds at its outermost level (`outermost`), with the
 /// last step's reason line, where the carrying is built
 /// (`CheckedTheorem::conclusion_domains`).
@@ -4088,11 +4129,11 @@ pub fn conclusion_domains(
 ) -> Option<ConclusionDomains> {
     let functions = &defined_functions(&proof::in_scope(thm, scopes));
     let outermost = outermost(thm)?;
-    let asked = stated_applications(functions, &thm.stated(), known, library);
+    let asked = applications_in_statement(functions, &thm.stated(), known, library);
     let placing = DomainPlacing::new(thm, &outermost, &outermost, known, library)?;
     let found: Vec<AppliedDomain> = asked
         .iter()
-        .filter_map(|asked| {
+        .filter_map(|StatedApplication { asked, .. }| {
             let said = placing.place(asked)?;
             Some(AppliedDomain {
                 applies: Applies::Define(asked.label.clone()),
