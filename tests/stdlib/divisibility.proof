@@ -25,6 +25,8 @@ import mundane theorem    stdlib/divisibility/even-product-factor as divisibilit
 import theorem            stdlib/divisibility/prime-divides-product as divisibility-prime-divides-product
 import mundane theorem    stdlib/divisibility/odd-not-even as divisibility-odd-not-even
 import theorem            stdlib/divisibility/prime-divides-power as divisibility-prime-divides-power
+import theorem            stdlib/divisibility/count-of-multiples
+import theorem            stdlib/divisibility/square-times-distinct-primes
 
 theorem an-even-number-is-divisible-by-two
   let n ∈ ℤ                                                           (H1)
@@ -254,3 +256,17 @@ theorem prime-divides-power
 
 1.  q divides x^k ↔ q divides x
     thm:divisibility-prime-divides-power p := q, a := x, n := k, from H2
+
+theorem multiples-of-three-counted
+  let n ∈ ℕ₀                                                          (H1)
+  then |{k ∈ {1, …, n} : 3 divides k}| = ⌊n/3⌋
+
+1.  |{k ∈ {1, …, n} : 3 divides k}| = ⌊n/3⌋
+    thm:count-of-multiples x := n, d := 3
+
+theorem a-square-times-different-primes
+  let m ∈ ℕ                                                           (H1)
+  then there is Z ⊆ {q ∈ {1, …, m} : q is prime and q divides m} with there is t ∈ ℕ with m = (∏(z ∈ Z) z)·t²
+
+1.  There is Z ⊆ {q ∈ {1, …, m} : q is prime and q divides m} with there is t ∈ ℕ with m = (∏(z ∈ Z) z)·t².
+    thm:square-times-distinct-primes n := m
