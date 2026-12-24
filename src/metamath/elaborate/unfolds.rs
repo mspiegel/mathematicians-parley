@@ -2859,6 +2859,10 @@ impl<'a> Elaborator<'a> {
         else {
             return Ok(None);
         };
+        // A claim the step reads with its elements dropped is met there.
+        if wanted_bare == *wanted {
+            return Ok(Some(p));
+        }
         let Some(p) = self.tidied(&p, &wanted_bare, &wanted_other, scope, facts)?
         else {
             return Ok(None);

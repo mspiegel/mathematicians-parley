@@ -3,8 +3,12 @@
 //! and a step with rows, or a requires line naming one manipulation, a row
 //! at a time by the manipulation each row names.
 
+use std::cell::RefCell;
+
 use super::*;
-use crate::checker::record::{Added, Multiple, OrderFact, OrderPart, Weighed};
+use crate::checker::record::{
+    Added, MemberBound, Multiple, OrderFact, OrderPart, Weighed,
+};
 use crate::corpus::proof::Manipulation;
 
 /// A fact a recorded combination adds, as the build proves it: the line it
@@ -168,6 +172,40 @@ impl<'a> Elaborator<'a> {
         };
         let weighed = take!(self.resolved_weighed(step, combination, read, lines)?);
         self.weighed_proof(&weighed, goal, scope, facts, lines)
+    }
+
+    /// ( scope -> goal ) by the combination `weighed` of bounds memberships
+    /// in hand imply (`DomainSaid::Between`): each membership is a line of
+    /// its own, whose bound the combination adds. A decline where one is not
+    /// in hand.
+    pub(in crate::metamath) fn bounded_by_members(
+        &mut self,
+        weighed: &Weighed<MemberBound>,
+        goal: &Rpn,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let lines = Lines::new();
+        let mut stands = Vec::new();
+        for bound in weighed.facts() {
+            let member = self.term(&bound.member)?;
+            let Some(proof) = self.held(held, &member, scope)? else {
+                return Ok(self.no("{} is not in hand", &[&member]));
+            };
+            let cited = format!("member {}", stands.len());
+            lines.set(cited.clone(), Line::new(member, proof, Vec::new()));
+            let said = self.term(&bound.bound)?;
+            stands.push(Stands {
+                cited,
+                said: self.to_term(&said),
+            });
+        }
+        // `named` meets the facts in the order `facts` lists them.
+        let next = RefCell::new(stands.into_iter());
+        let Some(weighed) = weighed.named(&|_| next.borrow_mut().next()) else {
+            return Ok(Route::no("a bound of the combination has no line"));
+        };
+        self.weighed_proof(&weighed, &self.to_term(goal), scope, held, &lines)
     }
 
     /// `found` with each fact the record names resolved to where the build

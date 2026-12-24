@@ -2150,6 +2150,31 @@ pub enum DomainSaid {
     /// (`citations::Suppliers::by`): a cited "for all n ∈ ℕ, D(f(n), n) ∈
     /// ℤ" read at the step's n, of s(D(f(n), n)) over a define on ℤ.
     Supplied(SuppliedBy),
+    /// The domain is a range of integers, and the argument is an integer
+    /// between its ends: k − 1 in {0, …, b}, k the index of Σ(k = 0 + 1 to
+    /// b + 1). `low` makes the first end at most the argument, and `high`
+    /// the argument at most the last, each of what memberships imply.
+    Between {
+        low: Weighed<MemberBound>,
+        high: Weighed<MemberBound>,
+    },
+    /// The argument is a function's value, and the function's type has the
+    /// domain for codomain: r(y) in {1, …, n} for r : {0, …, m} → {1, …, n}.
+    /// `typed` is the type and `by` where the step supplies it; `at` places
+    /// the function's own argument, y, in the type's domain.
+    Valued {
+        typed: Node,
+        by: SuppliedBy,
+        at: Box<AppliedDomain>,
+    },
+}
+
+/// A bound a membership implies (`DomainSaid::Between`): k ≥ 1 of k ∈ {1,
+/// …, n}, a binder's or a `let`'s.
+#[derive(Clone, Debug)]
+pub struct MemberBound {
+    pub member: Node,
+    pub bound: Node,
 }
 
 /// A line a membership's derivation names, and where the step supplies it

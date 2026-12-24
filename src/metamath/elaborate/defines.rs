@@ -8,7 +8,7 @@ use crate::formula::page;
 use super::*;
 use crate::checker::record::{
     AppliedDomain, Applies, DefineAt, DefineSide, DomainSaid, Facing, FirstAt,
-    PassedCondition,
+    MemberBound, PassedCondition, Weighed,
 };
 use crate::matching::{Meeting, Tree};
 use crate::metamath::matcher::{binds_somewhere, bound_moved, Reads};
@@ -556,6 +556,47 @@ impl<'a> Elaborator<'a> {
         Ok(None)
     }
 
+    /// ( scope -> at ∈ ( a ... b ) ) from the two bounds the record gives,
+    /// `low` that a ≤ at and `high` that at ≤ b, each a combination of what
+    /// memberships in hand imply (`DomainSaid::Between`), with at, a and b
+    /// integers by their parts (`elfzd`). None where one is not shown.
+    fn between_ends(
+        &mut self,
+        at: &Rpn,
+        domain: &Rpn,
+        [low, high]: [&Weighed<MemberBound>; 2],
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let range = self.to_term(domain);
+        let (Some("co"), [first, last, _]) = (range.label(), range.children()) else {
+            return Ok(None);
+        };
+        let (first, last) = (self.rpn(first), self.rpn(last));
+        let mut asked = Vec::new();
+        for integer in [&first, &last, at] {
+            let Built(p) = self.part(integer, &t!("cz"), scope, held)? else {
+                return Ok(None);
+            };
+            asked.push(p);
+        }
+        for (bound, goal) in [
+            (low, t!(&first, at, "cle", "wbr")),
+            (high, t!(at, &last, "cle", "wbr")),
+        ] {
+            let Built(p) = self.bounded_by_members(bound, &goal, scope, held)? else {
+                return Ok(None);
+            };
+            asked.push(p);
+        }
+        let refs: Vec<&Proof> = asked.iter().collect();
+        Ok(Some(self.b.ap(
+            "elfzd",
+            &binds! {"ph" => scope, "M" => &first, "N" => &last, "K" => at},
+            &refs,
+        )))
+    }
+
     /// The label of the define whose function `term` applies at its head,
     /// f of f(x) or of f(x, y); None where it applies no define's function.
     fn define_at_head(&self, term: &Node) -> Option<String> {
@@ -876,6 +917,53 @@ impl<'a> Elaborator<'a> {
             // The claim's member, which the scope under its binder holds.
             // A binder's letter, which `bound_in_domain` takes.
             DomainSaid::Member { .. } | DomainSaid::SumRange { .. } => Ok(None),
+            DomainSaid::Between { low, high } => {
+                self.between_ends(at, domain, [low, high], scope, held)
+            }
+            // The function's type as the step supplies it, and its own
+            // argument placed by the record in turn (`ffvelcdmd`).
+            DomainSaid::Valued {
+                typed,
+                by,
+                at: inner,
+            } => {
+                let Some(step) = self.step_now.and_then(|i| self.thm.steps.get(i))
+                else {
+                    return Ok(None);
+                };
+                let step = step.clone();
+                let typed = self.term(typed)?;
+                let kind = self.to_term(&typed);
+                let (Some("wf"), [from, into, function]) =
+                    (kind.label(), kind.children())
+                else {
+                    return Ok(None);
+                };
+                let (from, into) = (self.rpn(from), self.rpn(into));
+                let function = self.rpn(function);
+                let argument = self.term(&inner.arg)?;
+                if into != *domain || t!(&argument, &function, "cfv") != *at {
+                    return Ok(None);
+                }
+                let Some(kept) =
+                    self.supplied_proof(&step, by, None, &typed, scope, held)?
+                else {
+                    return Ok(None);
+                };
+                let placed = match self
+                    .bound_in_domain(inner, &argument, &from, scope, held)?
+                {
+                    Some(p) => Some(p),
+                    None => self.entry_proof(inner, &argument, &from, scope, held)?,
+                };
+                Ok(placed.map(|placed| {
+                    self.b.ap(
+                        "ffvelcdmd",
+                        &binds! {"ph" => scope, "A" => &from, "B" => &into, "C" => &argument, "F" => &function},
+                        &[&kept, &placed],
+                    )
+                }))
+            }
             // The membership rule's derivation of the argument with its
             // define written out, carried back across the define to the
             // argument as the page writes it, and up to the domain.

@@ -306,6 +306,22 @@ pub enum Weighed<F> {
 }
 
 impl<F> Weighed<F> {
+    /// Each fact it takes, in the order `named` names them.
+    pub fn facts(&self) -> Vec<&F> {
+        let of = |a| match a {
+            &Added::Fact(ref f) => Some(f),
+            Added::Denied => None,
+        };
+        match self {
+            Weighed::Sum(sum) => sum.iter().filter_map(|m| of(&m.added)).collect(),
+            Weighed::Split { at, below, above } => of(at)
+                .into_iter()
+                .chain(below.facts())
+                .chain(above.facts())
+                .collect(),
+        }
+    }
+
     /// The same with each fact named by `name`; None where one has no name.
     pub fn named<G>(&self, name: &impl Fn(&F) -> Option<G>) -> Option<Weighed<G>> {
         let added = |a: &Added<F>| -> Option<Added<G>> {

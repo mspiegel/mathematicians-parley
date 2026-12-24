@@ -375,6 +375,10 @@ impl<'a> Proof<'a> {
             (DomainSaid::ShownReadOut { .. }, _) => Route::no(
                 "a domain the membership rule gives of the argument written out",
             ),
+            // Asked of a map alone, which Lean applies with no such fact.
+            (DomainSaid::Between { .. } | DomainSaid::Valued { .. }, _) => {
+                Route::no("a map's domain, which Lean does not ask")
+            }
         }
     }
 

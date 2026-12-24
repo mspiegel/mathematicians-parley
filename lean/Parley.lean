@@ -24,6 +24,7 @@ public import Parley.Items.Stdlib.Continuity
 public import Parley.Items.Stdlib.Limits
 public import Parley.Items.Stdlib.Taylor
 public import Parley.Items.Proofs.Wiedijk.Ballot
+public import Parley.Items.Proofs.Wiedijk.ETranscendental
 public import Parley.Items.Proofs.Wiedijk.ErdosSzekeres
 public import Parley.Items.Proofs.Wiedijk.PerfectNumbers
 public import Parley.Items.Proofs.Wiedijk.PrimeFactorisation
@@ -885,6 +886,17 @@ public import Parley.Proofs.Wiedijk.Derangements.DifferenceOfADifference
 public import Parley.Proofs.Wiedijk.DivisibilityByThree.CongruentTimes
 public import Parley.Proofs.Wiedijk.DivisibilityByThree.TenPowerCongruent
 public import Parley.Proofs.Wiedijk.DivisibilityByThree.DivisibilityByThree
+public import Parley.Proofs.Wiedijk.ETranscendental.ExpPower
+public import Parley.Proofs.Wiedijk.ETranscendental.PowerDecays
+public import Parley.Proofs.Wiedijk.ETranscendental.WeightedIntegralCombination
+public import Parley.Proofs.Wiedijk.ETranscendental.PowerTimesExp
+public import Parley.Proofs.Wiedijk.ETranscendental.MeanValueOnTheLine
+public import Parley.Proofs.Wiedijk.ETranscendental.PowerAtMost
+public import Parley.Proofs.Wiedijk.ETranscendental.ProductAtMost
+public import Parley.Proofs.Wiedijk.ETranscendental.FactorsAtMost
+public import Parley.Proofs.Wiedijk.ETranscendental.FactorsNotDivisible
+public import Parley.Proofs.Wiedijk.ETranscendental.PowersRearranged
+public import Parley.Proofs.Wiedijk.ETranscendental.RelationShrinks
 public import Parley.Proofs.Wiedijk.ErdosSzekeres.ExtendRun
 public import Parley.Proofs.Wiedijk.ErdosSzekeres.LongestRuns
 public import Parley.Proofs.Wiedijk.ErdosSzekeres.ErdosSzekeres
@@ -1515,6 +1527,8 @@ public import Parley.Tests.Elaborator.Divisors.DividedByAHalf
 public import Parley.Tests.Elaborator.Divisors.AMultiplierOverTheDivisor
 public import Parley.Tests.Elaborator.Divisors.TwoEquationsThenDivided
 public import Parley.Tests.Elaborator.Divisors.ADivisorSharingAFactor
+public import Parley.Tests.Elaborator.EAsAnArgument.EAsAnArgument
+public import Parley.Tests.Elaborator.EAsAnArgument.EBoundByAFunctionsRule
 public import Parley.Tests.Elaborator.FactorialsByArithmetic.AFactorialOfASum
 public import Parley.Tests.Elaborator.FactorialsByArithmetic.TheFactorialOfZero
 public import Parley.Tests.Elaborator.FactorialsByArithmetic.AFactorialOfSeveralDigits

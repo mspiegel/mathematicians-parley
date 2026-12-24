@@ -7,14 +7,19 @@ use crate::checker::formulas::{numerals_decide, numerals_place, says_again};
 use crate::checker::library::{said_in_scope, Said};
 use crate::checker::record::{
     AppliedDomain, Applies, BinderLetter, Cited, ConclusionDomains, DefineSide,
-    DomainSaid, MetTrees, RecursionStep, StatedSupply, Substituted, SymbolRecursion,
+    DomainSaid, MemberBound, MetTrees, RecursionStep, StatedSupply, Substituted,
+    SymbolRecursion,
 };
 use crate::corpus::{proof, DefineLine, HeadArgument, Hypothesis};
 use crate::matching::{free_names, DroppedAt, ReadOutAt};
+use crate::methods::inequalities::{self, Source};
 use crate::methods::membership::{self, Shown, UsedBare};
+use crate::methods::terms::term_of_node;
 use crate::notations::{
-    DOMAIN, DOMAIN_OF, INTEGRAL, MAP, PRODUCT_OVER, SUM, SUM_OVER, THERE_IS,
+    AT_MOST, DOMAIN, DOMAIN_OF, INTEGER_RANGE, INTEGRAL, MAP, PRODUCT_OVER, SUM,
+    SUM_OVER, THERE_IS,
 };
+use crate::term::{FloatLabels, Term};
 use crate::{citing, matching, sorts, Checked};
 
 /// A defined function by name, with the domain of each argument in order.
@@ -605,11 +610,13 @@ pub fn domains_read(
             };
             let said = binder_placed(asked, &read.tree, known, library)
                 .or_else(|| placing.shown_in_tree(asked, &read.tree))
-                .or_else(|| placing.place_argument(asked));
+                .or_else(|| placing.place_argument(asked))
+                .or_else(|| placing.between_ends(asked, &read.binders))
+                .or_else(|| placing.valued_in_tree(asked, &read.tree));
             if let Some(said) = said {
                 found.push(AppliedDomain {
                     applies: Applies::Map,
-                    binders: binder_letters(&read.tree, &read.arg, known),
+                    binders: read.binders.clone(),
                     arg: read.arg.clone(),
                     said,
                 });
@@ -1056,31 +1063,33 @@ fn binder_letters(formula: &Node, arg: &Node, known: &Known) -> Vec<BinderLetter
     let names = arg.names();
     let mut out: Vec<BinderLetter> = Vec::new();
     for node in formula.walk() {
-        let found = match (node.notation(), node.children()) {
-            (FOR_ALL, [letter, set, _]) if letter.is_name() => {
-                Some((letter.text().to_string(), set.clone()))
-            }
-            (_, [k, _, _, _])
-                if known.ctx.sums.contains(&node.notation()) && k.is_name() =>
-            {
-                let Some(range) =
-                    sum_range(slice::from_ref(&node), k, known, known.ctx)
-                else {
-                    continue;
-                };
-                Some((k.text().to_string(), range))
-            }
-            _ => None,
-        };
-        let Some((letter, set)) = found else {
+        let Some(binder) = letter_run(&node, known) else {
             continue;
         };
-        let spoken = names.iter().any(|n| n.as_str() == letter);
-        if spoken && !out.iter().any(|b| b.letter == letter) {
-            out.push(BinderLetter { letter, set });
+        let spoken = names.iter().any(|n| *n == binder.letter);
+        if spoken && !out.iter().any(|b| b.letter == binder.letter) {
+            out.push(binder);
         }
     }
     out
+}
+
+/// The letter a "for all" or a sum over a range binds at `node`, with the
+/// set it runs over; None for any other node.
+fn letter_run(node: &Node, known: &Known) -> Option<BinderLetter> {
+    let set = match (node.notation(), node.children()) {
+        (FOR_ALL, [letter, set, _]) if letter.is_name() => set.clone(),
+        (_, [k, _, _, _])
+            if known.ctx.sums.contains(&node.notation()) && k.is_name() =>
+        {
+            sum_range(slice::from_ref(node), k, known, known.ctx)?
+        }
+        _ => return None,
+    };
+    Some(BinderLetter {
+        letter: node.children().first()?.text().to_string(),
+        set,
+    })
 }
 
 /// What places a define's argument in its domain at one reason of a step:
@@ -1169,6 +1178,148 @@ impl<'a> DomainPlacing<'a> {
         facts.extend(binder_members(tree, asked.arg, self.known));
         let hand = |used: &[UsedBare]| self.known.used_bare(self.reason, used);
         shown_in_domain(asked, &facts, &self.given, &hand, self.known)
+    }
+
+    /// Where the domain is a range of integers, what puts the argument, an
+    /// integer, between its ends (`DomainSaid::Between`): the bounds implied
+    /// by the memberships of the letters of the argument and of the ends, a
+    /// binder's of `binders` or a `let`'s. An item asks this of a map given it
+    /// for a function on a range, and its own type for the function says it,
+    /// so the page writes nothing. None where the bounds do not give it.
+    fn between_ends(
+        &self,
+        asked: ArgAsked<'_>,
+        binders: &[BinderLetter],
+    ) -> Option<DomainSaid> {
+        let known = self.known;
+        let domain = asked.fact.children().get(1)?;
+        let (INTEGER_RANGE, [first, last]) = (domain.notation(), domain.children())
+        else {
+            return None;
+        };
+        let mut members: Vec<Node> = binders
+            .iter()
+            .map(|b| {
+                let letter = Node::name(Sort::of("number"), &b.letter);
+                page::made(known.env.g, IN, vec![letter, b.set.clone()])
+            })
+            .collect();
+        let mut facts = members.clone();
+        facts.extend(self.cited.iter().cloned());
+        // Only what a line says is handed back for the walk to ask: a
+        // binder's membership, k ∈ {0 + 1, …, b + 1}, is no line's.
+        let hand = |used: &[UsedBare]| {
+            let lines: Vec<UsedBare> = used
+                .iter()
+                .filter(|u| self.cited.iter().any(|c| c.spelt_alike(&u.fact)))
+                .cloned()
+                .collect();
+            known.used_bare(self.reason, &lines);
+        };
+        let integers = citing::system_member(asked.arg, System::Z, self.library)?;
+        let whole = ArgAsked {
+            arg: asked.arg,
+            fact: &integers,
+        };
+        shown_in_domain(whole, &facts, &self.given, &hand, known)?;
+        let mut letters = asked.fact.names();
+        for member in &members {
+            letters.extend(member.names());
+        }
+        for letter in letters {
+            let Some(system) = self.given.letters.get(letter.as_str()) else {
+                continue;
+            };
+            if binders.iter().any(|b| b.letter == letter) {
+                continue;
+            }
+            let letter = Node::name(Sort::of("number"), letter.as_str());
+            members.push(citing::system_member(&letter, *system, self.library)?);
+        }
+        let bounds: Vec<MemberBound> = members
+            .iter()
+            .flat_map(|member| {
+                citing::implied_facts(member, known.env, &known.sorts)
+                    .into_iter()
+                    .filter(|f| f.notation() == ORDER)
+                    .map(|bound| MemberBound {
+                        member: member.clone(),
+                        bound,
+                    })
+            })
+            .collect();
+        let labels = FloatLabels::new(IndexMap::new());
+        let implied: Vec<Term> = bounds
+            .iter()
+            .map(|b| term_of_node(&b.bound, known.targets))
+            .collect();
+        let follows = |low: &Node, high: &Node| {
+            let claim =
+                page::made(known.env.g, AT_MOST, vec![low.clone(), high.clone()]);
+            let claim = term_of_node(&claim, known.targets);
+            let found = inequalities::combined(&claim, &[], &[], &implied, &labels)?;
+            let [part] = found.parts.as_slice() else {
+                return None;
+            };
+            part.combination.as_ref()?.named(&|source| match source {
+                Source::Implied(i) => bounds.get(*i).cloned(),
+                Source::Cited(_) => None,
+            })
+        };
+        Some(DomainSaid::Between {
+            low: follows(first, asked.arg)?,
+            high: follows(asked.arg, last)?,
+        })
+    }
+
+    /// Where the argument is a function's value and the step supplies the
+    /// function's type into the domain, r(y) for r : Y → Z in Z, that type
+    /// and what places y in Y, a binder of `tree` or what places any
+    /// argument (`DomainSaid::Valued`). None where the step has no such type
+    /// or nothing places y.
+    fn valued_in_tree(&self, asked: ArgAsked<'_>, tree: &Node) -> Option<DomainSaid> {
+        let (known, library) = (self.known, self.library);
+        let domain = asked.fact.children().get(1)?;
+        let (APPLICATION, [function, at]) =
+            (asked.arg.notation(), asked.arg.children())
+        else {
+            return None;
+        };
+        let typed = self.given.typed.iter().chain(&self.parts.facts).find(|t| {
+            matches!((t.notation(), t.children()), (FUNCTION_TYPE, [f, _, into])
+                    if known.alike(f, function) && known.alike(into, domain))
+        })?;
+        let from = typed.children().get(1)?;
+        let suppliers = Suppliers::new(
+            self.reason,
+            &self.reason.just.refs,
+            None,
+            None,
+            known,
+            library,
+        );
+        let by = match suppliers.by(typed) {
+            SuppliedBy::Unstated => return None,
+            by => by,
+        };
+        let fact = page::made(known.env.g, IN, vec![at.clone(), from.clone()]);
+        let inner = ArgAsked {
+            arg: at,
+            fact: &fact,
+        };
+        let said = binder_placed(inner, tree, known, library)
+            .or_else(|| self.shown_in_tree(inner, tree))
+            .or_else(|| self.place_argument(inner))?;
+        Some(DomainSaid::Valued {
+            typed: typed.clone(),
+            by,
+            at: Box::new(AppliedDomain {
+                applies: Applies::Map,
+                binders: binder_letters(tree, at, known),
+                arg: at.clone(),
+                said,
+            }),
+        })
     }
 
     /// What says an argument is in a domain, a define's or a map's: a fact
@@ -1739,6 +1890,10 @@ pub struct MapReadIn {
     pub arg: Node,
     pub fact: Node,
     pub tree: Node,
+    /// Each letter of the argument a binder around the application gives,
+    /// the innermost's where several give one letter: k of Σ(k = 0 + 1 to
+    /// b + 1) for the t(k − 1) inside it, whatever sum beside it also runs k.
+    pub binders: Vec<BinderLetter>,
 }
 
 /// The two trees of each meeting a citation records: its conclusions', its
@@ -1759,19 +1914,46 @@ fn cited_trees(cited: &Cited) -> impl Iterator<Item = &MetTrees> {
 /// the claim's to place (`maps_asked`).
 fn map_reads(trees: &MetTrees, known: &Known) -> Vec<MapReadIn> {
     let mut out = Vec::new();
-    for node in trees.item.walk() {
-        for matching::MapArgument { value: arg, domain } in
-            matching::map_arguments(&node)
-        {
-            let fact = page::made(known.env.g, IN, vec![arg.clone(), domain]);
-            out.push(MapReadIn {
-                arg,
-                fact,
-                tree: trees.item.clone(),
-            });
-        }
-    }
+    maps_read_under(&trees.item, trees, &mut Vec::new(), known, &mut out);
     out
+}
+
+/// `map_reads` of `node`, a part of the item's tree, under the binders
+/// `around` it, the outermost first.
+fn maps_read_under(
+    node: &Node,
+    trees: &MetTrees,
+    around: &mut Vec<BinderLetter>,
+    known: &Known,
+    out: &mut Vec<MapReadIn>,
+) {
+    for matching::MapArgument { value: arg, domain } in matching::map_arguments(node) {
+        let fact = page::made(known.env.g, IN, vec![arg.clone(), domain]);
+        let binders = arg
+            .names()
+            .iter()
+            .filter_map(|n| around.iter().rev().find(|b| b.letter == *n).cloned())
+            .collect();
+        out.push(MapReadIn {
+            arg,
+            fact,
+            tree: trees.item.clone(),
+            binders,
+        });
+    }
+    let bound = letter_run(node, known).or_else(|| {
+        let letter = node.children().first().filter(|l| l.is_name())?;
+        Some(BinderLetter {
+            letter: letter.text().to_string(),
+            set: binder_set(node, letter, known)?,
+        })
+    });
+    let depth = around.len();
+    around.extend(bound);
+    for child in node.children() {
+        maps_read_under(child, trees, around, known, out);
+    }
+    around.truncate(depth);
 }
 
 /// What places `asked`'s argument, a letter `tree` binds, in its domain:
