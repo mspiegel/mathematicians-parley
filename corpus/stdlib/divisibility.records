@@ -858,3 +858,12 @@ theorem count-of-multiples
   metamath-proof stdlib/divisibility/count-of-multiples
   lean-proof  stdlib/divisibility/count-of-multiples
   note        The multiples of 3 from 1 to 10 are 3, 6 and 9, and ⌊10/3⌋ is 3.
+
+theorem square-times-distinct-primes
+  let n ∈ ℕ                                                           (H1)
+  then        there is Y ⊆ {p ∈ {1, …, n} : p is prime and p divides n} with there is s ∈ ℕ with n = (∏(y ∈ Y) y)·s²
+  metamath-proof stdlib/divisibility/square-times-distinct-primes
+  lean-proof  stdlib/divisibility/square-times-distinct-primes
+  note        360 is (2·5)·6². Every natural number is a square times a
+              product of different primes, each dividing it: a square times
+              a squarefree number, with the squarefree part written out.

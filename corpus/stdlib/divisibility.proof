@@ -1,3 +1,16 @@
+import mundane theorem    stdlib/sums/range-in-integers
+import mundane theorem    stdlib/sets/remove-and-restore
+import mundane theorem    stdlib/sets/empty-subset
+import mundane theorem    stdlib/numbers/le-cases
+import axiom              stdlib/reasoning/excluded-middle
+import mundane theorem    stdlib/sums/range-within
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/sets/not-in-difference
+import mundane theorem    stdlib/numbers/factor-positive
+import mundane theorem    stdlib/sets/difference-subset
+import mundane theorem    stdlib/sets/singleton-subset
+import mundane theorem    stdlib/sets/union-subset
+import mundane theorem    stdlib/sums/range-finite
 import definition         stdlib/functions/one-to-one-onto
 import definition         stdlib/functions/onto
 import definition         stdlib/functions/one-to-one
@@ -996,4 +1009,262 @@ let g(j) = d·j, for j ∈ {1, …, q}                                     (D4)
 
 17. |{m ∈ {1, …, x} : d divides m}| = ⌊x/d⌋
     substitute q = ⌊x/d⌋ (D3) into line 16
+
+
+theorem square-times-distinct-primes
+  note        By induction: n = 1 is 1·1², with no primes. Otherwise a prime
+              p divides n, and n/p is smaller, so it is a product of
+              different primes times s². If p is not among them, put it
+              with them; if it is, take it away and put p with s, since the
+              two make p².
+  let n ∈ ℕ                                                           (H1)
+  then there is Y ⊆ {p ∈ {1, …, n} : p is prime and p divides n} with there is s ∈ ℕ with n = (∏(y ∈ Y) y)·s²
+
+1.  ∏(y ∈ ∅) y = 1
+    mun:product-empty X := ℕ
+
+2.  1 = (∏(y ∈ ∅) y)·1²
+    calculation
+      1 = 1·1²                     arithmetic
+        = (∏(y ∈ ∅) y)·1²         substitute line 1
+
+3.  ∅ ⊆ {p ∈ {1, …, 1} : p is prime and p divides 1}
+    mun:empty-subset
+
+4.  There is Y ⊆ {p ∈ {1, …, 1} : p is prime and p divides 1} with there is s ∈ ℕ with 1 = (∏(y ∈ Y) y)·s².
+    exhibit, from 2, 3
+
+5.  For all N ∈ ℕ, for all m ∈ ℕ, if m ≤ N then there is Y ⊆ {p ∈ {1, …, m} : p is prime and p divides m} with there is s ∈ ℕ with m = (∏(y ∈ Y) y)·s².
+    induction on N starting at 1
+
+    base
+    by          proof
+    let m ∈ ℕ                                                         (K1)
+    assume m ≤ 1                                                      (C1)
+
+    5.1.  1 ≤ m
+          inequalities, from K1
+
+    5.2.  m = 1
+          antisymmetry, from C1, 5.1
+
+    5.3.  There is Y ⊆ {p ∈ {1, …, m} : p is prime and p divides m} with there is s ∈ ℕ with m = (∏(y ∈ Y) y)·s².
+          substitute m = 1 (line 5.2) into line 4
+
+    step
+    let N ∈ ℕ                                                         (K2)
+    assume step 5 is true for N, the induction hypothesis             (IH)
+    by          proof
+    let m ∈ ℕ                                                         (K3)
+    assume m ≤ N + 1                                                  (C2)
+
+    5.4.  1 < m or 1 = m
+          mun:le-cases, from K3
+
+    5.5.  There is Y ⊆ {p ∈ {1, …, m} : p is prime and p divides m} with there is s ∈ ℕ with m = (∏(y ∈ Y) y)·s².
+          cases, from 5.4
+
+          case
+          assume 1 < m                                                (C3)
+
+          5.5.1.  p ∈ ℕ. p is prime and p divides m.
+                  obtain p: thm:prime-factor, from C3
+
+          5.5.2.  k ∈ ℤ. m = p·k.
+                  obtain k: def:divides, from 5.5.1
+
+          5.5.3.  m > 0
+                  inequalities, from K3
+
+          5.5.4.  p·k > 0
+                  substitute m = p·k (line 5.5.2) into line 5.5.3
+
+          5.5.5.  k > 0
+                  mun:factor-positive a := p, b := k, from 5.5.4
+                  requires p ≥ 0: inequalities, from 5.5.1
+
+          5.5.6.  k ∈ ℕ
+                  mun:pos-int-nat, from 5.5.5
+
+          5.5.7.  p > 1
+                  def:prime, from 5.5.1
+
+          5.5.8.  k·1 < k·p
+                  mun:less-scaled, from 5.5.5, 5.5.7
+
+          5.5.9.  k < p·k
+                  calculation
+                    k = k·1       algebra
+                      < k·p       5.5.8
+                      = p·k       algebra
+
+          5.5.10. k < m
+                  calculation
+                    k < p·k       5.5.9
+                      = m         5.5.2
+
+          5.5.11. k + 1 ≤ m
+                  mun:integer-step, from 5.5.10
+
+          5.5.12. k + 1 ≤ N + 1
+                  transitivity, from 5.5.11, C2
+
+          5.5.13. k ≤ N
+                  inequalities
+                    k + 1 ≤ N + 1      5.5.12
+                    k ≤ N              adding −1
+
+          5.5.14. There is Y ⊆ {q ∈ {1, …, k} : q is prime and q divides k} with there is s ∈ ℕ with k = (∏(y ∈ Y) y)·s².
+                  instantiate m := k in IH, from 5.5.6, 5.5.13
+
+          5.5.15. Y ⊆ {q ∈ {1, …, k} : q is prime and q divides k}. s ∈ ℕ. k = (∏(y ∈ Y) y)·s².
+                  obtain Y, s from line 5.5.14
+
+          5.5.16. p ≤ m
+                  mun:divides-le, from 5.5.1
+
+          5.5.17. p ∈ {1, …, m}
+                  def:range, from 5.5.16
+
+          5.5.18. p ∈ {q ∈ {1, …, m} : q is prime and q divides m}
+                  def:set-builder u := p, from 5.5.1, 5.5.17
+
+          5.5.19. k ≤ m
+                  inequalities
+                    k < m      5.5.10
+                    k ≤ m      weakening
+
+          5.5.20. m = k·p
+                  algebra, from 5.5.2
+
+          5.5.21. k divides m
+                  def:divides d := k, n := m, from 5.5.20
+
+          5.5.22. For all u ∈ Y, u ∈ {q ∈ {1, …, m} : q is prime and q divides m}.
+                  proof
+                  let u ∈ Y                                           (K4)
+
+                  5.5.22.1. u ∈ {q ∈ {1, …, k} : q is prime and q divides k}
+                            mun:in-subset, from K4, 5.5.15
+
+                  5.5.22.2. u ∈ {1, …, k} and (u is prime and u divides k)
+                            def:set-builder, from 5.5.22.1
+
+                  5.5.22.3. {1, …, k} ⊆ {1, …, m}
+                            mun:range-within, from 5.5.19
+
+                  5.5.22.4. u ∈ {1, …, m}
+                            mun:in-subset, from 5.5.22.2, 5.5.22.3
+
+                  5.5.22.5. u divides m
+                            mun:divides-transitive e := k, from 5.5.21, 5.5.22.2
+
+                  5.5.22.6. u is prime and u divides m
+                            join 5.5.22.2, 5.5.22.5
+
+                  5.5.22.7. u ∈ {q ∈ {1, …, m} : q is prime and q divides m}
+                            def:set-builder, from 5.5.22.4, 5.5.22.6
+
+          5.5.23. Y ⊆ {q ∈ {1, …, m} : q is prime and q divides m}
+                  def:subset, from 5.5.22
+
+          5.5.24. {q ∈ {1, …, m} : q is prime and q divides m} ⊆ {1, …, m}
+                  mun:set-builder-subset
+
+          5.5.25. Y ⊆ {1, …, m}
+                  mun:subset-transitive, from 5.5.23, 5.5.24
+
+          5.5.26. {1, …, m} is finite
+                  mun:range-finite
+
+          5.5.27. {1, …, m} ⊆ ℤ
+                  mun:range-in-integers
+
+          5.5.28. Y is finite
+                  mun:finite-part, from 5.5.25, 5.5.26
+
+          5.5.29. p ∈ Y or p ∉ Y
+                  axi:excluded-middle P := p ∈ Y
+
+          5.5.30. There is Y ⊆ {p ∈ {1, …, m} : p is prime and p divides m} with there is s ∈ ℕ with m = (∏(y ∈ Y) y)·s².
+                  cases, from 5.5.29
+
+                  case
+                  note p was there already: take it out, and p·p joins the square
+                  assume p ∈ Y                                        (C4)
+
+                  5.5.30.1. Y ∖ {p} ⊆ Y
+                            mun:difference-subset
+
+                  5.5.30.2. Y ∖ {p} ⊆ {q ∈ {1, …, m} : q is prime and q divides m}
+                            mun:subset-transitive, from 5.5.23, 5.5.30.1
+
+                  5.5.30.3. Y ∖ {p} ⊆ {1, …, m}
+                            mun:subset-transitive, from 5.5.25, 5.5.30.1
+
+                  5.5.30.4. Y ∖ {p} is finite
+                            mun:finite-part, from 5.5.28, 5.5.30.1
+
+                  5.5.30.5. p ∉ Y ∖ {p}
+                            mun:not-in-difference
+
+                  5.5.30.6. (Y ∖ {p}) ∪ {p} = Y
+                            mun:remove-and-restore, from C4
+
+                  5.5.30.7. ∏(y ∈ (Y ∖ {p}) ∪ {p}) y = (∏(y ∈ Y ∖ {p}) y)·p
+                            mun:product-add-one X := {1, …, m}, from 5.5.17, 5.5.30.3, 5.5.30.4, 5.5.30.5
+
+                  5.5.30.8. ∏(y ∈ Y) y = (∏(y ∈ Y ∖ {p}) y)·p
+                            substitute (Y ∖ {p}) ∪ {p} = Y (line 5.5.30.6) into line 5.5.30.7
+
+                  5.5.30.9. Y ∖ {p} ⊆ ℤ
+                            mun:subset-transitive, from 5.5.27, 5.5.30.3
+
+                  5.5.30.10. m = (∏(y ∈ Y ∖ {p}) y)·(p·s)²
+                             calculation
+                               m = p·k                                      5.5.2
+                                 = p·((∏(y ∈ Y) y)·s²)                      substitute line 5.5.15
+                                 = p·(((∏(y ∈ Y ∖ {p}) y)·p)·s²)            substitute line 5.5.30.8
+                                 = (∏(y ∈ Y ∖ {p}) y)·(p·s)²                algebra
+                             requires ∏(y ∈ Y ∖ {p}) y ∈ ℤ: mun:product-integer, from 5.5.30.4, 5.5.30.9
+
+                  5.5.30.11. There is Y ⊆ {p ∈ {1, …, m} : p is prime and p divides m} with there is s ∈ ℕ with m = (∏(y ∈ Y) y)·s².
+                             exhibit, from 5.5.30.2, 5.5.30.10
+
+                  case
+                  note p is new: put it with the others
+                  assume p ∉ Y                                        (C5)
+
+                  5.5.30.12. {p} ⊆ {q ∈ {1, …, m} : q is prime and q divides m}
+                             mun:singleton-subset, from 5.5.18
+
+                  5.5.30.13. Y ∪ {p} ⊆ {q ∈ {1, …, m} : q is prime and q divides m}
+                             mun:union-subset, from 5.5.23, 5.5.30.12
+
+                  5.5.30.14. ∏(y ∈ Y ∪ {p}) y = (∏(y ∈ Y) y)·p
+                             mun:product-add-one X := {1, …, m}, from C5, 5.5.17, 5.5.25, 5.5.28
+
+                  5.5.30.15. Y ⊆ ℤ
+                             mun:subset-transitive, from 5.5.25, 5.5.27
+
+                  5.5.30.16. m = (∏(y ∈ Y ∪ {p}) y)·s²
+                             calculation
+                               m = p·k                              5.5.2
+                                 = p·((∏(y ∈ Y) y)·s²)              substitute line 5.5.15
+                                 = ((∏(y ∈ Y) y)·p)·s²              algebra
+                                 = (∏(y ∈ Y ∪ {p}) y)·s²            substitute line 5.5.30.14
+                             requires ∏(y ∈ Y) y ∈ ℤ: mun:product-integer, from 5.5.28, 5.5.30.15
+
+                  5.5.30.17. There is Y ⊆ {p ∈ {1, …, m} : p is prime and p divides m} with there is s ∈ ℕ with m = (∏(y ∈ Y) y)·s².
+                             exhibit, from 5.5.30.13, 5.5.30.16
+
+          case
+          assume 1 = m                                                (C6)
+
+          5.5.31. There is Y ⊆ {p ∈ {1, …, m} : p is prime and p divides m} with there is s ∈ ℕ with m = (∏(y ∈ Y) y)·s².
+                  substitute 1 = m (C6) into line 4
+
+6.  There is Y ⊆ {p ∈ {1, …, n} : p is prime and p divides n} with there is s ∈ ℕ with n = (∏(y ∈ Y) y)·s².
+    instantiate N := n, m := n in line 5
+    requires n ≤ n: inequalities
 
