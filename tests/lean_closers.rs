@@ -347,7 +347,7 @@ const SITES: &[Site] = &[
         why: "a theorem proved on another page, cited: each hypothesis by the line the checker found it in, found by where the theorem writes it (Supplied::at)",
     },
     Site {
-        file: "lean/Parley/Stdlib/Calculus/LimitAtMost.lean",
+        file: "lean/Parley/Stdlib/Sequences/LimitAtMost.lean",
         step: "8",
         holds: "(add_pos (s5a) (hH5))",
         list: false,
@@ -431,7 +431,7 @@ const SITES: &[Site] = &[
         why: "a step the checker read whole, a join of a \"for all\" line (no CheckedTheorem::at_member): the line itself, no letter opened",
     },
     Site {
-        file: "lean/Parley/Stdlib/Calculus/MonotoneLimit.lean",
+        file: "lean/Parley/Stdlib/Sequences/MonotoneLimit.lean",
         step: "2",
         holds: "x '' ({n : ℤ | 0 < n} ∩ {n : ℤ | 0 < n})",
         list: false,

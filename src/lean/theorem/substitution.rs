@@ -798,7 +798,7 @@ impl<'a> Proof<'a> {
                     LeanType::Num(n) => Some(n),
                     _ => None,
                 })
-                .last()
+                .next_back()
         };
         let line_type = match under
             .as_ref()
