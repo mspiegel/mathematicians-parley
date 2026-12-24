@@ -51,6 +51,9 @@ import mundane theorem    stdlib/counting/factorial-nonzero
 import mundane theorem    stdlib/sums/sum-scaled
 import mundane theorem    stdlib/sums/sum-add
 import mundane theorem    stdlib/sums/sum-extended
+import mundane theorem    stdlib/sums/sum-split
+import mundane theorem    stdlib/sums/range-bounds
+import mundane theorem    stdlib/numbers/nat0-as-int
 
 define sequence-limit: lim(n → ∞) x(n) = L means
        for all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
@@ -2267,3 +2270,260 @@ theorem nonnegative-series-converges
 3.  There is L ∈ ℝ with lim(n → ∞) Σ(k = 1 to n) t(k) = L.
     thm:monotone-limit x := (n ∈ ℕ ↦ Σ(k = 1 to n) t(k)), B := B, from H4, 2
     requires (n ∈ ℕ ↦ Σ(k = 1 to n) t(k)) : ℕ → ℝ: mun:function-into, from 1
+
+mundane theorem terms-from-a-start
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  let n ∈ ℤ                                                           (H3)
+  then for all k ∈ {m, …, n}, t(k) ∈ ℝ
+
+1.  For all k ∈ {m, …, n}, t(k) ∈ ℝ.
+    proof
+    let k ∈ {m, …, n}                                                 (K1)
+
+    1.1.  m ≤ k
+          mun:range-bounds a := m, b := n, from K1
+
+    1.2.  0 ≤ m
+          inequalities, from H2
+
+    1.3.  0 ≤ k
+          transitivity, from 1.1, 1.2
+
+    1.4.  k ∈ ℕ₀
+          mun:nat0-as-int n := k, from 1.3
+
+    1.5.  t(k) ∈ ℝ
+          membership, from H1, 1.4
+
+theorem series-value-from
+  note        The sums tend to L and, a limit being unique, to nothing else,
+              so L is the value the series names.
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume lim(n → ∞) Σ(k = m to n) t(k) = L                            (H4)
+  then Σ(k = m to ∞) t(k) = L
+
+1.  For all n ∈ ℕ, Σ(k = m to n) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  For all k ∈ {m, …, n}, t(k) ∈ ℝ.
+          mun:terms-from-a-start, from H1
+
+    1.2.  Σ(k = m to n) t(k) ∈ ℝ
+          mun:sum-real a := m, b := n
+          requires for all k ∈ {m, …, n}, t(k) ∈ ℝ: from 1.1
+
+2.  For all y ∈ ℝ, if lim(n → ∞) Σ(k = m to n) t(k) = y then y = L.
+    proof
+    let y ∈ ℝ                                                         (K2)
+    assume lim(n → ∞) Σ(k = m to n) t(k) = y                          (A1)
+
+    2.1.  y = L
+          thm:sequence-limit-unique x := (n ∈ ℕ ↦ Σ(k = m to n) t(k)), A := y, B := L, from A1, H4
+          requires (n ∈ ℕ ↦ Σ(k = m to n) t(k)) : ℕ → ℝ: mun:function-into, from 1
+
+3.  (the y ∈ ℝ such that lim(n → ∞) Σ(k = m to n) t(k) = y) = L
+    thm:the-one, from H4, 2
+
+4.  Σ(k = m to ∞) t(k) = (the y ∈ ℝ such that lim(n → ∞) Σ(k = m to n) t(k) = y)
+    D2
+
+5.  Σ(k = m to ∞) t(k) = L
+    transitivity, from 3, 4
+
+theorem series-without-first-terms
+  note        From n = N on, the sum to n is the sum of the terms before N
+              and the sum of the rest, so the rest tends to L less the
+              first.
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let L ∈ ℝ                                                           (H2)
+  let N ∈ ℕ                                                           (H3)
+  assume lim(n → ∞) Σ(k = 0 to n) t(k) = L                            (H4)
+  then Σ(k = N to ∞) t(k) = L − Σ(k = 0 to N − 1) t(k)
+
+let S = Σ(k = 0 to N − 1) t(k), a real number                         (D3)
+    mun:sum-real a := 0, b := N − 1, from H1
+    reads the sum of the terms before the N-th
+
+1.  For all n ∈ ℕ, Σ(k = 0 to n) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  Σ(k = 0 to n) t(k) ∈ ℝ
+          mun:sum-real a := 0, b := n, from H1
+
+2.  For all n ∈ ℕ, S ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    2.1.  S ∈ ℝ
+          membership
+
+3.  lim(n → ∞) S = S
+    thm:limit-constant c := S
+
+4.  lim(n → ∞) (Σ(k = 0 to n) t(k) − S) = L − S
+    thm:limit-difference a := (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)), b := (n ∈ ℕ ↦ S), M := S, from H4, 3
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)) : ℕ → ℝ: mun:function-into, from 1
+    requires (n ∈ ℕ ↦ S) : ℕ → ℝ: mun:function-into, from 2
+
+5.  For all n ∈ ℕ, Σ(k = 0 to n) t(k) − S ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    5.1.  Σ(k = 0 to n) t(k) − S ∈ ℝ
+          membership
+
+6.  For all n ∈ ℕ, Σ(k = N to n) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    6.1.  For all k ∈ {N, …, n}, t(k) ∈ ℝ.
+          mun:terms-from-a-start m := N, from H1
+
+    6.2.  Σ(k = N to n) t(k) ∈ ℝ
+          mun:sum-real a := N, b := n
+          requires for all k ∈ {N, …, n}, t(k) ∈ ℝ: from 6.1
+
+7.  For all n ∈ ℕ, if n ≥ N then Σ(k = 0 to n) t(k) − S = Σ(k = N to n) t(k).
+    proof
+    let n ∈ ℕ                                                         (K1)
+    assume n ≥ N                                                      (A1)
+
+    7.1.  N − 1 ≤ n
+          inequalities, from A1
+
+    7.2.  0 ≤ N − 1 + 1
+          inequalities, from H3
+
+    7.3.  Σ(k = 0 to n) t(k) = Σ(k = 0 to N − 1) t(k) + Σ(k = N − 1 + 1 to n) t(k)
+          mun:sum-split a := 0, b := N − 1, c := n, from H1, 7.1, 7.2
+
+    7.4.  N − 1 + 1 = N
+          algebra
+
+    7.5.  Σ(k = 0 to n) t(k) = Σ(k = 0 to N − 1) t(k) + Σ(k = N to n) t(k)
+          substitute N − 1 + 1 = N (line 7.4) into line 7.3
+
+    7.6.  Σ(k = 0 to n) t(k) − S = Σ(k = N to n) t(k)
+          algebra, from D3, 7.5
+          requires Σ(k = N to n) t(k) ∈ ℝ: from 6
+
+8.  lim(n → ∞) Σ(k = N to n) t(k) = L − S
+    thm:limit-of-equal-terms a := (n ∈ ℕ ↦ Σ(k = 0 to n) t(k) − S), b := (n ∈ ℕ ↦ Σ(k = N to n) t(k)), L := L − S, K := N, from 4, 7
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n) t(k) − S) : ℕ → ℝ: mun:function-into, from 5
+    requires (n ∈ ℕ ↦ Σ(k = N to n) t(k)) : ℕ → ℝ: mun:function-into, from 6
+
+9.  Σ(k = N to ∞) t(k) = L − S
+    thm:series-value-from m := N, L := L − S, from H1, 8
+
+10. Σ(k = N to ∞) t(k) = L − Σ(k = 0 to N − 1) t(k)
+    substitute S = Σ(k = 0 to N − 1) t(k) (D3) into line 9
+
+theorem series-tails-vanish
+  note        The N-th tail is L less the sum of the terms before N, and
+              those sums tend to L.
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let L ∈ ℝ                                                           (H2)
+  assume lim(n → ∞) Σ(k = 0 to n) t(k) = L                            (H3)
+  then lim(N → ∞) Σ(k = N to ∞) t(k) = 0
+
+1.  For all n ∈ ℕ, Σ(k = 0 to n − 1) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  Σ(k = 0 to n − 1) t(k) ∈ ℝ
+          mun:sum-real a := 0, b := n − 1, from H1
+
+2.  For all n ∈ ℕ, Σ(k = 0 to n) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    2.1.  Σ(k = 0 to n) t(k) ∈ ℝ
+          mun:sum-real a := 0, b := n, from H1
+
+3.  For all n ∈ ℕ, Σ(k = 0 to n + 1 − 1) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    3.1.  Σ(k = 0 to n + 1 − 1) t(k) ∈ ℝ
+          mun:sum-real a := 0, b := n + 1 − 1, from H1
+
+4.  For all n ∈ ℕ, if n ≥ 1 then Σ(k = 0 to n) t(k) = Σ(k = 0 to n + 1 − 1) t(k).
+    proof
+    let n ∈ ℕ                                                         (K1)
+    assume n ≥ 1                                                      (A1)
+
+    4.1.  n = n + 1 − 1
+          algebra
+
+    4.2.  Σ(k = 0 to n) t(k) = Σ(k = 0 to n + 1 − 1) t(k)
+          substitute n = n + 1 − 1 (line 4.1)
+
+5.  lim(n → ∞) Σ(k = 0 to n + 1 − 1) t(k) = L
+    thm:limit-of-equal-terms a := (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)), b := (n ∈ ℕ ↦ Σ(k = 0 to n + 1 − 1) t(k)), K := 1, from H3, 4
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)) : ℕ → ℝ: mun:function-into, from 2
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n + 1 − 1) t(k)) : ℕ → ℝ: mun:function-into, from 3
+
+6.  lim(n → ∞) Σ(k = 0 to n − 1) t(k) = L
+    thm:limit-later-start x := (n ∈ ℕ ↦ Σ(k = 0 to n − 1) t(k)), K := 1, from 5
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n − 1) t(k)) : ℕ → ℝ: mun:function-into, from 1
+
+7.  For all n ∈ ℕ, L ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    7.1.  L ∈ ℝ
+          membership
+
+8.  lim(n → ∞) L = L
+    thm:limit-constant c := L
+
+9.  lim(n → ∞) (L − Σ(k = 0 to n − 1) t(k)) = L − L
+    thm:limit-difference a := (n ∈ ℕ ↦ L), b := (n ∈ ℕ ↦ Σ(k = 0 to n − 1) t(k)), M := L, from 6, 8
+    requires (n ∈ ℕ ↦ L) : ℕ → ℝ: mun:function-into, from 7
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n − 1) t(k)) : ℕ → ℝ: mun:function-into, from 1
+
+10. lim(n → ∞) (L − Σ(k = 0 to n − 1) t(k)) = 0
+    substitute
+      lim(n → ∞) (L − Σ(k = 0 to n − 1) t(k)) = L − L      9
+      lim(n → ∞) (L − Σ(k = 0 to n − 1) t(k)) = 0          algebra
+
+11. For all n ∈ ℕ, L − Σ(k = 0 to n − 1) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    11.1. L − Σ(k = 0 to n − 1) t(k) ∈ ℝ
+          membership
+
+12. For all n ∈ ℕ, if n ≥ 1 then L − Σ(k = 0 to n − 1) t(k) = Σ(k = n to ∞) t(k).
+    proof
+    let n ∈ ℕ                                                         (K1)
+    assume n ≥ 1                                                      (A1)
+
+    12.1. Σ(k = n to ∞) t(k) = L − Σ(k = 0 to n − 1) t(k)
+          thm:series-without-first-terms N := n, from H1, H3
+
+    12.2. L − Σ(k = 0 to n − 1) t(k) = Σ(k = n to ∞) t(k)
+          restate 12.1
+
+13. For all n ∈ ℕ, Σ(k = n to ∞) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    13.1. Σ(k = n to ∞) t(k) = L − Σ(k = 0 to n − 1) t(k)
+          thm:series-without-first-terms N := n, from H1, H3
+
+    13.2. L − Σ(k = 0 to n − 1) t(k) ∈ ℝ
+          instantiate n := n in line 11
+
+    13.3. Σ(k = n to ∞) t(k) ∈ ℝ
+          substitute Σ(k = n to ∞) t(k) = L − Σ(k = 0 to n − 1) t(k) (line 13.1) into line 13.2
+
+14. lim(N → ∞) Σ(k = N to ∞) t(k) = 0
+    thm:limit-of-equal-terms a := (n ∈ ℕ ↦ L − Σ(k = 0 to n − 1) t(k)), b := (n ∈ ℕ ↦ Σ(k = n to ∞) t(k)), L := 0, K := 1, from 10, 12
+    requires (n ∈ ℕ ↦ L − Σ(k = 0 to n − 1) t(k)) : ℕ → ℝ: mun:function-into, from 11
+    requires (n ∈ ℕ ↦ Σ(k = n to ∞) t(k)) : ℕ → ℝ: mun:function-into, from 13

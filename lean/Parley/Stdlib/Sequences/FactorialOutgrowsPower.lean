@@ -79,21 +79,21 @@ theorem factorial_outgrows_power (y : ℝ) (hH2 : y ≥ 0) (K : ℤ) (hH3 : 0 < 
     -- 1.15. inequalities
     have s1_15 : y ≤ (K : ℝ) + (j : ℝ) + 1 := by linarith only [s1_14]
     -- 1.16. calculation
-    have r1819_1 : K + j + 1 ≠ 0 := by exact s1_11
+    have r1822_1 : K + j + 1 ≠ 0 := by exact s1_11
     have s1_16 : y / ((K : ℝ) + (j : ℝ) + 1) ≤ 1 := by
       calc y / ((K : ℝ) + (j : ℝ) + 1) ≤ ((K : ℝ) + (j : ℝ) + 1) / ((K : ℝ) + (j : ℝ) + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := y) (y := (K : ℝ) + (j : ℝ) + 1) (c := (K : ℝ) + (j : ℝ) + 1) s1_15 (by exact_mod_cast s1_10))
-        _ = 1 := by have hz1 : (K : ℝ) + (j : ℝ) + 1 ≠ 0 := (by exact_mod_cast r1819_1); field
+        _ = 1 := by have hz1 : (K : ℝ) + (j : ℝ) + 1 ≠ 0 := (by exact_mod_cast r1822_1); field
     -- 1.17. mun:multiply-le-nonneg x := y/(K + j + 1), y := 1, c := y^(K + j)/(K + j)!, from 1.9, 1.16
-    have r1825_1 : K + j + 1 ≠ 0 := by exact s1_11
+    have r1828_1 : K + j + 1 ≠ 0 := by exact s1_11
     have s1_17 : y / ((K : ℝ) + (j : ℝ) + 1) * (y ^ (K + j).toNat / (LeanBridges.Counting.factorial (K + j) : ℝ)) ≤ 1 * (y ^ (K + j).toNat / (LeanBridges.Counting.factorial (K + j) : ℝ)) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le_nonneg (x := y / ((K : ℝ) + (j : ℝ) + 1)) (y := (1 : ℝ)) (c := y ^ (K + j).toNat / (LeanBridges.Counting.factorial (K + j) : ℝ)) s1_16 s1_9)
     -- 1.18. calculation
-    have r1829_1 : K + j + 1 ≠ 0 := by exact s1_11
+    have r1832_1 : K + j + 1 ≠ 0 := by exact s1_11
     have s1_18 : y ^ (K + j + 1).toNat / (LeanBridges.Counting.factorial (K + j + 1) : ℝ) = y / ((K : ℝ) + (j : ℝ) + 1) * (y ^ (K + j).toNat / (LeanBridges.Counting.factorial (K + j) : ℝ)) := by
       calc y ^ (K + j + 1).toNat / (LeanBridges.Counting.factorial (K + j + 1) : ℝ) = y ^ (K + j).toNat * y / (LeanBridges.Counting.factorial (K + j + 1) : ℝ) := congrArg (fun t : ℝ => t / (LeanBridges.Counting.factorial (K + j + 1) : ℝ)) s1_5
         _ = y ^ (K + j).toNat * y / ((LeanBridges.Counting.factorial (K + j) : ℝ) * ((K : ℝ) + (j : ℝ) + 1)) := by
             have e_w : (LeanBridges.Counting.factorial (K + j + 1) : ℝ) = (LeanBridges.Counting.factorial (K + j) : ℝ) * ((K : ℝ) + (j : ℝ) + 1) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s1_4; push_cast at h ⊢; linear_combination h
             exact congrArg (fun t : ℝ => y ^ (K + j).toNat * y / t) e_w
-        _ = y / ((K : ℝ) + (j : ℝ) + 1) * (y ^ (K + j).toNat / (LeanBridges.Counting.factorial (K + j) : ℝ)) := by have hz1 : (LeanBridges.Counting.factorial (K + j) : ℝ) ≠ 0 := (by positivity); have hz2 : (K : ℝ) + (j : ℝ) + 1 ≠ 0 := (by exact_mod_cast r1829_1); field
+        _ = y / ((K : ℝ) + (j : ℝ) + 1) * (y ^ (K + j).toNat / (LeanBridges.Counting.factorial (K + j) : ℝ)) := by have hz1 : (LeanBridges.Counting.factorial (K + j) : ℝ) ≠ 0 := (by positivity); have hz2 : (K : ℝ) + (j : ℝ) + 1 ≠ 0 := (by exact_mod_cast r1832_1); field
     -- 1.19. algebra
     have s1_19 : K + (j + 1) = K + j + 1 := by ring1
     -- 1.20. calculation

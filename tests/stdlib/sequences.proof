@@ -22,6 +22,10 @@ import theorem            stdlib/sequences/limit-of-equal-terms
 import theorem            stdlib/sequences/series-multiple
 import theorem            stdlib/sequences/series-sum
 import theorem            stdlib/sequences/nonnegative-series-converges
+import mundane theorem    stdlib/sequences/terms-from-a-start
+import theorem            stdlib/sequences/series-value-from
+import theorem            stdlib/sequences/series-without-first-terms
+import theorem            stdlib/sequences/series-tails-vanish
 
 theorem a-convergent-bounded-on-both-sides
   let y : ℕ → ℝ                                                       (H1)
@@ -273,3 +277,33 @@ theorem a-bounded-series-of-squares
 2.  There is Q ∈ ℝ with lim(m → ∞) Σ(j = 1 to m) p(j)² = Q.
     thm:nonnegative-series-converges t := (j ∈ ℕ ↦ p(j)²), B := 6, from H2, H3
     requires (j ∈ ℕ ↦ p(j)²) : ℕ → ℝ: mun:function-into, from 1
+
+theorem a-series-from-its-second-term
+  let p : ℕ₀ → ℝ                                                      (H1)
+  assume lim(m → ∞) Σ(j = 2 to m) p(j) = 8                            (H2)
+  then Σ(j = 2 to ∞) p(j) = 8
+
+1.  Σ(j = 2 to ∞) p(j) = 8
+    thm:series-value-from t := p, m := 2, L := 8, from H1, H2
+
+theorem the-rest-of-a-series
+  let p : ℕ₀ → ℝ                                                      (H1)
+  let P ∈ ℝ                                                           (H2)
+  assume lim(m → ∞) Σ(j = 0 to m) p(j) = P                            (H3)
+  then Σ(j = 3 to ∞) p(j) = P − Σ(j = 0 to 3 − 1) p(j) and lim(M → ∞) Σ(j = M to ∞) p(j) = 0
+
+1.  Σ(j = 3 to ∞) p(j) = P − Σ(j = 0 to 3 − 1) p(j)
+    thm:series-without-first-terms t := p, L := P, N := 3, from H1, H3
+
+2.  lim(M → ∞) Σ(j = M to ∞) p(j) = 0
+    thm:series-tails-vanish t := p, L := P, from H1, H3
+
+3.  Σ(j = 3 to ∞) p(j) = P − Σ(j = 0 to 3 − 1) p(j) and lim(M → ∞) Σ(j = M to ∞) p(j) = 0
+    join 1, 2
+
+theorem values-from-the-sixth
+  let p : ℕ₀ → ℝ                                                      (H1)
+  then for all i ∈ {6, …, 9}, p(i) ∈ ℝ
+
+1.  For all i ∈ {6, …, 9}, p(i) ∈ ℝ.
+    mun:terms-from-a-start t := p, m := 6, n := 9, from H1

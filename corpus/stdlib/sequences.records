@@ -261,3 +261,37 @@ theorem nonnegative-series-converges
   then        there is L ∈ ℝ with lim(n → ∞) Σ(k = 1 to n) t(k) = L
   metamath-proof stdlib/sequences/nonnegative-series-converges
   lean-proof  stdlib/sequences/nonnegative-series-converges
+
+mundane theorem terms-from-a-start
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  let n ∈ ℤ                                                           (H3)
+  then        for all k ∈ {m, …, n}, t(k) ∈ ℝ
+  metamath-proof stdlib/sequences/terms-from-a-start
+  lean-proof  stdlib/sequences/terms-from-a-start
+
+theorem series-value-from
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume lim(n → ∞) Σ(k = m to n) t(k) = L                            (H4)
+  then        Σ(k = m to ∞) t(k) = L
+  metamath-proof stdlib/sequences/series-value-from
+  lean-proof  stdlib/sequences/series-value-from
+
+theorem series-without-first-terms
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let L ∈ ℝ                                                           (H2)
+  let N ∈ ℕ                                                           (H3)
+  assume lim(n → ∞) Σ(k = 0 to n) t(k) = L                            (H4)
+  then        Σ(k = N to ∞) t(k) = L − Σ(k = 0 to N − 1) t(k)
+  metamath-proof stdlib/sequences/series-without-first-terms
+  lean-proof  stdlib/sequences/series-without-first-terms
+
+theorem series-tails-vanish
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let L ∈ ℝ                                                           (H2)
+  assume lim(n → ∞) Σ(k = 0 to n) t(k) = L                            (H3)
+  then        lim(N → ∞) Σ(k = N to ∞) t(k) = 0
+  metamath-proof stdlib/sequences/series-tails-vanish
+  lean-proof  stdlib/sequences/series-tails-vanish

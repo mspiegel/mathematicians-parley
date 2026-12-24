@@ -51,11 +51,11 @@ theorem limit_multiple (a : ℤ → ℝ) (c : ℝ) (L : ℝ) (hH4 : ∀ ε : ℝ
     -- 4.1. mun:quotient-positive x := ε, y := |c| + 1, from A1, 2
     have s4_1 : ε / (abs c + 1) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := abs c + 1) hA1 s2)
     -- 4.2. membership
-    have r1162_1 : abs c + 1 ≠ 0 := by exact s3
+    have r1165_1 : abs c + 1 ≠ 0 := by exact s3
     -- 4.3. D1, from H4
     have s4_3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε)) := hH4
     -- 4.4. instantiate ε := ε/(|c| + 1) in line 4.3, from 4.1, 4.2
-    have r1169_1 : abs c + 1 > 0 := by exact s2
+    have r1172_1 : abs c + 1 > 0 := by exact s2
     have s4_4 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε / (abs c + 1)) := by exact (s4_3 (ε / (abs c + 1)) s4_1)
     -- 4.5. obtain N from line 4.4
     obtain ⟨N, s4_5a, s4_5b⟩ := s4_4
@@ -66,7 +66,7 @@ theorem limit_multiple (a : ℤ → ℝ) (c : ℝ) (L : ℝ) (hH4 : ∀ ε : ℝ
       -- 4.6.1. membership, from H1
       -- 4.6.2. mun:abs-real x := a(n) − L, from 4.6.1
       -- 4.6.3. instantiate n := n in line 4.5, from A2
-      have r1187_1 : abs c + 1 > 0 := by exact s2
+      have r1190_1 : abs c + 1 > 0 := by exact s2
       have s4_6_3 : abs (a n - L) < ε / (abs c + 1) := by exact (s4_5b n hK2 hA2)
       -- 4.6.4. mun:abs-nonneg x := a(n) − L, from 4.6.1
       have s4_6_4 : abs (a n - L) ≥ 0 := by
@@ -75,8 +75,8 @@ theorem limit_multiple (a : ℤ → ℝ) (c : ℝ) (L : ℝ) (hH4 : ∀ ε : ℝ
       -- 4.6.5. mun:less-scaled x := |a(n) − L|, y := ε/(|c| + 1), c := |c| + 1, from 2, 4.6.2, 4.6.3
       have s4_6_5 : (abs c + 1) * abs (a n - L) < (abs c + 1) * (ε / (abs c + 1)) := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := abs (a n - L)) (y := ε / (abs c + 1)) (c := abs c + 1) s2)).mp s4_6_3
       -- 4.6.6. algebra
-      have r1197_1 : abs c + 1 ≠ 0 := by exact s3
-      have s4_6_6 : (abs c + 1) * (ε / (abs c + 1)) = ε := by have hz1 : abs c + 1 ≠ 0 := r1197_1; field
+      have r1200_1 : abs c + 1 ≠ 0 := by exact s3
+      have s4_6_6 : (abs c + 1) * (ε / (abs c + 1)) = ε := by have hz1 : abs c + 1 ≠ 0 := r1200_1; field
       -- 4.6.7. algebra, from 4.6.2
       have s4_6_7 : (abs c + 1) * abs (a n - L) = abs c * abs (a n - L) + abs (a n - L) := by ring1
       -- 4.6.8. mun:abs-product x := c, y := a(n) − L, from 4.6.1
@@ -89,7 +89,7 @@ theorem limit_multiple (a : ℤ → ℝ) (c : ℝ) (L : ℝ) (hH4 : ∀ ε : ℝ
       -- 4.6.10. inequalities
       have s4_6_10 : abs c * abs (a n - L) ≤ abs c * abs (a n - L) + abs (a n - L) := by linarith only [s4_6_4]
       -- 4.6.11. transitivity, from 4.6.9, 4.6.10, 4.6.7, 4.6.5, 4.6.6
-      have r1220_2 : abs c + 1 ≠ 0 := by exact s3
+      have r1223_2 : abs c + 1 ≠ 0 := by exact s3
       exact LT.lt.trans_eq (lt_of_le_of_lt (LE.le.trans_eq (Eq.trans_le s4_6_9 s4_6_10) s4_6_7.symm) s4_6_5) s4_6_6
     -- 4.7. exhibit, from 4.6
     exact ⟨N, s4_5a, s4_6⟩
