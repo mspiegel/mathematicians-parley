@@ -1,10 +1,17 @@
+import definition         stdlib/calculus/open-interval
+import definition         stdlib/continuity/continuous-on
 import definition         stdlib/counting/factorial
+import definition         stdlib/derivatives/derivative
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/differentiable-on
 import definition         stdlib/derivatives/has-derivative
 import definition         stdlib/logarithms/exp
 import definition         stdlib/numbers/abs
 import definition         stdlib/sequences/sequence-limit
+import mundane theorem    stdlib/calculus/interval-real
 import mundane theorem    stdlib/calculus/open-interval-real
 import mundane theorem    stdlib/derivatives/derivative-combination
+import mundane theorem    stdlib/derivatives/differentiable-on-part
 import mundane theorem    stdlib/functions/function-into
 import mundane theorem    stdlib/logarithms/exp-positive
 import mundane theorem    stdlib/logarithms/exp-sum
@@ -21,14 +28,24 @@ import mundane theorem    stdlib/numbers/quotient-nonneg
 import mundane theorem    stdlib/numbers/reciprocal-positive
 import mundane theorem    stdlib/numbers/zero-power
 import mundane theorem    stdlib/sets/subset-self
+import theorem            stdlib/continuity/continuous-on-part
+import theorem            stdlib/derivatives/cauchy-mean-value
+import theorem            stdlib/derivatives/derivative-identity
 import theorem            stdlib/derivatives/derivative-power
 import theorem            stdlib/derivatives/derivative-product-by-rule
+import theorem            stdlib/derivatives/derivative-shift
+import theorem            stdlib/derivatives/derivative-value
+import theorem            stdlib/derivatives/differentiable-on-continuous
 import theorem            stdlib/exponential/derivative-exp-multiple
 import theorem            stdlib/logarithms/one-plus-at-most-exp
 import theorem            stdlib/sequences/limit-by-a-bound
+import theorem            stdlib/sequences/limit-constant
 import theorem            stdlib/sequences/limit-difference
 import theorem            stdlib/sequences/limit-multiple
+import theorem            stdlib/sequences/limit-of-equal-terms
 import theorem            stdlib/sequences/limit-one-over-n
+import theorem            stdlib/sequences/limit-subsequence
+import theorem            stdlib/sequences/sequence-limit-unique
 
 define weighted-integral: f has weighted integral M means
        M ∈ ℝ and there is u : ℝ → ℝ with u(0) = M and (for all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0),
@@ -624,4 +641,374 @@ let w(x) = (q + 1)·v(x) − (−1)·R(x), for x ∈ ℝ                        
 
 33. f has weighted integral (q + 1)!
     D1 M := (q + 1)!, from 32
+
+lemma mean-value-on-the-line
+  let f : ℝ → ℝ                                                       (H1)
+  let d : ℝ → ℝ                                                       (H2)
+  assume for all x ∈ ℝ, f has derivative d(x) at x                    (H3)
+  let a ∈ ℝ                                                           (H4)
+  let b ∈ ℝ                                                           (H5)
+  assume a < b                                                        (H6)
+  then there is ξ ∈ ℝ with a < ξ < b and f(b) − f(a) = (b − a)·d(ξ)
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+2.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+3.  (a, b) ⊆ ℝ
+    mun:open-interval-real
+
+let g(x) = x, for x ∈ ℝ                                               (D3)
+    reads the identity, against which f is measured
+
+4.  For all x ∈ ℝ, g(x) ∈ ℝ.
+    membership, from D3
+
+5.  g : ℝ → ℝ
+    mun:function-into, from 4
+    requires g is a function on ℝ: from D3
+
+6.  For all x ∈ ℝ, g(x) = x.
+    D3
+
+7.  For all x ∈ ℝ, f is differentiable at x.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    7.1.  f has derivative d(x) at x
+          instantiate x := x in H3
+
+    7.2.  f is differentiable at x
+          def:differentiable-at L := d(x), from H2, 7.1
+
+8.  For all x ∈ ℝ, g has derivative 1 at x.
+    proof
+    let x ∈ ℝ                                                         (K2)
+
+    8.1.  (x − 1, x + 1) ⊆ ℝ
+          mun:open-interval-real a := x − 1, b := x + 1
+
+    8.2.  g has derivative 1 at x
+          thm:derivative-identity D := ℝ, r := 1, from 1, 5, 6, 8.1
+
+9.  For all x ∈ ℝ, g is differentiable at x.
+    proof
+    let x ∈ ℝ                                                         (K3)
+
+    9.1.  g has derivative 1 at x
+          instantiate x := x in line 8
+
+    9.2.  g is differentiable at x
+          def:differentiable-at f := g, L := 1, from 9.1
+
+10. f is differentiable on ℝ
+    def:differentiable-on, from 7
+
+11. g is differentiable on ℝ
+    def:differentiable-on f := g, from 9
+
+12. f is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, from H1, 1, 10
+
+13. g is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, f := g, from 1, 5, 11
+
+14. f is continuous on [a, b]
+    thm:continuous-on-part D := ℝ, from H1, 1, 2, 12
+
+15. g is continuous on [a, b]
+    thm:continuous-on-part D := ℝ, f := g, from 1, 2, 5, 13
+
+16. f is differentiable on (a, b)
+    mun:differentiable-on-part D := ℝ, U := ℝ, from H1, 1, 3, 10
+
+17. g is differentiable on (a, b)
+    mun:differentiable-on-part D := ℝ, f := g, U := ℝ, from 1, 3, 5, 11
+
+18. ξ ∈ (a, b). (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ).
+    obtain ξ: thm:cauchy-mean-value D := ℝ, from H1, H6, 1, 2, 5, 14, 15, 16, 17
+
+19. f has derivative d(ξ) at ξ
+    instantiate x := ξ in H3
+
+20. g has derivative 1 at ξ
+    instantiate x := ξ in line 8
+
+21. f′(ξ) = d(ξ)
+    thm:derivative-value D := ℝ, from H1, H2, 1, 19
+
+22. g′(ξ) = 1
+    thm:derivative-value D := ℝ, f := g, from 1, 5, 20
+
+23. (f(b) − f(a))·1 = (g(b) − g(a))·f′(ξ)
+    substitute g′(ξ) = 1 (line 22) into line 18
+
+24. (f(b) − f(a))·1 = (g(b) − g(a))·d(ξ)
+    substitute f′(ξ) = d(ξ) (line 21) into line 23
+
+25. f(b) − f(a) = (b − a)·d(ξ)
+    algebra, from D3, 24
+    requires f(a) ∈ ℝ: from H1
+    requires f(b) ∈ ℝ: from H1
+    requires d(ξ) ∈ ℝ: from H2
+
+26.  ξ ∈ ℝ and a < ξ and ξ < b
+     def:open-interval x := ξ, from 18
+
+27. There is ξ ∈ ℝ with a < ξ < b and f(b) − f(a) = (b − a)·d(ξ).
+    exhibit, from 25, 26
+
+lemma weighted-integral-shift
+  note        With u and v the parts of the two integrals from x on,
+              exp(−k)·v(x) and u(x + k) have one derivative and both tend to
+              0, so they are equal, and at 0 this says exp(−k)·M = u(k). The
+              mean value theorem compares u(k) with u(0) = L.
+  n ranges over ℕ
+  let f : ℝ → ℝ                                                       (H1)
+  let g : ℝ → ℝ                                                       (H2)
+  let k ∈ ℕ                                                           (H3)
+  assume for all x ∈ ℝ, g(x) = f(x + k)                               (H4)
+  let L ∈ ℝ                                                           (H5)
+  let M ∈ ℝ                                                           (H6)
+  assume f has weighted integral L                                    (H7)
+  assume g has weighted integral M                                    (H8)
+  then there is ξ ∈ ℝ with 0 < ξ < k and exp(−k)·M = L − k·(f(ξ)·exp(−ξ))
+
+1.  L ∈ ℝ and there is u : ℝ → ℝ with u(0) = L and (for all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    D1, from H7
+
+2.  u : ℝ → ℝ. u(0) = L. For all x ∈ ℝ, u has derivative −(f(x)·exp(−x)) at x. lim(n → ∞) u(n) = 0.
+    obtain u from line 1
+
+3.  M ∈ ℝ and there is u : ℝ → ℝ with u(0) = M and (for all x ∈ ℝ, u has derivative −(g(x)·exp(−x)) at x) and (lim(n → ∞) u(n) = 0).
+    D1 f := g, from H8
+
+4.  v : ℝ → ℝ. v(0) = M. For all x ∈ ℝ, v has derivative −(g(x)·exp(−x)) at x. lim(n → ∞) v(n) = 0.
+    obtain v from line 3
+
+let q = exp(−k), a real number                                        (D3)
+    membership
+    reads the weight at k
+
+let s(x) = u(x + k), for x ∈ ℝ                                        (D4)
+    reads u moved k to the left
+
+let w(x) = q·v(x) − 1·s(x), for x ∈ ℝ                                 (D5)
+    reads the difference of the two parts
+
+5.  For all x ∈ ℝ, s(x) ∈ ℝ.
+    membership, from D4, 2
+
+6.  s : ℝ → ℝ
+    mun:function-into, from 5
+    requires s is a function on ℝ: from D4
+
+7.  For all x ∈ ℝ, w(x) ∈ ℝ.
+    membership, from D5, 4, 6
+
+8.  w : ℝ → ℝ
+    mun:function-into, from 7
+    requires w is a function on ℝ: from D5
+
+9.  For all x ∈ ℝ, w(x) = q·v(x) − 1·s(x).
+    D5
+
+10. ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+11. For all x ∈ ℝ, s(x) = u(x − (−k)).
+    algebra, from D4
+    requires u(x + k) ∈ ℝ: from 2
+
+let z(x) = 0, for x ∈ ℝ                                               (D6)
+    reads the derivative of the difference
+
+12. For all x ∈ ℝ, w has derivative z(x) at x.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    let A = −(g(x)·exp(−x)), a real number                            (D7)
+        membership, from H2
+        reads the slope of v at x
+
+    let B = −(f(x + k)·exp(−(x + k))), a real number                  (D8)
+        membership, from H1
+        reads the slope of u at x + k
+
+    12.1. v has derivative A at x
+          instantiate x := x in line 4, from D7
+
+    12.2. u has derivative B at x + k
+          instantiate x := x + k in line 2, from D8
+
+    12.3. u has derivative B at x − (−k)
+          substitute
+            u has derivative B at x + k          12.2
+            u has derivative B at x − (−k)       algebra
+
+    12.4. s has derivative B at x
+          thm:derivative-shift g := u, b := −k, from 2, 6, 11, 12.3
+
+    12.5. w has derivative q·A − 1·B at x
+          mun:derivative-combination D := ℝ, f := v, g := s, from 4, 6, 8, 9, 10, 12.1, 12.4
+
+    12.6. exp(−(x + k)) = exp(−x)·q
+          calculation
+            exp(−(x + k)) = exp(−x + −k)          algebra
+                          = exp(−x)·exp(−k)       mun:exp-sum a := −x, b := −k
+                          = exp(−x)·q             D3
+
+    12.7. B = −(g(x)·(exp(−x)·q))
+          calculation
+            B = −(f(x + k)·exp(−(x + k)))       D8
+              = −(g(x)·exp(−(x + k)))           substitute H4
+              = −(g(x)·(exp(−x)·q))             substitute line 12.6
+
+    12.8. q·A − 1·B = z(x)
+          algebra, from D6, D7, 12.7
+          requires g(x) ∈ ℝ: from H2
+
+    12.9. w has derivative z(x) at x
+          substitute q·A − 1·B = z(x) (line 12.8) into line 12.5
+
+13.  For all x ∈ ℝ, z(x) ∈ ℝ.
+     membership, from D6
+
+14. z : ℝ → ℝ
+    mun:function-into, from 13
+    requires z is a function on ℝ: from D6
+
+15. For all n ∈ ℕ, w(n) = w(0).
+    proof
+    let n ∈ ℕ                                                         (K2)
+
+    15.1. ξ ∈ ℝ. 0 < ξ < n. w(n) − w(0) = (n − 0)·z(ξ).
+          obtain ξ: lem:mean-value-on-the-line f := w, d := z, from 8, 12, 14
+          requires 0 < n: from K2
+
+    15.2. w(n) = w(0)
+          algebra, from D6, 15.1
+          requires w(n) ∈ ℝ: from 8
+          requires w(0) ∈ ℝ: from 8
+
+16. For all n ∈ ℕ, v(n) ∈ ℝ.
+    membership, from 4
+
+17. (n ∈ ℕ ↦ v(n)) : ℕ → ℝ
+    mun:function-into, from 16
+
+18. lim(n → ∞) q·v(n) = q·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ v(n)), from 4, 17
+
+19. For all n ∈ ℕ, n ≤ n + k.
+    inequalities, from H3
+
+20. For all n ∈ ℕ, u(n) ∈ ℝ.
+    membership, from 2
+
+21. (n ∈ ℕ ↦ u(n)) : ℕ → ℝ
+    mun:function-into, from 20
+
+22. For all n ∈ ℕ, n + k ∈ ℕ.
+    membership
+
+23. lim(n → ∞) u(n + k) = 0
+    thm:limit-subsequence x := (n ∈ ℕ ↦ u(n)), s := (n ∈ ℕ ↦ n + k), from 2, 19, 21
+    requires (n ∈ ℕ ↦ n + k) : ℕ → ℕ: mun:function-into, from 22
+
+24. lim(n → ∞) s(n) = 0
+    restate D4, 23
+
+25. For all n ∈ ℕ, q·v(n) ∈ ℝ.
+    membership, from 4
+
+26. For all n ∈ ℕ, s(n) ∈ ℝ.
+    membership, from 6
+
+27. lim(n → ∞) (q·v(n) − s(n)) = q·0 − 0
+    thm:limit-difference a := (n ∈ ℕ ↦ q·v(n)), b := (n ∈ ℕ ↦ s(n)), from 18, 24
+    requires (n ∈ ℕ ↦ q·v(n)) : ℕ → ℝ: mun:function-into, from 25
+    requires (n ∈ ℕ ↦ s(n)) : ℕ → ℝ: mun:function-into, from 26
+
+28.  lim(n → ∞) (q·v(n) − s(n)) = 0
+     substitute
+       lim(n → ∞) (q·v(n) − s(n)) = q·0 − 0       27
+       lim(n → ∞) (q·v(n) − s(n)) = 0             algebra
+
+29. q·v(n) − s(n) = w(0) for all n ≥ 1
+    proof
+    let n ∈ ℕ                                                         (K3)
+    assume n ≥ 1                                                      (A1)
+
+    29.1. q·v(n) − s(n) = w(0)
+          calculation
+            q·v(n) − s(n) = w(n)       algebra, from D5
+                          = w(0)       15
+          requires v(n) ∈ ℝ: from 4
+          requires s(n) ∈ ℝ: from 6
+          requires s(0) ∈ ℝ: from 6
+
+30. For all n ∈ ℕ, q·v(n) − s(n) ∈ ℝ.
+    membership, from 4, 6
+
+31. For all n ∈ ℕ, w(0) ∈ ℝ.
+    membership, from 8
+
+32. (n ∈ ℕ ↦ w(0)) : ℕ → ℝ
+    mun:function-into, from 31
+
+33. lim(n → ∞) w(0) = 0
+    thm:limit-of-equal-terms a := (n ∈ ℕ ↦ q·v(n) − s(n)), b := (n ∈ ℕ ↦ w(0)), K := 1, from 28, 29, 32
+    requires (n ∈ ℕ ↦ q·v(n) − s(n)) : ℕ → ℝ: mun:function-into, from 30
+
+34. lim(n → ∞) w(0) = w(0)
+    thm:limit-constant c := w(0), from 8
+
+35. w(0) = 0
+    thm:sequence-limit-unique x := (n ∈ ℕ ↦ w(0)), from 32, 33, 34
+    requires w(0) ∈ ℝ: from 8
+
+36. q·M = u(k)
+    calculation
+      q·M = w(0) + u(k)       algebra, from D4, D5, 4
+          = u(k)              algebra, from 35
+    requires u(k) ∈ ℝ: from 2
+
+let d(x) = −(f(x)·exp(−x)), for x ∈ ℝ                                 (D9)
+    reads the slope of u
+
+37. For all x ∈ ℝ, d(x) ∈ ℝ.
+    membership, from D9, H1
+
+38. d : ℝ → ℝ
+    mun:function-into, from 37
+    requires d is a function on ℝ: from D9
+
+39. For all x ∈ ℝ, u has derivative d(x) at x.
+    proof
+    let x ∈ ℝ                                                         (K4)
+
+    39.1. u has derivative d(x) at x
+          instantiate x := x in line 2, from D9
+
+40. ξ ∈ ℝ. 0 < ξ < k. u(k) − u(0) = (k − 0)·d(ξ).
+    obtain ξ: lem:mean-value-on-the-line f := u, from 2, 38, 39
+    requires 0 < k: from H3
+
+41. exp(−k)·M = L − k·(f(ξ)·exp(−ξ))
+    calculation
+      exp(−k)·M = q·M                            D3
+                = u(k)                           36
+                = u(0) + (k − 0)·d(ξ)            algebra, from 40
+                = L + (k − 0)·d(ξ)               substitute line 2
+                = L − k·(f(ξ)·exp(−ξ))           algebra, from D9
+    requires u(k) ∈ ℝ: from 2
+    requires u(0) ∈ ℝ: from 2
+    requires d(ξ) ∈ ℝ: from 38
+    requires f(ξ) ∈ ℝ: from H1
+
+42. There is ξ ∈ ℝ with 0 < ξ < k and exp(−k)·M = L − k·(f(ξ)·exp(−ξ)).
+    exhibit, from 40, 41
 
