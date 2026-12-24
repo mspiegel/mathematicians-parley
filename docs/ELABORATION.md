@@ -45,7 +45,8 @@ difference `LEAN.md` explains.
 ## The checker reads the page, and each backend builds what it read
 
 `parley build metamath` and `parley build lean` each run the checker first
-(`checker::checked`). It reads the corpus once and decides every question
+(`checker::checked`). `parley build all` runs it once and builds both from
+its record. The checker reads the corpus once and decides every question
 about the page: which sentence a citation takes and under what binding,
 which memberships the page says once, what each part of a block owes, and
 whether a step uses what it names. It hands the build a `CheckedCorpus`,

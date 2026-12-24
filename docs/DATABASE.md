@@ -539,25 +539,25 @@ repaired.
   checker's first true positive and is repaired: the theorem is now step 2 and
   the chain cites that number.
 - **`scripts/precommit.sh` is what must be green before a commit.** It runs
-  `cargo fmt --check`, clippy, `cargo test`, `parley build metamath`, `parley build lean` and `parley gate`.
-  `cargo test` is whether the tool is right: the planted defects the checker
-  must catch, the planted defects the elaborator must report, the planted
-  defects each of the gate's other stages must catch, and that a compressed
-  proof is the proof it was made from. `parley gate` is whether
-  the corpus is right,
-  in nine stages: the checker over the corpus; every artifact built afresh and
-  compared with the file in the tree, so that a broken elaborator with its old
-  files left in place fails here; every set.mm label the database names; that
-  every library item is cited by a proof or has a test; that no elaborated
-  proof takes a step as stated that `METAMATH.md` does not record; a
-  verifier not written for this project, `metamath-rs`, over every proof the
-  elaborator has written; and every library item with a metamath-proof restated by a
-  theorem citing it, built and verified; every Lean file built afresh and
-  compared with the file in the tree; and Lean accepting every file, each
-  statement read back as the page's (`LEAN.md`, "The gate"). set.mm belongs to metamath and is not vendored: it
-  is found by `SET_MM` or by a copy or link at the root, and without it the
-  gate fails and says how to supply it, because a gate that skipped a stage
-  would be saying green about something it had not looked at.
+  `cargo fmt --check`, clippy, `cargo test`, `parley build all` and `parley
+  gate`. `cargo test` is whether the tool is right: the planted defects the
+  checker must catch, the planted defects the elaborator must report, the
+  planted defects each of the gate's other stages must catch, and that a
+  compressed proof is the proof it was made from. `parley gate` is whether the
+  corpus is right, in nine stages: the checker over the corpus; every artifact
+  built afresh and compared with the file in the tree, so that a broken
+  elaborator with its old files left in place fails here; every set.mm label
+  the database names; that every library item is cited by a proof or has a
+  test; that no elaborated proof takes a step as stated that `METAMATH.md` does
+  not record; a verifier not written for this project, `metamath-rs`, over
+  every proof the elaborator has written; and every library item with a
+  metamath-proof restated by a theorem citing it, built and verified; every
+  Lean file built afresh and compared with the file in the tree; and Lean
+  accepting every file, each statement read back as the page's (`LEAN.md`, "The
+  gate"). set.mm belongs to metamath and is not vendored: it is found by
+  `SET_MM` or by a copy or link at the root, and without it the gate fails and
+  says how to supply it, because a gate that skipped a stage would be saying
+  green about something it had not looked at.
 - **`scripts/precommit.sh --branch` is what must be green before a commit to
   a branch.** It runs the same with `parley check` in place of the gate and
   without the slowest tests: invariance's sweeps (its sampled mixes stay),

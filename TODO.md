@@ -104,3 +104,33 @@ shown first.
 A define's sentences bind a letter the meaning leaves unbound with a range
 sentence, `ε, δ and x range over ℝ.` To do: allow `x is any real number.`
 as another wording of that sentence, building the same formula.
+
+## Gaps in the checker
+
+Found while Stage 6's theorems were written, and checked again on
+2026-12-24. No proof in the corpus is known to depend on one.
+
+The checker accepts, and should ask about:
+
+- A function written in a step. `the map sending x ∈ ℝ to 1/x` is not asked
+  that x ≠ 0. A function a `let` or a `define` names is asked, and so is one
+  in a limit or a series.
+- A file's define at its own domain. `define R(n) := 1/n, for n ∈ ℝ` is not
+  asked that n ≠ 0. A step writing 1/n out is asked.
+
+The checker refuses, and should accept:
+
+- An induction over the parts of a finite set, `by induction` with `requires
+  A is finite`.
+- A library function in a file's define, `define K(n) := C(n, 1)`, which is
+  said not to be imported.
+- `f : A → A` where a line says f is one of the functions from A to A, and
+  the other way round.
+- `for all p ∈ P(n), p ≠ 0` in a requires line of a step citing the define
+  of P: the requires line is read with P written out, and the claim as it is
+  written.
+- `Σ(p ∈ ℕ : p ≤ n) 1/p`, which is said not to show p ≠ 0, though every
+  member of ℕ is at least 1.
+
+To do: the first two make the checker stricter, so count the proofs each
+would ask a line of, and show the count before the change.

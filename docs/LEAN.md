@@ -606,20 +606,19 @@ reason the checker records (`citing::finite::FiniteBy`):
   only` over each letter's lower bound: `0 < k + 1` from `0 ≤ k`.
 
 **Where the two forms meet.** An item states each count in the form its own
-lines give: `mun:stdlib/counting/card-positive` says nothing of X being
-finite, so it asks `0 < X.encard`. A proof that cites it for a set it has
-shown finite holds `0 < X.ncard`. Each count in ℕ∞ of a finite set is taken
-to its count in ℕ by `Set.Finite.cast_ncard_eq`, then `exact_mod_cast`. This
-applies to what a citation concludes and to what it asks. A step that
-computes by a ring or an order (`algebra`, `arithmetic`, `inequalities`)
-first takes each line it cites that counts a finite set in ℕ∞ to the
-integers. The count is rewritten by `Set.Finite.cast_ncard_eq`, the equation
-read in ℕ (`norm_cast`), and said of integers (`zify`). A calculation worked
-in a wider field than its claim, whose terms count a set built by a
-condition, is built as written and met with the claim by `exact_mod_cast`,
-since `qify` and `rify` would rewrite the condition under its binder. Where a
-set is not shown finite by these, a relation that computes with its count is
-not written.
+lines give: `mun:stdlib/counting/card-positive` says nothing of X being finite,
+so it asks `0 < X.encard`. A proof that cites it for a set it has shown finite
+holds `0 < X.ncard`. Each count in ℕ∞ of a finite set is taken to its count in
+ℕ by `Set.Finite.cast_ncard_eq`, then `exact_mod_cast`. This applies to what a
+citation concludes and to what it asks. A step that computes by a ring or an
+order (`algebra`, `arithmetic`, `inequalities`) first takes each line it cites
+that counts a finite set in ℕ∞ to the integers. The line is replaced by the
+equation of integers, `A.encard = n` by `(A.ncard : ℤ) = n`, proved as a
+citation's is, with the reason n is at least 0. A calculation worked in a wider
+field than its claim, whose terms count a set built by a condition, is built as
+written and met with the claim by `exact_mod_cast`, since `qify` and `rify`
+would rewrite the condition under its binder. Where a set is not shown finite
+by these, a relation that computes with its count is not written.
 
 A calculation row whose counts are in ℕ∞, each of a finite set, is proved in
 ℤ and taken up to ℕ∞. A substitution that puts a finite set's count into such
