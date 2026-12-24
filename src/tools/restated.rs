@@ -171,6 +171,16 @@ impl<'a> Shapes<'a> {
             else {
                 return body.written(sentence);
             };
+            // "q is a B" of a sentence "q is also a B" after the claim's is
+            // put first in the body and was read of a text of its own, so it
+            // is printed, not cut from this one.
+            if gap_to < gap_from {
+                return Some(format!(
+                    "{}. {}",
+                    self.g.print(bound),
+                    rest.written(sentence)?
+                ));
+            }
             let between: String = sentence
                 .chars()
                 .skip(gap_from)

@@ -2611,8 +2611,13 @@ impl<'a> Proof<'a> {
                     cited.facings.get(k).copied().flatten(),
                     Some(Facing::Turned)
                 );
+                // A denied equation, `0 ≠ aᵐ` of the item's `aᵐ ≠ 0`, has no
+                // facing: how the two met says it is turned.
+                turned |= forms::denies_equation(&claim)
+                    && (cited.meetings.get(k))
+                        .is_some_and(|m| m.as_ref().is_some_and(|m| m.turned));
                 let claim = match turned {
-                    true => forms::turned(&claim),
+                    true => forms::turned_statement(&claim),
                     false => claim,
                 };
                 // The identity elements the checker dropped meeting the two,

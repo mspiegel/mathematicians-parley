@@ -1,0 +1,19 @@
+import mundane theorem    stdlib/numbers/power-nonzero
+
+theorem a-power-not-zero-turned-round
+  note        The item gives aᵐ ≠ 0, and line 2 says it the other way
+              round.
+  let x ∈ ℝ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let n ∈ ℕ₀                                                          (H3)
+  assume x ≠ c                                                        (H4)
+  then 5/(x − c)ⁿ⁺¹ ∈ ℝ
+
+1.  0 ≠ x − c
+    algebra, from H4
+
+2.  0 ≠ (x − c)ⁿ⁺¹
+    mun:power-nonzero, from 1
+
+3.  5/(x − c)ⁿ⁺¹ ∈ ℝ
+    membership, from 2
