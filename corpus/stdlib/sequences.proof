@@ -31,6 +31,11 @@ import mundane theorem    stdlib/numbers/quotient-positive
 import mundane theorem    stdlib/numbers/quotient-real
 import mundane theorem    stdlib/numbers/real-closure
 import definition         stdlib/numbers/min
+import theorem            stdlib/numbers/archimedean
+import mundane theorem    stdlib/numbers/reciprocal-order
+import mundane theorem    stdlib/numbers/reciprocal-positive
+import definition         stdlib/numbers/abs
+import mundane theorem    stdlib/numbers/pos-int-nat
 
 define sequence-limit: lim(n → ∞) x(n) = L means
        for all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
@@ -1569,3 +1574,161 @@ assume ε > 0                                                          (A1)
 
 11. There exists N ∈ ℕ such that |b(n) − L| < ε for all n ≥ N.
     exhibit, from 10
+
+theorem limit-one-over-n
+  note        Some 1/N is below ε, however small ε is, and 1/n is at most
+              1/N from N on.
+  ε ranges over ℝ
+  n ranges over ℕ
+  then lim(n → ∞) 1/n = 0
+
+1.  For all ε > 0, there exists N ∈ ℕ such that |1/n| < ε for all n ≥ N.
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (A1)
+
+    1.1.  N ∈ ℕ. 1/N < ε.
+          obtain N: thm:archimedean x := ε, from A1
+
+    1.2.  For all n ≥ N, |1/n| < ε.
+          proof
+          let n ∈ ℕ                                                   (K2)
+          assume n ≥ N                                                (A2)
+
+          1.2.1.  1/n ≤ 1/N
+                  mun:reciprocal-order x := N, y := n, from A2
+                  requires N > 0: inequalities, from 1.1
+                  requires n > 0: inequalities, from K2
+
+          1.2.2.  1/n < ε
+                  transitivity, from 1.2.1, 1.1
+
+          1.2.3.  1/n > 0
+                  mun:reciprocal-positive x := n
+                  requires n > 0: inequalities, from K2
+
+          1.2.4.  1/n ≥ 0
+                  inequalities
+                    1/n > 0          1.2.3
+                    1/n ≥ 0          weakening
+
+          1.2.5.  |1/n| < ε
+                  substitute
+                    1/n < ε          1.2.2
+                    |1/n| < ε        def:abs x := 1/n, from 1.2.4
+
+    1.3.  There exists N ∈ ℕ such that |1/n| < ε for all n ≥ N.
+          exhibit, from 1.2
+
+2.  lim(n → ∞) 1/n = 0
+    D1 x := (n ∈ ℕ ↦ 1/n), L := 0, from 1
+
+theorem limit-later-start
+  note        The first K terms say nothing of the limit. If x(n + K) is
+              within ε of L from N on, x(n) is from N + K on, n being
+              (n − K) + K.
+  ε ranges over ℝ
+  n ranges over ℕ
+  let x : ℕ → ℝ                                                       (H1)
+  let L ∈ ℝ                                                           (H2)
+  let K ∈ ℕ                                                           (H3)
+  assume lim(n → ∞) x(n + K) = L                                      (H4)
+  then lim(n → ∞) x(n) = L
+
+1.  For all ε > 0, there exists N ∈ ℕ such that |x(n + K) − L| < ε for all n ≥ N.
+    D1 x := (n ∈ ℕ ↦ x(n + K)), from H4
+
+2.  For all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (A1)
+
+    2.1.  There exists N ∈ ℕ such that |x(n + K) − L| < ε for all n ≥ N.
+          instantiate ε := ε in line 1, from A1
+
+    2.2.  M ∈ ℕ. |x(n + K) − L| < ε for all n ≥ M.
+          obtain M from line 2.1
+
+    2.3.  For all n ≥ M + K, |x(n) − L| < ε.
+          proof
+          let n ∈ ℕ                                                   (K2)
+          assume n ≥ M + K                                            (A2)
+
+          2.3.1.  n − K ≥ M
+                  inequalities
+                    n ≥ M + K        A2
+                    n − K ≥ M        adding −K
+
+          2.3.2.  M > 0
+                  inequalities, from 2.2
+
+          2.3.3.  n − K > 0
+                  transitivity, from 2.3.1, 2.3.2
+
+          2.3.4.  n − K ∈ ℕ
+                  mun:pos-int-nat m := n − K, from 2.3.3
+
+          2.3.5.  |x(n − K + K) − L| < ε
+                  instantiate n := n − K in line 2.2, from 2.3.1, 2.3.4
+
+          2.3.6.  n − K + K = n
+                  algebra
+
+          2.3.7.  |x(n) − L| < ε
+                  substitute n − K + K = n (line 2.3.6) into line 2.3.5
+
+    2.4.  There exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
+          exhibit, from 2.3
+
+3.  lim(n → ∞) x(n) = L
+    D1, from 2
+
+theorem limit-subsequence
+  note        The term s(n) of ℕ is at least n, as the places of a
+              subsequence are, so once n is past N, so is s(n).
+  ε ranges over ℝ
+  n ranges over ℕ
+  let x : ℕ → ℝ                                                       (H1)
+  let s : ℕ → ℕ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume for all n ∈ ℕ, n ≤ s(n)                                      (H4)
+  assume lim(n → ∞) x(n) = L                                          (H5)
+  then lim(n → ∞) x(s(n)) = L
+
+1.  For all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
+    D1, from H5
+
+2.  For all ε > 0, there exists N ∈ ℕ such that |x(s(n)) − L| < ε for all n ≥ N.
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (A1)
+
+    2.1.  There exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
+          instantiate ε := ε in line 1, from A1
+
+    2.2.  N ∈ ℕ. |x(n) − L| < ε for all n ≥ N.
+          obtain N from line 2.1
+
+    2.3.  For all n ≥ N, |x(s(n)) − L| < ε.
+          proof
+          let n ∈ ℕ                                                   (K2)
+          assume n ≥ N                                                (A2)
+
+          2.3.1.  s(n) ∈ ℕ
+                  membership, from H2
+
+          2.3.2.  n ≤ s(n)
+                  instantiate n := n in H4
+
+          2.3.3.  N ≤ s(n)
+                  transitivity, from A2, 2.3.2
+                  requires s(n) ∈ ℝ: from 2.3.1
+
+          2.3.4.  |x(s(n)) − L| < ε
+                  instantiate n := s(n) in line 2.2, from 2.3.1, 2.3.3
+
+    2.4.  There exists N ∈ ℕ such that |x(s(n)) − L| < ε for all n ≥ N.
+          exhibit, from 2.3
+
+3.  lim(n → ∞) x(s(n)) = L
+    D1 x := (n ∈ ℕ ↦ x(s(n))), from 2

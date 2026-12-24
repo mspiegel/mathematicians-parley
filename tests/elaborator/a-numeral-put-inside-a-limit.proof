@@ -1,0 +1,13 @@
+import definition         stdlib/sequences/sequence-limit
+
+theorem a-product-of-numerals-under-a-limit
+  note        The row puts 0 for 4·0 in a limit's meaning, |4·(1/m) − 4·0| <
+              ε. 4·(1/m) is rational by its own parts, but the line compares
+              it with ε, so the equation is put in as one of real numbers.
+  assume lim(m → ∞) 4·(1/m) = 4·0                                     (H1)
+  then lim(m → ∞) 4·(1/m) = 0
+
+1.  lim(m → ∞) 4·(1/m) = 0
+    substitute
+      lim(m → ∞) 4·(1/m) = 4·0      H1
+      lim(m → ∞) 4·(1/m) = 0        arithmetic

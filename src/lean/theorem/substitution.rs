@@ -777,6 +777,29 @@ impl<'a> Proof<'a> {
             let parent = at_path(&rec.start, up)?;
             self.writer.carrier(parent).built().filter(|n| *n > ty)
         };
+        // Of such a line, the type of the innermost relation the place stands
+        // in, read off the statement with the motive's letter there: 4·(1/n)
+        // − t is in ℚ by its own parts, and in ℝ as Lean writes it in
+        // `|4·(1/n) − t| < ε`.
+        let relation_around = || {
+            let mut letters = self.writer.letters.clone();
+            letters.insert(letter.to_string(), LetterType::Number(ty));
+            let mut w = self.writer.with_letters(letters);
+            self.motive_knows(&mut w, letter, was, now);
+            let said = w.formula(&marked).built()?;
+            let named = super::super::names::letter(letter);
+            let is_letter =
+                |k: &TermKind| matches!(k, TermKind::Letter(l) if *l == named);
+            said.walk()
+                .into_iter()
+                .filter(|t| t.has(is_letter))
+                .filter_map(super::super::doc::forms::relation_type)
+                .filter_map(|t| match t {
+                    LeanType::Num(n) => Some(n),
+                    _ => None,
+                })
+                .last()
+        };
         let line_type = match under
             .as_ref()
             .and_then(super::super::doc::forms::relation_type)
@@ -785,7 +808,10 @@ impl<'a> Proof<'a> {
             _ if joined => relation_of_place(),
             _ => member
                 .and_then(|term| self.writer.carrier(&term).built())
-                .or_else(around_place),
+                .or_else(|| {
+                    let around = around_place()?;
+                    Some(relation_around().map_or(around, |n| n.max(around)))
+                }),
         };
         // Each place's type: the line's for one in its arithmetic,
         // its own for any other; places of one type take one motive.

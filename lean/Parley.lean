@@ -245,6 +245,9 @@ public import Parley.Stdlib.Sequences.LimitMultiple
 public import Parley.Stdlib.Sequences.BoundedTimesSmall
 public import Parley.Stdlib.Sequences.LimitProduct
 public import Parley.Stdlib.Sequences.LimitSqueeze
+public import Parley.Stdlib.Sequences.LimitOneOverN
+public import Parley.Stdlib.Sequences.LimitLaterStart
+public import Parley.Stdlib.Sequences.LimitSubsequence
 public import Parley.Stdlib.Sets.SubsetAntisymmetric
 public import Parley.Stdlib.Sums.ProductIntegerTerms
 public import Parley.Stdlib.Sums.ProductConstant
@@ -1136,6 +1139,7 @@ public import Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerI
 public import Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerOfANegative
 public import Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerInAPlaceOfIntegers
 public import Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerInACongruence
+public import Parley.Tests.Elaborator.ANumeralPutInsideALimit.AProductOfNumeralsUnderALimit
 public import Parley.Tests.Elaborator.AOneToOneValueCarried.AOneToOneValueCarried
 public import Parley.Tests.Elaborator.APairNamingADefine.APairNamingADefine
 public import Parley.Tests.Elaborator.APartCountedSaidBack.APartWithASize
@@ -2600,6 +2604,9 @@ public import Parley.Tests.Stdlib.Sequences.ThreeTimesASquare
 public import Parley.Tests.Stdlib.Sequences.AProductOfLimits
 public import Parley.Tests.Stdlib.Sequences.SqueezedFromTheFifthTerm
 public import Parley.Tests.Stdlib.Sequences.ASmallMultiple
+public import Parley.Tests.Stdlib.Sequences.FourOverM
+public import Parley.Tests.Stdlib.Sequences.FromTheThirdTerm
+public import Parley.Tests.Stdlib.Sequences.AlongASubsequence
 public import Parley.Tests.Stdlib.Sets.Choice
 public import Parley.Tests.Stdlib.Sets.Extensionality
 public import Parley.Tests.Stdlib.Sets.EmptySet

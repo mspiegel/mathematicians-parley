@@ -181,3 +181,27 @@ theorem limit-squeeze
   then        lim(n → ∞) b(n) = L
   metamath-proof stdlib/sequences/limit-squeeze
   lean-proof  stdlib/sequences/limit-squeeze
+
+theorem limit-one-over-n
+  then        lim(n → ∞) 1/n = 0
+  metamath-proof stdlib/sequences/limit-one-over-n
+  lean-proof  stdlib/sequences/limit-one-over-n
+
+theorem limit-later-start
+  let x : ℕ → ℝ                                                       (H1)
+  let L ∈ ℝ                                                           (H2)
+  let K ∈ ℕ                                                           (H3)
+  assume lim(n → ∞) x(n + K) = L                                      (H4)
+  then        lim(n → ∞) x(n) = L
+  metamath-proof stdlib/sequences/limit-later-start
+  lean-proof  stdlib/sequences/limit-later-start
+
+theorem limit-subsequence
+  let x : ℕ → ℝ                                                       (H1)
+  let s : ℕ → ℕ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume for all n ∈ ℕ, n ≤ s(n)                                      (H4)
+  assume lim(n → ∞) x(n) = L                                          (H5)
+  then        lim(n → ∞) x(s(n)) = L
+  metamath-proof stdlib/sequences/limit-subsequence
+  lean-proof  stdlib/sequences/limit-subsequence

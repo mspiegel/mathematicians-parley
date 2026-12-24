@@ -13,6 +13,9 @@ import theorem            stdlib/sequences/limit-product
 import theorem            stdlib/sequences/limit-squeeze
 import mundane theorem    stdlib/sequences/bounded-times-small
 import mundane theorem    stdlib/functions/function-into
+import theorem            stdlib/sequences/limit-one-over-n
+import theorem            stdlib/sequences/limit-later-start
+import theorem            stdlib/sequences/limit-subsequence
 
 theorem a-convergent-bounded-on-both-sides
   let y : ℕ → ℝ                                                       (H1)
@@ -165,3 +168,44 @@ theorem a-small-multiple
 
 1.  |r·y| < 3·(1/3)
     mun:bounded-times-small C := r, u := y, K := 3, d := 1/3, from H3, H4
+
+theorem four-over-m
+  then lim(m → ∞) 4·(1/m) = 0
+
+1.  lim(m → ∞) 1/m = 0
+    thm:limit-one-over-n
+
+2.  For all m ∈ ℕ, 1/m ∈ ℝ.
+    proof
+    let m ∈ ℕ                                                         (K1)
+
+    2.1.  1/m ∈ ℝ
+          membership
+
+3.  lim(m → ∞) 4·(1/m) = 4·0
+    thm:limit-multiple a := (m ∈ ℕ ↦ 1/m), c := 4, L := 0, from 1
+    requires (m ∈ ℕ ↦ 1/m) : ℕ → ℝ: mun:function-into, from 2
+
+4.  lim(m → ∞) 4·(1/m) = 0
+    substitute
+      lim(m → ∞) 4·(1/m) = 4·0      3
+      lim(m → ∞) 4·(1/m) = 0        arithmetic
+
+theorem from-the-third-term
+  let u : ℕ → ℝ                                                       (H1)
+  assume lim(m → ∞) u(m + 2) = 5                                      (H2)
+  then lim(m → ∞) u(m) = 5
+
+1.  lim(m → ∞) u(m) = 5
+    thm:limit-later-start x := u, L := 5, K := 2, from H2
+
+theorem along-a-subsequence
+  let u : ℕ → ℝ                                                       (H1)
+  let P ∈ ℝ                                                           (H2)
+  let t : ℕ → ℕ                                                       (H3)
+  assume for all k ∈ ℕ, k ≤ t(k)                                      (H4)
+  assume lim(m → ∞) u(m) = P                                          (H5)
+  then lim(k → ∞) u(t(k)) = P
+
+1.  lim(k → ∞) u(t(k)) = P
+    thm:limit-subsequence x := u, s := t, L := P, from H4, H5
