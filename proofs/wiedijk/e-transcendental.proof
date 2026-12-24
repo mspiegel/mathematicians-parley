@@ -1,3 +1,4 @@
+import axiom              stdlib/reasoning/excluded-middle
 import definition         stdlib/calculus/open-interval
 import definition         stdlib/continuity/continuous-on
 import definition         stdlib/counting/factorial
@@ -10,6 +11,8 @@ import definition         stdlib/divisibility/prime
 import definition         stdlib/logarithms/exp
 import definition         stdlib/numbers/abs
 import definition         stdlib/numbers/nat0
+import definition         stdlib/polynomials/integer-polynomial
+import definition         stdlib/polynomials/transcendental
 import definition         stdlib/sequences/sequence-limit
 import definition         stdlib/sums/range-between
 import mundane theorem    stdlib/calculus/interval-real
@@ -22,6 +25,7 @@ import mundane theorem    stdlib/divisibility/below-not-divisible
 import mundane theorem    stdlib/divisibility/divides-difference
 import mundane theorem    stdlib/divisibility/divides-multiple
 import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/functions/function-value
 import mundane theorem    stdlib/logarithms/exp-positive
 import mundane theorem    stdlib/logarithms/exp-sum
 import mundane theorem    stdlib/numbers/abs-difference-le
@@ -63,6 +67,7 @@ import mundane theorem    stdlib/sums/product-extended
 import mundane theorem    stdlib/sums/product-real
 import mundane theorem    stdlib/sums/range-bounds
 import mundane theorem    stdlib/sums/range-extended
+import mundane theorem    stdlib/sums/sum-constant
 import mundane theorem    stdlib/sums/sum-first
 import mundane theorem    stdlib/sums/sum-last
 import mundane theorem    stdlib/sums/sum-nonneg
@@ -86,6 +91,8 @@ import theorem            stdlib/exponential/derivative-exp-multiple
 import theorem            stdlib/exponential/exp-increasing
 import theorem            stdlib/logarithms/one-plus-at-most-exp
 import theorem            stdlib/numbers/triangle-inequality
+import theorem            stdlib/polynomials/algebraic-root
+import theorem            stdlib/polynomials/roots-isolated
 import theorem            stdlib/sequences/limit-by-a-bound
 import theorem            stdlib/sequences/limit-constant
 import theorem            stdlib/sequences/limit-difference
@@ -2915,3 +2922,176 @@ let b(k) = a(k + 1), for k ∈ ℕ₀                                       (D3)
 
           16.2.8. a(k) = 0
                   substitute k = 0 (C2) into line 2
+
+theorem e-transcendental
+  note        Were e a root of a polynomial with integer coefficients, all
+              its coefficients would be 0, and every number near e would be
+              a root as well.
+  then e is transcendental
+
+1.  not (e is algebraic)
+    contradiction
+    suppose e is algebraic                                            (S)
+
+    1.1.  F : ℂ → ℂ. deg(F) ∈ ℕ. F(e) = 0. F is a polynomial with integer coefficients.
+          obtain F: thm:algebraic-root α := e, from S
+
+    1.2.  There is n ∈ ℕ₀ with there is a : {0, …, n} → ℤ with F(z) = Σ(k = 0 to n) a(k)·z^k for all z ∈ ℂ.
+          def:integer-polynomial, from 1.1
+
+    1.3.  n ∈ ℕ₀. a : {0, …, n} → ℤ. F(z) = Σ(k = 0 to n) a(k)·z^k for all z ∈ ℂ.
+          obtain n, a from line 1.2
+
+    let b(k) = a(k)    if k ≤ n
+               0       otherwise,  for k ∈ ℕ₀                         (D3)
+        reads the coefficients with 0 after them
+
+    1.4.  For all k ∈ ℕ₀, b(k) ∈ ℤ.
+          proof
+          let k ∈ ℕ₀                                                  (K1)
+
+          1.4.1.  k ≤ n or not k ≤ n
+                  axi:excluded-middle P := k ≤ n
+
+          1.4.2.  b(k) ∈ ℤ
+                  cases, from 1.4.1
+
+                  case
+                  assume k ≤ n                                        (C1)
+
+                  1.4.2.1.  b(k) = a(k)
+                            D3, from C1
+
+                  1.4.2.2.  k ∈ {0, …, n}
+                            def:range-between a := 0, b := n
+                            requires 0 ≤ k: inequalities, from K1
+                            requires k ≤ n: from C1
+
+                  1.4.2.3.  a(k) ∈ ℤ
+                            mun:function-value f := a, from 1.3, 1.4.2.2
+
+                  1.4.2.4.  b(k) ∈ ℤ
+                            membership, from 1.4.2.1, 1.4.2.3
+
+                  case
+                  assume not k ≤ n                                    (C2)
+
+                  1.4.2.5.  b(k) = 0
+                            D3, from C2
+
+                  1.4.2.6.  b(k) ∈ ℤ
+                            membership, from 1.4.2.5
+
+    1.5.  b : ℕ₀ → ℤ
+          mun:function-into, from 1.4
+          requires b is a function on ℕ₀: from D3
+
+    1.6.  For all k ∈ {0, …, n}, b(k) = a(k).
+          proof
+          let k ∈ {0, …, n}                                           (K2)
+
+          1.6.1.  k ≤ n
+                  mun:range-bounds a := 0, b := n, from K2
+
+          1.6.2.  b(k) = a(k)
+                  D3, from 1.6.1
+
+    1.7.  For all k ∈ {0, …, n}, b(k)·exp(k) = a(k)·e^k.
+          proof
+          let k ∈ {0, …, n}                                           (K3)
+
+          1.7.1.  For all m ∈ ℕ₀, exp(1)^m = exp(m·1).
+                  lem:exp-power x := 1
+
+          1.7.2.  exp(1) = e
+                  real arithmetic
+
+          1.7.3.  e^k = exp(k)
+                  calculation
+                    e^k = exp(1)^k       substitute line 1.7.2
+                        = exp(k·1)       instantiate m := k in line 1.7.1
+                        = exp(k)         algebra
+
+          1.7.4.  b(k)·exp(k) = a(k)·e^k
+                  calculation
+                    b(k)·exp(k) = a(k)·exp(k)       substitute line 1.6
+                                = a(k)·e^k          substitute line 1.7.3
+
+    1.8.  F(e) = Σ(k = 0 to n) a(k)·e^k
+          instantiate z := e in line 1.3
+
+    1.9.  Σ(k = 0 to n) b(k)·exp(k) = 0
+          calculation
+            Σ(k = 0 to n) b(k)·exp(k) = Σ(k = 0 to n) a(k)·e^k       mun:sum-termwise a := 0, b := n, from 1.3, 1.5, 1.7
+                                      = F(e)                         1.8
+                                      = 0                            1.1
+
+    1.10. For all m ∈ ℕ₀, for all c : ℕ₀ → ℤ, if Σ(k = 0 to m) c(k)·exp(k) = 0 then for all k ∈ {0, …, m}, c(k) = 0.
+          lem:all-coefficients-zero
+
+    1.11. For all k ∈ {0, …, n}, b(k) = 0.
+          instantiate m := n, c := b in line 1.10, from 1.5, 1.9
+
+    let N = deg(F), a natural number                                  (D4)
+        from 1.1
+        reads the degree of F
+
+    1.12. There exists δ ∈ ℝ such that δ > 0 and for all r ∈ ℝ, if |e − r| ≤ δ and F(r) = 0 then r = e.
+          thm:roots-isolated α := e, from 1.1
+
+    1.13. δ ∈ ℝ. δ > 0. For all r ∈ ℝ, if |e − r| ≤ δ and F(r) = 0 then r = e.
+          obtain δ from line 1.12
+
+    1.14. For all k ∈ {0, …, n}, a(k)·(e + δ)^k = 0.
+          proof
+          let k ∈ {0, …, n}                                           (K4)
+
+          1.14.1. a(k) = 0
+                  transitivity, from 1.6, 1.11
+
+          1.14.2. a(k)·(e + δ)^k = 0
+                  algebra, from 1.14.1
+
+    1.15. F(e + δ) = 0
+          calculation
+            F(e + δ) = Σ(k = 0 to n) a(k)·(e + δ)^k       instantiate z := e + δ in line 1.3
+                     = Σ(k = 0 to n) 0                    mun:sum-termwise a := 0, b := n, from 1.3, 1.14
+                     = (n − 0 + 1)·0                      mun:sum-constant a := 0, b := n
+                     = 0                                  algebra
+          requires 0 ≤ n: inequalities, from 1.3
+
+    1.16. δ ≥ 0
+          inequalities
+            δ > 0       1.13
+            δ ≥ 0       weakening
+
+    1.17. e − (e + δ) = −δ
+          algebra
+
+    1.18. |e − (e + δ)| = δ
+          calculation
+            |e − (e + δ)| = |−δ|       substitute line 1.17
+                          = |δ|        mun:abs-negative x := δ
+                          = δ          def:abs x := δ, from 1.16
+
+    1.19. |e − (e + δ)| ≤ δ
+           inequalities
+             |e − (e + δ)| = δ       1.18
+             |e − (e + δ)| ≤ δ       weakening
+
+    1.20. e + δ = e
+          instantiate r := e + δ in line 1.13, from 1.15, 1.19
+
+    1.21. δ = 0
+          algebra, from 1.20
+
+    1.22. δ ≤ 0
+          inequalities
+            δ = 0            1.21
+            δ ≤ 0            weakening
+
+    1.23. not δ > 0
+          inequalities, from 1.22, contradicting 1.13
+
+2.  e is transcendental
+    def:transcendental, from 1
