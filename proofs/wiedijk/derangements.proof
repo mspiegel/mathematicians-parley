@@ -3,9 +3,14 @@ import mundane theorem    stdlib/counting/card-difference
 import mundane theorem    stdlib/counting/card-disjoint-union
 import mundane theorem    stdlib/counting/card-empty
 import mundane theorem    stdlib/counting/card-equal
+import mundane theorem    stdlib/counting/card-finite
 import mundane theorem    stdlib/counting/card-nat0
+import mundane theorem    stdlib/counting/card-singleton
+import mundane theorem    stdlib/counting/card-subset
 import mundane theorem    stdlib/counting/card-zero
+import theorem            stdlib/counting/count-one-to-one
 import definition         stdlib/counting/factorial
+import mundane theorem    stdlib/counting/factorial-product
 import mundane theorem    stdlib/counting/finite-part
 import definition         stdlib/functions/bijection
 import mundane theorem    stdlib/functions/composition-one-to-one
@@ -18,6 +23,8 @@ import definition         stdlib/functions/one-to-one
 import definition         stdlib/functions/one-to-one-onto
 import definition         stdlib/functions/onto
 import mundane theorem    stdlib/functions/value-in-image
+import mundane theorem    stdlib/numbers/nat0-successor
+import axiom              stdlib/numbers/well-ordering
 import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
 import axiom              stdlib/reasoning/excluded-middle
 import mundane theorem    stdlib/reasoning/or-left
@@ -25,6 +32,7 @@ import mundane theorem    stdlib/reasoning/or-right
 import definition         stdlib/sets/difference
 import mundane theorem    stdlib/sets/difference-empty
 import mundane theorem    stdlib/sets/difference-reverses
+import mundane theorem    stdlib/sets/difference-subset
 import mundane theorem    stdlib/sets/disjoint-empty
 import mundane theorem    stdlib/sets/disjoint-member
 import axiom              stdlib/sets/extensionality
@@ -34,16 +42,35 @@ import mundane theorem    stdlib/sets/in-union-right
 import mundane theorem    stdlib/sets/in-union-singleton
 import mundane theorem    stdlib/sets/intersection-empty
 import mundane theorem    stdlib/sets/nothing-left-outside
+import mundane theorem    stdlib/sets/remove-member
 import definition         stdlib/sets/set-builder
 import mundane theorem    stdlib/sets/set-builder-empty
 import mundane theorem    stdlib/sets/set-builder-subset
 import definition         stdlib/sets/singleton
 import mundane theorem    stdlib/sets/singleton-subset
 import definition         stdlib/sets/subset
+import mundane theorem    stdlib/sets/subset-antisymmetric
 import mundane theorem    stdlib/sets/subset-self
 import mundane theorem    stdlib/sets/subset-transitive
 import definition         stdlib/sets/union
 import mundane theorem    stdlib/sets/union-subset
+import mundane theorem    stdlib/sums/product-reindex
+import definition         stdlib/sums/range-between
+import mundane theorem    stdlib/sums/range-finite
+
+lemma function-among-the-functions
+  let A be a set                                                      (H1)
+  let w : A → A                                                       (H2)
+  then w ∈ the functions from A to A
+
+1.  (the functions from A to A) ⊆ the functions from A to A
+    mun:subset-self
+
+2.  For all f ∈ the functions from A to A, f ∈ the functions from A to A.
+    def:subset, from 1
+
+3.  w ∈ the functions from A to A
+    instantiate f := w in line 2, from H2
 
 lemma one-to-one-image-size
   note        f, kept to Y, pairs the members of Y off with those of f[Y].
@@ -900,3 +927,715 @@ lemma functions-agreeing-off-a-part
                                                                = (|Z| + 1)!       algebra, from 1.26
                                                                = |Z ∪ {a}|!       substitute line 1.22
           requires |Z| ∈ ℕ₀: from 1.20
+
+lemma one-to-one-count
+  note        The count |A|·(|A| − 1)·…·1 of the one-to-one functions is
+              the factorial's product, its factors taken from the last.
+  let A be a set                                                      (H1)
+  assume A is finite                                                  (H2)
+  then |{σ ∈ the functions from A to A : σ : A → A is one-to-one}| = |A|!
+
+let n = |A|, a natural number or 0                                    (D1)
+    mun:card-nat0, from H2
+    reads the number of members of A
+let r(k) = n − k, for k ∈ {0, …, n − 1}                               (D2)
+    reads k counted down from n
+
+1.  For all k ∈ {0, …, n − 1}, r(k) ∈ {1, …, n}.
+    proof
+    let k ∈ {0, …, n − 1}                                             (K1)
+
+    1.1.  1 ≤ n − k
+          inequalities, from K1
+
+    1.2.  n − k ≤ n
+          inequalities, from K1
+
+    1.3.  n − k ∈ {1, …, n}
+          def:range-between, from 1.1, 1.2
+
+    1.4.  r(k) = n − k
+          D2, from K1
+
+    1.5.  r(k) ∈ {1, …, n}
+          substitute r(k) = n − k (line 1.4) into line 1.3
+
+2.  r : {0, …, n − 1} → {1, …, n}
+    mun:function-into, from 1
+    requires r is a function on {0, …, n − 1}: from D2
+
+3.  For all s, t ∈ {0, …, n − 1}, if r(s) = r(t) then s = t.
+    proof
+    let s ∈ {0, …, n − 1}                                             (K2)
+    let t ∈ {0, …, n − 1}                                             (K3)
+    assume r(s) = r(t)                                                (A1)
+
+    3.1.  n − s = n − t
+          calculation
+            n − s = r(s)       D2
+                  = r(t)       A1
+                  = n − t      D2
+          requires s ∈ {0, …, n − 1}: from K2
+          requires t ∈ {0, …, n − 1}: from K3
+
+    3.2.  s = t
+          algebra, from 3.1
+
+4.  r : {0, …, n − 1} → {1, …, n} is one-to-one
+    def:one-to-one, from 2, 3
+
+5.  For all y ∈ {1, …, n}, there is x ∈ {0, …, n − 1} with y = r(x).
+    proof
+    let y ∈ {1, …, n}                                                 (K4)
+
+    5.1.  0 ≤ n − y
+          inequalities, from K4
+
+    5.2.  n − y ≤ n − 1
+          inequalities, from K4
+
+    5.3.  n − y ∈ {0, …, n − 1}
+          def:range-between, from 5.1, 5.2
+
+    5.4.  y = r(n − y)
+          calculation
+            y = n − (n − y)      algebra
+              = r(n − y)         D2
+          requires n − y ∈ {0, …, n − 1}: from 5.3
+
+    5.5.  There is x ∈ {0, …, n − 1} with y = r(x).
+          exhibit, from 5.3, 5.4
+
+6.  r : {0, …, n − 1} → {1, …, n} is onto
+    def:onto, from 2, 5
+
+7.  r : {0, …, n − 1} → {1, …, n} is one-to-one and onto
+    def:one-to-one-onto, from 2, 4, 6
+
+8.  {0, …, n − 1} is finite
+    mun:range-finite
+
+9.  For all z ∈ {1, …, n}, z ∈ ℝ.
+    membership
+
+10. ∏(z ∈ {1, …, n}) z = ∏(k ∈ {0, …, n − 1}) (n − k)
+    mun:product-reindex t := (z ∈ {1, …, n} ↦ z), g := r, from D2, 7, 8
+    requires (z ∈ {1, …, n} ↦ z) : {1, …, n} → ℝ: mun:function-into, from 9
+
+11. |{σ ∈ the functions from A to A : σ : A → A is one-to-one}| = ∏(k ∈ {0, …, n − 1}) (n − k)
+    thm:count-one-to-one X := A, Y := A, from D1, H2
+    requires |A| ≤ |A|: inequalities, from D1
+
+12. |{σ ∈ the functions from A to A : σ : A → A is one-to-one}| = |A|!
+    calculation
+      |{σ ∈ the functions from A to A : σ : A → A is one-to-one}| = ∏(k ∈ {0, …, n − 1}) (n − k)      11
+              = ∏(z ∈ {1, …, n}) z      10
+              = n!                      mun:factorial-product
+              = |A|!                    D1
+
+lemma agreeing-functions-equal
+  note        Take as few one-to-one functions as will do to have, for each
+              one-to-one u, one that agrees with u. No two of them agree, so
+              they number |A|!, and that is all the one-to-one functions
+              there are.
+  let A be a set                                                      (H1)
+  assume A is finite                                                  (H2)
+  let u : A → A be one-to-one                                         (H3)
+  let v : A → A be one-to-one                                         (H4)
+  assume for all x ∈ A, u(x) = v(x)                                   (H5)
+  then u = v
+
+let J = {σ ∈ the functions from A to A : σ : A → A is one-to-one}     (D1)
+    reads the one-to-one functions from A to A
+let S = {m ∈ ℕ : there is F ⊆ J with (for all h ∈ J, there is σ ∈ F with for all x ∈ A, σ(x) = h(x)) and m = |F| + 1}    (D2)
+    reads the sizes, and 1 more, of the parts of J with a function agreeing with each h in J
+
+1.  |J| = |A|!
+    lem:one-to-one-count, from D1, H2
+
+2.  |A| ∈ ℕ₀
+    mun:card-nat0, from H2
+
+3.  |J| ∈ ℕ₀
+    membership, from 1, 2
+
+4.  J is finite
+    mun:card-finite, from 1
+    requires |A|! ∈ ℕ₀: membership, from 2
+
+5.  J ⊆ J
+    mun:subset-self X := J
+
+6.  For all h ∈ J, there is σ ∈ J with for all x ∈ A, σ(x) = h(x).
+    proof
+    let h ∈ J                                                         (K1)
+
+    6.1.  h : A → A is one-to-one
+          def:set-builder, from D1, K1
+
+    6.2.  For all x ∈ A, h(x) = h(x).
+          proof
+          let x ∈ A                                                   (K2)
+
+          6.2.1.  h(x) ∈ A
+                  mun:function-value, from K2, 6.1
+
+          6.2.2.  There is y ∈ A with h(x) = y.
+                  exhibit, from 6.2.1
+
+          6.2.3.  y ∈ A. h(x) = y.
+                  obtain y from line 6.2.2
+
+          6.2.4.  h(x) = h(x)
+                  calculation
+                    h(x) = y         6.2.3
+                         = h(x)      6.2.3
+
+    6.3.  There is σ ∈ J with for all x ∈ A, σ(x) = h(x).
+          exhibit, from K1, 6.2
+
+7.  |J| + 1 ∈ ℕ
+    mun:nat0-successor, from 3
+
+8.  There is F ⊆ J with (for all h ∈ J, there is σ ∈ F with for all x ∈ A, σ(x) = h(x)) and |J| + 1 = |F| + 1.
+    exhibit, from 5, 6
+
+9.  |J| + 1 ∈ S
+    def:set-builder, from D2, 7, 8
+
+10. There is s ∈ S.
+    exhibit, from 9
+
+11. S ⊆ ℕ
+    mun:set-builder-subset, from D2
+
+12. d ∈ S. For all s ∈ S, d ≤ s.
+    obtain d: axi:well-ordering, from 10, 11
+
+13. d ∈ ℕ
+    mun:in-subset, from 11, 12
+
+14. F ⊆ J. (for all h ∈ J, there is σ ∈ F with for all x ∈ A, σ(x) = h(x)) and d = |F| + 1.
+    obtain F: def:set-builder u := d, from D2, 12
+
+15. For all σ ∈ F, σ ∈ J.
+    def:subset, from 14
+
+16. For all σ ∈ F, for all τ ∈ F, if for all x ∈ A, σ(x) = τ(x) then σ = τ.
+    proof
+    let σ ∈ F                                                         (K3)
+    let τ ∈ F                                                         (K4)
+    assume for all x ∈ A, σ(x) = τ(x)                                 (A1)
+    by          contradiction
+    suppose σ ≠ τ                                                     (S1)
+
+    16.1. σ ∈ F ∖ {τ}
+          mun:remove-member, from K3, S1
+
+    16.2. F ∖ {τ} ⊆ F
+          mun:difference-subset
+
+    16.3. F ∖ {τ} ⊆ J
+          mun:subset-transitive, from 14, 16.2
+
+    16.4. For all h ∈ J, there is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
+          proof
+          let h ∈ J                                                   (K5)
+
+          16.4.1. There is ρ ∈ F with for all x ∈ A, ρ(x) = h(x).
+                  instantiate h := h in line 14, from K5
+
+          16.4.2. ρ ∈ F. for all x ∈ A, ρ(x) = h(x).
+                  obtain ρ from line 16.4.1
+
+          16.4.3. ρ = τ or ρ ≠ τ
+                  axi:excluded-middle P := ρ = τ
+
+          16.4.4. There is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
+                  cases, from 16.4.3
+
+                  case
+                  assume ρ = τ                                        (C1)
+
+                  16.4.4.1. For all x ∈ A, σ(x) = h(x).
+                            proof
+                            let x ∈ A                                 (K6)
+
+                            16.4.4.1.1. σ(x) = h(x)
+                                        calculation
+                                          σ(x) = τ(x)      instantiate x := x in A1, from K6
+                                               = ρ(x)      substitute C1
+                                               = h(x)      16.4.2
+
+                  16.4.4.2. There is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
+                            exhibit, from 16.1, 16.4.4.1
+
+                  case
+                  assume ρ ≠ τ                                        (C2)
+
+                  16.4.4.3. ρ ∈ F ∖ {τ}
+                            mun:remove-member, from C2, 16.4.2
+
+                  16.4.4.4. There is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
+                            exhibit, from 16.4.2, 16.4.4.3
+
+    16.5. F is finite
+          mun:finite-part, from 4, 14
+
+    16.6. {τ} ⊆ F
+          mun:singleton-subset, from K4
+
+    16.7. |{τ}| = 1
+          mun:card-singleton
+
+    16.8. |F ∖ {τ}| = |F| − 1
+          calculation
+            |F ∖ {τ}| = |F| − |{τ}|      mun:card-difference, from 16.5, 16.6
+                      = |F| − 1          substitute line 16.7
+
+    16.9. F ∖ {τ} is finite
+          mun:finite-part, from 16.2, 16.5
+
+    16.10. |F ∖ {τ}| ∈ ℕ₀
+           mun:card-nat0, from 16.9
+
+    16.11. |F ∖ {τ}| + 1 ∈ ℕ
+           mun:nat0-successor, from 16.10
+
+    16.12. There is G ⊆ J with (for all h ∈ J, there is σ ∈ G with for all x ∈ A, σ(x) = h(x)) and |F ∖ {τ}| + 1 = |G| + 1.
+           exhibit, from 16.3, 16.4
+
+    16.13. |F ∖ {τ}| + 1 ∈ S
+           def:set-builder, from D2, 16.11, 16.12
+
+    16.14. d ≤ |F ∖ {τ}| + 1
+           instantiate s := |F ∖ {τ}| + 1 in line 12, from 16.13
+
+    16.15. |F| ∈ ℕ₀
+           mun:card-nat0, from 16.5
+
+    16.16. d = |F| + 1
+           restate 14
+
+    16.17. |F| − 1 + 1 < |F| + 1
+           inequalities, from 16.15
+
+    16.18. |F ∖ {τ}| + 1 < d
+           calculation
+             |F ∖ {τ}| + 1 = |F| − 1 + 1      substitute line 16.8
+                           < |F| + 1          16.17
+                           = d                16.16
+
+    16.19. not d ≤ |F ∖ {τ}| + 1
+           inequalities, from 16.18, contradicting 16.14
+           requires d ∈ ℕ: from 13
+           requires |F ∖ {τ}| ∈ ℕ₀: from 16.10
+
+17. For all σ ∈ J, σ ∈ the functions from A to A and σ : A → A is one-to-one.
+    def:set-builder, from D1
+
+18. For all σ ∈ F, σ : A → A is one-to-one.
+    proof
+    let σ ∈ F                                                         (K7)
+
+    18.1. σ ∈ J
+          restate 15
+
+    18.2. σ ∈ the functions from A to A and σ : A → A is one-to-one
+          instantiate σ := σ in line 17, from 18.1
+
+    18.3. σ : A → A is one-to-one
+          restate 18.2
+
+19. J ⊆ the functions from A to A
+    mun:set-builder-subset, from D1
+
+20. F ⊆ the functions from A to A
+    mun:subset-transitive, from 14, 19
+
+21. For all w : A → A, if w : A → A is one-to-one then |{σ ∈ F : for all x ∈ A, σ(x) = w(x)}| = 1.
+    proof
+    let w : A → A                                                     (K8)
+    assume w : A → A is one-to-one                                    (A2)
+
+    21.1. w ∈ the functions from A to A
+          lem:function-among-the-functions, from K8
+
+    21.2. w ∈ J
+          def:set-builder u := w, from A2, D1, 21.1
+
+    21.3. There is ρ ∈ F with for all x ∈ A, ρ(x) = w(x).
+          instantiate h := w in line 14, from 21.2
+
+    21.4. ρ ∈ F. for all x ∈ A, ρ(x) = w(x).
+          obtain ρ from line 21.3
+
+    let G = {σ ∈ F : for all x ∈ A, σ(x) = w(x)}                      (D3)
+          reads the functions of F that agree with w
+
+    21.5. For all σ ∈ G, σ ∈ {ρ}.
+          proof
+          let σ ∈ G                                                   (K9)
+
+          21.5.1. σ ∈ F. for all x ∈ A, σ(x) = w(x).
+                  def:set-builder, from D3, K9
+
+          21.5.2. For all x ∈ A, σ(x) = ρ(x).
+                  proof
+                  let x ∈ A                                           (K10)
+
+                  21.5.2.1. σ(x) = ρ(x)
+                            calculation
+                              σ(x) = w(x)      21.5.1
+                                   = ρ(x)      21.4
+
+          21.5.3. σ = ρ
+                  instantiate σ := σ, τ := ρ in line 16, from 21.4, 21.5.1, 21.5.2
+
+          21.5.4. σ ∈ {ρ}
+                  def:singleton, from 21.5.3
+
+    21.6. G ⊆ {ρ}
+          def:subset, from 21.5
+
+    21.7. ρ ∈ G
+          def:set-builder, from D3, 21.4
+
+    21.8. {ρ} ⊆ G
+          mun:singleton-subset, from 21.7
+
+    21.9. G = {ρ}
+          mun:subset-antisymmetric, from 21.6, 21.8
+
+    21.10. |{σ ∈ F : for all x ∈ A, σ(x) = w(x)}| = 1
+           calculation
+             |{σ ∈ F : for all x ∈ A, σ(x) = w(x)}| = |G|        D3
+                                                    = |{ρ}|      substitute line 21.9
+                                                    = 1          mun:card-singleton
+
+22. For all Z ⊆ A, for all w : A → A, if w : A → A is one-to-one then |{σ ∈ F : for all x ∈ A ∖ Z, σ(x) = w(x)}| = |Z|!.
+    lem:functions-agreeing-off-a-part, from H2, 18, 20, 21
+
+23. A ⊆ A
+    mun:subset-self X := A
+
+24. |{σ ∈ F : for all x ∈ A ∖ A, σ(x) = u(x)}| = |A|!
+    instantiate Z := A, w := u in line 22, from H3, 23
+
+25. {σ ∈ F : for all x ∈ A ∖ A, σ(x) = u(x)} ⊆ F
+    mun:set-builder-subset
+
+26. |{σ ∈ F : for all x ∈ A ∖ A, σ(x) = u(x)}| ≤ |F|
+    mun:card-subset, from 25
+
+27. F is finite
+    mun:finite-part, from 4, 14
+
+28. |F| ∈ ℕ₀
+    mun:card-nat0, from 27
+
+29. |J| ≤ |F|
+    calculation
+      |J| = |A|!                                              1
+          = |{σ ∈ F : for all x ∈ A ∖ A, σ(x) = u(x)}|        24
+          ≤ |F|                                               26
+
+30. |J ∖ F| = |J| − |F|
+    mun:card-difference, from 4, 14
+
+31. J ∖ F ⊆ J
+    mun:difference-subset
+
+32. J ∖ F is finite
+    mun:finite-part, from 4, 31
+
+33. |J ∖ F| ∈ ℕ₀
+    mun:card-nat0, from 32
+
+34. |J| − |F| ≤ 0
+    inequalities
+      |J| ≤ |F|            29
+      |J| − |F| ≤ 0        adding −|F|
+    requires |J| ∈ ℕ₀: from 3
+    requires |F| ∈ ℕ₀: from 28
+
+35. |J ∖ F| ≤ 0
+    substitute |J ∖ F| = |J| − |F| (line 30) into line 34
+
+36. 0 ≤ |J ∖ F|
+    inequalities, from 33
+
+37. |J ∖ F| = 0
+    antisymmetry, from 35, 36
+    requires |J ∖ F| ∈ ℕ₀: from 33
+
+38. J ∖ F = ∅
+    mun:card-zero, from 37
+
+39. J ⊆ F
+    mun:nothing-left-outside, from 38
+
+40. u ∈ the functions from A to A
+    lem:function-among-the-functions w := u, from H3
+
+41. v ∈ the functions from A to A
+    lem:function-among-the-functions w := v, from H4
+
+42. u ∈ J
+    def:set-builder, from D1, H3, 40
+
+43. v ∈ J
+    def:set-builder u := v, from D1, H4, 41
+
+44. u ∈ F
+    mun:in-subset, from 39, 42
+
+45. v ∈ F
+    mun:in-subset, from 39, 43
+
+46. u = v
+    instantiate σ := u, τ := v in line 16, from H5, 44, 45
+
+lemma difference-of-a-difference
+  let A be a set                                                      (H1)
+  let S ⊆ A                                                           (H2)
+  then A ∖ (A ∖ S) = S
+
+1.  For all x ∈ A ∖ (A ∖ S), x ∈ S.
+    proof
+    let x ∈ A ∖ (A ∖ S)                                               (K1)
+    by          contradiction
+    suppose x ∉ S                                                     (S1)
+
+    1.1.  x ∈ A. x ∉ A ∖ S.
+          def:difference, from K1
+
+    1.2.  x ∈ A ∖ S
+          def:difference, from S1, 1.1, contradicting 1.1
+
+2.  For all x ∈ S, x ∈ A ∖ (A ∖ S).
+    proof
+    let x ∈ S                                                         (K2)
+
+    2.1.  x ∈ A
+          mun:in-subset, from H2, K2
+
+    2.2.  x ∉ A ∖ S
+          contradiction
+          suppose x ∈ A ∖ S                                           (S2)
+
+          2.2.1.  x ∉ S
+                  def:difference, from S2, contradicting K2
+
+    2.3.  x ∈ A ∖ (A ∖ S)
+          def:difference, from 2.1, 2.2
+
+3.  A ∖ (A ∖ S) = S
+    axi:extensionality, from 1, 2
+
+lemma permutations-fixing-a-part
+  note        They are the one-to-one functions that agree off A ∖ S with
+              the function that moves nothing.
+  let A be a set                                                      (H1)
+  assume A is finite                                                  (H2)
+  let S ⊆ A                                                           (H3)
+  then |{σ ∈ the functions from A to A : (σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x}| = |A ∖ S|!
+
+let J = {σ ∈ the functions from A to A : σ : A → A is one-to-one}     (D1)
+    reads the one-to-one functions from A to A
+let i(x) = x, for x ∈ A                                               (D2)
+    reads the function that moves nothing
+let P = {σ ∈ the functions from A to A : (σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x}    (D3)
+    reads the one-to-one functions that fix every member of S
+
+1.  For all σ ∈ J, σ ∈ the functions from A to A and σ : A → A is one-to-one.
+    def:set-builder, from D1
+
+2.  For all σ ∈ J, σ : A → A is one-to-one.
+    proof
+    let σ ∈ J                                                         (K1)
+
+    2.1.  σ ∈ the functions from A to A and σ : A → A is one-to-one
+          restate 1
+
+    2.2.  σ : A → A is one-to-one
+          restate 2.1
+
+3.  J ⊆ the functions from A to A
+    mun:set-builder-subset, from D1
+
+4.  For all w : A → A, if w : A → A is one-to-one then |{σ ∈ J : for all x ∈ A, σ(x) = w(x)}| = 1.
+    proof
+    let w : A → A                                                     (K2)
+    assume w : A → A is one-to-one                                    (A1)
+
+    let G = {σ ∈ J : for all x ∈ A, σ(x) = w(x)}                      (D4)
+        reads the one-to-one functions that agree with w
+
+    4.1.  w ∈ the functions from A to A
+          lem:function-among-the-functions, from K2
+
+    4.2.  w ∈ J
+          def:set-builder u := w, from A1, D1, 4.1
+
+    4.3.  For all σ ∈ G, σ ∈ {w}.
+          proof
+          let σ ∈ G                                                   (K3)
+
+          4.3.1.  σ ∈ J. for all x ∈ A, σ(x) = w(x).
+                  def:set-builder, from D4, K3
+
+          4.3.2.  σ : A → A is one-to-one
+                  instantiate σ := σ in line 2, from 4.3.1
+
+          4.3.3.  σ = w
+                  lem:agreeing-functions-equal, from A1, H2, 4.3.1, 4.3.2
+
+          4.3.4.  σ ∈ {w}
+                  def:singleton, from 4.3.3
+
+    4.4.  G ⊆ {w}
+          def:subset, from 4.3
+
+    4.5.  For all x ∈ A, w(x) = w(x).
+          proof
+          let x ∈ A                                                   (K4)
+
+          4.5.1.  w(x) ∈ A
+                  mun:function-value, from K2, K4
+
+          4.5.2.  There is y ∈ A with w(x) = y.
+                  exhibit, from 4.5.1
+
+          4.5.3.  y ∈ A. w(x) = y.
+                  obtain y from line 4.5.2
+
+          4.5.4.  w(x) = w(x)
+                  calculation
+                    w(x) = y         4.5.3
+                         = w(x)      4.5.3
+
+    4.6.  w ∈ G
+          def:set-builder u := w, from D4, 4.2, 4.5
+
+    4.7.  {w} ⊆ G
+          mun:singleton-subset, from 4.6
+
+    4.8.  G = {w}
+          mun:subset-antisymmetric, from 4.4, 4.7
+
+    4.9.  |{σ ∈ J : for all x ∈ A, σ(x) = w(x)}| = 1
+          calculation
+            |{σ ∈ J : for all x ∈ A, σ(x) = w(x)}| = |G|        D4
+                                                   = |{w}|      substitute line 4.8
+                                                   = 1          mun:card-singleton
+
+5.  For all Z ⊆ A, for all w : A → A, if w : A → A is one-to-one then |{σ ∈ J : for all x ∈ A ∖ Z, σ(x) = w(x)}| = |Z|!.
+    lem:functions-agreeing-off-a-part, from H2, 2, 3, 4
+
+6.  For all x ∈ A, i(x) ∈ A.
+    proof
+    let x ∈ A                                                         (K5)
+
+    6.1.  i(x) = x
+          D2, from K5
+
+    6.2.  i(x) ∈ A
+          substitute i(x) = x (line 6.1) into K5
+
+7.  i : A → A
+    mun:function-into, from 6
+    requires i is a function on A: from D2
+
+8.  For all s, t ∈ A, if i(s) = i(t) then s = t.
+    proof
+    let s ∈ A                                                         (K6)
+    let t ∈ A                                                         (K7)
+    assume i(s) = i(t)                                                (A2)
+
+    8.1.  s = t
+          calculation
+            s = i(s)      D2
+              = i(t)      A2
+              = t         D2
+          requires s ∈ A: from K6
+          requires t ∈ A: from K7
+
+9.  i : A → A is one-to-one
+    def:one-to-one, from 7, 8
+
+10. A ∖ S ⊆ A
+    mun:difference-subset
+
+11. A ∖ (A ∖ S) = S
+    lem:difference-of-a-difference, from H3
+
+12. |{σ ∈ J : for all x ∈ A ∖ (A ∖ S), σ(x) = i(x)}| = |A ∖ S|!
+    instantiate Z := A ∖ S, w := i in line 5, from 9, 10
+
+13. |{σ ∈ J : for all x ∈ S, σ(x) = i(x)}| = |A ∖ S|!
+    substitute A ∖ (A ∖ S) = S (line 11) into line 12
+
+14. For all σ ∈ P, σ ∈ {σ ∈ J : for all x ∈ S, σ(x) = i(x)}.
+    proof
+    let σ ∈ P                                                         (K8)
+
+    14.1. σ ∈ the functions from A to A. (σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x.
+          def:set-builder, from D3, K8
+
+    14.2. σ ∈ J
+          def:set-builder, from D1, 14.1
+
+    14.3. For all x ∈ S, σ(x) = i(x).
+          proof
+          let x ∈ S                                                   (K9)
+
+          14.3.1. x ∈ A
+                  mun:in-subset, from H3, K9
+
+          14.3.2. σ(x) = i(x)
+                  calculation
+                    σ(x) = x         instantiate x := x in line 14.1, from K9
+                         = i(x)      D2
+                  requires x ∈ A: from 14.3.1
+
+    14.4. σ ∈ {σ ∈ J : for all x ∈ S, σ(x) = i(x)}
+          def:set-builder, from 14.2, 14.3
+
+15. For all σ ∈ {σ ∈ J : for all x ∈ S, σ(x) = i(x)}, σ ∈ P.
+    proof
+    let σ ∈ {σ ∈ J : for all x ∈ S, σ(x) = i(x)}                      (K10)
+
+    15.1. σ ∈ J. for all x ∈ S, σ(x) = i(x).
+          def:set-builder, from K10
+
+    15.2. σ ∈ the functions from A to A and σ : A → A is one-to-one
+          instantiate σ := σ in line 1, from 15.1
+
+    15.3. For all x ∈ S, σ(x) = x.
+          proof
+          let x ∈ S                                                   (K11)
+
+          15.3.1. x ∈ A
+                  mun:in-subset, from H3, K11
+
+          15.3.2. σ(x) = x
+                  calculation
+                    σ(x) = i(x)      instantiate x := x in line 15.1, from K11
+                         = x         D2
+                  requires x ∈ A: from 15.3.1
+
+    15.4. (σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x
+          join 15.2, 15.3
+
+    15.5. σ ∈ P
+          def:set-builder, from D3, 15.2, 15.4
+
+16. P = {σ ∈ J : for all x ∈ S, σ(x) = i(x)}
+    axi:extensionality, from 14, 15
+
+17. |{σ ∈ the functions from A to A : (σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x}| = |A ∖ S|!
+    calculation
+      |{σ ∈ the functions from A to A : (σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x}| = |P|      D3
+              = |{σ ∈ J : for all x ∈ S, σ(x) = i(x)}|      substitute line 16
+              = |A ∖ S|!                                    13
