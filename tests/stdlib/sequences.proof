@@ -18,6 +18,10 @@ import theorem            stdlib/sequences/limit-later-start
 import theorem            stdlib/sequences/limit-subsequence
 import theorem            stdlib/sequences/limit-power-over-factorial
 import mundane theorem    stdlib/sequences/factorial-outgrows-power
+import theorem            stdlib/sequences/limit-of-equal-terms
+import theorem            stdlib/sequences/series-multiple
+import theorem            stdlib/sequences/series-sum
+import theorem            stdlib/sequences/nonnegative-series-converges
 
 theorem a-convergent-bounded-on-both-sides
   let y : ℕ → ℝ                                                       (H1)
@@ -223,3 +227,49 @@ theorem powers-of-two-from-the-third
 
 1.  For all i ∈ ℕ₀, 2^(3 + i)/(3 + i)! ≤ 2³/3!.
     mun:factorial-outgrows-power y := 2, K := 3
+
+theorem equal-from-the-fourth-term
+  let u : ℕ → ℝ                                                       (H1)
+  let v : ℕ → ℝ                                                       (H2)
+  m ranges over ℕ
+  assume u(m) = v(m) for all m ≥ 4                                    (H3)
+  assume lim(m → ∞) u(m) = 9                                          (H4)
+  then lim(m → ∞) v(m) = 9
+
+1.  lim(m → ∞) v(m) = 9
+    thm:limit-of-equal-terms a := u, b := v, L := 9, K := 4, from H3, H4
+
+theorem twice-a-series-and-another
+  let p : ℕ₀ → ℝ                                                      (H1)
+  let q : ℕ₀ → ℝ                                                      (H2)
+  let P ∈ ℝ                                                           (H3)
+  let Q ∈ ℝ                                                           (H4)
+  assume lim(m → ∞) Σ(j = 0 to m) p(j) = P                            (H5)
+  assume lim(m → ∞) Σ(i = 0 to m) q(i) = Q                            (H6)
+  then Σ(j = 0 to ∞) 2·p(j) = 2·P and Σ(j = 0 to ∞) (p(j) + q(j)) = P + Q
+
+1.  Σ(j = 0 to ∞) 2·p(j) = 2·P
+    thm:series-multiple t := p, c := 2, L := P, from H5
+
+2.  Σ(j = 0 to ∞) (p(j) + q(j)) = P + Q
+    thm:series-sum t := p, u := q, L := P, M := Q, from H5, H6
+
+3.  Σ(j = 0 to ∞) 2·p(j) = 2·P and Σ(j = 0 to ∞) (p(j) + q(j)) = P + Q
+    join 1, 2
+
+theorem a-bounded-series-of-squares
+  let p : ℕ → ℝ                                                       (H1)
+  assume for all j ∈ ℕ, p(j)² ≥ 0                                     (H2)
+  assume for all m ∈ ℕ, Σ(j = 1 to m) p(j)² ≤ 6                       (H3)
+  then there is Q ∈ ℝ with lim(m → ∞) Σ(j = 1 to m) p(j)² = Q
+
+1.  For all j ∈ ℕ, p(j)² ∈ ℝ.
+    proof
+    let j ∈ ℕ                                                         (K1)
+
+    1.1.  p(j)² ∈ ℝ
+          membership, from H1
+
+2.  There is Q ∈ ℝ with lim(m → ∞) Σ(j = 1 to m) p(j)² = Q.
+    thm:nonnegative-series-converges t := (j ∈ ℕ ↦ p(j)²), B := 6, from H2, H3
+    requires (j ∈ ℕ ↦ p(j)²) : ℕ → ℝ: mun:function-into, from 1

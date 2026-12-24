@@ -48,6 +48,9 @@ import mundane theorem    stdlib/numbers/abs-power
 import mundane theorem    stdlib/numbers/quotients-compared
 import theorem            stdlib/numbers/archimedean-natural
 import mundane theorem    stdlib/counting/factorial-nonzero
+import mundane theorem    stdlib/sums/sum-scaled
+import mundane theorem    stdlib/sums/sum-add
+import mundane theorem    stdlib/sums/sum-extended
 
 define sequence-limit: lim(n → ∞) x(n) = L means
        for all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
@@ -2054,3 +2057,213 @@ let c = |x|·(|x|^K/K!), a real number                                 (D3)
 22. lim(n → ∞) xⁿ/n! = 0
     thm:limit-later-start x := (n ∈ ℕ ↦ xⁿ/n!), L := 0, K := K + 1, from 20
     requires (n ∈ ℕ ↦ xⁿ/n!) : ℕ → ℝ: mun:function-into, from 21
+
+theorem limit-of-equal-terms
+  note        From K on b(n) is a(n), so it lies between a(n) and a(n).
+  n ranges over ℕ
+  let a : ℕ → ℝ                                                       (H1)
+  let b : ℕ → ℝ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  let K ∈ ℕ                                                           (H4)
+  assume a(n) = b(n) for all n ≥ K                                    (H5)
+  assume lim(n → ∞) a(n) = L                                          (H6)
+  then lim(n → ∞) b(n) = L
+
+1.  a(n) ≤ b(n) for all n ≥ K.
+    proof
+    let n ∈ ℕ                                                         (K1)
+    assume n ≥ K                                                      (A1)
+
+    1.1.  a(n) = b(n)
+          instantiate n := n in H5, from A1
+
+    1.2.  a(n) ≤ b(n)
+          inequalities
+            a(n) = b(n)      1.1
+            a(n) ≤ b(n)      weakening
+          requires a(n) ∈ ℝ: from H1
+
+2.  b(n) ≤ a(n) for all n ≥ K.
+    proof
+    let n ∈ ℕ                                                         (K1)
+    assume n ≥ K                                                      (A1)
+
+    2.1.  a(n) = b(n)
+          instantiate n := n in H5, from A1
+
+    2.2.  b(n) ≤ a(n)
+          inequalities
+            a(n) = b(n)      2.1
+            a(n) ≥ b(n)      weakening
+            b(n) ≤ a(n)      restate
+          requires a(n) ∈ ℝ: from H1
+
+3.  lim(n → ∞) b(n) = L
+    thm:limit-squeeze c := a, from H6, 1, 2
+
+theorem series-multiple
+  note        Each partial sum of c·t(k) is c times that of t(k), so their
+              limit is c·L.
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let c ∈ ℝ                                                           (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume lim(n → ∞) Σ(k = 0 to n) t(k) = L                            (H4)
+  then Σ(k = 0 to ∞) c·t(k) = c·L
+
+1.  For all n ∈ ℕ, Σ(k = 0 to n) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  Σ(k = 0 to n) t(k) ∈ ℝ
+          mun:sum-real a := 0, b := n, from H1
+
+2.  lim(n → ∞) c·(Σ(k = 0 to n) t(k)) = c·L
+    thm:limit-multiple a := (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)), from H4
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)) : ℕ → ℝ: mun:function-into, from 1
+
+3.  For all n ∈ ℕ, if n ≥ 1 then c·(Σ(k = 0 to n) t(k)) = Σ(k = 0 to n) c·t(k).
+    proof
+    let n ∈ ℕ                                                         (K1)
+    assume n ≥ 1                                                      (A1)
+
+    3.1.  c·(Σ(k = 0 to n) t(k)) = Σ(k = 0 to n) c·t(k)
+          mun:sum-scaled a := 0, b := n, from H1
+
+4.  For all n ∈ ℕ, c·(Σ(k = 0 to n) t(k)) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    4.1.  c·(Σ(k = 0 to n) t(k)) ∈ ℝ
+          membership
+
+5.  For all k ∈ ℕ₀, c·t(k) ∈ ℝ.
+    proof
+    let k ∈ ℕ₀                                                        (K1)
+
+    5.1.  c·t(k) ∈ ℝ
+          membership, from H1
+
+6.  For all n ∈ ℕ, Σ(k = 0 to n) c·t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    6.1.  Σ(k = 0 to n) c·t(k) ∈ ℝ
+          mun:sum-real a := 0, b := n, from H1
+
+7.  lim(n → ∞) Σ(k = 0 to n) c·t(k) = c·L
+    thm:limit-of-equal-terms a := (n ∈ ℕ ↦ c·(Σ(k = 0 to n) t(k))), b := (n ∈ ℕ ↦ Σ(k = 0 to n) c·t(k)), L := c·L, K := 1, from 2, 3
+    requires (n ∈ ℕ ↦ c·(Σ(k = 0 to n) t(k))) : ℕ → ℝ: mun:function-into, from 4
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n) c·t(k)) : ℕ → ℝ: mun:function-into, from 6
+
+8.  Σ(k = 0 to ∞) c·t(k) = c·L
+    thm:series-value-from-zero t := (k ∈ ℕ₀ ↦ c·t(k)), L := c·L, from 7
+    requires (k ∈ ℕ₀ ↦ c·t(k)) : ℕ₀ → ℝ: mun:function-into, from 5
+
+theorem series-sum
+  note        Each partial sum of t(k) + u(k) is the sum of the two partial
+              sums, so their limit is L + M.
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let u : ℕ₀ → ℝ                                                      (H2)
+  let L ∈ ℝ                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume lim(n → ∞) Σ(k = 0 to n) t(k) = L                            (H5)
+  assume lim(n → ∞) Σ(k = 0 to n) u(k) = M                            (H6)
+  then Σ(k = 0 to ∞) (t(k) + u(k)) = L + M
+
+1.  For all n ∈ ℕ, Σ(k = 0 to n) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  Σ(k = 0 to n) t(k) ∈ ℝ
+          mun:sum-real a := 0, b := n, from H1
+
+2.  For all n ∈ ℕ, Σ(k = 0 to n) u(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    2.1.  Σ(k = 0 to n) u(k) ∈ ℝ
+          mun:sum-real a := 0, b := n, t := u, from H2
+
+3.  lim(n → ∞) (Σ(k = 0 to n) t(k) + Σ(k = 0 to n) u(k)) = L + M
+    thm:limit-sum a := (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)), b := (n ∈ ℕ ↦ Σ(k = 0 to n) u(k)), from H5, H6
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)) : ℕ → ℝ: mun:function-into, from 1
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n) u(k)) : ℕ → ℝ: mun:function-into, from 2
+
+4.  For all n ∈ ℕ, if n ≥ 1 then Σ(k = 0 to n) t(k) + Σ(k = 0 to n) u(k) = Σ(k = 0 to n) (t(k) + u(k)).
+    proof
+    let n ∈ ℕ                                                         (K1)
+    assume n ≥ 1                                                      (A1)
+
+    4.1.  Σ(k = 0 to n) t(k) + Σ(k = 0 to n) u(k) = Σ(k = 0 to n) (t(k) + u(k))
+          mun:sum-add a := 0, b := n, from H1, H2
+
+5.  For all n ∈ ℕ, Σ(k = 0 to n) t(k) + Σ(k = 0 to n) u(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    5.1.  Σ(k = 0 to n) t(k) + Σ(k = 0 to n) u(k) ∈ ℝ
+          membership
+
+6.  For all k ∈ ℕ₀, t(k) + u(k) ∈ ℝ.
+    proof
+    let k ∈ ℕ₀                                                        (K1)
+
+    6.1.  t(k) + u(k) ∈ ℝ
+          membership, from H1, H2
+
+7.  For all n ∈ ℕ, Σ(k = 0 to n) (t(k) + u(k)) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    7.1.  Σ(k = 0 to n) (t(k) + u(k)) ∈ ℝ
+          mun:sum-real a := 0, b := n, from H1, H2
+
+8.  lim(n → ∞) Σ(k = 0 to n) (t(k) + u(k)) = L + M
+    thm:limit-of-equal-terms a := (n ∈ ℕ ↦ Σ(k = 0 to n) t(k) + Σ(k = 0 to n) u(k)), b := (n ∈ ℕ ↦ Σ(k = 0 to n) (t(k) + u(k))), L := L + M, K := 1, from 3, 4
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n) t(k) + Σ(k = 0 to n) u(k)) : ℕ → ℝ: mun:function-into, from 5
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n) (t(k) + u(k))) : ℕ → ℝ: mun:function-into, from 7
+
+9.  Σ(k = 0 to ∞) (t(k) + u(k)) = L + M
+    thm:series-value-from-zero t := (k ∈ ℕ₀ ↦ t(k) + u(k)), L := L + M, from 8
+    requires (k ∈ ℕ₀ ↦ t(k) + u(k)) : ℕ₀ → ℝ: mun:function-into, from 6
+
+theorem nonnegative-series-converges
+  note        The partial sums increase, each adding a term that is at
+              least 0, and are bounded, so monotone-limit gives a limit.
+  let t : ℕ → ℝ                                                       (H1)
+  assume for all k ∈ ℕ, t(k) ≥ 0                                      (H2)
+  let B ∈ ℝ                                                           (H3)
+  assume for all n ∈ ℕ, Σ(k = 1 to n) t(k) ≤ B                        (H4)
+  then there is L ∈ ℝ with lim(n → ∞) Σ(k = 1 to n) t(k) = L
+
+1.  For all n ∈ ℕ, Σ(k = 1 to n) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  Σ(k = 1 to n) t(k) ∈ ℝ
+          mun:sum-real a := 1, b := n, from H1
+
+2.  For all n ∈ ℕ, Σ(k = 1 to n) t(k) ≤ Σ(k = 1 to n + 1) t(k).
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    2.1.  Σ(k = 1 to n + 1) t(k) = Σ(k = 1 to n) t(k) + t(n + 1)
+          mun:sum-extended a := 1, from H1
+          requires n ≥ 1: inequalities, from K1
+
+    2.2.  t(n + 1) ≥ 0
+          instantiate k := n + 1 in H2
+
+    2.3.  Σ(k = 1 to n) t(k) ≤ Σ(k = 1 to n) t(k) + t(n + 1)
+          inequalities
+            t(n + 1) ≥ 0                                            2.2
+            Σ(k = 1 to n) t(k) + t(n + 1) ≥ Σ(k = 1 to n) t(k)      adding Σ(k = 1 to n) t(k)
+            Σ(k = 1 to n) t(k) ≤ Σ(k = 1 to n) t(k) + t(n + 1)      restate
+          requires t(n + 1) ∈ ℝ: from H1
+
+    2.4.  Σ(k = 1 to n) t(k) ≤ Σ(k = 1 to n + 1) t(k)
+          substitute Σ(k = 1 to n + 1) t(k) = Σ(k = 1 to n) t(k) + t(n + 1) (line 2.1) into line 2.3
+
+3.  There is L ∈ ℝ with lim(n → ∞) Σ(k = 1 to n) t(k) = L.
+    thm:monotone-limit x := (n ∈ ℕ ↦ Σ(k = 1 to n) t(k)), B := B, from H4, 2
+    requires (n ∈ ℕ ↦ Σ(k = 1 to n) t(k)) : ℕ → ℝ: mun:function-into, from 1

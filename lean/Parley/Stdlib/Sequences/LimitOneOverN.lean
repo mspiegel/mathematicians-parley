@@ -50,14 +50,14 @@ theorem limit_one_over_n :
       intro n hK2
       intro hA2
       -- 1.2.1. mun:reciprocal-order x := N, y := n, from A2
-      have r1610_1 : N > 0 := by linarith only [s1_1a]
-      have r1610_2 : n > 0 := by linarith only [hK2]
-      have s1_2_1 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r1610_1) (y := (n : ℚ)) (by exact_mod_cast r1610_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
+      have r1613_1 : N > 0 := by linarith only [s1_1a]
+      have r1613_2 : n > 0 := by linarith only [hK2]
+      have s1_2_1 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r1613_1) (y := (n : ℚ)) (by exact_mod_cast r1613_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
       -- 1.2.2. transitivity, from 1.2.1, 1.1
       have s1_2_2 : 1 / (n : ℝ) < ε := by exact lt_of_le_of_lt (show 1 / (n : ℝ) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s1_2_1; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h) s1_1b
       -- 1.2.3. mun:reciprocal-positive x := n
-      have r1618_1 : n > 0 := by linarith only [hK2]
-      have s1_2_3 : 1 / (n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ)) (by exact_mod_cast r1618_1))
+      have r1621_1 : n > 0 := by linarith only [hK2]
+      have s1_2_3 : 1 / (n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ)) (by exact_mod_cast r1621_1))
       -- 1.2.4. inequalities
       have s1_2_4 : 1 / (n : ℚ) ≥ 0 := by linarith only [s1_2_3]
       -- 1.2.5. substitute

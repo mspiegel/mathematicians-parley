@@ -101,9 +101,9 @@ theorem limit_power_over_factorial (x : ℝ) :
     -- 8.13. inequalities, from 2
     have s8_13 : n ≤ K + n + 1 := by linarith only [s2a]
     -- 8.14. mun:quotients-compared x := |x|, y := K + n + 1, z := |x|, w := n, from 1, 8.13
-    have r1919_1 : abs x ≤ abs x := by linarith
-    have r1919_2 : 0 < n := by linarith only [hK1]
-    have s8_14 : abs x / ((K : ℝ) + (n : ℝ) + 1) ≤ abs x / (n : ℝ) := by exact (Parley.Items.Stdlib.Numbers.mun_quotients_compared (x := abs x) (y := (K : ℝ) + (n : ℝ) + 1) (z := abs x) (w := (n : ℝ)) s1 r1919_1 (by exact_mod_cast r1919_2) (by exact_mod_cast s8_13))
+    have r1922_1 : abs x ≤ abs x := by linarith
+    have r1922_2 : 0 < n := by linarith only [hK1]
+    have s8_14 : abs x / ((K : ℝ) + (n : ℝ) + 1) ≤ abs x / (n : ℝ) := by exact (Parley.Items.Stdlib.Numbers.mun_quotients_compared (x := abs x) (y := (K : ℝ) + (n : ℝ) + 1) (z := abs x) (w := (n : ℝ)) s1 r1922_1 (by exact_mod_cast r1922_2) (by exact_mod_cast s8_13))
     -- 8.15. mun:quotient-nonneg x := |x|, y := K + n + 1, from 1, 8.11
     have s8_15 : abs x / ((K : ℝ) + (n : ℝ) + 1) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := abs x) (y := (K : ℝ) + (n : ℝ) + 1) s1 (by exact_mod_cast s8_11))
     -- 8.16. mun:multiply-le-nonneg x := |x|^(K + n)/(K + n)!, y := |x|^K/K!, c := |x|/(K + n + 1), from 8.12, 8.15
@@ -111,7 +111,7 @@ theorem limit_power_over_factorial (x : ℝ) :
     -- 8.17. mun:multiply-le-nonneg x := |x|/(K + n + 1), y := |x|/n, c := |x|^K/K!, from 7, 8.14
     have s8_17 : abs x / ((K : ℝ) + (n : ℝ) + 1) * (abs x ^ K.toNat / (LeanBridges.Counting.factorial K : ℝ)) ≤ abs x / (n : ℝ) * (abs x ^ K.toNat / (LeanBridges.Counting.factorial K : ℝ)) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le_nonneg (x := abs x / ((K : ℝ) + (n : ℝ) + 1)) (y := abs x / (n : ℝ)) (c := abs x ^ K.toNat / (LeanBridges.Counting.factorial K : ℝ)) s8_14 s7)
     -- 8.18. calculation
-    have r1933_1 : abs (LeanBridges.Counting.factorial (K + n + 1) : ℤ) ≠ 0 := by exact s8_8
+    have r1936_1 : abs (LeanBridges.Counting.factorial (K + n + 1) : ℤ) ≠ 0 := by exact s8_8
     calc abs (x ^ (n + (K + 1)).toNat / (LeanBridges.Counting.factorial (n + (K + 1)) : ℝ)) = abs (x ^ (K + n + 1).toNat / (LeanBridges.Counting.factorial (K + n + 1) : ℝ)) := congrArg (fun t : ℤ => abs (x ^ t.toNat / (LeanBridges.Counting.factorial t : ℝ))) s8_9
       _ = abs (x ^ (K + n + 1).toNat) / abs (LeanBridges.Counting.factorial (K + n + 1) : ℝ) := s8_10
       _ = abs x ^ (K + n + 1).toNat / abs (LeanBridges.Counting.factorial (K + n + 1) : ℝ) := congrArg (fun t : ℝ => t / abs (LeanBridges.Counting.factorial (K + n + 1) : ℝ)) s8_6

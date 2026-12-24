@@ -220,3 +220,44 @@ theorem limit-power-over-factorial
   then        lim(n → ∞) xⁿ/n! = 0
   metamath-proof stdlib/sequences/limit-power-over-factorial
   lean-proof  stdlib/sequences/limit-power-over-factorial
+
+theorem limit-of-equal-terms
+  n ranges over ℕ
+  let a : ℕ → ℝ                                                       (H1)
+  let b : ℕ → ℝ                                                       (H2)
+  let L ∈ ℝ                                                           (H3)
+  let K ∈ ℕ                                                           (H4)
+  assume a(n) = b(n) for all n ≥ K                                    (H5)
+  assume lim(n → ∞) a(n) = L                                          (H6)
+  then        lim(n → ∞) b(n) = L
+  metamath-proof stdlib/sequences/limit-of-equal-terms
+  lean-proof  stdlib/sequences/limit-of-equal-terms
+
+theorem series-multiple
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let c ∈ ℝ                                                           (H2)
+  let L ∈ ℝ                                                           (H3)
+  assume lim(n → ∞) Σ(k = 0 to n) t(k) = L                            (H4)
+  then        Σ(k = 0 to ∞) c·t(k) = c·L
+  metamath-proof stdlib/sequences/series-multiple
+  lean-proof  stdlib/sequences/series-multiple
+
+theorem series-sum
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let u : ℕ₀ → ℝ                                                      (H2)
+  let L ∈ ℝ                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume lim(n → ∞) Σ(k = 0 to n) t(k) = L                            (H5)
+  assume lim(n → ∞) Σ(k = 0 to n) u(k) = M                            (H6)
+  then        Σ(k = 0 to ∞) (t(k) + u(k)) = L + M
+  metamath-proof stdlib/sequences/series-sum
+  lean-proof  stdlib/sequences/series-sum
+
+theorem nonnegative-series-converges
+  let t : ℕ → ℝ                                                       (H1)
+  assume for all k ∈ ℕ, t(k) ≥ 0                                      (H2)
+  let B ∈ ℝ                                                           (H3)
+  assume for all n ∈ ℕ, Σ(k = 1 to n) t(k) ≤ B                        (H4)
+  then        there is L ∈ ℝ with lim(n → ∞) Σ(k = 1 to n) t(k) = L
+  metamath-proof stdlib/sequences/nonnegative-series-converges
+  lean-proof  stdlib/sequences/nonnegative-series-converges

@@ -250,6 +250,10 @@ public import Parley.Stdlib.Sequences.LimitLaterStart
 public import Parley.Stdlib.Sequences.LimitSubsequence
 public import Parley.Stdlib.Sequences.FactorialOutgrowsPower
 public import Parley.Stdlib.Sequences.LimitPowerOverFactorial
+public import Parley.Stdlib.Sequences.LimitOfEqualTerms
+public import Parley.Stdlib.Sequences.SeriesMultiple
+public import Parley.Stdlib.Sequences.SeriesSum
+public import Parley.Stdlib.Sequences.NonnegativeSeriesConverges
 public import Parley.Stdlib.Sets.SubsetAntisymmetric
 public import Parley.Stdlib.Sums.ProductIntegerTerms
 public import Parley.Stdlib.Sums.ProductConstant
@@ -2613,6 +2617,9 @@ public import Parley.Tests.Stdlib.Sequences.FromTheThirdTerm
 public import Parley.Tests.Stdlib.Sequences.AlongASubsequence
 public import Parley.Tests.Stdlib.Sequences.PowersOfMinusThreeOverFactorials
 public import Parley.Tests.Stdlib.Sequences.PowersOfTwoFromTheThird
+public import Parley.Tests.Stdlib.Sequences.EqualFromTheFourthTerm
+public import Parley.Tests.Stdlib.Sequences.TwiceASeriesAndAnother
+public import Parley.Tests.Stdlib.Sequences.ABoundedSeriesOfSquares
 public import Parley.Tests.Stdlib.Sets.Choice
 public import Parley.Tests.Stdlib.Sets.Extensionality
 public import Parley.Tests.Stdlib.Sets.EmptySet
