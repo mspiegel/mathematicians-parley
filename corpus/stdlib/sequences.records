@@ -205,3 +205,18 @@ theorem limit-subsequence
   then        lim(n → ∞) x(s(n)) = L
   metamath-proof stdlib/sequences/limit-subsequence
   lean-proof  stdlib/sequences/limit-subsequence
+
+mundane theorem factorial-outgrows-power
+  let y ∈ ℝ                                                           (H1)
+  assume y ≥ 0                                                        (H2)
+  let K ∈ ℕ                                                           (H3)
+  assume K > y                                                        (H4)
+  then        for all j ∈ ℕ₀, y^(K + j)/(K + j)! ≤ y^K/K!
+  metamath-proof stdlib/sequences/factorial-outgrows-power
+  lean-proof  stdlib/sequences/factorial-outgrows-power
+
+theorem limit-power-over-factorial
+  let x ∈ ℝ                                                           (H1)
+  then        lim(n → ∞) xⁿ/n! = 0
+  metamath-proof stdlib/sequences/limit-power-over-factorial
+  lean-proof  stdlib/sequences/limit-power-over-factorial

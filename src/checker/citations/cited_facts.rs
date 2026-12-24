@@ -654,7 +654,15 @@ pub(in crate::checker) fn facing_of(
     }
     let (il, ir) = (&item.children()[0], &item.children()[1]);
     let (cl, cr) = (&claim.children()[0], &claim.children()[1]);
-    if meets(il, cl) || meets(ir, cr) {
+    // A side dropping an identity element meets both of the other's, K + 0
+    // and K of `K + 0 = K`: the way both sides are written alike is the way
+    // the two face.
+    let written = |a: &Node, b: &Node| a.spelt_alike(b);
+    if written(il, cl) && written(ir, cr) {
+        Some(Facing::Straight)
+    } else if written(il, cr) && written(ir, cl) {
+        Some(Facing::Turned)
+    } else if meets(il, cl) || meets(ir, cr) {
         Some(Facing::Straight)
     } else if meets(il, cr) || meets(ir, cl) {
         Some(Facing::Turned)

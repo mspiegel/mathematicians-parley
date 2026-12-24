@@ -248,6 +248,8 @@ public import Parley.Stdlib.Sequences.LimitSqueeze
 public import Parley.Stdlib.Sequences.LimitOneOverN
 public import Parley.Stdlib.Sequences.LimitLaterStart
 public import Parley.Stdlib.Sequences.LimitSubsequence
+public import Parley.Stdlib.Sequences.FactorialOutgrowsPower
+public import Parley.Stdlib.Sequences.LimitPowerOverFactorial
 public import Parley.Stdlib.Sets.SubsetAntisymmetric
 public import Parley.Stdlib.Sums.ProductIntegerTerms
 public import Parley.Stdlib.Sums.ProductConstant
@@ -1312,6 +1314,7 @@ public import Parley.Tests.Elaborator.AnEqualFunctionPutInAPhrase.DerivativesOfE
 public import Parley.Tests.Elaborator.AnEqualFunctionPutInAPhrase.TheFirstDerivative
 public import Parley.Tests.Elaborator.AnEqualFunctionPutInAPhrase.AnEqualFunctionNamedAsThePhraseBinds
 public import Parley.Tests.Elaborator.AnEquationThePairsMakeTrue.AnEquationThePairsMakeTrue
+public import Parley.Tests.Elaborator.AnEquationTurnedAboutAZero.ASumWithZeroPutForItsTerm
 public import Parley.Tests.Elaborator.AnEquationTurnedInside.AnEquationTurnedInside
 public import Parley.Tests.Elaborator.AnExhibitAtAnIdentityElement.AnExhibitAtAnIdentityElement
 public import Parley.Tests.Elaborator.AnExhibitFromAnAnd.TwoWitnessesFromAnAnd
@@ -1361,6 +1364,7 @@ public import Parley.Tests.Elaborator.AnObtainFromTwoSentences.AnObtainFromTwoSe
 public import Parley.Tests.Elaborator.AnObtainInAnotherOrder.AnObtainInAnotherOrder
 public import Parley.Tests.Elaborator.AnOddFactorOfAnEvenProduct.AnOddFactorOfAnEvenProduct
 public import Parley.Tests.Elaborator.AnOrderClaimedWithAnIdentity.AnOrderClaimedWithAnIdentity
+public import Parley.Tests.Elaborator.AnOrderTurnedByANegativeProduct.AProductTurnedByMinusOne
 public import Parley.Tests.Elaborator.AnOtherFormRestatedUnderForAll.APartRestatedUnderForAll
 public import Parley.Tests.Elaborator.AnOtherFormRestatedUnderForAll.APointRestatedUnderForAll
 public import Parley.Tests.Elaborator.AnOtherFormRestatedUnderForAll.APointOffALineRestatedUnderForAll
@@ -2607,6 +2611,8 @@ public import Parley.Tests.Stdlib.Sequences.ASmallMultiple
 public import Parley.Tests.Stdlib.Sequences.FourOverM
 public import Parley.Tests.Stdlib.Sequences.FromTheThirdTerm
 public import Parley.Tests.Stdlib.Sequences.AlongASubsequence
+public import Parley.Tests.Stdlib.Sequences.PowersOfMinusThreeOverFactorials
+public import Parley.Tests.Stdlib.Sequences.PowersOfTwoFromTheThird
 public import Parley.Tests.Stdlib.Sets.Choice
 public import Parley.Tests.Stdlib.Sets.Extensionality
 public import Parley.Tests.Stdlib.Sets.EmptySet

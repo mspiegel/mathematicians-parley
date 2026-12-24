@@ -1,0 +1,14 @@
+theorem a-sum-with-zero-put-for-its-term
+  note        The step writes line 1 turned round. With its zero dropped
+              K + 0 is K, so either way round would meet the line; the way
+              the two are written says which is meant.
+  let y ∈ ℝ                                                           (H1)
+  let K ∈ ℕ                                                           (H2)
+  assume y^K ≤ 5                                                      (H3)
+  then y^(K + 0) ≤ 5
+
+1.  K + 0 = K
+    algebra
+
+2.  y^(K + 0) ≤ 5
+    substitute K = K + 0 (line 1) into H3

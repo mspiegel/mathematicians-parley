@@ -1,0 +1,14 @@
+theorem a-product-turned-by-minus-one
+  note        The row multiplies by −1, and writes −(a·b) as (−a)·b: one
+              product with its sign moved, not two terms.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let v ∈ ℝ                                                           (H3)
+  assume −v ≤ a·b                                                     (H4)
+  then (−a)·b ≤ v
+
+1.  (−a)·b ≤ v
+    inequalities
+      −v ≤ a·b             H4
+      v ≥ (−a)·b           multiplying by −1
+      (−a)·b ≤ v           restate

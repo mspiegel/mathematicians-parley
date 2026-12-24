@@ -381,6 +381,25 @@ impl<'a> Elaborator<'a> {
         }
     }
 
+    /// The number `spare` is; None where it holds an atom. Atoms that are
+    /// products are read as polynomials, so that (−c)·(1/n) and c·(1/n),
+    /// two atoms of a linear expression, add to nothing.
+    fn constant_left(&self, spare: &linear::Linear) -> Option<Q> {
+        let labels = &self.b.flabel;
+        let whole = spare
+            .weight
+            .iter()
+            .map(|(atom, weight)| {
+                field::read(&self.to_term(atom), labels)
+                    .times(&field::Quotient::whole(field::constant(weight.clone())))
+            })
+            .fold(
+                field::Quotient::whole(field::constant(spare.constant.clone())),
+                |sum, one| sum.plus(&one),
+            );
+        field::exactly(&whole.over, &whole.under)?.constant_value()
+    }
+
     /// ( scope -> goal ) from `parts`, each at its multiple, with the goal
     /// denied taken once: `combination` of an order, what is left over a
     /// constant; one equation at a whole multiple, `one_equation_scaled`;
@@ -436,14 +455,14 @@ impl<'a> Elaborator<'a> {
             };
             spare = spare.minus(&one.side.scaled(&part.times));
         }
-        if !spare.constant_only() {
+        let Some(spare) = self.constant_left(&spare) else {
             return Ok(Route::no("what is left over is not a constant"));
-        }
+        };
         let (left, right) = (self.rpn(&left), self.rpn(&right));
         if let [only] = parts {
             let equation =
                 linear::fact(&only.said, &labels).is_some_and(|f| f.how == How::Eq);
-            if equation && spare.constant.is_zero() && only.times.is_integer() {
+            if equation && spare.is_zero() && only.times.is_integer() {
                 let at = (only.cited.clone(), only.said.clone());
                 return self.one_equation_scaled(
                     &at,
@@ -457,16 +476,7 @@ impl<'a> Elaborator<'a> {
                 );
             }
         }
-        self.combination(
-            parts,
-            &left,
-            &right,
-            how,
-            &spare.constant,
-            scope,
-            facts,
-            lines,
-        )
+        self.combination(parts, &left, &right, how, &spare, scope, facts, lines)
     }
 
     /// ( scope -> ¬ l = r ), `equation` being l = r, from `parts`, each at

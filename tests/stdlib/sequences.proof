@@ -16,6 +16,8 @@ import mundane theorem    stdlib/functions/function-into
 import theorem            stdlib/sequences/limit-one-over-n
 import theorem            stdlib/sequences/limit-later-start
 import theorem            stdlib/sequences/limit-subsequence
+import theorem            stdlib/sequences/limit-power-over-factorial
+import mundane theorem    stdlib/sequences/factorial-outgrows-power
 
 theorem a-convergent-bounded-on-both-sides
   let y : ℕ → ℝ                                                       (H1)
@@ -209,3 +211,15 @@ theorem along-a-subsequence
 
 1.  lim(k → ∞) u(t(k)) = P
     thm:limit-subsequence x := u, s := t, L := P, from H4, H5
+
+theorem powers-of-minus-three-over-factorials
+  then lim(m → ∞) (−3)ᵐ/m! = 0
+
+1.  lim(m → ∞) (−3)ᵐ/m! = 0
+    thm:limit-power-over-factorial x := −3
+
+theorem powers-of-two-from-the-third
+  then for all i ∈ ℕ₀, 2^(3 + i)/(3 + i)! ≤ 2³/3!
+
+1.  For all i ∈ ℕ₀, 2^(3 + i)/(3 + i)! ≤ 2³/3!.
+    mun:factorial-outgrows-power y := 2, K := 3

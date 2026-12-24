@@ -36,6 +36,18 @@ import mundane theorem    stdlib/numbers/reciprocal-order
 import mundane theorem    stdlib/numbers/reciprocal-positive
 import definition         stdlib/numbers/abs
 import mundane theorem    stdlib/numbers/pos-int-nat
+import definition         stdlib/counting/factorial
+import mundane theorem    stdlib/counting/factorial-nat
+import mundane theorem    stdlib/numbers/exponent-step
+import mundane theorem    stdlib/numbers/power-nonneg
+import mundane theorem    stdlib/numbers/quotient-nonneg
+import mundane theorem    stdlib/numbers/divide-le
+import mundane theorem    stdlib/numbers/multiply-le-nonneg
+import mundane theorem    stdlib/numbers/abs-quotient
+import mundane theorem    stdlib/numbers/abs-power
+import mundane theorem    stdlib/numbers/quotients-compared
+import theorem            stdlib/numbers/archimedean-natural
+import mundane theorem    stdlib/counting/factorial-nonzero
 
 define sequence-limit: lim(n → ∞) x(n) = L means
        for all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
@@ -1732,3 +1744,313 @@ theorem limit-subsequence
 
 3.  lim(n → ∞) x(s(n)) = L
     D1 x := (n ∈ ℕ ↦ x(s(n))), from 2
+
+mundane theorem factorial-outgrows-power
+  note        Past K, which is above y, each further term is the one before
+              times y/(K + j + 1), which is at most 1.
+  let y ∈ ℝ                                                           (H1)
+  assume y ≥ 0                                                        (H2)
+  let K ∈ ℕ                                                           (H3)
+  assume K > y                                                        (H4)
+  then for all j ∈ ℕ₀, y^(K + j)/(K + j)! ≤ y^K/K!
+
+1.  For all j ∈ ℕ₀, y^(K + j)/(K + j)! ≤ y^K/K!.
+    induction on j starting at 0
+
+    base
+    1.1.  K + 0 = K
+          algebra
+
+    1.2.  y^K/K! ≤ y^K/K!
+          inequalities
+
+    1.3.  y^(K + 0)/(K + 0)! ≤ y^K/K!
+          substitute K = K + 0 (line 1.1) into line 1.2
+
+    step
+    let j ∈ ℕ₀                                                        (K1)
+    assume step 1 is true for j, the induction hypothesis             (IH)
+
+    1.4.  (K + j + 1)! = (K + j)!·(K + j + 1)
+          def:factorial n := K + j
+
+    1.5.  y^(K + j + 1) = y^(K + j)·y
+          mun:exponent-step a := y, m := K + j
+
+    1.6.  (K + j)! ∈ ℕ
+          mun:factorial-nat n := K + j
+
+    1.7.  (K + j)! > 0
+          inequalities, from 1.6
+
+    1.8.  y^(K + j) ≥ 0
+          mun:power-nonneg a := y, m := K + j, from H2
+
+    1.9. y^(K + j)/(K + j)! ≥ 0
+          mun:quotient-nonneg x := y^(K + j), y := (K + j)!, from 1.7, 1.8
+
+    1.10. K + j + 1 > 0
+          inequalities, from H3, K1
+
+    1.11. K + j + 1 ≠ 0
+          inequalities
+            K + j + 1 > 0      1.10
+            K + j + 1 ≠ 0      weakening
+
+    1.12. 0 < j + 1
+          inequalities, from K1
+
+    1.13. K < K + j + 1
+          inequalities
+            0 < j + 1          1.12
+            K < K + j + 1      adding K
+
+    1.14. y < K + j + 1
+          transitivity, from H4, 1.13
+
+    1.15. y ≤ K + j + 1
+          inequalities
+            y < K + j + 1      1.14
+            y ≤ K + j + 1      weakening
+
+    1.16. y/(K + j + 1) ≤ 1
+          calculation
+            y/(K + j + 1) ≤ (K + j + 1)/(K + j + 1)      mun:divide-le x := y, y := K + j + 1, c := K + j + 1, from 1.10, 1.15
+                          = 1                            algebra
+          requires K + j + 1 ≠ 0: from 1.11
+
+    1.17. y/(K + j + 1)·(y^(K + j)/(K + j)!) ≤ 1·(y^(K + j)/(K + j)!)
+          mun:multiply-le-nonneg x := y/(K + j + 1), y := 1, c := y^(K + j)/(K + j)!, from 1.9, 1.16
+          requires K + j + 1 ≠ 0: from 1.11
+
+    1.18. y^(K + j + 1)/(K + j + 1)! = y/(K + j + 1)·(y^(K + j)/(K + j)!)
+          calculation
+            y^(K + j + 1)/(K + j + 1)! = y^(K + j)·y/(K + j + 1)!                 substitute line 1.5
+                                       = y^(K + j)·y/((K + j)!·(K + j + 1))       substitute line 1.4
+                                       = y/(K + j + 1)·(y^(K + j)/(K + j)!)       algebra
+          requires K + j + 1 ≠ 0: from 1.11
+
+    1.19. K + (j + 1) = K + j + 1
+          algebra
+
+    1.20. y^(K + (j + 1))/(K + (j + 1))! ≤ y^K/K!
+          calculation
+            y^(K + (j + 1))/(K + (j + 1))! = y^(K + j + 1)/(K + j + 1)!              substitute line 1.19
+                                           = y/(K + j + 1)·(y^(K + j)/(K + j)!)      1.18
+                                           ≤ 1·(y^(K + j)/(K + j)!)                  1.17
+                                           = y^(K + j)/(K + j)!                      algebra
+                                           ≤ y^K/K!                                  IH
+
+theorem limit-power-over-factorial
+  note        Take K above |x|. From the K-th term on |x|ⁿ/n! is at most
+              |x|ᴷ/K!, and the next term is the last times |x|/(n + 1), so
+              it is at most c/n with c = |x|·|x|ᴷ/K!, which tends to 0.
+  let x ∈ ℝ                                                           (H1)
+  then lim(n → ∞) xⁿ/n! = 0
+
+1.  |x| ≥ 0
+    mun:abs-nonneg
+
+2.  K ∈ ℕ. K > |x|.
+    obtain K: thm:archimedean-natural x := |x|
+
+3.  For all j ∈ ℕ₀, |x|^(K + j)/(K + j)! ≤ |x|^K/K!.
+    mun:factorial-outgrows-power y := |x|, from 1, 2
+
+4.  |x|^K ≥ 0
+    mun:power-nonneg a := |x|, m := K, from 1
+
+5.  K! ∈ ℕ
+    mun:factorial-nat n := K
+
+6.  K! > 0
+    inequalities, from 5
+
+7.  |x|^K/K! ≥ 0
+    mun:quotient-nonneg x := |x|^K, y := K!, from 4, 6
+
+let c = |x|·(|x|^K/K!), a real number                                 (D3)
+    membership
+    reads a bound of n times each term past K
+
+8.  For all n ∈ ℕ, |x^(n + (K + 1))/(n + (K + 1))!| ≤ c·(1/n).
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    8.1.  (K + n + 1)! = (K + n)!·(K + n + 1)
+          def:factorial n := K + n
+
+    8.2.  |x|^(K + n + 1) = |x|^(K + n)·|x|
+          mun:exponent-step a := |x|, m := K + n
+
+    8.3.  (K + n + 1)! ∈ ℕ
+          mun:factorial-nat n := K + n + 1
+
+    8.4.  (K + n + 1)! ≥ 0
+          inequalities, from 8.3
+
+    8.5.  |(K + n + 1)!| = (K + n + 1)!
+          def:abs x := (K + n + 1)!, from 8.4
+
+    8.6.  |x^(K + n + 1)| = |x|^(K + n + 1)
+          mun:abs-power n := K + n + 1
+
+    8.7. (K + n + 1)! ≠ 0
+          mun:factorial-nonzero n := K + n + 1
+
+    8.8. |(K + n + 1)!| ≠ 0
+          substitute |(K + n + 1)!| = (K + n + 1)! (line 8.5) into line 8.7
+
+    8.9. n + (K + 1) = K + n + 1
+          algebra
+
+    8.10.  |x^(K + n + 1)/(K + n + 1)!| = |x^(K + n + 1)|/|(K + n + 1)!|
+          mun:abs-quotient x := x^(K + n + 1), y := (K + n + 1)!, from 8.7
+
+    8.11.  K + n + 1 > 0
+          inequalities, from K1, 2
+
+    8.12. |x|^(K + n)/(K + n)! ≤ |x|^K/K!
+          instantiate j := n in line 3
+
+    8.13. n ≤ K + n + 1
+          inequalities, from 2
+
+    8.14. |x|/(K + n + 1) ≤ |x|/n
+          mun:quotients-compared x := |x|, y := K + n + 1, z := |x|, w := n, from 1, 8.13
+          requires |x| ≤ |x|: inequalities
+          requires 0 < n: inequalities, from K1
+
+    8.15. |x|/(K + n + 1) ≥ 0
+          mun:quotient-nonneg x := |x|, y := K + n + 1, from 1, 8.11
+
+    8.16. |x|^(K + n)/(K + n)!·(|x|/(K + n + 1)) ≤ |x|^K/K!·(|x|/(K + n + 1))
+          mun:multiply-le-nonneg x := |x|^(K + n)/(K + n)!, y := |x|^K/K!, c := |x|/(K + n + 1), from 8.12, 8.15
+
+    8.17. |x|/(K + n + 1)·(|x|^K/K!) ≤ |x|/n·(|x|^K/K!)
+          mun:multiply-le-nonneg x := |x|/(K + n + 1), y := |x|/n, c := |x|^K/K!, from 7, 8.14
+
+    8.18. |x^(n + (K + 1))/(n + (K + 1))!| ≤ c·(1/n)
+          calculation
+            |x^(n + (K + 1))/(n + (K + 1))!| = |x^(K + n + 1)/(K + n + 1)!|                  substitute line 8.9
+                                             = |x^(K + n + 1)|/|(K + n + 1)!|                8.10
+                                             = |x|^(K + n + 1)/|(K + n + 1)!|                substitute line 8.6
+                                             = |x|^(K + n + 1)/(K + n + 1)!                  substitute line 8.5
+                                             = |x|^(K + n)·|x|/(K + n + 1)!                  substitute line 8.2
+                                             = |x|^(K + n)·|x|/((K + n)!·(K + n + 1))        substitute line 8.1
+                                             = |x|^(K + n)/(K + n)!·(|x|/(K + n + 1))        algebra
+                                             ≤ |x|^K/K!·(|x|/(K + n + 1))                    8.16
+                                             = |x|/(K + n + 1)·(|x|^K/K!)                    algebra
+                                             ≤ |x|/n·(|x|^K/K!)                              8.17
+                                             = c·(1/n)                                       algebra, from D3
+          requires |(K + n + 1)!| ≠ 0: from 8.8
+
+9.  lim(n → ∞) 1/n = 0
+    thm:limit-one-over-n
+
+10. For all n ∈ ℕ, 1/n ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    10.1. 1/n ∈ ℝ
+          membership
+
+11. lim(n → ∞) c·(1/n) = c·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ 1/n), L := 0, from 9
+    requires (n ∈ ℕ ↦ 1/n) : ℕ → ℝ: mun:function-into, from 10
+
+12. lim(n → ∞) (−c)·(1/n) = (−c)·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ 1/n), c := −c, L := 0, from 9
+    requires (n ∈ ℕ ↦ 1/n) : ℕ → ℝ: mun:function-into, from 10
+
+13. lim(n → ∞) c·(1/n) = 0
+    substitute
+      lim(n → ∞) c·(1/n) = c·0      11
+      lim(n → ∞) c·(1/n) = 0        algebra
+
+14. lim(n → ∞) (−c)·(1/n) = 0
+    substitute
+      lim(n → ∞) (−c)·(1/n) = (−c)·0      12
+      lim(n → ∞) (−c)·(1/n) = 0           algebra
+
+15. For all n ∈ ℕ, x^(n + (K + 1))/(n + (K + 1))! ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    15.1. x^(n + (K + 1))/(n + (K + 1))! ∈ ℝ
+          membership
+
+16. For all n ∈ ℕ, if n ≥ 1 then (−c)·(1/n) ≤ x^(n + (K + 1))/(n + (K + 1))!.
+    proof
+    let n ∈ ℕ                                                         (K1)
+    assume n ≥ 1                                                      (A1)
+
+    let v = x^(n + (K + 1))/(n + (K + 1))!, a real number             (D4)
+        membership
+        reads the term K + 1 places on
+
+    16.1. |x^(n + (K + 1))/(n + (K + 1))!| ≤ c·(1/n)
+          instantiate n := n in line 8
+
+    16.2. |v| ≤ c·(1/n)
+          substitute v = x^(n + (K + 1))/(n + (K + 1))! (D4) into line 16.1
+
+    16.3. −v ≤ |v|
+          mun:abs-bounds x := v
+
+    16.4. −v ≤ c·(1/n)
+          transitivity, from 16.3, 16.2
+
+    16.5. (−c)·(1/n) ≤ v
+          inequalities
+            −v ≤ c·(1/n)           16.4
+            v ≥ (−c)·(1/n)         multiplying by −1
+            (−c)·(1/n) ≤ v         restate
+
+    16.6. (−c)·(1/n) ≤ x^(n + (K + 1))/(n + (K + 1))!
+          substitute v = x^(n + (K + 1))/(n + (K + 1))! (D4) into line 16.5
+
+17. For all n ∈ ℕ, if n ≥ 1 then x^(n + (K + 1))/(n + (K + 1))! ≤ c·(1/n).
+    proof
+    let n ∈ ℕ                                                         (K1)
+    assume n ≥ 1                                                      (A1)
+
+    17.1. |x^(n + (K + 1))/(n + (K + 1))!| ≤ c·(1/n)
+          instantiate n := n in line 8
+
+    17.2. x^(n + (K + 1))/(n + (K + 1))! ≤ |x^(n + (K + 1))/(n + (K + 1))!|
+          mun:abs-bounds x := x^(n + (K + 1))/(n + (K + 1))!
+
+    17.3. x^(n + (K + 1))/(n + (K + 1))! ≤ c·(1/n)
+          transitivity, from 17.2, 17.1
+
+18. For all n ∈ ℕ, c·(1/n) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    18.1. c·(1/n) ∈ ℝ
+          membership
+
+19. For all n ∈ ℕ, (−c)·(1/n) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    19.1. (−c)·(1/n) ∈ ℝ
+          membership
+
+20. lim(n → ∞) x^(n + (K + 1))/(n + (K + 1))! = 0
+    thm:limit-squeeze a := (n ∈ ℕ ↦ (−c)·(1/n)), b := (n ∈ ℕ ↦ x^(n + (K + 1))/(n + (K + 1))!), c := (n ∈ ℕ ↦ c·(1/n)), L := 0, K := 1, from 13, 14, 16, 17
+    requires (n ∈ ℕ ↦ (−c)·(1/n)) : ℕ → ℝ: mun:function-into, from 19
+    requires (n ∈ ℕ ↦ x^(n + (K + 1))/(n + (K + 1))!) : ℕ → ℝ: mun:function-into, from 15
+    requires (n ∈ ℕ ↦ c·(1/n)) : ℕ → ℝ: mun:function-into, from 18
+
+21. For all n ∈ ℕ, xⁿ/n! ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    21.1. xⁿ/n! ∈ ℝ
+          membership
+
+22. lim(n → ∞) xⁿ/n! = 0
+    thm:limit-later-start x := (n ∈ ℕ ↦ xⁿ/n!), L := 0, K := K + 1, from 20
+    requires (n ∈ ℕ ↦ xⁿ/n!) : ℕ → ℝ: mun:function-into, from 21
