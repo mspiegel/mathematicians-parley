@@ -37,6 +37,7 @@ fn kinds(notes: &[Rewritten]) -> Vec<(&'static str, Vec<usize>)> {
                 Rewrite::Turned { .. } => "turned",
                 Rewrite::Filled { .. } => "filled",
                 Rewrite::MapApplied => "map applied",
+                Rewrite::MapOfValues => "map of values",
                 Rewrite::Dropped(_) => "dropped",
                 Rewrite::OtherForm(_) => "other form",
                 Rewrite::ReadOut(_) => "read out",

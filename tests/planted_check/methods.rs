@@ -626,7 +626,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "membership named for a claim that is no membership",
             vec![
-                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("    def:series-sum L := 2, from 6\n".to_string()), "    membership, from 6\n".to_string()),
+                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("    thm:series-value t := (k ∈ ℕ ↦ 1/T(k)), L := 2, from 6\n    requires (k ∈ ℕ ↦ 1/T(k)) : ℕ → ℝ: mun:function-into, from 3\n".to_string()), "    membership, from 6\n".to_string()),
             ],
             "names membership for",
         ),

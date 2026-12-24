@@ -84,9 +84,12 @@ pub fn open_sort(said: &Phrase) -> String {
 /// its own words write "and" or "or", the level the precedence order leaves
 /// unordered against the connectives, so that beside them it is bracketed
 /// (`GRAMMAR.md`, "Precedence and nesting"). A phrase naming a value has
-/// no level, as `the domain of _` has none: it is a term.
+/// no level, as `the domain of _` has none: it is a term. A series stands
+/// at the level of the sums it is the limit of.
 fn level(said: &Phrase) -> Option<&'static str> {
-    if said.names == PhraseNames::Value {
+    if said.is_series() {
+        Some("summation")
+    } else if said.names == PhraseNames::Value {
         None
     } else if said.words().iter().any(|w| *w == "and" || *w == "or") {
         Some("betweenness")
@@ -116,11 +119,16 @@ pub fn notation_record(p: &PhraseDefine<'_>, sort: &str) -> Record {
         let places: Vec<String> = places.iter().map(usize::to_string).collect();
         fields.insert("places".to_string(), places.join(" "));
     }
-    // A formula in the letter, read as the function on ℕ it gives.
+    // A formula in the letter, read as the function it gives on ℕ, or on
+    // the whole numbers from a slot on.
     if let Some(mapped) = p.said.mapped() {
+        let runs = match mapped.from {
+            Some(from) => format!("from hole {from}"),
+            None => "in ℕ".to_string(),
+        };
         fields.insert(
             "maps".to_string(),
-            format!("hole {} over hole {} in ℕ", mapped.formula, mapped.letter),
+            format!("hole {} over hole {} {runs}", mapped.formula, mapped.letter),
         );
     }
     if let Some(level) = level(&p.said) {

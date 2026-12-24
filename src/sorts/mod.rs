@@ -696,16 +696,15 @@ fn notation_named<'r>(records: &'r mut [Record], name: &str) -> Option<&'r mut R
 /// The `sort` line of a phrase's notation, as the reading of `made`, the
 /// definition record its define stands for, settles its slots.
 pub fn phrase_sort(said: &Phrase, made: &Record, env: Env) -> String {
+    // A hole per letter its pattern writes, the letter a phrase binds in
+    // each of its holes.
+    let letters: Vec<&str> = said.holes().into_iter().map(PhraseHole::letter).collect();
     match said.names {
-        // A hole per letter its pattern writes, the letter a phrase binds in
-        // each of its holes.
         PhraseNames::Statement => {
-            let letters: Vec<&str> =
-                said.holes().into_iter().map(PhraseHole::letter).collect();
             let holes = infer::sort_lines_of_record(made, env, &letters);
             format!("{} → formula", holes.join(", "))
         }
-        PhraseNames::Value => infer::value_phrase_sort(made, env, &said.slots()),
+        PhraseNames::Value => infer::value_phrase_sort(made, env, &letters),
     }
 }
 

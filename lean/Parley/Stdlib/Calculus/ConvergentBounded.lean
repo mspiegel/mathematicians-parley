@@ -4,10 +4,7 @@ public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -20,10 +17,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
-public import Parley.Items.Stdlib.Calculus
+public import Parley.Stdlib.Calculus.ConvergentAbsBounded
 public import Parley.Stdlib.Numbers.AbsBounds
 
 /-! Written from corpus/stdlib/calculus.proof by parley build lean. -/
@@ -32,10 +26,10 @@ public section
 
 namespace Parley.Stdlib.Calculus.ConvergentBounded
 
-theorem convergent_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds L)) :
+theorem convergent_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε))) :
     (∃ B : ℝ, ∀ m : ℤ, 0 < m → x m ≤ B) := by
   -- 1. obtain B: thm:convergent-abs-bounded, from H3
-  obtain ⟨B, s1⟩ := (Parley.Items.Stdlib.Calculus.thm_convergent_abs_bounded (x := x) (L := L) hH3)
+  obtain ⟨B, s1⟩ := (Parley.Stdlib.Calculus.ConvergentAbsBounded.convergent_abs_bounded (x := x) (L := L) hH3)
   -- 2. proof
   have s2 : ∀ m : ℤ, 0 < m → x m ≤ B := by
     intro m hK1

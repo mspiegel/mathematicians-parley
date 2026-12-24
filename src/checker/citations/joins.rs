@@ -1,6 +1,7 @@
 //! Recursions cited, joins, function types and codomains.
 
 use super::*;
+use crate::checker::formulas::define_labels;
 use crate::checker::shapes::Shape;
 use crate::citing;
 use crate::corpus::{proof, ArgumentRole, DefineLine, HeadArgument, Recursion};
@@ -483,6 +484,9 @@ pub fn check_joins(
     library: &Library,
     known: &Known,
 ) {
+    // A define of the file or one it imports is read beside the lines as a
+    // `let` of the theorem is.
+    let defines = define_labels(thm, known.env.scopes);
     for step in &thm.steps {
         let verb = if step.just.head.is(Method::Join) {
             "joins"
@@ -495,7 +499,7 @@ pub fn check_joins(
             .just
             .refs
             .iter()
-            .filter(|r| !thm.defines.iter().any(|d| &d.label == *r))
+            .filter(|r| !defines.contains(*r))
             .collect();
         let listed = lines
             .iter()
@@ -544,13 +548,17 @@ pub fn check_joins(
         // A reference to nothing is `check_references`'s to report.
         let scope = known.scope(step);
         let mut cited: Vec<(&String, Vec<Node>)> = Vec::new();
+        // A define of the file is no line in scope: it reads the names in
+        // the others, and gives no sentence of its own.
+        let mut unread = false;
         for r in &step.just.refs {
-            let Some(stated) = scope.get(r).filter(|s| known.reads(s)) else {
-                continue;
-            };
-            cited.push((r, known.writes(stated)));
+            match scope.get(r).filter(|s| known.reads(s)) {
+                Some(stated) => cited.push((r, known.writes(stated))),
+                None if defines.contains(r) && !scope.contains_key(r) => {}
+                None => unread = true,
+            }
         }
-        if cited.len() != step.just.refs.len() {
+        if unread {
             continue;
         }
         // Where the step cites a define, a name and what it names are one
@@ -587,7 +595,7 @@ pub fn check_joins(
                 .any(|(_, parts)| parts.iter().any(|p| known.alike(p, n)))
         });
         for (r, parts) in &cited {
-            if read_out && thm.defines.iter().any(|d| &d.label == *r) {
+            if read_out && defines.contains(*r) {
                 continue;
             }
             if !parts.iter().any(|p| claimed.iter().any(|n| alike(p, n))) {

@@ -1,0 +1,94 @@
+import definition         stdlib/sequences/sequence-limit
+import definition         stdlib/sequences/series
+import theorem            stdlib/sequences/series-value
+import theorem            stdlib/sequences/series-value-from-zero
+import mundane theorem    stdlib/functions/function-into
+
+define s(n) := Σ(k = 1 to n) 1/k, for n ∈ ℕ                           (D0)
+       reads a partial sum over ℕ
+
+define r(n) := Σ(k = 1 to n) 1/k, for n ∈ ℕ₀                          (D1)
+       reads a partial sum over ℕ₀
+
+theorem a-file-define-over-the-naturals-under-a-limit
+  let K ∈ ℝ                                                           (H1)
+  assume lim(n → ∞) s(n) = K                                          (H2)
+  then lim(n → ∞) Σ(k = 1 to n) 1/k = K
+
+1.  lim(n → ∞) Σ(k = 1 to n) 1/k = K
+    restate D0, H2
+
+theorem a-file-define-from-zero-under-a-limit
+  note        r is defined at 0 too, where the limit does not ask it.
+  let K ∈ ℝ                                                           (H1)
+  assume lim(n → ∞) r(n) = K                                          (H2)
+  then lim(n → ∞) Σ(k = 1 to n) 1/k = K
+
+1.  lim(n → ∞) Σ(k = 1 to n) 1/k = K
+    restate D1, H2
+
+theorem a-file-define-inside-a-formula-under-a-limit
+  let K ∈ ℝ                                                           (H1)
+  assume lim(n → ∞) r(n)/n = K                                        (H2)
+  then lim(n → ∞) (Σ(k = 1 to n) 1/k)/n = K
+
+1.  lim(n → ∞) (Σ(k = 1 to n) 1/k)/n = K
+    restate D1, H2
+
+theorem a-series-of-a-named-sequence
+  let t : ℕ → ℝ                                                       (H1)
+  let L ∈ ℝ                                                           (H2)
+  assume lim(n → ∞) Σ(k = 1 to n) t(k) = L                            (H3)
+  then Σ(k = 1 to ∞) t(k) = L
+
+1.  Σ(k = 1 to ∞) t(k) = L
+    thm:series-value, from H3
+
+theorem a-series-from-zero-of-a-named-sequence
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let L ∈ ℝ                                                           (H2)
+  assume lim(n → ∞) Σ(k = 0 to n) t(k) = L                            (H3)
+  then Σ(k = 0 to ∞) t(k) = L
+
+1.  Σ(k = 0 to ∞) t(k) = L
+    thm:series-value-from-zero, from H3
+
+theorem a-series-from-zero-of-a-formula
+  let L ∈ ℝ                                                           (H1)
+  assume lim(n → ∞) Σ(k = 0 to n) 1/2ᵏ = L                            (H2)
+  assume for all k ∈ ℕ₀, 1/2ᵏ ∈ ℝ                                     (H3)
+  then Σ(k = 0 to ∞) 1/2ᵏ = L
+
+1.  Σ(k = 0 to ∞) 1/2ᵏ = L
+    thm:series-value-from-zero t := (k ∈ ℕ₀ ↦ 1/2ᵏ), from H2
+    requires (k ∈ ℕ₀ ↦ 1/2ᵏ) : ℕ₀ → ℝ: mun:function-into, from H3
+
+theorem a-series-over-a-renamed-letter
+  assume Σ(k = 1 to ∞) 1/k = 2                                        (H1)
+  then Σ(j = 1 to ∞) 1/j = 2
+
+1.  Σ(j = 1 to ∞) 1/j = 2
+    restate H1
+
+theorem a-named-series-over-a-renamed-letter
+  let t : ℕ → ℝ                                                       (H1)
+  assume Σ(k = 1 to ∞) t(k) = 2                                       (H2)
+  then Σ(j = 1 to ∞) t(j) = 2
+
+1.  Σ(j = 1 to ∞) t(j) = 2
+    restate H2
+
+theorem a-series-is-not-a-number
+  let t : ℕ → ℝ                                                       (H1)
+  assume Σ(k = 1 to ∞) t(k) ≠ 2                                       (H2)
+  then not (Σ(j = 1 to ∞) t(j) = 2)
+
+1.  not (Σ(j = 1 to ∞) t(j) = 2)
+    restate H2
+
+theorem a-series-by-its-definition
+  let t : ℕ → ℝ                                                       (H1)
+  then Σ(k = 1 to ∞) t(k) = the L ∈ ℝ such that lim(n → ∞) Σ(k = 1 to n) t(k) = L
+
+1.  Σ(k = 1 to ∞) t(k) = the L ∈ ℝ such that lim(n → ∞) Σ(k = 1 to n) t(k) = L
+    def:series

@@ -29,7 +29,7 @@ public section
 namespace Parley.Tests.Elaborator.ASymbolDefineReadAtAPoint.ASymbolDefineReadAtAPointOfANamedSet
 
 theorem a_symbol_define_read_at_a_point_of_a_named_set (f : ℝ → ℝ) (c : ℝ) (hH3 : c > 0) :
-    (fun x : ℝ => f x / 2) c = f c / 2 := by
+    f c / 2 = f c / 2 := by
   set P : Set ℝ := {t : ℝ | t > 0} with hD2
   -- 1. def:set-builder u := c, from D2, H3
   have s1 : c ∈ P := by

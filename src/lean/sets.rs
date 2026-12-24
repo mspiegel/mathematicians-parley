@@ -38,7 +38,7 @@ pub const INVERSE: &str = "LeanBridges.Functions.inverse";
 
 /// The one member of a set a property holds of, in the bridges: Hilbert's
 /// choice of a member with the property.
-const THE: &str = "LeanBridges.Reasoning.the";
+pub(super) const THE: &str = "LeanBridges.Reasoning.the";
 
 /// f = g of functions on sets, one domain and one value at each point.
 pub const SAME_FUNCTION: &str = "LeanBridges.Functions.SameFunction";

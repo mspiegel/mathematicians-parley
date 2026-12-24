@@ -2186,19 +2186,6 @@ notation product
               product of a sum or a difference writes its brackets. Over a
               range with no whole number in it the product is 1.
 
-notation series
-  pattern     Σ(_ = _ to ∞) _
-  sort        number, number, number → number
-  level       summation
-  binds       hole 1 over hole 3
-  reads       the sum, from, without end, of
-  metamath-syntax csu over ( ZZ>= ` M )
-  metamath-builds _2 cuz cfv _3 _1 csu
-  note        The sum of the third hole for every whole number from the second
-              on: the value of the series, which def:stdlib/calculus/series-sum
-              says is the limit of its partial sums. set.mm sums over the
-              upper integers from M, and ℕ is those from 1.
-
 notation integral
   pattern     ∫(_ to _) _ d_
   sort        number, number, number, number → number
@@ -2251,21 +2238,6 @@ notation sum-over-condition
               Σ(d ∈ ℕ : d divides n) d, the sum of the divisors of n. It is
               the sum over a set built by `{_ ∈ _ : _}`, written without
               naming the set.
-
-notation tends-to
-  pattern     _ → _ as _ → ∞
-  sort        number, number, number → formula
-  level       relational
-  binds       hole 3 over hole 1
-  reads       tends to, as, grows without end
-  metamath-syntax ~~> of the sequence ( n e. NN |-> a )
-  metamath-builds _3 cn _1 cmpt _2 cli wbr
-  note        A sequence tending to a limit, written as a textbook writes it:
-              the first hole is its n-th term, and the third names n. The
-              sequence is indexed by ℕ. set.mm's `~~>` is a relation between
-              the sequence and the limit, so this names that relation and
-              introduces nothing; def:stdlib/calculus/tends-to says what it
-              means in ε and N.
 
 notation prime
   pattern     _ is prime

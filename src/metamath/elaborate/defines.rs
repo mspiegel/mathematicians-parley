@@ -636,8 +636,7 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> at ∈ domain ) where `entry` places a letter a binder gives
-    /// (`DomainSaid::Member`, `DomainSaid::SumRange`), or a sequence's index
-    /// under its limit, which runs over ℕ (`DomainSaid::LimitIndex`), and
+    /// (`DomainSaid::Member`, `DomainSaid::SumRange`), and
     /// `at` is a setvar the scope holds in the binder's set, as the walk
     /// under the binder lays it down: carried from that set into the domain
     /// (`member_within`). None for any other entry or argument.
@@ -661,10 +660,6 @@ impl<'a> Elaborator<'a> {
         let set = match &entry.said {
             DomainSaid::Member { set } => set,
             DomainSaid::SumRange { range } => range,
-            DomainSaid::LimitIndex => {
-                let naturals = t!(System::N.label());
-                return self.held_in_domain(at, &naturals, domain, scope, held);
-            }
             _ => return Ok(None),
         };
         let Some(set) = self.binder_set_held(set, at, held)? else {
@@ -753,11 +748,7 @@ impl<'a> Elaborator<'a> {
         held: &Facts,
     ) -> Checked<Option<Proof>> {
         let set = set.clone();
-        let member = match self.held(held, &t!(at, &set, "wcel"), scope)? {
-            Some(member) => Some(member),
-            None => self.held_from_upper(at, &set, scope, held)?,
-        };
-        let Some(member) = member else {
+        let Some(member) = self.held(held, &t!(at, &set, "wcel"), scope)? else {
             return Ok(None);
         };
         if set == *domain {
@@ -766,35 +757,6 @@ impl<'a> Elaborator<'a> {
         Ok(self
             .member_within(at, &set, domain, member, scope, held)?
             .built())
-    }
-
-    /// ( scope -> at ∈ set ) for ℕ or ℕ₀ where a series holds its letter in
-    /// the integers from its start, `at e. ( ZZ>= ` 1 )`, carried by the
-    /// lemma saying the two are one set (`rules::UPPER_INTEGERS`,
-    /// `eleqtrrdi`). None for another set, or where that is not held.
-    fn held_from_upper(
-        &mut self,
-        at: &Rpn,
-        set: &Rpn,
-        scope: &Rpn,
-        held: &Facts,
-    ) -> Checked<Option<Proof>> {
-        let Some(upper) = rules::UPPER_INTEGERS
-            .iter()
-            .find(|u| set.alone() == Some(u.system))
-        else {
-            return Ok(None);
-        };
-        let from = t!(upper.start, "cuz", "cfv");
-        let Some(member) = self.held(held, &t!(at, &from, "wcel"), scope)? else {
-            return Ok(None);
-        };
-        let same = self.b.ap(upper.lemma, &binds! {}, &[]);
-        Ok(Some(self.b.ap(
-            "eleqtrrdi",
-            &binds! {"ph" => scope, "A" => at, "B" => &from, "C" => set},
-            &[&member, &same],
-        )))
     }
 
     /// ( scope -> at ∈ domain ) by one entry of `domains_read`, where its
@@ -914,7 +876,6 @@ impl<'a> Elaborator<'a> {
             // The claim's member, which the scope under its binder holds.
             // A binder's letter, which `bound_in_domain` takes.
             DomainSaid::Member { .. } | DomainSaid::SumRange { .. } => Ok(None),
-            DomainSaid::LimitIndex => Ok(None),
             // The membership rule's derivation of the argument with its
             // define written out, carried back across the define to the
             // argument as the page writes it, and up to the domain.
@@ -1011,12 +972,16 @@ impl<'a> Elaborator<'a> {
         // asks nothing of the page, which says the line of every member, so
         // the checker records nothing for it. The scope the read is made
         // under holds the binder's own membership, k ∈ ℕ under "for all
-        // k ∈ ℕ", and a term built from it is in a number system by its
-        // parts, n + 1 ∈ ℕ₀ under "for all n ∈ ℕ₀".
+        // k ∈ ℕ", or a sum's range the index is in, k ∈ {1, …, n}, which
+        // lies in the system; and a term built from it is in a number
+        // system by its parts, n + 1 ∈ ℕ₀ under "for all n ∈ ℕ₀".
         if let Some(proof) = self.held(held, &wanted, scope)? {
             return Ok(Built(proof));
         }
         if domain.alone().and_then(System::of_label).is_some() {
+            if let Some(proof) = self.index_in_system(&self.to_term(&wanted), scope)? {
+                return Ok(Built(proof));
+            }
             if let Built(proof) = self.part(at, domain, scope, held)? {
                 return Ok(Built(proof));
             }

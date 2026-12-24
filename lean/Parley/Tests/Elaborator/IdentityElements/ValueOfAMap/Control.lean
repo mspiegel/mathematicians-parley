@@ -24,9 +24,10 @@ public section
 namespace Parley.Tests.Elaborator.IdentityElements.ValueOfAMap.Control
 
 theorem control (a : ℝ) (b : ℝ) (x : ℝ) (hH3 : x ∈ (Set.Icc a b : Set ℝ)) :
-    (fun y : ℝ => 2 * y) x = 2 * x := by
+    2 * x = 2 * x := by
   set h : ℝ → ℝ := (fun y : ℝ => 2 * y) with hD1
   -- 1. D1, from H3
-  simp (disch := omega) only [hD1]
+  have s1 : h x = 2 * x := by simp (disch := omega) only [hD1]
+  exact s1
 
 end Parley.Tests.Elaborator.IdentityElements.ValueOfAMap.Control

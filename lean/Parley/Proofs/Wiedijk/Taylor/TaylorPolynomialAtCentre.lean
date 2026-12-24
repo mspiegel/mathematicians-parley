@@ -103,7 +103,7 @@ theorem taylor_polynomial_at_centre (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set �
   -- 16. thm:zeroth-derivative-at-a-point, from H1, H2, 14
   have s16 : (Parley.Items.Stdlib.Derivatives.nthDerivative f D (0 : ℤ)).1 c = f c := by exact (Parley.Proofs.Wiedijk.Taylor.ZerothDerivativeAtAPoint.zeroth_derivative_at_a_point (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (c := c) s14)
   -- 17. substitute line 6
-  have s17 : P c = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) c := congrArg (fun t : ℝ → ℝ => t c) s6
+  have s17 : P c = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (c - c) ^ k.toNat : ℝ)) := congrArg (fun t : ℝ → ℝ => t c) s6
   -- 18. restate 17
   have s18 : P c = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (c - c) ^ k.toNat : ℝ)) := by exact s17
   -- 19. instantiate k := 0 in line 2, from 13

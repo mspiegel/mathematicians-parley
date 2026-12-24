@@ -35,7 +35,7 @@ public section
 namespace Parley.Stdlib.Continuity.ContinuousConstant
 
 theorem continuous_constant (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (C : ℝ) :
-    (D ⊆ D ∧ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ D, abs (a - c) < δ → abs ((fun x : ℝ => C) a - (fun x : ℝ => C) c) < ε)))) := by
+    (D ⊆ D ∧ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ D, abs (a - c) < δ → abs (C - C) < ε)))) := by
   -- 1. membership
   have s1 : ∀ x ∈ D, True := by intro x h_x; exact by trivial
   -- 2. mun:function-into, from 1

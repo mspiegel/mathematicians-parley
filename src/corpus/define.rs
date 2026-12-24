@@ -449,15 +449,24 @@ pub enum Piece {
         slot: String,
         letter: String,
     },
+    /// `Σ(k = m to ∞)`, the opening of a series: the letter it binds and
+    /// the slot it runs from.
+    Series {
+        letter: String,
+        from: String,
+    },
 }
 
-/// The two holes of a pattern read together as a function, counted from 1.
+/// The holes of a pattern read together as a function, counted from 1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MappedHoles {
     /// The hole holding the function's value, a formula in the letter.
     pub formula: usize,
     /// The hole holding the letter.
     pub letter: usize,
+    /// The hole holding the whole number the letter runs from, the m of
+    /// `Σ(k = m to ∞) t(k)`. None where it runs over ℕ.
+    pub from: Option<usize>,
 }
 
 /// One hole of a phrase's pattern, by the letter the define writes there.
@@ -513,6 +522,9 @@ impl Piece {
                 vec![PhraseHole::Slot(slot), PhraseHole::Bound(letter)]
             }
             Piece::Mapped { slot, .. } => vec![PhraseHole::Mapped(slot)],
+            Piece::Series { letter, from } => {
+                vec![PhraseHole::Bound(letter), PhraseHole::Slot(from)]
+            }
         }
     }
 
@@ -549,6 +561,7 @@ impl Piece {
             Piece::Binding { word, .. } => format!("{word}(_ → _)"),
             Piece::Applied { .. } => "_(_)".to_string(),
             Piece::Mapped { .. } => "_".to_string(),
+            Piece::Series { .. } => "Σ(_ = _ to ∞)".to_string(),
         }
     }
 }
@@ -657,7 +670,8 @@ impl Phrase {
 
     /// The hole of its pattern a use fills with a formula in the bound
     /// letter, and the letter's hole, counted from 1: 2 and 1 of `lim(_ →
-    /// ∞) _ = _`. None for a phrase that takes no such formula.
+    /// ∞) _ = _`, and 3 and 1 of `Σ(_ = _ to ∞) _`, whose letter runs from
+    /// hole 2. None for a phrase that takes no such formula.
     pub fn mapped(&self) -> Option<MappedHoles> {
         let holes = self.holes();
         let at = |wanted: fn(&PhraseHole<'_>) -> bool| {
@@ -666,7 +680,16 @@ impl Phrase {
         Some(MappedHoles {
             formula: at(|h| matches!(h, PhraseHole::Mapped(_)))?,
             letter: at(|h| matches!(h, PhraseHole::Bound(_)))?,
+            from: match self.is_series() {
+                true => at(|h| matches!(h, PhraseHole::Slot(_))),
+                false => None,
+            },
         })
+    }
+
+    /// Whether it is the symbol of a series, `Σ(k = m to ∞) t(k)`.
+    pub fn is_series(&self) -> bool {
+        matches!(self.pieces.first(), Some(Piece::Series { .. }))
     }
 
     /// Whether the phrase binds a letter, as `lim(x → a) f(x) = L` does.
@@ -752,6 +775,7 @@ impl Phrase {
                 Piece::Applied { slot, letter } | Piece::Mapped { slot, letter } => {
                     format!("{slot}({letter})")
                 }
+                Piece::Series { letter, from } => format!("Σ({letter} = {from} to ∞)"),
             })
             .collect::<Vec<_>>()
             .join(" ")
@@ -768,11 +792,12 @@ impl Phrase {
         slots
     }
 
-    /// Whether it is a symbol, `f′` or `f⁽ᵏ⁾`, and not words.
+    /// Whether it is a symbol, `f′`, `f⁽ᵏ⁾` or `Σ(k = m to ∞) t(k)`, and
+    /// not words.
     pub fn is_symbol(&self) -> bool {
         self.pieces
             .iter()
-            .any(|p| matches!(p, Piece::Marked { .. }))
+            .any(|p| matches!(p, Piece::Marked { .. } | Piece::Series { .. }))
     }
 
     /// The words between its slots, for a message and for the reads line
@@ -788,7 +813,8 @@ impl Phrase {
                 | Piece::Run { .. }
                 | Piece::Marked { .. }
                 | Piece::Applied { .. }
-                | Piece::Mapped { .. } => None,
+                | Piece::Mapped { .. }
+                | Piece::Series { .. } => None,
             })
             .collect()
     }
@@ -1659,7 +1685,8 @@ fn phrase_parts(head: PhraseHead<'_>) -> Route<DefineParts> {
     }
     let names_symbol =
         words.first().and_then(|w| marked(w)).is_some() && words.get(1) == Some(&"is");
-    if words.first() == Some(&"the") || names_symbol {
+    let names_series = words.first().is_some_and(|w| w.starts_with("Σ("));
+    if words.first() == Some(&"the") || names_symbol || names_series {
         return noun_phrase_parts(name, &words);
     }
     let Some(at) = words.iter().position(|w| *w == "means") else {
@@ -1900,6 +1927,50 @@ fn binding_pieces(name: &str, phrase: &str, said: &[&str]) -> Route<Vec<Piece>> 
     }
 }
 
+/// The pieces of the symbol of a series, `said` its words before `is`:
+/// `Σ(k = m to ∞) t(k)`, the letter, `=` and a slot, `to ∞` closing the
+/// bracket, then a slot applied to the letter (`SYNTAX.md`, "A symbol may
+/// bind a letter"). Or a decline saying what is wrong with it.
+fn series_pieces(name: &str, phrase: &str, said: &[&str]) -> Route<Vec<Piece>> {
+    let read = match said {
+        [opening, "=", from, "to", "∞)", applied] => {
+            opening.strip_prefix("Σ(").and_then(|letter| {
+                let (function, argument) =
+                    applied.strip_suffix(')')?.split_once('(')?;
+                let names = [letter, *from, function, argument];
+                (names.iter().all(|n| is_one_name(n)) && argument == letter)
+                    .then_some((letter, *from, function))
+            })
+        }
+        _ => None,
+    };
+    let Some((letter, from, function)) = read else {
+        return Route::no(format!(
+            "define {name}: the symbol of a series is written as `Σ(k = m to ∞) t(k)`, a letter, `=` and a slot, `to ∞` closing the bracket, then a slot applied to the letter, and {} is not",
+            repr(phrase)
+        ));
+    };
+    if letter == from || letter == function {
+        return Route::no(format!(
+            "define {name}: the letter {letter} its phrase binds stands in a slot of it too"
+        ));
+    }
+    let pieces = vec![
+        Piece::Series {
+            letter: letter.to_string(),
+            from: from.to_string(),
+        },
+        Piece::Mapped {
+            slot: function.to_string(),
+            letter: letter.to_string(),
+        },
+    ];
+    match slots_apart(name, phrase, &pieces) {
+        Built(()) => Built(pieces),
+        Declined(d) => Declined(d),
+    }
+}
+
 /// Whether a phrase's slots stand apart: a word between any two, or `«…»`
 /// marking them as slots side by side, and no letter in two slots. A
 /// decline says which is wrong.
@@ -1944,6 +2015,12 @@ fn noun_phrase_parts(name: &str, words: &[&str]) -> Route<DefineParts> {
         if let Some(piece) = marked(symbol) {
             return value_parts(name, vec![piece], &words[at + 1..]);
         }
+    }
+    if said.first().is_some_and(|w| w.starts_with("Σ(")) {
+        return match series_pieces(name, &phrase, said) {
+            Built(pieces) => value_parts(name, pieces, &words[at + 1..]),
+            Declined(d) => Declined(d),
+        };
     }
     let mut pieces = vec![Piece::Word("the".to_string())];
     for &w in &said[1..] {
@@ -2162,6 +2239,8 @@ pub fn defined_marks(text: &str) -> Vec<char> {
         .flat_map(|piece| match piece {
             Piece::Marked { mark, .. } => mark.into_iter().collect(),
             Piece::Run { .. } => vec!['«', '»'],
+            Piece::Binding { slot: None, .. } => vec!['→', '∞'],
+            Piece::Series { .. } => vec!['Σ', '∞'],
             _ => Vec::new(),
         })
         .collect()

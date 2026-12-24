@@ -6,14 +6,11 @@ public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Function
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -29,12 +26,10 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.SetNotationForOrder
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
 public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Numbers
+public import Parley.Items.Stdlib.Sequences
 public import Parley.Items.Stdlib.Sets
 public import Parley.Stdlib.Calculus.IncreasingTerms
 
@@ -45,7 +40,7 @@ public section
 namespace Parley.Stdlib.Calculus.MonotoneLimit
 
 theorem monotone_limit (x : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → x n ≤ x (n + 1)) (B : ℝ) (hH4 : ∀ n : ℤ, 0 < n → x n ≤ B) :
-    (∃ L : ℝ, Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds L)) := by
+    (∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε))) := by
   -- 1. mun:subset-self
   have s1 : {n : ℤ | 0 < n} ⊆ {n : ℤ | 0 < n} := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := {n : ℤ | 0 < n}))
   -- 2. mun:image-within, from H1
@@ -128,8 +123,8 @@ theorem monotone_limit (x : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → x n ≤ x
       exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x n) (c := c) (δ := ε))).mpr ⟨s10_7_7.1, s10_7_7.2⟩
     -- 10.8. exhibit, from 10.7
     exact ⟨N, s10_4a, s10_7⟩
-  -- 11. def:tends-to L := c, from 10
-  have s11 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds c) := ((Parley.Items.Stdlib.Calculus.def_tends_to (x := x) (L := c))).mpr s10
+  -- 11. def:sequence-limit L := c, from 10
+  have s11 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - c) < ε)) := s10
   -- 12. exhibit, from 11
   exact ⟨c, s11⟩
 

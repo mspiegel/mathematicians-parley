@@ -1533,6 +1533,9 @@ impl<'a> Proof<'a> {
                         to: gives,
                     }) if *from <= takes && gives <= given.unwrap_or(*to) => {
                         let wanted = given.unwrap_or(*to);
+                        if let Some(map) = self.writer.map_into(value, *from, wanted) {
+                            return map;
+                        }
                         self.writer.function_printed(value).map(|f| {
                             mapped_through(
                                 f,

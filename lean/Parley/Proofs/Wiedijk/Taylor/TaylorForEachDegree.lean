@@ -65,7 +65,7 @@ public section
 namespace Parley.Proofs.Wiedijk.Taylor.TaylorForEachDegree
 
 theorem taylor_for_each_degree (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set ℝ)) (K : ℝ) :
-    (∀ n : ℤ, 0 ≤ n → (∀ D ∈ 𝒫 (Set.univ : Set ℝ), ∀ g : ℝ → ℝ, Set.MapsTo g D (Set.univ : Set ℝ) → (∀ z ∈ (Set.Ioo a b : Set ℝ), ((Set.Ioo a b : Set ℝ) ⊆ (Parley.Items.Stdlib.Derivatives.nthDerivative g D (n + 1)).2 ∧ z ≠ c) ∧ g z = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) z + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (z - c) ^ (n + 1).toNat → (∃ ξ ∈ (Set.Ioo a b : Set ℝ), (c < ξ ∧ ξ < z ∨ z < ξ ∧ ξ < c) ∧ (Parley.Items.Stdlib.Derivatives.nthDerivative g D (n + 1)).1 ξ = K)))) := by
+    (∀ n : ℤ, 0 ≤ n → (∀ D ∈ 𝒫 (Set.univ : Set ℝ), ∀ g : ℝ → ℝ, Set.MapsTo g D (Set.univ : Set ℝ) → (∀ z ∈ (Set.Ioo a b : Set ℝ), ((Set.Ioo a b : Set ℝ) ⊆ (Parley.Items.Stdlib.Derivatives.nthDerivative g D (n + 1)).2 ∧ z ≠ c) ∧ g z = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (z - c) ^ k.toNat : ℝ)) + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (z - c) ^ (n + 1).toNat → (∃ ξ ∈ (Set.Ioo a b : Set ℝ), (c < ξ ∧ ξ < z ∨ z < ξ ∧ ξ < c) ∧ (Parley.Items.Stdlib.Derivatives.nthDerivative g D (n + 1)).1 ξ = K)))) := by
   -- 1. induction on n starting at 0
   intro n h_n
   replace h_n : 0 ≤ n := by omega
@@ -88,7 +88,7 @@ theorem taylor_for_each_degree (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.I
     -- 1.3. restate A2
     have s1_3 : z ≠ c := by exact hA2.1.2
     -- 1.4. restate A2
-    have s1_4 : g z = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) z + K / (LeanBridges.Counting.factorial (n + 1 + 1) : ℝ) * (z - c) ^ (n + 1 + 1).toNat := by exact hA2.2
+    have s1_4 : g z = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (z - c) ^ k.toNat : ℝ)) + K / (LeanBridges.Counting.factorial (n + 1 + 1) : ℝ) * (z - c) ^ (n + 1 + 1).toNat := by exact hA2.2
     -- 1.5. proof
     have s1_5 : ∀ t ∈ (Set.Ioo a b : Set ℝ), t ∈ D := by
       intro t hK8

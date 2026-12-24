@@ -20,7 +20,7 @@ public section
 
 namespace Parley.Tests.Elaborator.AFunctionByItsRule.AFunctionByItsRuleApplied
 
-theorem a_function_by_its_rule_applied (y : ℝ) (hH2 : (fun x : ℝ => 2 * x) y = 4) :
+theorem a_function_by_its_rule_applied (y : ℝ) (hH2 : 2 * y = 4) :
     2 * y = 4 := by
   -- 1. restate H2
   exact hH2

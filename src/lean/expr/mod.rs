@@ -26,8 +26,7 @@ use crate::methods::membership;
 use crate::methods::terms::Targets;
 use crate::notations::{
     CARDINALITY, EMPTY_SET, EQUALITY, EQUALS, FOR_ALL, INTEGER_RANGE, LOGICAL_NOT,
-    MEMBERSHIP, NAME, NUMBER_SYSTEMS, NUMERAL, ORDER, PRODUCT_OVER, SERIES, SUM_OVER,
-    THERE_IS,
+    MEMBERSHIP, NAME, NUMBER_SYSTEMS, NUMERAL, ORDER, PRODUCT_OVER, SUM_OVER, THERE_IS,
 };
 use crate::outcome::Route;
 
@@ -1454,20 +1453,17 @@ pub struct MapTypes {
     pub to: Members,
 }
 
-/// The system the index of a sum, product or series in `node` is in, where one runs
+/// The system the index of a sum or product in `node` is in, where one runs
 /// over the letter `letter`: ℕ from 1, ℕ₀ from 0 (`citing::index_system`),
 /// ℤ from any other start. None where no sum in it has that index.
 pub fn index_letter_system(node: &Node, letter: &str) -> Option<System> {
     node.walk().iter().find_map(|n| {
-        let series = n.notation() == SERIES;
-        if !is_big_operator(n) && !series {
+        if !is_big_operator(n) {
             return None;
         }
         let (index, from) = match (over_range(n), n.children()) {
             (Some([index, from, _, _]), _) => (index.clone(), from.clone()),
             (None, [index, from, _, _]) => (index.clone(), from.clone()),
-            // Σ(k = a to ∞) t: its index and start.
-            (None, [index, from, _]) if series => (index.clone(), from.clone()),
             _ => return None,
         };
         if !index.is_name() || &*index.text() != letter {

@@ -10,7 +10,7 @@ use crate::notations::{
     BICONDITIONAL, BIJECTION, COMMA_CONJUNCTION, CONDITIONAL, DISJUNCTION, EQUAL_CHAIN,
     EXISTS, FOR_ALL_SETS, FUNCTIONS_FROM, FUNCTION_ON, FUNCTION_TYPE, HOLDS_OF,
     IMPLICATION, INCIDENT, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO, MAP, PAIR,
-    PERMUTATIONS, POWER, POWERSET, SINGLETON, SUBSET, TENDS_TO, THERE_IS_SOME,
+    PERMUTATIONS, POWER, POWERSET, SINGLETON, SUBSET, THERE_IS_SOME,
 };
 
 impl Writer<'_> {
@@ -57,9 +57,6 @@ impl Writer<'_> {
         }
         if let Some(said) = self.slot_witness(node) {
             return said;
-        }
-        if node.notation() == TENDS_TO {
-            return self.tends_to(node);
         }
         match (node.notation(), node.children()) {
             (JOINS, [a, u, w]) => return self.joins(a, u, w),

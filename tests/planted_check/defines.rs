@@ -12,6 +12,10 @@ const LIMIT_DEFINE: &str = "corpus/stdlib/limits.proof";
 /// use writes as a formula in the letter it binds.
 const SEQUENCE_LIMIT_FILE: &str = "tests/elaborator/sequence-limit-define.proof";
 
+/// The theorems on the library's series, a symbol that binds a letter, and
+/// on a file's defines read under a limit.
+const SERIES_FILE: &str = "tests/elaborator/series-define.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         // A phrase binding a letter writes the letter once more, as the
@@ -1531,6 +1535,64 @@ pub(super) fn cases() -> Vec<Case> {
                 "requires 3n − 1 > 0: inequalities".to_string(),
             )],
             "the requires line 3n − 1 > 0 of hypothesis H2, read as a step citing what it cites: 3n − 1 > 0 does not follow from what hypothesis H2 cites",
+        ),
+        // A define of the file cited beside a line reads the names in it,
+        // and what is claimed is still compared with the line.
+        case(
+            "a restate citing a file's define and claiming what no line says",
+            vec![edit(
+                SERIES_FILE,
+                Some("1.  lim(n → ∞) Σ(k = 1 to n) 1/k = K\n    restate D0, H2".to_string()),
+                "1.  lim(n → ∞) Σ(k = 1 to n) 1/k = K + 1\n    restate D0, H2".to_string(),
+            )],
+            "restates D0, H2 and claims lim(n → ∞) Σ(k = 1 to n) 1 / k = K + 1, which no line it restates says",
+        ),
+        // r is the sum from 1 whatever set it is defined on.
+        case(
+            "a limit restated with a sum the file's define does not give",
+            vec![edit(
+                SERIES_FILE,
+                Some("1.  lim(n → ∞) Σ(k = 1 to n) 1/k = K\n    restate D1, H2".to_string()),
+                "1.  lim(n → ∞) Σ(k = 2 to n) 1/k = K\n    restate D1, H2".to_string(),
+            )],
+            "restates D1, H2 and claims lim(n → ∞) Σ(k = 2 to n) 1 / k = K, which no line it restates says",
+        ),
+        case(
+            "a series restated from another start",
+            vec![edit(
+                SERIES_FILE,
+                Some("1.  Σ(j = 1 to ∞) 1/j = 2\n    restate H1".to_string()),
+                "1.  Σ(j = 2 to ∞) 1/j = 2\n    restate H1".to_string(),
+            )],
+            "restates H1 and claims",
+        ),
+        // The series from 0 is no series from 1 of the same terms.
+        case(
+            "a series from 1 given the value of the sums from 0",
+            vec![edit(
+                SERIES_FILE,
+                Some("1.  Σ(k = 0 to ∞) t(k) = L\n    thm:series-value-from-zero, from H3".to_string()),
+                "1.  Σ(k = 0 to ∞) t(k) = L\n    thm:series-value, from H3".to_string(),
+            )],
+            "thm:series-value",
+        ),
+        case(
+            "a series' value with nothing saying its terms are real",
+            vec![edit(
+                SERIES_FILE,
+                Some("\n    requires (k ∈ ℕ₀ ↦ 1/2ᵏ) : ℕ₀ → ℝ: mun:function-into, from H3".to_string()),
+                String::new(),
+            )],
+            "asks for (the map sending k ∈ ℕ₀ to 1 / 2^k) : ℕ₀ → ℝ",
+        ),
+        case(
+            "a series whose define does not apply its terms to the letter it binds",
+            vec![edit(
+                "corpus/stdlib/sequences.proof",
+                Some("define series: Σ(k = m to ∞) t(k) is".to_string()),
+                "define series: Σ(k = m to ∞) t(j) is".to_string(),
+            )],
+            "define series",
         ),
     ]
 }

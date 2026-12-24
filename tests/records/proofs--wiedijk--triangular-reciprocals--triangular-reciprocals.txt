@@ -17,11 +17,12 @@ step 5.1 cites stdlib/numbers/archimedean group 0; x := ε / 2; concludes ; obta
 step 5.2.2 cites stdlib/numbers/reciprocal-order group 0; x := N, y := n + 1; concludes 0 Forward; from [5.2.1 sentence 0]; supplied by 1.1 once 5.1 sentence 0 implied by WiderSystem, 2.1 requires line 1 of step 5.2.2 sentence 0, 3.1 walked Built([Letter, Numeral]), 4.1 requires line 2 of step 5.2.2 sentence 0; letters x cr from cn, y cr from cn; facing none; met as written
 step 5.2.3 cites stdlib/numbers/reciprocal-positive group 0; x := n + 1; concludes 0 AsWritten; from no line; supplied by 1.1 walked Built([Letter, Numeral]), 2.1 requires line 1 of step 5.2.3 sentence 0; letters x cr from cn; facing none; met as written
 step 5.2.10 cites stdlib/numbers/abs-difference-lt group 0; c := 2, x := Σ(k = 1 to n) 1 / T(k), δ := ε; concludes 0 Backward; from [5.2.6 sentence 0, 5.2.9 sentence 0]; supplied by 1.1 walked Sum; Σ(k = 1 to n) 1 / T(k) in R by unstated, 2.1 walked Numeral, 3.1 once K4 sentence 0; letters c cr from cn, x cr from cr, δ cr from cr; facing none; met as written; unfolded [2 − ε < Σ(k = 1 to n) 1 / T(k) by 5.2.6 sentence 0, Σ(k = 1 to n) 1 / T(k) < 2 + ε by 5.2.9 sentence 0]
-step 6 cites stdlib/calculus/tends-to group 0; L := 2, x := property-of(Σ(k = 1 to n) 1 / T(k)), bound N := N, n := n, ε := ε; concludes 0 Backward; from [5 sentence 0 met renamed]; supplied by 2.1 walked Numeral, 1.1 values for all n ∈ ℕ, Σ(k = 1 to n) 1 / T(k) ∈ ℝ by requires line 1 of step 6 sentence 0; letters L cr from cn, x none from none; facing none; met renamed; unfolded [for all ε ∈ ℝ, if ε > 0 then (there is N ∈ ℕ with (for all a ∈ ℕ, if a ≥ N then |Σ(k = 1 to a) 1 / T(k) − 2| < ε)) by 5 sentence 0 met renamed]
-step 7 cites stdlib/calculus/series-sum group 0; L := 2, t := property-of(1 / T(k)), bound k := k, n := n; concludes 0 AsWritten; from no line; supplied by 2.1 walked Numeral, 3.1 6 sentence 0 met renamed, 1.1 values for all k ∈ ℕ, 1 / T(k) ∈ ℝ by requires line 1 of step 7 sentence 0; letters L cr from cn, t none from none; facing straight; met renamed
-requires line on line 66 cites stdlib/sums/sum-termwise group 0; a := 1, b := n, t := property-of(1 / T(k)), u := property-of(2 / k − 2 / (k + 1)), bound k := k; concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once K3 sentence 0 implied by WiderSystem, 5.1 2 sentence 0 met renamed narrowed to {1, …, n}, 3.1 values for all k ∈ ℕ, 1 / T(k) ∈ ℝ by 3 sentence 0, 4.1 pointwise 2 / k − 2 / (k + 1) at k in {1, …, n} in R; letters a cz from cn, b cz from cn, t none from none, u none from none; facing straight; met renamed
-requires line on line 67 cites stdlib/sums/sum-telescopes group 0; a := 1, b := n, t := property-of(2 / k); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once K3 sentence 0 implied by WiderSystem, 3.1 requires line 1 of step 4.1 sentence 0, 4.1 pointwise 2 / k at k in {1, …, n + 1} in R; letters a cz from cn, b cz from cn, t none from none; facing straight; met renamed and identities dropped
+step 6 cites stdlib/sequences/sequence-limit group 0; L := 2, x := the map sending n ∈ ℕ to Σ(k = 1 to n) 1 / T(k), bound N := N, n := n, ε := ε; concludes 0 Backward; from [5 sentence 0 met renamed and respelled]; supplied by ; letters L none from cn, x none from none; facing none; met as written; unfolded [for all ε ∈ ℝ, if ε > 0 then (there is N ∈ ℕ with (for all a ∈ ℕ, if a ≥ N then |(the map sending n ∈ ℕ to Σ(k = 1 to n) 1 / T(k))(a) − 2| < ε)) by 5 sentence 0 met renamed and respelled]
+step 7 cites stdlib/sequences/series-value group 0; L := 2, t := the map sending k ∈ ℕ to 1 / T(k), bound k := k, n := n; concludes 0 AsWritten; from no line; supplied by 2.1 walked Numeral, 3.1 6 sentence 0 met renamed and respelled, 1.1 requires line 1 of step 7 sentence 0; letters L cr from cn, t none from none; facing straight; met as written
+requires line on line 68 cites stdlib/sums/sum-termwise group 0; a := 1, b := n, t := property-of(1 / T(k)), u := property-of(2 / k − 2 / (k + 1)), bound k := k; concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once K3 sentence 0 implied by WiderSystem, 5.1 2 sentence 0 met renamed narrowed to {1, …, n}, 3.1 values for all k ∈ ℕ, 1 / T(k) ∈ ℝ by 3 sentence 0, 4.1 pointwise 2 / k − 2 / (k + 1) at k in {1, …, n} in R; letters a cz from cn, b cz from cn, t none from none, u none from none; facing straight; met renamed
+requires line on line 69 cites stdlib/sums/sum-telescopes group 0; a := 1, b := n, t := property-of(2 / k); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once K3 sentence 0 implied by WiderSystem, 3.1 requires line 1 of step 4.1 sentence 0, 4.1 pointwise 2 / k at k in {1, …, n + 1} in R; letters a cz from cn, b cz from cn, t none from none; facing straight; met renamed and identities dropped
 requires line 1 of step 6 cites stdlib/sums/sum-real group 0; a := 1, b := n, t := property-of(1 / T(k)); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 walked Stated; n in N by walked Stated; n in N by bound n, 3.1 values for all k ∈ ℕ, 1 / T(k) ∈ ℝ by 3 sentence 0; letters a cz from cn, b cz from cn, t none from none; facing none; met renamed
+requires line 1 of step 7 cites stdlib/functions/function-into group 0; E := the map sending k ∈ ℕ to 1 / T(k), X := ℕ, Y := ℝ, bound x := k; concludes 0 AsWritten; from no line; supplied by 1.1 unstated, 2.1 3 sentence 0 met renamed and respelled; letters E none from none, X none from none, the set cn, Y none from none, the set cr; facing none; met as written
 step 5.2.4 chains 1 / (n + 1) ≤ 1 / N (5.2.2 sentence 0) | 1 / N < ε / 2 (5.1 sentence 1)
 step 5.2.6 chains 2 − ε < 2 − 2 / (n + 1) (5.2.5 sentence 0) | Σ(k = 1 to n) 1 / T(k) = 2 − 2 / (n + 1) (4 sentence 1, turned)
 step 5.2.9 chains Σ(k = 1 to n) 1 / T(k) = 2 − 2 / (n + 1) (4 sentence 1) | 2 − 2 / (n + 1) < 2 + ε (5.2.8 sentence 0)
@@ -37,7 +38,7 @@ requires line 1 of step 5.2.6 restates 3 sentence 0
 requires line 1 of step 5.2.9 restates 3 sentence 0
 requires line 1 of step 5.2.10 restates 3 sentence 0
 requires line 1 of step 5.3 restates 3 sentence 0
-requires line 1 of step 7 restates 3 sentence 0
+requires line 2 of step 7 restates 3 sentence 0
 step 1.1 sentence 0 part 0 adds [P sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times P sentence 0 implied by SystemFact { lemma: "nnge1" }
 requires line 1 of step 4.1 sentence 0 part 0 adds [K3 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times K3 sentence 0 implied by SystemFact { lemma: "nnge1" }
 requires line 1 of step 5.1 sentence 0 part 0 adds [A1 sentence 0]
@@ -90,9 +91,11 @@ step 6 has its define's argument in the domain by the sum's range, {1, …, n}
 requires line 1 of step 6 has its define's argument in the domain by the sum's range, {1, …, n}
 requires line 1 of step 6 has its map's argument in the domain by the claim's member, of {1, …, n}
 step 7 has its define's argument in the domain by the claim's member, of ℕ
-step 7 has its map's argument in the domain by the claim's member, of ℕ
+step 7 has its map's argument in the domain by the sum's range, {1, …, n}
 step 7 has its define's argument in the domain by the sum's range, {1, …, n}
 requires line 1 of step 7 has its define's argument in the domain by the claim's member, of ℕ
+requires line 1 of step 7 has its map's argument in the domain by the claim's member, of ℕ
+requires line 2 of step 7 has its define's argument in the domain by the claim's member, of ℕ
 step 5.1 obtains sentence 1 part 0 is part 0
 step 1 has letters 
 step 1.1 has letters k at P sentence 0
@@ -306,113 +309,116 @@ requires line 1 of step 6 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line a
 requires line 1 of step 6 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
 step 7 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
 step 7 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
-requires line 1 of step 7 holds k in cc stated
-requires line 1 of step 7 holds k in cn stated
-requires line 1 of step 7 holds k in cn0 stated
-requires line 1 of step 7 holds k in cq stated
-requires line 1 of step 7 holds k in cr stated
-requires line 1 of step 7 holds k in cz stated
+requires line 2 of step 7 holds k in cc stated
+requires line 2 of step 7 holds k in cn stated
+requires line 2 of step 7 holds k in cn0 stated
+requires line 2 of step 7 holds k in cq stated
+requires line 2 of step 7 holds k in cr stated
+requires line 2 of step 7 holds k in cz stated
 a row of step 4.1 reads its item's sentence 0 at its values, Σ(c = 1 to n) (2 / c − 2 / (c + 1)) = 2 / 1 − 2 / (n + 1), without the 1 of / at [1, 0], leaving 2 walked Numeral
 step 1.4 writes out T
 step 2.1 writes out T
 step 3.1 writes out T
-read 13: ℕ  as  number-systems:ℕ  a set
-read 16: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(series:Σ(=to∞)(name:k, numeral:1, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)  a statement
-read 21: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(series:Σ(=to∞)(name:k, numeral:1, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)  a statement
-read 23: For all k ∈ ℕ, T(k) > 0  as  for-all:forall∈,(name:k, number-systems:ℕ, order:>(application:()(name:T, name:k), numeral:0))  a statement
-read 25: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
-read 27: k + 1 > 0  as  order:>(additive:+(name:k, numeral:1), numeral:0)  a statement
-read 30: k(k + 1) > 0  as  order:>(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:0)  a statement
-read 31: k  as  name:k  a number
-read 31: k + 1  as  additive:+(name:k, numeral:1)  a number
-read 33: k(k + 1)/2 > 0  as  order:>(multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2), numeral:0)  a statement
-read 34: 2  as  numeral:2  a number
-read 34: k(k + 1)  as  multiplicative:·(name:k, additive:+(name:k, numeral:1))  a number
-read 36: T(k) > 0  as  order:>(application:()(name:T, name:k), numeral:0)  a statement
-read 38: T(k)  as  application:()(name:T, name:k)  a number
-read 38: k(k + 1)/2  as  multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2)  a number
-read 39: 0  as  numeral:0  a number
-read 41: For all k ∈ ℕ, 1/T(k) = 2/k − 2/(k + 1)  as  for-all:forall∈,(name:k, number-systems:ℕ, equality:=(multiplicative:/(numeral:1, application:()(name:T, name:k)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))))  a statement
-read 43: for all k ∈ ℕ, T(k) > 0  as  for-all:forall∈,(name:k, number-systems:ℕ, order:>(application:()(name:T, name:k), numeral:0))  a statement
-read 44: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
-read 46: 1/T(k) = 2/k − 2/(k + 1)  as  equality:=(multiplicative:/(numeral:1, application:()(name:T, name:k)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a statement
-read 48: 1/(k(k + 1)/2)  as  multiplicative:/(numeral:1, multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2))  a number
-read 48: 1/T(k)  as  multiplicative:/(numeral:1, application:()(name:T, name:k))  a number
-read 49: 1/(k(k + 1)/2) = 2/k − 2/(k + 1)  as  equality:=(multiplicative:/(numeral:1, multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a statement
-read 49: 2/k − 2/(k + 1)  as  additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))  a number
-read 51: For all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
-read 53: for all k ∈ ℕ, T(k) > 0  as  for-all:forall∈,(name:k, number-systems:ℕ, order:>(application:()(name:T, name:k), numeral:0))  a statement
-read 54: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
-read 56: 1/T(k) ∈ ℝ  as  membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ)  a statement
-read 59: For all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)  as  for-all:forall∈,(name:n, number-systems:ℕ, equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))))  a statement
-read 61: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
-read 62: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
-read 64: Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
-read 66: 1  as  numeral:1  a number
-read 66: n  as  name:n  a number
-read 66: Σ(k = 1 to n) (2/k − 2/(k + 1))  as  sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a number
-read 66: Σ(k = 1 to n) 1/T(k)  as  sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k)))  a number
-read 66: Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))))  a statement
-read 67: 1  as  numeral:1  a number
-read 67: 2 − 2/(n + 1)  as  additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))  a number
-read 67: n  as  name:n  a number
-read 67: Σ(k = 1 to n) (2/k − 2/(k + 1)) = 2 − 2/(n + 1)  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
-read 68: n + 1 ≥ 1  as  order:≥(additive:+(name:n, numeral:1), numeral:1)  a statement
-read 70: For all ε > 0, there exists N ∈ ℕ such that |Σ(k = 1 to n) 1/T(k) − 2| < ε for all n ≥ N  as  for-all:forall∈,(name:ε, number-systems:ℝ, conditional:ifthen(order:>(name:ε, numeral:0), there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε))))))  a statement
-read 73: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
-read 74: ε ∈ ℝ  as  membership:∈(name:ε, number-systems:ℝ)  a statement
-read 75: ε > 0  as  order:>(name:ε, numeral:0)  a statement
-read 77: 1/N < ε/2  as  order:<(multiplicative:/(numeral:1, name:N), multiplicative:/(name:ε, numeral:2))  a statement
-read 77: N ∈ ℕ  as  membership:∈(name:N, number-systems:ℕ)  a statement
-read 78: ε/2  as  multiplicative:/(name:ε, numeral:2)  a number
-read 79: 1/2  as  multiplicative:/(numeral:1, numeral:2)  a number
-read 79: ε/2 > 0  as  order:>(multiplicative:/(name:ε, numeral:2), numeral:0)  a statement
-read 81: For all n ≥ N, |Σ(k = 1 to n) 1/T(k) − 2| < ε  as  for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε)))  a statement
-read 83: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
-read 84: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
-read 85: n ≥ N  as  order:≥(name:n, name:N)  a statement
-read 87: N ≤ n + 1  as  order:≤(name:N, additive:+(name:n, numeral:1))  a statement
-read 90: 1/(n + 1) ≤ 1/N  as  order:≤(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(numeral:1, name:N))  a statement
-read 91: N  as  name:N  a number
-read 91: n + 1  as  additive:+(name:n, numeral:1)  a number
-read 92: N > 0  as  order:>(name:N, numeral:0)  a statement
-read 93: n + 1 > 0  as  order:>(additive:+(name:n, numeral:1), numeral:0)  a statement
-read 95: 1/(n + 1) > 0  as  order:>(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), numeral:0)  a statement
-read 96: n + 1  as  additive:+(name:n, numeral:1)  a number
-read 97: n + 1 > 0  as  order:>(additive:+(name:n, numeral:1), numeral:0)  a statement
-read 99: 1/(n + 1) < ε/2  as  order:<(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(name:ε, numeral:2))  a statement
-read 102: 2 − ε < 2 − 2/(n + 1)  as  order:<(additive:−(numeral:2, name:ε), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
-read 104: 1/(n + 1) < ε/2  as  order:<(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(name:ε, numeral:2))  a statement
-read 105: 2  as  numeral:2  a number
-read 105: 2/(n + 1) < ε  as  order:<(multiplicative:/(numeral:2, additive:+(name:n, numeral:1)), name:ε)  a statement
-read 106: 2 − ε < 2 − 2/(n + 1)  as  order:<(additive:−(numeral:2, name:ε), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
-read 106: 2 − ε − 2/(n + 1)  as  additive:−(additive:−(numeral:2, name:ε), multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))  a number
-read 108: 2 − ε < Σ(k = 1 to n) 1/T(k)  as  order:<(additive:−(numeral:2, name:ε), sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))))  a statement
-read 110: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
-read 112: 2 − 2/(n + 1) < 2  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:2)  a statement
-read 114: 1/(n + 1) > 0  as  order:>(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), numeral:0)  a statement
-read 115: −2  as  unary-minus:−(numeral:2)  a number
-read 115: −2/(n + 1) < 0  as  order:<(unary-minus:−(multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:0)  a statement
-read 116: 2  as  numeral:2  a number
-read 116: 2 − 2/(n + 1) < 2  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:2)  a statement
-read 118: 2 − 2/(n + 1) < 2 + ε  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), additive:+(numeral:2, name:ε))  a statement
-read 121: Σ(k = 1 to n) 1/T(k) < 2 + ε  as  order:<(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:+(numeral:2, name:ε))  a statement
-read 123: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
-read 125: |Σ(k = 1 to n) 1/T(k) − 2| < ε  as  order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε)  a statement
-read 126: 2  as  numeral:2  a number
-read 126: Σ(k = 1 to n) 1/T(k)  as  sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k)))  a number
-read 126: ε  as  name:ε  a number
-read 127: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
-read 129: There exists N ∈ ℕ such that |Σ(k = 1 to n) 1/T(k) − 2| < ε for all n ≥ N  as  there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε))))  a statement
-read 131: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
-read 133: Σ(k = 1 to n) 1/T(k) → 2 as n → ∞  as  tends-to:→as→∞(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2, name:n)  a statement
-read 134: 2  as  numeral:2  a number
-read 135: 1  as  numeral:1  a number
-read 135: for all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:n, number-systems:ℕ, membership:∈(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), number-systems:ℝ))  a statement
-read 135: n  as  name:n  a number
-read 137: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(series:Σ(=to∞)(name:k, numeral:1, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)  a statement
-read 138: 2  as  numeral:2  a number
-read 139: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 15: ℕ  as  number-systems:ℕ  a set
+read 18: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(stdlib/sequences/series:Σ(=to∞)(numeral:1, map:themapsending∈to(name:k, number-systems:ℕ, multiplicative:/(numeral:1, application:()(name:T, name:k)))), numeral:2)  a statement
+read 23: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(stdlib/sequences/series:Σ(=to∞)(numeral:1, map:themapsending∈to(name:k, number-systems:ℕ, multiplicative:/(numeral:1, application:()(name:T, name:k)))), numeral:2)  a statement
+read 25: For all k ∈ ℕ, T(k) > 0  as  for-all:forall∈,(name:k, number-systems:ℕ, order:>(application:()(name:T, name:k), numeral:0))  a statement
+read 27: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
+read 29: k + 1 > 0  as  order:>(additive:+(name:k, numeral:1), numeral:0)  a statement
+read 32: k(k + 1) > 0  as  order:>(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:0)  a statement
+read 33: k  as  name:k  a number
+read 33: k + 1  as  additive:+(name:k, numeral:1)  a number
+read 35: k(k + 1)/2 > 0  as  order:>(multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2), numeral:0)  a statement
+read 36: 2  as  numeral:2  a number
+read 36: k(k + 1)  as  multiplicative:·(name:k, additive:+(name:k, numeral:1))  a number
+read 38: T(k) > 0  as  order:>(application:()(name:T, name:k), numeral:0)  a statement
+read 40: T(k)  as  application:()(name:T, name:k)  a number
+read 40: k(k + 1)/2  as  multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2)  a number
+read 41: 0  as  numeral:0  a number
+read 43: For all k ∈ ℕ, 1/T(k) = 2/k − 2/(k + 1)  as  for-all:forall∈,(name:k, number-systems:ℕ, equality:=(multiplicative:/(numeral:1, application:()(name:T, name:k)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))))  a statement
+read 45: for all k ∈ ℕ, T(k) > 0  as  for-all:forall∈,(name:k, number-systems:ℕ, order:>(application:()(name:T, name:k), numeral:0))  a statement
+read 46: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
+read 48: 1/T(k) = 2/k − 2/(k + 1)  as  equality:=(multiplicative:/(numeral:1, application:()(name:T, name:k)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a statement
+read 50: 1/(k(k + 1)/2)  as  multiplicative:/(numeral:1, multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2))  a number
+read 50: 1/T(k)  as  multiplicative:/(numeral:1, application:()(name:T, name:k))  a number
+read 51: 1/(k(k + 1)/2) = 2/k − 2/(k + 1)  as  equality:=(multiplicative:/(numeral:1, multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a statement
+read 51: 2/k − 2/(k + 1)  as  additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))  a number
+read 53: For all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 55: for all k ∈ ℕ, T(k) > 0  as  for-all:forall∈,(name:k, number-systems:ℕ, order:>(application:()(name:T, name:k), numeral:0))  a statement
+read 56: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
+read 58: 1/T(k) ∈ ℝ  as  membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ)  a statement
+read 61: For all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)  as  for-all:forall∈,(name:n, number-systems:ℕ, equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))))  a statement
+read 63: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 64: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 66: Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
+read 68: 1  as  numeral:1  a number
+read 68: n  as  name:n  a number
+read 68: Σ(k = 1 to n) (2/k − 2/(k + 1))  as  sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a number
+read 68: Σ(k = 1 to n) 1/T(k)  as  sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k)))  a number
+read 68: Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))))  a statement
+read 69: 1  as  numeral:1  a number
+read 69: 2 − 2/(n + 1)  as  additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))  a number
+read 69: n  as  name:n  a number
+read 69: Σ(k = 1 to n) (2/k − 2/(k + 1)) = 2 − 2/(n + 1)  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
+read 70: n + 1 ≥ 1  as  order:≥(additive:+(name:n, numeral:1), numeral:1)  a statement
+read 72: For all ε > 0, there exists N ∈ ℕ such that |Σ(k = 1 to n) 1/T(k) − 2| < ε for all n ≥ N  as  for-all:forall∈,(name:ε, number-systems:ℝ, conditional:ifthen(order:>(name:ε, numeral:0), there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε))))))  a statement
+read 75: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 76: ε ∈ ℝ  as  membership:∈(name:ε, number-systems:ℝ)  a statement
+read 77: ε > 0  as  order:>(name:ε, numeral:0)  a statement
+read 79: 1/N < ε/2  as  order:<(multiplicative:/(numeral:1, name:N), multiplicative:/(name:ε, numeral:2))  a statement
+read 79: N ∈ ℕ  as  membership:∈(name:N, number-systems:ℕ)  a statement
+read 80: ε/2  as  multiplicative:/(name:ε, numeral:2)  a number
+read 81: 1/2  as  multiplicative:/(numeral:1, numeral:2)  a number
+read 81: ε/2 > 0  as  order:>(multiplicative:/(name:ε, numeral:2), numeral:0)  a statement
+read 83: For all n ≥ N, |Σ(k = 1 to n) 1/T(k) − 2| < ε  as  for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε)))  a statement
+read 85: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 86: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 87: n ≥ N  as  order:≥(name:n, name:N)  a statement
+read 89: N ≤ n + 1  as  order:≤(name:N, additive:+(name:n, numeral:1))  a statement
+read 92: 1/(n + 1) ≤ 1/N  as  order:≤(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(numeral:1, name:N))  a statement
+read 93: N  as  name:N  a number
+read 93: n + 1  as  additive:+(name:n, numeral:1)  a number
+read 94: N > 0  as  order:>(name:N, numeral:0)  a statement
+read 95: n + 1 > 0  as  order:>(additive:+(name:n, numeral:1), numeral:0)  a statement
+read 97: 1/(n + 1) > 0  as  order:>(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), numeral:0)  a statement
+read 98: n + 1  as  additive:+(name:n, numeral:1)  a number
+read 99: n + 1 > 0  as  order:>(additive:+(name:n, numeral:1), numeral:0)  a statement
+read 101: 1/(n + 1) < ε/2  as  order:<(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(name:ε, numeral:2))  a statement
+read 104: 2 − ε < 2 − 2/(n + 1)  as  order:<(additive:−(numeral:2, name:ε), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
+read 106: 1/(n + 1) < ε/2  as  order:<(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(name:ε, numeral:2))  a statement
+read 107: 2  as  numeral:2  a number
+read 107: 2/(n + 1) < ε  as  order:<(multiplicative:/(numeral:2, additive:+(name:n, numeral:1)), name:ε)  a statement
+read 108: 2 − ε < 2 − 2/(n + 1)  as  order:<(additive:−(numeral:2, name:ε), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
+read 108: 2 − ε − 2/(n + 1)  as  additive:−(additive:−(numeral:2, name:ε), multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))  a number
+read 110: 2 − ε < Σ(k = 1 to n) 1/T(k)  as  order:<(additive:−(numeral:2, name:ε), sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))))  a statement
+read 112: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 114: 2 − 2/(n + 1) < 2  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:2)  a statement
+read 116: 1/(n + 1) > 0  as  order:>(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), numeral:0)  a statement
+read 117: −2  as  unary-minus:−(numeral:2)  a number
+read 117: −2/(n + 1) < 0  as  order:<(unary-minus:−(multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:0)  a statement
+read 118: 2  as  numeral:2  a number
+read 118: 2 − 2/(n + 1) < 2  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:2)  a statement
+read 120: 2 − 2/(n + 1) < 2 + ε  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), additive:+(numeral:2, name:ε))  a statement
+read 123: Σ(k = 1 to n) 1/T(k) < 2 + ε  as  order:<(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:+(numeral:2, name:ε))  a statement
+read 125: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 127: |Σ(k = 1 to n) 1/T(k) − 2| < ε  as  order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε)  a statement
+read 128: 2  as  numeral:2  a number
+read 128: Σ(k = 1 to n) 1/T(k)  as  sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k)))  a number
+read 128: ε  as  name:ε  a number
+read 129: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 131: There exists N ∈ ℕ such that |Σ(k = 1 to n) 1/T(k) − 2| < ε for all n ≥ N  as  there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε))))  a statement
+read 133: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 135: lim(n → ∞) Σ(k = 1 to n) 1/T(k) = 2  as  stdlib/sequences/sequence-limit:lim(→∞)=(map:themapsending∈to(name:n, number-systems:ℕ, sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k)))), numeral:2)  a statement
+read 136: (n ∈ ℕ ↦ Σ(k = 1 to n) 1/T(k))  as  map:themapsending∈to(name:n, number-systems:ℕ, sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))))  a function from numbers to numbers
+read 136: 2  as  numeral:2  a number
+read 137: 1  as  numeral:1  a number
+read 137: for all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:n, number-systems:ℕ, membership:∈(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), number-systems:ℝ))  a statement
+read 137: n  as  name:n  a number
+read 139: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(stdlib/sequences/series:Σ(=to∞)(numeral:1, map:themapsending∈to(name:k, number-systems:ℕ, multiplicative:/(numeral:1, application:()(name:T, name:k)))), numeral:2)  a statement
+read 140: (k ∈ ℕ ↦ 1/T(k))  as  map:themapsending∈to(name:k, number-systems:ℕ, multiplicative:/(numeral:1, application:()(name:T, name:k)))  a function from numbers to numbers
+read 140: 2  as  numeral:2  a number
+read 141: (k ∈ ℕ ↦ 1/T(k)) : ℕ → ℝ  as  function-type::→(map:themapsending∈to(name:k, number-systems:ℕ, multiplicative:/(numeral:1, application:()(name:T, name:k))), number-systems:ℕ, number-systems:ℝ)  a statement
+read 142: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
 step 1.4 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
 step 2.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
 step 3.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

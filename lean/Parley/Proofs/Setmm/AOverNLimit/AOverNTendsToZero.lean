@@ -43,7 +43,7 @@ public section
 namespace Parley.Proofs.Setmm.AOverNLimit.AOverNTendsToZero
 
 theorem a_over_n_tends_to_zero (A : ℝ) :
-    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((fun n : ℤ => A / (n : ℝ)) a - 0) < ε))) := by
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (A / (a : ℝ) - 0) < ε))) := by
   -- 1. mun:abs-nonneg x := A
   have s1 : abs A ≥ 0 := by
     have hI : abs A ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (A : ℂ))))

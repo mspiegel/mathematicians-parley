@@ -233,9 +233,8 @@ impl Writer<'_> {
         if let Some(value) = self.map_number(node) {
             return value.map(|(_, own)| own);
         }
-        // A series is a limit, of real numbers as the series-sum item
-        // states it.
-        if matches!(node.notation(), SERIES | INTEGRAL) {
+        // An integral is a real number.
+        if node.notation() == INTEGRAL {
             return Route::Built(Num::Real);
         }
         // A polynomial's degree is a natural number, computed in ℤ as a
@@ -668,6 +667,36 @@ impl Writer<'_> {
         })
     }
 
+    /// A map given by its values, for a letter whose functions take `from`
+    /// and give `to`: `(fun k : ℤ => 1 / 2 ^ k.toNat)`, its rule computed in
+    /// `to` from the start, as a statement writes its value there, and not
+    /// in what the rule alone needs and cast up. None where `f` is no map,
+    /// or its letter's numbers are not `from`.
+    pub fn map_into(&self, f: &Node, from: Num, to: Num) -> Option<Route<Printed>> {
+        let map = MapRule::of(f)?;
+        let over = self.map_over(&map)?;
+        if super::letter_type(over) != from {
+            return None;
+        }
+        let inner = self.map_rule_writer(&map, over);
+        Some(inner.number(map.rule, to).map(|body| {
+            paren(Printed::of(
+                super::super::doc::TermKind::Quantified {
+                    quant: super::super::doc::Quant::Fun,
+                    letter: super::super::names::letter(&map.letter.text()),
+                    letter_ty: LeanType::Num(from),
+                    guard: None,
+                    body: Box::new(body),
+                    bounded: false,
+                },
+                LeanType::Fun {
+                    from: Box::new(LeanType::Num(from)),
+                    to: Box::new(LeanType::Num(to)),
+                },
+            ))
+        }))
+    }
+
     /// The writer a map's rule is read with: the outer letters, and the
     /// map's own letter introduced in `over` (`map_over`), shadowing any
     /// letter of the same name outside.
@@ -695,11 +724,7 @@ impl Writer<'_> {
         match node.notation() {
             NAME => true,
             NUMERAL => false,
-            _ if is_big_operator(node)
-                || matches!(node.notation(), SERIES | INTEGRAL) =>
-            {
-                true
-            }
+            _ if is_big_operator(node) || node.notation() == INTEGRAL => true,
             APPLICATION | APPLICATION_TO_PAIR
                 if self.library_function(node).is_none() =>
             {

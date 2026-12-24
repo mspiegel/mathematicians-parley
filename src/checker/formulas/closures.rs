@@ -1029,7 +1029,10 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
 
 /// The labels of the defines a theorem's links may cite: its own, its
 /// file's and those its file imports.
-pub(super) fn define_labels(thm: &Theorem, scopes: &[FileScope]) -> BTreeSet<String> {
+pub(in crate::checker) fn define_labels(
+    thm: &Theorem,
+    scopes: &[FileScope],
+) -> BTreeSet<String> {
     proof::in_scope(thm, scopes)
         .into_iter()
         .filter_map(|d| d.label)

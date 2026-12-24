@@ -25,8 +25,8 @@ public section
 
 namespace Parley.Tests.Elaborator.SequenceLimitDefine.ASequenceLimitWithItsLetterRenamed
 
-theorem a_sequence_limit_with_its_letter_renamed (y : ℤ → ℝ) (M : ℝ) (hH3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((fun m : ℤ => y m + 1 / (m : ℝ)) n - M) < ε))) :
-    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((fun k : ℤ => y k + 1 / (k : ℝ)) n - M) < ε))) := by
+theorem a_sequence_limit_with_its_letter_renamed (y : ℤ → ℝ) (M : ℝ) (hH3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (y n + 1 / (n : ℝ) - M) < ε))) :
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (y n + 1 / (n : ℝ) - M) < ε))) := by
   -- 1. restate H3
   exact hH3
 

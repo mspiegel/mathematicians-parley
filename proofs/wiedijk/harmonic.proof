@@ -1,3 +1,4 @@
+import definition         stdlib/sequences/sequence-limit
 import theorem            stdlib/numbers/archimedean-natural
 import theorem            stdlib/calculus/convergent-bounded
 import mundane theorem    stdlib/sums/sum-split
@@ -164,12 +165,12 @@ theorem harmonic-unbounded
 theorem harmonic
   note        A sum with a limit is bounded, and the harmonic sums are not:
               harmonic-unbounded passes any bound B.
-  then there is no L ∈ ℝ with Σ(k = 1 to n) 1/k → L as n → ∞
+  then there is no L ∈ ℝ with lim(n → ∞) Σ(k = 1 to n) 1/k = L
   by          contradiction
 
-suppose there is L ∈ ℝ with Σ(k = 1 to n) 1/k → L as n → ∞           (S)
+suppose there is L ∈ ℝ with lim(n → ∞) Σ(k = 1 to n) 1/k = L         (S)
 
-1.  L ∈ ℝ. Σ(k = 1 to n) 1/k → L as n → ∞.
+1.  L ∈ ℝ. lim(n → ∞) Σ(k = 1 to n) 1/k = L.
     obtain L from S
 
 2.  B ∈ ℝ. For all m ∈ ℕ, Σ(k = 1 to m) 1/k ≤ B.

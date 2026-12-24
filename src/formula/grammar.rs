@@ -26,8 +26,9 @@ use crate::memo::{Frozen, Memo, Seeded};
 use crate::notations::{
     AND, APPLICATION, AT_LEAST, AT_MOST, EQUALITY, FUNCTION_DIFFERENCE,
     FUNCTION_MINUS_NUMBER, FUNCTION_PLUS_NUMBER, FUNCTION_PRODUCT, FUNCTION_SUM,
-    GREATER, LESS, LOGICAL_NOT, MAP, NATURALS, NUMBER_MINUS_FUNCTION,
-    NUMBER_PLUS_FUNCTION, NUMBER_TIMES_FUNCTION, ORDER,
+    GREATER, INTEGERS, LESS, LOGICAL_NOT, MAP, NATURALS, NATURALS0,
+    NUMBER_MINUS_FUNCTION, NUMBER_PLUS_FUNCTION, NUMBER_TIMES_FUNCTION, NUMERAL, ORDER,
+    SET_BUILDER,
 };
 use crate::outcome::{Built, Checked, Decline, Declined, Problem, Route};
 use crate::sorts::infer::{function_sort, signature, NotationSorts};
@@ -3056,7 +3057,8 @@ impl<'a> Parser<'a> {
                 self.refuse(self.i, Refusal::Said(why.clone()));
                 return self.no(|| why);
             }
-            kids[m.formula - 1] = self.function_of(letter, value);
+            let from = m.from.map(|from| &kids[from - 1]);
+            kids[m.formula - 1] = self.function_of(letter, value, from);
         }
         // A part the hole takes as any term is read as its sort calls for
         // where the other parts settle that: in A = (1, 2), with A a point,
@@ -3293,8 +3295,9 @@ impl<'a> Parser<'a> {
     }
 
     /// `value`, a formula in `letter`, as the function sending each member
-    /// of ℕ to it: x of x(n), and `n ∈ ℕ ↦ 1/n` of 1/n.
-    fn function_of(&self, letter: &Node, value: &Node) -> Node {
+    /// of ℕ to it, or each whole number from `from` on: x of x(n), and `n ∈
+    /// ℕ ↦ 1/n` of 1/n.
+    fn function_of(&self, letter: &Node, value: &Node, from: Option<&Node>) -> Node {
         if let (APPLICATION, [f, at]) = (value.notation(), value.children()) {
             if at.is_name()
                 && at.text() == letter.text()
@@ -3303,8 +3306,11 @@ impl<'a> Parser<'a> {
                 return f.clone();
             }
         }
-        let naturals = page::made(self.g, NATURALS, Vec::new());
-        let kids = vec![letter.clone(), naturals, value.clone()];
+        let kids = vec![
+            letter.clone(),
+            whole_numbers_from(self.g, letter, from),
+            value.clone(),
+        ];
         let full: Vec<Sort> = kids.iter().map(|k| sort_in_full(self.g, k)).collect();
         let filled: Filled<'_> = full.iter().collect();
         let sort = self
@@ -3477,5 +3483,28 @@ impl<'a> Parser<'a> {
             return Ok(Some(leaf));
         }
         self.expression_until(barrier, stops)
+    }
+}
+
+/// The set the letter of a formula read as a function runs over (`Maps`): ℕ
+/// where nothing says where it starts, or it starts at 1, ℕ₀ where it
+/// starts at 0, and otherwise the integers from its start on, `{k ∈ ℤ : k ≥
+/// m}` with `letter` for k.
+pub(super) fn whole_numbers_from(
+    g: &Grammar,
+    letter: &Node,
+    from: Option<&Node>,
+) -> Node {
+    let Some(from) = from else {
+        return page::made(g, NATURALS, Vec::new());
+    };
+    match (from.notation(), from.text().as_str()) {
+        (NUMERAL, "1") => page::made(g, NATURALS, Vec::new()),
+        (NUMERAL, "0") => page::made(g, NATURALS0, Vec::new()),
+        _ => {
+            let late = page::made(g, AT_LEAST, vec![letter.clone(), from.clone()]);
+            let integers = page::made(g, INTEGERS, Vec::new());
+            page::made_by_name(g, SET_BUILDER, vec![letter.clone(), integers, late])
+        }
     }
 }

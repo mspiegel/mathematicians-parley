@@ -821,6 +821,36 @@ pub fn relation_types_apart(a: &Term, b: &Term) -> bool {
     )
 }
 
+/// Whether two statements of one shape state a relation inside them, under
+/// a "for all", an "and" or an "if", in two types: `∀ n, a n ≤ b n` in ℚ
+/// beside it in ℝ, which are written alike and are not one to Lean.
+pub fn relations_inside_apart(a: &Term, b: &Term) -> bool {
+    match (&a.kind, &b.kind) {
+        (TermKind::Paren(a), _) => relations_inside_apart(a, b),
+        (_, TermKind::Paren(b)) => relations_inside_apart(a, b),
+        (TermKind::Not(a), TermKind::Not(b)) => relations_inside_apart(a, b),
+        (
+            TermKind::Quantified { body: a, .. },
+            TermKind::Quantified { body: b, .. },
+        ) => relations_inside_apart(a, b),
+        (
+            TermKind::Infix {
+                op,
+                lhs: a_lhs,
+                rhs: a_rhs,
+            },
+            TermKind::Infix {
+                lhs: b_lhs,
+                rhs: b_rhs,
+                ..
+            },
+        ) if matches!(op.symbol, "∧" | "∨" | "→" | "↔") => {
+            relations_inside_apart(a_lhs, b_lhs) || relations_inside_apart(a_rhs, b_rhs)
+        }
+        _ => relation_types_apart(a, b),
+    }
+}
+
 /// How `given` stands to `line` (`Meets`), each letter of `values` read as
 /// its value; None where they differ in more.
 pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
@@ -840,11 +870,15 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
         }
         return casts_alike(given_written, line_written, values, true);
     }
+    // Alike as written, they are one to Lean only in one type.
+    let in_one_type = |met: Meets| {
+        (!relations_inside_apart(given_written, line_written)).then_some(met)
+    };
     let (given, line) = (given.untyped(), line.untyped());
     if given == line
         || ascriptions_dropped(given_written) == ascriptions_dropped(line_written)
     {
-        return Some(Meets::Same);
+        return in_one_type(Meets::Same);
     }
     let read = |t: &Term| {
         let unfolded = unfolded(&reduced(&with_values(t, values, 8)));
@@ -852,7 +886,7 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
     };
     let (given, line) = (read(given_written), read(line_written));
     if given == line {
-        return Some(Meets::Unfolded);
+        return in_one_type(Meets::Unfolded);
     }
     match (&given.kind, &line.kind) {
         (TermKind::Not(a), TermKind::Not(b)) if turned_pair(a, b) => {

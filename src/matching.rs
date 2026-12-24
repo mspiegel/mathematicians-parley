@@ -29,8 +29,9 @@ use crate::formula::notation_id::{NotationId, Spelling, NO_LITERAL};
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, ByShape, Node, NodeId, Notation, Sort, Sorts};
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_SEVERAL, INTEGER_RANGE, MAP, MAP_OF_SEVERAL,
-    MATRIX_ENTRY, NAME, NUMERAL, PROPERTY_OF,
+    APPLICATION, APPLICATION_TO_SEVERAL, COMPLEXES, INTEGERS, INTEGER_RANGE, MAP,
+    MAP_OF_SEVERAL, MATRIX_ENTRY, NAME, NATURALS, NATURALS0, NUMERAL, PROPERTY_OF,
+    RATIONALS, REALS,
 };
 use crate::targets::Commutes;
 use crate::{regex, rules, targets};
@@ -104,6 +105,9 @@ pub struct Context {
     /// records' `identity` field. It goes without saying wherever it
     /// stands, so every match and comparison reads x + 0 as x (`SYNTAX.md`).
     pub identities: IdentityLaws,
+    /// The notations writing a function by its value, `lim(n → ∞) x(n) = L`
+    /// of x (`Notation::maps`), with where their nodes hold it.
+    pub mapped: FxIndexMap<NotationId, MappedPlace>,
     /// Each fact the page may write in two forms, by the form that is not
     /// standard, with the standard one (`rules::OTHER_FORMS`): `x ⊆ S` read
     /// as `x ∈ 𝒫S`.
@@ -113,6 +117,16 @@ pub struct Context {
     /// read from the same records spell every tree alike and share it, and
     /// a context read from others, as a planted defect's, works its own out.
     pub id: u64,
+}
+
+/// Where a node holds the function its pattern writes by its value, among
+/// its children counted from 0.
+#[derive(Clone, Copy, Debug)]
+pub struct MappedPlace {
+    /// The function.
+    pub function: usize,
+    /// The whole number its letter runs from; None where it runs over ℕ.
+    pub from: Option<usize>,
 }
 
 /// A fact's form that is not standard, as the grammar reads it, with its
@@ -446,7 +460,9 @@ pub fn head_read_out(node: &Node, ctx: Reading<'_>) -> Option<Node> {
 /// out, by its place in the node. None where no part's head is a define this
 /// reading may read out. Where `other`, the tree `node` is compared with,
 /// has its notation and as many parts, each part is read against the part
-/// of `other` at its place (`unfold_head_against`).
+/// of `other` at its place (`unfold_head_against`), and a function the
+/// notation takes the values of over the set it takes them at
+/// (`map_where_taken`).
 fn parts_unfolded(
     node: &Node,
     other: Option<&Node>,
@@ -468,6 +484,9 @@ fn parts_unfolded(
                 name,
                 added,
             }) => {
+                let part = against
+                    .and_then(|like| map_where_taken(node, i, &part, like, ctx.ctx))
+                    .unwrap_or(part);
                 read.push(Rewritten {
                     rewrite: Rewrite::ReadOut(Unfold {
                         name,
@@ -668,6 +687,7 @@ impl Context {
             unordered: ids_of(unordered(records)),
             unordered_pairs: unordered_pairs(records),
             identities: g.identities.clone(),
+            mapped: mapped_places(notations),
             other_forms: other_forms(g),
             id: records_digest(records),
         }
@@ -1197,6 +1217,10 @@ pub enum Rewrite {
     /// A map applied to a value read as its rule at the value
     /// (`map_applied`).
     MapApplied,
+    /// The map sending n ∈ ℕ to s(n) read as s, where a notation writes the
+    /// function by its values there (`map_of_values`): the limit of either
+    /// is said of the same numbers.
+    MapOfValues,
     /// An identity element dropped, x + 0 read as x.
     Dropped(Dropped),
     /// A fact read in its standard form, `x ⊆ S` as `x ∈ 𝒫S`, by the form's
@@ -1232,6 +1256,7 @@ impl Rewritten {
                 respelt_at_head(here, spelling_at_head(here, ctx)?).0
             }
             Rewrite::MapApplied => map_applied(here, ctx)?,
+            Rewrite::MapOfValues => map_of_values(here)?,
             Rewrite::Dropped(dropped) => here.children().get(1 - dropped.hole)?.clone(),
             Rewrite::OtherForm(form) => {
                 let (made, rewrite) = other_form_at_head(here, ctx)?;
@@ -1288,7 +1313,9 @@ impl Rewritten {
                 return Some([self.at.as_slice(), &[operand], rest].concat());
             }
             Rewrite::ReadOut(_) => return Some(place.to_vec()),
-            Rewrite::MapApplied | Rewrite::OtherForm(_) => return None,
+            Rewrite::MapApplied | Rewrite::MapOfValues | Rewrite::OtherForm(_) => {
+                return None
+            }
         };
         Some([self.at.as_slice(), &moved, tail].concat())
     }
@@ -1549,6 +1576,13 @@ fn standardized_here(
             node.with_children(children)
         }
     };
+    if let Some((read, at)) = values_at_head(&made, ctx) {
+        notes.push(Rewritten {
+            rewrite: Rewrite::MapOfValues,
+            at: vec![at],
+        });
+        made = read;
+    }
     if let Some(here) = spelling_at_head(&made, ctx) {
         let (respelt, rewrite) = respelt_at_head(&made, here);
         notes.push(Rewritten {
@@ -1579,6 +1613,113 @@ fn standardized_here(
         return None;
     }
     Some(Arc::new(Standardized { node: made, notes }))
+}
+
+/// `node` with the function it writes by its value read as s where it is
+/// the map sending each whole number the notation takes it at to s(n)
+/// (`Context::mapped`), and the function's place among the children. None
+/// where the notation writes no function so, or the function is no such map,
+/// as one over another set, whose values the notation asks for elsewhere.
+fn values_at_head(node: &Node, ctx: &Context) -> Option<(Node, usize)> {
+    let taken = values_taken(node, ctx)?;
+    let map = node.children().get(taken.function)?;
+    if map.notation() != MAP || map.children().get(1)?.spelling() != taken.over {
+        return None;
+    }
+    let mut children = node.children().to_vec();
+    children[taken.function] = map_of_values(map)?;
+    Some((node.with_children(children), taken.function))
+}
+
+/// Where a notation writes a function by its values (`Context::mapped`),
+/// and the numbers it takes it at.
+struct ValuesTaken {
+    /// The function's place among the children.
+    function: usize,
+    /// ℕ for a limit or a series from 1, ℕ₀ for a series from 0.
+    over: Spelling,
+}
+
+/// What `node`'s notation takes a function's values at. None where it
+/// writes no function so, or a series starts at another number.
+fn values_taken(node: &Node, ctx: &Context) -> Option<ValuesTaken> {
+    let place = ctx.mapped.get(&node.notation())?;
+    let over = match place.from.map(|from| node.children().get(from)) {
+        None => NATURALS,
+        Some(from) => match (from?.notation(), from?.text().as_str()) {
+            (NUMERAL, "1") => NATURALS,
+            (NUMERAL, "0") => NATURALS0,
+            _ => return None,
+        },
+    };
+    Some(ValuesTaken {
+        function: place.function,
+        over,
+    })
+}
+
+/// The map `read`, a define of one argument read out where `node` takes a
+/// function's values at `like`'s set, over that set: r of `let r(n) = e, for
+/// n ∈ ℕ₀` in `lim(n → ∞) r(n)` is n ∈ ℕ ↦ e there, as the limit asks r at
+/// the n ∈ ℕ alone. None where the set is not the one `node` takes, or r's
+/// own is no number system holding it.
+fn map_where_taken(
+    node: &Node,
+    at: usize,
+    read: &Node,
+    like: &Node,
+    ctx: &Context,
+) -> Option<Node> {
+    let taken = values_taken(node, ctx).filter(|t| t.function == at)?;
+    let ((MAP, [letter, own, rule]), (MAP, [_, set, _])) = (
+        (read.notation(), read.children()),
+        (like.notation(), like.children()),
+    ) else {
+        return None;
+    };
+    let holds_it = SYSTEMS_IN_ORDER
+        .iter()
+        .skip_while(|s| **s != taken.over)
+        .any(|s| *s == own.spelling());
+    (set.spelling() == taken.over && holds_it)
+        .then(|| read.with_children(vec![letter.clone(), set.clone(), rule.clone()]))
+}
+
+/// The number systems, each inside the next.
+const SYSTEMS_IN_ORDER: [Spelling; 6] =
+    [NATURALS, NATURALS0, INTEGERS, RATIONALS, REALS, COMPLEXES];
+
+/// s of the map sending n ∈ D to s(n), where s holds no n; None for any
+/// other map.
+pub fn map_of_values(map: &Node) -> Option<Node> {
+    let (MAP, [letter, _, rule]) = (map.notation(), map.children()) else {
+        return None;
+    };
+    let (APPLICATION, [function, at]) = (rule.notation(), rule.children()) else {
+        return None;
+    };
+    let values = letter.is_name()
+        && at.is_name()
+        && at.text() == letter.text()
+        && !function.names().contains(letter.text().as_str());
+    values.then(|| function.clone())
+}
+
+/// The notations of `Context::mapped`, from each notation's `maps` and the
+/// holes its node holds.
+fn mapped_places(notations: &[Notation]) -> FxIndexMap<NotationId, MappedPlace> {
+    let mut out = FxIndexMap::default();
+    for n in notations {
+        let (Some(maps), Some(places)) = (n.maps, n.places.as_ref()) else {
+            continue;
+        };
+        let at = |hole: usize| places.iter().position(|p| *p == hole);
+        if let Some(function) = at(maps.formula) {
+            let from = maps.from.and_then(at);
+            out.insert(n.spelling().notation, MappedPlace { function, from });
+        }
+    }
+    out
 }
 
 /// A map applied to a value, read as the map's rule with the value for the
@@ -1987,7 +2128,70 @@ fn fit_each(
         }
     }
     let ground = &spelt_head(ground, &ctx);
+    if let Some(rest) = values_met(pattern, ground, binding, variables, ctx) {
+        return fit_structure(
+            &rest.pattern,
+            &rest.ground,
+            binding,
+            variables,
+            sites,
+            ctx,
+            then,
+        );
+    }
     fit_structure(pattern, ground, binding, variables, sites, ctx, then)
+}
+
+/// A pattern and its ground, the function each writes by its value met
+/// already and a numeral in its place in both (`values_met`).
+struct ValuesMet {
+    pattern: Node,
+    ground: Node,
+}
+
+/// What is left to fit of a pattern writing a letter of the item by its
+/// value, `lim(n → ∞) x(n) = L` with x bound already to a map, once the
+/// map and the function the ground writes there have met as that notation
+/// reads the two (`values_at_head`): the map sending n ∈ ℕ to s(n) meets s
+/// there, and nowhere else. None where neither is read so, or the two do
+/// not meet, and the parts are fitted as they stand.
+fn values_met(
+    pattern: &Node,
+    ground: &Node,
+    binding: &Binding,
+    variables: &BTreeSet<String>,
+    ctx: Reading<'_>,
+) -> Option<ValuesMet> {
+    let place = ctx.mapped.get(&pattern.notation())?;
+    if pattern.spelling() != ground.spelling() {
+        return None;
+    }
+    let written = pattern.children().get(place.function)?;
+    if !is_variable(written, variables) {
+        return None;
+    }
+    let with = |node: &Node, function: Node| {
+        let mut children = node.children().to_vec();
+        children[place.function] = function;
+        node.with_children(children)
+    };
+    let stands = with(pattern, binding.get(&written.text())?.clone());
+    let read = values_at_head(&stands, &ctx);
+    let ground_read = values_at_head(ground, &ctx);
+    if read.is_none() && ground_read.is_none() {
+        return None;
+    }
+    let ours = read.map_or(stands, |(node, _)| node);
+    let theirs = ground_read.map_or_else(|| ground.clone(), |(node, _)| node);
+    alike_top(
+        &ours.children()[place.function],
+        &theirs.children()[place.function],
+        ctx,
+    )
+    .then(|| ValuesMet {
+        pattern: with(pattern, Node::numeral("0")),
+        ground: with(ground, Node::numeral("0")),
+    })
 }
 
 /// What a letter of the item stands for where it meets `ground`: the page's
@@ -2579,7 +2783,7 @@ fn without_identity(
 /// A definition's formula read at a term binds a letter of its own, and a
 /// line saying the same thing may bind another: `there is b ∈ G with gH =
 /// bH` answers K's `there is g ∈ G with X = gH` at X := gH. An item's
-/// hypotheses that each bind n, `x(n) → L as n → ∞` and `x(n) ≤ B for all
+/// hypotheses that each bind n, `lim(n → ∞) x(n)/n = L` and `x(n) ≤ B for all
 /// n ≥ N`, meet lines that bind n in one and i in the other: the first
 /// pairs n with n, and the second is read as binding i.
 fn bound_as(
@@ -2848,7 +3052,10 @@ impl Meeting {
         self.every_change().any(|c| {
             matches!(
                 c.rewrite,
-                Rewrite::Turned { .. } | Rewrite::Filled { .. } | Rewrite::MapApplied
+                Rewrite::Turned { .. }
+                    | Rewrite::Filled { .. }
+                    | Rewrite::MapApplied
+                    | Rewrite::MapOfValues
             )
         })
     }
@@ -3062,10 +3269,19 @@ impl Meeting {
         self.reads_out_define() || self.applies_map()
     }
 
+    /// Whether a define was read out as the map it names, its name standing
+    /// alone where the other tree writes a map: `lim(n → ∞) r(n)` beside the
+    /// limit of a formula. The two maps are one where the notation applies
+    /// them, and may be over sets apart (`map_where_taken`), so a backend
+    /// reads each at its argument there.
+    pub fn reads_out_map(&self) -> bool {
+        self.read_outs().any(|r| r.unfold.read.notation() == MAP)
+    }
+
     /// Whether a map applied was read as its rule in either tree.
     pub fn applies_map(&self) -> bool {
         self.every_change()
-            .any(|c| matches!(c.rewrite, Rewrite::MapApplied))
+            .any(|c| matches!(c.rewrite, Rewrite::MapApplied | Rewrite::MapOfValues))
     }
 }
 
@@ -3181,14 +3397,28 @@ fn written_alike(
 /// Whether putting two trees in their standard forms rewrites their heads
 /// alike: neither, or each by the same rewrites, so that the two forms are
 /// their parts' forms under one head. A map applied is read as its rule,
-/// which its parts are not, so two maps applied are not.
+/// which its parts are not, so two maps applied are not; nor is a head that
+/// reads a part as it does not stand alone (`reads_values`).
 fn heads_rewritten_alike(
-    first: Option<&Standardized>,
+    first_made: Option<&Standardized>,
     second: Option<&Standardized>,
 ) -> bool {
-    let first = head_rewrites(first);
+    let first = head_rewrites(first_made);
     first == head_rewrites(second)
         && !first.iter().any(|r| matches!(r, Rewrite::MapApplied))
+        && !reads_values(first_made)
+        && !reads_values(second)
+}
+
+/// Whether the head's standard form reads the function it writes by its
+/// value as another (`Rewrite::MapOfValues`), which that part by itself is
+/// not.
+fn reads_values(made: Option<&Standardized>) -> bool {
+    made.is_some_and(|m| {
+        m.notes
+            .iter()
+            .any(|n| n.at.len() == 1 && n.rewrite == Rewrite::MapOfValues)
+    })
 }
 
 /// `node` with each rewrite its standard form makes at its head made there
@@ -3212,7 +3442,7 @@ fn respelt_head(
                 .collect()
         })
         .unwrap_or_default();
-    if !notes.iter().all(|n| n.rewrite.spelling_only()) {
+    if reads_values(made) || !notes.iter().all(|n| n.rewrite.spelling_only()) {
         return None;
     }
     let mut out = node.clone();

@@ -26,7 +26,7 @@ public section
 namespace Parley.Tests.Stdlib.Continuity.TheIdentityIsContinuous
 
 theorem the_identity_is_continuous (A : Set ℝ) (hH1 : A ⊆ (Set.univ : Set ℝ)) :
-    (A ⊆ A ∧ (∀ c ∈ A, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ A, abs (x - c) < δ → abs ((fun y : ℝ => y) x - (fun y : ℝ => y) c) < ε)))) := by
+    (A ⊆ A ∧ (∀ c ∈ A, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ A, abs (x - c) < δ → abs (x - c) < ε)))) := by
   -- 1. thm:continuous-identity D := A, from H1
   exact (Parley.Stdlib.Continuity.ContinuousIdentity.continuous_identity (D := A) hH1)
 

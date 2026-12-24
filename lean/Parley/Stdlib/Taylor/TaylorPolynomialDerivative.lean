@@ -98,7 +98,7 @@ theorem taylor_polynomial_derivative (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set 
   have s10 : ∀ s : ℝ, P s = g (s - c) := by
     intro s
     -- 10.1. substitute line 9
-    have s10_1 : P s = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) s := congrArg (fun t : ℝ → ℝ => t s) s9
+    have s10_1 : P s = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (s - c) ^ k.toNat : ℝ)) := congrArg (fun t : ℝ → ℝ => t s) s9
     -- 10.2. restate 10.1
     have s10_2 : P s = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (s - c) ^ k.toNat : ℝ)) := by exact s10_1
     -- 10.3. proof

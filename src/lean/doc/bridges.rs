@@ -11,7 +11,6 @@ pub enum BridgeModule {
     Numbers,
     Functions,
     Sums,
-    Calculus,
     Factorials,
     Polynomials,
     Sets,
@@ -25,7 +24,7 @@ pub enum BridgeModule {
 
 impl BridgeModule {
     /// Every module, in no order Lean reads.
-    pub const ALL: [BridgeModule; 17] = [
+    pub const ALL: [BridgeModule; 16] = [
         BridgeModule::PowerTactics,
         BridgeModule::Logarithms,
         BridgeModule::Counting,
@@ -33,7 +32,6 @@ impl BridgeModule {
         BridgeModule::Numbers,
         BridgeModule::Functions,
         BridgeModule::Sums,
-        BridgeModule::Calculus,
         BridgeModule::Factorials,
         BridgeModule::Polynomials,
         BridgeModule::Sets,
@@ -56,7 +54,6 @@ impl BridgeModule {
             BridgeModule::Numbers => "Numbers",
             BridgeModule::Functions => "Functions",
             BridgeModule::Sums => "Sums",
-            BridgeModule::Calculus => "Calculus",
             BridgeModule::Factorials => "Factorials",
             BridgeModule::Polynomials => "Polynomials",
             BridgeModule::Sets => "Sets",

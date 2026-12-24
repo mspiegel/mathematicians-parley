@@ -419,7 +419,9 @@ than guessed at.
 
 `maps hole 2 over hole 1 in ℕ`: the formula in hole 2 is read as the function
 sending each n ∈ ℕ to it, n being the letter in hole 1. The record a sequence
-limit's define makes has this field.
+limit's define makes has this field. `maps hole 3 over hole 1 from hole 2`,
+which a series' define makes, takes the whole numbers from the one in hole 2
+on, in place of ℕ.
 
 Three things about a notation are then mechanical and the checker enforces all
 three: that every record says its `sort`, readable; that it gives one sort

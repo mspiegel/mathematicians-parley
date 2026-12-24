@@ -45,7 +45,7 @@ public section
 namespace Parley.Stdlib.Continuity.ContinuousPower
 
 theorem continuous_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (n : ℤ) (hH2 : 0 ≤ n) :
-    (D ⊆ D ∧ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ D, abs (a - c) < δ → abs ((fun x : ℝ => x ^ n.toNat) a - (fun x : ℝ => x ^ n.toNat) c) < ε)))) := by
+    (D ⊆ D ∧ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ D, abs (a - c) < δ → abs (a ^ n.toNat - c ^ n.toNat) < ε)))) := by
   -- 1. mun:in-subset, from H1
   have s1 : ∀ x ∈ D, True := by intro x h_x; (trivial)
   -- 2. proof

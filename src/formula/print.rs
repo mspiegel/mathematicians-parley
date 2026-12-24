@@ -11,13 +11,14 @@
 //! where the tokens after it would extend its last term, as the bracket of
 //! f(x) does in `lim(x → a) (f + g)(x) = L`.
 
-use super::grammar::Grammar;
+use super::grammar::{whole_numbers_from, Grammar};
 use super::node::{Node, Sort};
 use super::notation::{binds_tighter, Notation, Part, Tighter, RAISED_HOLE};
 use super::notation_id::Spelling;
 use super::page;
 use super::token::raised;
-use crate::notations::{APPLICATION, LOGICAL_NOT, MAP, NATURALS, NUMERAL};
+use crate::matching::map_of_values;
+use crate::notations::{APPLICATION, LOGICAL_NOT, MAP, NUMERAL};
 
 impl Grammar {
     /// The node as page text.
@@ -350,19 +351,28 @@ fn with_letter_left_out(g: &Grammar, n: &Notation, node: &Node) -> Vec<Node> {
         Some((m, node.children()[at].clone()))
     });
     // A function the pattern writes by its value, a map by its rule in its
-    // own letter and any other applied to the letter (`Maps`).
+    // own letter and any other applied to the letter (`Maps`). A map whose
+    // rule is another function's value, n ∈ ℕ ↦ u(n), is applied as well:
+    // `lim(n → ∞) u(n)` reads as the limit of u.
     if let Some((m, function)) = mapped {
-        let (letter, value) = match (function.notation(), function.children()) {
-            (MAP, [own, domain, rule]) if domain.spelling() == NATURALS => {
-                (own.clone(), rule.clone())
+        let own = match (function.notation(), function.children()) {
+            (MAP, [own, domain, rule]) => {
+                let from = m
+                    .from
+                    .and_then(|from| places.iter().position(|p| *p == from))
+                    .map(|at| &node.children()[at]);
+                let over = whole_numbers_from(g, own, from).spelt_alike(domain);
+                (over && map_of_values(&function).is_none())
+                    .then(|| (own.clone(), rule.clone()))
             }
-            _ => {
-                let letter = Node::name(Sort::none(), letter);
-                let applied =
-                    page::made_by_name(g, APPLICATION, vec![function, letter.clone()]);
-                (letter, applied)
-            }
+            _ => None,
         };
+        let (letter, value) = own.unwrap_or_else(|| {
+            let letter = Node::name(Sort::none(), letter);
+            let applied =
+                page::made_by_name(g, APPLICATION, vec![function, letter.clone()]);
+            (letter, applied)
+        });
         return (1..=holes(n))
             .map(|hole| match places.iter().position(|p| *p == hole) {
                 _ if hole == m.formula => value.clone(),

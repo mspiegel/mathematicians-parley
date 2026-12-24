@@ -4,7 +4,7 @@ block of 1: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7
   part 1 owes Σ(k = 1 to 2^(m + 1)) 1 / k ≥ (m + 1) / 2
 step 1.5 cites proofs/wiedijk/harmonic/harmonic-block group 0; j := m; concludes 0 AsWritten; from no line; supplied by 1.1 once K sentence 0; letters j cn0 from cn0; facing none; met as written
 step 2 cites stdlib/numbers/archimedean-natural group 0; x := 2 · M; concludes ; obtains sentence 0; from no line; supplied by 1.1 walked Built([Numeral, Letter]); letters x cr from cr; facing ; met 
-requires line on line 123 cites stdlib/sums/sum-single group 0; a := 1, t := property-of(1 / k); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 pointwise 1 / k at k in {1, …, 1} in R; letters a cz from cn, t none from none; facing straight; met renamed and identities dropped
+requires line on line 124 cites stdlib/sums/sum-single group 0; a := 1, t := property-of(1 / k); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 pointwise 1 / k at k in {1, …, 1} in R; letters a cz from cn, t none from none; facing straight; met renamed and identities dropped
 step 1.2 says once Σ(k = 1 to 2⁰) 1 / k is a number
 step 1.4 says once Σ(k = 1 to 2⁰) 1 / k is a number
 step 1.4 says once Σ(k = 1 to 2⁰) 1 / k is a number
@@ -161,40 +161,40 @@ step 6 holds Σ(k = 1 to 2^N) 1 / k in cr summed [1 / k in cr walked Built([Nume
 step 6 holds Σ(k = 1 to n) 1 / k in cc summed [1 / k in cc walked Built([Numeral, Letter])]
 step 6 holds Σ(k = 1 to n) 1 / k in cr summed [1 / k in cr walked Built([Numeral, Letter])]
 a row of step 1.2 reads its item's sentence 0 at its values, Σ(b = 1 to 1) 1 / b = 1 / 1, without the 1 of / at [1], leaving 1 walked Numeral
-read 106: there is n ∈ ℕ with Σ(k = 1 to n) 1/k > M  as  there-is:thereis∈with(name:n, number-systems:ℕ, order:>(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, name:k)), name:M))  a statement
-read 110: M ∈ ℝ  as  membership:∈(name:M, number-systems:ℝ)  a statement
-read 111: there is n ∈ ℕ with Σ(k = 1 to n) 1/k > M  as  there-is:thereis∈with(name:n, number-systems:ℕ, order:>(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, name:k)), name:M))  a statement
-read 113: For all m ∈ ℕ₀, Σ(k = 1 to 2ᵐ) 1/k ≥ m/2  as  for-all:forall∈,(name:m, number-systems:ℕ₀, order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:m), multiplicative:/(numeral:1, name:k)), multiplicative:/(name:m, numeral:2)))  a statement
-read 114: 0  as  numeral:0  a number
-read 117: 2⁰ = 1  as  equality:=(power:^(numeral:2, numeral:0), numeral:1)  a statement
-read 120: Σ(k = 1 to 2⁰) 1/k = 1  as  equality:=(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, numeral:0), multiplicative:/(numeral:1, name:k)), numeral:1)  a statement
-read 122: Σ(k = 1 to 1) 1/k  as  sum:Σ(=to)(name:k, numeral:1, numeral:1, multiplicative:/(numeral:1, name:k))  a number
-read 122: Σ(k = 1 to 2⁰) 1/k  as  sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, numeral:0), multiplicative:/(numeral:1, name:k))  a number
-read 122: Σ(k = 1 to 2⁰) 1/k = Σ(k = 1 to 1) 1/k  as  equality:=(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, numeral:0), multiplicative:/(numeral:1, name:k)), sum:Σ(=to)(name:k, numeral:1, numeral:1, multiplicative:/(numeral:1, name:k)))  a statement
-read 123: 1  as  numeral:1  a number
-read 123: Σ(k = 1 to 1) 1/k = 1  as  equality:=(sum:Σ(=to)(name:k, numeral:1, numeral:1, multiplicative:/(numeral:1, name:k)), numeral:1)  a statement
-read 125: 1 ≥ 0/2  as  order:≥(numeral:1, multiplicative:/(numeral:0, numeral:2))  a statement
-read 128: Σ(k = 1 to 2⁰) 1/k ≥ 0/2  as  order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, numeral:0), multiplicative:/(numeral:1, name:k)), multiplicative:/(numeral:0, numeral:2))  a statement
-read 132: m ∈ ℕ₀  as  membership:∈(name:m, number-systems:ℕ₀)  a statement
-read 135: Σ(k = 1 to 2ᵐ⁺¹) 1/k ≥ Σ(k = 1 to 2ᵐ) 1/k + 1/2  as  order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, additive:+(name:m, numeral:1)), multiplicative:/(numeral:1, name:k)), additive:+(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:m), multiplicative:/(numeral:1, name:k)), multiplicative:/(numeral:1, numeral:2)))  a statement
-read 136: m  as  name:m  a number
-read 138: Σ(k = 1 to 2ᵐ) 1/k + 1/2 ≥ (m + 1)/2  as  order:≥(additive:+(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:m), multiplicative:/(numeral:1, name:k)), multiplicative:/(numeral:1, numeral:2)), multiplicative:/(additive:+(name:m, numeral:1), numeral:2))  a statement
-read 140: Σ(k = 1 to 2ᵐ) 1/k ≥ m/2  as  order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:m), multiplicative:/(numeral:1, name:k)), multiplicative:/(name:m, numeral:2))  a statement
-read 141: 1/2  as  multiplicative:/(numeral:1, numeral:2)  a number
-read 141: Σ(k = 1 to 2ᵐ) 1/k + 1/2 ≥ (m + 1)/2  as  order:≥(additive:+(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:m), multiplicative:/(numeral:1, name:k)), multiplicative:/(numeral:1, numeral:2)), multiplicative:/(additive:+(name:m, numeral:1), numeral:2))  a statement
-read 143: Σ(k = 1 to 2ᵐ⁺¹) 1/k ≥ (m + 1)/2  as  order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, additive:+(name:m, numeral:1)), multiplicative:/(numeral:1, name:k)), multiplicative:/(additive:+(name:m, numeral:1), numeral:2))  a statement
-read 146: N > 2M  as  order:>(name:N, multiplicative:·(numeral:2, name:M))  a statement
-read 146: N ∈ ℕ  as  membership:∈(name:N, number-systems:ℕ)  a statement
-read 147: 2M  as  multiplicative:·(numeral:2, name:M)  a number
-read 147: N  as  name:N  a number
-read 149: Σ(k = 1 to 2ᴺ) 1/k ≥ N/2  as  order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:N), multiplicative:/(numeral:1, name:k)), multiplicative:/(name:N, numeral:2))  a statement
-read 150: N  as  name:N  a number
-read 152: N/2 > M  as  order:>(multiplicative:/(name:N, numeral:2), name:M)  a statement
-read 154: N > 2M  as  order:>(name:N, multiplicative:·(numeral:2, name:M))  a statement
-read 155: 1/2  as  multiplicative:/(numeral:1, numeral:2)  a number
-read 155: N/2 > M  as  order:>(multiplicative:/(name:N, numeral:2), name:M)  a statement
-read 157: Σ(k = 1 to 2ᴺ) 1/k > M  as  order:>(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:N), multiplicative:/(numeral:1, name:k)), name:M)  a statement
-read 160: There is n ∈ ℕ with Σ(k = 1 to n) 1/k > M  as  there-is:thereis∈with(name:n, number-systems:ℕ, order:>(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, name:k)), name:M))  a statement
+read 107: there is n ∈ ℕ with Σ(k = 1 to n) 1/k > M  as  there-is:thereis∈with(name:n, number-systems:ℕ, order:>(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, name:k)), name:M))  a statement
+read 111: M ∈ ℝ  as  membership:∈(name:M, number-systems:ℝ)  a statement
+read 112: there is n ∈ ℕ with Σ(k = 1 to n) 1/k > M  as  there-is:thereis∈with(name:n, number-systems:ℕ, order:>(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, name:k)), name:M))  a statement
+read 114: For all m ∈ ℕ₀, Σ(k = 1 to 2ᵐ) 1/k ≥ m/2  as  for-all:forall∈,(name:m, number-systems:ℕ₀, order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:m), multiplicative:/(numeral:1, name:k)), multiplicative:/(name:m, numeral:2)))  a statement
+read 115: 0  as  numeral:0  a number
+read 118: 2⁰ = 1  as  equality:=(power:^(numeral:2, numeral:0), numeral:1)  a statement
+read 121: Σ(k = 1 to 2⁰) 1/k = 1  as  equality:=(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, numeral:0), multiplicative:/(numeral:1, name:k)), numeral:1)  a statement
+read 123: Σ(k = 1 to 1) 1/k  as  sum:Σ(=to)(name:k, numeral:1, numeral:1, multiplicative:/(numeral:1, name:k))  a number
+read 123: Σ(k = 1 to 2⁰) 1/k  as  sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, numeral:0), multiplicative:/(numeral:1, name:k))  a number
+read 123: Σ(k = 1 to 2⁰) 1/k = Σ(k = 1 to 1) 1/k  as  equality:=(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, numeral:0), multiplicative:/(numeral:1, name:k)), sum:Σ(=to)(name:k, numeral:1, numeral:1, multiplicative:/(numeral:1, name:k)))  a statement
+read 124: 1  as  numeral:1  a number
+read 124: Σ(k = 1 to 1) 1/k = 1  as  equality:=(sum:Σ(=to)(name:k, numeral:1, numeral:1, multiplicative:/(numeral:1, name:k)), numeral:1)  a statement
+read 126: 1 ≥ 0/2  as  order:≥(numeral:1, multiplicative:/(numeral:0, numeral:2))  a statement
+read 129: Σ(k = 1 to 2⁰) 1/k ≥ 0/2  as  order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, numeral:0), multiplicative:/(numeral:1, name:k)), multiplicative:/(numeral:0, numeral:2))  a statement
+read 133: m ∈ ℕ₀  as  membership:∈(name:m, number-systems:ℕ₀)  a statement
+read 136: Σ(k = 1 to 2ᵐ⁺¹) 1/k ≥ Σ(k = 1 to 2ᵐ) 1/k + 1/2  as  order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, additive:+(name:m, numeral:1)), multiplicative:/(numeral:1, name:k)), additive:+(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:m), multiplicative:/(numeral:1, name:k)), multiplicative:/(numeral:1, numeral:2)))  a statement
+read 137: m  as  name:m  a number
+read 139: Σ(k = 1 to 2ᵐ) 1/k + 1/2 ≥ (m + 1)/2  as  order:≥(additive:+(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:m), multiplicative:/(numeral:1, name:k)), multiplicative:/(numeral:1, numeral:2)), multiplicative:/(additive:+(name:m, numeral:1), numeral:2))  a statement
+read 141: Σ(k = 1 to 2ᵐ) 1/k ≥ m/2  as  order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:m), multiplicative:/(numeral:1, name:k)), multiplicative:/(name:m, numeral:2))  a statement
+read 142: 1/2  as  multiplicative:/(numeral:1, numeral:2)  a number
+read 142: Σ(k = 1 to 2ᵐ) 1/k + 1/2 ≥ (m + 1)/2  as  order:≥(additive:+(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:m), multiplicative:/(numeral:1, name:k)), multiplicative:/(numeral:1, numeral:2)), multiplicative:/(additive:+(name:m, numeral:1), numeral:2))  a statement
+read 144: Σ(k = 1 to 2ᵐ⁺¹) 1/k ≥ (m + 1)/2  as  order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, additive:+(name:m, numeral:1)), multiplicative:/(numeral:1, name:k)), multiplicative:/(additive:+(name:m, numeral:1), numeral:2))  a statement
+read 147: N > 2M  as  order:>(name:N, multiplicative:·(numeral:2, name:M))  a statement
+read 147: N ∈ ℕ  as  membership:∈(name:N, number-systems:ℕ)  a statement
+read 148: 2M  as  multiplicative:·(numeral:2, name:M)  a number
+read 148: N  as  name:N  a number
+read 150: Σ(k = 1 to 2ᴺ) 1/k ≥ N/2  as  order:≥(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:N), multiplicative:/(numeral:1, name:k)), multiplicative:/(name:N, numeral:2))  a statement
+read 151: N  as  name:N  a number
+read 153: N/2 > M  as  order:>(multiplicative:/(name:N, numeral:2), name:M)  a statement
+read 155: N > 2M  as  order:>(name:N, multiplicative:·(numeral:2, name:M))  a statement
+read 156: 1/2  as  multiplicative:/(numeral:1, numeral:2)  a number
+read 156: N/2 > M  as  order:>(multiplicative:/(name:N, numeral:2), name:M)  a statement
+read 158: Σ(k = 1 to 2ᴺ) 1/k > M  as  order:>(sum:Σ(=to)(name:k, numeral:1, power:^(numeral:2, name:N), multiplicative:/(numeral:1, name:k)), name:M)  a statement
+read 161: There is n ∈ ℕ with Σ(k = 1 to n) 1/k > M  as  there-is:thereis∈with(name:n, number-systems:ℕ, order:>(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, name:k)), name:M))  a statement
 step 1.4 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
 step 1.7 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
 step 6 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

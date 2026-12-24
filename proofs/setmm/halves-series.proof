@@ -1,5 +1,7 @@
-import definition         stdlib/calculus/tends-to
-import definition         stdlib/calculus/series-sum
+import mundane theorem    stdlib/functions/function-into
+import definition         stdlib/sequences/series
+import definition         stdlib/sequences/sequence-limit
+import theorem            stdlib/sequences/series-value
 import theorem            stdlib/numbers/archimedean
 import mundane theorem    stdlib/numbers/abs-difference-lt
 import mundane theorem    stdlib/numbers/exponent-step
@@ -149,8 +151,16 @@ theorem halves-series
     2.3.  There exists N ∈ ℕ such that |Σ(k = 1 to n) 1/2ᵏ − 1| < ε for all n ≥ N.
           exhibit, from 2.2
 
-3.  Σ(k = 1 to n) 1/2ᵏ → 1 as n → ∞
-    def:tends-to L := 1, from 2
+3.  lim(n → ∞) Σ(k = 1 to n) 1/2ᵏ = 1
+    def:sequence-limit x := (n ∈ ℕ ↦ Σ(k = 1 to n) 1/2ᵏ), L := 1, from 2
 
-4.  Σ(k = 1 to ∞) 1/2ᵏ = 1
-    def:series-sum, from 3
+4.  For all k ∈ ℕ, 1/2ᵏ ∈ ℝ.
+    proof
+    let k ∈ ℕ                                                         (K4)
+
+    4.1.  1/2ᵏ ∈ ℝ
+          membership
+
+5.  Σ(k = 1 to ∞) 1/2ᵏ = 1
+    thm:series-value t := (k ∈ ℕ ↦ 1/2ᵏ), L := 1, from 3
+    requires (k ∈ ℕ ↦ 1/2ᵏ) : ℕ → ℝ: mun:function-into, from 4

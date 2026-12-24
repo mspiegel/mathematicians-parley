@@ -25,8 +25,8 @@ public section
 
 namespace Parley.Tests.Elaborator.AMapNamingAnItemsLetter.AMapWhoseValueIsNamedAsTheDefinesSet
 
-theorem a_map_whose_value_is_named_as_the_defines_set (C : Set ℝ) (hH1 : C ⊆ (Set.univ : Set ℝ)) (D : ℝ) (hH3 : C ⊆ C) (hH4 : ∀ c ∈ C, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ C, abs (x - c) < δ → abs ((fun x : ℝ => D) x - (fun x : ℝ => D) c) < ε))) :
-    (C ⊆ C ∧ (∀ c ∈ C, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ C, abs (a - c) < δ → abs ((fun x : ℝ => D) a - (fun x : ℝ => D) c) < ε)))) := by
+theorem a_map_whose_value_is_named_as_the_defines_set (C : Set ℝ) (hH1 : C ⊆ (Set.univ : Set ℝ)) (D : ℝ) (hH3 : C ⊆ C) (hH4 : ∀ c ∈ C, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ C, abs (x - c) < δ → abs (D - D) < ε))) :
+    (C ⊆ C ∧ (∀ c ∈ C, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ C, abs (a - c) < δ → abs (D - D) < ε)))) := by
   -- 1. def:continuous-on f := (the function h on C with h(x) = D), from H3, H4
   exact ⟨hH3, hH4⟩
 

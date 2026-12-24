@@ -448,15 +448,19 @@ pub enum Arg {
 }
 
 impl Arg {
-    /// Whether the argument is a `fun`.
+    /// Whether the argument is a `fun`, bracketed or not.
     pub fn is_fun(&self) -> bool {
         let (Arg::Explicit(t) | Arg::Named { value: t, .. }) = self;
+        let mut t = t;
+        while let TermKind::Paren(inner) = &t.kind {
+            t = inner;
+        }
         matches!(
             t.kind,
             TermKind::Quantified {
                 quant: Quant::Fun,
                 ..
-            }
+            } | TermKind::Lambda { .. }
         )
     }
 

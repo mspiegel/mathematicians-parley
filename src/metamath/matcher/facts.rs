@@ -989,7 +989,7 @@ impl<'a> Elaborator<'a> {
     /// `rules::RANGE_WITHIN`). A letter bound over a number system with
     /// points taken out, x ∈ ℝ ∖ {0}, is in that system. None where the
     /// scope is no such frame.
-    fn index_in_system(
+    pub(in crate::metamath) fn index_in_system(
         &mut self,
         wanted: &Term,
         scope: &Rpn,
@@ -1037,49 +1037,6 @@ impl<'a> Elaborator<'a> {
             return Ok(self
                 .carried_within(&x_rpn, inside, &system_rpn, within, scope)?
                 .built());
-        }
-        // The integers from M on, the index of a series: from 1 they are ℕ
-        // (`elnnuz`), from 0 ℕ₀ (`elnn0uz`), and otherwise integers
-        // (`eluzelz`).
-        if let PhrasingKey { set: Some(f), at } = self.applied_key(range) {
-            if f == "cuz" {
-                let within = |inside: &str| t!(&x_rpn, inside, "wcel");
-                let at_range = t!(&x_rpn, &range_rpn, "wcel");
-                let (inside, made) = match at.as_deref() {
-                    Some(start @ ("c1" | "cc0")) => {
-                        let (inside, lemma) = match start {
-                            "c1" => ("cn", "elnnuz"),
-                            _ => ("cn0", "elnn0uz"),
-                        };
-                        let law = self.b.ap(lemma, &binds! {"N" => &x_rpn}, &[]);
-                        let made = self.b.ap(
-                            "sylibr",
-                            &binds! {"ph" => scope, "ps" => &at_range, "ch" => within(inside)},
-                            &[&held, &law],
-                        );
-                        (inside, made)
-                    }
-                    _ => {
-                        let start = self.rpn(&range.children()[0]);
-                        let start = match start.alone() {
-                            Some("cuz") => self.rpn(&range.children()[1]),
-                            _ => start,
-                        };
-                        let law = self.b.ap(
-                            "eluzelz",
-                            &binds! {"N" => &x_rpn, "M" => &start},
-                            &[],
-                        );
-                        (
-                            "cz",
-                            pf!(self.b; scope, at_range, within("cz"), held, law, "syl"),
-                        )
-                    }
-                };
-                return Ok(self
-                    .carried_within(&x_rpn, inside, &system_rpn, made, scope)?
-                    .built());
-            }
         }
         let Some(&rules::RangeWithin {
             system: inside,

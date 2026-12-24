@@ -12,7 +12,7 @@ use crate::corpus::proof::RowsMet;
 use crate::corpus::Justification;
 use crate::matching;
 use crate::matching::{Flip, Meeting, SubstitutionPlaces};
-use crate::notations::SUBSET_OF;
+use crate::notations::{FUNCTIONS_FROM, FUNCTION_TYPE, SUBSET_OF};
 
 /// A `substitute` claims the line it puts its equation into with one side
 /// put for the other at some of the places it stands, or with no line to
@@ -885,8 +885,8 @@ pub fn check_obtained(
 /// item it cites gives there. A definition that unfolds gives the existence
 /// the step claims, which the elaborator reaches from the claim. The claim's
 /// first sentences are the memberships, one for each name: one written
-/// `x ∈ S` is compared with the "there is"'s, and one a notation spells its
-/// own way (`f : X → Y`, `C ⊆ A`) is the elaborator's to read. The sentences
+/// `x ∈ S`, `C ⊆ A` or `f : X → Y` is compared with the "there is"'s, and one
+/// a notation spells another way is the elaborator's to read. The sentences
 /// after them are the body, compared with its parts in any order. Each is
 /// compared as one formula (`Known::alike`).
 pub fn check_obtained_claims(
@@ -1203,8 +1203,9 @@ pub(super) fn obtained_reading(
         return None; // `check_formulas` says it does not read
     };
     // Each membership claimed meets the one the "there is" gives, `X ⊆ A`
-    // the other form of `X ∈ 𝒫A`; one its notation spells otherwise, `f :
-    // X → Y`, is the elaborator's to read.
+    // the other form of `X ∈ 𝒫A` and `f : X → Y` of membership in the
+    // functions from X to Y; one a notation spells otherwise is the
+    // elaborator's to read.
     for (
         ExistsLetter {
             name: letter,
@@ -1216,12 +1217,21 @@ pub(super) fn obtained_reading(
         let member = bound_in(letter, domain, library.env.g);
         let member = substitute_apart(&member, &put, &library.ctx);
         let meeting = meets(claimed, &member);
-        let compared = match claimed.notation() {
-            MEMBERSHIP => true,
-            SUBSET => domain.notation() == POWERSET,
-            _ => false,
+        // The type the "there is" gives a function, in the claim's form.
+        let typed = match (claimed.notation(), domain.notation(), domain.children()) {
+            (FUNCTION_TYPE, FUNCTIONS_FROM, [from, to]) => {
+                let typed = vec![(*letter).clone(), from.clone(), to.clone()];
+                let typed = page::made_by_name(library.env.g, FUNCTION_TYPE, typed);
+                Some(substitute_apart(&typed, &put, &library.ctx))
+            }
+            _ => None,
         };
-        let missed = compared && meeting.is_none();
+        let missed = match (&typed, claimed.notation()) {
+            (Some(typed), _) => meeting.is_none() && meets(claimed, typed).is_none(),
+            (None, MEMBERSHIP) => meeting.is_none(),
+            (None, SUBSET) => domain.notation() == POWERSET && meeting.is_none(),
+            (None, _) => false,
+        };
         reading.memberships.push(meeting);
         if missed {
             // Said as the claim's sentence spells a membership, as `there is
@@ -1232,7 +1242,7 @@ pub(super) fn obtained_reading(
                     let part = page::made(library.env.g, SUBSET_OF, part);
                     substitute_apart(&part, &put, &library.ctx)
                 }
-                _ => member,
+                _ => typed.unwrap_or(member),
             };
             reading.faults.push((
                 step.line,

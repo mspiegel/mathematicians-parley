@@ -29,7 +29,7 @@ public section
 namespace Parley.Tests.Elaborator.ADefineStandingAloneAsAMap.ADefineStandingAloneAsAMap
 
 theorem a_define_standing_alone_as_a_map (a : ℝ) (b : ℝ) :
-    ((Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ d ∈ (Set.Icc a b : Set ℝ), abs (d - c) < δ → abs ((fun x : ℝ => 2 * x + 0) d - (fun x : ℝ => 2 * x + 0) c) < ε)))) := by
+    ((Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ d ∈ (Set.Icc a b : Set ℝ), abs (d - c) < δ → abs (2 * d + 0 - (2 * c + 0)) < ε)))) := by
   -- 1. mun:interval-real
   have s1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   set h : ℝ → ℝ := fun x : ℝ => 2 * x + 0 with hD1

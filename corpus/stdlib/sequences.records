@@ -1,0 +1,46 @@
+# Standard library: sequences and series
+#
+# Limits of sequences of real numbers, and series, the limits of their
+# partial sums. Both are defines of corpus/stdlib/sequences.proof, and have
+# no record.
+#
+# One record per item, in the format DATABASE.md describes. A proof imports
+# each item it cites, `import <header> stdlib/sequences/<name>`. Every item
+# is proved in Parley, and both its proofs name that proof.
+
+
+theorem limits-in-order
+  let x : ℕ → ℝ                                                       (H1)
+  let A ∈ ℝ                                                           (H2)
+  let B ∈ ℝ                                                           (H3)
+  assume lim(n → ∞) x(n) = A                                          (H4)
+  assume lim(n → ∞) x(n) = B                                          (H5)
+  then        A ≤ B
+  metamath-proof stdlib/sequences/limits-in-order
+  lean-proof  stdlib/sequences/limits-in-order
+
+theorem sequence-limit-unique
+  let x : ℕ → ℝ                                                       (H1)
+  let A ∈ ℝ                                                           (H2)
+  let B ∈ ℝ                                                           (H3)
+  assume lim(n → ∞) x(n) = A                                          (H4)
+  assume lim(n → ∞) x(n) = B                                          (H5)
+  then        A = B
+  metamath-proof stdlib/sequences/sequence-limit-unique
+  lean-proof  stdlib/sequences/sequence-limit-unique
+
+theorem series-value
+  let t : ℕ → ℝ                                                       (H1)
+  let L ∈ ℝ                                                           (H2)
+  assume lim(n → ∞) Σ(k = 1 to n) t(k) = L                            (H3)
+  then        Σ(k = 1 to ∞) t(k) = L
+  metamath-proof stdlib/sequences/series-value
+  lean-proof  stdlib/sequences/series-value
+
+theorem series-value-from-zero
+  let t : ℕ₀ → ℝ                                                      (H1)
+  let L ∈ ℝ                                                           (H2)
+  assume lim(n → ∞) Σ(k = 0 to n) t(k) = L                            (H3)
+  then        Σ(k = 0 to ∞) t(k) = L
+  metamath-proof stdlib/sequences/series-value-from-zero
+  lean-proof  stdlib/sequences/series-value-from-zero

@@ -2528,6 +2528,24 @@ impl<'a> Proof<'a> {
                 let numeral_cast = lean_goal
                     && super::super::doc::forms::casts_numeral_to_reals(owe)
                     && !super::super::doc::forms::taken_as_is(says, owe, &values);
+                // A step that applies a map the proof names, h(x), where what
+                // is owed writes its value, 2x + 0, keeps its `have`: its
+                // proof rewrites by the map's equation, and what is owed
+                // has no h to rewrite.
+                let applies_named = |p: &Printed| {
+                    p.walk().iter().any(|n| match &n.kind {
+                        TermKind::App { head, .. } => match &head.kind {
+                            TermKind::Letter(l) => values.contains_key(l),
+                            _ => false,
+                        },
+                        _ => false,
+                    })
+                };
+                if applies_named(says) && !applies_named(owe) {
+                    return Route::Built(Closing::Tactic(Box::new(Tactic::Exact(
+                        super::super::tactics::hyp(name),
+                    ))));
+                }
                 if !numeral_cast {
                     return Route::Built(Closing::Last(name.clone()));
                 }

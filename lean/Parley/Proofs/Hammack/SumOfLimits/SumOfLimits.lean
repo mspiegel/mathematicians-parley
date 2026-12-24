@@ -31,7 +31,7 @@ public section
 namespace Parley.Proofs.Hammack.SumOfLimits.SumOfLimits
 
 theorem sum_of_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ) (M : ℝ) (hH5 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε))) (hH6 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (b n - M) < ε))) :
-    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ c : ℤ, 0 < c → c ≥ N → abs ((fun n : ℤ => a n + b n) c - (L + M)) < ε))) := by
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ c : ℤ, 0 < c → c ≥ N → abs (a c + b c - (L + M)) < ε))) := by
   -- the theorem. proof
   have hG : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n + b n - (L + M)) < ε)) := by
     intro ε

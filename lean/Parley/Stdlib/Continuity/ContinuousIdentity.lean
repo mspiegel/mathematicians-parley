@@ -31,7 +31,7 @@ public section
 namespace Parley.Stdlib.Continuity.ContinuousIdentity
 
 theorem continuous_identity (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) :
-    (D ⊆ D ∧ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ D, abs (a - c) < δ → abs ((fun x : ℝ => x) a - (fun x : ℝ => x) c) < ε)))) := by
+    (D ⊆ D ∧ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ D, abs (a - c) < δ → abs (a - c) < ε)))) := by
   -- 1. mun:in-subset, from H1
   have s1 : ∀ x ∈ D, True := by intro x h_x; (trivial)
   -- 2. mun:function-into, from 1

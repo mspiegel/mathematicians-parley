@@ -108,8 +108,8 @@ pub(super) fn makes_pairs_for_themselves(
 /// checker made the subject the proof's letter of its name, and the
 /// renaming changed that letter, the citation is given the pair `u := w`
 /// and means what it meant. A letter written inside the term matching
-/// fills the subject with, the x of "x(n) + C → L + C" cited from
-/// `tends-to`, is no pin of it. A requires line, whose binding the checker
+/// fills the subject with, the x of "lim(n → ∞) (x(n) + C) = L + C"
+/// cited from `sequence-limit`, is no pin of it. A requires line, whose binding the checker
 /// does not keep, is given the pair where its claim opens with the letter.
 pub(super) fn subjects_named(
     ctx: &Context,

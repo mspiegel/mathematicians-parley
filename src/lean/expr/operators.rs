@@ -1,13 +1,45 @@
-//! Sums, series, integrals, limits and numbers.
+//! Sums, integrals and numbers.
 
 use super::*;
-use crate::citing;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, CONDITIONAL, IMPLICATION,
-    INTEGRAL, MINUS,
+    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMMA_CONJUNCTION,
+    CONDITIONAL, IMPLICATION, INTEGRAL, MAP, MINUS,
 };
 
 impl Writer<'_> {
+    /// A map given by its values applied to a term, as its value there: the
+    /// map sending n ∈ ℕ to 1/n at a is `1 / a`, one written form of it
+    /// beside the page's own 1/a, and not `(fun n : ℤ => 1 / n) a`. None
+    /// for any other application, and for a map whose value holds a
+    /// statement, a derivative's "the L such that …": what its parts bound
+    /// is recorded with the map's own letter
+    /// (`citing::bounds::PartBounds`), and not with the term it is at.
+    fn map_value(&self, node: &Node) -> Option<Node> {
+        let (APPLICATION, [map, arg]) = (node.notation(), node.children()) else {
+            return None;
+        };
+        let (MAP, [letter, _, body]) = (map.notation(), map.children()) else {
+            return None;
+        };
+        let holds_statement = body.walk().iter().any(|n| {
+            self.ctx.conjunctions.contains(&n.notation())
+                || matches!(
+                    n.notation(),
+                    FOR_ALL | THERE_IS | COMMA_CONJUNCTION | IMPLICATION | CONDITIONAL
+                )
+        });
+        if holds_statement {
+            return None;
+        }
+        let mut put = Binding::new();
+        put.insert(letter.text(), arg.clone());
+        Some(matching::substitute_apart_by(
+            body,
+            &put,
+            &self.grammar.binders(),
+        ))
+    }
+
     /// Σ(k = a to b) t, `∑ k ∈ Finset.Icc a b, t`, and ∏ alike, its index ranging over
     /// the integers from a to b, and t computed in `at`. It is bracketed
     /// wherever it stands in more, since its body reaches as far right as
@@ -83,93 +115,6 @@ impl Writer<'_> {
         ))
     }
 
-    /// Σ(k = a to ∞) t, the value of a series: the limit of its partial
-    /// sums, `Filter.limUnder Filter.atTop (fun n : ℤ => ∑ k ∈ Finset.Icc a n, t)`,
-    /// as set.mm and the series-sum item take it. Mathlib's `∑'` is 0 for a
-    /// series that converges only conditionally, 1 − 1/3 + 1/5 − …, so it is
-    /// not used. The partial sums run over a letter the series does not use.
-    pub(super) fn series(&self, node: &Node, at: Num) -> Route<Printed> {
-        let [index, from, term] = node.children() else {
-            return Route::no("a series of other than three parts");
-        };
-        if !index.is_name() {
-            return Route::no("a series whose index is no letter");
-        }
-        // Wanted in ℂ, F(L) of a series L: the real series, cast up.
-        if at > Num::Real {
-            return match self.series(node, Num::Real) {
-                Route::Built(s) => self.raise(s, Num::Real, at),
-                Route::Declined(d) => Route::Declined(d),
-            };
-        }
-        if at != Num::Real {
-            return Route::no("a series computed in other than ℝ");
-        }
-        let used: Vec<String> =
-            node.walk().iter().map(|n| n.text().to_string()).collect();
-        let Some(upper) = ["n", "m", "N", "M", "j"]
-            .into_iter()
-            .find(|l| !used.iter().any(|u| u == l))
-        else {
-            return Route::no(
-                "a series using every letter its partial sums could run over",
-            );
-        };
-        let mut inner = self.with_letters(self.letters.clone());
-        let system = match citing::index_system(from) {
-            Some(rules::System::N) => System::Positive,
-            Some(rules::System::N0) => System::NonNegative,
-            _ => System::Type(Num::Int),
-        };
-        inner.introduce(&index.text(), system);
-        let (start, body) =
-            match (self.number_fixed(from, Num::Int), inner.number(term, at)) {
-                (Route::Built(s), Route::Built(b)) => (s, b),
-                (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                    return Route::Declined(d)
-                }
-            };
-        let body = Printed::cast(body, self.num_type(at));
-        let int = LeanType::Num(Num::Int);
-        let partial = Printed::of(
-            super::super::doc::TermKind::Bound {
-                form: super::super::doc::BoundForm::BigOp {
-                    product: false,
-                    finite: false,
-                    set: Box::new(icc(start, Printed::letter(upper, int.clone()))),
-                    need: 0,
-                },
-                letter: super::super::names::letter(&index.text()),
-                letter_ty: int.clone(),
-                body: Box::new(body),
-            },
-            self.num_type(at),
-        );
-        let sums = Printed::of(
-            super::super::doc::TermKind::Quantified {
-                quant: super::super::doc::Quant::Fun,
-                letter: upper.to_string(),
-                letter_ty: int.clone(),
-                guard: None,
-                body: Box::new(partial),
-                bounded: false,
-            },
-            LeanType::Fun {
-                from: Box::new(int),
-                to: Box::new(self.num_type(at)),
-            },
-        );
-        Route::Built(Printed::applied(
-            "Filter.limUnder",
-            super::super::doc::Source::Mathlib,
-            vec![
-                Printed::head("Filter.atTop", super::super::doc::Source::Mathlib),
-                sums,
-            ],
-            self.num_type(at),
-        ))
-    }
-
     /// ∫(a to b) t dx, the integral from a to b, `∫ x in a..b, t`: Mathlib's
     /// interval integral, which runs from its first end to its second and is
     /// negated backwards, as set.mm's directed integral is. The letter is a
@@ -211,59 +156,6 @@ impl Writer<'_> {
                 body: Box::new(body),
             },
             real,
-        ))
-    }
-
-    /// x(n) → L as n → ∞: `Filter.Tendsto (fun n : ℤ => x n) Filter.atTop
-    /// (nhds L)`, the letter an integer in ℕ as any page letter in ℕ is, and
-    /// the term and its limit computed in the type that holds both. Where
-    /// the integers start, no limit sees.
-    pub(super) fn tends_to(&self, node: &Node) -> Route<Printed> {
-        let [term, limit, letter] = node.children() else {
-            return Route::no("a limit of other than three parts");
-        };
-        if !letter.is_name() {
-            return Route::no("a limit whose index is no letter");
-        }
-        let mut inner = self.with_letters(self.letters.clone());
-        inner.introduce(&letter.text(), System::Positive);
-        // A limit is of real numbers, as the tends-to item states it: the
-        // sequence and its limit are in ℝ at least, 1/n among them.
-        let at = match (inner.carrier(term), self.carrier(limit)) {
-            (Route::Built(a), Route::Built(b)) => a.max(b).max(Num::Real),
-            (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                return Route::Declined(d)
-            }
-        };
-        let (body, l) = match (inner.number(term, at), self.number(limit, at)) {
-            (Route::Built(b), Route::Built(l)) => (b, l),
-            (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                return Route::Declined(d)
-            }
-        };
-        let mathlib = || super::super::doc::Source::Mathlib;
-        // Filter.Tendsto (fun n : ℤ => x n) Filter.atTop (nhds L).
-        let int = LeanType::Num(Num::Int);
-        let sequence = Printed::of(
-            super::super::doc::TermKind::Quantified {
-                quant: super::super::doc::Quant::Fun,
-                letter: super::super::names::letter(&letter.text()),
-                letter_ty: int.clone(),
-                guard: None,
-                body: Box::new(Printed::cast(body, self.num_type(at))),
-                bounded: false,
-            },
-            LeanType::Fun {
-                from: Box::new(int),
-                to: Box::new(self.num_type(at)),
-            },
-        );
-        let near = Printed::applied("nhds", mathlib(), vec![l], LeanType::Prop);
-        Route::Built(Printed::applied(
-            "Filter.Tendsto",
-            mathlib(),
-            vec![sequence, Printed::head("Filter.atTop", mathlib()), near],
-            LeanType::Prop,
         ))
     }
 
@@ -475,9 +367,6 @@ impl Writer<'_> {
         if is_big_operator(node) {
             return self.sum(node, at);
         }
-        if node.notation() == SERIES {
-            return self.series(node, at);
-        }
         if node.notation() == INTEGRAL {
             return self.integral(node, at);
         }
@@ -508,6 +397,9 @@ impl Writer<'_> {
             APPLICATION | APPLICATION_TO_PAIR
                 if self.library_function(node).is_none() =>
             {
+                if let Some(value) = self.map_value(node) {
+                    return self.number(&value, at);
+                }
                 let applied = match self.applied(node) {
                     Route::Built(t) => t,
                     Route::Declined(d) => return Route::Declined(d),

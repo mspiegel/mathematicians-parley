@@ -24,7 +24,7 @@ namespace Parley.Tests.Elaborator.AMapAppliedAtAPoint.AMapAppliedAtAPoint
 theorem a_map_applied_at_a_point (h : ℝ → ℝ) (g : ℝ → ℝ) (hH3 : g = (fun x : ℝ => h (x + 1))) :
     g 0 = h (0 + 1) := by
   -- 1. substitute H3
-  have s1 : g 0 = (fun x : ℝ => h (x + 1)) 0 := congrArg (fun t : ℝ → ℝ => t 0) hH3
+  have s1 : g 0 = h (0 + 1) := congrArg (fun t : ℝ → ℝ => t 0) hH3
   -- 2. restate 1
   refine (show g 0 = h (0 + 1) ↔ g 0 = h 1 by simp only [zero_add]).mpr ?_
   simpa only [zero_add] using s1

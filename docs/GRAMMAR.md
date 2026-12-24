@@ -786,6 +786,8 @@ substitution in the corpus comes close.
                   `(` <label> `)` `reads` <words>
 <symbol pattern> ::= <slot> <mark>
                    | <slot> [ <mark> ] `⁽` <slot> `⁾`
+                   | `Σ` `(` <name> `=` <slot> `to` `∞` `)`
+                     <slot> `(` <name> `)`
 <mark>        ::= one character that is no letter, digit, bracket, raised
                   or lowered character, and no token another notation writes
 <slot kind>   ::= <slot> `is a set`
@@ -915,7 +917,7 @@ which makes each `<name>` in it a slot and keeps a symbol before or after it
 as written: `△«PQR»` writes the pattern `△___`. A phrase has any number of
 slots. Each phrase is a pattern of its own, as `f(x)` and
 `f(x, y)` are, and its slots take sort variables in turn, past ω as α25,
-α26 and on. In a phrase that binds a letter, the two `<name>`s
+α26 and on. In a phrase or a symbol that binds a letter, the two `<name>`s
 are one letter, which it binds and which is no slot. After `∞)`, a use may
 write any term in place of the slot applied to the letter, and it is read as
 the map sending the letter to that term. The phrase and its negation, with `not` after `is`, or `does

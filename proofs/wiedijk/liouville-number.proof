@@ -1,3 +1,5 @@
+import definition         stdlib/sequences/sequence-limit
+import definition         stdlib/sequences/series
 import definition         stdlib/counting/factorial
 import mundane theorem    stdlib/counting/factorial-nat
 import mundane theorem    stdlib/numbers/multiply-le-nonneg
@@ -28,7 +30,7 @@ import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
 import theorem            stdlib/calculus/monotone-limit
 import theorem            stdlib/calculus/limit-at-most
 import theorem            stdlib/calculus/limit-at-least
-import definition         stdlib/calculus/series-sum
+import theorem            stdlib/sequences/series-value
 import definition         stdlib/polynomials/integer-polynomial
 import definition         stdlib/polynomials/transcendental
 import theorem            stdlib/polynomials/algebraic-root
@@ -438,7 +440,7 @@ theorem liouville-number
             s(n) ≤ s(1) + 2/2^((1 + 1)!)     instantiate i := n in line 6, from K3
                  = 1                         5
 
-8.  L ∈ ℝ. s(n) → L as n → ∞.
+8.  L ∈ ℝ. lim(n → ∞) s(n) = L.
     obtain L: thm:monotone-limit x := (n ∈ ℕ ↦ s(n)), B := 1, from 2, 7
     requires (n ∈ ℕ ↦ s(n)) : ℕ → ℝ: mun:function-into, from 1
 
@@ -666,7 +668,21 @@ theorem liouville-number
 10. L is transcendental
     def:transcendental, from 9
 
-11. Σ(k = 1 to ∞) 1/2^(k!) is transcendental
+11. For all k ∈ ℕ, 1/2^(k!) ∈ ℝ.
+    proof
+    let k ∈ ℕ                                                         (K4)
+
+    11.1. 1/2^(k!) ∈ ℝ
+          membership
+
+12. lim(n → ∞) Σ(k = 1 to n) 1/2^(k!) = L
+    restate D0, 8
+
+13. Σ(k = 1 to ∞) 1/2^(k!) = L
+    thm:series-value t := (k ∈ ℕ ↦ 1/2^(k!)), from 12
+    requires (k ∈ ℕ ↦ 1/2^(k!)) : ℕ → ℝ: mun:function-into, from 11
+
+14. Σ(k = 1 to ∞) 1/2^(k!) is transcendental
     substitute
       L is transcendental                           10
-      Σ(k = 1 to ∞) 1/2^(k!) is transcendental      def:series-sum, from D0, 8
+      Σ(k = 1 to ∞) 1/2^(k!) is transcendental      substitute line 13

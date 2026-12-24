@@ -1102,7 +1102,7 @@ pub fn obtains(
 ///
 /// The facts supply the group's hypotheses as well as what the reading asks
 /// first, so that every letter the item says the "there is" of is bound: the
-/// x of `x(n) → L as n → ∞` is fixed by that hypothesis alone. A letter the
+/// x of `lim(n → ∞) x(n) = L` is fixed by that hypothesis alone. A letter the
 /// citation gives no value and no line fixes, the n of odd-part's `let n ∈
 /// ℕ`, is fixed first by what the step claims of the names it obtains,
 /// `names` in the order the "there is" binds them (`fixed_by_claim`): the

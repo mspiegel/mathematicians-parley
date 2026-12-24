@@ -14,6 +14,7 @@ import theorem            stdlib/numbers/triangle-inequality
 import axiom              stdlib/reasoning/excluded-middle
 import definition         stdlib/sums/range
 import mundane theorem    stdlib/sets/in-subset
+import definition         stdlib/sequences/sequence-limit
 
 define upper-bound: u is an upper bound of S means
        for all s ∈ S, s ≤ u                                            (D1)
@@ -43,7 +44,7 @@ theorem limit-at-most
   n ranges over ℕ
   let x : ℕ → ℝ                                                       (H1)
   let L ∈ ℝ                                                           (H2)
-  assume x(n) → L as n → ∞                                            (H3)
+  assume lim(n → ∞) x(n) = L                                          (H3)
   let B ∈ ℝ                                                           (H4)
   let N ∈ ℕ                                                           (H5)
   assume x(n) ≤ B for all n ≥ N                                       (H6)
@@ -62,7 +63,7 @@ suppose not L ≤ B                                                     (S)
       L − B > 0          restate
 
 3.  For all ε > 0, there exists M ∈ ℕ such that |x(n) − L| < ε for all n ≥ M.
-    def:tends-to, from H3
+    def:sequence-limit, from H3
 
 4.  There exists M ∈ ℕ such that |x(n) − L| < L − B for all n ≥ M.
     instantiate ε := L − B in line 3, from 2
@@ -105,7 +106,7 @@ theorem limit-at-least
   n ranges over ℕ
   let x : ℕ → ℝ                                                       (H1)
   let L ∈ ℝ                                                           (H2)
-  assume x(n) → L as n → ∞                                            (H3)
+  assume lim(n → ∞) x(n) = L                                          (H3)
   let B ∈ ℝ                                                           (H4)
   let N ∈ ℕ                                                           (H5)
   assume B ≤ x(n) for all n ≥ N                                       (H6)
@@ -124,7 +125,7 @@ suppose not B ≤ L                                                     (S)
       B − L > 0          restate
 
 3.  For all ε > 0, there exists M ∈ ℕ such that |x(n) − L| < ε for all n ≥ M.
-    def:tends-to, from H3
+    def:sequence-limit, from H3
 
 4.  There exists M ∈ ℕ such that |x(n) − L| < B − L for all n ≥ M.
     instantiate ε := B − L in line 3, from 2
@@ -284,11 +285,11 @@ theorem convergent-abs-bounded
   n ranges over ℕ
   let x : ℕ → ℝ                                                       (H1)
   let L ∈ ℝ                                                           (H2)
-  assume x(n) → L as n → ∞                                            (H3)
+  assume lim(n → ∞) x(n) = L                                          (H3)
   then there exists B ∈ ℝ such that for all m ∈ ℕ, |x(m)| ≤ B
 
 1.  For all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
-    def:tends-to, from H3
+    def:sequence-limit, from H3
 
 2.  There exists N ∈ ℕ such that |x(n) − L| < 1 for all n ≥ N.
     instantiate ε := 1 in line 1
@@ -398,7 +399,7 @@ theorem convergent-bounded
               many of them. A bound on the terms' sizes bounds the terms.
   let x : ℕ → ℝ                                                       (H1)
   let L ∈ ℝ                                                           (H2)
-  assume x(n) → L as n → ∞                                            (H3)
+  assume lim(n → ∞) x(n) = L                                          (H3)
   then there exists B ∈ ℝ such that for all m ∈ ℕ, x(m) ≤ B
 
 1.  B ∈ ℝ. For all i ∈ ℕ, |x(i)| ≤ B.
@@ -512,7 +513,7 @@ theorem monotone-limit
   assume for all n ∈ ℕ, x(n) ≤ x(n + 1)                               (H2)
   let B ∈ ℝ                                                           (H3)
   assume for all n ∈ ℕ, x(n) ≤ B                                      (H4)
-  then there is L ∈ ℝ with x(n) → L as n → ∞
+  then there is L ∈ ℝ with lim(n → ∞) x(n) = L
 
 1.  ℕ ⊆ ℕ
     mun:subset-self
@@ -646,8 +647,8 @@ theorem monotone-limit
     10.8. There exists N ∈ ℕ such that |x(n) − c| < ε for all n ≥ N.
           exhibit, from 10.7
 
-11. x(n) → c as n → ∞
-    def:tends-to L := c, from 10
+11. lim(n → ∞) x(n) = c
+    def:sequence-limit L := c, from 10
 
-12. There is L ∈ ℝ with x(n) → L as n → ∞.
+12. There is L ∈ ℝ with lim(n → ∞) x(n) = L.
     exhibit, from 11

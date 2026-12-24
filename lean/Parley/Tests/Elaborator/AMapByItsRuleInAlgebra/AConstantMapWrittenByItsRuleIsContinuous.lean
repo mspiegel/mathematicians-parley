@@ -35,7 +35,7 @@ public section
 namespace Parley.Tests.Elaborator.AMapByItsRuleInAlgebra.AConstantMapWrittenByItsRuleIsContinuous
 
 theorem a_constant_map_written_by_its_rule_is_continuous (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (C : ℝ) :
-    (D ⊆ D ∧ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ D, abs (a - c) < δ → abs ((fun x : ℝ => C) a - (fun x : ℝ => C) c) < ε)))) := by
+    (D ⊆ D ∧ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ D, abs (a - c) < δ → abs (C - C) < ε)))) := by
   -- 1. membership
   have s1 : ∀ x ∈ D, True := by intro x h_x; exact by trivial
   -- 2. mun:function-into, from 1
@@ -52,7 +52,7 @@ theorem a_constant_map_written_by_its_rule_is_continuous (D : Set ℝ) (hH1 : D 
   -- 6. algebra
   have s6 : C - C = 0 := by ring1
   -- 7. proof
-  have s7 : ∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - c) < δ → abs ((fun x : ℝ => C) x - (fun x : ℝ => C) c) < ε)) := by
+  have s7 : ∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - c) < δ → abs (C - C) < ε)) := by
     intro c hK1
     intro ε
     intro hK3
@@ -64,18 +64,18 @@ theorem a_constant_map_written_by_its_rule_is_continuous (D : Set ℝ) (hH1 : D 
     have s7_2 : abs (C - C) < ε := by exact Eq.trans_lt s7_1.symm.symm hK3
     -- 7.3. proof
     have r50_1 : c ∈ D := by exact hK1
-    have s7_3 : ∀ x ∈ D, abs (x - c) < 1 → abs ((fun x : ℝ => C) x - (fun x : ℝ => C) c) < ε := by
+    have s7_3 : ∀ x ∈ D, abs (x - c) < 1 → abs (C - C) < ε := by
       intro x hK4
       intro hK5
       -- 7.3.1. algebra
       have r56_1 : x ∈ D := by exact hK4
       have r56_2 : c ∈ D := by exact hK1
-      have s7_3_1 : (fun x : ℝ => C) x - (fun x : ℝ => C) c = C - C := by ring1
+      have s7_3_1 : C - C = C - C := by ring1
       -- 7.3.2. substitute
       have r61_1 : x ∈ D := by exact hK4
       have r61_2 : c ∈ D := by exact hK1
-      have c1 : C - C = (fun x : ℝ => C) x - (fun x : ℝ => C) c := congrArg (fun t : ℝ => t) s7_3_1.symm
-      have row1 : abs ((fun x : ℝ => C) x - (fun x : ℝ => C) c) < ε := Eq.subst (motive := (fun t : ℝ => abs t < ε)) c1 s7_2
+      have c1 : C - C = C - C := rfl
+      have row1 : abs (C - C) < ε := by exact s7_2
       exact row1
     -- 7.4. exhibit, from 7.3
     have r68_1 : c ∈ D := by exact hK1

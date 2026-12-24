@@ -6,10 +6,11 @@ $( tests/stdlib/calculus/a-limit-above-a-late-bound, elaborated from tests/stdli
 $[ stdlib/calculus/limit-at-least.mm $]
 
 ${
-  $d A n $.
-  $d B n $.
-  $d C n $.
-  $d D n $.
-  tests.stdlib.calculus.a-limit-above-a-late-bound $p |- ( ( ( ( ( ( A : NN --> RR /\ B e. RR ) /\ ( n e. NN |-> ( A ` n ) ) ~~> B ) /\ C e. RR ) /\ D e. NN ) /\ A. n e. NN ( D <_ n -> C <_ ( A ` n ) ) ) -> C <_ B ) $=
-    ( cn cr wf wcel wa cv cfv cmpt cli wbr cle wi wral simpl id syl simpr jca stdlib.calculus.limit-at-least ) FGAHZBGIZJZEFEKZALZMZBNOZJZCGIZJZDFIZJZDUHPOZCUIPOZQZEFRZJZVACBPOVAUPUTVAUNUOVAULUMVAUGUKVAUEUFVAUPUEUPUTSZUPUNUEUNUOSZUNULUEULUMSZULUGUEUGUKSZUGUEUEUEUFSUETUAUAUAUAUAVAUPUFVBUPUNUFVCUNULUFVDULUGUFVEUEUFUBUAUAUAUAUCVAUPUKVBUPUNUKVCUNULUKVDUGUKUBUAUAUAUCVAUPUMVBUPUNUMVCULUMUBUAUAUCVAUPUOVBUNUOUBUAUCUPUTUBUCABCDEUDUA $.
+  $d j k m n $.
+  $d A j k m n $.
+  $d B j k m n $.
+  $d C j k m n $.
+  $d D j k m n $.
+  tests.stdlib.calculus.a-limit-above-a-late-bound $p |- ( ( ( ( ( ( A : NN --> RR /\ B e. RR ) /\ A. k e. RR ( 0 < k -> E. m e. NN A. n e. NN ( m <_ n -> ( abs ` ( ( A ` n ) - B ) ) < k ) ) ) /\ C e. RR ) /\ D e. NN ) /\ A. j e. NN ( D <_ j -> C <_ ( A ` j ) ) ) -> C <_ B ) $=
+    ( cn cr wf wcel wa cc0 cv clt wbr cle cfv cmin co cabs wi wral wrex simpl id syl simpr jca stdlib.calculus.limit-at-least ) IJAKZBJLZMZNFOZPQZGOZHOZRQZURASZBTUAZUBSZUOPQZUCZHIUDZGIUEZUCZFJUDZMZCJLZMZDILZMZDEOZRQZCVNASZRQZUCZEIUDZMZVTCBRQVTVMVSVTVKVLVTVIVJVTUNVHVTULUMVTVMULVMVSUFZVMVKULVKVLUFZVKVIULVIVJUFZVIUNULUNVHUFZUNULULULUMUFULUGUHUHUHUHUHVTVMUMWAVMVKUMWBVKVIUMWCVIUNUMWDULUMUIUHUHUHUHUJVTVMVHWAVMVKVHWBVKVIVHWCUNVHUIUHUHUHUJVTVMVJWAVMVKVJWBVIVJUIUHUHUJVTVMVLWAVKVLUIUHUJVMVSUIUJABCDEFGHUKUH $.
 $}

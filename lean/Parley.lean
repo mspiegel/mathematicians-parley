@@ -234,6 +234,10 @@ public import Parley.Stdlib.Polynomials.ProductOfLinearFactors
 public import Parley.Stdlib.Polynomials.ProductOfLinearFactorsComplex
 public import Parley.Stdlib.Polynomials.PowerSumOnTheReals
 public import Parley.Stdlib.Polynomials.PolynomialOnTheReals
+public import Parley.Stdlib.Sequences.LimitsInOrder
+public import Parley.Stdlib.Sequences.SequenceLimitUnique
+public import Parley.Stdlib.Sequences.SeriesValue
+public import Parley.Stdlib.Sequences.SeriesValueFromZero
 public import Parley.Stdlib.Sets.SubsetAntisymmetric
 public import Parley.Stdlib.Sums.ProductIntegerTerms
 public import Parley.Stdlib.Sums.ProductConstant
@@ -1893,6 +1897,16 @@ public import Parley.Tests.Elaborator.SequenceLimitDefine.ALimitOfAFormulaUnfold
 public import Parley.Tests.Elaborator.SequenceLimitDefine.ALimitOfAFormulaFoldedFromItsLineLessZero
 public import Parley.Tests.Elaborator.SequenceLimitDefine.ANamedSequenceFoldedFromItsLineLessZero
 public import Parley.Tests.Elaborator.SequenceLimitDefine.ALimitOfAFormulaFolded
+public import Parley.Tests.Elaborator.SeriesDefine.AFileDefineOverTheNaturalsUnderALimit
+public import Parley.Tests.Elaborator.SeriesDefine.AFileDefineFromZeroUnderALimit
+public import Parley.Tests.Elaborator.SeriesDefine.AFileDefineInsideAFormulaUnderALimit
+public import Parley.Tests.Elaborator.SeriesDefine.ASeriesOfANamedSequence
+public import Parley.Tests.Elaborator.SeriesDefine.ASeriesFromZeroOfANamedSequence
+public import Parley.Tests.Elaborator.SeriesDefine.ASeriesFromZeroOfAFormula
+public import Parley.Tests.Elaborator.SeriesDefine.ASeriesOverARenamedLetter
+public import Parley.Tests.Elaborator.SeriesDefine.ANamedSeriesOverARenamedLetter
+public import Parley.Tests.Elaborator.SeriesDefine.ASeriesIsNotANumber
+public import Parley.Tests.Elaborator.SeriesDefine.ASeriesByItsDefinition
 public import Parley.Tests.Elaborator.SetsADefineNames.AConjunctOfAProperty
 public import Parley.Tests.Elaborator.SetsADefineNames.AMemberFromAProperty
 public import Parley.Tests.Elaborator.SetsADefineNames.PartsADefineGives

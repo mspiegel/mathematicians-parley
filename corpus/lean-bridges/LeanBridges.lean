@@ -8,7 +8,6 @@ public import Numbers
 public import Sums
 public import PowerTactics
 public import Logarithms
-public import Calculus
 public import Functions
 public import Sets
 public import Groups

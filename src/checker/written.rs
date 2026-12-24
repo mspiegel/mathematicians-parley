@@ -28,7 +28,7 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
 use crate::matching::{Binding, Context, Defined, Definitions, SubstitutionPlaces};
-use crate::notations::{BICONDITIONAL, EQUALITY, EQUALS};
+use crate::notations::{APPLICATION, BICONDITIONAL, EQUALITY, EQUALS, PROPERTY_OF};
 use crate::outcome::Built;
 use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::TYPING;
@@ -1037,12 +1037,38 @@ fn phrases_written(
     if node.children().is_empty() {
         return node.clone();
     }
-    node.with_children(
+    let written = node.with_children(
         node.children()
             .iter()
             .map(|c| phrases_written(c, writing, apart, depth))
             .collect(),
-    )
+    );
+    rule_applied(&written, grammar, apart).unwrap_or(written)
+}
+
+/// A rule applied to a value, as its body at the value: a phrase's x(n),
+/// with the file's function s put for x by its rule, is s(n) written out,
+/// as `matching::expand` writes the page's own s(n). None for any other
+/// term.
+fn rule_applied(
+    node: &Node,
+    grammar: &Grammar,
+    apart: &BTreeSet<String>,
+) -> Option<Node> {
+    let (APPLICATION, [rule, value]) = (node.notation(), node.children()) else {
+        return None;
+    };
+    let (PROPERTY_OF, [body]) = (rule.notation(), rule.children()) else {
+        return None;
+    };
+    let mut put = Binding::new();
+    put.insert(rule.text(), value.clone());
+    Some(matching::substitute_apart_from(
+        body,
+        &put,
+        &grammar.binders(),
+        apart,
+    ))
 }
 
 /// The definition's graph letters the meaning uses, each put as the page's

@@ -3,11 +3,11 @@ block of the theorem: 1, 2, 3, 4, 5
   the block owes there is N ∈ ℕ with (for all n ∈ ℕ, if n ≥ N then |a(n)| < ε)
 block of 4: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6
   the block owes |a(n)| < ε
-step 1 cites stdlib/calculus/tends-to group 0; L := 0, x := property-of(|a(n)|), bound n := n; concludes 0 Forward; from [H2 sentence 0 met renamed]; supplied by 2.1 walked Numeral, 1.1 pointwise |a(n)| at n in ℕ in R; letters L cr from cn0, x none from none; facing none; met renamed
+step 1 cites stdlib/sequences/sequence-limit group 0; L := 0, x := the map sending n ∈ ℕ to |a(n)|; concludes 0 Forward; from [H2 sentence 0]; supplied by ; letters L none from cn0, x none from none; facing none; met renamed and respelled
 step 4.3 cites stdlib/numbers/abs-nonneg group 0; x := a(n); concludes 0 AsWritten; from no line; supplied by 1.1 4.2 sentence 0 implied by WiderSystem; letters x cc from cr; facing none; met as written
 step 4.4 cites stdlib/numbers/abs-real group 0; x := a(n); concludes 0 AsWritten; from no line; supplied by 1.1 4.2 sentence 0; letters x cr from cr; facing none; met as written
 step 4.5 cites stdlib/numbers/abs group 0; x := |a(n)|; concludes 0 Forward; from [4.3 sentence 0]; supplied by 1.1 4.4 sentence 0; letters x cr from cr; facing straight; met as written
-the suffices line cites stdlib/calculus/tends-to group 0; L := 0, x := a, bound N := N, n := n, ε := ε; concludes 0 Backward; from [G sentence 0 met identities dropped]; supplied by 2.1 walked Numeral, 1.1 H1 sentence 0; letters L cr from cn0, x none from none; facing none; met as written; unfolded [for all ε ∈ ℝ, if ε > 0 then (there is N ∈ ℕ with (for all n ∈ ℕ, if n ≥ N then |a(n) − 0| < ε)) by G sentence 0 met identities dropped]
+the suffices line cites stdlib/sequences/sequence-limit group 0; L := 0, x := a, bound N := N, n := n, ε := ε; concludes 0 Backward; from [G sentence 0 met identities dropped]; supplied by ; letters L none from cn0, x none from none; facing none; met as written; unfolded [for all ε ∈ ℝ, if ε > 0 then (there is N ∈ ℕ with (for all n ∈ ℕ, if n ≥ N then |a(n) − 0| < ε)) by G sentence 0 met identities dropped]
 step 5 exhibits in sentence 0 N := N; facts by once 3 sentence 0, 4 sentence 0
 step 2 instantiates 1 sentence 0, conditions taken off [A1 sentence 0], guards [ε by once K1 sentence 0]
 step 4.1 instantiates 3 sentence 1, conditions taken off [A2 sentence 0], guards [n by once K2 sentence 0]
@@ -46,15 +46,16 @@ step 4.5 holds |a(n)| in cc stated
 step 4.5 holds |a(n)| in cr stated
 step 2 reads line 1 at its values, there is N ∈ ℕ with (for all n ∈ ℕ, if n ≥ N then ||a(n)| − 0| < ε), without the 0 of − at [2, 2, 1, 0, 0], leaving |a(n)| walked Absolute { within: C, part: Stated } [a(n) in cc valued [n in cn walked Letter]]
 the suffices line reads part 0 of what its item's reading 0 asks first, for all ε ∈ ℝ, if ε > 0 then (there is N ∈ ℕ with (for all n ∈ ℕ, if n ≥ N then |a(n) − 0| < ε)), without the 0 of − at [2, 1, 2, 2, 1, 0, 0], leaving a(n) walked Stated [a(n) in cc valued [n in cn walked Letter]]
-read 6: a(n) → 0 as n → ∞  as  tends-to:→as→∞(application:()(name:a, name:n), numeral:0, name:n)  a statement
+read 6: lim(n → ∞) a(n) = 0  as  stdlib/sequences/sequence-limit:lim(→∞)=(name:a, numeral:0)  a statement
 read 11: a : ℕ → ℝ  as  function-type::→(name:a, number-systems:ℕ, number-systems:ℝ)  a statement
-read 12: |a(n)| → 0 as n → ∞  as  tends-to:→as→∞(absolute-value:||(application:()(name:a, name:n)), numeral:0, name:n)  a statement
-read 13: a(n) → 0 as n → ∞  as  tends-to:→as→∞(application:()(name:a, name:n), numeral:0, name:n)  a statement
+read 12: lim(n → ∞) |a(n)| = 0  as  stdlib/sequences/sequence-limit:lim(→∞)=(map:themapsending∈to(name:n, number-systems:ℕ, absolute-value:||(application:()(name:a, name:n))), numeral:0)  a statement
+read 13: lim(n → ∞) a(n) = 0  as  stdlib/sequences/sequence-limit:lim(→∞)=(name:a, numeral:0)  a statement
 read 14: for all ε > 0, there exists N ∈ ℕ such that |a(n)| < ε for all n ≥ N  as  for-all:forall∈,(name:ε, number-systems:ℝ, conditional:ifthen(order:>(name:ε, numeral:0), there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(application:()(name:a, name:n)), name:ε))))))  a statement
 read 15: 0  as  numeral:0  a number
 read 18: ε ∈ ℝ  as  membership:∈(name:ε, number-systems:ℝ)  a statement
 read 19: ε > 0  as  order:>(name:ε, numeral:0)  a statement
 read 21: For all ε > 0, there exists N ∈ ℕ such that ||a(n)| − 0| < ε for all n ≥ N  as  for-all:forall∈,(name:ε, number-systems:ℝ, conditional:ifthen(order:>(name:ε, numeral:0), there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(absolute-value:||(application:()(name:a, name:n)), numeral:0)), name:ε))))))  a statement
+read 22: (n ∈ ℕ ↦ |a(n)|)  as  map:themapsending∈to(name:n, number-systems:ℕ, absolute-value:||(application:()(name:a, name:n)))  a function from numbers to numbers
 read 22: 0  as  numeral:0  a number
 read 24: There exists N ∈ ℕ such that ||a(n)|| < ε for all n ≥ N  as  there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(absolute-value:||(application:()(name:a, name:n))), name:ε))))  a statement
 read 25: ε  as  name:ε  a number

@@ -2362,49 +2362,6 @@ $d x C $.  $d y C $.
 $}
 
 ${
-$( Series: the limit of a sequence as the page defines it, and the value
-   of a series as the limit of its partial sums. $)
-$d j k n $.
-$d A j n x $.
-$d B j x $.
-$d ph j k n x $.
-
-  ${
-    climnnre.1 $e |- ( ( ph /\ n e. NN ) -> B e. RR ) $.
-    climnnre.2 $e |- ( ph -> A e. RR ) $.
-  climnnre $p |- ( ph -> ( ( n e. NN |-> B ) ~~> A <-> A. x e. RR ( 0 < x -> E. j e. NN A. n e. NN ( j <_ n -> ( abs ` ( B - A ) ) < x ) ) ) ) $=
-    ( cn cmpt cli wbr cc0 cv clt cle cmin co cabs cfv wi wral cr wrex crp
-    crli c1 nnuz cz wcel 1z a1i cc wa recnd eqid fmptd rlimclim ralrimiva wss
-    nnssre rlim2 bitr3d ralrp bitrdi cuz wb rexuzre ax-mp uznnssnn ralss syl
-    nnz anim12i eluz imbi1d ralbidva bitrd rexbiia bitr3i imbi2i ralbii )
-    AFIDJZCKLZMBNZOLZENZFNZPLZDCQRZSTZWEOLZUAZFIUBZEUCUDZUAZBUCUBZWFWNEIUDZUAZBUCUBAWDWOBUEUBZWQAWCCUFLWDWTACWCUGIUHUGUIUJZAUKULAFIDUMWCAWHIUJZUNZDGUOZWCUPUQURABEFIDCADUMUJFIXDUSIUCUTAVAULACHUOVBVCWOBVDVEWPWSBUCWOWRWFWOWLFWGVFTZUBZEIUDZWRXAXGWOVGUKWLEFUGIUHVHVIXFWNEIWGIUJZXFWHXEUJZWLUAZFIUBZWNXHXEIUTXFXKVGWGVJWLFXEIVKVLXHXJWMFIXHXBUNZXIWIWLXLWGUIUJZWHUIUJZUNXIWIVGXHXMXBXNWGVMWHVMVNWGWHVOVLVPVQVRVSVTWAWBVE $.
-  $}
-
-  ${
-    sersumlim.1 $e |- ( ( ph /\ k e. NN ) -> A e. RR ) $.
-    sersumlim.2 $e |- ( ph -> ( n e. NN |-> sum_ k e. ( 1 ... n ) A ) ~~> B ) $.
-  sersumlim $p |- ( ph -> sum_ k e. ( ZZ>= ` 1 ) A = B ) $=
-    ( c1 cuz cfv csu cn cv cfz co cmpt cli wbr wa wceq vj eqid cz wcel 1z a1i
-    cdm climrel releldmi syl cr cc simpl simpr nnuz eleqtrrdi jca recn cvv
-    oveq2 sumeq1 sumex fvmptd3 isumclim3 climuni eqcomd )
-    ACHIJZBDKZAELHEMZNOZBDKZPZCQRZVLVHQRZSCVHTAVMVNGABUADVLHVGVGUBHUCUDAUEUFAVMVLQUGUDGVLCQUHUIUJADMZVGUDZSZBUKUDZBULUDVQAVOLUDZSVRVQAVSAVPUMVQVOVGLAVPUNUOUPUQFUJBURUJAUAMZVGUDZSZEVTVKHVTNOZBDKZLVLUSVLUBVIVTTVJWCTVKWDTVIVTHNUTVJWCBDVAUJWBVTVGLAWAUNUOUPWDUSUDWBWCBDVBUFVCVDUQCVHVLVEUJVF $.
-  $}
-
-  ${
-    sersumlim0.1 $e |- ( ( ph /\ k e. NN0 ) -> A e. RR ) $.
-    sersumlim0.2 $e |- ( ph -> ( n e. NN |-> sum_ k e. ( 0 ... n ) A ) ~~> B ) $.
-  sersumlim0 $p |- ( ph -> sum_ k e. ( ZZ>= ` 0 ) A = B ) $=
-    ( cc0 cuz cfv csu cn0 cv cfz co cmpt cli wbr wa wceq c1 cres cn nnuz
-    reseq2i wss nnssnn0 resmpt ax-mp eqtr3i breq1i sylibr cz wcel cvv wb 1z
-    nn0ex mptex climres mp2an sylib vj eqid 0z a1i cdm climrel releldmi syl
-    cr simpl simpr nn0uz eleqtrrdi jca recnd oveq2 sumeq1 sumex fvmptd3
-    isumclim3 climuni eqcomd )
-    ACHIJZBDKZAELHEMZNOZBDKZPZCQRZWJWFQRZSCWFTAWKWLAWJUAIJZUBZCQRZWKAEUCWIPZCQRZWOGWNWPCQWJUCUBZWNWPUCWMWJUDUEZUCLUFZWRWPTZUGELUCWIUHZUIZUJZUKZULZUAUMUNZWJUOUNZWOWKUPZUQELWIURUSZCWJUAUOUTZVAZVBZABVCDWJHWEWEVDHUMUNAVEVFAWKWJQVGUNXMWJCQVHVIVJADMZWEUNZSZBXPAXNLUNZSBVKUNXPAXQAXOVLXPXNWELAXOVMVNVOVPFVJVQAVCMZWEUNZSZEXRWIHXRNOZBDKZLWJUOWJVDWGXRTWHYATWIYBTWGXRHNVRWHYABDVSVJXTXRWELAXSVMVNVOYBUOUNXTYABDVTVFWAWBVPCWFWJWCVJWD $.
-  $}
-
-$}
-
-${
 $( Functions: images, inverses, a bijection from one-to-one and onto,
    and an onto function from a bijection. $)
 $d f x y A $.

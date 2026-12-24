@@ -1,5 +1,201 @@
+import mundane theorem    stdlib/numbers/abs-difference-lt
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/sums/sum-real
+import theorem            stdlib/reasoning/the-one
+
 define sequence-limit: lim(n → ∞) x(n) = L means
        for all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
        n ranges over ℕ. ε ranges over ℝ.
        x is a function from numbers to numbers.                         (D1)
        reads x(n) is as close to L as wanted from some n on
+
+define series: Σ(k = m to ∞) t(k) is
+       the L ∈ ℝ such that lim(n → ∞) Σ(k = m to n) t(k) = L,
+       for m ∈ ℕ₀, t a function from numbers to reals                   (D2)
+       reads the limit of the sums of the first terms
+
+theorem limits-in-order
+  note        Far enough along, x(n) is within r/2 of A and within r/2 of B,
+              so A is under B + r for every r > 0. Were A above B, taking
+              r = (A − B)/2 would put A under the midpoint of A and B.
+  ε, r range over ℝ
+  n ranges over ℕ
+  let x : ℕ → ℝ                                                       (H1)
+  let A ∈ ℝ                                                           (H2)
+  let B ∈ ℝ                                                           (H3)
+  assume lim(n → ∞) x(n) = A                                          (H4)
+  assume lim(n → ∞) x(n) = B                                          (H5)
+  then A ≤ B
+
+1.  For all r > 0, A < B + r.
+    proof
+    let r ∈ ℝ                                                         (K1)
+    assume r > 0                                                      (A1)
+
+    1.1.  r/2 > 0
+          inequalities
+            r > 0          A1
+            r/2 > 0        multiplying by 1/2
+
+    1.2.  For all ε > 0, there exists N ∈ ℕ such that |x(n) − A| < ε for all n ≥ N.
+          D1, from H4
+
+    1.3.  For all ε > 0, there exists N ∈ ℕ such that |x(n) − B| < ε for all n ≥ N.
+          D1 L := B, from H5
+
+    1.4.  There exists N ∈ ℕ such that |x(n) − A| < r/2 for all n ≥ N.
+          instantiate ε := r/2 in line 1.2, from 1.1
+
+    1.5.  There exists N ∈ ℕ such that |x(n) − B| < r/2 for all n ≥ N.
+          instantiate ε := r/2 in line 1.3, from 1.1
+
+    1.6.  P ∈ ℕ. |x(n) − A| < r/2 for all n ≥ P.
+          obtain P from line 1.4
+
+    1.7.  Q ∈ ℕ. |x(n) − B| < r/2 for all n ≥ Q.
+          obtain Q from line 1.5
+
+    1.8.  P + Q ≥ P
+          inequalities, from 1.7
+
+    1.9.  P + Q ≥ Q
+          inequalities, from 1.6
+
+    1.10. |x(P + Q) − A| < r/2
+          instantiate n := P + Q in line 1.6, from 1.8
+
+    1.11. |x(P + Q) − B| < r/2
+          instantiate n := P + Q in line 1.7, from 1.9
+
+    1.12. x(P + Q) ∈ ℝ
+          membership, from H1
+
+    1.13. A − r/2 < x(P + Q) and x(P + Q) < A + r/2
+          mun:abs-difference-lt x := x(P + Q), c := A, δ := r/2, from 1.10, 1.12
+
+    1.14. B − r/2 < x(P + Q) and x(P + Q) < B + r/2
+          mun:abs-difference-lt x := x(P + Q), c := B, δ := r/2, from 1.11, 1.12
+
+    1.15. A − r/2 < x(P + Q)
+          inequalities, from 1.12, 1.13
+
+    1.16. x(P + Q) < B + r/2
+          inequalities, from 1.12, 1.14
+
+    1.17. A − r/2 < B + r/2
+          transitivity, from 1.15, 1.16
+          requires x(P + Q) ∈ ℝ: from 1.12
+
+    1.18. A < B + r
+          inequalities
+            A − r/2 < B + r/2     1.17
+            A < B + r             adding r/2
+
+2.  A ≤ B
+    contradiction
+    suppose not A ≤ B                                                 (S)
+
+    2.1.  B < A
+          inequalities, from S
+
+    2.2.  (A − B)/2 > 0
+          inequalities
+            B < A                 2.1
+            0 < A − B             adding −B
+            0 < (A − B)/2         multiplying by 1/2
+            (A − B)/2 > 0         restate
+
+    2.3.  A < B + (A − B)/2
+          instantiate r := (A − B)/2 in line 1, from 2.2
+
+    2.4.  A ≤ B
+          inequalities, contradicting S
+            A < B + (A − B)/2     2.3
+            2·A < A + B           multiplying by 2
+            A < B                 adding −A
+            A ≤ B                 weakening
+
+theorem sequence-limit-unique
+  note        A is at most B and B is at most A, by limits-in-order each way
+              round.
+  let x : ℕ → ℝ                                                       (H1)
+  let A ∈ ℝ                                                           (H2)
+  let B ∈ ℝ                                                           (H3)
+  assume lim(n → ∞) x(n) = A                                          (H4)
+  assume lim(n → ∞) x(n) = B                                          (H5)
+  then A = B
+
+1.  A ≤ B
+    thm:limits-in-order, from H4, H5
+
+2.  B ≤ A
+    thm:limits-in-order A := B, B := A, from H4, H5
+
+3.  A = B
+    antisymmetry, from 1, 2
+
+theorem series-value
+  note        The sums tend to L and, a limit being unique, to nothing else,
+              so L is the value the series names.
+  let t : ℕ → ℝ                                                       (H1)
+  let L ∈ ℝ                                                           (H2)
+  assume lim(n → ∞) Σ(k = 1 to n) t(k) = L                            (H3)
+  then Σ(k = 1 to ∞) t(k) = L
+
+1.  For all n ∈ ℕ, Σ(k = 1 to n) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  Σ(k = 1 to n) t(k) ∈ ℝ
+          mun:sum-real a := 1, b := n, from H1
+
+2.  For all y ∈ ℝ, if lim(n → ∞) Σ(k = 1 to n) t(k) = y then y = L.
+    proof
+    let y ∈ ℝ                                                         (K2)
+    assume lim(n → ∞) Σ(k = 1 to n) t(k) = y                          (A1)
+
+    2.1.  y = L
+          thm:sequence-limit-unique x := (n ∈ ℕ ↦ Σ(k = 1 to n) t(k)), A := y, B := L, from A1, H3
+          requires (n ∈ ℕ ↦ Σ(k = 1 to n) t(k)) : ℕ → ℝ: mun:function-into, from 1
+
+3.  (the y ∈ ℝ such that lim(n → ∞) Σ(k = 1 to n) t(k) = y) = L
+    thm:the-one, from H3, 2
+
+4.  Σ(k = 1 to ∞) t(k) = (the y ∈ ℝ such that lim(n → ∞) Σ(k = 1 to n) t(k) = y)
+    D2 m := 1
+
+5.  Σ(k = 1 to ∞) t(k) = L
+    transitivity, from 3, 4
+
+theorem series-value-from-zero
+  note        The sums tend to L and, a limit being unique, to nothing else,
+              so L is the value the series names.
+  let t : ℕ₀ → ℝ                                                     (H1)
+  let L ∈ ℝ                                                           (H2)
+  assume lim(n → ∞) Σ(k = 0 to n) t(k) = L                            (H3)
+  then Σ(k = 0 to ∞) t(k) = L
+
+1.  For all n ∈ ℕ, Σ(k = 0 to n) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  Σ(k = 0 to n) t(k) ∈ ℝ
+          mun:sum-real a := 0, b := n, from H1
+
+2.  For all y ∈ ℝ, if lim(n → ∞) Σ(k = 0 to n) t(k) = y then y = L.
+    proof
+    let y ∈ ℝ                                                         (K2)
+    assume lim(n → ∞) Σ(k = 0 to n) t(k) = y                          (A1)
+
+    2.1.  y = L
+          thm:sequence-limit-unique x := (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)), A := y, B := L, from A1, H3
+          requires (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)) : ℕ → ℝ: mun:function-into, from 1
+
+3.  (the y ∈ ℝ such that lim(n → ∞) Σ(k = 0 to n) t(k) = y) = L
+    thm:the-one, from H3, 2
+
+4.  Σ(k = 0 to ∞) t(k) = (the y ∈ ℝ such that lim(n → ∞) Σ(k = 0 to n) t(k) = y)
+    D2 m := 0
+
+5.  Σ(k = 0 to ∞) t(k) = L
+    transitivity, from 3, 4

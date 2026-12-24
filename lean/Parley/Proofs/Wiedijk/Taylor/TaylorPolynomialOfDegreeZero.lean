@@ -52,7 +52,7 @@ public section
 namespace Parley.Proofs.Wiedijk.Taylor.TaylorPolynomialOfDegreeZero
 
 theorem taylor_polynomial_of_degree_zero (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) (c : ℝ) (hH3 : c ∈ D) (x : ℝ) :
-    (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) x = f c := by
+    (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) = f c := by
   -- 1. membership, from H2, H3
   -- 2. mun:in-subset, from H1, H3
   -- 3. def:nth-derivative
@@ -67,7 +67,7 @@ theorem taylor_polynomial_of_degree_zero (D : Set ℝ) (hH1 : D ⊆ (Set.univ : 
   -- 6. def:taylor-polynomial, from 5
   have s6 : (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) = (fun y : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (y - c) ^ k.toNat : ℝ)) := rfl
   -- 7. substitute line 6
-  have s7 : (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) x = (fun y : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (y - c) ^ k.toNat : ℝ)) x := rfl
+  have s7 : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) := rfl
   -- 8. thm:zeroth-derivative-at-a-point, from H1, H2, 5
   have s8 : (Parley.Items.Stdlib.Derivatives.nthDerivative f D (0 : ℤ)).1 c = f c := by exact (Parley.Proofs.Wiedijk.Taylor.ZerothDerivativeAtAPoint.zeroth_derivative_at_a_point (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (c := c) s5)
   -- 9. thm:taylor-polynomial-real n := 0, from H1, H2, 2, 5
@@ -76,9 +76,9 @@ theorem taylor_polynomial_of_degree_zero (D : Set ℝ) (hH1 : D ⊆ (Set.univ : 
   -- 11. def:factorial
   have s11 : (LeanBridges.Counting.factorial (0 : ℤ) : ℤ) = 1 := by exact Parley.Items.Stdlib.Counting.def_factorial_1
   -- 12. restate 7
-  have s12 : (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) x = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) := by exact s7
+  have s12 : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) := by exact s7
   -- 13. calculation
-  calc (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) x = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) := s12
+  calc (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) := rfl
     _ = (Parley.Items.Stdlib.Derivatives.nthDerivative f D (0 : ℤ)).1 c / (LeanBridges.Counting.factorial (0 : ℤ) : ℝ) * (x - c) ^ 0 := by
         have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D b).1 c / (LeanBridges.Counting.factorial b : ℝ) * (x - c) ^ b.toNat : ℝ)) = (Parley.Items.Stdlib.Derivatives.nthDerivative f D (0 : ℤ)).1 c / (LeanBridges.Counting.factorial (0 : ℤ) : ℝ) * (x - c) ^ 0 := by exact ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => (Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat)) (a := (0 : ℤ))))
         exact hI

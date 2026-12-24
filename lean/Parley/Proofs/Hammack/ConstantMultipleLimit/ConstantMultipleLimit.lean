@@ -35,7 +35,7 @@ public section
 namespace Parley.Proofs.Hammack.ConstantMultipleLimit.ConstantMultipleLimit
 
 theorem constant_multiple_limit (a : ℤ → ℝ) (c : ℝ) (L : ℝ) (hH4 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε))) :
-    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ b : ℤ, 0 < b → b ≥ N → abs ((fun n : ℤ => c * a n) b - c * L) < ε))) := by
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ b : ℤ, 0 < b → b ≥ N → abs (c * a b - c * L) < ε))) := by
   -- 1. mun:abs-nonneg x := c
   have s1 : abs c ≥ 0 := by
     have hI : abs c ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (c : ℂ))))

@@ -12,10 +12,7 @@ use crate::checker::record::{
 use crate::corpus::{proof, DefineLine, HeadArgument, Hypothesis};
 use crate::matching::{free_names, DroppedAt, ReadOutAt};
 use crate::methods::membership::{self, Shown, UsedBare};
-use crate::notations::{
-    DOMAIN, INTEGRAL, NATURALS, NATURALS0, PRODUCT_OVER, SERIES, SUM, SUM_OVER,
-    TENDS_TO, THERE_IS,
-};
+use crate::notations::{DOMAIN, INTEGRAL, MAP, PRODUCT_OVER, SUM, SUM_OVER, THERE_IS};
 use crate::{citing, matching, sorts, Checked};
 
 /// A defined function by name, with the domain of each argument in order.
@@ -460,7 +457,7 @@ fn requires_placed(
     }
 }
 
-/// Of an argument that is the index of a sum or a sequence's limit in
+/// Of an argument that is the index of a sum or the letter of a map in
 /// `formula` whose range lies inside `domain`, which it is.
 fn index_said(
     formula: &Node,
@@ -474,9 +471,9 @@ fn index_said(
     if within != Some(true) {
         return None;
     }
-    match limit_index(formulas, arg) {
-        true => Some(DomainSaid::LimitIndex),
-        false => sum_range(formulas, arg, known, &library.ctx)
+    match map_set(formulas, arg) {
+        Some(set) => Some(DomainSaid::Member { set }),
+        None => sum_range(formulas, arg, known, &library.ctx)
             .map(|range| DomainSaid::SumRange { range }),
     }
 }
@@ -647,7 +644,7 @@ pub fn domains_read(
             });
         }
         // An application in a line the reason cites at a letter the line
-        // binds, S(n) of `S(n) → K as n → ∞`, in the domain by the
+        // binds, S(n) of `lim(n → ∞) S(n)/n = K`, in the domain by the
         // binder's range.
         for (asked, part) in
             applied_at_bound_in_cited(reason, &used, known, &library.ctx)
@@ -2233,10 +2230,11 @@ fn is_sum_over(node: &Node, arg: &Node) -> bool {
 }
 
 /// The set the binder `node` runs its letter `arg` over: a "for all"'s or a
-/// "there is"'s, or a sum's or product's over a set, the set it writes, `∏(x ∈ L) g(x)`
+/// "there is"'s, a map's, or a sum's or product's over a set, the set it
+/// writes, `∏(x ∈ L) g(x)`
 /// putting x in L as `for all x ∈ L` does; an integral's, the closed
 /// interval between its ends, as the build holds its letter there
-/// (`gditgeq3d`); a series's from 1 or 0, ℕ or ℕ₀. None for any other
+/// (`gditgeq3d`). None for any other
 /// node, or a letter it does not bind.
 fn binder_set(node: &Node, arg: &Node, known: &Known) -> Option<Node> {
     if !arg.is_name() {
@@ -2244,29 +2242,13 @@ fn binder_set(node: &Node, arg: &Node, known: &Known) -> Option<Node> {
     }
     let binds = |letter: &Node| letter.is_name() && letter.text() == arg.text();
     match (node.notation(), node.children()) {
-        (FOR_ALL | THERE_IS | PRODUCT_OVER | SUM_OVER, [letter, set, _])
+        (FOR_ALL | THERE_IS | PRODUCT_OVER | SUM_OVER | MAP, [letter, set, _])
             if binds(letter) =>
         {
             Some(set.clone())
         }
         (INTEGRAL, [from, to, _, letter]) if binds(letter) => {
             page::made_as(known.env.g, "[_, _]", vec![from.clone(), to.clone()])
-        }
-        // A series from 1 runs its letter over ℕ, one from 0 over ℕ₀: the
-        // integers from its start, which is that system.
-        (SERIES, [letter, start, _]) if binds(letter) => {
-            let spelling = match (start.notation(), start.text().as_str()) {
-                (NUMERAL, "1") => NATURALS,
-                (NUMERAL, "0") => NATURALS0,
-                _ => return None,
-            };
-            let systems = known
-                .env
-                .g
-                .notations
-                .iter()
-                .find(|n| n.spelling().notation == spelling.notation)?;
-            Some(Node::of(spelling, Sort::of(&systems.yields), Vec::new()))
         }
         _ => None,
     }
@@ -2804,18 +2786,9 @@ pub(super) fn applied(
     out
 }
 
-/// Whether `arg` is the index of a sequence's limit in `formulas`, n of S(n)
-/// → K as n → ∞.
-pub(super) fn limit_index(formulas: &[Node], arg: &Node) -> bool {
-    formulas.iter().flat_map(|f| f.walk()).any(|n| {
-        n.notation() == TENDS_TO
-            && matches!(n.children(), [_, _, k] if k.is_name() && k.text() == arg.text())
-    })
-}
-
 /// The applications of `used` the lines a step cites besides their defines
 /// make at a letter they bind, each with the sentence it stands in: S(n) of
-/// a cited `S(n) → K as n → ∞`, which `applied_in_cited` leaves to
+/// a cited `lim(n → ∞) S(n)/n = K`, which `applied_in_cited` leaves to
 /// `index_range_within`.
 pub(super) fn applied_at_bound_in_cited(
     step: &Step,
@@ -2847,7 +2820,7 @@ pub(super) fn applied_at_bound_in_cited(
 }
 
 /// The applications a step citing a define makes at the index of a sum or
-/// a sequence's limit, in its claim or a line it cites, whose range is not
+/// the letter of a map, in its claim or a line it cites, whose range is not
 /// inside the define's domain, each with that domain: Σ(k = 0 to n) t(k) of
 /// a t on ℕ, whose rule says nothing of t(0).
 fn indices_outside(
@@ -2886,11 +2859,11 @@ fn indices_outside(
         .collect()
 }
 
-/// Whether `arg` is the index of a sum or a sequence's limit in `formulas`
+/// Whether `arg` is the index of a sum or the letter of a map in `formulas`
 /// whose range lies inside `domain`: t(k) in Σ(k = 1 to n) t(k) of a t on ℕ
-/// is, and in Σ(k = 0 to n) t(k) is not, as {0, …, n} holds 0; S(n) in S(n)
-/// → K as n → ∞ is where the domain holds ℕ, which a sequence's index runs
-/// over. None where `arg` is no such index there, or the range or the
+/// is, and in Σ(k = 0 to n) t(k) is not, as {0, …, n} holds 0; S(n) in
+/// lim(n → ∞) S(n)/n = K is where the domain holds ℕ, the set of the map
+/// the limit is of. None where `arg` is no such index there, or the range or the
 /// domain is no set whose numbers the page says once.
 pub(super) fn index_range_within(
     formulas: &[Node],
@@ -2902,16 +2875,31 @@ pub(super) fn index_range_within(
     if !arg.is_name() {
         return None;
     }
-    // A sequence's index, n of S(n) → K as n → ∞, runs over ℕ (the
-    // notation's own reading).
-    if limit_index(formulas, arg) {
+    // A map's letter runs over the map's set.
+    if let Some(set) = map_set(formulas, arg) {
+        let runs = citing::set_system(&set)?;
         let inside = citing::set_system(domain)?;
-        return Some(System::N.within(inside));
+        return Some(runs.within(inside));
     }
     let range = sum_range(formulas, arg, known, ctx)?;
     let runs = citing::range_system(&range)?;
     let inside = citing::set_system(domain)?;
     Some(runs.within(inside))
+}
+
+/// The set a map in `formulas` sends its letter `arg` from, ℕ of the map
+/// sending arg ∈ ℕ to S(arg); None where no map there has that letter.
+fn map_set(formulas: &[Node], arg: &Node) -> Option<Node> {
+    formulas.iter().flat_map(|f| f.walk()).find_map(|n| {
+        match (n.notation(), n.children()) {
+            (MAP, [letter, set, _])
+                if letter.is_name() && letter.text() == arg.text() =>
+            {
+                Some(set.clone())
+            }
+            _ => None,
+        }
+    })
 }
 
 /// The range a sum in `formulas` runs its index `arg` over, {a, …, b} of

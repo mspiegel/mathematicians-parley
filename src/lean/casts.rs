@@ -828,6 +828,50 @@ pub fn push_cast_moves_all_in_sides(term: &Term) -> bool {
     }
 }
 
+/// Whether `push_cast` brings `term` to its form with a cast on nothing but
+/// a letter or a numeral: every cast on more goes through each operation it
+/// is to pass, and one on a letter is there already, `(k : ℝ)` of `1 / k`,
+/// whatever stands above it. Two statements alike but for their casts are
+/// then one once pushed. The one thing a property holds of, a series' value,
+/// is such where the property it names is, whose relations are its own.
+pub fn push_cast_reaches_letters(term: &Term) -> bool {
+    match &term.kind {
+        TermKind::Paren(inner) | TermKind::Not(inner) => {
+            push_cast_reaches_letters(inner)
+        }
+        TermKind::Infix { op, lhs, rhs }
+            if matches!(
+                op.symbol,
+                "=" | "≠" | "<" | ">" | "≤" | "≥" | "∧" | "∨" | "→" | "↔"
+            ) =>
+        {
+            push_cast_reaches_letters(lhs) && push_cast_reaches_letters(rhs)
+        }
+        TermKind::Quantified { guard, body, .. } => {
+            guard.as_ref().is_none_or(|g| push_cast_reaches_letters(g))
+                && push_cast_reaches_letters(body)
+        }
+        TermKind::Lambda { body, .. } => push_cast_reaches_letters(body),
+        TermKind::App { head, args, .. } if matches!(&head.kind, TermKind::Const(c) if c.name == super::sets::THE) =>
+        {
+            args.iter().all(|arg| {
+                let (Arg::Explicit(value) | Arg::Named { value, .. }) = arg;
+                match &value.kind {
+                    // The set given its type, `(Set.univ : Set ℝ)`, holds
+                    // no cast.
+                    TermKind::Cast { inner, .. }
+                        if matches!(inner.kind, TermKind::Const(_)) =>
+                    {
+                        true
+                    }
+                    _ => push_cast_reaches_letters(value),
+                }
+            })
+        }
+        _ => moves_all(term, &[], Mover::PushCastToLetters),
+    }
+}
+
 /// Whether `push_cast` moves every cast of `term` to its letters and
 /// numerals, by the cast table, through every operation above each.
 pub fn push_cast_moves_all(term: &Term) -> bool {
@@ -939,16 +983,19 @@ fn absolute(x: Term) -> Term {
 }
 
 /// The tactic a walk asks of the table.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Mover {
     PushCast,
+    /// `push_cast`, a cast on a letter being where it is to be
+    /// (`push_cast_reaches_letters`).
+    PushCastToLetters,
     NormCast,
 }
 
 impl Mover {
     fn moves(self, f: CastFacts) -> bool {
         match self {
-            Mover::PushCast => f.push_cast,
+            Mover::PushCast | Mover::PushCastToLetters => f.push_cast,
             Mover::NormCast => f.norm_cast,
         }
     }
@@ -1015,6 +1062,9 @@ fn moves_all(term: &Term, over: &[Option<CastOp>], by: Mover) -> bool {
             };
             if from == to {
                 return moves_all(inner, over, by);
+            }
+            if by == Mover::PushCastToLetters && on_letter(inner) {
+                return true;
             }
             let through = over.iter().all(|op| {
                 op.is_some_and(|op| facts(op, from, to).is_some_and(|f| by.moves(f)))
@@ -1129,6 +1179,15 @@ fn moves_all(term: &Term, over: &[Option<CastOp>], by: Mover) -> bool {
             .children()
             .iter()
             .all(|c| moves_all(c, &under(None), by)),
+    }
+}
+
+/// Whether `term` is a letter, or a cast of one.
+fn on_letter(term: &Term) -> bool {
+    match &term.kind {
+        TermKind::Letter(_) => true,
+        TermKind::Cast { inner, .. } | TermKind::Paren(inner) => on_letter(inner),
+        _ => false,
     }
 }
 

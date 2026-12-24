@@ -65,7 +65,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Taylor.TaylorFirstCase
 
-theorem taylor_first_case (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set ℝ)) (K : ℝ) (D : Set ℝ) (hH5 : D ⊆ (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH6 : Set.MapsTo g D (Set.univ : Set ℝ)) (z : ℝ) (hH7 : z ∈ (Set.Ioo a b : Set ℝ)) (hH8 : (Set.Ioo a b : Set ℝ) ⊆ (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).2) (hH9 : z ≠ c) (hH10 : g z = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) z + K / (LeanBridges.Counting.factorial (0 + 1 : ℤ) : ℝ) * (z - c) ^ (0 + 1)) :
+theorem taylor_first_case (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set ℝ)) (K : ℝ) (D : Set ℝ) (hH5 : D ⊆ (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH6 : Set.MapsTo g D (Set.univ : Set ℝ)) (z : ℝ) (hH7 : z ∈ (Set.Ioo a b : Set ℝ)) (hH8 : (Set.Ioo a b : Set ℝ) ⊆ (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).2) (hH9 : z ≠ c) (hH10 : g z = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (z - c) ^ k.toNat : ℝ)) + K / (LeanBridges.Counting.factorial (0 + 1 : ℤ) : ℝ) * (z - c) ^ (0 + 1)) :
     (∃ ξ ∈ (Set.Ioo a b : Set ℝ), (c < ξ ∧ ξ < z ∨ z < ξ ∧ ξ < c) ∧ (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).1 ξ = K) := by
   -- 1. proof
   have s1 : ∀ t ∈ (Set.Ioo a b : Set ℝ), t ∈ D := by
@@ -87,7 +87,7 @@ theorem taylor_first_case (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a 
   have s4 : c ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := D) (u := c) s2 hH3)
   -- 5. membership, from H6, 4
   -- 6. thm:taylor-polynomial-of-degree-zero f := g, x := z, from H5, H6, 4
-  have s6 : (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) z = g c := by exact (Parley.Proofs.Wiedijk.Taylor.TaylorPolynomialOfDegreeZero.taylor_polynomial_of_degree_zero (D := D) hH5 (f := g) (Set.mapsTo_univ _ _) (c := c) s4 (x := z))
+  have s6 : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (z - c) ^ k.toNat : ℝ)) = g c := by exact (Parley.Proofs.Wiedijk.Taylor.TaylorPolynomialOfDegreeZero.taylor_polynomial_of_degree_zero (D := D) hH5 (f := g) (Set.mapsTo_univ _ _) (c := c) s4 (x := z))
   set r : ℝ → ℝ := fun t : ℝ => K * t + (g c - K * c) with hD1
   -- 7. D1
   have s7 : ∀ t : ℝ, r t = K * t + (g c - K * c) := by simp (disch := omega) only [hD1, implies_true]
@@ -116,7 +116,7 @@ theorem taylor_first_case (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a 
   have s13 : (LeanBridges.Counting.factorial (1 : ℤ) : ℤ) = 1 := by exact Parley.Items.Stdlib.Counting.def_factorial_2
   -- 14. calculation
   have s14 : g z = r z := by
-    calc g z = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) z + K / (LeanBridges.Counting.factorial (0 + 1 : ℤ) : ℝ) * (z - c) ^ (0 + 1) := hH10
+    calc g z = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (z - c) ^ k.toNat : ℝ)) + K / (LeanBridges.Counting.factorial (0 + 1 : ℤ) : ℝ) * (z - c) ^ (0 + 1) := hH10
       _ = g c + K / (LeanBridges.Counting.factorial (0 + 1 : ℤ) : ℝ) * (z - c) ^ (0 + 1) := congrArg (fun t : ℝ => t + K / (LeanBridges.Counting.factorial (0 + 1 : ℤ) : ℝ) * (z - c) ^ (0 + 1)) s6
       _ = g c + K / (LeanBridges.Counting.factorial (1 : ℤ) : ℝ) * (z - c) ^ 1 := by norm_num
       _ = g c + K / 1 * (z - c) ^ 1 := by

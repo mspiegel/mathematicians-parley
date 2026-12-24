@@ -442,7 +442,7 @@ pub enum DroppedIn {
     /// A part a reading of the item the reason cites asks first, at the
     /// citation's values, as the line supplying it met it
     /// (`Cited::firsts`): by the reading's place among `Cited::concluded`
-    /// and the part's among what it asks. `|a(n) − 0| < ε` of tends-to at
+    /// and the part's among what it asks. `|a(n) − 0| < ε` of sequence-limit at
     /// L := 0, read backwards, met with `|a(n)| < ε`.
     Asked { index: usize, part: usize },
     /// What a `substitute` reason makes, its equation put into what it
@@ -2118,16 +2118,14 @@ pub enum DomainSaid {
     TakenFrom(FirstAt),
     /// The claim is said of every member of a set inside the domain, and the
     /// argument is the member: `for all j ∈ {1, …, m}` over a define on ℕ.
-    /// `set` is the set the claim's binder runs over, {1, …, m}.
+    /// `set` is the set the claim's binder runs over, {1, …, m}; so too a
+    /// map's letter, n of `lim(n → ∞) S(n)/n = K`, which runs over the
+    /// map's set.
     Member { set: Node },
     /// The argument is the index of a sum in the claim, and the range the
     /// sum runs over lies inside the domain: k of Σ(k = 1 to n) t(k) over a
     /// define on ℕ. `range` is that range, {1, …, n}.
     SumRange { range: Node },
-    /// The argument is the index of a sequence's limit in a line the step
-    /// cites, which runs over ℕ, and the domain holds ℕ: n of `S(n) → K as
-    /// n → ∞` over a define on ℕ.
-    LimitIndex,
     /// The domain is a number system, and the one membership rule puts the
     /// argument in it, as `shown` derives (`methods::membership::shown`):
     /// n of F(n) over a define on ℕ₀ where n ∈ ℕ.

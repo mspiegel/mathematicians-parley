@@ -64,7 +64,8 @@ pub(in crate::metamath) enum Reads<'r> {
     /// As the checker met the two (`met`, the first term in the tree
     /// `said_in`): each define it read out, in the tree it read it in
     /// (`Meeting::unfolded`); a map the two write where it read one as its
-    /// rule (`Meeting::respells`); identity elements dropped where it
+    /// rule (`Meeting::respells`) or read a define out as one
+    /// (`Meeting::reads_out_map`); identity elements dropped where it
     /// dropped them (`Meeting::identities`).
     Met { met: &'r Meeting, said_in: Tree },
     /// Each application of the defines `labels` the step cites, in either
@@ -808,7 +809,20 @@ impl<'a> Elaborator<'a> {
             ));
         }
         let Some(reads) = self.reading_toward(other, one, &maps.want) else {
-            return Ok(None);
+            // Neither reads to the other. Two maps over sets apart, each
+            // applied, are no one map with its parts to walk: the first is
+            // read, and the walk of its rule to the other reads that.
+            let Some(read) = self.reading_of_two(one, other, maps) else {
+                return Ok(None);
+            };
+            return Ok(Some(self.read_and_walked(
+                one,
+                &[read],
+                other,
+                maps,
+                where_,
+                held,
+            )?));
         };
         let turned = maps.turned();
         let back =
@@ -822,6 +836,28 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => where_, "A" => &b, "B" => &a},
             &[&back],
         ))))
+    }
+
+    /// `one` read once at its argument, where it and `other` each apply a
+    /// map their side may read and the two maps are over sets apart: r on ℕ₀
+    /// and n ∈ ℕ ↦ e, each at n. None otherwise.
+    fn reading_of_two(
+        &mut self,
+        one: &Term,
+        other: &Term,
+        maps: &MapsRead,
+    ) -> Option<MapRead> {
+        let (ours, theirs) = (self.applied_map(one)?, self.applied_map(other)?);
+        let over = |map: &Term| match (map.label(), map.children()) {
+            (Some("cmpt"), [_, set, _]) => Some(set.clone()),
+            _ => None,
+        };
+        let (our_set, their_set) = (over(&ours)?, over(&theirs)?);
+        if self.rpn(&our_set) == self.rpn(&their_set) {
+            return None;
+        }
+        self.read_once(other, &maps.want)?;
+        self.read_once(one, &maps.given)
     }
 
     /// Whether two terms have one head: one constructor, and where it wraps
@@ -863,21 +899,9 @@ impl<'a> Elaborator<'a> {
         // as F's rule. Each reading is a define the page names, so their
         // number is bounded by the defines in scope.
         for _ in 0..=self.definitions.len() {
-            let map = self
-                .map_of_several_applied(&at)
-                .or_else(|| self.applied_map(&at))
-                .or_else(|| self.map_at_first_two(&at))?;
-            if !only.contains(&self.rpn(&map)) {
-                return None;
-            }
-            let body = self.applied_body(&at)?;
-            let spelt = self.names_out(&body);
-            let spelt = self.plainly_written(&spelt);
-            reads.push(MapRead {
-                applied: at,
-                body,
-                spelt: spelt.clone(),
-            });
+            let read = self.read_once(&at, only)?;
+            let spelt = read.spelt.clone();
+            reads.push(read);
             let spelt_rpn = self.rpn(&spelt);
             if spelt_rpn == want
                 || self.rebound(&spelt_rpn, &want)
@@ -888,6 +912,26 @@ impl<'a> Elaborator<'a> {
             at = spelt;
         }
         None
+    }
+
+    /// The map `term` applies read at its argument, once; None where it
+    /// applies none, or one not among `only`.
+    fn read_once(&mut self, term: &Term, only: &[Rpn]) -> Option<MapRead> {
+        let map = self
+            .map_of_several_applied(term)
+            .or_else(|| self.applied_map(term))
+            .or_else(|| self.map_at_first_two(term))?;
+        if !only.contains(&self.rpn(&map)) {
+            return None;
+        }
+        let body = self.applied_body(term)?;
+        let spelt = self.names_out(&body);
+        let spelt = self.plainly_written(&spelt);
+        Some(MapRead {
+            applied: term.clone(),
+            body,
+            spelt,
+        })
     }
 
     /// ( where -> term = other ) by each reading in turn (`read_chain`),
@@ -1729,7 +1773,7 @@ impl<'a> Elaborator<'a> {
                         false => out.want.extend(maps),
                     }
                 }
-                if met.respells() {
+                if met.respells() || met.reads_out_map() {
                     out.given.extend(written.iter().cloned());
                     out.want.extend(written);
                 }

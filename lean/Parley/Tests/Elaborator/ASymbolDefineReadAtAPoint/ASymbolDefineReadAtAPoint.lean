@@ -27,7 +27,7 @@ public section
 namespace Parley.Tests.Elaborator.ASymbolDefineReadAtAPoint.ASymbolDefineReadAtAPoint
 
 theorem a_symbol_define_read_at_a_point (f : ℝ → ℝ) (c : ℝ) (hH3 : c > 0) :
-    (fun x : ℝ => f x / 2) c = f c / 2 := by
+    f c / 2 = f c / 2 := by
   -- 1. def:set-builder u := c, from H3
   have s1 : c ∈ {t : ℝ | t > 0} := by
     have hI : c ∈ {a : ℝ | a > 0} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℝ => t > 0)) (X := (Set.univ : Set ℝ)) (u := c))).mpr ⟨Set.mem_univ _, hH3⟩); simp only [Set.mem_univ, true_and] at h; exact h)

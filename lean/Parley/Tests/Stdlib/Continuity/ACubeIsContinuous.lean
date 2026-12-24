@@ -32,7 +32,7 @@ public section
 namespace Parley.Tests.Stdlib.Continuity.ACubeIsContinuous
 
 theorem a_cube_is_continuous (A : Set ℝ) (hH1 : A ⊆ (Set.univ : Set ℝ)) :
-    (A ⊆ A ∧ (∀ c ∈ A, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ A, abs (x - c) < δ → abs ((fun y : ℝ => y ^ 3) x - (fun y : ℝ => y ^ 3) c) < ε)))) := by
+    (A ⊆ A ∧ (∀ c ∈ A, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ A, abs (x - c) < δ → abs (x ^ 3 - c ^ 3) < ε)))) := by
   -- 1. thm:continuous-power D := A, n := 3, from H1
   exact (Parley.Stdlib.Continuity.ContinuousPower.continuous_power (D := A) hH1 (n := (3 : ℤ)) (by norm_num))
 

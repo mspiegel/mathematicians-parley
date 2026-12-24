@@ -306,7 +306,6 @@ pub fn printed_but(
                 DomainSaid::SumRange { range } => {
                     format!("the sum's range, {}", g.print(range))
                 }
-                DomainSaid::LimitIndex => "the sequence's index".to_string(),
                 DomainSaid::Shown { shown, .. } => shown_words(shown, g),
                 DomainSaid::ShownReadOut { shown, read, .. } => {
                     format!(

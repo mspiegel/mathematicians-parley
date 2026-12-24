@@ -27,7 +27,7 @@ public section
 namespace Parley.Tests.Elaborator.SequenceLimitDefine.ALimitOfAFormulaFolded
 
 theorem a_limit_of_a_formula_folded (A : ℝ) (hH2 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (A / (n : ℝ) - 0) < ε))) :
-    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((fun n : ℤ => A / (n : ℝ)) a - 0) < ε))) := by
+    (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (A / (a : ℝ) - 0) < ε))) := by
   -- 1. def:sequence-limit x := (n ∈ ℕ ↦ A/n), L := 0, from H2
   exact hH2
 

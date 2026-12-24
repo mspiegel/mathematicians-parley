@@ -20,8 +20,8 @@ public section
 
 namespace Parley.Tests.Elaborator.AFunctionByItsRule.AFunctionByItsRuleIsTheMap
 
-theorem a_function_by_its_rule_is_the_map (y : ℝ) (hH2 : (fun x : ℝ => x + 1) y = 3) :
-    (fun x : ℝ => x + 1) y = 3 := by
+theorem a_function_by_its_rule_is_the_map (y : ℝ) (hH2 : y + 1 = 3) :
+    y + 1 = 3 := by
   -- 1. restate H2
   exact hH2
 

@@ -149,9 +149,9 @@ impl Term {
             TermKind::Neg(x) => format!("-{}", x.at(76)),
             // An application to a `fun` takes its type from what it is
             // given, and Lean gives it the type it is cast to: it elaborates
-            // `(Filter.limUnder … : ℂ)` at ℂ, a limit of the terms cast. Its
-            // own type said first, `((Filter.limUnder … : ℝ) : ℂ)`, casts the
-            // real limit.
+            // `(LeanBridges.Reasoning.the … : ℂ)` at ℂ, a thing described
+            // there. Its own type said first, `((LeanBridges.Reasoning.the …
+            // : ℝ) : ℂ)`, casts the real one.
             // An operation of integers, `a ^ n % p`, is elaborated so too, at
             // the type it is cast to; said as an integer first, `((a ^ n % p
             // : ℤ) : ℝ)`, it casts the integer.

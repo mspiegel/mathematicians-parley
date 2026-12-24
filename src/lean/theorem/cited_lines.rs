@@ -20,7 +20,8 @@ use crate::formula::page;
 use crate::matching::{Binding, Meeting, Tree};
 use crate::methods::membership::Shown;
 use crate::notations::{
-    DISJUNCTION, EQUALS, FOR_ALL, INTEGER_RANGE, MEMBERSHIP, THERE_IS, THERE_IS_SOME,
+    DISJUNCTION, EQUALS, FOR_ALL, INTEGER_RANGE, MAP, MEMBERSHIP, THERE_IS,
+    THERE_IS_SOME,
 };
 use crate::rules;
 use crate::rules::RANGE_BOUNDS;
@@ -180,15 +181,12 @@ impl<'a> Proof<'a> {
             Restated::Narrowed { .. } | Restated::Lines(_) => return None,
         };
         let ProofSays { proof, says } = self.line_says(at).built()?;
-        // A limit of a function the header lets, S(n) → K, restated with the
-        // function's rule, at a sequence's index (`DomainSaid::LimitIndex`):
-        // the line's sequence is the claim's from where the domain starts.
-        if let Some(limit) = self.limit_restated(line, &proof) {
-            return Some(limit);
-        }
         let claim = self.claim_as_stated(line, node)?;
         if !super::super::doc::forms::relation_types_agree(&says, &claim) {
             return None;
+        }
+        if let Some(read) = meeting.and_then(|met| self.restated_by_map(met, &proof)) {
+            return Some(read);
         }
         // The line met otherwise than as written, as the record says:
         // turned, identities dropped (`Restated::Stated`, `met_proof`), the
@@ -198,6 +196,51 @@ impl<'a> Proof<'a> {
             None => self.proof_meeting(proof, &says, &claim),
         };
         proved.map(|p| super::super::doc::Proof::By(p.closer()))
+    }
+
+    /// A line restated with a function the header lets read out as its map
+    /// (`Meeting::read_outs`), S of `lim(n → ∞) S(n) = K` where the claim
+    /// writes S's sums: `proof`, the line, and the claim both rewritten by
+    /// the function's equation, `have h := hH3; simp +contextual (disch :=
+    /// omega) only [hD1] at h ⊢; exact h`, each argument in the function's
+    /// domain by the bounds it is under there. None where the two meet with
+    /// no such function read out.
+    fn restated_by_map(
+        &self,
+        met: &Meeting,
+        proof: &Printed,
+    ) -> Option<super::super::doc::Proof> {
+        let read: Vec<&str> = met
+            .read_outs()
+            .filter(|r| r.unfold.read.notation() == MAP)
+            .map(|r| r.unfold.name.as_str())
+            .collect();
+        let rules: Vec<super::super::doc::Rule> = self
+            .thm
+            .defines
+            .iter()
+            .filter(|d| match corpus::define_parts(&d.text) {
+                Route::Built(DefineParts::One(one)) => read.contains(&&*one.name),
+                _ => false,
+            })
+            .filter_map(|d| self.header_function_named(&d.label))
+            .map(|hyp| t::forwards(t::hyp(&hyp)))
+            .collect();
+        if rules.is_empty() {
+            return None;
+        }
+        Some(doc::Proof::By(t::on_h(
+            proof,
+            vec![
+                t::simp_only(
+                    true,
+                    Some(t::call("omega", vec![])),
+                    rules,
+                    Some(t::at_h(true)),
+                ),
+                Tactic::Exact(t::hyp("h")),
+            ],
+        )))
     }
 
     /// The line the checker found states a claim (`restated`), where it met
@@ -229,69 +272,6 @@ impl<'a> Proof<'a> {
         let claim = self.writer.formula(node).built()?;
         (says.untyped() == claim.untyped())
             .then_some(doc::Proof::By(Tactic::Exact(proof)))
-    }
-
-    /// A limit restated with a function the header lets written out at the
-    /// sequence's index (`domains_read`, `DomainSaid::LimitIndex`):
-    /// `proof`, the line's limit, taken to the claim's by `congr'`, the two
-    /// sequences one from n = 1 on, where the index is in the domain, by the
-    /// function's equation there: `hH3.congr' (Filter.eventually_atTop.mpr
-    /// ⟨1, by intro n hn; rw [hD2 n (by omega)]⟩)`. None where the step
-    /// applies no such function at one index.
-    fn limit_restated(
-        &self,
-        line: usize,
-        proof: &Printed,
-    ) -> Option<super::super::doc::Proof> {
-        let at: Vec<&AppliedDomain> = self
-            .rec
-            .domains_read
-            .get(&line)?
-            .iter()
-            .filter(|a| matches!(a.said, DomainSaid::LimitIndex))
-            .collect();
-        let [applied] = at.as_slice() else {
-            return None;
-        };
-        let hyp = self.header_function_named(applied.define()?)?;
-        let guarded = matches!(
-            self.header_equations.get(&hyp).map(|s| &bare_term(s).kind),
-            Some(TermKind::Quantified { guard: Some(_), .. })
-        );
-        let n = super::super::names::letter(&applied.arg.text());
-        let mut args = vec![t::hyp(&n)];
-        if guarded {
-            args.push(t::by_term(doc::Proof::By(t::call("omega", vec![]))));
-        }
-        let equation = super::terms::hyp_applied(&hyp, args);
-        let agree = t::by_term(doc::Proof::By(Tactic::Seq(vec![
-            Tactic::Intro(vec![n.clone(), "hn".to_string()]),
-            t::call("rw", vec![TacticArg::Rules(vec![t::forwards(equation)])]),
-        ])));
-        let eventually = Printed::applied(
-            "Filter.eventually_atTop.mpr",
-            Source::Mathlib,
-            vec![super::super::expr::anonymous(vec![
-                Printed::numeral("1", LeanType::Num(super::super::templates::Num::Int)),
-                agree,
-            ])],
-            LeanType::Prop,
-        );
-        let congr = Printed {
-            kind: TermKind::App {
-                head: Box::new(Printed {
-                    kind: TermKind::Field {
-                        inner: Box::new(t::bracket(proof.clone())),
-                        field: "congr'".to_string(),
-                    },
-                    ty: None,
-                }),
-                args: vec![super::super::doc::Arg::Explicit(eventually)],
-                explicit: false,
-            },
-            ty: Some(LeanType::Prop),
-        };
-        Some(doc::Proof::By(Tactic::Exact(congr)))
     }
 
     /// The proof of `wrapped`, a requires fact under the claim's "for all",
@@ -358,14 +338,8 @@ impl<'a> Proof<'a> {
             (DomainSaid::TakenFrom(_), _) => {
                 Route::no("a domain with points taken out, which a line says")
             }
-            (
-                DomainSaid::Member { .. }
-                | DomainSaid::SumRange { .. }
-                | DomainSaid::LimitIndex,
-                Some(fact),
-            ) => Route::Built(fact),
-            (DomainSaid::LimitIndex, None) => {
-                Route::no("a domain a sequence's index gives, outside its limit")
+            (DomainSaid::Member { .. } | DomainSaid::SumRange { .. }, Some(fact)) => {
+                Route::Built(fact)
             }
             (DomainSaid::Member { .. }, None) => {
                 Route::no("a domain the claim's member says, of a claim not peeled")
@@ -1665,6 +1639,30 @@ impl<'a> Proof<'a> {
                     }
                 }
             }
+            // The checker met the item as written, and the two are one
+            // statement with their casts gone and each rule read where it is
+            // applied (`forms::beta_reduced`): a series' value, whose terms
+            // the item casts one by one and the claim as a sum. `push_cast`
+            // brings the casts of both to the letters.
+            let said_bare = super::super::casts::norm_cast_form(&reduced);
+            let claim_read = super::super::doc::forms::beta_reduced(claim);
+            let claim_bare = super::super::casts::norm_cast_form(&claim_read);
+            let to_letters = super::super::casts::push_cast_reaches_letters;
+            let one_pushed = one_type
+                && to_letters(&reduced)
+                && to_letters(&claim_read)
+                && fields(says).last() >= fields(claim).last()
+                && !matches!(facing, Some(Facing::Turned))
+                && forms::alike_once_set(&said_bare, &claim_bare, &values);
+            if as_written && one_pushed {
+                return Route::Built(super::super::doc::Proof::By(t::on_h(
+                    &term,
+                    vec![
+                        t::push_cast(Some(t::at_h(true))),
+                        Tactic::Exact(t::hyp("h")),
+                    ],
+                )));
+            }
             // The checker met the item as written, and Lean writes one set
             // two ways in the two: the domain of functions combined at each
             // point as the common part of theirs, `D ∩ D`, where the item
@@ -2917,6 +2915,14 @@ impl<'a> Proof<'a> {
         }
         if !(by_norm_cast && formed) {
             return Route::no("a line that does not meet it");
+        }
+        // A relation under a "for all" in another type is taken across there
+        // (`casts_under`).
+        if forms::relations_inside_apart(&faced, wanted) {
+            return match self.casts_under(proof, &says, wanted) {
+                Some(p) => Route::Built(p),
+                None => Route::no("a line in another type under its \"for all\""),
+            };
         }
         let proof = match turn {
             Some(t) => turned_order(t.lemma, proof),

@@ -160,9 +160,9 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Setmm/LimitAddConstant/LimitAddConstant.lean",
         step: "the suffices line",
-        holds: ".mpr hG",
+        holds: "exact hG",
         list: false,
-        why: "a definition read backwards whose left side is the claim up to what Lean takes as one term, (fun n => x n + C) n beside x n + C: the reading as a term",
+        why: "a definition read backwards whose two sides Lean writes alike, the map sending n to x(n) + C applied written as its value: the goal's own proof",
     },
     Site {
         file: "lean/Parley/Tests/Notations/Powers/EToARealPower.lean",

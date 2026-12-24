@@ -2350,11 +2350,21 @@ pub fn check_phrase_imports(
             // of `_ is a Sylow _-subgroup of _`.
             let words: Vec<&str> = notation::patterns_of(pattern)
                 .first()
-                .map(|p| {
-                    p.split_whitespace()
+                .map(|p| match p.split_once(" ∞)") {
+                    // A phrase over a sequence or a series opens on a
+                    // bracket closed by ∞, `lim(_ → ∞)` or `Σ(_ = _ to ∞)`:
+                    // the word before it and ∞.
+                    Some((before, _)) => before
+                        .split_whitespace()
+                        .last()
+                        .into_iter()
+                        .chain(["∞"])
+                        .collect(),
+                    None => p
+                        .split_whitespace()
                         .skip(1)
                         .take_while(|w| !w.starts_with('_'))
-                        .collect()
+                        .collect(),
                 })
                 .unwrap_or_default();
             let tokens = files_tokens.get(at).map(Vec::as_slice).unwrap_or_default();

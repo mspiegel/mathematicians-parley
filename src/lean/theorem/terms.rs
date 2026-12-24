@@ -2109,7 +2109,9 @@ pub(super) fn lambda(
 
 /// `(fun x : A => ((f (x : B) : C) : D))`: a function of numbers taken at
 /// the members a letter runs over, A, and its values cast up to the type
-/// wanted, D, through the types it takes and gives, B and C.
+/// wanted, D, through the types it takes and gives, B and C. A map given by
+/// its values is written as its value at x (`forms::beta_reduced`), as a
+/// statement writes it.
 pub(super) fn mapped_through(
     f: Printed,
     from: super::super::doc::LeanType,
@@ -2118,7 +2120,8 @@ pub(super) fn mapped_through(
     wanted: super::super::templates::Num,
 ) -> Printed {
     let x = Printed::cast(super::super::tactics::hyp("x"), LeanType::Num(takes));
-    let value = Printed::cast(applied_to(f, x), LeanType::Num(gives));
+    let at_x = super::super::doc::forms::beta_reduced(&applied_to(f, x));
+    let value = Printed::cast(at_x, LeanType::Num(gives));
     lambda("x", from, Printed::cast(value, LeanType::Num(wanted)))
 }
 

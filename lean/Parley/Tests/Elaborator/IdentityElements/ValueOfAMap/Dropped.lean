@@ -25,9 +25,10 @@ public section
 namespace Parley.Tests.Elaborator.IdentityElements.ValueOfAMap.Dropped
 
 theorem dropped (a : ℝ) (b : ℝ) (x : ℝ) (hH3 : x ∈ (Set.Icc a b : Set ℝ)) :
-    (fun y : ℝ => 2 * y + 0) x = 2 * x := by
+    2 * x + 0 = 2 * x := by
   set h : ℝ → ℝ := (fun y : ℝ => 2 * y + 0) with hD1
   -- 1. D1, from H3
-  simp (disch := omega) only [hD1]; push_cast; norm_num
+  have s1 : h x = 2 * x := by simp (disch := omega) only [hD1]; push_cast; norm_num
+  exact s1
 
 end Parley.Tests.Elaborator.IdentityElements.ValueOfAMap.Dropped

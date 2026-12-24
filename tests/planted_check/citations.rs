@@ -674,6 +674,13 @@ pub(super) fn cases() -> Vec<Case> {
             "step 2 claims B ∈ ℚ, and what it obtains says B ∈ ℝ",
         ),
         case(
+            "an obtain whose function's type is not the one its there is gives",
+            vec![
+                edit("proofs/wiedijk/reals-uncountable.proof", Some("1.  f : ℕ → ℝ. f : ℕ → ℝ is onto.\n    obtain f: mun:bijection-onto".to_string()), "1.  f : ℕ → ℚ. f : ℕ → ℝ is onto.\n    obtain f: mun:bijection-onto".to_string()),
+            ],
+            "step 1 claims f : ℕ → ℚ, and what it obtains says f : ℕ → ℝ",
+        ),
+        case(
             "an obtain from a line that says no there is",
             vec![
                 edit("proofs/wiedijk/pythagorean-triples.proof", Some("    obtain k, m, n from line 2".to_string()), "    obtain k, m, n from H1".to_string()),

@@ -6,9 +6,9 @@ $( tests/stdlib/calculus/a-convergent-bounded-on-both-sides, elaborated from tes
 $[ stdlib/calculus/convergent-abs-bounded.mm $]
 
 ${
-  $d k m n $.
-  $d A k m n $.
-  $d B k m n $.
-  tests.stdlib.calculus.a-convergent-bounded-on-both-sides $p |- ( ( ( A : NN --> RR /\ B e. RR ) /\ ( n e. NN |-> ( A ` n ) ) ~~> B ) -> E. k e. RR A. m e. NN ( abs ` ( A ` m ) ) <_ k ) $=
-    ( cn cr wf wcel wa cv cfv cmpt cli wbr cabs cle wral wrex simpl id syl simpr jca stdlib.calculus.convergent-abs-bounded ) FGAHZBGIZJZEFEKZALZMZBNOZJZUMDKALPLCKQODFRCGSUMUHULUMUFUGUMUHUFUHULTZUHUFUFUFUGTUFUAUBUBUMUHUGUNUFUGUCUBUDUHULUCUDABCDEUEUB $.
+  $d j k m n p $.
+  $d A j k m n p $.
+  $d B j k m n p $.
+  tests.stdlib.calculus.a-convergent-bounded-on-both-sides $p |- ( ( ( A : NN --> RR /\ B e. RR ) /\ A. k e. RR ( 0 < k -> E. m e. NN A. n e. NN ( m <_ n -> ( abs ` ( ( A ` n ) - B ) ) < k ) ) ) -> E. j e. RR A. p e. NN ( abs ` ( A ` p ) ) <_ j ) $=
+    ( cn cr wf wcel wa cc0 cv clt wbr cle cfv cmin co cabs wi wral wrex simpl id syl simpr jca stdlib.calculus.convergent-abs-bounded ) HIAJZBIKZLZMDNZOPZENZFNZQPZUQARZBSTZUARZUNOPZUBZFHUCZEHUDZUBZDIUCZLZVHGNARUARCNQPGHUCCIUDVHUMVGVHUKULVHUMUKUMVGUEZUMUKUKUKULUEUKUFUGUGVHUMULVIUKULUHUGUIUMVGUHUIABCDEFGUJUG $.
 $}

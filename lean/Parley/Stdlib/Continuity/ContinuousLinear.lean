@@ -35,7 +35,7 @@ public section
 namespace Parley.Stdlib.Continuity.ContinuousLinear
 
 theorem continuous_linear (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (m : ℝ) (b : ℝ) :
-    (D ⊆ D ∧ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ D, abs (a - c) < δ → abs ((fun x : ℝ => m * x + b) a - (fun x : ℝ => m * x + b) c) < ε)))) := by
+    (D ⊆ D ∧ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ a ∈ D, abs (a - c) < δ → abs (m * a + b - (m * c + b)) < ε)))) := by
   -- 1. mun:in-subset, from H1
   have s1 : ∀ x ∈ D, True := by intro x h_x; (trivial)
   -- 2. proof

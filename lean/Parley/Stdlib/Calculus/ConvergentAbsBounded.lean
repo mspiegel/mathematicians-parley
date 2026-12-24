@@ -8,8 +8,6 @@ public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Defs.PartialOrder
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -26,12 +24,10 @@ public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Set
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-public import Mathlib.Topology.UniformSpace.Defs
 public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Reasoning
+public import Parley.Items.Stdlib.Sequences
 public import Parley.Items.Stdlib.Sums
 
 /-! Written from corpus/stdlib/calculus.proof by parley build lean. -/
@@ -40,12 +36,12 @@ public section
 
 namespace Parley.Stdlib.Calculus.ConvergentAbsBounded
 
-theorem convergent_abs_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds L)) :
+theorem convergent_abs_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε))) :
     (∃ B : ℝ, ∀ m : ℤ, 0 < m → abs (x m) ≤ B) := by
-  -- 1. def:tends-to, from H3
-  have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := x) (L := L))).mp hH3
+  -- 1. def:sequence-limit, from H3
+  have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε)) := hH3
   -- 2. instantiate ε := 1 in line 1
-  have r293_1 : (0 : ℤ) < 1 := by norm_num
+  have r294_1 : (0 : ℤ) < 1 := by norm_num
   have s2 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < 1) := by exact (s1 (1 : ℝ) (by norm_num))
   -- 3. obtain N from line 2
   obtain ⟨N, s3a, s3b⟩ := s2
