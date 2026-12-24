@@ -1,0 +1,18 @@
+import mundane theorem    stdlib/functions/function-value
+
+theorem e-as-an-argument
+  let g : ℝ → ℝ                                                       (H1)
+  then g(e) = 0 + g(e)
+
+1.  g(e) ∈ ℝ
+    mun:function-value f := g, x := e, from H1
+
+2.  g(e) = 0 + g(e)
+    algebra, from 1
+
+theorem e-bound-by-a-functions-rule
+  note        Here e is the letter the rule binds, and no constant.
+  then (the function g on ℝ with g(e) = e + 1)(2) = 3
+
+1.  (the function g on ℝ with g(e) = e + 1)(2) = 3
+    algebra

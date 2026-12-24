@@ -1204,11 +1204,16 @@ fn is_shadowed(letter: &str, g: &Grammar) -> bool {
 /// one is a comma, the name before the comma stands in one too: so `{i}` and
 /// `x, i ∈ S` bind nothing, and `for all s, i ∈ A` binds s and i. Only a
 /// shadowed letter is wanted, since any other letter is a name already.
+///
+/// Parentheses say nothing alone, being a function's at its argument too,
+/// `g(e)`: a hole between them, the x of `the function _ on _ with _(_) =`,
+/// is told by the literals past them, `with _(_) =` (`Beside`).
 fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
     if !tokens.iter().any(|t| is_shadowed(&t.text, g)) {
         return Vec::new();
     }
     let mut sides: IndexSet<(&str, &str)> = IndexSet::new();
+    let mut in_parentheses: Vec<Beside> = Vec::new();
     for n in &g.notations {
         let Some(binds) = &n.binds else { continue };
         let mut seen = 0;
@@ -1219,8 +1224,14 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
             if binds.holds(seen, n.holes.len()) && k > 0 {
                 let left = n.parts[k - 1].literal();
                 let right = n.parts.get(k + 1).and_then(Part::literal);
-                if let (Some(left), Some(right)) = (left, right) {
-                    sides.insert((left, right));
+                match (left, right) {
+                    (Some("("), Some(")")) => {
+                        in_parentheses.extend(Beside::of(&n.parts, k));
+                    }
+                    (Some(left), Some(right)) => {
+                        sides.insert((left, right));
+                    }
+                    _ => {}
                 }
             }
             seen += 1;
@@ -1231,7 +1242,8 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
     for i in 1..tokens.len().saturating_sub(1) {
         let (left, name, right) = (&tokens[i - 1], &tokens[i], &tokens[i + 1]);
         if name.kind != TokenKind::Name
-            || !sides.contains(&(left.text.as_str(), right.text.as_str()))
+            || !(sides.contains(&(left.text.as_str(), right.text.as_str()))
+                || in_parentheses.iter().any(|b| b.stands_at(tokens, i)))
         {
             continue;
         }
@@ -1244,6 +1256,36 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
         }
     }
     out
+}
+
+/// The literals past the parentheses around a hole a notation binds, with
+/// one name before the first: `with _(_) =`.
+struct Beside<'a> {
+    before: &'a str,
+    after: &'a str,
+}
+
+impl<'a> Beside<'a> {
+    /// Those of the hole at `k` of `parts`; None where the notation writes
+    /// anything else around its parentheses.
+    fn of(parts: &'a [Part], k: usize) -> Option<Beside<'a>> {
+        if !parts.get(k.checked_sub(2)?)?.is_hole() {
+            return None;
+        }
+        Some(Beside {
+            before: parts.get(k.checked_sub(3)?)?.literal()?,
+            after: parts.get(k + 2)?.literal()?,
+        })
+    }
+
+    /// Whether the name at `i` stands so: `with g(e) =`.
+    fn stands_at(&self, tokens: &[Token], i: usize) -> bool {
+        let text = |at: Option<usize>| at.and_then(|k| tokens.get(k)).map(|t| t.text);
+        text(i.checked_sub(3)).is_some_and(|t| t.as_str() == self.before)
+            && text(i.checked_sub(1)).is_some_and(|t| t.as_str() == "(")
+            && text(Some(i + 1)).is_some_and(|t| t.as_str() == ")")
+            && text(Some(i + 2)).is_some_and(|t| t.as_str() == self.after)
+    }
 }
 
 /// Whether a sort is a set's: one that says what it holds, or a set, a

@@ -1068,6 +1068,7 @@
 {"key":"∀ x : Set β, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ x : Set ℝ, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ x : Set ℤ, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"∀ x : α → α, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ x : α → β, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ x : α, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ x : β, (sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
@@ -1107,6 +1108,7 @@
 {"key":"∃ x : Set ℝ, (sorry : Prop) ∧ (sorry : Prop)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∃ x : Set ℤ → Set ℤ, (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∃ x : Set ℤ, (sorry : Prop) ∧ (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"∃ x : α → α, (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∃ x : α → β, (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∃ x : α → β, (sorry : Prop) ∧ (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∃ x : α, (sorry : Prop) ∧ (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
@@ -1308,6 +1310,7 @@
 {"key":"set a : Set ℂ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Basic.Complex.Basic","Mathlib.Data.Set.Defs"]}
 {"key":"set a : Set ℝ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Basic.Real.Basic","Mathlib.Data.Set.Defs"]}
 {"key":"set a : Set ℤ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs"]}
+{"key":"set a : α → α := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set"]}
 {"key":"set a : α → β := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set"]}
 {"key":"set a : ℂ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Basic.Complex.Basic"]}
 {"key":"set a : ℂ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := a with h","kind":"tactic","modules":["Mathlib.Tactic.Set","Mathlib.Basic.Complex.Basic","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Order.Interval.Finset.Defs"]}

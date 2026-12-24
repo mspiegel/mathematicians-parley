@@ -877,6 +877,11 @@ public import Parley.Proofs.Wiedijk.Combinations.Combinations
 public import Parley.Proofs.Wiedijk.Cramer.Cramer
 public import Parley.Proofs.Wiedijk.Cubic.Cubic
 public import Parley.Proofs.Wiedijk.DeMoivre.DeMoivre
+public import Parley.Proofs.Wiedijk.Derangements.FunctionAmongTheFunctions
+public import Parley.Proofs.Wiedijk.Derangements.OneToOneImageSize
+public import Parley.Proofs.Wiedijk.Derangements.OneToOneIsOnto
+public import Parley.Proofs.Wiedijk.Derangements.SwapOneToOne
+public import Parley.Proofs.Wiedijk.Derangements.DifferenceOfADifference
 public import Parley.Proofs.Wiedijk.DivisibilityByThree.CongruentTimes
 public import Parley.Proofs.Wiedijk.DivisibilityByThree.TenPowerCongruent
 public import Parley.Proofs.Wiedijk.DivisibilityByThree.DivisibilityByThree
