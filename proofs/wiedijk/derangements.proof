@@ -1,3 +1,5 @@
+import definition         stdlib/counting/C
+import mundane theorem    stdlib/counting/binomial-zero-index
 import mundane theorem    stdlib/counting/card-add-one
 import mundane theorem    stdlib/counting/card-difference
 import mundane theorem    stdlib/counting/card-disjoint-union
@@ -12,6 +14,7 @@ import theorem            stdlib/counting/count-one-to-one
 import definition         stdlib/counting/factorial
 import mundane theorem    stdlib/counting/factorial-product
 import mundane theorem    stdlib/counting/finite-part
+import theorem            stdlib/counting/pascal
 import definition         stdlib/functions/bijection
 import mundane theorem    stdlib/functions/composition-one-to-one
 import mundane theorem    stdlib/functions/composition-value
@@ -23,6 +26,7 @@ import definition         stdlib/functions/one-to-one
 import definition         stdlib/functions/one-to-one-onto
 import definition         stdlib/functions/onto
 import mundane theorem    stdlib/functions/value-in-image
+import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/numbers/nat0-successor
 import axiom              stdlib/numbers/well-ordering
 import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
@@ -56,7 +60,19 @@ import definition         stdlib/sets/union
 import mundane theorem    stdlib/sets/union-subset
 import mundane theorem    stdlib/sums/product-reindex
 import definition         stdlib/sums/range-between
+import mundane theorem    stdlib/sums/range-bounds
+import mundane theorem    stdlib/sums/range-difference
+import mundane theorem    stdlib/sums/range-extended
 import mundane theorem    stdlib/sums/range-finite
+import definition         stdlib/sums/range0
+import mundane theorem    stdlib/sums/sum-add
+import mundane theorem    stdlib/sums/sum-first
+import mundane theorem    stdlib/sums/sum-last
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-scaled
+import mundane theorem    stdlib/sums/sum-shift
+import mundane theorem    stdlib/sums/sum-single
+import mundane theorem    stdlib/sums/sum-termwise
 
 lemma function-among-the-functions
   let A be a set                                                      (H1)
@@ -1639,3 +1655,442 @@ let P = {σ ∈ the functions from A to A : (σ : A → A is one-to-one) and for
       |{σ ∈ the functions from A to A : (σ : A → A is one-to-one) and for all x ∈ S, σ(x) = x}| = |P|      D3
               = |{σ ∈ J : for all x ∈ S, σ(x) = i(x)}|      substitute line 16
               = |A ∖ S|!                                    13
+
+lemma table-start
+  let m ∈ ℕ₀                                                          (H1)
+  let T(b, m) = Σ(j = 0 to b) (−1)ʲ·C(b, j)·(m + (b − j))!, for b ∈ ℕ₀, m ∈ ℕ₀    (D1)
+         reads m! at b = 0, and for each b after it the differences of the values before
+  then T(0, m) = m!
+
+1.  For all j ∈ {0, …, 0}, (−1)ʲ·C(0, j)·(m + (0 − j))! ∈ ℝ.
+    proof
+    let j ∈ {0, …, 0}                                                 (K1)
+
+    1.1.  0 − j ∈ ℕ₀
+          mun:range-difference a := 0, n := 0, k := j, from K1
+
+    1.2.  (−1)ʲ·C(0, j)·(m + (0 − j))! ∈ ℝ
+          membership, from 1.1
+
+2.  C(0, 0) = 1
+    mun:binomial-zero-index
+
+3.  T(0, m) = m!
+    calculation
+      T(0, m) = Σ(j = 0 to 0) (−1)ʲ·C(0, j)·(m + (0 − j))!      D1
+              = (−1)⁰·C(0, 0)·(m + (0 − 0))!                    mun:sum-single t := (j ∈ {0, …, 0} ↦ (−1)ʲ·C(0, j)·(m + (0 − j))!)
+              = (−1)⁰·1·(m + (0 − 0))!                          substitute line 2
+              = m!                                              algebra
+    requires (j ∈ {0, …, 0} ↦ (−1)ʲ·C(0, j)·(m + (0 − j))!) : {0, …, 0} → ℝ: mun:function-into, from 1
+
+lemma table-step
+  note        Pascal's rule splits C(b + 1, j) into C(b, j), whose terms
+              make T(b, m + 1), and C(b, j − 1), whose terms, counted from
+              one place later and with the sign changed, make T(b, m).
+  let b ∈ ℕ₀                                                          (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  let T(b, m) = Σ(j = 0 to b) (−1)ʲ·C(b, j)·(m + (b − j))!, for b ∈ ℕ₀, m ∈ ℕ₀    (D1)
+         reads m! at b = 0, and for each b after it the differences of the values before
+  then T(b + 1, m) = T(b, m + 1) − T(b, m)
+
+let u(j) = (−1)ʲ·C(b, j)·(m + ((b + 1) − j))!, for j ∈ {0, …, b + 1}    (D2)
+    reads the terms with C(b, j)
+let w(j) = (−1)ʲ·C(b, j − 1)·(m + ((b + 1) − j))!, for j ∈ {0, …, b + 1}    (D3)
+    reads the terms with C(b, j − 1)
+let t(j) = (−1)ʲ·C(b, j)·(m + (b − j))!, for j ∈ {0, …, b}            (D4)
+    reads the terms of T(b, m)
+let v(j) = (−1)ʲ·C(b, j)·((m + 1) + (b − j))!, for j ∈ {0, …, b}      (D5)
+    reads the terms of T(b, m + 1)
+
+1.  For all j ∈ {0, …, b + 1}, u(j) ∈ ℝ.
+    proof
+    let j ∈ {0, …, b + 1}                                             (K1)
+
+    1.1.  (b + 1) − j ∈ ℕ₀
+          mun:range-difference a := 0, from K1
+
+    1.2.  u(j) ∈ ℝ
+          membership, from D2, K1, 1.1
+
+2.  u : {0, …, b + 1} → ℝ
+    mun:function-into, from 1
+    requires u is a function on {0, …, b + 1}: from D2
+
+3.  For all j ∈ {0, …, b + 1}, w(j) ∈ ℝ.
+    proof
+    let j ∈ {0, …, b + 1}                                             (K2)
+
+    3.1.  (b + 1) − j ∈ ℕ₀
+          mun:range-difference a := 0, from K2
+
+    3.2.  w(j) ∈ ℝ
+          membership, from D3, K2, 3.1
+
+4.  w : {0, …, b + 1} → ℝ
+    mun:function-into, from 3
+    requires w is a function on {0, …, b + 1}: from D3
+
+5.  For all j ∈ {0, …, b}, t(j) ∈ ℝ.
+    proof
+    let j ∈ {0, …, b}                                                 (K3)
+
+    5.1.  b − j ∈ ℕ₀
+          mun:range-difference a := 0, from K3
+
+    5.2.  t(j) ∈ ℝ
+          membership, from D4, K3, 5.1
+
+6.  t : {0, …, b} → ℝ
+    mun:function-into, from 5
+    requires t is a function on {0, …, b}: from D4
+
+7.  For all j ∈ {0, …, b}, v(j) ∈ ℝ.
+    proof
+    let j ∈ {0, …, b}                                                 (K4)
+
+    7.1.  b − j ∈ ℕ₀
+          mun:range-difference a := 0, from K4
+
+    7.2.  v(j) ∈ ℝ
+          membership, from D5, K4, 7.1
+
+8.  v : {0, …, b} → ℝ
+    mun:function-into, from 7
+    requires v is a function on {0, …, b}: from D5
+
+9.  For all j ∈ {0, …, b}, u(j) ∈ ℝ.
+    proof
+    let j ∈ {0, …, b}                                                 (K5)
+
+    9.1.  j ∈ {0, …, b + 1}
+          mun:range-extended, from K5
+
+    9.2.  u(j) ∈ ℝ
+          instantiate j := j in line 1, from 9.1
+
+10. For all j ∈ {0, …, b}, u(j) = v(j).
+    proof
+    let j ∈ {0, …, b}                                                 (K6)
+
+    10.1. j ∈ {0, …, b + 1}
+          mun:range-extended, from K6
+
+    10.2. m + ((b + 1) − j) = (m + 1) + (b − j)
+          algebra
+
+    10.3. u(j) = v(j)
+          calculation
+            u(j) = (−1)ʲ·C(b, j)·(m + ((b + 1) − j))!       D2
+                 = (−1)ʲ·C(b, j)·((m + 1) + (b − j))!       substitute line 10.2
+                 = v(j)                                     D5
+          requires j ∈ {0, …, b + 1}: from 10.1
+          requires j ∈ {0, …, b}: from K6
+
+11. 0 ≤ b + 1
+    inequalities, from H1
+
+12. b + 1 ≤ b + 1
+    inequalities
+
+13. b + 1 ∈ {0, …, b + 1}
+    def:range-between, from 11, 12
+
+14. b < b + 1
+    inequalities
+
+15. C(b, b + 1) = 0
+    def:C, from 14
+
+16. (b + 1) − (b + 1) = 0
+    algebra
+
+17. u(b + 1) = 0
+    calculation
+      u(b + 1) = (−1)ᵇ⁺¹·C(b, b + 1)·(m + ((b + 1) − (b + 1)))!      D2
+               = (−1)ᵇ⁺¹·0·(m + ((b + 1) − (b + 1)))!                substitute line 15
+               = (−1)ᵇ⁺¹·0·(m + 0)!                                  substitute line 16
+               = 0                                                   algebra
+    requires b + 1 ∈ {0, …, b + 1}: from 13
+
+18. Σ(j = 0 to b) v(j) = T(b, m + 1)
+    calculation
+      Σ(j = 0 to b) v(j) = Σ(j = 0 to b) (−1)ʲ·C(b, j)·((m + 1) + (b − j))!      D5
+                         = T(b, m + 1)                                          D1
+
+19. Σ(j = 0 to b) t(j) = T(b, m)
+    calculation
+      Σ(j = 0 to b) t(j) = Σ(j = 0 to b) (−1)ʲ·C(b, j)·(m + (b − j))!      D4
+                         = T(b, m)                                         D1
+
+20. Σ(j = 0 to b) v(j) ∈ ℝ
+    mun:sum-real, from 8
+
+21. T(b, m + 1) ∈ ℝ
+    substitute
+      Σ(j = 0 to b) v(j) ∈ ℝ      20
+      T(b, m + 1) ∈ ℝ             substitute line 18
+
+22. Σ(j = 0 to b) u(j) = Σ(j = 0 to b) v(j)
+    mun:sum-termwise t := (j ∈ {0, …, b} ↦ u(j)), u := v, from 8, 10
+    requires (j ∈ {0, …, b} ↦ u(j)) : {0, …, b} → ℝ: mun:function-into, from 9
+
+23. Σ(j = 0 to b + 1) u(j) = T(b, m + 1)
+    calculation
+      Σ(j = 0 to b + 1) u(j) = Σ(j = 0 to b) u(j) + u(b + 1)      mun:sum-last, from 2
+                             = Σ(j = 0 to b) u(j) + 0             substitute line 17
+                             = Σ(j = 0 to b) v(j)                 22
+                             = T(b, m + 1)                        18
+    requires Σ(j = 0 to b) u(j) ∈ ℝ: mun:sum-real, from 9
+    requires b + 1 ∈ {0, …, b + 1}: from 13
+
+24. 0 ∈ {0, …, b + 1}
+    def:range-between, from 11
+
+25. C(b, 0 − 1) = 0
+    calculation
+      C(b, 0 − 1) = C(b, −1)      arithmetic
+                  = 0             def:C
+
+26. w(0) = 0
+    calculation
+      w(0) = (−1)⁰·C(b, 0 − 1)·(m + ((b + 1) − 0))!      D3
+           = (−1)⁰·0·(m + ((b + 1) − 0))!                substitute line 25
+           = 0                                           algebra
+    requires 0 ∈ {0, …, b + 1}: from 24
+
+27. For all j ∈ {1, …, b + 1}, j − 1 ∈ {0, …, b}.
+    proof
+    let j ∈ {1, …, b + 1}                                             (K7)
+
+    27.1. 1 ≤ j. j ≤ b + 1.
+          mun:range-bounds, from K7
+
+    27.2. 0 ≤ j − 1
+          inequalities, from 27.1
+
+    27.3. j − 1 ≤ b
+          inequalities, from 27.1
+
+    27.4. j − 1 ∈ {0, …, b}
+          def:range-between, from 27.2, 27.3
+
+28. For all j ∈ {1, …, b + 1}, w(j) = (−1)·t(j − 1).
+    proof
+    let j ∈ {1, …, b + 1}                                             (K8)
+
+    28.1. 1 ≤ j. j ≤ b + 1.
+          mun:range-bounds, from K8
+
+    28.2. j − 1 ∈ {0, …, b}
+          restate 27
+
+    28.3. 0 ≤ j
+          inequalities, from 28.1
+
+    28.4. j ∈ {0, …, b + 1}
+          def:range-between, from 28.1, 28.3
+
+    28.5. j − 1 ∈ ℕ₀
+          def:range0, from 28.2
+
+    28.6. (−1)⁽ʲ⁻¹⁾⁺¹ = (−1)ʲ⁻¹·(−1)
+          mun:exponent-step a := −1, n := j − 1, from 28.5
+
+    28.7. (−1)ʲ = (−1)ʲ⁻¹·(−1)
+          algebra, from 28.6
+          requires (−1)ʲ⁻¹ ∈ ℝ: membership, from 28.5
+
+    28.8. (b + 1) − j = b − (j − 1)
+          algebra
+
+    28.9. w(j) = (−1)·t(j − 1)
+          calculation
+            w(j) = (−1)ʲ·C(b, j − 1)·(m + ((b + 1) − j))!                    D3
+                 = (−1)ʲ⁻¹·(−1)·C(b, j − 1)·(m + ((b + 1) − j))!             substitute line 28.7
+                 = (−1)ʲ⁻¹·(−1)·C(b, j − 1)·(m + (b − (j − 1)))!             substitute line 28.8
+                 = (−1)·((−1)ʲ⁻¹·C(b, j − 1)·(m + (b − (j − 1)))!)           algebra
+                 = (−1)·t(j − 1)                                             D4
+          requires j ∈ {0, …, b + 1}: from 28.4
+          requires j − 1 ∈ {0, …, b}: from 28.2
+          requires b − (j − 1) ∈ ℕ₀: mun:range-difference a := 0, from 28.2
+
+29. For all j ∈ {0, …, b}, (−1)·t(j) ∈ ℝ.
+    proof
+    let j ∈ {0, …, b}                                                 (K9)
+
+    29.1. t(j) ∈ ℝ
+          instantiate j := j in line 5, from K9
+
+    29.2. (−1)·t(j) ∈ ℝ
+          membership, from 29.1
+
+30. For all j ∈ {1, …, b + 1}, w(j) ∈ ℝ.
+    proof
+    let j ∈ {1, …, b + 1}                                             (K10)
+
+    30.1. 1 ≤ j. j ≤ b + 1.
+          mun:range-bounds, from K10
+
+    30.2. 0 ≤ j
+          inequalities, from 30.1
+
+    30.3. j ∈ {0, …, b + 1}
+          def:range-between, from 30.1, 30.2
+
+    30.4. w(j) ∈ ℝ
+          instantiate j := j in line 3, from 30.3
+
+31. For all j ∈ {1, …, b + 1}, (−1)·t(j − 1) ∈ ℝ.
+    proof
+    let j ∈ {1, …, b + 1}                                             (K11)
+
+    31.1. w(j) = (−1)·t(j − 1)
+          restate 28
+
+    31.2. w(j) ∈ ℝ
+          restate 30
+
+    31.3. j − 1 ∈ {0, …, b}
+          restate 27
+
+    31.4. (−1)·t(j − 1) ∈ ℝ
+          substitute (−1)·t(j − 1) = w(j) (line 31.1) into line 31.2
+          requires j − 1 ∈ {0, …, b}: from 31.3
+
+32. Σ(j = 1 to b + 1) w(j) ∈ ℝ
+    mun:sum-real, from 30
+
+33. Σ(j = 1 to b + 1) w(j) = Σ(j = 1 to b + 1) (−1)·t(j − 1)
+    mun:sum-termwise t := (j ∈ {1, …, b + 1} ↦ w(j)), u := (j ∈ {1, …, b + 1} ↦ (−1)·t(j − 1)), from 28
+    requires (j ∈ {1, …, b + 1} ↦ w(j)) : {1, …, b + 1} → ℝ: mun:function-into, from 30
+    requires (j ∈ {1, …, b + 1} ↦ (−1)·t(j − 1)) : {1, …, b + 1} → ℝ: mun:function-into, from 31
+
+34. Σ(j = 0 to b) t(j) ∈ ℝ
+    mun:sum-real, from 6
+
+35. T(b, m) ∈ ℝ
+    substitute
+      Σ(j = 0 to b) t(j) ∈ ℝ      34
+      T(b, m) ∈ ℝ                 substitute line 19
+
+36. Σ(j = 0 to b + 1) w(j) = −T(b, m)
+    calculation
+      Σ(j = 0 to b + 1) w(j) = w(0) + Σ(j = 1 to b + 1) w(j)      mun:sum-first, from 4
+                             = 0 + Σ(j = 1 to b + 1) w(j)         substitute line 26
+                             = Σ(j = 1 to b + 1) (−1)·t(j − 1)    33
+                             = Σ(j = 0 to b) (−1)·t(j)                mun:sum-shift c := 1, t := (j ∈ {0, …, b} ↦ (−1)·t(j))
+                             = (−1)·Σ(j = 0 to b) t(j)                mun:sum-scaled, from 6
+                             = (−1)·T(b, m)                           substitute line 19
+                             = −T(b, m)                               algebra
+    requires (j ∈ {0, …, b} ↦ (−1)·t(j)) : {0, …, b} → ℝ: mun:function-into, from 29
+    requires T(b, m) ∈ ℝ: from 35
+    requires 0 ∈ {0, …, b + 1}: from 24
+    requires Σ(j = 1 to b + 1) w(j) ∈ ℝ: from 32
+
+37. For all j ∈ {0, …, b + 1}, u(j) + w(j) = (−1)ʲ·C(b + 1, j)·(m + ((b + 1) − j))!.
+    proof
+    let j ∈ {0, …, b + 1}                                             (K12)
+
+    37.1. C(b, j) + C(b, j − 1) = C(b + 1, j)
+          thm:pascal
+
+    37.2. u(j) + w(j) = (−1)ʲ·C(b + 1, j)·(m + ((b + 1) − j))!
+          calculation
+            u(j) + w(j) = (−1)ʲ·C(b, j)·(m + ((b + 1) − j))! + w(j)                                          D2
+                        = (−1)ʲ·C(b, j)·(m + ((b + 1) − j))! + (−1)ʲ·C(b, j − 1)·(m + ((b + 1) − j))!        D3
+                        = (−1)ʲ·(C(b, j) + C(b, j − 1))·(m + ((b + 1) − j))!                                 algebra
+                        = (−1)ʲ·C(b + 1, j)·(m + ((b + 1) − j))!                                             substitute line 37.1
+          requires (b + 1) − j ∈ ℕ₀: mun:range-difference a := 0, from K12
+          requires j ∈ {0, …, b + 1}: from K12
+
+38. For all j ∈ {0, …, b + 1}, u(j) + w(j) ∈ ℝ.
+    proof
+    let j ∈ {0, …, b + 1}                                             (K13)
+
+    38.1. u(j) ∈ ℝ
+          restate 1
+
+    38.2. w(j) ∈ ℝ
+          restate 3
+
+    38.3. u(j) + w(j) ∈ ℝ
+          membership, from 38.1, 38.2
+
+39. For all j ∈ {0, …, b + 1}, (−1)ʲ·C(b + 1, j)·(m + ((b + 1) − j))! ∈ ℝ.
+    proof
+    let j ∈ {0, …, b + 1}                                             (K14)
+
+    39.1. (b + 1) − j ∈ ℕ₀
+          mun:range-difference a := 0, from K14
+
+    39.2. (−1)ʲ·C(b + 1, j)·(m + ((b + 1) − j))! ∈ ℝ
+          membership, from 39.1
+
+40. Σ(j = 0 to b + 1) (u(j) + w(j)) = Σ(j = 0 to b + 1) (−1)ʲ·C(b + 1, j)·(m + ((b + 1) − j))!
+    mun:sum-termwise t := (j ∈ {0, …, b + 1} ↦ u(j) + w(j)), u := (j ∈ {0, …, b + 1} ↦ (−1)ʲ·C(b + 1, j)·(m + ((b + 1) − j))!), from 37
+    requires (j ∈ {0, …, b + 1} ↦ u(j) + w(j)) : {0, …, b + 1} → ℝ: mun:function-into, from 38
+    requires (j ∈ {0, …, b + 1} ↦ (−1)ʲ·C(b + 1, j)·(m + ((b + 1) − j))!) : {0, …, b + 1} → ℝ: mun:function-into, from 39
+
+41. T(b + 1, m) = T(b, m + 1) − T(b, m)
+    calculation
+      T(b + 1, m) = Σ(j = 0 to b + 1) (−1)ʲ·C(b + 1, j)·(m + ((b + 1) − j))!        D1
+                  = Σ(j = 0 to b + 1) (u(j) + w(j))                                 40
+                  = Σ(j = 0 to b + 1) u(j) + Σ(j = 0 to b + 1) w(j)                 mun:sum-add, from 2, 4
+                  = T(b, m + 1) + Σ(j = 0 to b + 1) w(j)                            substitute line 23
+                  = T(b, m + 1) + −T(b, m)                                          substitute line 36
+                  = T(b, m + 1) − T(b, m)                                           algebra
+    requires T(b, m) ∈ ℝ: from 35
+    requires T(b, m + 1) ∈ ℝ: from 21
+
+lemma table-end
+  note        C(n, j)·(n − j)! is n!/j!.
+  let n ∈ ℕ₀                                                          (H1)
+  let m ∈ ℕ₀                                                          (H2)
+  assume m = 0                                                        (H3)
+  let T(b, m) = Σ(j = 0 to b) (−1)ʲ·C(b, j)·(m + (b − j))!, for b ∈ ℕ₀, m ∈ ℕ₀    (D1)
+         reads m! at b = 0, and for each b after it the differences of the values before
+  then T(n, m) = n!·Σ(k = 0 to n) (−1)ᵏ/k!
+
+1.  For all j ∈ {0, …, n}, (−1)ʲ·C(n, j)·(m + (n − j))! ∈ ℝ.
+    proof
+    let j ∈ {0, …, n}                                                 (K1)
+
+    1.1.  n − j ∈ ℕ₀
+          mun:range-difference a := 0, from K1
+
+    1.2.  (−1)ʲ·C(n, j)·(m + (n − j))! ∈ ℝ
+          membership, from 1.1
+
+2.  For all j ∈ {0, …, n}, n!·((−1)ʲ/j!) ∈ ℝ.
+    membership
+
+3.  For all j ∈ {0, …, n}, (−1)ʲ·C(n, j)·(m + (n − j))! = n!·((−1)ʲ/j!).
+    proof
+    let j ∈ {0, …, n}                                                 (K2)
+
+    3.1.  n − j ∈ ℕ₀
+          mun:range-difference a := 0, from K2
+
+    3.2.  C(n, j) = n!/((n − j)!·j!)
+          def:C, from K2, 3.1
+
+    3.3.  m + (n − j) = n − j
+          algebra, from H3
+
+    3.4.  (−1)ʲ·C(n, j)·(m + (n − j))! = n!·((−1)ʲ/j!)
+          calculation
+            (−1)ʲ·C(n, j)·(m + (n − j))! = (−1)ʲ·C(n, j)·(n − j)!                 substitute line 3.3
+                                         = (−1)ʲ·(n!/((n − j)!·j!))·(n − j)!      substitute line 3.2
+                                         = n!·((−1)ʲ/j!)                          algebra
+          requires n − j ∈ ℕ₀: from 3.1
+
+4.  Σ(j = 0 to n) (−1)ʲ·C(n, j)·(m + (n − j))! = Σ(j = 0 to n) n!·((−1)ʲ/j!)
+    mun:sum-termwise t := (j ∈ {0, …, n} ↦ (−1)ʲ·C(n, j)·(m + (n − j))!), u := (j ∈ {0, …, n} ↦ n!·((−1)ʲ/j!)), from 3
+    requires (j ∈ {0, …, n} ↦ (−1)ʲ·C(n, j)·(m + (n − j))!) : {0, …, n} → ℝ: mun:function-into, from 1
+    requires (j ∈ {0, …, n} ↦ n!·((−1)ʲ/j!)) : {0, …, n} → ℝ: mun:function-into, from 2
+
+5.  T(n, m) = n!·Σ(k = 0 to n) (−1)ᵏ/k!
+    calculation
+      T(n, m) = Σ(j = 0 to n) (−1)ʲ·C(n, j)·(m + (n − j))!      D1
+              = Σ(j = 0 to n) n!·((−1)ʲ/j!)                     4
+              = n!·Σ(k = 0 to n) (−1)ᵏ/k!                       mun:sum-scaled
