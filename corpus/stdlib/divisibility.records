@@ -850,3 +850,20 @@ theorem product-congruent
   then        ∏(x ∈ X) x·c ≡ ∏(x ∈ X) f(x) (mod n)
   metamath-proof stdlib/divisibility/product-congruent
   lean-proof  by lift n to ℕ using h4.le; rw [finprod_mem_eq_finite_toFinset_prod _ h2, finprod_mem_eq_finite_toFinset_prod _ h2, ← ZMod.intCast_eq_intCast_iff]; push_cast; exact Finset.prod_congr rfl (fun y hy => (by have h := (ZMod.intCast_eq_intCast_iff _ _ _).2 (h5 y (h2.mem_toFinset.1 hy)); push_cast at h; exact h))
+
+theorem count-of-multiples
+  let x ∈ ℕ₀                                                          (H1)
+  let d ∈ ℕ                                                           (H2)
+  then        |{m ∈ {1, …, x} : d divides m}| = ⌊x/d⌋
+  metamath-proof stdlib/divisibility/count-of-multiples
+  lean-proof  stdlib/divisibility/count-of-multiples
+  note        The multiples of 3 from 1 to 10 are 3, 6 and 9, and ⌊10/3⌋ is 3.
+
+theorem square-times-distinct-primes
+  let n ∈ ℕ                                                           (H1)
+  then        there is Y ⊆ {p ∈ {1, …, n} : p is prime and p divides n} with there is s ∈ ℕ with n = (∏(y ∈ Y) y)·s²
+  metamath-proof stdlib/divisibility/square-times-distinct-primes
+  lean-proof  stdlib/divisibility/square-times-distinct-primes
+  note        360 is (2·5)·6². Every natural number is a square times a
+              product of different primes, each dividing it: a square times
+              a squarefree number, with the squarefree part written out.

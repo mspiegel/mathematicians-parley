@@ -1,3 +1,8 @@
+import mundane theorem    stdlib/numbers/zero-product
+import definition         stdlib/functions/one-to-one
+import mundane theorem    stdlib/sums/range-end
+import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
+import mundane theorem    stdlib/sums/range-difference
 import mundane theorem    stdlib/functions/function-into
 import mundane theorem    stdlib/functions/function-value
 import mundane theorem    stdlib/numbers/exponent-step
@@ -1409,3 +1414,533 @@ let d(k) = (k + 1)·b(k + 1), for k ∈ ℕ₀                               (D2
 
 18. f is continuous on ℝ. f is differentiable on ℝ. f′ : ℝ → ℝ. f′ is continuous on ℝ.
     join 10, 8, 11, 17
+
+mundane theorem descending-powers-step
+  note        One more power: multiply the sum by t, which raises every
+              exponent by 1, and add the new constant term a(m + 1).
+  let m ∈ ℕ₀                                                          (H1)
+  let a : ℕ₀ → ℝ                                                      (H2)
+  let t ∈ ℝ                                                           (H3)
+  then Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) = t·(Σ(j = 0 to m) a(j)·t^(m − j)) + a(m + 1)
+
+1.  For all j ∈ {0, …, m}, a(j)·t^((m + 1) − j) = t·(a(j)·t^(m − j)).
+    proof
+    requires m − j ∈ ℕ₀: from 1.1
+    requires (m + 1) − j ∈ ℕ₀: from 1.3
+    let j ∈ {0, …, m}                                                 (K1)
+
+    1.1.  m − j ∈ ℕ₀
+          mun:range-difference a := 0, n := m, from K1
+
+    1.2.  (m − j) + 1 = (m + 1) − j
+          algebra
+
+    1.3.  (m + 1) − j ∈ ℕ₀
+          membership, from 1.1, 1.2
+
+    1.4.  t^((m + 1) − j) = t^(m − j)·t
+          calculation
+            t^((m + 1) − j) = t^((m − j) + 1)      substitute line 1.2
+                            = t^(m − j)·t          mun:exponent-step a := t, m := m − j
+          requires m − j ∈ ℕ₀: from 1.1
+          requires (m + 1) − j ∈ ℕ₀: from 1.3
+
+    1.5.  a(j)·t^((m + 1) − j) = t·(a(j)·t^(m − j))
+          algebra, from 1.4
+          requires m − j ∈ ℕ₀: from 1.1
+          requires (m + 1) − j ∈ ℕ₀: from 1.3
+          requires a(j) ∈ ℝ: from H2
+
+2.  For all j ∈ {0, …, m}, a(j)·t^((m + 1) − j) ∈ ℝ.
+    proof
+    requires (m + 1) − j ∈ ℕ₀: from 2.2
+    let j ∈ {0, …, m}                                                 (K2)
+
+    2.1.  j ∈ {0, …, m + 1}
+          mun:range-extended, from K2
+
+    2.2.  (m + 1) − j ∈ ℕ₀
+          mun:range-difference a := 0, n := m + 1, from 2.1
+
+    2.3.  a(j)·t^((m + 1) − j) ∈ ℝ
+          membership, from 2.2
+          requires a(j) ∈ ℝ: from H2
+
+3.  (m + 1) − (m + 1) = 0
+    algebra
+
+4.  Σ(j = 0 to m) a(j)·t^((m + 1) − j) = t·(Σ(j = 0 to m) a(j)·t^(m − j))
+    calculation
+      Σ(j = 0 to m) a(j)·t^((m + 1) − j) = Σ(j = 0 to m) t·(a(j)·t^(m − j))        mun:sum-termwise a := 0, b := m, from 1
+           = t·(Σ(j = 0 to m) a(j)·t^(m − j))                                      mun:sum-scaled a := 0, b := m, c := t
+    requires for all j ∈ {0, …, m}, a(j)·t^((m + 1) − j) ∈ ℝ: from 2
+
+5.  Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) = t·(Σ(j = 0 to m) a(j)·t^(m − j)) + a(m + 1)
+    calculation
+      Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) = Σ(j = 0 to m) a(j)·t^((m + 1) − j) + a(m + 1)·t^((m + 1) − (m + 1))      mun:sum-last n := m
+           = Σ(j = 0 to m) a(j)·t^((m + 1) − j) + a(m + 1)·t⁰          substitute line 3
+           = t·(Σ(j = 0 to m) a(j)·t^(m − j)) + a(m + 1)·t⁰            substitute line 4
+           = t·(Σ(j = 0 to m) a(j)·t^(m − j)) + a(m + 1)               algebra
+    requires (m + 1) − (m + 1) = 0: from 3
+    requires for all j ∈ {0, …, m}, a(j)·t^((m + 1) − j) ∈ ℝ: from 2
+    requires a(m + 1) ∈ ℝ: from H2
+
+
+theorem difference-of-polynomial-values
+  note        P(x, M) is a(0)·xᴹ + a(1)·xᴹ⁻¹ + … + a(M). t − u divides
+              P(t, m + 1) − P(u, m + 1), and the coefficients of what is
+              left are P(u, 0), P(u, 1), …, P(u, m), the numbers synthetic
+              division by t − u writes. By induction on m.
+  let a : ℕ₀ → ℝ                                                      (H1)
+  let t ∈ ℝ                                                           (H2)
+  let u ∈ ℝ                                                           (H3)
+  let m ∈ ℕ₀                                                          (H4)
+  then Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) − Σ(j = 0 to m + 1) a(j)·u^((m + 1) − j) = (t − u)·(Σ(j = 0 to m) (Σ(l = 0 to j) a(l)·u^(j − l))·t^(m − j))
+
+let P(x, M) = Σ(j = 0 to M) a(j)·x^(M − j), for x ∈ ℝ, M ∈ ℕ₀         (D1)
+     reads the polynomial of degree M with the coefficients a(0), …, a(M)
+
+1.  For all x ∈ ℝ, for all M ∈ ℕ₀, P(x, M + 1) = x·P(x, M) + a(M + 1).
+    proof
+    let x ∈ ℝ                                                         (K1)
+    let M ∈ ℕ₀                                                        (K2)
+
+    1.1.  P(x, M + 1) = x·P(x, M) + a(M + 1)
+          mun:descending-powers-step m := M, t := x, from D1
+
+2.  For all x ∈ ℝ, for all M ∈ ℕ₀, P(x, M) ∈ ℝ.
+    proof
+    let x ∈ ℝ                                                         (K3)
+    let M ∈ ℕ₀                                                        (K4)
+
+    2.1.  P(x, M) ∈ ℝ
+          membership, from D1
+
+3.  For all x ∈ ℝ, P(x, 0) = a(0).
+    proof
+    let x ∈ ℝ                                                         (K5)
+
+    3.1.  P(x, 0) = a(0)
+          calculation
+            P(x, 0) = Σ(j = 0 to 0) a(j)·x^(0 − j)      D1
+                    = a(0)·x^(0 − 0)                    mun:sum-single a := 0
+                    = a(0)·x⁰                           arithmetic
+                    = a(0)                              algebra
+          requires a(0) ∈ ℝ: from H1
+
+let b(j) = P(u, j), for j ∈ ℕ₀                                        (D2)
+     reads the j-th coefficient of what is left after division by t − u
+
+4.  For all j ∈ ℕ₀, b(j) ∈ ℝ.
+    proof
+    let j ∈ ℕ₀                                                        (K6)
+
+    4.1.  b(j) ∈ ℝ
+          membership, from D2
+          requires P(u, j) ∈ ℝ: instantiate x := u, M := j in line 2
+
+5.  b : ℕ₀ → ℝ
+    mun:function-into, from 4
+    requires b is a function on ℕ₀: from D2
+
+6.  P(t, 0) = a(0)
+    instantiate x := t in line 3
+
+7.  P(u, 0) = a(0)
+    instantiate x := u in line 3
+
+8.  For all M ∈ ℕ₀, P(t, M + 1) − P(u, M + 1) = (t − u)·(Σ(j = 0 to M) b(j)·t^(M − j)).
+    induction on M starting at 0
+
+    base
+    8.1.  P(t, 0 + 1) = t·a(0) + a(0 + 1)
+          calculation
+            P(t, 0 + 1) = t·P(t, 0) + a(0 + 1)      instantiate x := t, M := 0 in line 1
+                        = t·a(0) + a(0 + 1)         substitute line 6
+
+    8.2.  P(u, 0 + 1) = u·a(0) + a(0 + 1)
+          calculation
+            P(u, 0 + 1) = u·P(u, 0) + a(0 + 1)      instantiate x := u, M := 0 in line 1
+                        = u·a(0) + a(0 + 1)         substitute line 7
+
+    8.3.  For all j ∈ {0, …, 0}, b(j)·t^(0 − j) ∈ ℝ.
+          proof
+          requires 0 − j ∈ ℕ₀: from 8.3.1
+          let j ∈ {0, …, 0}                                           (K7)
+
+          8.3.1.  0 − j ∈ ℕ₀
+                  mun:range-difference a := 0, n := 0, from K7
+
+          8.3.2.  b(j)·t^(0 − j) ∈ ℝ
+                  membership, from 8.3.1
+                  requires b(j) ∈ ℝ: from 5
+
+    8.4.  Σ(j = 0 to 0) b(j)·t^(0 − j) = a(0)
+          calculation
+            Σ(j = 0 to 0) b(j)·t^(0 − j) = b(0)·t^(0 − 0)      mun:sum-single a := 0
+                                         = b(0)·t⁰             arithmetic
+                                         = b(0)                algebra
+                                         = P(u, 0)             D2
+                                         = a(0)                7
+          requires b(0) ∈ ℝ: from 5
+          requires for all j ∈ {0, …, 0}, b(j)·t^(0 − j) ∈ ℝ: from 8.3
+
+    8.5.  P(t, 0 + 1) − P(u, 0 + 1) = (t − u)·(Σ(j = 0 to 0) b(j)·t^(0 − j))
+          calculation
+            P(t, 0 + 1) − P(u, 0 + 1) = (t·a(0) + a(0 + 1)) − P(u, 0 + 1)                    substitute line 8.1
+                                      = (t·a(0) + a(0 + 1)) − (u·a(0) + a(0 + 1))            substitute line 8.2
+                                      = (t − u)·a(0)                                         algebra
+                                      = (t − u)·(Σ(j = 0 to 0) b(j)·t^(0 − j))               substitute line 8.4
+          requires a(0) ∈ ℝ: from H1
+          requires a(0 + 1) ∈ ℝ: from H1
+
+    step
+    let M ∈ ℕ₀                                                        (K8)
+    assume step 8 is true for M, the induction hypothesis             (IH)
+
+    8.6.  P(t, M + 1 + 1) = t·P(t, M + 1) + a(M + 1 + 1)
+          instantiate x := t, M := M + 1 in line 1
+
+    8.7.  P(u, M + 1 + 1) = u·P(u, M + 1) + a(M + 1 + 1)
+          instantiate x := u, M := M + 1 in line 1
+
+    8.8.  Σ(j = 0 to M + 1) b(j)·t^((M + 1) − j) = t·(Σ(j = 0 to M) b(j)·t^(M − j)) + b(M + 1)
+          mun:descending-powers-step m := M, a := b, from 5
+
+    8.9.  b(M + 1) = P(u, M + 1)
+          D2
+
+    8.10. P(t, M + 1 + 1) − P(u, M + 1 + 1) = (t − u)·(Σ(j = 0 to M + 1) b(j)·t^((M + 1) − j))
+          calculation
+            P(t, M + 1 + 1) − P(u, M + 1 + 1) = (t·P(t, M + 1) + a(M + 1 + 1)) − P(u, M + 1 + 1)                        substitute line 8.6
+                 = (t·P(t, M + 1) + a(M + 1 + 1)) − (u·P(u, M + 1) + a(M + 1 + 1))                                      substitute line 8.7
+                 = t·(P(t, M + 1) − P(u, M + 1)) + (t − u)·P(u, M + 1)                                                  algebra
+                 = t·((t − u)·(Σ(j = 0 to M) b(j)·t^(M − j))) + (t − u)·P(u, M + 1)                                     substitute IH
+                 = t·((t − u)·(Σ(j = 0 to M) b(j)·t^(M − j))) + (t − u)·b(M + 1)                                        substitute line 8.9
+                 = (t − u)·(t·(Σ(j = 0 to M) b(j)·t^(M − j)) + b(M + 1))                                                algebra
+                 = (t − u)·(Σ(j = 0 to M + 1) b(j)·t^((M + 1) − j))                                                     substitute line 8.8
+          requires P(t, M + 1) ∈ ℝ: instantiate x := t, M := M + 1 in line 2
+          requires P(u, M + 1) ∈ ℝ: instantiate x := u, M := M + 1 in line 2
+          requires a(M + 1 + 1) ∈ ℝ: from H1
+          requires b(M + 1) ∈ ℝ: from 5
+          requires Σ(j = 0 to M) b(j)·t^(M − j) ∈ ℝ: mun:sum-real a := 0, b := M, from 5
+
+9.  P(t, m + 1) − P(u, m + 1) = (t − u)·(Σ(j = 0 to m) b(j)·t^(m − j))
+    instantiate M := m in line 8
+
+10. Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) − Σ(j = 0 to m + 1) a(j)·u^((m + 1) − j) = (t − u)·(Σ(j = 0 to m) (Σ(l = 0 to j) a(l)·u^(j − l))·t^(m − j))
+    restate D1, D2, 9
+
+
+theorem sum-of-roots
+  note        By induction on m. Dividing by t − r(m + 1) leaves a polynomial
+              of degree m with the roots r(1), …, r(m), whose first two
+              coefficients are a(0) and a(0)·r(m + 1) + a(1).
+  let m ∈ ℕ                                                           (H1)
+  let a : ℕ₀ → ℝ                                                      (H2)
+  let r : {1, …, m} → ℝ be one-to-one                                 (H3)
+  assume for all k ∈ {1, …, m}, Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0   (H4)
+  then a(0)·(Σ(k = 1 to m) r(k)) = −a(1)
+
+1.  For all b : ℕ₀ → ℝ, for all x ∈ ℝ, Σ(j = 0 to 0) b(j)·x^(0 − j) = b(0).
+    proof
+    let b : ℕ₀ → ℝ                                                    (K1)
+    let x ∈ ℝ                                                         (K2)
+
+    1.1.  Σ(j = 0 to 0) b(j)·x^(0 − j) = b(0)
+          calculation
+            Σ(j = 0 to 0) b(j)·x^(0 − j) = b(0)·x^(0 − 0)      mun:sum-single a := 0
+                                         = b(0)·x⁰             arithmetic
+                                         = b(0)                algebra
+          requires b(0) ∈ ℝ: from K1
+
+2.  For all b : ℕ₀ → ℝ, for all x ∈ ℝ, Σ(j = 0 to 1) b(j)·x^(1 − j) = b(0)·x + b(1).
+    proof
+    let b : ℕ₀ → ℝ                                                    (K3)
+    let x ∈ ℝ                                                         (K4)
+
+    2.1.  Σ(j = 0 to 1) b(j)·x^(1 − j) = x·(Σ(j = 0 to 0) b(j)·x^(0 − j)) + b(1)
+          mun:descending-powers-step m := 0, a := b, t := x, from K3
+
+    2.2.  Σ(j = 0 to 0) b(j)·x^(0 − j) = b(0)
+          instantiate b := b, x := x in line 1, from K3
+
+    2.3.  Σ(j = 0 to 1) b(j)·x^(1 − j) = b(0)·x + b(1)
+          calculation
+            Σ(j = 0 to 1) b(j)·x^(1 − j) = x·(Σ(j = 0 to 0) b(j)·x^(0 − j)) + b(1)      2.1
+                                         = x·b(0) + b(1)                                substitute line 2.2
+                                         = b(0)·x + b(1)                                    algebra
+          requires b(0) ∈ ℝ: from K3
+          requires b(1) ∈ ℝ: from K3
+
+3.  For all M ∈ ℕ, for all b : ℕ₀ → ℝ, for all s : ℕ → ℝ, if (for all k, l ∈ {1, …, M}, if s(k) = s(l) then k = l) and (for all k ∈ {1, …, M}, Σ(j = 0 to M) b(j)·s(k)^(M − j) = 0) then b(0)·(Σ(k = 1 to M) s(k)) = −b(1).
+    induction on M starting at 1
+
+    base
+    by          proof
+    let b : ℕ₀ → ℝ                                                    (K5)
+    let s : ℕ → ℝ                                                     (K6)
+    assume (for all k, l ∈ {1, …, 1}, if s(k) = s(l) then k = l) and (for all k ∈ {1, …, 1}, Σ(j = 0 to 1) b(j)·s(k)^(1 − j) = 0)  (C1)
+
+    3.1.  For all k ∈ {1, …, 1}, Σ(j = 0 to 1) b(j)·s(k)^(1 − j) = 0.
+          restate C1
+
+    3.2.  Σ(j = 0 to 1) b(j)·s(1)^(1 − j) = 0
+          instantiate k := 1 in line 3.1
+          requires 1 ∈ {1, …, 1}: mun:range-end
+
+    3.3.  Σ(j = 0 to 1) b(j)·s(1)^(1 − j) = b(0)·s(1) + b(1)
+          instantiate b := b, x := s(1) in line 2, from K5
+          requires s(1) ∈ ℝ: from K6
+
+    3.4.  b(0)·s(1) + b(1) = 0
+          transitivity, from 3.3, 3.2
+
+    3.5.  Σ(k = 1 to 1) s(k) = s(1)
+          mun:sum-single a := 1, from K6
+
+    3.6.  b(0)·(Σ(k = 1 to 1) s(k)) = −b(1)
+          calculation
+            b(0)·(Σ(k = 1 to 1) s(k)) = b(0)·s(1)      substitute line 3.5
+                                      = −b(1)          algebra, from 3.4
+          requires s(1) ∈ ℝ: from K6
+          requires b(0) ∈ ℝ: from K5
+          requires b(1) ∈ ℝ: from K5
+
+    step
+    let M ∈ ℕ                                                         (K7)
+    assume step 3 is true for M, the induction hypothesis             (IH)
+    by          proof
+    let b : ℕ₀ → ℝ                                                    (K8)
+    let s : ℕ → ℝ                                                     (K9)
+    assume (for all k, l ∈ {1, …, M + 1}, if s(k) = s(l) then k = l) and (for all k ∈ {1, …, M + 1}, Σ(j = 0 to M + 1) b(j)·s(k)^((M + 1) − j) = 0)  (C2)
+
+    3.7.  For all k, l ∈ {1, …, M + 1}, if s(k) = s(l) then k = l.
+          restate C2
+
+    3.8.  For all k ∈ {1, …, M + 1}, Σ(j = 0 to M + 1) b(j)·s(k)^((M + 1) − j) = 0.
+          restate C2
+
+    let u = s(M + 1), a real number                                   (D1)
+           membership, from K9
+           reads the last root
+
+    let c(j) = Σ(l = 0 to j) b(l)·u^(j − l), for j ∈ ℕ₀               (D2)
+           reads the j-th coefficient of what is left after division by t − u
+
+    3.9.  M + 1 ∈ {1, …, M + 1}
+          mun:range-end
+
+    3.10. Σ(j = 0 to M + 1) b(j)·s(M + 1)^((M + 1) − j) = 0
+          instantiate k := M + 1 in line 3.8, from 3.9
+
+    3.11. Σ(j = 0 to M + 1) b(j)·u^((M + 1) − j) = 0
+          substitute s(M + 1) = u (D1) into line 3.10
+
+    3.12. For all j ∈ ℕ₀, c(j) ∈ ℝ.
+          proof
+          let j ∈ ℕ₀                                                  (K10)
+
+          3.12.1. c(j) ∈ ℝ
+                  membership, from D2
+
+    3.13. c : ℕ₀ → ℝ
+          mun:function-into, from 3.12
+          requires c is a function on ℕ₀: from D2
+
+    3.14. For all k ∈ {1, …, M}, Σ(j = 0 to M) c(j)·s(k)^(M − j) = 0.
+          proof
+          note at another root t − u is not 0, so what is left is 0 there
+          let k ∈ {1, …, M}                                           (K11)
+
+          3.14.1. k ∈ {1, …, M + 1}
+                  mun:range-extended, from K11
+
+          3.14.2. Σ(j = 0 to M + 1) b(j)·s(k)^((M + 1) − j) = 0
+                  instantiate k := k in line 3.8, from 3.14.1
+
+          3.14.3. Σ(j = 0 to M + 1) b(j)·s(k)^((M + 1) − j) − Σ(j = 0 to M + 1) b(j)·u^((M + 1) − j) = (s(k) − u)·(Σ(j = 0 to M) c(j)·s(k)^(M − j))
+                  thm:difference-of-polynomial-values m := M, a := b, t := s(k), from D2, K8
+                  requires s(k) ∈ ℝ: from K9
+
+          3.14.4. (s(k) − u)·(Σ(j = 0 to M) c(j)·s(k)^(M − j)) = 0
+                  calculation
+                    (s(k) − u)·(Σ(j = 0 to M) c(j)·s(k)^(M − j)) = Σ(j = 0 to M + 1) b(j)·s(k)^((M + 1) − j) − Σ(j = 0 to M + 1) b(j)·u^((M + 1) − j)      3.14.3
+                         = 0 − Σ(j = 0 to M + 1) b(j)·u^((M + 1) − j)      substitute line 3.14.2
+                         = 0 − 0                                           substitute line 3.11
+                         = 0                                               arithmetic
+
+          3.14.5. not (s(k) − u = 0)
+                  contradiction
+                  suppose s(k) − u = 0                                (S1)
+
+                  3.14.5.1. s(k) = s(M + 1)
+                            algebra, from D1, S1
+                            requires s(k) ∈ ℝ: from K9
+
+                  3.14.5.2. k = M + 1
+                            instantiate k := k, l := M + 1 in line 3.7, from 3.9, 3.14.1, 3.14.5.1
+
+                  3.14.5.3. k ≤ M
+                            mun:range-bounds, from K11
+
+                  3.14.5.4. M + 1 ≤ M
+                            substitute k = M + 1 (line 3.14.5.2) into line 3.14.5.3
+
+                  3.14.5.5. not M + 1 ≤ M
+                            inequalities, contradicting 3.14.5.4
+
+          3.14.6. s(k) − u = 0 or Σ(j = 0 to M) c(j)·s(k)^(M − j) = 0
+                  mun:zero-product, from 3.14.4
+                  requires s(k) ∈ ℝ: from K9
+                  requires Σ(j = 0 to M) c(j)·s(k)^(M − j) ∈ ℝ: mun:sum-real a := 0, b := M, from 3.13
+
+          3.14.7. Σ(j = 0 to M) c(j)·s(k)^(M − j) = 0
+                  mun:disjunctive-syllogism-left, from 3.14.5, 3.14.6
+
+    3.15. For all k, l ∈ {1, …, M}, if s(k) = s(l) then k = l.
+          proof
+          let k ∈ {1, …, M}                                           (K12)
+          let l ∈ {1, …, M}                                           (K13)
+          assume s(k) = s(l)                                          (K14)
+
+          3.15.1. k ∈ {1, …, M + 1}
+                  mun:range-extended, from K12
+
+          3.15.2. l ∈ {1, …, M + 1}
+                  mun:range-extended, from K13
+
+          3.15.3. k = l
+                  instantiate k := k, l := l in line 3.7, from K14, 3.15.1, 3.15.2
+
+    3.16. c(0)·(Σ(k = 1 to M) s(k)) = −c(1)
+          instantiate b := c, s := s in IH, from K9, 3.13, 3.14, 3.15
+
+    3.17. Σ(l = 0 to 0) b(l)·u^(0 − l) = b(0)
+          instantiate b := b, x := u in line 1, from K8
+
+    3.18. Σ(l = 0 to 1) b(l)·u^(1 − l) = b(0)·u + b(1)
+          instantiate b := b, x := u in line 2, from K8
+
+    3.19. c(0) = b(0)
+          calculation
+            c(0) = Σ(l = 0 to 0) b(l)·u^(0 − l)      D2
+                 = b(0)                              3.17
+
+    3.20. c(1) = b(0)·u + b(1)
+          calculation
+            c(1) = Σ(l = 0 to 1) b(l)·u^(1 − l)      D2
+                 = b(0)·u + b(1)                     3.18
+
+    3.21. Σ(k = 1 to M + 1) s(k) = Σ(k = 1 to M) s(k) + u
+          calculation
+            Σ(k = 1 to M + 1) s(k) = Σ(k = 1 to M) s(k) + s(M + 1)      mun:sum-extended a := 1, n := M
+                                   = Σ(k = 1 to M) s(k) + u             D1
+          requires M ≥ 1: from K7
+
+    3.22. b(0)·(Σ(k = 1 to M + 1) s(k)) = −b(1)
+          calculation
+            b(0)·(Σ(k = 1 to M + 1) s(k)) = b(0)·(Σ(k = 1 to M) s(k) + u)      substitute line 3.21
+                 = b(0)·(Σ(k = 1 to M) s(k)) + b(0)·u                          algebra
+                 = c(0)·(Σ(k = 1 to M) s(k)) + b(0)·u                          substitute line 3.19
+                 = −c(1) + b(0)·u                                              substitute line 3.16
+                 = −(b(0)·u + b(1)) + b(0)·u                                   substitute line 3.20
+                 = −b(1)                                                       algebra
+          requires b(0) ∈ ℝ: from K8
+          requires b(1) ∈ ℝ: from K8
+
+let f(k) = r(k)      if k ∈ {1, …, m}
+           0         otherwise,  for k ∈ ℕ                            (D3)
+     reads the roots, followed by zeros
+
+4.  For all k ∈ {1, …, m}, f(k) = r(k).
+    proof
+    let k ∈ {1, …, m}                                                 (K15)
+
+    4.1.  f(k) = r(k)
+          D3, from K15
+
+5.  For all k ∈ {1, …, m}, r(k) ∈ ℝ.
+    proof
+    let k ∈ {1, …, m}                                                 (K16)
+
+    5.1.  r(k) ∈ ℝ
+          mun:function-value f := r, from H3, K16
+
+6.  For all k ∈ ℕ, f(k) ∈ ℝ.
+    proof
+    let k ∈ ℕ                                                         (K17)
+
+    6.1.  k ∈ {1, …, m} or k ∉ {1, …, m}
+          axi:excluded-middle P := k ∈ {1, …, m}
+
+    6.2.  f(k) ∈ ℝ
+          cases, from 6.1
+
+          case
+          assume k ∈ {1, …, m}                                        (C3)
+
+          6.2.1.  f(k) = r(k)
+                  instantiate k := k in line 4, from C3
+
+          6.2.2.  f(k) ∈ ℝ
+                  membership, from 6.2.1
+                  requires r(k) ∈ ℝ: instantiate k := k in line 5, from C3
+
+          case
+          assume k ∉ {1, …, m}                                        (C4)
+
+          6.2.3.  f(k) = 0
+                  D3, from C4
+
+          6.2.4.  f(k) ∈ ℝ
+                  membership, from 6.2.3
+
+7.  f : ℕ → ℝ
+    mun:function-into, from 6
+    requires f is a function on ℕ: from D3
+
+8.  r : {1, …, m} → ℝ and for all k, l ∈ {1, …, m}, if r(k) = r(l) then k = l
+    def:one-to-one, from H3
+
+9.  For all k, l ∈ {1, …, m}, if f(k) = f(l) then k = l.
+    proof
+    let k ∈ {1, …, m}                                                 (K18)
+    let l ∈ {1, …, m}                                                 (K19)
+    assume f(k) = f(l)                                                (K20)
+
+    9.1.  f(k) = r(k)
+          instantiate k := k in line 4, from K18
+
+    9.2.  f(l) = r(l)
+          instantiate k := l in line 4, from K19
+
+    9.3.  r(k) = r(l)
+          transitivity, from 9.1, K20, 9.2
+
+    9.4.  k = l
+          instantiate k := k, l := l in line 8, from K18, K19, 9.3
+
+10. For all k ∈ {1, …, m}, Σ(j = 0 to m) a(j)·f(k)^(m − j) = 0.
+    proof
+    let k ∈ {1, …, m}                                                 (K21)
+
+    10.1. Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0
+          instantiate k := k in H4, from K21
+
+    10.2. f(k) = r(k)
+          instantiate k := k in line 4, from K21
+
+    10.3. Σ(j = 0 to m) a(j)·f(k)^(m − j) = 0
+          substitute f(k) = r(k) (line 10.2) into line 10.1
+
+11. a(0)·(Σ(k = 1 to m) f(k)) = −a(1)
+    instantiate M := m, b := a, s := f in line 3, from H2, 7, 9, 10
+
+12. Σ(k = 1 to m) f(k) = Σ(k = 1 to m) r(k)
+    mun:sum-termwise a := 1, b := m, from 4
+    requires for all k ∈ {1, …, m}, f(k) ∈ ℝ: from 6
+
+13. a(0)·(Σ(k = 1 to m) r(k)) = −a(1)
+    substitute Σ(k = 1 to m) f(k) = Σ(k = 1 to m) r(k) (line 12) into line 11
+
