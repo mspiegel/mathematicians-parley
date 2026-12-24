@@ -32,7 +32,7 @@ namespace Parley.Tests.Stdlib.Logarithms.LnPower
 theorem ln_power (x : ℝ) (n : ℤ) (hH3 : x > 0) :
     Real.log (x ^ n) = (n : ℝ) * Real.log x := by
   -- 1. mun:logarithms-ln-power, from H3
-  have r42_1 : x ^ n > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_power_positive (a := x) (m := n) hH3)
+  have r43_1 : x ^ n > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_power_positive (a := x) (m := n) hH3)
   exact (Parley.Items.Stdlib.Logarithms.mun_ln_power (x := x) (n := n) hH3)
 
 end Parley.Tests.Stdlib.Logarithms.LnPower

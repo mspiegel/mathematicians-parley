@@ -12,6 +12,7 @@ import mundane theorem    stdlib/logarithms/ln-nonzero as logarithms-ln-nonzero
 import mundane theorem    stdlib/logarithms/exp-real as logarithms-exp-real
 import mundane theorem    stdlib/logarithms/exp-positive as logarithms-exp-positive
 import mundane theorem    stdlib/numbers/power-positive
+import theorem            stdlib/logarithms/one-plus-at-most-exp
 
 theorem ln-product
   let x ∈ ℝ                                                           (H1)
@@ -107,3 +108,10 @@ theorem exp-positive
 
 1.  exp(x) > 0
     mun:logarithms-exp-positive
+
+theorem the-line-below-exp
+  let y ∈ ℝ                                                           (H1)
+  then 1 + (y − 3) ≤ exp(y − 3)
+
+1.  1 + (y − 3) ≤ exp(y − 3)
+    thm:one-plus-at-most-exp x := y − 3

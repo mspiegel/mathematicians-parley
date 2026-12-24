@@ -149,3 +149,12 @@ mundane theorem exp-positive
   then        exp(x) > 0
   metamath-proof efgt0
   lean-proof  Real.exp_pos x
+
+theorem one-plus-at-most-exp
+  let x ∈ ℝ                                                           (H1)
+  then        1 + x ≤ exp(x)
+  metamath-proof gefge1p
+  lean-proof  (add_comm (1 : ℝ) x).trans_le (Real.add_one_le_exp x)
+  note        The line that touches exp at 0 lies below it. Parley's exp is
+              the backends' own, so this is taken from them, and exp′ = exp
+              and the series are proved from it (exponential.proof).

@@ -2,10 +2,11 @@
 #
 # What the page says of intervals of the real line and of directed
 # integrals, in the form set.mm's lemmas need: a member of an interval
-# with real ends, and an integral's ends and integrand put for equals.
+# with real ends, and an integral's ends and integrand put for equals; and
+# that 1 + x is at most exp(x).
 
 $( Calculus: intervals of the real line, and directed integrals carried
-   across equals, as the page says them. $)
+   across equals, as the page says them; and the line below exp. $)
 $d x ph $.
 $d x A $.
 $d x B $.
@@ -58,3 +59,64 @@ lemma geliccre
   1 elicc2 |- ( ( A e. RR /\ B e. RR ) -> ( C e. ( A [,] B ) <-> ( C e. RR /\ A <_ C /\ C <_ B ) ) )
   2 biimp3a 1 |- ( ( A e. RR /\ B e. RR /\ C e. ( A [,] B ) ) -> ( C e. RR /\ A <_ C /\ C <_ B ) )
   3 simp1d 2 |- ( ( A e. RR /\ B e. RR /\ C e. ( A [,] B ) ) -> C e. RR )
+
+# `gefge1p`: 1 + x is at most exp(x), for every real x. set.mm has it above
+# 0 (`efgt1p`). Between −1 and 0 it is `eflegeo` at −x, exp(−x) ≤ 1/(1 + x),
+# turned over; from −1 down, 1 + x is at most 0 and exp(x) is above it.
+lemma gefge1p
+  |- ( A e. RR -> ( 1 + A ) <_ ( exp ` A ) )
+  1 elrp |- ( A e. RR+ <-> ( A e. RR /\ 0 < A ) )
+  2 efgt1p |- ( A e. RR+ -> ( 1 + A ) < ( exp ` A ) )
+  3 sylbir 1 2 |- ( ( A e. RR /\ 0 < A ) -> ( 1 + A ) < ( exp ` A ) )
+  4 1red |- ( ( A e. RR /\ 0 < A ) -> 1 e. RR )
+  5 simpl |- ( ( A e. RR /\ 0 < A ) -> A e. RR )
+  6 readdcld 4 5 |- ( ( A e. RR /\ 0 < A ) -> ( 1 + A ) e. RR )
+  7 reefcld 5 |- ( ( A e. RR /\ 0 < A ) -> ( exp ` A ) e. RR )
+  8 ltled 6 7 3 |- ( ( A e. RR /\ 0 < A ) -> ( 1 + A ) <_ ( exp ` A ) )
+  9 simpll |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> A e. RR )
+  10 simplr |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> A <_ 0 )
+  11 simpr |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> -u 1 < A )
+  12 1red |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> 1 e. RR )
+  13 renegcld 9 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> -u A e. RR )
+  14 le0neg1d 9 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( A <_ 0 <-> 0 <_ -u A ) )
+  15 mpbid 10 14 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> 0 <_ -u A )
+  16 ltnegcon1d 12 9 11 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> -u A < 1 )
+  17 eflegeo 13 15 16 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( exp ` -u A ) <_ ( 1 / ( 1 - -u A ) ) )
+  18 rpefcl |- ( -u A e. RR -> ( exp ` -u A ) e. RR+ )
+  19 syl 13 18 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( exp ` -u A ) e. RR+ )
+  20 resubcld 12 13 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( 1 - -u A ) e. RR )
+  21 posdifd 13 12 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( -u A < 1 <-> 0 < ( 1 - -u A ) ) )
+  22 mpbid 16 21 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> 0 < ( 1 - -u A ) )
+  23 elrpd 20 22 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( 1 - -u A ) e. RR+ )
+  24 lerec2d 19 23 17 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( 1 - -u A ) <_ ( 1 / ( exp ` -u A ) ) )
+  25 1cnd |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> 1 e. CC )
+  26 recnd 9 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> A e. CC )
+  27 subnegd 25 26 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( 1 - -u A ) = ( 1 + A ) )
+  28 negcld 26 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> -u A e. CC )
+  29 efneg |- ( -u A e. CC -> ( exp ` -u -u A ) = ( 1 / ( exp ` -u A ) ) )
+  30 syl 28 29 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( exp ` -u -u A ) = ( 1 / ( exp ` -u A ) ) )
+  31 negnegd 26 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> -u -u A = A )
+  32 fveq2d 31 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( exp ` -u -u A ) = ( exp ` A ) )
+  33 eqtr3d 30 32 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( 1 / ( exp ` -u A ) ) = ( exp ` A ) )
+  34 3brtr3d 24 27 33 |- ( ( ( A e. RR /\ A <_ 0 ) /\ -u 1 < A ) -> ( 1 + A ) <_ ( exp ` A ) )
+  35 simpll |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> A e. RR )
+  36 simpr |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> A <_ -u 1 )
+  37 1red |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> 1 e. RR )
+  38 renegcld 37 |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> -u 1 e. RR )
+  39 leadd2dd 35 38 37 36 |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> ( 1 + A ) <_ ( 1 + -u 1 ) )
+  40 1pneg1e0 |- ( 1 + -u 1 ) = 0
+  41 breqtrdi 39 40 |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> ( 1 + A ) <_ 0 )
+  42 readdcld 37 35 |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> ( 1 + A ) e. RR )
+  43 0red |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> 0 e. RR )
+  44 reefcld 35 |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> ( exp ` A ) e. RR )
+  45 efgt0 |- ( A e. RR -> 0 < ( exp ` A ) )
+  46 syl 35 45 |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> 0 < ( exp ` A ) )
+  47 ltled 43 44 46 |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> 0 <_ ( exp ` A ) )
+  48 letrd 42 43 44 41 47 |- ( ( ( A e. RR /\ A <_ 0 ) /\ A <_ -u 1 ) -> ( 1 + A ) <_ ( exp ` A ) )
+  49 1red |- ( ( A e. RR /\ A <_ 0 ) -> 1 e. RR )
+  50 renegcld 49 |- ( ( A e. RR /\ A <_ 0 ) -> -u 1 e. RR )
+  51 simpl |- ( ( A e. RR /\ A <_ 0 ) -> A e. RR )
+  52 ltlecasei 34 48 50 51 |- ( ( A e. RR /\ A <_ 0 ) -> ( 1 + A ) <_ ( exp ` A ) )
+  53 0red |- ( A e. RR -> 0 e. RR )
+  54 id |- ( A e. RR -> A e. RR )
+  55 ltlecasei 8 52 53 54 |- ( A e. RR -> ( 1 + A ) <_ ( exp ` A ) )

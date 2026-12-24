@@ -2877,7 +2877,7 @@ $}
 
 ${
 $( Calculus: intervals of the real line, and directed integrals carried
-   across equals, as the page says them. $)
+   across equals, as the page says them; and the line below exp. $)
 $d x ph $.
 $d x A $.
 $d x B $.
@@ -2915,6 +2915,14 @@ $d x C $.
   geliccre $p |- ( ( A e. RR /\ B e. RR /\ C e. ( A [,] B ) ) -> C e. RR ) $=
     ( cr wcel cicc co w3a cle wbr elicc2 biimp3a simp1d )
     ADEZBDEZCABFGZEZHCDEZACIJZCBIJZNOQRSTHABCKLM $.
+
+  gefge1p $p |- ( A e. RR -> ( 1 + A ) <_ ( exp ` A ) ) $=
+    ( cr wcel c1 caddc co ce cfv cle wbr cc0 clt wa 1red simpl readdcld
+    reefcld crp elrp efgt1p sylbir ltled cneg cmin cdiv simpll renegcld
+    rpefcl syl resubcld simpr ltnegcon1d posdifd mpbid elrpd simplr le0neg1d
+    eflegeo lerec2d 1cnd recnd subnegd cc wceq negcld efneg negnegd fveq2d
+    eqtr3d 3brtr3d 0red leadd2dd 1pneg1e0 breqtrdi efgt0 letrd ltlecasei id )
+    ABCZDAEFZAGHZIJZKAVSKALJZMZVTWAWDDAWDNVSWCOZPWDAWEQWDARCVTWALJASATUAUBVSAKIJZMZWBDUCZAWGWHALJZMZDAUCZUDFZDWKGHZUEFZVTWAIWJWMWLWJWKBCWMRCWJAVSWFWIUFZUGZWKUHUIWJWLWJDWKWJNZWPUJWJWKDLJKWLLJWJDAWQWOWGWIUKZULZWJWKDWPWQUMUNUOWJWKWPWJWFKWKIJVSWFWIUPWJAWOUQUNWSURUSWJDAWJUTWJAWOVAZVBWJWKUCZGHZWNWAWJWKVCCXBWNVDWJAWTVEWKVFUIWJXAAGWJAWTVGVHVIVJWGAWHIJZMZVTKWAXDDAXDNZVSWFXCUFZPXDVKZXDAXFQZXDVTDWHEFKIXDAWHDXFXDDXEUGXEWGXCUKVLVMVNXDKWAXGXHXDVSKWALJXFAVOUIUBVPWGDWGNUGVSWFOVQVSVKVSVRVQ $.
 
 $}
 

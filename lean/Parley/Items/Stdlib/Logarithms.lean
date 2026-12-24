@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Monoid
+public import Mathlib.Algebra.Group.Semigroup
 public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
@@ -78,5 +79,9 @@ theorem mun_e_power (y : ℂ) :
 theorem mun_exp_positive (x : ℝ) :
     Real.exp x > 0 :=
   Real.exp_pos x
+
+theorem thm_one_plus_at_most_exp (x : ℝ) :
+    1 + x ≤ Real.exp x :=
+  (add_comm (1 : ℝ) x).trans_le (Real.add_one_le_exp x)
 
 end Parley.Items.Stdlib.Logarithms

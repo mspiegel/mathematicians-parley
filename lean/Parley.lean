@@ -2460,6 +2460,7 @@ public import Parley.Tests.Stdlib.Logarithms.LnReal
 public import Parley.Tests.Stdlib.Logarithms.LnNonzero
 public import Parley.Tests.Stdlib.Logarithms.ExpReal
 public import Parley.Tests.Stdlib.Logarithms.ExpPositive
+public import Parley.Tests.Stdlib.Logarithms.TheLineBelowExp
 public import Parley.Tests.Stdlib.Matrices.AProductWithTheAdjugate
 public import Parley.Tests.Stdlib.Matrices.ADeterminantOfAProduct
 public import Parley.Tests.Stdlib.Matrices.ADeterminantOfTheIdentityWithAColumnReplaced
