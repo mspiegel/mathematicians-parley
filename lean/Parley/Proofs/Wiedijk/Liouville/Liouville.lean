@@ -86,11 +86,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
   -- 1. D1
   have s1 : ∀ x : ℝ, f x = F (x : ℂ) := by simp (disch := omega) only [hD1, implies_true]
   -- 2. mun:integer-polynomial-real, from D1, H2
-  have s2 : ∀ x : ℝ, ∃ m : ℝ, (m : ℂ) = f x := by
-    intro x
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Polynomials.mun_integer_polynomial_real (F := F) hH2 (x := x)); push_cast at h; exact h)
+  have s2 : ∀ x : ℝ, ∃ m : ℝ, (m : ℂ) = f x := by intro x; (exact (Parley.Items.Stdlib.Polynomials.mun_integer_polynomial_real (F := F) hH2 (x := x)))
   obtain ⟨f, s2_eq⟩ : ∃ f' : ℝ → ℝ, ∀ x : ℝ, (f' x : ℂ) = f x := ⟨fun x => (s2 x).choose, fun x => (s2 x).choose_spec⟩
   have hD1_f : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) := fun x => (s2_eq x).trans (by simp only [hD1])
   -- 3. mun:function-into, from 2
@@ -116,7 +112,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
   -- 10. thm:continuous-on-part D := ℝ, E := [α − 1, α + 1], f := f′, from 4, 8, 9
   have s10 : (Set.Icc (α - 1) (α + 1) : Set ℝ) ⊆ {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} ∧ (∀ c ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), abs (x - c) < δ → abs ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) x - (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) c) < ε))) := by simpa only [s4c.1] using (Parley.Stdlib.Continuity.ContinuousOnPart.continuous_on_part (D := (Set.univ : Set ℝ)) s9 (E := (Set.Icc (α - 1) (α + 1) : Set ℝ)) s8 (f := (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))))) (Set.mapsTo_univ _ _) (by simpa only [gt_iff_lt, Set.mem_univ, forall_const] using (by simpa only [s4c.1] using s4d : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) x - (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) c) < ε))))))
   -- 11. mun:derivative-real-on D := ℝ, U := ℝ, x := t, from 3, 4, 9
-  have s11 : ∀ t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), True := by intro t h_t; (trivial)
+  have s11 : ∀ t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), True := by intro t h_t; (exact_mod_cast (Parley.Stdlib.Derivatives.DerivativeRealOn.derivative_real_on (D := (Set.univ : Set ℝ)) s9 (f := f) (Set.mapsTo_univ _ _) (U := (Set.univ : Set ℝ)) s9 (by simpa only [gt_iff_lt, Set.mem_univ, forall_const] using s4b) (x := t) (Set.mem_univ _)))
   set u : ℝ → ℝ := fun t : ℝ => (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) t with hD2
   -- 12. D2
   have s12 : ∀ t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), u t = (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) t := by simp (disch := omega) only [hD2, implies_true]
@@ -135,9 +131,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
   obtain ⟨M, s16⟩ := (Parley.Proofs.Wiedijk.Liouville.ContinuousBoundedBothWays.continuous_bounded_both_ways (a := α - 1) (b := α + 1) r592_1 (f := u) (Set.mapsTo_univ _ _) s15)
   set K : ℝ := max M 1 with hD3
   -- 17. mun:le-max x := M, y := 1, from D3
-  have s17 : 1 ≤ K := by
-    simp only [hD3] at ⊢
-    exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := M) (y := (1 : ℝ)))
+  have s17 : 1 ≤ K := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := M) (y := (1 : ℝ)))
   -- 18. inequalities, from 17
   have s18 : K > 0 := by linarith only [s17]
   -- 19. proof
@@ -150,9 +144,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
     -- 19.3. substitute u(t) = f′(t) (line 19.2) into line 19.1
     have s19_3 : abs ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) t) ≤ M := Eq.subst (motive := (fun w : ℝ => abs w ≤ M)) s19_2 s19_1
     -- 19.4. mun:le-max x := M, y := 1, from D3
-    have s19_4 : M ≤ K := by
-      simp only [hD3] at ⊢
-      exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := M) (y := (1 : ℝ)))
+    have s19_4 : M ≤ K := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := M) (y := (1 : ℝ)))
     -- 19.5. transitivity, from 19.3, 19.4
     exact le_trans s19_3 s19_4
   -- 20. mun:min-real x := 1, y := δ
@@ -170,12 +162,8 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
   have s25 : 0 < c := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := min 1 δ) (y := 1 / (2 * K)))).mpr ⟨s24, s23⟩
   -- 26. mun:min-le x := min(1, δ), y := 1/(2K), from D4, 20
   have r652_1 : K > 0 := by exact s18
-  have s26a : c ≤ min 1 δ := by
-    simp only [hD4] at ⊢
-    exact (Parley.Items.Stdlib.Numbers.mun_min_le_1 (x := min 1 δ) (y := 1 / (2 * K)))
-  have s26b : c ≤ 1 / (2 * K) := by
-    simp only [hD4] at ⊢
-    exact (Parley.Items.Stdlib.Numbers.mun_min_le_2 (x := min 1 δ) (y := 1 / (2 * K)))
+  have s26a : c ≤ min 1 δ := by exact (Parley.Items.Stdlib.Numbers.mun_min_le_1 (x := min 1 δ) (y := 1 / (2 * K)))
+  have s26b : c ≤ 1 / (2 * K) := by exact (Parley.Items.Stdlib.Numbers.mun_min_le_2 (x := min 1 δ) (y := 1 / (2 * K)))
   -- 27. mun:min-le x := 1, y := δ
   have s27a : min 1 δ ≤ 1 := by exact (Parley.Items.Stdlib.Numbers.mun_min_le_1 (x := (1 : ℝ)) (y := δ))
   have s27b : min 1 δ ≤ δ := by exact (Parley.Items.Stdlib.Numbers.mun_min_le_2 (x := (1 : ℝ)) (y := δ))

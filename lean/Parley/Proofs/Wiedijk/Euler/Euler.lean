@@ -59,10 +59,7 @@ theorem euler (n : ℤ) (hH1 : 0 < n) (a : ℤ) (hH3 : (Int.gcd a n : ℤ) = 1) 
   -- 2. mun:range-in-integers
   have s2 : (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) ⊆ (Set.univ : Set ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_in_integers (a := (0 : ℤ)) (b := n - 1))
   -- 3. mun:set-builder-subset, from D1
-  have s3 : S ⊆ (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ))); push_cast at h; exact h)
+  have s3 : S ⊆ (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun r : ℤ => (Int.gcd r n : ℤ) = 1)) (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)))
   -- 4. mun:finite-part, from 1, 3
   have s4 : S.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (Y := S) s1 s3)
   -- 5. mun:subset-transitive, from 2, 3
@@ -151,10 +148,7 @@ theorem euler (n : ℤ) (hH1 : 0 < n) (a : ℤ) (hH3 : (Int.gcd a n : ℤ) = 1) 
   have r157_1 : Set.MapsTo f S S := by exact s8
   have s12 : (∏ᶠ r ∈ S, (r * a : ℤ)) ≡ (∏ᶠ r ∈ S, (f r : ℤ)) [ZMOD n] := by exact (Parley.Items.Stdlib.Divisibility.thm_product_congruent (f := f) (X := S) s5 s4 (c := a) (n := n) hH1 s11 r157_1)
   -- 13. def:φ, from D1
-  have s13 : (Nat.totient n.toNat : ℤ) = (S.ncard : ℤ) := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Divisibility.def_phi (n := n) hH1); push_cast at h; exact h)
+  have s13 : (Nat.totient n.toNat : ℤ) = (S.ncard : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.def_phi (n := n) hH1)
   -- 14. substitute
   have r164_1 : 0 ≤ (S.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := S) s4)
   have s14 : a ^ S.ncard * (∏ᶠ r ∈ S, (r : ℤ)) ≡ (∏ᶠ r ∈ S, (f r : ℤ)) [ZMOD n] := by

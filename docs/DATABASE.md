@@ -87,22 +87,25 @@ has, and a subject is one file:
 
 | file | holds | items |
 |---|---|---|
-| `corpus/stdlib/reasoning.records` | the laws of logic a proof cites by name | 14 |
-| `corpus/stdlib/numbers.records` | the number systems, closure, order, powers and real powers, roots, absolute value, Bernoulli's inequality | 125 |
-| `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ | 85 |
+| `corpus/stdlib/reasoning.records` | the laws of logic a proof cites by name | 15 |
+| `corpus/stdlib/numbers.records` | the number systems, closure, order, powers and real powers, roots, absolute value, Bernoulli's inequality | 134 |
+| `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ, the multiples of a number counted, a number as a square times different primes | 86 |
 | `corpus/stdlib/sums.records` | sums over a range, and the ranges; products over a finite set | 76 |
 | `corpus/stdlib/sets.records` | subsets, set-builder, union, intersection, difference, power set, listed sets | 89 |
-| `corpus/stdlib/functions.records` | functions, their values, images, and inverses, and functions added, subtracted and multiplied at each point | 58 |
-| `corpus/stdlib/counting.records` | the size of a set, factorials, binomial coefficients, counting by parts, the pigeonhole principle | 52 |
-| `corpus/stdlib/calculus.records` | intervals, open sets, bounds and completeness, limits of sequences, monotone sequences, integrals, series | 19 |
-| `corpus/stdlib/limits.records` | limits of functions: uniqueness, sums, differences, multiples and products, the squeeze, functions agreeing near a point, signs | 19 |
+| `corpus/stdlib/functions.records` | functions, their values, images, and inverses, and functions added, subtracted and multiplied at each point | 60 |
+| `corpus/stdlib/counting.records` | the size of a set, factorials, binomial coefficients, counting by parts, the pigeonhole principle | 53 |
+| `corpus/stdlib/calculus.records` | intervals, bounds and completeness | 9 |
+| `corpus/stdlib/sequences.records` | limits of sequences: uniqueness, constants, sums, multiples and products, the squeeze, bounds, monotone sequences, a later start and a subsequence; series: the value from the partial sums, sums and multiples, terms at least 0, first terms and tails | 32 |
+| `corpus/stdlib/limits.records` | limits of functions: uniqueness, sums, differences, multiples and products, the squeeze, functions agreeing near a point, signs | 20 |
 | `corpus/stdlib/continuity.records` | continuity at a point and on a set: constants, sums, products, powers and quotients, boundedness on a closed interval, the extreme value theorem | 20 |
-| `corpus/stdlib/derivatives.records` | the derivative and the n-th derivative: uniqueness, the derivative as a limit, sums, products, powers and finite sums, differentiable functions are continuous, Fermat, Rolle, the mean value theorems, continuous extension | 41 |
+| `corpus/stdlib/derivatives.records` | the derivative and the n-th derivative: uniqueness, the derivative as a limit, sums, products, powers and finite sums, differentiable functions are continuous, Fermat, Rolle, the mean value theorems, continuous extension | 55 |
+| `corpus/stdlib/taylor.records` | the derivative taken first, the derivative of a Taylor polynomial | 4 |
 | `corpus/stdlib/geometry.records` | points, distance, angles and signed angles, triangles, congruence, parallels and sides of a line, lines and perpendiculars, midpoints, chords of a circle, area, the laws of sines and cosines, coordinates, supplementary angles, the triangle inequality, the addition of angles, the foot of a perpendicular, where a point of a line lies, the cosine in a right triangle, a triangle cut off by a point of a side | 160 |
 | `corpus/stdlib/groups.records` | groups, their laws, subgroups, cosets | 12 |
-| `corpus/stdlib/trigonometry.records` | cos and sin, their addition formulas, signs, bounds and order, the special angles, the supplement, arctan with its values, continuity and derivative | 28 |
-| `corpus/stdlib/logarithms.records` | the natural logarithm and the exponential function, their laws, order and signs | 14 |
-| `corpus/stdlib/polynomials.records` | polynomials with real or complex coefficients, their values, division by x − a, the Bernoulli polynomials, polynomials with integer coefficients and their degree, algebraic numbers, roots set apart | 15 |
+| `corpus/stdlib/trigonometry.records` | cos and sin, their addition formulas, signs, bounds and order, the special angles, the supplement, sin(x) < x and x·cos(x) < sin(x), arctan with its values | 27 |
+| `corpus/stdlib/logarithms.records` | the natural logarithm and the exponential function, their laws, order and signs, 1 + x ≤ exp(x) | 15 |
+| `corpus/stdlib/exponential.records` | the derivatives of exp, and exp near 0 | 5 |
+| `corpus/stdlib/polynomials.records` | polynomials with real or complex coefficients, their values, division by x − a, the Bernoulli polynomials, polynomials with integer coefficients and their degree, algebraic numbers, roots set apart, the sum of the roots | 18 |
 | `corpus/stdlib/graphs.records` | walks, Euler paths, traversable graphs, degree | 10 |
 | `corpus/stdlib/matrices.records` | matrices over ℝ and ℂ: determinants, the adjugate, the transpose, the inverse and the trace, a column replaced, sums and powers of matrices | 43 |
 

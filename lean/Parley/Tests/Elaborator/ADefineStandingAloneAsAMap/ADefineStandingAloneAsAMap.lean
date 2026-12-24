@@ -34,10 +34,7 @@ theorem a_define_standing_alone_as_a_map (a : ℝ) (b : ℝ) :
   have s1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   set h : ℝ → ℝ := fun x : ℝ => 2 * x + 0 with hD1
   -- 2. thm:continuous-linear D := [a, b], m := 2, b := 0, from D1, 1
-  have s2 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (h x - h c) < ε))) := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Stdlib.Continuity.ContinuousLinear.continuous_linear (D := (Set.Icc a b : Set ℝ)) s1 (m := (2 : ℝ)) (b := (0 : ℝ))); push_cast at h; exact h)
+  have s2 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (h x - h c) < ε))) := by exact (Parley.Stdlib.Continuity.ContinuousLinear.continuous_linear (D := (Set.Icc a b : Set ℝ)) s1 (m := (2 : ℝ)) (b := (0 : ℝ)))
   -- 3. restate D1, 2
   exact s2
 

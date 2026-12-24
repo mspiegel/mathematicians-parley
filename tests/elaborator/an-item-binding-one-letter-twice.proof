@@ -1,0 +1,25 @@
+import mundane theorem    stdlib/sets/intersection-subset
+
+define R(n) := Σ(p ∈ {k ∈ {1, …, n} : 2 divides k}) p, for n ∈ ℕ      (D1)
+       reads the sum of the even numbers up to n
+
+lemma a-set-meeting-a-sum
+  let x ∈ ℕ                                                           (H1)
+  let K ∈ ℕ                                                           (H2)
+  let A(j) = {b ∈ {1, …, x} : there is k ∈ {1, …, j} with k divides b}, for j ∈ ℕ₀  (D2)
+         reads the numbers up to x with a factor from 1 to j
+  then for all j ∈ ℕ₀, A(j) ∩ {R(K)} ⊆ A(j)
+
+1.  For all j ∈ ℕ₀, A(j) ∩ {R(K)} ⊆ A(j).
+    mun:intersection-subset
+
+theorem an-item-binding-one-letter-twice
+  note        The lemma binds k in the set it names and in the sum R names.
+              The page binds g in the one and k in the other, and its b is a
+              letter the lemma binds elsewhere.
+  let x ∈ ℕ                                                           (H1)
+  let K ∈ ℕ                                                           (H2)
+  then for all b ∈ ℕ₀, {r ∈ {1, …, x} : there is g ∈ {1, …, b} with g divides r} ∩ {R(K)} ⊆ {r ∈ {1, …, x} : there is g ∈ {1, …, b} with g divides r}
+
+1.  For all b ∈ ℕ₀, {r ∈ {1, …, x} : there is g ∈ {1, …, b} with g divides r} ∩ {R(K)} ⊆ {r ∈ {1, …, x} : there is g ∈ {1, …, b} with g divides r}.
+    lem:a-set-meeting-a-sum

@@ -95,10 +95,7 @@ theorem combinations {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0 
         push_cast at ⊢
         (have h := (Parley.Proofs.Wiedijk.Combinations.AddElementDisjoint.add_element_disjoint (Y := X \ ({a} : Set α)) (a := a) r471_1 (j := j)); simp only [LeanBridges.Counting.builder_count_spelt (X \ ({a} : Set α)) ((s4).subset (fun _ h => h.1))] at h ⊢; exact h)
       -- 10. thm:choose-split, from D1, D2, D3, 2, 4
-      have s10 : {S ∈ 𝒫 X | (S.ncard : ℤ) = j} = U ∪ W := by
-        simp only [hD1, hD2, hD3] at ⊢
-        push_cast at ⊢
-        (have h := (Parley.Proofs.Wiedijk.Combinations.ChooseSplit.choose_split (X := X) (a := a) s2 (j := j) s4); push_cast at h; exact h)
+      have s10 : {S ∈ 𝒫 X | (S.ncard : ℤ) = j} = U ∪ W := by exact (Parley.Proofs.Wiedijk.Combinations.ChooseSplit.choose_split (X := X) (a := a) s2 (j := j) s4)
       -- 11. mun:card-disjoint-union X := U, Y := W, m := C(m, j), n := C(m, j − 1), from 5, 8, 9
       have s11 : ((U ∪ W).ncard : ℤ) = (LeanBridges.Counting.choose m j : ℤ) + (LeanBridges.Counting.choose m (j - 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_disjoint_union (X := U) (Y := W) (m := (LeanBridges.Counting.choose m j : ℤ)) (Nat.cast_nonneg _) (n := (LeanBridges.Counting.choose m (j - 1) : ℤ)) (Nat.cast_nonneg _) (by (have h := congrArg Int.toNat (s5); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD1_finite : (U : Set (Set α)).Finite)), h])) (by (have h := congrArg Int.toNat (s8); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD3_finite : (W : Set (Set α)).Finite)), h])) s9)
       -- 12. substitute {S ⊆ X : |S| = j} = U ∪ W (line 10) into line 11

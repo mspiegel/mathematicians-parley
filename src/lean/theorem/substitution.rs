@@ -16,11 +16,12 @@ use crate::citing::bounds::Bound;
 use crate::citing::finite;
 use crate::corpus::proof;
 use crate::corpus::skeleton::Source;
+use crate::lean::doc::{forms, CountForm};
 use crate::matching;
 use crate::matching::Binding;
 use crate::notations::{
-    APPLICATION, BY_CASES, CARDINALITY, FOR_ALL, LOGICAL_NOT, MEMBERSHIP, MOD,
-    NUMBER_SYSTEMS, NUMERAL,
+    APPLICATION, BY_CASES, CARDINALITY, EMPTY_SET, FINITE, FOR_ALL, LOGICAL_NOT,
+    MEMBERSHIP, MOD, NUMBER_SYSTEMS, NUMERAL,
 };
 use crate::rules::System;
 
@@ -411,7 +412,9 @@ impl<'a> Proof<'a> {
                 // (`Substituted::equation_flips`): its proof turned to the
                 // step's equation, facing as the line does.
                 let line_proof = match rec.equation_flips.is_empty() {
-                    true => part.proof.clone(),
+                    true => self
+                        .counted_as_put(rec, &part, as_said)
+                        .unwrap_or_else(|| part.proof.clone()),
                     false => {
                         let Route::Built(stated) = self.writer.formula(&rec.equation)
                         else {
@@ -445,8 +448,67 @@ impl<'a> Proof<'a> {
                     equation,
                 })
             }
-            (None, None) => Route::no("an equation the record takes from no line"),
+            (None, None) => {
+                let Some(proof) = self.own_function_equation(rec) else {
+                    return Route::no("an equation the record takes from no line");
+                };
+                let part = super::super::algebra::Cited {
+                    node: rec.equation.clone(),
+                    proof: proof.clone(),
+                    says: None,
+                };
+                let equation = faced(proof, put_facing(true));
+                Route::Built(PuttingEquation { part, equation })
+            }
         }
+    }
+
+    /// The recorded equation of a function the proof's own `let` gives by a
+    /// rule, `d·j = g(j)` of `let g(j) = d·j`, which stands on no line: by the
+    /// define's equation, whose function the proof holds as its value. None
+    /// where the step takes its equation from no such define.
+    fn own_function_equation(&self, rec: &Substituted) -> Option<Printed> {
+        let step = &self.thm.steps[self.step_now.get()?];
+        let Some(Source::At(place)) = &step.just.source else {
+            return None;
+        };
+        let label = place.named();
+        if self.header_function_named(label).is_some() {
+            return None;
+        }
+        self.thm.defines.iter().find(|d| d.label == *label)?;
+        let define = self.named.get(label)?.first()?;
+        let says = self.writer.formula(&rec.equation).built()?;
+        let rules = vec![t::forwards(t::hyp(define))];
+        Some(t::bracket(super::conversions::shown(
+            says,
+            doc::Proof::By(t::simp_only(false, None, rules, None)),
+        )))
+    }
+
+    /// The proof of a line that counts a set in ℕ∞, `A.encard = n`, as the
+    /// equation in ℤ a putting takes, `(A.ncard : ℤ) = n`
+    /// (`counted_between`), the way round the line says it. None where the
+    /// line counts nothing so, or no line shows the set finite.
+    fn counted_as_put(
+        &self,
+        rec: &Substituted,
+        part: &super::super::algebra::Cited,
+        as_said: bool,
+    ) -> Option<Printed> {
+        let says = self.line_statement(part).built()?;
+        if !says.has_count(CountForm::Extended) {
+            return None;
+        }
+        let stated = self.writer.formula(&rec.equation).built()?;
+        let wanted = match as_said {
+            true => stated,
+            false => forms::turned_statement(&stated),
+        };
+        if wanted.has_count(CountForm::Extended) {
+            return None;
+        }
+        self.counted_between(&part.proof, &says, &wanted, &[&part.node])
     }
 
     /// `substituted_by_record` of a putting that makes the claim as written,
@@ -489,7 +551,12 @@ impl<'a> Proof<'a> {
         };
         // A term put for that is no number, a set or a group's element: the
         // motive's letter is of its type, and there are no casts to move.
-        if let Some(letter_ty) = self.member_letter(was) {
+        // ∅ holds what the set put for it does.
+        let of_members = match was.notation() == EMPTY_SET {
+            true => self.member_letter(was).or_else(|| self.member_letter(now)),
+            false => self.member_letter(was),
+        };
+        if let Some(letter_ty) = of_members {
             let put = PutTerms { was, now };
             return self
                 .substituted_members(rec, letter_ty, put, equation, row, line, claim);
@@ -832,6 +899,44 @@ impl<'a> Proof<'a> {
                 })
                 .next_back()
         };
+        // The type the statement casts what stands at every place to, exp(m ·
+        // (n/m)) of a real exponential whose argument is computed in ℚ, `t`
+        // of `Real.exp (t : ℝ)`: a compound term is written there in that
+        // type, `(m : ℝ) * ((n : ℝ) / (m : ℝ))`, and not as the cast of one.
+        let cast_at_places = || {
+            if was.children().is_empty() || int_exponent || slot.is_some() {
+                return None;
+            }
+            let mut letters = self.writer.letters.clone();
+            letters.insert(letter.to_string(), LetterType::Number(ty));
+            let mut w = self.writer.with_letters(letters);
+            self.motive_knows(&mut w, letter, was, now);
+            let said = w.formula(&marked).built()?;
+            let named = super::super::names::letter(letter);
+            let is_letter = |t: &Printed| matches!(&bare_term(t).kind, TermKind::Letter(l) if *l == named);
+            let casts: BTreeSet<Num> = said
+                .walk()
+                .into_iter()
+                .filter_map(|t| match &t.kind {
+                    TermKind::Cast {
+                        inner,
+                        to: LeanType::Num(to),
+                    } if is_letter(inner) => Some(*to),
+                    _ => None,
+                })
+                .collect();
+            let bare = said
+                .walk()
+                .into_iter()
+                .filter(|t| matches!(&t.kind, TermKind::Letter(l) if *l == named));
+            let cast = said.walk().into_iter().filter(
+                |t| matches!(&t.kind, TermKind::Cast { inner, .. } if is_letter(inner)),
+            );
+            match casts.into_iter().collect::<Vec<_>>().as_slice() {
+                [one] if *one > ty && bare.count() == cast.count() => Some(*one),
+                _ => None,
+            }
+        };
         let line_type = match under
             .as_ref()
             .and_then(super::super::doc::forms::relation_type)
@@ -845,6 +950,7 @@ impl<'a> Proof<'a> {
                     Some(relation_around().map_or(around, |n| n.max(around)))
                 }),
         };
+        let line_type = line_type.or_else(cast_at_places);
         // Each place's type: the line's for one in its arithmetic,
         // its own for any other; places of one type take one motive.
         let types: BTreeSet<super::super::templates::Num> = rec
@@ -856,6 +962,11 @@ impl<'a> Proof<'a> {
                 false => ty,
             })
             .collect();
+        // Every place in its own type, and cast up there.
+        let types = match types.iter().eq([&ty]) {
+            true => BTreeSet::from([cast_at_places().unwrap_or(ty)]),
+            false => types,
+        };
         let place_type = match types.into_iter().collect::<Vec<_>>().as_slice() {
             [one] => *one,
             // Places of two types, a function's argument in the
@@ -1060,31 +1171,43 @@ impl<'a> Proof<'a> {
             self.place_in_formula_type(&rec.start, p)
                 && !self.place_in_line_type(&rec.start, p, ty)
         });
-        let into = match own_form && line_type.is_some_and(|l| l < place_type) {
-            false => into,
-            true => {
-                let was_at = match inner.number(was, place_type) {
-                    Route::Built(w) => w,
-                    Route::Declined(d) => return Route::Declined(d),
-                };
-                let restated = body.substituted(&BTreeMap::from([(
-                    super::super::names::letter(letter),
-                    was_at,
-                )]));
-                haves.push(Tactic::Have {
-                    name: "e_line".to_string(),
-                    says: restated,
-                    proof: Box::new(doc::Proof::By(t::exact_mod_cast(
-                        into.proof.clone(),
-                    ))),
-                });
-                super::super::algebra::Cited {
-                    proof: t::hyp("e_line"),
-                    says: None,
-                    ..into
+        // Or a compound term the statement casts up at one place and not at
+        // another, `(j + 1 : ℤ)` of `j + 1 ∣ …` and `((j : ℝ) + 1) * N`: the
+        // line writes the second in the wider type, and the motive casts its
+        // letter.
+        let named = super::super::names::letter(letter);
+        let cast_up = !was.children().is_empty()
+            && body.walk().into_iter().any(|t| {
+                matches!(&t.kind, TermKind::Cast { inner, to: LeanType::Num(to) }
+                    if *to > place_type
+                        && matches!(&bare_term(inner).kind, TermKind::Letter(l) if *l == named))
+            });
+        let into =
+            match cast_up || own_form && line_type.is_some_and(|l| l < place_type) {
+                false => into,
+                true => {
+                    let was_at = match inner.number(was, place_type) {
+                        Route::Built(w) => w,
+                        Route::Declined(d) => return Route::Declined(d),
+                    };
+                    let restated = body.substituted(&BTreeMap::from([(
+                        super::super::names::letter(letter),
+                        was_at,
+                    )]));
+                    haves.push(Tactic::Have {
+                        name: "e_line".to_string(),
+                        says: restated,
+                        proof: Box::new(doc::Proof::By(t::exact_mod_cast(
+                            into.proof.clone(),
+                        ))),
+                    });
+                    super::super::algebra::Cited {
+                        proof: t::hyp("e_line"),
+                        says: None,
+                        ..into
+                    }
                 }
-            }
-        };
+            };
         let motive = lambda(letter, LeanType::Num(place_type), body.clone());
         let put_in = applied(
             "Eq.subst",
@@ -1234,12 +1357,7 @@ impl<'a> Proof<'a> {
             Route::Built(b) => b,
             Route::Declined(d) => return Route::Declined(d),
         };
-        // Told its type where nothing in it fixes one, numerals and
-        // the motive's letter alone, as a calculation's first term is.
-        let body = match inner.pinned(&marked) {
-            true => body,
-            false => Printed::cast(t::bracket(body), inner.num_type(at)),
-        };
+        let body = typed_body(&inner, &marked, body, at);
         let (Route::Built(was_written), Route::Built(now_written)) =
             (inner.number_fixed(was, ty), inner.number_fixed(now, ty))
         else {
@@ -1338,6 +1456,8 @@ impl<'a> Proof<'a> {
                     .children()
                     .iter()
                     .filter_map(|c| self.writer.carrier(c).built())
+                    // A calculation's row, in the calculation's type.
+                    .chain(self.worked_in.get())
                     .fold(n.max(ty), Ord::max),
                 Route::Declined(d) => return Route::Declined(d),
             },
@@ -1371,7 +1491,9 @@ impl<'a> Proof<'a> {
         let body = match (matrix_side, set_side) {
             (true, _) => wide.matrix_term(&marked),
             (false, true) => wide.set_term(&marked),
-            (false, false) => wide.number(&marked, at),
+            (false, false) => wide
+                .number(&marked, at)
+                .map(|body| typed_body(&wide, &marked, body, at)),
         };
         let body = match body {
             Route::Built(b) => b,
@@ -1415,6 +1537,32 @@ impl<'a> Proof<'a> {
             says,
         );
         Route::Built(haves_then(haves, closed))
+    }
+
+    /// The proof `made` of a claim that counts ∅, where the ∅ the equation
+    /// puts is of Lean's `type_put` and the claim's ∅ of another type,
+    /// `(f '' ∅).ncard = (∅ : Set α).ncard` with f's values in β: both
+    /// counts of ∅ are 0. `made` itself where the claim has no other ∅.
+    fn empties_met(
+        &self,
+        made: Printed,
+        type_put: &LeanType,
+        line: usize,
+        claim: &Node,
+    ) -> Printed {
+        let other = |t: &Printed| {
+            matches!(&t.kind, TermKind::Cast { inner, to }
+                if inner.text() == "∅" && to != type_put)
+        };
+        let apart = self
+            .claim_as_stated(line, claim)
+            .is_some_and(|c| c.walk().into_iter().any(other));
+        match apart {
+            true => {
+                t::by_term(doc::Proof::By(t::simpa_only(vec!["Set.ncard_empty"], made)))
+            }
+            false => made,
+        }
     }
 
     /// The motive's writer `w` told what the lines say of both terms its
@@ -1982,13 +2130,37 @@ impl<'a> Proof<'a> {
                 );
             }
             SubstitutedInto::Line(_) | SubstitutedInto::RowAbove => {
-                let body = match inner.formula(&marked) {
+                let mut body = match inner.formula(&marked) {
                     Route::Built(b) => b,
                     Route::Declined(d) => return Route::Declined(d),
                 };
+                // A line that counts the set in ℕ∞, written before the set
+                // was known finite, takes a motive that counts so, and what
+                // that makes is met with the claim's counts.
+                let mut recounted = false;
                 let into = match (&rec.into, row) {
+                    // "∅ is finite", whose ∅ Lean has of another type than
+                    // the set put for it: said of that type's ∅ too.
+                    _ if rec.start.notation() == FINITE
+                        && was.notation() == EMPTY_SET =>
+                    {
+                        t::lemma("Set.finite_empty")
+                    }
                     (SubstitutedInto::Line(at), _) => match self.put_into_line(at) {
-                        Route::Built(p) => p.proof,
+                        Route::Built(p) => {
+                            let extended =
+                                |s: &Printed| s.has_count(CountForm::Extended);
+                            if p.says.as_ref().is_some_and(extended) && !extended(&body)
+                            {
+                                inner.finite.shift_remove(&finite::name_key(letter));
+                                body = match inner.formula(&marked) {
+                                    Route::Built(b) => b,
+                                    Route::Declined(d) => return Route::Declined(d),
+                                };
+                                recounted = extended(&body);
+                            }
+                            p.proof
+                        }
                         Route::Declined(d) => return Route::Declined(d),
                     },
                     (
@@ -2007,17 +2179,33 @@ impl<'a> Proof<'a> {
                     },
                     _ => return Route::no("a row's substitution with no row above"),
                 };
-                applied(
+                let made = applied(
                     "Eq.subst",
                     vec![
                         Arg::Named {
                             name: "motive".to_string(),
-                            value: lambda(letter, letter_ty.lean_type(), body),
+                            value: lambda(letter, letter_ty.lean_type(), body.clone()),
                         },
                         Arg::Explicit(equation),
                         Arg::Explicit(into),
                     ],
-                )
+                );
+                let wanted = self
+                    .claim_as_stated(line, claim)
+                    .filter(|w| recounted && w.has_count(CountForm::Natural));
+                match (wanted, self.writer.set_term(now)) {
+                    (Some(wanted), Route::Built(now)) => {
+                        let says = forms::substituted(&body, letter, &now);
+                        if forms::alike(&says, &wanted) {
+                            return Route::Built(doc::Proof::Term(made));
+                        }
+                        match self.counted_between(&made, &says, &wanted, &[claim]) {
+                            Some(p) => p,
+                            None => return Route::no(otherwise),
+                        }
+                    }
+                    _ => made,
+                }
             }
             // A side that is a number is written as the number it is; a
             // matrix as the matrix of its type, t^k·E(k); a count in ℕ∞,
@@ -2030,7 +2218,11 @@ impl<'a> Proof<'a> {
                 let body =
                     match (self.writer.is_number(&rec.start), matrix_side, counted) {
                         (true, _, _) => match self.writer.carrier(&rec.start) {
-                            Route::Built(at) => inner.number(&marked, at),
+                            // A calculation's row, in the calculation's type.
+                            Route::Built(at) => inner.number(
+                                &marked,
+                                self.worked_in.get().map_or(at, |w| w.max(at)),
+                            ),
                             Route::Declined(d) => Route::Declined(d),
                         },
                         (false, true, _) => inner.matrix_term(&marked),
@@ -2051,7 +2243,12 @@ impl<'a> Proof<'a> {
                     _ => t::symm(t::bracket(made)),
                 };
                 if !counted {
-                    made
+                    match [was, now].iter().any(|s| s.notation() == EMPTY_SET) {
+                        true => {
+                            self.empties_met(made, &letter_ty.lean_type(), line, claim)
+                        }
+                        false => made,
+                    }
                 } else {
                     // What `congrArg` makes: the motive's body at each term,
                     // `V.encard = {c, d}.encard`, met with the claim's counts.
@@ -2616,6 +2813,7 @@ impl<'a> Proof<'a> {
         &self,
         just: &Justification,
         node: &Node,
+        writer: &Writer,
     ) -> Option<Printed> {
         let [term, set] = node.children() else {
             return None;
@@ -2636,7 +2834,7 @@ impl<'a> Proof<'a> {
         // is shown by what the page says once (`ShownBy::Said`).
         let by = self.rec.members_shown.get(&just.line).map(|s| &s.by);
         match by.unwrap_or(&ShownBy::Said) {
-            ShownBy::Said => self.said_bound(term, system, &just.refs),
+            ShownBy::Said => self.said_bound_in(term, system, &just.refs, writer),
             ShownBy::Beside(beside) => {
                 // A count Lean holds in ℕ∞, of a set not known finite, beside
                 // an equation with the count of one that is: that count is the
@@ -2703,7 +2901,7 @@ impl<'a> Proof<'a> {
                         Tactic::Seq(steps),
                     )));
                 }
-                let bound = self.said_bound(value, system, &just.refs)?;
+                let bound = self.said_bound_in(value, system, &just.refs, writer)?;
                 let equation = match self.header_asks(define) {
                     true => self.header_equation_of_claim(define, just.line)?,
                     false => t::hyp(define),
@@ -2873,7 +3071,7 @@ impl<'a> Proof<'a> {
         if let Some(proof) = self.member_by_define_value(just, node, writer) {
             return Route::Built(proof);
         }
-        match self.member_bound(just, node) {
+        match self.member_bound(just, node, writer) {
             Some(proof) => Route::Built(super::super::doc::Proof::Term(proof)),
             None => Route::no("a membership the record shows no way to"),
         }
@@ -3627,6 +3825,17 @@ fn read_as(read: &Node, written: &Node, wanted: &Node, ctx: &Context) -> Vec<Nod
         .zip(written.children())
         .flat_map(|(r, w)| read_as(r, w, wanted, ctx))
         .collect()
+}
+
+/// The body of a motive over a number, `marked` as `writer` writes it at
+/// `at`, told that type where nothing in it fixes one, numerals and the
+/// motive's letter in an exponent alone, `(2 ^ t.toNat - 1 : ℤ)`, as a
+/// calculation's first term is.
+fn typed_body(writer: &Writer, marked: &Node, body: Printed, at: Num) -> Printed {
+    match writer.pinned(marked) {
+        true => body,
+        false => Printed::cast(t::bracket(body), writer.num_type(at)),
+    }
 }
 
 /// Whether two terms Lean writes are one, apart at most in the letters

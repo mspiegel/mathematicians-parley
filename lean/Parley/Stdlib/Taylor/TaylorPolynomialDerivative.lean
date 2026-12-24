@@ -40,7 +40,6 @@ public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
-public import Mathlib.Tactic.Positivity.Core
 public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
@@ -166,7 +165,7 @@ theorem taylor_polynomial_derivative (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set 
       _ = ((k : ℝ) + 1) * ((Parley.Items.Stdlib.Derivatives.nthDerivative f D (k + 1)).1 c / ((LeanBridges.Counting.factorial k : ℝ) * ((k : ℝ) + 1))) * (x - c) ^ k.toNat := by
           have e_w : (LeanBridges.Counting.factorial (k + 1) : ℝ) = (LeanBridges.Counting.factorial k : ℝ) * ((k : ℝ) + 1) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s15_8_8; push_cast at h ⊢; linear_combination h
           exact congrArg (fun t : ℝ => ((k : ℝ) + 1) * ((Parley.Items.Stdlib.Derivatives.nthDerivative f D (k + 1)).1 c / t) * (x - c) ^ k.toNat) e_w
-      _ = (Parley.Items.Stdlib.Derivatives.nthDerivative f D (k + 1)).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat := by have hz1 : (LeanBridges.Counting.factorial k : ℝ) ≠ 0 := (by positivity); have hz2 : (k : ℝ) + 1 ≠ 0 := (by exact_mod_cast r366_2.ne'); field
+      _ = (Parley.Items.Stdlib.Derivatives.nthDerivative f D (k + 1)).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat := by have hz1 : (LeanBridges.Counting.factorial k : ℝ) ≠ 0 := (by exact_mod_cast (LeanBridges.Counting.factorial_nat (k) (le_trans (by norm_num) (Finset.mem_Icc.mp hK8).1)).ne'); have hz2 : (k : ℝ) + 1 ≠ 0 := (by exact_mod_cast r366_2.ne'); field
       _ = (Parley.Items.Stdlib.Derivatives.nthDerivative (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat := congrArg (fun t : ℝ => t / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat) s15_8_7
   -- 15.9. proof
   -- what this block shows, Lean's types give

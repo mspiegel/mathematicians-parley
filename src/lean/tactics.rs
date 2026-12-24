@@ -111,6 +111,18 @@ pub fn at_h(goal: bool) -> TacticArg {
     TacticArg::At(places)
 }
 
+/// `reads_held t`: the goal from t, the two one statement once each
+/// function held to a set, `heldTo f X`, is read as f (`forms::held_read`).
+pub fn reads_held(term: Term) -> Tactic {
+    Tactic::Call {
+        tactic: TacticRef::Bridge {
+            name: "reads_held",
+            module: BridgeModule::Functions,
+        },
+        args: vec![TacticArg::Term(term)],
+    }
+}
+
 /// `linear_combination e`, checked by `ring1`.
 pub fn linear_combination(by: Term) -> Tactic {
     call("linear_combination", vec![TacticArg::Term(by)])

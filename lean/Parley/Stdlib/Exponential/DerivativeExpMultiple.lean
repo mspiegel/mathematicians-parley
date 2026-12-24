@@ -98,10 +98,7 @@ theorem derivative_exp_multiple (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ))
     -- 16. mun:lt-min z := 0, x := r, y := q, from D5, H6, 15
     have s16 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := r) (y := q))).mpr ⟨hH6, s15⟩
     -- 17. mun:interval-shrinks a := c, p := r, from D5, H1, H7
-    have s17 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D := by
-      simp only [hD5] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := D) hH1 (a := c) (p := r) (q := q) hH7); push_cast at h; exact h)
+    have s17 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D := by exact (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := D) hH1 (a := c) (p := r) (q := q) hH7)
     -- 18. substitute
     have s18 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := h) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm

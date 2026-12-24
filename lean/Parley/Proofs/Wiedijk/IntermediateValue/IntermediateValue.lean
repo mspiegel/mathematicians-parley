@@ -49,10 +49,7 @@ theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (
   -- 2. def:set-builder u := a, from D1, H6, 1
   have s2 : a ∈ S := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : ℝ => f x < 0)) (X := (Set.Icc a b : Set ℝ)) (u := a))).mpr ⟨s1, hH6⟩
   -- 3. mun:set-builder-subset, from D1
-  have s3 : S ⊆ (Set.Icc a b : Set ℝ) := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun x : ℝ => f x < 0)) (X := (Set.Icc a b : Set ℝ))); push_cast at h; exact h)
+  have s3 : S ⊆ (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun x : ℝ => f x < 0)) (X := (Set.Icc a b : Set ℝ)))
   -- 4. mun:interval-real
   have s4 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 5. mun:subset-transitive X := S, Y := [a, b], Z := ℝ, from 3, 4
@@ -117,12 +114,8 @@ theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (
       -- 16.8. mun:lt-min z := c, x := b, y := c + δ/2, from D2, 16.2, 16.7
       have s16_8 : c < x₁ := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := c) (x := b) (y := c + δ / 2))).mpr ⟨s16_2, s16_7⟩
       -- 16.9. mun:min-le x := b, y := c + δ/2, from D2
-      have s16_9a : x₁ ≤ b := by
-        simp only [hD2] at ⊢
-        exact (Parley.Items.Stdlib.Numbers.mun_min_le_1 (x := b) (y := c + δ / 2))
-      have s16_9b : x₁ ≤ c + δ / 2 := by
-        simp only [hD2] at ⊢
-        exact (Parley.Items.Stdlib.Numbers.mun_min_le_2 (x := b) (y := c + δ / 2))
+      have s16_9a : x₁ ≤ b := by exact (Parley.Items.Stdlib.Numbers.mun_min_le_1 (x := b) (y := c + δ / 2))
+      have s16_9b : x₁ ≤ c + δ / 2 := by exact (Parley.Items.Stdlib.Numbers.mun_min_le_2 (x := b) (y := c + δ / 2))
       -- 16.10. inequalities
       have s16_10 : x₁ - c ≤ δ / 2 := by linarith only [s16_9b]
       -- 16.11. inequalities

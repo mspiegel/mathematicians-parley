@@ -54,7 +54,7 @@ theorem divisible_by_twenty_four (n : ℤ) (hH1 : 0 ≤ n) :
       have s3 : 2 * (m + 1) = 2 * m + 2 := by ring1
       -- 4. calculation
       have s4 : (5 ^ (2 * (m + 1)).toNat : ℤ) = 5 ^ (2 * m).toNat * 5 ^ 2 := by
-        calc (5 ^ (2 * (m + 1)).toNat : ℤ) = 5 ^ (2 * m + 2).toNat := by (have h := congrArg (fun t : ℤ => 5 ^ t.toNat) s3; push_cast at h ⊢; exact_mod_cast h)
+        calc (5 ^ (2 * (m + 1)).toNat : ℤ) = 5 ^ (2 * m + 2).toNat := by (have h := congrArg (fun t : ℤ => ((5 ^ t.toNat) : ℤ)) s3; push_cast at h ⊢; exact_mod_cast h)
           _ = 5 ^ (2 * m).toNat * 5 ^ 2 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_sum (a := (5 : ℤ)) (m := 2 * m) (mul_nonneg (by norm_num) (hK)) (n := (2 : ℤ)) (by norm_num))
       -- 5. mun:divides-multiple e := 24, a := 5²ᵐ − 1, x := 25, from IH
       have s5 : (24 : ℤ) ∣ ((5 ^ (2 * m).toNat - 1) * 25 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := (24 : ℤ)) (a := (5 ^ (2 * m).toNat - 1 : ℤ)) (x := (25 : ℤ)) hIH)

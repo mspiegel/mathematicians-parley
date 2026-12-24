@@ -76,7 +76,7 @@ theorem derivative_type (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : �
   -- 8. mun:subset-self X := D
   have s8 : D ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := D))
   -- 9. mun:derivative-real-on U := D, from H1, H3, 8
-  have s9 : ∀ x ∈ D, True := by intro x h_x; (trivial)
+  have s9 : ∀ x ∈ D, True := by intro x h_x; (exact_mod_cast (Parley.Stdlib.Derivatives.DerivativeRealOn.derivative_real_on (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (U := D) s8 hH3 (x := x) h_x))
   -- 10. mun:function-into E := f′, X := D, Y := ℝ, from 7, 9
   exact ⟨s7, (Parley.Items.Stdlib.Functions.mun_function_into (E := (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))))) (X := D) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))⟩
 

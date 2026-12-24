@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Basic.Finite.Defs
+public import Mathlib.Data.ENat.Basic
 public import Mathlib.Data.ENat.Defs
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
@@ -13,6 +14,7 @@ public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
+public import Mathlib.Tactic.Linter.Style
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Eq
@@ -36,7 +38,9 @@ theorem card_bijection {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) 
   -- 2. mun:card-equal, from H5, 1
   have s2 : ((X.ncard : ℕ) : ℕ∞) = Y.encard := by exact (Parley.Items.Stdlib.Counting.mun_card_equal (X := X) (Y := Y) s1 hH5)
   -- 3. calculation
-  calc Y.encard = ((X.ncard : ℕ) : ℕ∞) := s2.symm
-    _ = ((m.toNat : ℕ) : ℕ∞) := by (have h := hH4; simp only [← Set.Finite.cast_ncard_eq ((s1 : (X : Set α).Finite))] at h ⊢; exact_mod_cast h)
+  have s3 : (Y.ncard : ℤ) = m := by
+    calc (Y.ncard : ℤ) = (X.ncard : ℤ) := by (have h := s2.symm; simp only [← Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe s2.symm : (Y : Set β).Finite))] at h ⊢; exact_mod_cast h)
+      _ = m := by rw [Set.ncard_def, hH4, ENat.toNat_coe, Int.toNat_of_nonneg hH3]
+  show Y.encard = ((m.toNat : ℕ) : ℕ∞); exact by (have h := congrArg Int.toNat (s3); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe s2.symm : (Y : Set β).Finite)), h])
 
 end Parley.Stdlib.Counting.CardBijection

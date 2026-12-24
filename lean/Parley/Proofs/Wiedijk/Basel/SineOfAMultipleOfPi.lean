@@ -52,7 +52,7 @@ lemma sine_of_a_multiple_of_pi (k : ℤ) (hH1 : 0 ≤ k) :
       have s1_3 : Real.sin (((j : ℝ) + 1) * Real.pi) = 0 := by
         calc Real.sin (((j : ℝ) + 1) * Real.pi) = Real.sin ((j : ℝ) * Real.pi + Real.pi) := congrArg (fun t : ℝ => Real.sin t) s1_2
           _ = Real.sin ((j : ℝ) * Real.pi) * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * Real.sin Real.pi := by
-              have hI : Real.sin ((j : ℝ) * Real.pi + Real.pi) = Real.sin ((j : ℝ) * Real.pi) * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * Real.sin Real.pi := by exact_mod_cast ((Parley.Items.Stdlib.Trigonometry.thm_sin_add (a := (j : ℂ) * (Real.pi : ℂ)) (b := (Real.pi : ℂ))))
+              have hI : Real.sin ((j : ℝ) * Real.pi + Real.pi) = Real.sin ((j : ℝ) * Real.pi) * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * Real.sin Real.pi := by (have h := ((Parley.Items.Stdlib.Trigonometry.thm_sin_add (a := (j : ℂ) * (Real.pi : ℂ)) (b := (Real.pi : ℂ)))); simp only [← Complex.ofReal_sin, ← Complex.ofReal_add, ← Complex.ofReal_mul, ← Complex.ofReal_cos, ← Complex.ofReal_intCast] at h; exact_mod_cast h)
               exact hI
           _ = 0 * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * Real.sin Real.pi := congrArg (fun t : ℝ => t * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * Real.sin Real.pi) hIH
           _ = 0 * Real.cos Real.pi + Real.cos ((j : ℝ) * Real.pi) * 0 := by

@@ -193,11 +193,11 @@ const SITES: &[Site] = &[
         why: "the reals' mod of a sum of casts beside the step's % of integers: the casts lifted out, the mod read as % with its divisor not below 0 by omega, then the casts met",
     },
     Site {
-        file: "lean/Parley/Stdlib/Sums/ProductReorder.lean",
-        step: "13",
-        holds: "at s10; norm_cast at s10; zify at s10; (linear_combination",
+        file: "lean/Parley/Tests/Elaborator/ACountAnAlgebraStepReads/ACountAnAlgebraStepReads.lean",
+        step: "1",
+        holds: "Int.toNat_of_nonneg hH2]); (linear_combination",
         list: false,
-        why: "an algebra step citing a line that counts a finite set in ℕ∞: the line taken to the integers first, its count in ℕ∞ the set's count in ℕ cast up (`counts_to_integers`)",
+        why: "an algebra step citing a line that counts a finite set in ℕ∞: the line taken to an equation of integers first, by why its number is at least 0 (`counts_to_integers`)",
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Ballot/BallotRecurrence.lean",

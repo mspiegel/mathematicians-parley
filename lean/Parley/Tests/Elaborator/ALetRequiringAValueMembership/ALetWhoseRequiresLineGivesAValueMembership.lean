@@ -30,12 +30,8 @@ theorem a_let_whose_requires_line_gives_a_value_membership (D : Set ℝ) (hH1 : 
     e ≤ max e (f c + 1) := by
   set M : ℝ := max e (f c + 1) with hD1
   -- 1. mun:le-max x := e, y := f(c) + 1, from D1
-  have s1a : e ≤ M := by
-    simp only [hD1] at ⊢
-    exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := e) (y := f c + 1))
-  have s1b : f c + 1 ≤ M := by
-    simp only [hD1] at ⊢
-    exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := e) (y := f c + 1))
+  have s1a : e ≤ M := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := e) (y := f c + 1))
+  have s1b : f c + 1 ≤ M := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := e) (y := f c + 1))
   -- 2. substitute
   have c1 : M = max e (f c + 1) := congrArg (fun t : ℝ => t) hD1
   have row1 : e ≤ max e (f c + 1) := Eq.subst (motive := (fun t : ℝ => e ≤ t)) c1 s1a

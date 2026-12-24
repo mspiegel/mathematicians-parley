@@ -178,10 +178,7 @@ lemma permutations_moving_one_more {α : Type*} [Nonempty α] (A : Set α) (hH2 
   -- 10. axi:extensionality, from 8, 9
   have s10 : N = X \ Y := by exact (Parley.Items.Stdlib.Sets.axi_extensionality (X := N) (Y := X \ Y) s8 s9)
   -- 11. mun:set-builder-subset, from D2
-  have s11 : X ⊆ LeanBridges.Functions.functions_from A A := by
-    simp only [hD2] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun σ : α → α => ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x))) (X := LeanBridges.Functions.functions_from A A)); push_cast at h; exact h)
+  have s11 : X ⊆ LeanBridges.Functions.functions_from A A := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun σ : α → α => ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x))) (X := LeanBridges.Functions.functions_from A A))
   -- 12. mun:finite-part, from 4, 11
   have s12 : X.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := LeanBridges.Functions.functions_from A A) (Y := X) s4 s11)
   -- 13. calculation

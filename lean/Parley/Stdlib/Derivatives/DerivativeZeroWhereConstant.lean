@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Algebra.Group.DivInvMonoid
-public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Analysis.Complex.Order
@@ -15,11 +14,11 @@ public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
-public import Mathlib.Order.Lattice
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
+public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Abs
 public import Mathlib.Tactic.NormNum.Basic
@@ -80,7 +79,9 @@ theorem derivative_zero_where_constant (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Se
       have r3016_1 : x - c ≠ 0 := by exact s3_1_4
       have s3_1_6 : abs ((f x - f c) / (x - c) - (L : ℝ)) = 0 := by
         calc abs ((f x - f c) / (x - c) - (L : ℝ)) = abs (0 - (L : ℝ)) := congrArg (fun t : ℝ => abs (t - (L : ℝ))) s3_1_5
-          _ = abs (0 - 0) := by (have h := congrArg (fun t : ℤ => abs (0 - t)) hD6; push_cast at h ⊢; exact_mod_cast h)
+          _ = abs (0 - 0) := by
+              have e_w : (L : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) hD6; push_cast at h; linear_combination h
+              exact congrArg (fun t : ℝ => abs (0 - t)) e_w
           _ = abs 0 := by norm_num
           _ = 0 := by exact_mod_cast Parley.Items.Stdlib.Numbers.mun_abs_zero
       -- 3.1.7. transitivity, from 3.1.6, K2

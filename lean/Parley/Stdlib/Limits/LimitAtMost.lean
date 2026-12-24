@@ -58,11 +58,7 @@ theorem limit_at_most (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ 
   have s6 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := r))).mpr ⟨s5a, hH7⟩
   set x₁ : ℝ := a + m / 2 with hD3
   -- 7. mun:punctured-interval-point, from D3, 6
-  have s7 : 0 < abs (x₁ - a) ∧ abs (x₁ - a) < m := ⟨by
-    simp only [hD3] at ⊢
-    exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := a) (m := m) s6)).1, by
-    simp only [hD3] at ⊢
-    exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := a) (m := m) s6)).2⟩
+  have s7 : 0 < abs (x₁ - a) ∧ abs (x₁ - a) < m := ⟨by exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := a) (m := m) s6)).1, by exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := a) (m := m) s6)).2⟩
   -- 8. mun:lt-min z := |x₁ − a|, x := p, y := r, from D2, 7
   have s8a : abs (x₁ - a) < p := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x₁ - a)) (x := p) (y := r))).mp s7.2).1
   have s8b : abs (x₁ - a) < r := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x₁ - a)) (x := p) (y := r))).mp s7.2).2

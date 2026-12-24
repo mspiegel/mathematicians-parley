@@ -1,8 +1,8 @@
 module
 
 public import Mathlib.Basic.Finite.Defs
-public import Mathlib.Data.ENat.Defs
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Set.Defs
@@ -33,7 +33,7 @@ public section
 namespace Parley.Proofs.Wiedijk.Derangements.OneToOneImageSize
 
 lemma one_to_one_image_size {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite) (f : α → α) (hH3 : Set.MapsTo f A A ∧ Set.InjOn f A) (Y : Set α) (hH4 : Y ⊆ A) :
-    (f '' (A ∩ Y)).encard = ((Y.ncard : ℕ) : ℕ∞) := by
+    ((f '' (A ∩ Y)).ncard : ℤ) = (Y.ncard : ℤ) := by
   set h : α → α := fun x : α => f x with hD1
   -- 1. proof
   have s1 : ∀ x ∈ Y, h x ∈ f '' (A ∩ Y) := by
@@ -86,6 +86,6 @@ lemma one_to_one_image_size {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Fin
   -- 10. mun:finite-part, from H2, H4
   have s10 : Y.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := A) (Y := Y) hH2 hH4)
   -- 11. mun:card-equal, from 9, 10
-  exact (Parley.Items.Stdlib.Counting.mun_card_equal (X := Y) (Y := f '' (A ∩ Y)) s10 s9).symm
+  (have h := (Parley.Items.Stdlib.Counting.mun_card_equal (X := Y) (Y := f '' (A ∩ Y)) s10 s9); simp only [← Set.Finite.cast_ncard_eq (((((s10).subset (fun _ h => h.2))).image _ : (f '' (A ∩ Y) : Set α).Finite)), ← Set.Finite.cast_ncard_eq ((s10 : (Y : Set α).Finite))] at h ⊢; exact_mod_cast h.symm)
 
 end Parley.Proofs.Wiedijk.Derangements.OneToOneImageSize

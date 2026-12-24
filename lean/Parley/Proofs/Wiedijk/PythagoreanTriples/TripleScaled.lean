@@ -42,14 +42,8 @@ lemma triple_scaled (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (h
   set k : ℤ := (Int.gcd a b : ℤ) with hD1
   have hD1_pos := hD1_kind
   -- 1. def:gcd, from D1
-  have s1a : k ∣ a := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Divisibility.def_gcd_2 (a := a) hH1 (b := b) hH2); push_cast at h; exact h)
-  have s1b : k ∣ b := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Divisibility.def_gcd_3 (a := a) hH1 (b := b) hH2); push_cast at h; exact h)
+  have s1a : k ∣ a := by exact (Parley.Items.Stdlib.Divisibility.def_gcd_2 (a := a) hH1 (b := b) hH2)
+  have s1b : k ∣ b := by exact (Parley.Items.Stdlib.Divisibility.def_gcd_3 (a := a) hH1 (b := b) hH2)
   -- 2. mun:divides-quotient n := a, d := k, from 1
   have s2 : ∃ m : ℤ, 0 < m ∧ (m : ℚ) = (a : ℚ) / (k : ℚ) := by exact ((Parley.Items.Stdlib.Divisibility.mun_divides_quotient (n := a) hH1 (d := k) hD1_pos)).mp s1a
   -- 3. mun:divides-quotient n := b, d := k, from 1

@@ -59,7 +59,7 @@ lemma exp_power (x : ℝ) :
       calc Real.exp x ^ (m + 1).toNat = Real.exp x ^ m.toNat * Real.exp x := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := Real.exp x) (m := m) hK)
         _ = Real.exp ((m : ℝ) * x) * Real.exp x := congrArg (fun t : ℝ => t * Real.exp x) hIH
         _ = Real.exp ((m : ℝ) * x + x) := by
-            have hI : Real.exp ((m : ℝ) * x + x) = Real.exp ((m : ℝ) * x) * Real.exp x := by exact_mod_cast ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := (m : ℂ) * (x : ℂ)) (b := (x : ℂ))))
+            have hI : Real.exp ((m : ℝ) * x + x) = Real.exp ((m : ℝ) * x) * Real.exp x := by (have h := ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := (m : ℂ) * (x : ℂ)) (b := (x : ℂ)))); simp only [← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_intCast] at h; exact_mod_cast h)
             exact hI.symm
         _ = Real.exp (((m : ℝ) + 1) * x) := by rw [show Real.exp (((m : ℝ) + 1) * x) = Real.exp ((m : ℝ) * x + x) by ring_nf]
     (have h := s2; push_cast at h ⊢; exact h)

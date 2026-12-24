@@ -111,7 +111,7 @@ lemma tail_bound (n : ℤ) (hH1 : 0 < n) :
       -- 3.15. calculation
       have s3_15 : (2 ^ (A + j).toNat * 2 : ℤ) = 2 ^ (A + (j + 1)).toNat := by
         calc (2 ^ (A + j).toNat * 2 : ℤ) = 2 ^ (A + j + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := A + j) (add_nonneg (le_of_lt hD1_pos) (hK))).symm
-          _ = 2 ^ (A + (j + 1)).toNat := congrArg (fun t : ℤ => 2 ^ t.toNat) s3_14
+          _ = 2 ^ (A + (j + 1)).toNat := by (have h := congrArg (fun t : ℤ => ((2 ^ t.toNat) : ℤ)) s3_14; push_cast at h ⊢; exact_mod_cast h)
       -- 3.16. algebra
       have s3_16 : (2 / (2 ^ (A + j).toNat * 2) : ℚ) = 1 / 2 ^ (A + j).toNat := by have hz1 : (2 ^ (A + j).toNat : ℚ) ≠ 0 := (by positivity); field
       -- 3.17. substitute 2ᴬ⁺ʲ·2 = 2ᴬ⁺⁽ʲ⁺¹⁾ (line 3.15) into line 3.16

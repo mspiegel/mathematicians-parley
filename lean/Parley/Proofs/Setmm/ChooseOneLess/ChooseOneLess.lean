@@ -25,7 +25,6 @@ public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
-public import Mathlib.Tactic.Positivity.Core
 public import Mathlib.Tactic.Qify
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
@@ -74,7 +73,7 @@ theorem choose_one_less (N : ℤ) (hH1 : 0 ≤ N) :
           exact congrArg (fun t : ℚ => t / (1 * (LeanBridges.Counting.factorial N : ℚ))) e_w
       _ = (N : ℚ) + 1 := by
           refine (show (LeanBridges.Counting.factorial N : ℚ) * ((N : ℚ) + 1) / (1 * (LeanBridges.Counting.factorial N : ℚ)) = (N : ℚ) + 1 ↔ (LeanBridges.Counting.factorial N : ℚ) * ((N : ℚ) + 1) / (LeanBridges.Counting.factorial N : ℚ) = (N : ℚ) + 1 by simp only [one_mul]).mpr ?_
-          have hz1 : (LeanBridges.Counting.factorial N : ℚ) ≠ 0 := (by positivity); field
+          have hz1 : (LeanBridges.Counting.factorial N : ℚ) ≠ 0 := (by exact_mod_cast (LeanBridges.Counting.factorial_nat (N) (le_trans (by norm_num) s2_1a)).ne'); field
   · skip
     -- 2.7. algebra, from C2
     have s2_7 : N + 1 = 1 := by linear_combination hC2

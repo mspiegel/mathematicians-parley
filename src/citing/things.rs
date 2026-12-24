@@ -13,11 +13,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formula::{Node, Sorts, Whole};
 use crate::notations::{
-    APPLICATION, BIJECTION, COMPOSITION, DOMAIN, FOR_ALL, FUNCTIONS_FROM,
+    APPLICATION, BIJECTION, COMPOSITION, DOMAIN, EQUALITY, FOR_ALL, FUNCTIONS_FROM,
     FUNCTION_DIFFERENCE, FUNCTION_MINUS_NUMBER, FUNCTION_PLUS_NUMBER, FUNCTION_PRODUCT,
-    FUNCTION_SUM, FUNCTION_TYPE, IMAGE, INCIDENT, INVERSE, JOINS,
+    FUNCTION_SUM, FUNCTION_TYPE, IMAGE, INCIDENT, INVERSE, JOINS, MEMBERSHIP,
     NUMBER_MINUS_FUNCTION, NUMBER_PLUS_FUNCTION, NUMBER_TIMES_FUNCTION, ONE_TO_ONE,
-    ONE_TO_ONE_ONTO, ONTO, PAIR, PRODUCT_SET, SET_BUILDER, SET_IMAGE, THERE_IS,
+    ONE_TO_ONE_ONTO, ONTO, PAIR, PRODUCT_SET, SET_BUILDER, SET_IMAGE, SUBSET, THERE_IS,
 };
 
 /// Whether the node is a letter the sorts make a map.
@@ -77,6 +77,10 @@ pub struct ThingTypes {
     /// The letters a "there is f : X → Y" binds, maps as a map letter of
     /// the sorts is.
     bound_maps: BTreeSet<String>,
+    /// The letters a line says are sets of functions, T of `T ⊆ the
+    /// functions from X to Y`: `From` and `To` of T are what its functions
+    /// take and give.
+    map_sets: BTreeSet<String>,
 }
 
 /// The keys of the things a class of pairs holds in its two places.
@@ -84,6 +88,13 @@ pub struct ThingTypes {
 struct PairPlaces {
     first: ThingsOf,
     second: ThingsOf,
+}
+
+/// The keys of what the functions a set holds take and give; None where
+/// those are numbers.
+struct MapSetSides {
+    takes: Option<ThingsOf>,
+    gives: Option<ThingsOf>,
 }
 
 /// The keys of what a map takes and what it gives.
@@ -225,6 +236,33 @@ impl ThingTypes {
         }
     }
 
+    /// What the functions `set` holds take and give, of the functions from X
+    /// to Y, of a letter a line says is a set of these, and of the members
+    /// of one such that something holds; None for any other set.
+    fn map_set(&mut self, set: &Node, sorts: Option<&Sorts>) -> Option<MapSetSides> {
+        match (set.notation(), set.children()) {
+            (FUNCTIONS_FROM, [from, to]) => Some(MapSetSides {
+                takes: self.class(from, sorts),
+                gives: self.class(to, sorts),
+            }),
+            (SET_BUILDER, [_, whole, _]) => self.map_set(whole, sorts),
+            _ if set.is_name() && self.map_sets.contains(&*set.text()) => {
+                Some(MapSetSides {
+                    takes: Some(ThingsOf::From(set.text().to_string())),
+                    gives: Some(ThingsOf::To(set.text().to_string())),
+                })
+            }
+            _ => None,
+        }
+    }
+
+    /// What `letter`, a function or a set of functions, takes and gives is
+    /// what `sides` says.
+    fn sided(&mut self, letter: &str, sides: MapSetSides) {
+        self.join(Some(ThingsOf::From(letter.to_string())), sides.takes);
+        self.join(Some(ThingsOf::To(letter.to_string())), sides.gives);
+    }
+
     /// The key of the things a term is, holds or is made of, joining what
     /// the term says are of one type; None for a statement, a number or a
     /// map.
@@ -254,17 +292,29 @@ impl ThingTypes {
             // There is f : X → Y with …, or {f ∈ the functions from X to Y :
             // …}: f a map from X's things to Y's, what the body says of it
             // read as of a map letter.
-            (THERE_IS | FOR_ALL | SET_BUILDER, [f, set, body])
-                if f.is_name() && set.notation() == FUNCTIONS_FROM =>
-            {
+            // So of a letter bound over T ⊆ the functions from X to Y.
+            (THERE_IS | FOR_ALL | SET_BUILDER, [f, set, body]) if f.is_name() => {
+                let Some(sides) = self.map_set(set, sorts) else {
+                    return self.joined(node, sorts);
+                };
+                self.class(set, sorts);
                 self.bound_maps.insert(f.text().to_string());
-                if let [from, to] = set.children() {
-                    let (a, b) = (self.class(from, sorts), self.class(to, sorts));
-                    self.join(Some(ThingsOf::From(f.text().to_string())), a);
-                    self.join(Some(ThingsOf::To(f.text().to_string())), b);
-                }
+                self.sided(&f.text(), sides);
                 self.class(body, sorts);
                 None
+            }
+            // T ⊆ the functions from X to Y, or T = a set of these: T is a
+            // set of functions; and a σ ∈ T is one.
+            (SUBSET | EQUALITY | MEMBERSHIP, [t, set]) if t.is_name() && !is_map(t) => {
+                if let Some(sides) = self.map_set(set, sorts) {
+                    match name {
+                        MEMBERSHIP => &mut self.bound_maps,
+                        _ => &mut self.map_sets,
+                    }
+                    .insert(t.text().to_string());
+                    self.sided(&t.text(), sides);
+                }
+                self.joined(node, sorts)
             }
             _ if node.is_name() => {
                 if is_map(node) || node.sort().is("number") || node.sort().is("formula")
@@ -342,18 +392,24 @@ impl ThingTypes {
                 self.join(s, y);
                 self.class(term, sorts)
             }
-            // A statement joins its terms, u = E(s), x ∈ X, ∀ x ∈ X; a
-            // number is made of numbers; a term of sets, X ∪ Y, joins them.
-            _ => {
-                let classes: Vec<ThingsOf> =
-                    kids.iter().filter_map(|k| self.class(k, sorts)).collect();
-                for pair in classes.windows(2) {
-                    self.join(Some(pair[0].clone()), Some(pair[1].clone()));
-                }
-                let term = !node.sort().is("number") && !node.sort().is("formula");
-                term.then(|| classes.into_iter().next()).flatten()
-            }
+            _ => self.joined(node, sorts),
         }
+    }
+
+    /// `class` of a node whose parts' things are of one type: a statement
+    /// joins its terms, u = E(s), x ∈ X, ∀ x ∈ X; a number is made of
+    /// numbers; a term of sets, X ∪ Y, joins them.
+    fn joined(&mut self, node: &Node, sorts: Option<&Sorts>) -> Option<ThingsOf> {
+        let classes: Vec<ThingsOf> = node
+            .children()
+            .iter()
+            .filter_map(|k| self.class(k, sorts))
+            .collect();
+        for pair in classes.windows(2) {
+            self.join(Some(pair[0].clone()), Some(pair[1].clone()));
+        }
+        let term = !node.sort().is("number") && !node.sort().is("formula");
+        term.then(|| classes.into_iter().next()).flatten()
     }
 
     /// What a map term takes and gives: f's, g ∘ f's, or g⁻¹'s, the

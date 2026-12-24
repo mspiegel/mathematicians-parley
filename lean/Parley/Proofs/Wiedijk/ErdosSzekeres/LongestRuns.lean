@@ -154,14 +154,9 @@ lemma longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ → 
     -- 1.16. exhibit, from 1.9
     have s1_16 : ∃ s ∈ I k, True := ⟨(({k} : Set ℤ).ncard : ℤ), s1_9, trivial⟩
     -- 1.17. mun:integer-sup-member, from D5, K1, 1.13, 1.15, 1.16
-    have s1_17 : L k ∈ I k := by
-      simp only [hD5] at ⊢
-      exact (Parley.Items.Stdlib.Calculus.mun_integer_sup_member (S := I k) s1_13 s1_16 s1_15)
+    have s1_17 : L k ∈ I k := by exact (Parley.Items.Stdlib.Calculus.mun_integer_sup_member (S := I k) s1_13 s1_16 s1_15)
     -- 1.18. mun:integer-sup-above, from D5, K1, 1.13, 1.15
-    have s1_18 : ∀ x ∈ I k, x ≤ L k := by
-      intro x h_x
-      simp only [hD5] at ⊢
-      exact (Parley.Items.Stdlib.Calculus.mun_integer_sup_above (S := I k) (x := x) s1_13 s1_15 h_x)
+    have s1_18 : ∀ x ∈ I k, x ≤ L k := by intro x h_x; (exact (Parley.Items.Stdlib.Calculus.mun_integer_sup_above (S := I k) (x := x) s1_13 s1_15 h_x))
     -- 1.19. def:upper-bound, from 1.18
     have s1_19 : ∀ s ∈ I k, s ≤ L k := s1_18
     -- 1.20. instantiate x := |{k}| in line 1.18, from 1.9

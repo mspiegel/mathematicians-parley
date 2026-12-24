@@ -62,7 +62,7 @@ theorem difference_of_polynomial_values (a : ℤ → ℝ) (t : ℝ) (u : ℝ) (m
     intro x
     -- 3.1. calculation
     calc P x 0 = (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a j * x ^ (0 - j) : ℝ)) := by simp (disch := omega) only [hD1]
-      _ = a 0 * x ^ ((0 - 0) : ℤ).toNat := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => a j * x ^ (0 - j))) (a := (0 : ℤ))); simp (disch := omega) only [Int.toNat_add, Int.toNat_mul, Int.reduceToNat] at ⊢; push_cast at h ⊢; linear_combination h)
+      _ = a 0 * x ^ ((0 - 0) : ℤ).toNat := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => a j * x ^ (0 - j))) (a := (0 : ℤ))); simp only [Int.reduceAdd, Int.reduceSub, Int.reduceMul, zpow_zero, zpow_one, zpow_ofNat] at h; simp (disch := omega) only [Int.reduceSub, Int.reduceToNat, Int.toNat_add, Int.toNat_mul, Nat.reduceSub] at ⊢; push_cast at h ⊢; linear_combination h)
       _ = a 0 * x ^ 0 := by norm_num
       _ = a 0 := by ring1
   set b : ℤ → ℝ := fun j : ℤ => P u j with hD2
@@ -91,7 +91,7 @@ theorem difference_of_polynomial_values (a : ℤ → ℝ) (t : ℝ) (u : ℝ) (m
       -- what this block shows, Lean's types give
       -- 8.4. calculation
       have s8_4 : (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (b j * t ^ (0 - j) : ℝ)) = a 0 := by
-        calc (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (b j * t ^ (0 - j) : ℝ)) = b 0 * t ^ ((0 - 0) : ℤ).toNat := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => b j * t ^ (0 - j))) (a := (0 : ℤ))); simp (disch := omega) only [Int.toNat_add, Int.toNat_mul, Int.reduceToNat] at ⊢; push_cast at h ⊢; linear_combination h)
+        calc (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (b j * t ^ (0 - j) : ℝ)) = b 0 * t ^ ((0 - 0) : ℤ).toNat := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => b j * t ^ (0 - j))) (a := (0 : ℤ))); simp only [Int.reduceAdd, Int.reduceSub, Int.reduceMul, zpow_zero, zpow_one, zpow_ofNat] at h; simp (disch := omega) only [Int.reduceSub, Int.reduceToNat, Int.toNat_add, Int.toNat_mul, Nat.reduceSub] at ⊢; push_cast at h ⊢; linear_combination h)
           _ = b 0 * t ^ 0 := by norm_num
           _ = b 0 := by ring1
           _ = P u 0 := by simp (disch := omega) only [hD2]

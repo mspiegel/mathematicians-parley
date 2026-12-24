@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Basic.Finite.Defs
-public import Mathlib.Data.ENat.Defs
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
@@ -41,7 +40,7 @@ lemma one_to_one_is_onto {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite
   -- 1. mun:subset-self X := A
   have s1 : A ⊆ A := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := A))
   -- 2. lem:one-to-one-image-size, from H2, H3, 1
-  have s2 : (f '' (A ∩ A)).encard = ((A.ncard : ℕ) : ℕ∞) := by exact (Parley.Proofs.Wiedijk.Derangements.OneToOneImageSize.one_to_one_image_size (A := A) hH2 (f := f) hH3 (Y := A) s1)
+  have s2 : ((f '' (A ∩ A)).ncard : ℤ) = (A.ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.Derangements.OneToOneImageSize.one_to_one_image_size (A := A) hH2 (f := f) hH3 (Y := A) s1)
   -- 3. mun:image-within
   have s3 : f '' (A ∩ A) ⊆ A := by exact (Parley.Items.Stdlib.Functions.mun_image_within (X := A) (W := A) (Y := A) (f := f) hH3.1)
   -- 4. mun:card-nat0, from H2

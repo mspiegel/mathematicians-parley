@@ -525,6 +525,15 @@ pub(super) struct Conversion<'a> {
 /// `Set.Finite.cast_ncard_eq (p : S.Finite)`: a finite set's count as a
 /// natural number, cast to ℕ∞, is its count in ℕ∞.
 pub(super) fn cast_ncard_eq(ShownFinite { set, proof }: &ShownFinite) -> Printed {
+    // ∅ in a place that gives its type, whose proof is told no other.
+    if set.text() == "∅" {
+        return Printed::applied(
+            "Set.Finite.cast_ncard_eq",
+            super::super::doc::Source::Mathlib,
+            vec![t::bracket(proof.clone())],
+            super::super::doc::LeanType::Prop,
+        );
+    }
     // Told its type, `({a} : Set α)`, as the count writes it.
     let typed = match &set.ty {
         Some(ty) => Printed::cast(set.clone(), ty.clone()),
@@ -543,6 +552,38 @@ pub(super) fn cast_ncard_eq(ShownFinite { set, proof }: &ShownFinite) -> Printed
         vec![t::bracket(ascribed(proof.clone(), says))],
         super::super::doc::LeanType::Prop,
     )
+}
+
+/// The rules that take a finite set's count in ℕ∞ to its count in ℕ
+/// (`cast_ncard_eq`); of ∅ both counts to 0, since the page's one ∅ may be
+/// two in Lean, a set of functions in one place and of numbers in another.
+pub(super) fn count_rules(finite: &ShownFinite) -> Vec<doc::Rule> {
+    if finite.set.text() == "∅" {
+        return ["Set.encard_empty", "Set.ncard_empty"]
+            .map(|l| t::forwards(t::lemma(l)))
+            .to_vec();
+    }
+    vec![t::backwards(cast_ncard_eq(finite))]
+}
+
+/// `parley_zpow_toNat (n := e) (h := q)`: the rule writing an integer power
+/// to an exponent at least 0 as the natural power, `a ^ e.toNat`.
+pub(super) fn natural_power(exponent: &NonNegative) -> doc::Rule {
+    let named = |name: &str, value: &Printed| Arg::Named {
+        name: name.to_string(),
+        value: value.clone(),
+    };
+    t::forwards(Printed {
+        kind: TermKind::App {
+            head: Box::new(t::bridge_lemma(
+                "parley_zpow_toNat",
+                BridgeModule::PowerTactics,
+            )),
+            args: vec![named("n", &exponent.exponent), named("h", &exponent.proof)],
+            explicit: false,
+        },
+        ty: Some(LeanType::Prop),
+    })
 }
 
 /// A citation whose item writes a term in one form and the claim in the
@@ -566,28 +607,7 @@ pub(super) fn forms_converted(
         identities,
         numeral_to_nat,
     } = c;
-    let powers = whole.iter().map(|w| {
-        t::forwards(Printed {
-            kind: super::super::doc::TermKind::App {
-                head: Box::new(t::bridge_lemma(
-                    "parley_zpow_toNat",
-                    BridgeModule::PowerTactics,
-                )),
-                args: vec![
-                    super::super::doc::Arg::Named {
-                        name: "n".to_string(),
-                        value: w.exponent.clone(),
-                    },
-                    super::super::doc::Arg::Named {
-                        name: "h".to_string(),
-                        value: w.proof.clone(),
-                    },
-                ],
-                explicit: false,
-            },
-            ty: Some(super::super::doc::LeanType::Prop),
-        })
-    });
+    let powers = whole.iter().map(natural_power);
     let rules = finite
         .iter()
         .map(|shown| t::backwards(cast_ncard_eq(shown)))

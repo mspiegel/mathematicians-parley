@@ -610,6 +610,25 @@ pub(super) struct ThingsGiven {
 }
 
 impl ThingsGiven {
+    /// The type the numbers given a type variable's things are taken at:
+    /// where a set of numbers is given, {m ∈ {1, …, x} : …}, the least that
+    /// holds the members of each set given and each member; otherwise at
+    /// least the type a calculation's row is worked in, `worked_in`. A row
+    /// of ℚ that counts a set of integers leaves its members in ℤ.
+    pub(super) fn taken_at(
+        &self,
+        var: usize,
+        worked_in: Option<super::super::templates::Num>,
+    ) -> super::super::templates::Num {
+        let given = self.at.get(&var).copied();
+        match given {
+            Some(at) if self.numbers.contains(&var) => at,
+            _ => given
+                .max(worked_in)
+                .unwrap_or(super::super::templates::Num::Nat),
+        }
+    }
+
     /// What an item's members are here, its things given numbers or sets
     /// put for them at any depth: a property of sets of α, given sets of
     /// integers, is one of `Set ℤ`. `at` is the type each variable's

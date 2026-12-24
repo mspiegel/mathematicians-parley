@@ -108,10 +108,7 @@ theorem inverse_square_has_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.
     have s10_7 : 1 / (j : ℝ) < p := by exact lt_of_le_of_lt (LE.le.trans_eq (le_trans (show 1 / (j : ℝ) ≤ 1 / (m : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s10_3; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h) s10_5) s10_6) s8
     set t : ℝ := 1 / (j : ℝ) with hD1
     -- 10.8. mun:reciprocal-positive x := j, from D1, 10.1
-    have s10_8 : t > 0 := by
-      simp only [hD1] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (j : ℝ)) (by exact_mod_cast s10_1)); push_cast at h; exact h)
+    have s10_8 : t > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (j : ℝ)) (by exact_mod_cast s10_1))
     -- 10.9. inequalities
     have s10_9 : t ≠ 0 := ne_of_gt (by linarith only [s10_8])
     -- 10.10. mun:remove-member u := t, from 10.9
@@ -137,9 +134,7 @@ theorem inverse_square_has_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.
       have hz1 : (j : ℝ) ≠ 0 := (by positivity); field
     set T : ℝ := t ^ 2 with hD2
     -- 10.18. mun:square-positive x := t, from D2, 10.9
-    have s10_18 : T > 0 := by
-      simp only [hD2] at ⊢
-      exact (Parley.Items.Stdlib.Numbers.mun_square_positive (x := t) s10_9)
+    have s10_18 : T > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_positive (x := t) s10_9)
     -- 10.19. algebra, from D2, 10.17
     have s10_19 : (j : ℝ) ^ 2 * T = 1 := by
       simp only [hD2] at ⊢

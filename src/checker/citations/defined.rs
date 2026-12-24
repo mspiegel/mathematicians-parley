@@ -16,8 +16,8 @@ use crate::methods::inequalities::{self, Source};
 use crate::methods::membership::{self, Shown, UsedBare};
 use crate::methods::terms::term_of_node;
 use crate::notations::{
-    AT_MOST, DOMAIN, DOMAIN_OF, INTEGER_RANGE, INTEGRAL, MAP, PRODUCT_OVER, SUM,
-    SUM_OVER, THERE_IS,
+    AT_MOST, DOMAIN, DOMAIN_OF, INTEGER_RANGE, INTEGRAL, MAP, MATRIX_SIGMA, PRODUCT,
+    PRODUCT_OVER, SUM, SUM_OVER, THERE_IS,
 };
 use crate::term::{FloatLabels, Term};
 use crate::{citing, matching, sorts, Checked};
@@ -1096,6 +1096,21 @@ fn letter_run(node: &Node, known: &Known) -> Option<BinderLetter> {
     })
 }
 
+/// The letter a sum of matrices or a product over a range binds at `node`,
+/// with the range: k in {0, …, n} of `Σ(k = 0 to n) tᵏ·F(k)`; None for any
+/// other node, a sum of numbers among them (`letter_run`).
+fn unsummed_run(node: &Node, known: &Known) -> Option<BinderLetter> {
+    match (node.notation(), node.children()) {
+        (MATRIX_SIGMA | PRODUCT, [k, from, to, _]) if k.is_name() => {
+            Some(BinderLetter {
+                letter: k.text().to_string(),
+                set: range_between(from, to, known)?,
+            })
+        }
+        _ => None,
+    }
+}
+
 /// What places a define's argument in its domain at one reason of a step:
 /// its claim, what it reads, the letters and function types in scope, and
 /// what the lines it cites say.
@@ -1770,7 +1785,7 @@ fn cited_readings(cited: &Cited, functions: &[Defined], known: &Known) -> Vec<Ap
                 let mut bound = BTreeSet::new();
                 letters_bound(tree, known.ctx, &mut bound);
                 out.extend(
-                    applied(&named, node, true, known)
+                    applied(&named, &map_read(node, known), true, known)
                         .into_iter()
                         .filter(|asked| asked.arg.names().is_disjoint(&bound)),
                 );
@@ -2069,7 +2084,8 @@ fn unfolded_applications(
         if own && !read_at.iter().any(|p| at.starts_with(p)) {
             if let Some(node) = matching::node_at(tree, at) {
                 letters_bound(tree, known.ctx, &mut bound);
-                out.extend(read_in(functions, node, tree, &bound, known));
+                let led = map_read(node, known);
+                out.extend(read_in(functions, &led, tree, &bound, known));
             }
         }
         if own {
@@ -2083,6 +2099,16 @@ fn unfolded_applications(
         }
     }
     out
+}
+
+/// What a meeting read a define out of at `node`: a map applied, (z ↦ z) at
+/// r(y), reads as its rule there, r(y), whose define is the one read out;
+/// anything else stands as it is.
+fn map_read(node: &Node, known: &Known) -> Node {
+    match node.children().first() {
+        Some(f) if f.notation() == MAP => matching::standard(node, known.ctx),
+        _ => node.clone(),
+    }
 }
 
 /// The application `node` of one of `functions`, standing in `tree`, whose
@@ -3119,6 +3145,11 @@ fn sum_range(
     let [_, from, to, _] = sum.children() else {
         return None;
     };
+    range_between(from, to, known)
+}
+
+/// The range {from, …, to}.
+fn range_between(from: &Node, to: &Node, known: &Known) -> Option<Node> {
     page::filled(
         "{a, …, b}",
         known.env.g,
@@ -3192,6 +3223,19 @@ pub fn check_define_domains(
             );
         }
         requires_domains(report, thm, step, &functions, known, library);
+        for asked in written_at_bound_unsaid(thm, step, &functions, known, library) {
+            report.say(
+                &thm.path,
+                step.just.line,
+                format!(
+                    "{} writes {} at {}, whose letter the line binds, so it needs {}, and neither the binder nor a line in scope says it",
+                    step.called(),
+                    asked.label,
+                    known.print(&asked.arg),
+                    needs(&asked)
+                ),
+            );
+        }
         for asked in written_unsaid(thm, step, &functions, known, library) {
             report.say(
                 &thm.path,
@@ -3211,6 +3255,82 @@ pub fn check_define_domains(
     for under in lines_read_as_steps(thm, known) {
         requires_domains(report, thm, &under, &functions, known, library);
     }
+}
+
+/// The terms of `step`'s calculation, as the page writes them; none for a
+/// step that is no calculation.
+fn chain_terms(thm: &Theorem, step: &Step, known: &Known) -> Vec<Node> {
+    let Some(Ok(chain)) = proof::chain(&step.just, &thm.path) else {
+        return Vec::new();
+    };
+    iter::once(&chain.start)
+        .chain(chain.lines.iter().map(|l| &l.term))
+        .filter_map(|t| known.whole_as_written(t))
+        .collect()
+}
+
+/// The applications `step` writes, in its claim and its calculation's terms,
+/// of a define at a term built of a letter the formula binds, R(K + j) under
+/// "for all j ∈ ℕ₀", whose argument nothing puts in the define's domain: the
+/// binder says where j lies, and nothing of K + j. It is said as a
+/// statement's is (`statement_placed`): by the binders with the membership
+/// rule, or by any line in scope, `for all j ∈ ℕ₀, K + j ∈ ℕ`. The letter
+/// alone is asked where the step cites the define (`indices_outside`).
+fn written_at_bound_unsaid(
+    thm: &Theorem,
+    step: &Step,
+    functions: &[Defined],
+    known: &Known,
+    library: &Library,
+) -> Vec<Applied> {
+    // As `written_unsaid`: asked where the line first says it.
+    if says_again(step) {
+        return Vec::new();
+    }
+    let functions: Vec<Defined> = functions.iter().map(written_not_unfolded).collect();
+    let sentences = |w: &Written| -> Vec<Node> {
+        w.sentences()
+            .iter()
+            .filter_map(|s| known.read_as_written(s))
+            .collect()
+    };
+    let binders = known.env.g.binders();
+    let claim = sentences(&step.claim);
+    let mut asked: Vec<(Node, Applied)> = Vec::new();
+    for part in claim.iter().chain(&chain_terms(thm, step, known)) {
+        let free = free_names(part, &binders);
+        asked.extend(
+            applied(&functions, part, false, known)
+                .into_iter()
+                .filter(|a| !a.arg.is_name() && !a.arg.names().is_subset(&free))
+                .map(|a| (part.clone(), a)),
+        );
+    }
+    if asked.is_empty() {
+        return Vec::new();
+    }
+    let given = DomainGiven {
+        letters: super::super::library::introduced(known, step),
+        typed: typed_in_scope(known, step),
+    };
+    let mut lines = claim;
+    lines.extend(step.requires.iter().flat_map(|r| sentences(&r.fact)));
+    lines.extend(known.scope(step).values().flat_map(|s| known.sentences(s)));
+    let at = StatedAt {
+        thm,
+        step,
+        above: None,
+        given: &given,
+        lines: &lines,
+    };
+    let hand = |used: &[UsedBare]| known.used_bare(step, used);
+    let mut seen: FxIndexSet<ByShape> = FxIndexSet::default();
+    asked
+        .into_iter()
+        .filter(|(part, a)| !statement_placed(&at, part, a, &hand, known, library))
+        .map(|(_, a)| a)
+        .filter(|a| seen.insert(a.says.by_shape()))
+        .collect()
 }
 
 /// The applications `step` writes, in its claim and its calculation's terms,
@@ -3254,14 +3374,8 @@ fn written_unsaid(
         .filter_map(|s| known.read_as_written(s))
         .collect();
     let mut asked = Vec::new();
-    for part in &claim {
+    for part in claim.iter().chain(&chain_terms(thm, step, known)) {
         asked.extend(applied_at_free(&uncited, part, known));
-    }
-    if let Some(Ok(chain)) = proof::chain(&step.just, &thm.path) {
-        let terms = iter::once(&chain.start).chain(chain.lines.iter().map(|l| &l.term));
-        for term in terms.filter_map(|t| known.whole_as_written(t)) {
-            asked.extend(applied_at_free(&uncited, &term, known));
-        }
     }
     // A letter's line in scope says where it lies, once, and so does the
     // step's own claim, as `x ∈ ℝ. −1 = f(x).` does; numerals alone say where
@@ -3750,6 +3864,10 @@ pub fn check_statement_domains(
         letters: super::super::library::introduced(known, first),
         typed: typed_in_scope(known, first),
     };
+    // What a fact is read without is handed back for the statement's line to
+    // ask, a hypothesis's or the conclusion's.
+    let hand =
+        |line: usize| move |used: &[UsedBare]| known.used_bare_in_statement(line, used);
     let top: Vec<&Step> = thm.steps.iter().filter(|s| s.number.depth() == 1).collect();
     let mut above: Vec<String> = Vec::new();
     for h in &thm.hypotheses {
@@ -3764,7 +3882,6 @@ pub fn check_statement_domains(
         }
         let at = StatedAt {
             thm,
-            line: h.line,
             step: first,
             above: Some(&above),
             given: &given,
@@ -3773,7 +3890,7 @@ pub fn check_statement_domains(
         for (stated, asked) in
             sentence_applications(&functions, &h.body(&thm.path), known)
         {
-            if statement_placed(&at, &stated, &asked, known, library) {
+            if statement_placed(&at, &stated, &asked, &hand(h.line), known, library) {
                 continue;
             }
             let label = h
@@ -3802,14 +3919,14 @@ pub fn check_statement_domains(
     }
     let at = StatedAt {
         thm,
-        line: thm.conclusion_line,
         step: &outermost,
         above: None,
         given: &given,
         lines: &lines,
     };
     for (stated, asked) in sentence_applications(&functions, &thm.stated(), known) {
-        let said = statement_placed(&at, &stated, &asked, known, library)
+        let hand = hand(thm.conclusion_line);
+        let said = statement_placed(&at, &stated, &asked, &hand, known, library)
             || (asked
                 .arg
                 .names()
@@ -3840,8 +3957,6 @@ pub fn check_statement_domains(
 /// that may say an argument's domain, each a sentence as it is read.
 struct StatedAt<'a> {
     thm: &'a Theorem,
-    /// The page line of the hypothesis, or of the conclusion, asked of.
-    line: usize,
     step: &'a Step,
     above: Option<&'a [String]>,
     given: &'a DomainGiven,
@@ -3881,11 +3996,13 @@ fn letters_bound_in(stated: &Node, library: &Library) -> BTreeSet<String> {
 /// hypothesis), the one membership rule with the memberships the binders
 /// give, a range's letter in the system the range starts in
 /// (`statement_members`), or a line of `at.lines` saying it
-/// (`line_says_domain`).
+/// (`line_says_domain`). What a fact is read without is handed to `hand`
+/// (`Known::used_bare`).
 fn statement_placed(
     at: &StatedAt<'_>,
     stated: &Node,
     asked: &Applied,
+    hand: &dyn Fn(&[UsedBare]),
     known: &Known,
     library: &Library,
 ) -> bool {
@@ -3899,13 +4016,12 @@ fn statement_placed(
         return true;
     }
     let members = statement_members(stated, ask.arg, known, library);
-    let hand = |used: &[UsedBare]| known.used_bare_in_statement(at.line, used);
-    if shown_in_domain(ask, &members, at.given, &hand, known).is_some() {
+    if shown_in_domain(ask, &members, at.given, hand, known).is_some() {
         return true;
     }
     at.lines
         .iter()
-        .any(|line| line_says_domain(line, stated, ask, &hand, known, library))
+        .any(|line| line_says_domain(line, stated, ask, hand, known, library))
 }
 
 /// `binder_members`, with each letter a binder runs over a range also in
@@ -3918,7 +4034,15 @@ fn statement_members(
     library: &Library,
 ) -> Vec<Node> {
     let mut out = binder_members(stated, arg, known);
-    for b in binder_letters(stated, arg, known) {
+    let mut runs = binder_letters(stated, arg, known);
+    runs.extend(
+        stated
+            .walk()
+            .iter()
+            .filter_map(|node| unsummed_run(node, known))
+            .filter(|b| arg.names().iter().any(|n| *n == b.letter)),
+    );
+    for b in runs {
         if b.set.notation() != INTEGER_RANGE {
             continue;
         }

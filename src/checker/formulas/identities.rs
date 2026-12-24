@@ -19,7 +19,7 @@
 use super::super::citations;
 use super::super::record::{
     Chain, Cited, DefineAt, DroppedIn, Exhibit, IdentityDropped, Instantiated, NotZero,
-    ObtainedPart, ReadWithout, Restated, Substituted, SuppliedBy, Unfolded,
+    ObtainedPart, ReadWithout, Restated, Substituted, Supplied, SuppliedBy, Unfolded,
 };
 use super::*;
 use crate::citing::{self, filled, under_claim_binders};
@@ -91,6 +91,10 @@ struct Dropping {
     read: DroppedIn,
     formula: Node,
     drops: Vec<DroppedAt>,
+    /// Whether the reason met the formula as it is written, no element
+    /// dropped (`met_as_written`): what a drop leaves is then recorded where
+    /// it is shown a number, and owed by nothing where it is not.
+    as_written: bool,
 }
 
 impl Dropping {
@@ -101,6 +105,7 @@ impl Dropping {
             read,
             formula,
             drops,
+            as_written: false,
         }
     }
 }
@@ -607,6 +612,7 @@ fn met_drops(
             read: read.clone(),
             formula: used.fact,
             drops: used.drops,
+            as_written: false,
         })
         .collect()
 }
@@ -696,6 +702,7 @@ fn add_handed_back(read: &mut Vec<Dropping>, reason: &Step, known: &Known) {
             read: DroppedIn::Fact,
             formula: used.fact,
             drops: used.drops,
+            as_written: false,
         });
     }
 }
@@ -720,13 +727,22 @@ fn reason_read(
         if bare {
             out.push(Dropping::of(DroppedIn::Claim, read.claimed.clone(), known));
         }
-        out.extend(lines_read(at, &read, known));
+        let mut lines = lines_read(at, &read, known);
+        if let (false, Some(cited)) = (bare, cited) {
+            for d in &mut lines {
+                d.as_written = matches!(&d.read, DroppedIn::Cited { line } if line_met_as_written(cited, line));
+            }
+        }
+        out.extend(lines);
     }
     if let Some(cited) = cited {
         let binding = cited.binding_with_written();
         for (index, supplied) in cited.supplied.iter().enumerate() {
             let asked = filled(&supplied.want, &binding, known.ctx);
-            out.push(Dropping::of(DroppedIn::Hypothesis { index }, asked, known));
+            out.push(Dropping {
+                as_written: met_as_written(supplied),
+                ..Dropping::of(DroppedIn::Hypothesis { index }, asked, known)
+            });
         }
         // Where each sentence the citation takes met the claim, what that
         // dropped from either: `C(0 − 0, 0)` met with `C(0, 0)`.
@@ -770,6 +786,27 @@ fn reason_read(
         }
     }
     out
+}
+
+/// Whether one line the citation names says the hypothesis, and the two met
+/// with no identity element dropped from either: "for all x ∈ ℝ, w(x) =
+/// v(x) − 1·s(x)" cited of a theorem that assumes it so.
+fn met_as_written(supplied: &Supplied) -> bool {
+    matches!(supplied.by, SuppliedBy::Line(_) | SuppliedBy::SaidOnce(_))
+        && supplied
+            .meeting
+            .as_ref()
+            .is_some_and(|m| !m.drops_identity())
+}
+
+/// Whether all the citation takes from the line `line` names is hypotheses
+/// it says as they are written (`met_as_written`).
+fn line_met_as_written(cited: &Cited, line: &str) -> bool {
+    let names = |by: &SuppliedBy| matches!(by, SuppliedBy::Line(at) if at.line == line);
+    let mut says = cited.supplied.iter().filter(|s| names(&s.by)).peekable();
+    says.peek().is_some()
+        && says.all(met_as_written)
+        && !cited.firsts.iter().flatten().any(|first| names(&first.by))
 }
 
 /// The facts of `parts` in order, each witness's membership then its
@@ -864,6 +901,7 @@ fn rows_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
                     read: DroppedIn::Row { line: row.line },
                     formula,
                     drops,
+                    as_written: false,
                 });
             }
         }
@@ -1147,6 +1185,7 @@ impl IdentitiesRead {
             read,
             formula,
             drops,
+            as_written,
         } in read
         {
             let mut given = given();
@@ -1171,7 +1210,9 @@ impl IdentitiesRead {
                         }
                     };
                 let Some(shown) = shown else {
-                    if let (false, Some(refusal)) = (refused, refusal) {
+                    if let (false, false, Some(refusal)) =
+                        (as_written, refused, refusal)
+                    {
                         refused = true;
                         self.unshown.push(refusal(&d.left));
                     }
@@ -1226,6 +1267,7 @@ impl IdentitiesRead {
                 read: DroppedIn::Fact,
                 formula: used.fact,
                 drops: used.drops,
+                as_written: false,
             })
             .collect();
         let Some(first) = thm.steps.first().filter(|_| !read.is_empty()) else {

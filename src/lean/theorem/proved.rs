@@ -1,7 +1,7 @@
 //! What a step proves and how it cites.
 
 use super::super::casts::{norm_cast_moves_all, push_cast_moves_all_in_sides};
-use super::super::doc::{LeanType, Location, Op, TermKind};
+use super::super::doc::{forms, LeanType, Location, Op, TermKind};
 use super::super::tactics as t;
 use super::super::templates::Num;
 use super::*;
@@ -138,6 +138,12 @@ pub(super) fn cast_proved(
     let fields = super::super::spelling::fields_of;
     let mut apart = apart;
     apart.lift |= fields(says).last() < fields(wanted).last();
+    // Nor does a wider number inside each, `⌊x / d⌋` of real x in ℤ, make
+    // the two relations of one type.
+    apart.lift |= matches!(
+        (forms::relation_type(says), forms::relation_type(wanted)),
+        (Some(LeanType::Num(a)), Some(LeanType::Num(b))) if a < b
+    );
     // A rule applied, `(fun n => ∑ …) a`, `push_cast` reads as its value and
     // `norm_cast` leaves as it stands.
     let reduced = super::super::doc::forms::beta_reduced;
@@ -716,6 +722,14 @@ pub(super) fn ring_combination(
     wanted: &Printed,
 ) -> Tactic {
     let to_nat = |p: &Printed| to_nat_read(p).untyped() != p.untyped();
+    // An integer power to numerals alone, `x ^ (0 - 0)` of a function read
+    // at 0, which `ring1` leaves: the natural power of what they work out to.
+    let numeral_power = |p: &Printed| {
+        let read = super::super::doc::forms::beta_reduced(p);
+        super::super::doc::forms::integer_exponents(&read)
+            .iter()
+            .any(|e| !e.lettered())
+    };
     let places = |test: &dyn Fn(&Printed) -> bool| {
         let mut at = Vec::new();
         if test(says) {
@@ -727,12 +741,38 @@ pub(super) fn ring_combination(
         at
     };
     let mut steps = Vec::new();
+    let power_at = places(&numeral_power);
+    if !power_at.is_empty() {
+        steps.push(t::simp_only(
+            false,
+            None,
+            [
+                "Int.reduceAdd",
+                "Int.reduceSub",
+                "Int.reduceMul",
+                "zpow_zero",
+                "zpow_one",
+                "zpow_ofNat",
+            ]
+            .into_iter()
+            .map(|l| t::forwards(t::lemma(l)))
+            .collect(),
+            Some(TacticArg::At(power_at)),
+        ));
+    }
     let nat_at = places(&to_nat);
     if !nat_at.is_empty() {
+        // The numerals' own operations, `(0 - 0).toNat`, worked out by the
+        // procedure of each.
+        let mut rules =
+            BTreeSet::from(["Int.toNat_add", "Int.toNat_mul", "Int.reduceToNat"]);
+        for stated in [says, wanted] {
+            rules.extend(super::super::doc::forms::to_nat_rules(stated));
+        }
         steps.push(t::simp_only(
             false,
             Some(t::call("omega", vec![])),
-            ["Int.toNat_add", "Int.toNat_mul", "Int.reduceToNat"]
+            rules
                 .into_iter()
                 .map(|l| t::forwards(t::lemma(l)))
                 .collect(),

@@ -145,7 +145,7 @@ theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V 
         -- 1.2.12.8. mun:count-step-holds k := j, from D1, 1.2.12.7
         have r172_1 : y ∈ V := by exact s1_2_1a
         have s1_2_12_8 : c (j + 1) y = c j y + 1 := by
-          rw [hD1 _ (add_nonneg (hK2) (by norm_num)) _ r172_1, hD1 _ hK2 _ r172_1]
+          rw [hD1 (j + 1) (add_nonneg (hK2) (by norm_num)) _ r172_1, hD1 _ hK2 _ r172_1]
           exact (Parley.Items.Stdlib.Counting.mun_count_step_holds (P := (fun i : ℤ => y ∈ G (e i))) (k := j) hK2 s1_2_12_7)
         -- 1.2.12.9. obtain m: mun:even-form n := c(j, y), from 1.2.12.5
         have r176_1 : 0 ≤ c j y := by
@@ -175,7 +175,7 @@ theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V 
             -- 1.2.12.14.3. mun:count-step-holds k := j, from D1, 1.2.12.14.2
             have r211_1 : y ∈ V := by exact s1_2_1a
             have s1_2_12_14_3 : c (j + 1) y = c j y + 1 := by
-              rw [hD1 _ (add_nonneg (hK2) (by norm_num)) _ r211_1, hD1 _ hK2 _ r211_1]
+              rw [hD1 (j + 1) (add_nonneg (hK2) (by norm_num)) _ r211_1, hD1 _ hK2 _ r211_1]
               exact (Parley.Items.Stdlib.Counting.mun_count_step_holds (P := (fun i : ℤ => y ∈ G (e i))) (k := j) hK2 s1_2_12_14_2)
             -- 1.2.12.14.4. mun:iff-from-right, from C5, 1.2.10
             have s1_2_12_14_4 : True ∧ ¬ (2 : ℤ) ∣ c j y := by exact (Parley.Items.Stdlib.Reasoning.mun_iff_from_right (P := True ∧ ¬ (2 : ℤ) ∣ c j y) (Q := y = v j) s1_2_10 hC5)
@@ -204,7 +204,7 @@ theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V 
             -- 1.2.12.14.11. mun:count-step-fails k := j, from D1, 1.2.12.14.10
             have r247_1 : y ∈ V := by exact s1_2_1a
             have s1_2_12_14_11 : c (j + 1) y = c j y := by
-              rw [hD1 _ (add_nonneg (hK2) (by norm_num)) _ r247_1, hD1 _ hK2 _ r247_1]
+              rw [hD1 (j + 1) (add_nonneg (hK2) (by norm_num)) _ r247_1, hD1 _ hK2 _ r247_1]
               exact (Parley.Items.Stdlib.Counting.mun_count_step_fails (P := (fun i : ℤ => y ∈ G (e i))) (k := j) hK2 s1_2_12_14_10)
             -- 1.2.12.14.12. mun:iff-not-from-right, from C6, 1.2.10
             have s1_2_12_14_12 : ¬ (True ∧ ¬ (2 : ℤ) ∣ c j y) := by exact (Parley.Items.Stdlib.Reasoning.mun_iff_not_from_right (P := True ∧ ¬ (2 : ℤ) ∣ c j y) (Q := y = v j) s1_2_10 hC6)
@@ -219,7 +219,7 @@ theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V 
             exact Eq.subst (motive := (fun t : ℤ => (2 : ℤ) ∣ t)) s1_2_12_14_11.symm s1_2_12_14_14
         -- 1.2.12.15. mun:not-both n := c(j + 1, y), from 1.2.12.14
         have r264_1 : 0 ≤ c (j + 1) y := by
-          rw [hD1 _ (add_nonneg (hK2) (by norm_num)) _ s1_2_1a]
+          rw [hD1 (j + 1) (add_nonneg (hK2) (by norm_num)) _ s1_2_1a]
           exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => y ∈ G (e i))) (k := j + 1))
         have s1_2_12_15 : ¬ (True ∧ ¬ (2 : ℤ) ∣ c (j + 1) y) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := c (j + 1) y) s1_2_12_14)
         -- 1.2.12.16. mun:iff-both-false, from C4, 1.2.12.15

@@ -1151,8 +1151,8 @@ step's claim against the item's conclusion, a cited line against one of the
 item's hypotheses, and a value the step gives the item, e := t(k) of a
 theorem whose e appears in its hypotheses alone. A line the step cites says
 it, or one of its requires lines, the `let` introducing the argument, or a
-membership said once. An argument holding a letter the formula binds needs
-nothing, since its binder says it of every value. A `let` with a reason is
+membership said once. An argument holding a letter the formula binds is
+asked where the formula is written (below). A `let` with a reason is
 read as a step: its reason cites a define or a theorem as a step does, owes
 the same memberships, and cites no line it does not need.
 
@@ -1167,8 +1167,13 @@ It is said by:
 - the membership rule, or numerals that place a in the domain, 3 ∈ {2, …,
   p − 2} where p ≥ 5.
 
-A letter the formula binds needs nothing. A recursion written and not read
-out asks its whole argument. A `join` writes nothing new, and asks nothing.
+A letter the formula binds needs nothing standing alone, since its binder
+says where it lies. A term built of one, R(K + j) under "for all j ∈ ℕ₀", is
+asked as a statement's is, whether or not the step cites the define: the
+binders and the membership rule say it, or any line in scope, `for all j ∈
+ℕ₀, K + j ∈ ℕ`, which the step need not cite. A recursion written and not read
+out asks its whole argument. A `join` or a `restate` writes nothing new, and
+asks nothing.
 
 **A step that does not cite a define keeps the name as a name.** `x₁ ∈ S`,
 from the define of S and lines saying x₁ ∈ [a, b] and f(x₁) < 0, uses what S

@@ -81,9 +81,15 @@ Re-prove on the new definitions: `proofs/wiedijk/mean-value`, `liouville`, `lhop
 
 **Done (2026-12-23).** `proofs/wiedijk/taylor.proof`, in both backends. The proof is not the one first planned here, a chain of zeros of the derivatives of one φ. It is by induction on the degree, for all functions at once, and the step passes from f to f′. `docs/pilot/taylor.md` says why.
 
-## Stages 6 and 7 — later, planned separately
+## Stage 6 — sequences and series
 
-6: sequence limits and series as Parley defines (if Stage 0 says so). 7: the integral in Parley, FTC, Leibniz, arctan.
+`lim(n → ∞) x(n) = L` and `Σ(k = m to ∞) t(k)` are defines of `stdlib/sequences`, with their rules proved in Parley. `stdlib/exponential` proves that exp is its own derivative, and `proofs/identities/exponential-series` that it is its own series.
+
+**Done (2026-12-24).** Four theorems of Wiedijk's list, in both backends: `prime-reciprocals` (#81), `basel` (#14), `derangements` (#88) and `e-transcendental` (#67). Two facts were taken from the backends: 1 + x ≤ exp(x), and sin(x) < x with x·cos(x) < sin(x) for x between 0 and π/2.
+
+## Stage 7 — later, planned separately
+
+The integral in Parley, FTC, Leibniz, arctan.
 
 ## Verification
 

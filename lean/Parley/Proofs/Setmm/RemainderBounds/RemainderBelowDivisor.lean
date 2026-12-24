@@ -41,15 +41,9 @@ theorem remainder_below_divisor (A : ℝ) (B : ℝ) (hH3 : B > 0) :
   have s1 : B ≠ 0 := ne_of_gt (by linarith only [hH3])
   set q : ℤ := ⌊A / B⌋ with hD1
   -- 2. mun:mod-value a := A, b := B, from D1, H3
-  have s2 : LeanBridges.Divisibility.mod A B = A - B * (q : ℝ) := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := A) (b := B) hH3); push_cast at h; exact h)
+  have s2 : LeanBridges.Divisibility.mod A B = A - B * (q : ℝ) := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := A) (b := B) hH3)
   -- 3. mun:floor-above x := A/B, from D1, 1
-  have s3 : A / B < (q : ℝ) + 1 := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Numbers.mun_floor_above (x := A / B)); push_cast at h; exact h)
+  have s3 : A / B < (q : ℝ) + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_floor_above (x := A / B))
   -- 4. calculation
   have s4 : A < B * (q : ℝ) + B := by
     calc A = B * (A / B) := by have hz1 : B ≠ 0 := s1; field

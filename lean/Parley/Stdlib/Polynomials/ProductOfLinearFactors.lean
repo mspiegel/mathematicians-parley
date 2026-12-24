@@ -182,7 +182,7 @@ theorem product_of_linear_factors (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ → ℝ) (q
           -- 24.11.6. calculation
           have r452_1 : 0 ≤ k - 1 + 1 := by exact s24_11_5
           have r452_2 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact s24_11_2
-          calc p (j + 1) * c (k - 1) * t ^ (k - 1 + 1) = p (j + 1) * c (k - 1) * t ^ k.toNat := by (have h := congrArg (fun w : ℤ => p (j + 1) * c (k - 1) * t ^ w) s24_11_4; simp only [parley_zpow_toNat (n := k - 1 + 1) (h := s24_11_5), parley_zpow_toNat (n := k) (h := le_trans (by norm_num) s24_11_1)] at h ⊢; exact_mod_cast h)
+          calc p (j + 1) * c (k - 1) * t ^ (k - 1 + 1) = p (j + 1) * c (k - 1) * t ^ k.toNat := by (have h := congrArg (fun w : ℤ => p (j + 1) * c (k - 1) * t ^ w) s24_11_4; simp only [parley_zpow_toNat (n := k - 1 + 1) (h := r452_1), parley_zpow_toNat (n := k) (h := le_trans (by norm_num) s24_11_1)] at h ⊢; exact_mod_cast h)
             _ = p (j + 1) * u k * t ^ k.toNat := congrArg (fun w : ℝ => p (j + 1) * w * t ^ k.toNat) s24_11_3.symm
             _ = u k * p (j + 1) * t ^ k.toNat := by ring1
         -- 24.12. proof

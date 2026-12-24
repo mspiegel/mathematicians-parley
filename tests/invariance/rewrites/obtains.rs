@@ -448,9 +448,14 @@ pub(super) fn header_names(
     sorts: &Sorts,
     thm: &Theorem,
 ) -> Result<BTreeSet<String>, String> {
+    let binders = ctx.g.binders();
     let mut out = BTreeSet::new();
+    // A letter a hypothesis binds, the u of "there is u : ℝ → ℝ with
+    // u(0) = 1", means nothing outside it.
     for h in &thm.hypotheses {
-        out.extend(names_in(&hypothesis_read(ctx, sorts, thm, h)?));
+        for tree in hypothesis_read(ctx, sorts, thm, h)? {
+            out.extend(free_names(&tree, &binders));
+        }
     }
     for d in thm.defines.iter().filter(|d| d.line < thm.conclusion_line) {
         if let Built(parts) = define_parts(&d.text) {

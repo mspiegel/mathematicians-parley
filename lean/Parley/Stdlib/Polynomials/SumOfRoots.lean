@@ -60,15 +60,15 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
     a 0 * (∑ k ∈ Finset.Icc (1 : ℤ) m, (r k : ℝ)) = -a 1 := by
   -- 1. proof
   have s1 : ∀ b : ℤ → ℝ, Set.MapsTo b {n : ℤ | 0 ≤ n} (Set.univ : Set ℝ) → (∀ x : ℝ, (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (b j * x ^ (0 - j) : ℝ)) = b 0) := by
-    intro b
+    intro b hK1
     intro x
     -- 1.1. calculation
-    calc (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (b j * x ^ (0 - j) : ℝ)) = b 0 * x ^ ((0 - 0) : ℤ).toNat := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => b j * x ^ (0 - j))) (a := (0 : ℤ))); simp (disch := omega) only [Int.toNat_add, Int.toNat_mul, Int.reduceToNat] at ⊢; push_cast at h ⊢; linear_combination h)
+    calc (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (b j * x ^ (0 - j) : ℝ)) = b 0 * x ^ ((0 - 0) : ℤ).toNat := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => b j * x ^ (0 - j))) (a := (0 : ℤ))); simp only [Int.reduceAdd, Int.reduceSub, Int.reduceMul, zpow_zero, zpow_one, zpow_ofNat] at h; simp (disch := omega) only [Int.reduceSub, Int.reduceToNat, Int.toNat_add, Int.toNat_mul, Nat.reduceSub] at ⊢; push_cast at h ⊢; linear_combination h)
       _ = b 0 * x ^ 0 := by norm_num
       _ = b 0 := by ring1
   -- 2. proof
   have s2 : ∀ b : ℤ → ℝ, Set.MapsTo b {n : ℤ | 0 ≤ n} (Set.univ : Set ℝ) → (∀ x : ℝ, (∑ j ∈ Finset.Icc (0 : ℤ) (1 : ℤ), (b j * x ^ (1 - j) : ℝ)) = b 0 * x + b 1) := by
-    intro b
+    intro b hK3
     intro x
     -- 2.1. mun:descending-powers-step m := 0, a := b, t := x, from K3
     have s2_1 : (∑ j ∈ Finset.Icc (0 : ℤ) (1 : ℤ), (b j * x ^ (1 - j) : ℝ)) = x * (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (b j * x ^ (0 - j) : ℝ)) + b 1 := by simpa only [zero_add, Int.cast_zero, Int.cast_one] using (Parley.Stdlib.Polynomials.DescendingPowersStep.descending_powers_step (m := (0 : ℤ)) (by norm_num) (a := b) (t := x))
@@ -84,8 +84,8 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
     replace h_M : 1 ≤ M := by omega
     induction M, h_M using LeanBridges.Functions.le_induction with
     | base =>
-      intro b
-      intro s
+      intro b hK5
+      intro s hK6
       intro hC1
       -- 3.1. restate C1
       have s3_1 : ∀ k : ℤ, k ∈ Finset.Icc 1 1 → (∑ j ∈ Finset.Icc (0 : ℤ) (1 : ℤ), (b j * s k ^ (1 - j) : ℝ)) = 0 := by exact hC1.2
@@ -102,8 +102,8 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
       calc b 0 * (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (s k : ℝ)) = b 0 * s 1 := congrArg (fun t : ℝ => b 0 * t) s3_5
         _ = -b 1 := by linear_combination s3_4
     | succ M hK7 hIH =>
-      intro b
-      intro s
+      intro b hK8
+      intro s hK9
       intro hC2
       -- 3.7. restate C2
       have s3_7 : ∀ k : ℤ, k ∈ Finset.Icc 1 (M + 1) → (∀ l : ℤ, l ∈ Finset.Icc 1 (M + 1) → s k = s l → k = l) := by exact hC2.1
@@ -129,10 +129,7 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
         -- 3.14.2. instantiate k := k in line 3.8, from 3.14.1
         have s3_14_2 : (∑ j ∈ Finset.Icc (0 : ℤ) (M + 1), (b j * s k ^ (M + 1 - j) : ℝ)) = 0 := by exact (s3_8 k s3_14_1)
         -- 3.14.3. thm:difference-of-polynomial-values m := M, a := b, t := s(k), from D2, K8
-        have s3_14_3 : (∑ j ∈ Finset.Icc (0 : ℤ) (M + 1), (b j * s k ^ (M + 1 - j) : ℝ)) - (∑ j ∈ Finset.Icc (0 : ℤ) (M + 1), (b j * u ^ (M + 1 - j) : ℝ)) = (s k - u) * (∑ j ∈ Finset.Icc (0 : ℤ) M, (c j * s k ^ (M - j) : ℝ)) := by
-          simp only [hD2] at ⊢
-          push_cast at ⊢
-          (have h := (Parley.Stdlib.Polynomials.DifferenceOfPolynomialValues.difference_of_polynomial_values (a := b) (t := s k) (u := u) (m := M) (le_of_lt (lt_of_lt_of_le zero_lt_one hK7))); push_cast at h; exact h)
+        have s3_14_3 : (∑ j ∈ Finset.Icc (0 : ℤ) (M + 1), (b j * s k ^ (M + 1 - j) : ℝ)) - (∑ j ∈ Finset.Icc (0 : ℤ) (M + 1), (b j * u ^ (M + 1 - j) : ℝ)) = (s k - u) * (∑ j ∈ Finset.Icc (0 : ℤ) M, (c j * s k ^ (M - j) : ℝ)) := by exact (Parley.Stdlib.Polynomials.DifferenceOfPolynomialValues.difference_of_polynomial_values (a := b) (t := s k) (u := u) (m := M) (le_of_lt (lt_of_lt_of_le zero_lt_one hK7)))
         -- 3.14.4. calculation
         have s3_14_4 : (s k - u) * (∑ j ∈ Finset.Icc (0 : ℤ) M, (c j * s k ^ (M - j) : ℝ)) = 0 := by
           calc (s k - u) * (∑ j ∈ Finset.Icc (0 : ℤ) M, (c j * s k ^ (M - j) : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) (M + 1), (b j * s k ^ (M + 1 - j) : ℝ)) - (∑ j ∈ Finset.Icc (0 : ℤ) (M + 1), (b j * u ^ (M + 1 - j) : ℝ)) := s3_14_3.symm

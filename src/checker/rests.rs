@@ -304,6 +304,7 @@ impl FiniteSaid {
             | Making::Powerset(a)
             | Making::Builder(a)
             | Making::Image(a)
+            | Making::Mapped(a)
             | Making::Coset(a) => self.read(a),
             Making::Union(a, b) | Making::Functions(a, b) | Making::Product(a, b) => {
                 self.read(a);

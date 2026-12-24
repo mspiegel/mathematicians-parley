@@ -590,6 +590,7 @@ fn making(made: &Making, g: &Grammar) -> String {
         Making::Powerset(a) => format!("Powerset({})", finite_why(a, g)),
         Making::Builder(a) => format!("Builder({})", finite_why(a, g)),
         Making::Image(a) => format!("Image({})", finite_why(a, g)),
+        Making::Mapped(a) => format!("Mapped({})", finite_why(a, g)),
         Making::Coset(a) => format!("Coset({})", finite_why(a, g)),
         Making::Applied(name) => format!("Applied({name:?})"),
         Making::Functions(a, b) => {

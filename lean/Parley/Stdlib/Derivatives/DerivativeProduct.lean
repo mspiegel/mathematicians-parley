@@ -118,18 +118,12 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
     -- 25. mun:lt-min z := 0, x := n, y := w, from D8, 15, 24
     have s25 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := n) (y := w))).mpr ⟨s24, s15a⟩
     -- 26. mun:interval-in-both a := c, from D7, H1, H2, 22, 23
-    have s26 : (Set.Ioo (c - n) (c + n) : Set ℝ) ⊆ D ∩ E := by
-      simp only [hD7] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Stdlib.Derivatives.IntervalInBoth.interval_in_both (D := D) hH1 (E := E) hH2 (a := c) (p := p) (q := q) s22 s23); push_cast at h; exact h)
+    have s26 : (Set.Ioo (c - n) (c + n) : Set ℝ) ⊆ D ∩ E := by exact (Parley.Stdlib.Derivatives.IntervalInBoth.interval_in_both (D := D) hH1 (E := E) hH2 (a := c) (p := p) (q := q) s22 s23)
     -- 27. mun:subset-transitive X := D ∩ E, Y := D, Z := ℝ, from H1
     have r1434_1 : D ∩ E ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_intersection_subset (Y := D) (Z := E))
     have s27 : D ∩ E ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := D ∩ E) (Y := D) (Z := (Set.univ : Set ℝ)) r1434_1 hH1)
     -- 28. mun:interval-shrinks D := D ∩ E, p := n, q := w, from D8, 26, 27
-    have s28 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by
-      simp only [hD8] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := D ∩ E) s27 (a := c) (p := n) (q := w) s26); push_cast at h; exact h)
+    have s28 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := D ∩ E) s27 (a := c) (p := n) (q := w) s26)
     -- 29. substitute
     have s29 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm

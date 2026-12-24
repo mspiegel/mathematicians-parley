@@ -9,6 +9,9 @@ public import Mathlib.Computability.Reduce
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Rat.Cast.CharZero
+public import Mathlib.Data.Rat.Cast.Defs
 
 /-!
 # Sums over a range of integers
@@ -44,6 +47,29 @@ theorem finprod_Icc {M : Type*} [CommMonoid M] (a b : ℤ) (f : ℤ → M) :
 theorem finsum_Icc {M : Type*} [AddCommMonoid M] (a b : ℤ) (f : ℤ → M) :
     (∑ᶠ x ∈ (Set.Icc a b : Set ℤ), f x) = ∑ x ∈ Finset.Icc a b, f x := by
   rw [← Finset.coe_Icc, finsum_mem_coe_finset]
+
+/-- A sum over a set, of rationals, cast to ℝ is the sum of the casts, as
+Mathlib states of a sum over a finite set (`Rat.cast_sum`): of any set, as
+the terms not 0 are the same. -/
+@[norm_cast] theorem rat_cast_finsum {α : Type*} (S : Set α) (f : α → ℚ) :
+    ((∑ᶠ a ∈ S, f a : ℚ) : ℝ) = ∑ᶠ a ∈ S, (f a : ℝ) := by
+  have all (g : α → ℚ) :=
+    (Rat.castHom ℝ).toAddMonoidHom.map_finsum_of_injective Rat.cast_injective g
+  have each (a : α) :=
+    (Rat.castHom ℝ).toAddMonoidHom.map_finsum_of_injective Rat.cast_injective
+      (fun _ : a ∈ S => f a)
+  exact (all _).trans (finsum_congr each)
+
+/-- The same of a sum of integers. -/
+@[norm_cast] theorem int_cast_finsum {α K : Type*} [Ring K] [CharZero K]
+    (S : Set α) (f : α → ℤ) :
+    ((∑ᶠ a ∈ S, f a : ℤ) : K) = ∑ᶠ a ∈ S, (f a : K) := by
+  have all (g : α → ℤ) :=
+    (Int.castAddHom K).map_finsum_of_injective Int.cast_injective g
+  have each (a : α) :=
+    (Int.castAddHom K).map_finsum_of_injective Int.cast_injective
+      (fun _ : a ∈ S => f a)
+  exact (all _).trans (finsum_congr each)
 
 end LeanBridges.Sums
 

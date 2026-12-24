@@ -58,9 +58,9 @@ lemma choose_from_none {α : Type*} [Nonempty α] (X : Set α) (j : ℤ) (hH3 : 
         calc ((∅ : Set α).ncard : ℤ) = 0 := by exact Parley.Items.Stdlib.Counting.mun_card_empty
           _ = j := hC1.symm
       -- 3.3. def:part-builder u := ∅, from D1, 3.1, 3.2
-      have s3_3 : ∅ ∈ F := ((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun S : Set α => (S.ncard : ℤ) = j)) (X := X) (u := ∅))).mpr ⟨s3_1, s3_2⟩
+      have s3_3 : (∅ : Set α) ∈ F := ((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun S : Set α => (S.ncard : ℤ) = j)) (X := X) (u := ∅))).mpr ⟨s3_1, s3_2⟩
       -- 3.4. proof
-      have s3_4 : ∀ R ∈ F, R ∈ ({∅} : Set (Set α)) := by
+      have s3_4 : ∀ R ∈ F, R ∈ ({(∅ : Set α)} : Set (Set α)) := by
         intro R hK1
         -- 3.4.1. def:part-builder u := R, from D1, K1
         have s3_4_1 : R ⊆ X := by exact (((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun S : Set α => (S.ncard : ℤ) = j)) (X := X) (u := R))).mp hK1).1
@@ -71,13 +71,13 @@ lemma choose_from_none {α : Type*} [Nonempty α] (X : Set α) (j : ℤ) (hH3 : 
         -- 3.4.4. def:singleton x := R, a := ∅, from 3.4.3
         exact ((Parley.Items.Stdlib.Sets.def_singleton (a := (∅ : Set α)) (x := R))).mpr s3_4_3
       -- 3.5. def:subset, from 3.4
-      have s3_5 : F ⊆ ({∅} : Set (Set α)) := ((Parley.Items.Stdlib.Sets.def_subset (X := F) (Y := ({∅} : Set (Set α))))).mpr s3_4
+      have s3_5 : F ⊆ ({(∅ : Set α)} : Set (Set α)) := ((Parley.Items.Stdlib.Sets.def_subset (X := F) (Y := ({(∅ : Set α)} : Set (Set α))))).mpr s3_4
       -- 3.6. mun:singleton-subset, from 3.3
-      have s3_6 : ({∅} : Set (Set α)) ⊆ F := by exact (Parley.Items.Stdlib.Sets.mun_singleton_subset (X := F) (a := (∅ : Set α)) s3_3)
+      have s3_6 : ({(∅ : Set α)} : Set (Set α)) ⊆ F := by exact (Parley.Items.Stdlib.Sets.mun_singleton_subset (X := F) (a := (∅ : Set α)) s3_3)
       -- 3.7. mun:subset-antisymmetric, from 3.5, 3.6
-      have s3_7 : F = ({∅} : Set (Set α)) := by exact (Parley.Items.Stdlib.Sets.mun_subset_antisymmetric (X := F) (Y := ({∅} : Set (Set α))) s3_5 s3_6)
+      have s3_7 : F = ({(∅ : Set α)} : Set (Set α)) := by exact (Parley.Items.Stdlib.Sets.mun_subset_antisymmetric (X := F) (Y := ({(∅ : Set α)} : Set (Set α))) s3_5 s3_6)
       -- 3.8. calculation
-      calc (F.ncard : ℤ) = (({∅} : Set (Set α)).ncard : ℤ) := congrArg (fun t : Set (Set α) => (t.ncard : ℤ)) s3_7
+      calc (F.ncard : ℤ) = (({(∅ : Set α)} : Set (Set α)).ncard : ℤ) := congrArg (fun t : Set (Set α) => (t.ncard : ℤ)) s3_7
         _ = 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_singleton (x := (∅ : Set α)))
         _ = (LeanBridges.Counting.choose (0 : ℤ) (0 : ℤ) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := (0 : ℤ)) (by norm_num)).symm
         _ = (LeanBridges.Counting.choose (0 : ℤ) j : ℤ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (0 : ℤ) t : ℤ)) hC1.symm; push_cast at h ⊢; exact_mod_cast h)

@@ -29,6 +29,7 @@ public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
+public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Abs
 public import Mathlib.Tactic.NormNum.Basic
@@ -102,7 +103,9 @@ theorem polynomial_on_the_reals (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n �
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) := s7_5
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => (a k : ℂ) * (x : ℂ) ^ k.toNat)) (u := (fun k : ℤ => (b k : ℂ) * (x : ℂ) ^ k.toNat)) (a := (0 : ℤ)) (b := n) (by intro k h_k; exact_mod_cast s7_1 k h_k))
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) + 0 * (x : ℂ) ^ (n + 1).toNat := by ring1
-        _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) + (b (n + 1) : ℂ) * (x : ℂ) ^ (n + 1).toNat := by (have h := congrArg (fun t : ℝ => (∑ k ∈ Finset.Icc (0 : ℤ) n, (b k * x ^ k.toNat : ℝ)) + t * x ^ (n + 1).toNat) s5.symm; push_cast at h ⊢; exact_mod_cast h)
+        _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) + (b (n + 1) : ℂ) * (x : ℂ) ^ (n + 1).toNat := by
+            have e_w : 0 = (b (n + 1) : ℂ) := by have h := congrArg (fun x : ℝ => (x : ℂ)) s5.symm; push_cast at h ⊢; linear_combination h
+            exact congrArg (fun t : ℂ => (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) + t * (x : ℂ) ^ (n + 1).toNat) e_w
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) := by
             have hI : (∑ a ∈ Finset.Icc (0 : ℤ) (n + 1), ((b a : ℂ) * (x : ℂ) ^ a.toNat : ℂ)) = (∑ a ∈ Finset.Icc (0 : ℤ) n, ((b a : ℂ) * (x : ℂ) ^ a.toNat : ℂ)) + (b (n + 1) : ℂ) * (x : ℂ) ^ (n + 1).toNat := by exact ((Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => (b k : ℂ) * (x : ℂ) ^ k.toNat)) (n := n) s2a))
             exact hI.symm

@@ -66,7 +66,9 @@ theorem binomial_coefficients_sum (N : ℤ) (hH1 : 0 ≤ N) :
   have s2 : (1 + 1 : ℤ) = 2 := by norm_num
   -- 3. calculation
   qify
-  calc (2 ^ N.toNat : ℚ) = (1 + 1) ^ N.toNat := by (have h := congrArg (fun t : ℤ => t ^ N.toNat) s2.symm; push_cast at h ⊢; exact_mod_cast h)
+  calc (2 ^ N.toNat : ℚ) = (1 + 1) ^ N.toNat := by
+        have e_w : (2 : ℚ) = 1 + 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2.symm; push_cast at h; linear_combination h
+        (have h := congrArg (fun t : ℚ => t ^ N.toNat) e_w; push_cast at h ⊢; exact_mod_cast h)
     _ = (∑ k ∈ Finset.Icc (0 : ℤ) N, ((LeanBridges.Counting.choose N k : ℚ) * 1 ^ (N - k) * 1 ^ k.toNat : ℚ)) := by
         have hI : (1 + 1) ^ N.toNat = (∑ k ∈ Finset.Icc (0 : ℤ) N, ((LeanBridges.Counting.choose N k : ℚ) * 1 ^ (N - k) * 1 ^ k.toNat : ℚ)) := by (have h := ((Parley.Proofs.Wiedijk.Binomial.Binomial.binomial (x := (1 : ℝ)) (y := (1 : ℝ)) (n := N) hH1)); rify; exact_mod_cast h)
         exact hI

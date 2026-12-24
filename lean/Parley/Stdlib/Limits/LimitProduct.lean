@@ -113,18 +113,12 @@ theorem limit_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set 
     -- 21. mun:lt-min z := 0, x := n, y := r, from D5, 11, 20
     have s21 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := n) (y := r))).mpr ⟨s20, s11a⟩
     -- 22. mun:punctured-interval-in-both, from D4, H1, H2, 18, 19
-    have s22 : (Set.Ioo (a - n) (a + n) : Set ℝ) \ ({a} : Set ℝ) ⊆ D ∩ E := by
-      simp only [hD4] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Stdlib.Limits.PuncturedIntervalInBoth.punctured_interval_in_both (D := D) hH1 (E := E) hH2 (a := a) (p := p) (q := q) s18 s19); push_cast at h; exact h)
+    have s22 : (Set.Ioo (a - n) (a + n) : Set ℝ) \ ({a} : Set ℝ) ⊆ D ∩ E := by exact (Parley.Stdlib.Limits.PuncturedIntervalInBoth.punctured_interval_in_both (D := D) hH1 (E := E) hH2 (a := a) (p := p) (q := q) s18 s19)
     -- 23. mun:subset-transitive X := D ∩ E, Y := D, Z := ℝ, from H1
     have r820_1 : D ∩ E ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_intersection_subset (Y := D) (Z := E))
     have s23 : D ∩ E ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := D ∩ E) (Y := D) (Z := (Set.univ : Set ℝ)) r820_1 hH1)
     -- 24. mun:punctured-interval-shrinks D := D ∩ E, p := n, q := r, from D5, 22, 23
-    have s24 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ D ∩ E := by
-      simp only [hD5] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Stdlib.Limits.PuncturedIntervalShrinks.punctured_interval_shrinks (D := D ∩ E) s23 (a := a) (p := n) (q := r) s22); push_cast at h; exact h)
+    have s24 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ D ∩ E := by exact (Parley.Stdlib.Limits.PuncturedIntervalShrinks.punctured_interval_shrinks (D := D ∩ E) s23 (a := a) (p := n) (q := r) s22)
     -- 25. substitute
     have s25 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ D ∩ E := by
       have c1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm

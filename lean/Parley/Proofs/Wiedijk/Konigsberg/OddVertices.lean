@@ -57,7 +57,7 @@ lemma odd_vertices {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E :
   -- 1. obtain n, e, v: def:traversable, from H2
   obtain ⟨n, s1a, e, s1b, v, s1c, s1d⟩ := ((Parley.Items.Stdlib.Graphs.def_traversable (E := E) (V := V) (G := G))).mp hH2
   -- 2. def:euler-path, from 1
-  have s2a : ∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i) := (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) s1a s1b s1c)).mp s1d).1.1
+  have s2a : ∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i) := by exact_mod_cast (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) s1a s1b s1c)).mp s1d).1.1
   have s2b : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ Set.InjOn e (Set.Icc (1 : ℤ) n : Set ℤ) := by exact (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) s1a s1b s1c)).mp s1d).1.2
   have s2c : ∀ a ∈ E, ∃ i : ℤ, i ∈ Finset.Icc 1 n ∧ a = e i := by exact (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) s1a s1b s1c)).mp s1d).2
   -- 3. proof

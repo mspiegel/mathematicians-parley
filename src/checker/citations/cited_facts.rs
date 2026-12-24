@@ -1696,7 +1696,13 @@ pub(super) fn said_once_at(
     let mut lines: Vec<String> = scope
         .iter()
         .filter(|(_, stated)| {
-            matches!(stated, super::super::library::Stated::Introduced(_))
+            // A letter's `let`, or a naming `let` that says what kind of
+            // number its name is.
+            matches!(
+                stated,
+                super::super::library::Stated::Introduced(_)
+                    | super::super::library::Stated::Kind { .. }
+            )
         })
         .map(|(label, _)| label.clone())
         .collect();

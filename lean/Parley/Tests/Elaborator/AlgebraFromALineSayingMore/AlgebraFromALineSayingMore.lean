@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
@@ -37,6 +38,7 @@ theorem algebra_from_a_line_saying_more (M : ℝ) (u : ℝ → ℝ) (k : ℝ) (h
   have s3 : M = w 0 + u k := by
     simp only [hD1] at ⊢
     push_cast at ⊢
+    simp only [zero_add, one_mul]
     linear_combination (-1) * s1a
   -- 4. exhibit, from 2, 3
   exact ⟨w 0, s3⟩

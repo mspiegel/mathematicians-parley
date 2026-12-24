@@ -45,10 +45,7 @@ theorem limit_identity (A : Set ℝ) (hH1 : A ⊆ (Set.univ : Set ℝ)) (f : ℝ
     -- 1. mun:lt-min z := 0, x := r, y := ε, from A1, D2, H5
     have s1 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := r) (y := ε))).mpr ⟨hH5, hA1⟩
     -- 2. mun:punctured-interval-shrinks D := A, p := r, q := ε, from D2, H1, H6
-    have s2 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ A := by
-      simp only [hD2] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Stdlib.Limits.PuncturedIntervalShrinks.punctured_interval_shrinks (D := A) hH1 (a := a) (p := r) (q := ε) hH6); push_cast at h; exact h)
+    have s2 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ A := by exact (Parley.Stdlib.Limits.PuncturedIntervalShrinks.punctured_interval_shrinks (D := A) hH1 (a := a) (p := r) (q := ε) hH6)
     -- 3. substitute
     have s3 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ A := by
       have c1 : A = A := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := A) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm

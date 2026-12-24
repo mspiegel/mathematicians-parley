@@ -1679,8 +1679,9 @@ pub(super) fn rat_relation_at(
 /// holds, down to its letters and numerals, in a fixed order: ℚ's own
 /// (`Rat.cast_div`, `Rat.cast_pow`, …), never a step through ℕ.
 pub(super) fn rat_cast_lemmas(says: &Printed) -> Vec<super::super::doc::Rule> {
-    const ORDER: [&str; 16] = [
+    const ORDER: [&str; 17] = [
         "Rat.cast_sum",
+        "LeanBridges.Sums.rat_cast_finsum",
         "Rat.cast_prod",
         "Rat.cast_abs",
         "Rat.cast_add",
@@ -1723,11 +1724,15 @@ pub(super) fn rat_cast_lemmas(says: &Printed) -> Vec<super::super::doc::Rule> {
             },
             TermKind::Postfix { .. } => "Rat.cast_inv",
             TermKind::Bound {
-                form: BoundForm::BigOp { product, .. },
+                form:
+                    BoundForm::BigOp {
+                        product, finite, ..
+                    },
                 ..
-            } => match product {
-                true => "Rat.cast_prod",
-                false => "Rat.cast_sum",
+            } => match (product, finite) {
+                (true, _) => "Rat.cast_prod",
+                (false, false) => "Rat.cast_sum",
+                (false, true) => "LeanBridges.Sums.rat_cast_finsum",
             },
             TermKind::Numeral(n) => match n.as_str() {
                 "0" => "Rat.cast_zero",

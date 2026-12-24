@@ -18,7 +18,7 @@
 use std::collections::BTreeSet;
 
 use super::doc::bridges::BridgeModule;
-use super::doc::{forms, Arg, BoundForm, LeanType, Quant, Tactic, TermKind};
+use super::doc::{forms, Arg, BoundForm, LeanType, Quant, Tactic, TacticRef, TermKind};
 use super::expr::Printed;
 use super::tactics as t;
 use super::templates::Num;
@@ -390,6 +390,27 @@ fn casts_pushed(said: &Printed) -> bool {
         })
 }
 
+/// Whether a statement is said of each member of a set of functions, `∀ t ∈
+/// functions_from X Y, …`, as an item says it of a set it is given: a page's
+/// "for all f : X → Y" is said of every function that takes X into Y
+/// (`Writer::quantified`).
+fn over_function_members(said: &Printed) -> bool {
+    let TermKind::Quantified {
+        quant: Quant::ForAll,
+        guard: Some(guard),
+        ..
+    } = &said.kind
+    else {
+        return false;
+    };
+    let TermKind::Infix { op, rhs, .. } = &guard.kind else {
+        return false;
+    };
+    op.symbol == "∈"
+        && matches!(&innermost(rhs).kind, TermKind::App { head, .. }
+            if is_const(head, super::sets::FUNCTIONS_FROM))
+}
+
 /// The proof of the step's spelling, `written`, from the item's proof
 /// `term`, whose Lean statement is `said`, in `fields`. `across_cast` is
 /// whether the citation gives a letter of the item a value the page puts in
@@ -403,6 +424,20 @@ pub fn read_as_written(
     values: &forms::Values,
     across_cast: bool,
 ) -> Tactic {
+    if over_function_members(said) && !over_function_members(written) {
+        return Tactic::Call {
+            tactic: TacticRef::Bridge {
+                name: "reads_functions",
+                module: BridgeModule::Functions,
+            },
+            args: vec![super::doc::TacticArg::Term(term.clone())],
+        };
+    }
+    // A function given for a member of a set of functions, which the item
+    // says its sentence of held to its domain and the page of the function.
+    if forms::alike_once_held(said, written) {
+        return t::reads_held(term.clone());
+    }
     let spelt = spelling(said, written);
     let mut steps = Vec::new();
     if spelt.lifted_first {
@@ -429,7 +464,23 @@ pub fn read_as_written(
             None,
         ));
     }
+    // An equation of whole numbers, `|S| = ⌊x / d⌋` in ℤ, whose claim says it
+    // in ℝ, both with a real number inside: lifted by its casts, moved
+    // alike.
+    let lifts = matches!(
+        (forms::relation_type(said), forms::relation_type(written)),
+        (Some(LeanType::Num(a)), Some(LeanType::Num(b))) if a < b
+    );
     match fields {
+        InstanceFields::One if lifts => {
+            if casts_pushed(said) {
+                steps.insert(0, t::push_cast(Some(t::at_h(true))));
+            }
+            if steps.is_empty() {
+                return t::exact_mod_cast(term.clone());
+            }
+            steps.push(t::exact_mod_cast(t::hyp("h")));
+        }
         InstanceFields::One => {
             if spelt.is_empty() && forms::one_term_once_set(said, written, values) {
                 return Tactic::Exact(term.clone());
@@ -467,6 +518,13 @@ pub fn read_as_written(
             steps.push(Tactic::Exact(t::hyp("h")));
         }
         InstanceFields::Wider => {
+            // A function of ℂ at a whole number, `Complex.exp (n : ℂ)` of an
+            // integer n: `norm_cast` casts n to ℂ at once, and finds no real
+            // number to take the function down to, so each operation is read
+            // down by name.
+            if steps.is_empty() && complex_at_whole(said) && comes_down(said) {
+                return read_from_complex(term, said);
+            }
             if steps.is_empty() {
                 return t::exact_mod_cast(term.clone());
             }
@@ -526,6 +584,22 @@ fn complex_operations(said: &Printed) -> Vec<&'static str> {
         }
     }
     out
+}
+
+/// Whether a statement applies a function of ℂ, `Complex.exp`, to a term
+/// that casts an integer or a natural number there.
+fn complex_at_whole(said: &Printed) -> bool {
+    let whole = |n: &Printed| {
+        matches!(
+            complex_operation(n),
+            Some("Complex.ofReal_intCast" | "Complex.ofReal_natCast")
+        )
+    };
+    said.walk().into_iter().any(|n| {
+        matches!(n.kind, TermKind::App { .. })
+            && complex_operation(n).is_some()
+            && n.walk().into_iter().any(whole)
+    })
 }
 
 /// Whether each complex operation of `said` has a lemma that takes it down

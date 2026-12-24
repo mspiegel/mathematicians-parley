@@ -221,8 +221,8 @@ theorem liouville_number :
       calc e = 2 ^ LeanBridges.Counting.factorial (r + 1) := by simp (disch := omega) only [hD4]
         _ = 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * (r + 1)).toNat := by
             have e_nat : LeanBridges.Counting.factorial (r + 1) = ((LeanBridges.Counting.factorial r : ℤ) * (r + 1)).toNat := by (have h := s9_27; omega)
-            exact congrArg (fun t : ℕ => 2 ^ t) e_nat
-        _ = 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * N + (LeanBridges.Counting.factorial r : ℤ) * (m + 1)).toNat := congrArg (fun t : ℤ => 2 ^ t.toNat) s9_28
+            (have h := congrArg (fun t : ℕ => ((2 ^ t) : ℤ)) e_nat; push_cast at h ⊢; exact_mod_cast h)
+        _ = 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * N + (LeanBridges.Counting.factorial r : ℤ) * (m + 1)).toNat := by (have h := congrArg (fun t : ℤ => ((2 ^ t.toNat) : ℤ)) s9_28; push_cast at h ⊢; exact_mod_cast h)
         _ = 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * N).toNat * 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * (m + 1)).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_sum (a := (2 : ℤ)) (m := (LeanBridges.Counting.factorial r : ℤ) * N) (mul_nonneg (Nat.cast_nonneg _) (le_of_lt hD1_pos)) (n := (LeanBridges.Counting.factorial r : ℤ) * (m + 1)) (mul_nonneg (Nat.cast_nonneg _) (add_nonneg (le_of_lt s9_3a) (by norm_num))))
         _ = Q * R := by simp only [hD5, hD6] at ⊢
     -- 9.30. substitute

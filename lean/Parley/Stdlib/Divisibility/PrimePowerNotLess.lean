@@ -32,6 +32,7 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
+public import Mathlib.Tactic.Ring.RingNF
 public import Parley.Items.Stdlib.Divisibility
 public import Parley.Items.Stdlib.Numbers
 
@@ -68,7 +69,10 @@ theorem prime_power_not_less (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (
   -- 3.6. algebra, from H8, 3.5
   have s3_6 : (m : ℚ) * (p : ℚ) ^ a.toNat = (p : ℚ) ^ (a' - a) * (m' : ℚ) * (p : ℚ) ^ a.toNat := by
     have hH8_w : (p : ℚ) ^ a.toNat * (m : ℚ) = (p : ℚ) ^ a'.toNat * (m' : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) hH8; push_cast at h; linear_combination h
-    linear_combination hH8_w + ((m' : ℚ)) * s3_5
+    have n2 := s3_5
+    simp only [parley_zpow_toNat (n := a' - a) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s3_1))] at n2
+    simp only [parley_zpow_toNat (n := a' - a) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s3_1))]
+    linear_combination (norm := ring_nf) hH8_w + ((m' : ℚ)) * n2
   -- 3.7. mun:power-positive a := p, m := a
   have r462_1 : 0 < p := by exact hH1
   have s3_7 : p ^ a.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (p : ℚ)) (m := a) (by exact_mod_cast gt_iff_lt.mpr r462_1)); simp only [parley_zpow_toNat (n := a) (h := hH3)] at h ⊢; exact_mod_cast h)

@@ -1,0 +1,17 @@
+import definition    stdlib/sets/set-builder
+
+theorem a-set-given-at-each-number
+  note        The claim names no A: what A's rule says of m is read from the
+              line that puts m in A(j + 1).
+  let x ∈ ℕ                                                           (H1)
+  let A(j) = {m ∈ {1, …, x} : m ≤ 3 + j}, for j ∈ ℕ₀                  (D1)
+         reads the numbers up to 3 + j
+  then for all j ∈ ℕ₀, for all m ∈ A(j + 1), m ∈ {1, …, x} and m ≤ 3 + (j + 1)
+
+1.  For all j ∈ ℕ₀, for all m ∈ A(j + 1), m ∈ {1, …, x} and m ≤ 3 + (j + 1).
+    proof
+    let j ∈ ℕ₀                                                        (K1)
+    let m ∈ A(j + 1)                                                  (K2)
+
+    1.1.  m ∈ {1, …, x} and m ≤ 3 + (j + 1)
+          def:set-builder u := m, from D1, K2

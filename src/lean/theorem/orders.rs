@@ -11,7 +11,8 @@ use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
     AppliedDomain, ChainLink, DefineAt, DomainSaid, DroppedIn, Facing, FirstAt,
-    Instantiated, JoinedPart, JoinedWhole, OrderFact, OrderPart, ReadWithout, Weakened,
+    IdentityDropped, Instantiated, JoinedPart, JoinedWhole, OrderFact, OrderPart,
+    ReadWithout, Weakened,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{finite, forward_side, Implication};
@@ -1087,6 +1088,36 @@ impl<'a> Proof<'a> {
         }
     }
 
+    /// `claim`, the claim of the reason on `line` with its defines written
+    /// out, as the reason reads it, where an identity element it drops
+    /// stands inside a term `ring` takes whole: under a binder, `0 + 0 − i`
+    /// of a product over i, or in a function's argument, `u(0 + k)`. None
+    /// where none does, or where the check normalises inside each term for
+    /// an argument of numerals (`numerals_in_an_argument`).
+    pub(super) fn dropped_inside_terms(
+        &self,
+        line: usize,
+        claim: &Node,
+    ) -> Route<Option<DroppedRead>> {
+        let read = self.drops_read(line, &DroppedIn::Claim, claim).filter(|r| {
+            let in_argument = |d: &IdentityDropped| {
+                (0..d.at.len()).any(|n| {
+                    at_path(&r.formula, &d.at[..n])
+                        .is_some_and(|p| p.notation() == APPLICATION)
+                })
+            };
+            let normalised = numerals_in_an_argument(claim);
+            r.drops
+                .iter()
+                .any(|d| !d.bound.is_empty() || !normalised && in_argument(d))
+        });
+        match read.map(dropped_read) {
+            None => Route::Built(None),
+            Some(Route::Built(d)) => Route::Built(Some(d)),
+            Some(Route::Declined(d)) => Route::Declined(d),
+        }
+    }
+
     /// The record's reading of the formula `formula`, which is `read` of
     /// the reason on `line`, where it drops an identity element.
     fn drops_read(
@@ -1214,6 +1245,12 @@ impl<'a> Proof<'a> {
                 return Route::no("a function the header lets, read on no page line");
             };
             for applied in applications {
+                // Applied by the item alone, at a letter a product or a sum
+                // of its own binds: written out there, and the claim has
+                // none (`item_through_headers`).
+                if self.item_range(&hyp, &applied, just.line).is_some() {
+                    continue;
+                }
                 // At a sum's index, under the sum: each term the sum adds by
                 // the equation at its index, whose range the record found
                 // inside the domain, `Finset.sum_congr rfl (by intro k h;
@@ -1260,10 +1297,148 @@ impl<'a> Proof<'a> {
         Route::Built(out)
     }
 
+    /// The range of integers a cited item's product or sum runs over where
+    /// it applies a function the header lets at its letter, `{0, …, n − 1}`
+    /// of `∏(y ∈ Y) t(g(y))` at g := r, and the claim of the step on `line`
+    /// names no r. None of any other application.
+    fn item_range<'d>(
+        &self,
+        hyp: &str,
+        applied: &[&'d AppliedDomain],
+        line: usize,
+    ) -> Option<&'d Node> {
+        let [AppliedDomain {
+            said: DomainSaid::Member { set },
+            ..
+        }] = applied
+        else {
+            return None;
+        };
+        let equation = self
+            .header_equations
+            .get(hyp)
+            .and_then(HeaderEquation::of)?;
+        let step = self.thm.steps.iter().find(|s| s.just.line == line)?;
+        let claim = self.tree(&step.claim).built()?;
+        let named = claim
+            .names()
+            .iter()
+            .any(|n| super::super::names::letter(n) == equation.name);
+        (set.notation() == INTEGER_RANGE && !named).then_some(set)
+    }
+
+    /// The proof of a claim from the item `term`, which says `says`, where
+    /// the item applies a function the header lets at the letter its own
+    /// product or sum binds (`item_range`): the function's equation at each
+    /// member of the range, `e1 : ∀ k ∈ Finset.Icc 0 (n - 1), r k = n - k`,
+    /// put in under the product. None where the step cites no such function.
+    pub(super) fn item_through_headers(
+        &self,
+        just: &Justification,
+        term: &Printed,
+        says: &Printed,
+    ) -> Option<doc::Proof> {
+        let mut haves = Vec::new();
+        let mut rules = Vec::new();
+        for hyp in just
+            .refs
+            .iter()
+            .filter_map(|r| self.header_function_named(r))
+        {
+            let equation = self
+                .header_equations
+                .get(&hyp)
+                .and_then(HeaderEquation::of)?;
+            for applied in self.header_applications(&hyp, just.line) {
+                let Some(range) = self.item_range(&hyp, &applied, just.line) else {
+                    continue;
+                };
+                let [from, to] = range.children() else {
+                    return None;
+                };
+                let end = |n: &Node| self.writer.number_fixed(n, Num::Int).built();
+                let over = super::super::expr::icc(end(from)?, end(to)?);
+                let [argument] = equation.arguments.as_slice() else {
+                    return None;
+                };
+                let k = argument.letter.clone();
+                let letter = Printed::letter(k.clone(), argument.letter_ty.clone());
+                let name = format!("e{}", haves.len() + 1);
+                let in_domain = t::by_term(doc::Proof::By(Tactic::Seq(vec![
+                    t::simp_only(
+                        false,
+                        None,
+                        vec![t::forwards(t::lemma("Finset.mem_Icc"))],
+                        Some(t::at_h(true)),
+                    ),
+                    t::call("omega", vec![]),
+                ])));
+                let mut given = vec![letter.clone()];
+                given.extend(argument.guard.is_some().then_some(in_domain));
+                haves.push(Tactic::Have {
+                    name: name.clone(),
+                    says: Printed::of(
+                        TermKind::Quantified {
+                            quant: super::super::doc::Quant::ForAll,
+                            letter: k.clone(),
+                            letter_ty: argument.letter_ty.clone(),
+                            guard: Some(Box::new(Printed::infix(
+                                super::super::doc::Op::of("∈")?,
+                                letter.clone(),
+                                over,
+                                LeanType::Prop,
+                            ))),
+                            body: Box::new(equation.at(vec![letter])?),
+                            bounded: true,
+                        },
+                        LeanType::Prop,
+                    ),
+                    proof: Box::new(doc::Proof::Term(untyped_lambda(
+                        &[k.as_str(), "h"],
+                        super::terms::hyp_applied(&hyp, given),
+                    ))),
+                });
+                rules.push(t::forwards(t::hyp(&name)));
+            }
+        }
+        if haves.is_empty() {
+            return None;
+        }
+        // The item's product over the range as a set, read over it as a
+        // finite set, as the claim and the equations are.
+        let over_sets = says.walk().iter().any(|n| {
+            matches!(
+                &n.kind,
+                TermKind::Bound {
+                    form: super::super::doc::BoundForm::BigOp { finite: true, .. },
+                    ..
+                }
+            )
+        });
+        let read = over_sets.then(|| {
+            t::simp_only(
+                false,
+                None,
+                vec![
+                    t::forwards(t::lemma("LeanBridges.Sums.finprod_Icc")),
+                    t::forwards(t::lemma("LeanBridges.Sums.finsum_Icc")),
+                ],
+                Some(t::at_h(false)),
+            )
+        });
+        let put = t::simp_only(true, None, rules, Some(t::at_h(false)));
+        let steps = read
+            .into_iter()
+            .chain([put, t::exact_mod_cast(t::hyp("h"))])
+            .collect();
+        haves.push(t::on_h(term, steps));
+        Some(doc::Proof::Block(haves))
+    }
+
     /// The define of a function the header lets, `label`, as a citation
     /// writes it out (`CitedDefine`): its name, letter and rule as the page
     /// reads them, its equation the binder `hyp`.
-    fn header_define(&self, label: &str, hyp: &str) -> Option<CitedDefine> {
+    pub(super) fn header_define(&self, label: &str, hyp: &str) -> Option<CitedDefine> {
         let d = self.thm.defines.iter().find(|d| d.label == label)?;
         let Route::Built(DefineParts::One(def)) = corpus::define_parts(&d.text) else {
             return None;
@@ -2281,6 +2456,9 @@ impl<'a> Proof<'a> {
         claim: &Printed,
     ) -> Option<Printed> {
         count_value_shape(says, claim)?;
+        if raised_count(equation_sides(says)?.lhs).is_some() {
+            return None;
+        }
         self.nonneg_proof(value, &[])
     }
 
@@ -2299,7 +2477,12 @@ impl<'a> Proof<'a> {
         wanted: &Printed,
     ) -> Option<super::super::doc::Proof> {
         count_value_shape(wanted, says)?;
-        let finite = self.shown_finite(set)?;
+        // A count the goal has in ℕ already needs no taking there.
+        let mut rules = match raised_count(equation_sides(wanted)?.lhs) {
+            Some(_) => Vec::new(),
+            None => vec![t::backwards(cast_ncard_eq(&self.shown_finite(set)?))],
+        };
+        rules.push(t::forwards(t::hyp("h")));
         // The line's count taken to ℕ, `S.ncard = j.toNat`, and the goal's
         // count rewritten by it alone: j may stand inside S as well,
         // `{1, …, m}` counted as m, which rewriting j would change.
@@ -2319,13 +2502,7 @@ impl<'a> Proof<'a> {
                     "rw",
                     vec![t::rules(vec![t::lemma("Int.toNat_natCast")]), at],
                 ),
-                t::call(
-                    "rw",
-                    vec![TacticArg::Rules(vec![
-                        t::backwards(cast_ncard_eq(&finite)),
-                        t::forwards(t::hyp("h")),
-                    ])],
-                ),
+                t::call("rw", vec![TacticArg::Rules(rules)]),
             ],
         )))
     }
@@ -2572,6 +2749,19 @@ fn uncast(p: &Printed) -> &Printed {
     }
 }
 
+/// The set of a finite set's count in ℕ taken into ℕ∞, `((S.ncard : ℕ) :
+/// ℕ∞)`, as a calculation in ℕ∞ writes it. None for any other term.
+fn raised_count(p: &Printed) -> Option<&Printed> {
+    let extended = matches!(p.ty, Some(super::super::doc::LeanType::ENat));
+    match &uncast(p).kind {
+        TermKind::Count {
+            set,
+            form: CountForm::Natural,
+        } if extended => Some(set),
+        _ => None,
+    }
+}
+
 /// Whether `extended` counts a set in ℕ∞ at a value in ℕ₀, `S.encard =
 /// ((j.toNat : ℕ) : ℕ∞)`, and `natural` the same set in ℤ at the same
 /// value, `(S.ncard : ℤ) = j`: the two forms of one count the writer
@@ -2589,7 +2779,8 @@ pub(super) fn count_value_shape(extended: &Printed, natural: &Printed) -> Option
         TermKind::Count { set, form: f } if *f == form => Some((**set).clone()),
         _ => None,
     };
-    let e_set = counted(e_left, CountForm::Extended)?;
+    let e_set = counted(e_left, CountForm::Extended)
+        .or_else(|| raised_count(e_left).cloned())?;
     let n_set = counted(n_left, CountForm::Natural)?;
     let TermKind::ToNat(j) = &uncast(e_right).kind else {
         return None;

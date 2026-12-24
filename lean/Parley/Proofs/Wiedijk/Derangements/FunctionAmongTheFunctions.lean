@@ -30,7 +30,7 @@ lemma function_among_the_functions {α : Type*} [Nonempty α] (A : Set α) (w : 
   have s1 : LeanBridges.Functions.functions_from A A ⊆ LeanBridges.Functions.functions_from A A := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := LeanBridges.Functions.functions_from A A))
   -- 2. def:subset, from 1
   have s2 : ∀ f : α → α, Set.MapsTo f A A → Set.MapsTo f A A := by
-    have hI : ∀ t : α → α, Set.MapsTo t A A → Set.MapsTo t A A := by exact (((Parley.Items.Stdlib.Sets.def_subset (X := LeanBridges.Functions.functions_from A A) (Y := LeanBridges.Functions.functions_from A A))).mp s1)
+    have hI : ∀ t : α → α, Set.MapsTo t A A → Set.MapsTo t A A := by reads_functions (((Parley.Items.Stdlib.Sets.def_subset (X := LeanBridges.Functions.functions_from A A) (Y := LeanBridges.Functions.functions_from A A))).mp s1)
     exact hI
   -- 3. instantiate f := w in line 2, from H2
   exact (s2 w hH2)

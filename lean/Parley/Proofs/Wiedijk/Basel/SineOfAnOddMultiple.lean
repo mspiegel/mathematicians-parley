@@ -44,6 +44,7 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
+public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.Tactic.Set
 public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Numbers
@@ -198,7 +199,9 @@ lemma sine_of_an_odd_multiple (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) :
           have e_w : (Real.cos x : ℂ) ^ (N - (2 * j + 1)) = (g : ℂ) ^ (m - j) := by have h := congrArg (fun x : ℝ => (x : ℂ)) s15_7; push_cast at h ⊢; linear_combination h
           exact congrArg (fun t : ℂ => (LeanBridges.Counting.choose N (2 * j + 1) : ℂ) * t * v ^ (2 * j + 1).toNat) e_w
       _ = (LeanBridges.Counting.choose N (2 * j + 1) : ℂ) * (g : ℂ) ^ (m - j) * ((q : ℂ) ^ j.toNat * v) := congrArg (fun t : ℂ => (LeanBridges.Counting.choose N (2 * j + 1) : ℂ) * (g : ℂ) ^ (m - j) * t) s15_5
-      _ = v * ((LeanBridges.Counting.choose N (2 * j + 1) : ℂ) * (g : ℂ) ^ (m - j) * (q : ℂ) ^ j.toNat) := by ring1
+      _ = v * ((LeanBridges.Counting.choose N (2 * j + 1) : ℂ) * (g : ℂ) ^ (m - j) * (q : ℂ) ^ j.toNat) := by
+          simp only [parley_zpow_toNat (n := m - j) (h := r846_2)]
+          ring_nf
       _ = v * (w j : ℂ) := by simp (disch := omega) only [hD7]; push_cast; norm_num
   -- 16. proof
   have s16 : ∀ j : ℤ, j ∈ Finset.Icc 0 m → f (2 * j) + f (2 * j + 1) = (u j : ℂ) + v * (w j : ℂ) := by
@@ -224,15 +227,9 @@ lemma sine_of_an_odd_multiple (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) :
   -- 18. proof
   -- what this block shows, Lean's types give
   -- 19. lem:binomial-complex x := cos(x), y := v, n := N, from D5
-  have s19 : ((Real.cos x : ℂ) + v) ^ N.toNat = (∑ k ∈ Finset.Icc (0 : ℤ) N, (f k : ℂ)) := by
-    simp only [hD5] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Proofs.Wiedijk.Basel.BinomialComplex.binomial_complex (x := (Real.cos x : ℂ)) (y := v) (n := N) (le_of_lt hD1_pos)); push_cast at h; exact h)
+  have s19 : ((Real.cos x : ℂ) + v) ^ N.toNat = (∑ k ∈ Finset.Icc (0 : ℤ) N, (f k : ℂ)) := by exact (Parley.Proofs.Wiedijk.Basel.BinomialComplex.binomial_complex (x := (Real.cos x : ℂ)) (y := v) (n := N) (le_of_lt hD1_pos))
   -- 20. lem:sum-in-pairs-over-a-range t := f, from D1, 11
-  have s20 : (∑ k ∈ Finset.Icc (0 : ℤ) N, (f k : ℂ)) = (∑ j ∈ Finset.Icc (0 : ℤ) m, (f (2 * j) + f (2 * j + 1) : ℂ)) := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Proofs.Wiedijk.Basel.SumInPairsOverARange.sum_in_pairs_over_a_range (m := m) hH2 (t := f)); push_cast at h; exact h)
+  have s20 : (∑ k ∈ Finset.Icc (0 : ℤ) N, (f k : ℂ)) = (∑ j ∈ Finset.Icc (0 : ℤ) m, (f (2 * j) + f (2 * j + 1) : ℂ)) := by exact (Parley.Proofs.Wiedijk.Basel.SumInPairsOverARange.sum_in_pairs_over_a_range (m := m) hH2 (t := f))
   -- 21. proof
   -- what this block shows, Lean's types give
   -- 22. mun:sum-scaled-complex a := 0, b := m, c := v, t := w
@@ -258,6 +255,6 @@ lemma sine_of_an_odd_multiple (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) :
   -- 28. lem:equal-imaginary-parts a := cos(N·x), b := sin(N·x), c := Σ(j = 0 to m) u(j), d := sin(x)·(Σ(j = 0 to m) w(j)), from 27
   have s28 : Real.sin ((N : ℝ) * x) = Real.sin x * (∑ j ∈ Finset.Icc (0 : ℤ) m, (w j : ℝ)) := by exact (Parley.Proofs.Wiedijk.Basel.EqualImaginaryParts.equal_imaginary_parts (a := Real.cos ((N : ℝ) * x)) (b := Real.sin ((N : ℝ) * x)) (c := ∑ j ∈ Finset.Icc (0 : ℤ) m, (u j : ℝ)) (d := Real.sin x * (∑ j ∈ Finset.Icc (0 : ℤ) m, (w j : ℝ))) (by (have h := s27; push_cast at h ⊢; exact h)))
   -- 29. restate D1, D2, D3, D7, 28
-  (have h := s28; rw [hD1, hD7] at h; push_cast at h ⊢; exact h)
+  (have h := s28; simp only [hD1, hD2, hD3, hD7] at h ⊢; push_cast at h ⊢; exact h)
 
 end Parley.Proofs.Wiedijk.Basel.SineOfAnOddMultiple

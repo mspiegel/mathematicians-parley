@@ -26,7 +26,6 @@ public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
-public import Mathlib.Tactic.Positivity.Core
 public import Mathlib.Tactic.Qify
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
@@ -101,7 +100,7 @@ lemma weighted_term (m : ℤ) (hH1 : 0 ≤ m) (k : ℤ) (hH2 : k ∈ Finset.Icc 
     _ = (k : ℚ) * ((LeanBridges.Counting.factorial m : ℚ) * ((m : ℚ) + 1) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * ((LeanBridges.Counting.factorial (k - 1) : ℚ) * (k : ℚ)))) := by
         have e_w : (LeanBridges.Counting.factorial k : ℚ) = (LeanBridges.Counting.factorial (k - 1) : ℚ) * (k : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s11; push_cast at h ⊢; linear_combination h
         exact congrArg (fun t : ℚ => (k : ℚ) * ((LeanBridges.Counting.factorial m : ℚ) * ((m : ℚ) + 1) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * t))) e_w
-    _ = ((m : ℚ) + 1) * ((LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ))) := by have hz1 : (LeanBridges.Counting.factorial (m + 1 - k) : ℚ) ≠ 0 := (by exact_mod_cast r77_1.ne'); have hz2 : (LeanBridges.Counting.factorial (k - 1) : ℚ) ≠ 0 := (by exact_mod_cast r77_2.ne'); have hz3 : (k : ℚ) ≠ 0 := (by positivity); field
+    _ = ((m : ℚ) + 1) * ((LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ))) := by have hz1 : (LeanBridges.Counting.factorial (m + 1 - k) : ℚ) ≠ 0 := (by exact_mod_cast r77_1.ne'); have hz2 : (LeanBridges.Counting.factorial (k - 1) : ℚ) ≠ 0 := (by exact_mod_cast r77_2.ne'); have hz3 : (k : ℚ) ≠ 0 := (by exact_mod_cast (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hH2).1).ne'); field
     _ = ((m : ℚ) + 1) * (LeanBridges.Counting.choose m (k - 1) : ℚ) := congrArg (fun t : ℚ => ((m : ℚ) + 1) * t) s15.symm
 
 end Parley.Proofs.Hammack.WeightedBinomialSum.WeightedTerm

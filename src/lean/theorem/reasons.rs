@@ -1,5 +1,6 @@
 //! Proof methods: a step's reason: defines, methods, closing.
 
+use std::iter;
 use std::slice;
 
 use super::super::doc::forms::{differences, relation_type, FormDifference};
@@ -23,9 +24,9 @@ use crate::matching::{Meeting, Tree};
 use crate::methods::matrix_algebra;
 use crate::methods::pairs::Coordinate;
 use crate::notations::{
-    BY_CASES, CARDINALITY, CONJUNCTION, DISJUNCTION, FOR_ALL, INTEGER_RANGE, JOINS,
-    LOGICAL_NOT, MAP, MATRIX_PRODUCT, MEMBERSHIP, NUMERAL, ONE_BY_ONE_PRODUCT,
-    SET_BUILDER,
+    BY_CASES, CARDINALITY, COMPOSITION, CONJUNCTION, DISJUNCTION, FOR_ALL,
+    INTEGER_RANGE, JOINS, LOGICAL_NOT, MAP, MATRIX_PRODUCT, MEMBERSHIP, NUMERAL,
+    ONE_BY_ONE_PRODUCT, SET_BUILDER,
 };
 
 /// A set of things taken by a property from one a cited equation lists in
@@ -574,7 +575,7 @@ impl<'a> Proof<'a> {
             reason.just.head,
             Head::Method(Method::Restate) | Head::Lines
         ) {
-            if let Some(proof) = self.restated_proof(reason.just.line, k, node) {
+            if let Some(proof) = self.restated_proof(reason.just, k, node) {
                 return Route::Built(proof);
             }
         }
@@ -901,7 +902,7 @@ impl<'a> Proof<'a> {
                     };
                     self.supplied_proof(by, &wanted, None).map(doc::Proof::Term)
                 }
-                _ => match self.member_bound(reason.just, node) {
+                _ => match self.member_bound(reason.just, node, &self.writer) {
                     Some(p) => Route::Built(doc::Proof::Term(p)),
                     None => Route::no("a requires line its lines give no bound for"),
                 },
@@ -910,12 +911,11 @@ impl<'a> Proof<'a> {
     }
 
     /// A step that computes by a ring or an order, which ℕ∞ is not, takes
-    /// each line it cites that counts a finite set in ℕ∞ to the integers
-    /// first, in the step's own proof: each such count rewritten as the
-    /// set's count in ℕ cast up, the set finite by why the record says it is
-    /// (`Set.Finite.cast_ncard_eq`), the equation in ℕ∞ then read in ℕ
-    /// (`norm_cast`), and that said of integers (`zify`). Any other step
-    /// meets its lines as they are written.
+    /// each line it cites that counts a finite set in ℕ∞ as an equation or
+    /// an order of integers, in the step's own proof: `A.encard = n` as
+    /// `(A.ncard : ℤ) = n`, as the step's own claim counts the set, proved
+    /// from the line as any other step's is (`counted_between`). Any other
+    /// step meets its lines as they are written.
     pub(super) fn counts_to_integers(
         &self,
         m: Method,
@@ -933,26 +933,26 @@ impl<'a> Proof<'a> {
             else {
                 continue;
             };
-            let mut rules = Vec::new();
-            for set in self.counted_sets(&[&cited.node]) {
-                let Route::Built(written) = self.writer.set_term(&set) else {
-                    continue;
-                };
-                let extended = says.walk().iter().any(|c| {
-                    matches!(&c.kind, TermKind::Count { set, form: CountForm::Extended }
-                        if set.untyped() == written.untyped())
-                });
-                if let (true, Some(finite)) = (extended, self.shown_finite(&set)) {
-                    rules.push(t::backwards(cast_ncard_eq(&finite)));
-                }
-            }
-            if rules.is_empty() {
+            if !says.has_count(CountForm::Extended) {
                 continue;
             }
-            let at = || TacticArg::At(vec![Location::Hypothesis(name.clone())]);
-            out.push(t::call("rw", vec![TacticArg::Rules(rules), at()]));
-            out.push(t::call("norm_cast", vec![at()]));
-            out.push(t::call("zify", vec![at()]));
+            let Route::Built(wanted) = self.writer.formula(&cited.node) else {
+                continue;
+            };
+            if wanted.has_count(CountForm::Extended) {
+                continue;
+            }
+            if let Some(proof) =
+                self.counted_between(&cited.proof, says, &wanted, &[&cited.node])
+            {
+                // Bracketed, as a proof opening `by` would otherwise take
+                // the tactics after it for its own.
+                out.push(Tactic::Group(Box::new(Tactic::Replace {
+                    name: name.clone(),
+                    says: wanted,
+                    proof: Box::new(doc::Proof::Term(proof)),
+                })));
+            }
         }
         out
     }
@@ -1046,6 +1046,69 @@ impl<'a> Proof<'a> {
                 Route::no("a coordinate of a claim the checker recorded whole")
             }
         }
+    }
+
+    /// Where an `algebra` step's claim and lines write powers to whole
+    /// exponents both ways, `a ^ e` of an integer e and `a ^ e.toNat`: each
+    /// integer power to an exponent the record shows at least 0 written the
+    /// natural way, `have n1 := h; simp only [parley_zpow_toNat (n := e) (h
+    /// := q)] at n1 ⊢`, and each line so written cited by its new name.
+    /// Empty where they write them one way.
+    fn natural_powers_in_algebra(
+        &self,
+        claim: &Node,
+        cited: &mut [super::super::algebra::Cited],
+        writer: &Writer,
+    ) -> Vec<Tactic> {
+        let written = |n: &Node| writer.formula(n).built();
+        let Some(goal) = written(claim) else {
+            return Vec::new();
+        };
+        let lines: Vec<Option<Printed>> =
+            cited.iter().map(|c| written(&c.node)).collect();
+        if !iter::once(&goal)
+            .chain(lines.iter().flatten())
+            .any(Printed::has_to_nat)
+        {
+            return Vec::new();
+        }
+        let pages: Vec<&Node> = iter::once(claim)
+            .chain(cited.iter().map(|c| &c.node))
+            .collect();
+        let whole = self.exponents_whole_in(&pages, &[]);
+        let rules_of = |p: &Printed| -> Vec<super::super::doc::Rule> {
+            let integer = forms::integer_exponents(p);
+            whole
+                .iter()
+                .filter(|w| integer.iter().any(|e| forms::alike(e, &w.exponent)))
+                .map(natural_power)
+                .collect()
+        };
+        let mut out = Vec::new();
+        for (k, (c, line)) in cited.iter_mut().zip(&lines).enumerate() {
+            let rules = line.as_ref().map(rules_of).unwrap_or_default();
+            if rules.is_empty() {
+                continue;
+            }
+            let name = format!("n{}", k + 1);
+            out.push(Tactic::Name {
+                name: name.clone(),
+                term: c.proof.clone(),
+            });
+            let at = Location::Hypothesis(name.clone());
+            out.push(t::simp_only(
+                false,
+                None,
+                rules,
+                Some(TacticArg::At(vec![at])),
+            ));
+            c.proof = t::hyp(&name);
+        }
+        let rules = rules_of(&goal);
+        if !rules.is_empty() {
+            out.push(t::simp_only(false, None, rules, None));
+        }
+        out
     }
 
     /// A line an `algebra` claim is made of, where the checker found it
@@ -1533,17 +1596,28 @@ impl<'a> Proof<'a> {
                     && matches!(claim.children(),
                         [l, r] if l.spelt_alike(r));
                 if same_sides && !claim.spelt_alike(node) {
-                    let goal = [RewriteAt {
+                    let goal = RewriteAt {
                         at: super::super::doc::Location::Goal,
                         said: vec![node.clone()],
                         stated: writer.formula(node).built().into_iter().collect(),
-                    }];
-                    // The rewrite leaves the sides one term, which it closes:
-                    // no cast is left to push.
+                    };
                     let mut lines = header_rewrite;
-                    lines.extend(written_out_as(&defines, &goal, writer, false));
+                    lines.extend(self.sides_written_out(&defines, goal, writer));
                     return Route::Built(doc::Proof::By(Tactic::Seq(lines)));
                 }
+                // An identity element the record drops inside a term `ring`
+                // takes whole, `0 + 0 − i` in a product over i or `u(0 + k)`:
+                // `ring` does not look inside, so the goal is taken to the
+                // claim without it first.
+                let laws = match self.dropped_inside_terms(just.line, &claim) {
+                    Route::Built(None) => None,
+                    Route::Built(Some(read)) => {
+                        claim = read.formula;
+                        let laws = read.lemmas.iter().map(|l| t::forwards(t::lemma(l)));
+                        Some(t::simp_only(false, None, laws.collect(), None))
+                    }
+                    Route::Declined(d) => return Route::Declined(d),
+                };
                 let mut haves = Vec::new();
                 for c in &mut cited {
                     match self.widened(&c.node, &c.proof, &claim, writer) {
@@ -1563,6 +1637,13 @@ impl<'a> Proof<'a> {
                 // numerals worked on, F(1 + 1).
                 let mut inside_terms = numerals_in_an_argument(&claim)
                     || cited.iter().any(|c| numerals_in_an_argument(&c.node));
+                // A power one line writes to an integer exponent, a^(j − 1 +
+                // 1), and the claim or another line to a natural one, a^j,
+                // which `ring` takes as two terms: each to an exponent the
+                // record shows at least 0 is written the natural way.
+                let natural = self.natural_powers_in_algebra(node, &mut cited, writer);
+                inside_terms |= !natural.is_empty();
+                haves.extend(natural);
                 // Two values of a function the record says the step took
                 // as one, f(n + 1 − 1) and f(n)
                 // (`CheckedTheorem::equal_by_algebra`).
@@ -1615,6 +1696,7 @@ impl<'a> Proof<'a> {
                 };
                 let mut lines: Vec<Tactic> = header_rewrite;
                 lines.extend(written_out(&defines, &self.rewritten_at(node), writer));
+                lines.extend(laws);
                 lines.extend(haves);
                 return Route::Built(haves_then(lines, proof));
             }
@@ -2260,13 +2342,40 @@ impl<'a> Proof<'a> {
             self.name_value(d, &def.name, ty, value, body, depth);
             return Route::Built(());
         }
+        // A name for maps between sets composed, `let v = u ∘ r`: a map from
+        // what the inner takes to what the outer gives, on the inner's
+        // domain.
+        if let (COMPOSITION, [_, inner], Some(types), Some(value)) = (
+            body.notation(),
+            body.children(),
+            self.writer.map_types(&body),
+            self.writer.map_term(&body),
+        ) {
+            if def.kind.is_some() {
+                return Route::no("a define of a composition said of a kind");
+            }
+            if let Route::Built(p) = self.writer.the_domain(inner) {
+                self.writer.domains.insert(def.name.clone(), p);
+            }
+            let ty = LetterType::Map {
+                from: vec![types.from],
+                to: types.to,
+            };
+            self.name_value(d, &def.name, ty, value, body, depth);
+            return Route::Built(());
+        }
         // A positive or nonnegative whole number is a natural number named
         // from its kind's fact, whatever its value's type, as `let m ∈ ℕ`
         // names one and as the elaborator puts the name among ℕ's members
         // once the kind is shown (`GOALS.md` decision 20).
         if matches!(
             def.kind.as_deref(),
-            Some("a positive integer" | "a natural number" | "a nonnegative integer")
+            Some(
+                "a positive integer"
+                    | "a natural number"
+                    | "a nonnegative integer"
+                    | "a natural number or 0"
+            )
         ) {
             return self.kinded_witness(d, &def.name, body, depth);
         }
@@ -2674,6 +2783,16 @@ impl<'a> Proof<'a> {
         let apart = self.counted_apart(says, wanted);
         if apart.is_empty() {
             return None;
+        }
+        // A count said to be a number, `(Y.ncard : ℤ) = m`, asked in ℕ∞ at
+        // that number's natural form, `Y.encard = ((m.toNat : ℕ) : ℕ∞)`,
+        // differs in the number too.
+        if let (EQUALITY, [count, value]) = (node.notation(), node.children()) {
+            if let Some(Route::Built(met)) =
+                self.count_values(count, value, &proof, says, wanted)
+            {
+                return Some(met);
+            }
         }
         // What is finite here; and where the line is a `have` of its own, a
         // part of the last step's "and", what it says of itself (`vouched`),
@@ -3249,9 +3368,9 @@ impl<'a> Proof<'a> {
     /// `entries` the record's domain of each argument in order: `hD1 _ h`,
     /// `hD1 _ h1 _ h2`, an argument its equation asks nothing of given `_`
     /// alone, `hD1 _`. h is what puts the argument in its domain, `member`
-    /// where that is the claim's member's fact. An argument whose proof is a
-    /// tactic block is written, `hD1 (0 : ℤ) (by norm_num)`: the block fixes
-    /// nothing before it runs, which `simp` asks of its rules.
+    /// where that is the claim's member's fact. An argument whose proof has a
+    /// tactic block in it is written, `hD1 (0 : ℤ) (by norm_num)`: the block
+    /// fixes nothing before it runs, which `simp` asks of its rules.
     pub(super) fn header_applied(
         &self,
         hyp: &str,
@@ -3276,14 +3395,18 @@ impl<'a> Proof<'a> {
                 Route::Built(p) => p,
                 Route::Declined(why) => return Route::Declined(why),
             };
-            let value = match (&proof.kind, &a.letter_ty) {
-                (TermKind::By(_), LeanType::Num(n)) => {
+            // A proof with a tactic in it, `add_nonneg h (by norm_num)`, is
+            // run at an argument Lean has by then, so the argument is
+            // written.
+            let by_tactic = proof.has(|k| matches!(k, TermKind::By(_)));
+            let value = match (by_tactic, &a.letter_ty) {
+                (true, LeanType::Num(n)) => {
                     match self.writer.number_fixed(&applied.arg, *n) {
                         Route::Built(v) => v,
                         Route::Declined(why) => return Route::Declined(why),
                     }
                 }
-                (TermKind::By(_), _) => match self.writer.set_term(&applied.arg) {
+                (true, _) => match self.writer.set_term(&applied.arg) {
                     Route::Built(v) => v,
                     Route::Declined(why) => return Route::Declined(why),
                 },

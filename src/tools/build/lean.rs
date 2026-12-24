@@ -29,7 +29,7 @@ use crate::lean::casts;
 use crate::lean::congruence::Congruences;
 use crate::lean::doc::bridges::BridgeModule;
 use crate::lean::doc::file::{Binder, Command, DeclProof, Declarations, Lookup, Parts};
-use crate::lean::doc::{ConstRef, Source, Tactic, TermKind};
+use crate::lean::doc::{BoundForm, ConstRef, Source, Tactic, TermKind};
 use crate::lean::expr::Writer;
 use crate::lean::items::{declaration, item, items_module, record_of, Item};
 use crate::lean::modules::{Answer, ModuleTable, TABLE};
@@ -271,11 +271,28 @@ fn parts_modules(binders: &[Binder], parts: &Parts<'_>) -> BTreeSet<String> {
         }
     }
     for t in &parts.terms {
-        let TermKind::Const(c) = &t.kind else {
-            continue;
-        };
-        if let Source::Bridge(m) = &c.source {
-            out.insert(m.name().to_string());
+        match &t.kind {
+            TermKind::Const(ConstRef {
+                source: Source::Bridge(m),
+                ..
+            }) => {
+                out.insert(m.name().to_string());
+            }
+            // A sum over a set: `norm_cast` moves a cast through it by the
+            // bridge's `rat_cast_finsum` and `int_cast_finsum`, which no
+            // term names.
+            TermKind::Bound {
+                form:
+                    BoundForm::BigOp {
+                        product: false,
+                        finite: true,
+                        ..
+                    },
+                ..
+            } => {
+                out.insert(BridgeModule::Sums.name().to_string());
+            }
+            _ => {}
         }
     }
     // A tactic a bridge defines names its module too.
@@ -917,11 +934,22 @@ fn made_with_modules(
 /// reported, with why, and nothing is written.
 pub fn run(root: &Path, wanted: &[&str]) -> Said {
     let source = Disk::new(root.to_path_buf());
-    let (mut said, checked) = match super::checked_first(&source) {
-        Ok(first) => first,
-        Err(out) => return out,
-    };
-    let made = match made_with_modules(root, &source, &checked) {
+    match super::checked_first(&source) {
+        Ok((said, checked)) => built(root, wanted, &source, said, &checked),
+        Err(out) => out,
+    }
+}
+
+/// `run` of a corpus already checked, `said` being what its check said,
+/// which what the build says is added to.
+pub fn built(
+    root: &Path,
+    wanted: &[&str],
+    source: &Disk,
+    mut said: Said,
+    checked: &CheckedCorpus,
+) -> Said {
+    let made = match made_with_modules(root, source, checked) {
         Ok(made) => made,
         Err(problem) => {
             said.complained = format!("{problem}\n");

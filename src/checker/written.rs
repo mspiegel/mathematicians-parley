@@ -670,6 +670,7 @@ fn finite_by_written(why: &FiniteBy, out: &impl Fn(&Node) -> Node) -> FiniteBy {
             Making::Powerset(w) => Making::Powerset(boxed(w)),
             Making::Builder(w) => Making::Builder(boxed(w)),
             Making::Image(w) => Making::Image(boxed(w)),
+            Making::Mapped(w) => Making::Mapped(boxed(w)),
             Making::Coset(w) => Making::Coset(boxed(w)),
             Making::Applied(name) => Making::Applied(name.clone()),
             Making::Functions(a, b) => Making::Functions(boxed(a), boxed(b)),

@@ -61,15 +61,15 @@ theorem choose_two_less (N : ℤ) (hH1 : 0 ≤ N) :
     -- 2.6. algebra, from 2.4
     have s2_6 : N - 1 = -1 := by linear_combination s2_4
     -- 2.7. calculation
-    calc (LeanBridges.Counting.choose (N + 1) (N - 1) : ℚ) = (LeanBridges.Counting.choose (1 : ℤ) (N - 1) : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose t (N - 1) : ℤ)) s2_5; push_cast at h ⊢; exact_mod_cast h)
-      _ = (LeanBridges.Counting.choose (1 : ℤ) (-1 : ℤ) : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (1 : ℤ) t : ℤ)) s2_6; push_cast at h ⊢; exact_mod_cast h)
+    calc (LeanBridges.Counting.choose (N + 1) (N - 1) : ℚ) = (LeanBridges.Counting.choose (1 : ℤ) (N - 1) : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose t (N - 1) : ℚ)) s2_5; push_cast at h ⊢; exact_mod_cast h)
+      _ = (LeanBridges.Counting.choose (1 : ℤ) (-1 : ℤ) : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (1 : ℤ) t : ℚ)) s2_6; push_cast at h ⊢; exact_mod_cast h)
       _ = 0 := by exact_mod_cast (Parley.Items.Stdlib.Counting.def_C_1 (n := (1 : ℤ)) (by norm_num))
       _ = ((N : ℚ) + 1) * (N : ℚ) / 2 := by
           have s2_4_w : (N : ℚ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2_4; push_cast at h; linear_combination h
           linear_combination ((-(N : ℚ) - 1) / (((2 : ℚ)))) * s2_4_w
   · skip
     -- 2.8. calculation
-    calc (LeanBridges.Counting.choose (N + 1) (N - 1) : ℚ) = (LeanBridges.Counting.choose (N + 1) (0 : ℤ) : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (N + 1) t : ℤ)) hC2; push_cast at h ⊢; exact_mod_cast h)
+    calc (LeanBridges.Counting.choose (N + 1) (N - 1) : ℚ) = (LeanBridges.Counting.choose (N + 1) (0 : ℤ) : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (N + 1) t : ℚ)) hC2; push_cast at h ⊢; exact_mod_cast h)
       _ = 1 := by
           have hI : (LeanBridges.Counting.choose (N + 1) (0 : ℤ) : ℚ) = 1 := by exact_mod_cast ((Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := N + 1) (add_nonneg (hH1) (by norm_num))))
           exact hI

@@ -1142,8 +1142,9 @@ names alike, among the file's theorems and its imports.
 
 The imports come before the first theorem and any define outside a theorem.
 The imports of proof files' theorems and defines have no cycle, since what a
-file imports is read before it; a library file imports nothing, and is read
-before every proof.
+file imports is read before it. A library `.records` file imports nothing. A
+library `.proof` file imports only from the library, and is read before every
+proof that is not in the library.
 
 A `define` may stand outside any theorem: before the first, or after a
 theorem's last step, where that theorem could never use it. It belongs to

@@ -24,6 +24,7 @@ public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
+public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.BigOperators
@@ -59,7 +60,9 @@ lemma binomial_row_sum (m : ℤ) (hH1 : 0 ≤ m) :
     have s1_2 : (1 ^ k.toNat : ℤ) = 1 := by (have h := (Parley.Items.Stdlib.Numbers.mun_one_power (m := k)); simp only [parley_zpow_toNat (n := k) (h := le_trans (by norm_num) (Finset.mem_Icc.mp hJ).1)] at h ⊢; exact_mod_cast h)
     -- 1.3. calculation
     calc (LeanBridges.Counting.choose m k : ℚ) * 1 ^ (m - k) * 1 ^ k.toNat = (LeanBridges.Counting.choose m k : ℚ) * 1 ^ k.toNat := by (have h := congrArg (fun t : ℚ => (LeanBridges.Counting.choose m k : ℚ) * t * 1 ^ k.toNat) s1_1; push_cast [mul_one] at h ⊢; exact_mod_cast h)
-      _ = (LeanBridges.Counting.choose m k : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose m k : ℤ) * t) s1_2; push_cast [mul_one] at h ⊢; exact_mod_cast h)
+      _ = (LeanBridges.Counting.choose m k : ℚ) := by
+          have e_w : (1 ^ k.toNat : ℚ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s1_2; push_cast at h ⊢; linear_combination h
+          (have h := congrArg (fun t : ℚ => (LeanBridges.Counting.choose m k : ℚ) * t) e_w; push_cast [mul_one] at h ⊢; exact_mod_cast h)
   -- 2. arithmetic
   have s2 : (1 + 1 : ℤ) = 2 := by norm_num
   -- 3. calculation
@@ -68,6 +71,8 @@ lemma binomial_row_sum (m : ℤ) (hH1 : 0 ≤ m) :
     _ = (1 + 1) ^ m.toNat := by
         have hI : (1 + 1) ^ m.toNat = (∑ k ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose m k : ℚ) * 1 ^ (m - k) * 1 ^ k.toNat : ℚ)) := by (have h := ((Parley.Proofs.Wiedijk.Binomial.Binomial.binomial (x := (1 : ℝ)) (y := (1 : ℝ)) (n := m) hH1)); rify; exact_mod_cast h)
         exact hI.symm
-    _ = 2 ^ m.toNat := by (have h := congrArg (fun t : ℤ => t ^ m.toNat) s2; push_cast at h ⊢; exact_mod_cast h)
+    _ = 2 ^ m.toNat := by
+        have e_w : (1 + 1 : ℚ) = 2 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2; push_cast at h ⊢; linear_combination h
+        exact congrArg (fun t : ℚ => t ^ m.toNat) e_w
 
 end Parley.Proofs.Hammack.WeightedBinomialSum.BinomialRowSum

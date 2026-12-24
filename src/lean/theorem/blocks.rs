@@ -14,7 +14,8 @@ use crate::formula::symbol::Symbol;
 use crate::matching;
 use crate::matching::{Binding, Meeting};
 use crate::notations::{
-    FOR_ALL, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, POWERSET, THERE_IS, THERE_IS_SOME,
+    EMPTY_SET, FOR_ALL, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, POWERSET, THERE_IS,
+    THERE_IS_SOME,
 };
 use crate::sorts::introduction::{Form, Introduction};
 
@@ -1431,6 +1432,23 @@ impl<'a> Proof<'a> {
         Route::Built(())
     }
 
+    /// What ∅ holds where a step claims something "for all x ∈ ∅", by what
+    /// it says of x (`Writer::held_as_used`); None where it claims no such
+    /// thing, or what it says gives x no type.
+    fn members_claimed(&self, step: &Step) -> Option<super::super::expr::Members> {
+        let sentences = step.claim.sentences();
+        sentences
+            .iter()
+            .filter_map(|s| self.rec.page.get(s))
+            .flat_map(|n| n.walk())
+            .find_map(|n| match (n.notation(), n.children()) {
+                (FOR_ALL, [x, set, body]) if set.notation() == EMPTY_SET => {
+                    self.writer.held_as_used(x, &[body])
+                }
+                _ => None,
+            })
+    }
+
     /// Whether an opening line lets the letter of an induction on parts,
     /// `Y ⊆ X`, read as Y ∈ 𝒫X.
     pub(super) fn lets_part_letter(&self, o: &Opener, letter: &str) -> bool {
@@ -1641,12 +1659,18 @@ impl<'a> Proof<'a> {
                                 &mut self.writer,
                                 node,
                             );
-                            self.intro(
-                                depth,
-                                vec![super::super::names::letter(&letter)],
-                                o.line,
-                                &spot,
-                            );
+                            // A "for all" states that its function maps the
+                            // one set into the other, `Set.MapsTo p Set.univ
+                            // Set.univ`, though Lean's types say it
+                            // (`quantified_over_functions`).
+                            let states_it = self
+                                .next_guard()
+                                .is_some_and(|g| maps_to_codomain(&g).is_some());
+                            let mut names = vec![super::super::names::letter(&letter)];
+                            if states_it {
+                                names.push(label.clone());
+                            }
+                            self.intro(depth, names, o.line, &spot);
                             continue;
                         }
                         // `let f : X → Y` between sets: the map and the fact
@@ -1697,6 +1721,11 @@ impl<'a> Proof<'a> {
                                 (false, _, _) => None,
                                 (true, POWERSET, [whole]) => {
                                     self.writer.set_members(whole).map(LetterType::Set)
+                                }
+                                // ∅, whose members the claim's "for all x ∈
+                                // ∅" says of what it says of x.
+                                (true, EMPTY_SET, _) => {
+                                    self.members_claimed(step).map(|m| m.letter())
                                 }
                                 (true, _, _) => {
                                     self.writer.members_of(set).map(|m| m.letter())

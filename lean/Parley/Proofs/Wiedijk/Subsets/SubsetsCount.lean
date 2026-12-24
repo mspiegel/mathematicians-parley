@@ -65,11 +65,11 @@ theorem subsets_count {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0
       -- 1. mun:card-zero, from C1
       have s1 : X = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := X) (by simpa only [Int.reduceToNat, Nat.cast_zero] using hC1))
       -- 2. mun:card-singleton x := ∅
-      have s2 : (({∅} : Set (Set α)).ncard : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_singleton (x := (∅ : Set α)))
+      have s2 : (({(∅ : Set α)} : Set (Set α)).ncard : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_singleton (x := (∅ : Set α)))
       -- 3. calculation
-      have s3 : 𝒫 X = ({∅} : Set (Set α)) := by
+      have s3 : 𝒫 X = ({(∅ : Set α)} : Set (Set α)) := by
         calc 𝒫 X = 𝒫 (∅ : Set α) := congrArg (fun t : Set α => 𝒫 t) s1
-          _ = ({∅} : Set (Set α)) := by exact Parley.Items.Stdlib.Sets.mun_powerset_empty
+          _ = ({(∅ : Set α)} : Set (Set α)) := by exact Parley.Items.Stdlib.Sets.mun_powerset_empty
       -- 4. substitute 𝒫X = {∅} (line 3) into line 2
       have s4 : ((𝒫 X).ncard : ℤ) = 1 := Eq.subst (motive := (fun t : Set (Set α) => (t.ncard : ℤ) = 1)) s3.symm s2
       -- 5. calculation
@@ -92,22 +92,13 @@ theorem subsets_count {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0
       have s8 : (U.ncard : ℤ) = 2 ^ k.toNat := by exact (hIH (X \ ({a} : Set α)) (by (have h := congrArg Int.toNat (s7); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq (((Set.finite_of_encard_eq_coe hC2).subset (fun _ h => h.1) : (X \ ({a} : Set α) : Set α).Finite)), h])))
       -- 9. lem:add-element-bijection X := X ∖ {a}, from D1, D2
       have r260_1 : ¬ a ∈ X \ ({a} : Set α) := by exact (Parley.Items.Stdlib.Sets.mun_not_in_difference (X := X) (a := a))
-      have s9 : ∃ g : Set α → Set α, Set.BijOn g U T := by
-        simp only [hD1, hD2] at ⊢
-        push_cast at ⊢
-        (have h := (Parley.Proofs.Wiedijk.Subsets.AddElementBijection.add_element_bijection (X := X \ ({a} : Set α)) (a := a) r260_1); push_cast at h; exact h)
+      have s9 : ∃ g : Set α → Set α, Set.BijOn g U T := by exact (Parley.Proofs.Wiedijk.Subsets.AddElementBijection.add_element_bijection (X := X \ ({a} : Set α)) (a := a) r260_1)
       -- 10. mun:card-bijection X := U, Y := T, m := 2ᵏ, from 8, 9
       have s10 : (T.ncard : ℤ) = 2 ^ k.toNat := by rw [Set.ncard_def, (Parley.Stdlib.Counting.CardBijection.card_bijection (X := U) (Y := T) (m := (2 ^ k.toNat : ℤ)) (pow_nonneg (by norm_num) _) (by (have h := congrArg Int.toNat (s8); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD1_finite : (U : Set (Set α)).Finite)), h])) s9), ENat.toNat_coe, Int.toNat_of_nonneg (pow_nonneg (by norm_num) _)]
       -- 11. lem:powerset-split-disjoint, from D1, D2, 6
-      have s11 : U ∩ T = ∅ := by
-        simp only [hD1, hD2] at ⊢
-        push_cast at ⊢
-        (have h := (Parley.Proofs.Wiedijk.Subsets.PowersetSplitDisjoint.powerset_split_disjoint (X := X) (a := a) s6); push_cast at h; exact h)
+      have s11 : U ∩ T = ∅ := by exact (Parley.Proofs.Wiedijk.Subsets.PowersetSplitDisjoint.powerset_split_disjoint (X := X) (a := a) s6)
       -- 12. thm:powerset-split, from D1, D2, 6
-      have s12 : 𝒫 X = U ∪ T := by
-        simp only [hD1, hD2] at ⊢
-        push_cast at ⊢
-        (have h := (Parley.Proofs.Wiedijk.Subsets.PowersetSplit.powerset_split (X := X) (a := a) s6); push_cast at h; exact h)
+      have s12 : 𝒫 X = U ∪ T := by exact (Parley.Proofs.Wiedijk.Subsets.PowersetSplit.powerset_split (X := X) (a := a) s6)
       -- 13. mun:card-disjoint-union X := U, Y := T, m := 2ᵏ, n := 2ᵏ, from 8, 10, 11
       have s13 : ((U ∪ T).ncard : ℤ) = 2 ^ k.toNat + 2 ^ k.toNat := by exact (Parley.Items.Stdlib.Counting.mun_card_disjoint_union (X := U) (Y := T) (m := (2 ^ k.toNat : ℤ)) (pow_nonneg (by norm_num) _) (n := (2 ^ k.toNat : ℤ)) (pow_nonneg (by norm_num) _) (by (have h := congrArg Int.toNat (s8); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD1_finite : (U : Set (Set α)).Finite)), h])) (by (have h := congrArg Int.toNat (s10); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD2_finite : (T : Set (Set α)).Finite)), h])) s11)
       -- 14. substitute 𝒫X = U ∪ T (line 12) into line 13

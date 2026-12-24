@@ -79,7 +79,9 @@ lemma relation_shrinks (n : ℤ) (hH1 : 0 ≤ n) (a : ℤ → ℤ) (p : ℤ) (hH
     have s1_7 : abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) * (A : ℝ)) ≤ (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (abs (a k : ℝ) : ℝ)) * E := by
       calc abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) * (A : ℝ)) = abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (a 0 : ℝ) * Real.exp (0 : ℝ) * (A : ℝ)) := congrArg (fun t : ℝ => abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - t * (A : ℝ))) s1_1
         _ = abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (a 0 : ℝ) * 1 * (A : ℝ)) := congrArg (fun t : ℝ => abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (a 0 : ℝ) * t * (A : ℝ))) s1_3
-        _ = abs 0 := by (have h := congrArg (fun t : ℤ => abs t) s1_6; push_cast at h ⊢; exact_mod_cast h)
+        _ = abs 0 := by
+            have e_w : (a 0 : ℝ) * (A : ℝ) + (p : ℝ) * 0 - (a 0 : ℝ) * 1 * (A : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s1_6; push_cast at h ⊢; linear_combination h
+            exact congrArg (fun t : ℝ => abs t) e_w
         _ = 0 := by exact_mod_cast Parley.Items.Stdlib.Numbers.mun_abs_zero
         _ ≤ abs (a 0 : ℝ) * E := s1_5
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (abs (a k : ℝ) : ℝ)) * E := by

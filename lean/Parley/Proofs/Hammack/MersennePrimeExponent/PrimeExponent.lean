@@ -1,17 +1,14 @@
 module
 
-public import PowerTactics
 public import Batteries.Tactic.Init
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
-public import Mathlib.Algebra.Order.GroupWithZero.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Nat.Prime.Defs
-public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
@@ -28,7 +25,6 @@ public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.NormNum.Prime
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
-public import Mathlib.Tactic.Qify
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
@@ -117,9 +113,8 @@ theorem prime_exponent (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (2 ^ n.toNat - 1
     obtain ⟨q, s4_8a, ⟨s4_8b, s4_8c⟩⟩ := (Parley.Proofs.Hammack.MersennePrimeExponent.PowerMultipleQuotient.power_multiple_quotient (d := d) hK1 (m := e) s4_4)
     -- 4.9. calculation
     have s4_9 : 2 ^ n.toNat - 1 = (2 ^ d.toNat - 1) * q := by
-      qify
-      calc (2 ^ n.toNat - 1 : ℚ) = 2 ^ (d * e) - 1 := by (have h := congrArg (fun t : ℤ => ((2 ^ t - 1) : ℚ)) s4_2; simp only [parley_zpow_toNat (n := n) (h := le_of_lt (lt_of_le_of_lt (by norm_num) s3)), parley_zpow_toNat (n := d * e) (h := mul_nonneg (le_of_lt hK1) (le_of_lt (lt_of_le_of_lt (by norm_num) s4_3)))] at h ⊢; exact_mod_cast h)
-        _ = (2 ^ d.toNat - 1) * (q : ℚ) := by (have h := s4_8b; simp only [parley_zpow_toNat (n := d * e) (h := mul_nonneg (le_of_lt hK1) (le_of_lt (lt_of_le_of_lt (by norm_num) s4_3)))] at h ⊢; exact_mod_cast h)
+      calc (2 ^ n.toNat - 1 : ℤ) = 2 ^ (d * e).toNat - 1 := by (have h := congrArg (fun t : ℤ => ((2 ^ t.toNat - 1) : ℤ)) s4_2; push_cast at h ⊢; exact_mod_cast h)
+        _ = (2 ^ d.toNat - 1) * q := s4_8b
     -- 4.10. def:divides d := 2ᵈ − 1, n := 2ⁿ − 1, from 4.9
     have s4_10 : (2 ^ d.toNat - 1 : ℤ) ∣ (2 ^ n.toNat - 1 : ℤ) := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 ^ d.toNat - 1 : ℤ)) (n := (2 ^ n.toNat - 1 : ℤ)))).mpr ⟨q, s4_9⟩
     -- 4.11. lem:two-power-bound

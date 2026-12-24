@@ -71,10 +71,7 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
   -- 6. mun:function-into
   have s6 : Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := h) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
   -- 7. thm:continuous-linear D := [a, b], m := −m, b := 0, from D2, 1
-  have s7 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (h x - h c) < ε))) := by
-    simp only [hD2] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Stdlib.Continuity.ContinuousLinear.continuous_linear (D := (Set.Icc a b : Set ℝ)) s1 (m := -m) (b := (0 : ℝ))); push_cast at h; exact h)
+  have s7 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (h x - h c) < ε))) := by exact (Parley.Stdlib.Continuity.ContinuousLinear.continuous_linear (D := (Set.Icc a b : Set ℝ)) s1 (m := -m) (b := (0 : ℝ)))
   -- 8. mun:function-sum-type X := [a, b], Y := [a, b], g := h, from H4, 1, 6
   have s8 : Set.MapsTo (f + h) ((Set.Icc a b : Set ℝ) ∩ (Set.Icc a b : Set ℝ)) (Set.univ : Set ℝ) := by exact (Parley.Stdlib.Functions.FunctionSumType.function_sum_type (X := (Set.Icc a b : Set ℝ)) s1 (Y := (Set.Icc a b : Set ℝ)) s1 (f := f) (Set.mapsTo_univ _ _) (g := h) (Set.mapsTo_univ _ _))
   -- 9. substitute

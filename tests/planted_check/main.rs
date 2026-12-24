@@ -20,7 +20,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use parley::checker;
-use parley::checker::Clean;
+use parley::checker::{Clean, Reach};
+use parley::citing::largest_search;
 use parley::corpus::proof::METHODS;
 use parley::source::{Disk, Memory, Overlay, Source};
 use parley::threads::in_order_slots;
@@ -350,8 +351,15 @@ fn outcome(case: &Case, clean: &Memory, read: &Clean) -> (String, bool, String) 
     };
     // Only what the edits reach is checked: a case passes only where its
     // problem is reported, and a theorem left unchecked can only leave a
-    // problem out.
-    let out = read.run_edited(&tree, &case.checked()).printed;
+    // problem out. So the files the case names are checked first, and what
+    // imports them only where the problem does not show there: a library
+    // file is imported by most of the corpus.
+    let checked = case.checked();
+    let mut out = read.run_edited(&tree, &checked, Reach::Named).printed;
+    if !out.contains(case.expect) {
+        out = read.run_edited(&tree, &checked, Reach::Importers).printed;
+        println!("TWICE|{}", case.name);
+    }
     if out.contains(case.expect) {
         return (format!("  caught        {}", case.name), false, out);
     }
@@ -943,6 +951,11 @@ fn an_operation_arithmetic_does_not_work_out_is_named_once() {
     assert_eq!(out.matches("works out floor").count(), 1, "{out}");
 }
 
+/// The most one citation search over the corpus may ask of the facts
+/// (`largest_search`), with room above what the corpus asks for proofs still
+/// to be written.
+const SEARCH_LIMIT: usize = 1_000;
+
 #[test]
 fn the_checker_catches_every_planted_defect() {
     let clean = clean();
@@ -951,6 +964,17 @@ fn the_checker_catches_every_planted_defect() {
         base.printed.contains("\n0 problem(s)\n"),
         "the corpus is not clean, so a planted defect proves nothing:\n{}",
         base.printed
+    );
+    // The citation search over the corpus stays small. The search for which
+    // facts supply an item's hypotheses backtracks, and can grow with every
+    // arrangement of the facts; one that has grown is slow before it is
+    // wrong, and this finds it by count. It is asked here, before any defect
+    // is planted, since this is the test that checks the whole corpus.
+    let largest = largest_search();
+    println!("the largest citation search asked {largest} hypotheses");
+    assert!(
+        largest <= SEARCH_LIMIT,
+        "a citation search asked {largest} hypotheses, more than {SEARCH_LIMIT}"
     );
     let cases = cases();
     let results = in_order_slots(
@@ -1014,7 +1038,7 @@ fn a_clean_reading_kept_reports_what_a_fresh_one_does() {
 fn kept_unlike_fresh(case: &Case, clean: &Memory, read: &Clean) -> Option<String> {
     let tree = plant(case, clean).ok()?;
     let edited = case.checked();
-    let kept = read.run_edited(&tree, &edited).printed;
+    let kept = read.run_edited(&tree, &edited, Reach::Importers).printed;
     let fresh = checker::run_edited(&tree, &edited).printed;
     (kept != fresh)
         .then(|| format!("{}\n  kept:\n{kept}\n  fresh:\n{fresh}", case.name))

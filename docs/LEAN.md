@@ -540,6 +540,18 @@ takes X over `Set α`. A set of functions between finite sets, and a product
 of finite sets, is finite (`functions_from_finite`, `Set.Finite.prod`), so
 their counts are natural numbers.
 
+**A set of functions holds Lean functions on the whole type.**
+`the functions from X to Y` is the bridges' `functions_from X Y`: the
+functions that take X into Y and have one value everywhere off X. A page's
+function has values on X alone, so each member is one function of the page's,
+and the set has as many members as the page's. A page's function f that is
+put where a member is wanted is `heldTo f X`, f on X and that one value
+elsewhere. `heldTo_self` says a member is itself so held, and `heldTo_eq`
+that two functions agreeing on X are held to one. Where a line and a claim
+differ only in what is held, the bridge tactic `reads_held` reads each
+`heldTo f X` as f. A "for all σ ∈ the functions from X to Y" of an item is
+met with the page's "for all σ : X → Y" by `reads_functions`.
+
 `X exists` is `LeanBridges.ZF.IsSet X`: X is one of ZF's sets
 (`corpus/lean-bridges/ZF.lean`). The bridge's class `Sets α` says which
 things of a type are sets, and which of Mathlib's `ZFSet`s each one is. Every
@@ -574,7 +586,8 @@ form in each theorem.
 **When a set is finite.** A set is finite where a hypothesis or a line in
 scope says so in words (`A is finite`, `B ⊆ A` of a finite A). It is also
 finite where it is ∅, listed, a range, or made by ∖, ∩, ∪, 𝒫, {x ∈ A : …} or
-{E(s) : s ∈ A} from finite sets. A count given as a number the page shows is
+{E(s) : s ∈ A} from finite sets, or f[A] of a finite A. A line that gives a
+set's count by the counts of finite sets, |X| = |Y|·m, makes X finite too. A count given as a number the page shows is
 at least 1, |Y| = 2 or |Y| = k + 1 of a k ∈ ℕ₀, makes its set finite in its
 own line and the lines after it. Such a line is written in ℕ,
 `(Y.ncard : ℤ) = k + 1`, since no infinite set satisfies it. A count given as
@@ -607,6 +620,12 @@ condition, is built as written and met with the claim by `exact_mod_cast`,
 since `qify` and `rify` would rewrite the condition under its binder. Where a
 set is not shown finite by these, a relation that computes with its count is
 not written.
+
+A calculation row whose counts are in ℕ∞, each of a finite set, is proved in
+ℤ and taken up to ℕ∞. A substitution that puts a finite set's count into such
+a line does the same with its equation. ∅ is told the type of its members
+where nothing beside it gives one, and "∅ is finite" is `Set.finite_empty` at
+whatever type it is read.
 
 **Functions combined at each point are Mathlib's operations on functions.**
 f + g, f − g and f·g are `f + g`, `f - g` and `f * g` on the whole type, and
@@ -970,6 +989,15 @@ past which |x(n) − L| < ε, and a series as the L its partial sums tend to;
 Floor takes ℝ, as set.mm's does, and a term the theorem takes
 the floor of is a real wherever it is written. A claim about natural numbers
 inside a limit's proof is written in ℝ from the start.
+
+A sum over a set given by a condition, Σ(p ∈ S) 1/p, is Mathlib's `∑ᶠ`, which
+its cast tactics do not enter. `LeanBridges.Sums.rat_cast_finsum` and
+`int_cast_finsum` take such a sum from ℚ or ℤ to ℝ, and `norm_cast` uses
+them.
+
+A line restated with a define's name written out, `W ≥ 0` from `Σ|a(k)| ≥ 0`
+of W = Σ|a(k)|, has the name's equation put in the line and in the claim, and
+the casts pushed in, so the two meet in the wider type.
 
 ## Fields
 

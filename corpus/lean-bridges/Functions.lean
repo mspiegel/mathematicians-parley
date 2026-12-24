@@ -173,6 +173,35 @@ theorem heldTo_eq {α β : Type*} [Nonempty β] {f g : α → β} {X : Set α} :
     · rw [heldTo_apply f hx, heldTo_apply g hx, h hx]
     · simp [heldTo, hx]
 
+/-- f held to X takes a part of X where f does. -/
+theorem heldTo_mapsTo {α β : Type*} [Nonempty β] {f : α → β} {X Z : Set α} {Y : Set β}
+    (hZ : Z ⊆ X) : Set.MapsTo (heldTo f X) Z Y ↔ Set.MapsTo f Z Y :=
+  forall₂_congr fun _ hx => by rw [heldTo_apply f (hZ hx)]
+
+/-- f held to X is one-to-one on a part of X where f is. -/
+theorem heldTo_injOn {α β : Type*} [Nonempty β] {f : α → β} {X Z : Set α} (hZ : Z ⊆ X) :
+    Set.InjOn (heldTo f X) Z ↔ Set.InjOn f Z :=
+  Set.EqOn.injOn_iff fun _ hx => heldTo_apply f (hZ hx)
+
+/-- f held to X takes a part of X onto Y where f does. -/
+theorem heldTo_surjOn {α β : Type*} [Nonempty β] {f : α → β} {X Z : Set α} {Y : Set β}
+    (hZ : Z ⊆ X) : Set.SurjOn (heldTo f X) Z Y ↔ Set.SurjOn f Z Y :=
+  Set.EqOn.surjOn_iff fun _ hx => heldTo_apply f (hZ hx)
+
+/-- What a statement says of f held to X, said of f: `h : … heldTo f X …`
+closes the goal it is but for that. -/
+macro "reads_held" h:term : tactic =>
+  `(tactic| simpa (config := { contextual := true }) only [heldTo_mem, heldTo_eq,
+      heldTo_mapsTo subset_rfl, heldTo_injOn subset_rfl, heldTo_surjOn subset_rfl,
+      heldTo_apply] using $h)
+
+/-- `h`, said of each of the functions from X to Y, said of every function
+that takes X into Y, which held to X is one of them. -/
+macro "reads_functions" h:term : tactic =>
+  `(tactic| (
+    intro f hf
+    reads_held ($h (heldTo f _) (heldTo_mem.mpr hf))))
+
 /-- A function from ↥X to ↥Y as one of the functions from X to Y. -/
 noncomputable def ofSub {α β : Type*} [Nonempty β] {X : Set α} {Y : Set β} (h : ↥X → ↥Y)
     (x : α) : β := by

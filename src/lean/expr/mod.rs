@@ -30,7 +30,7 @@ use crate::notations::{
 };
 use crate::outcome::Route;
 
-use crate::citing::finite::FiniteSets;
+use crate::citing::finite::{is_finite, FiniteSets};
 use crate::citing::number_sets::Between;
 use crate::citing::things::{ThingTypes, Things};
 use crate::citing::Introduced;
@@ -903,7 +903,14 @@ impl<'a> Writer<'a> {
             })
             .collect();
         for (name, system) in self.recorded_systems.iter() {
-            systems.insert(name.clone(), *system);
+            // An integer a later line says is a natural number, `j ∈ ℕ` of
+            // `let j = p − 1, an integer`.
+            let system = match (system, self.wholes.get(name)) {
+                (S::Z, Some(System::Positive)) => S::N,
+                (S::Z, Some(System::NonNegative)) => S::N0,
+                (s, _) => *s,
+            };
+            systems.insert(name.clone(), system);
         }
         systems
     }
@@ -933,9 +940,15 @@ impl<'a> Writer<'a> {
                     b.least >= least && bounds::BoundsAsk::same(self, &b.term, t)
                 })
         };
+        // The count of a set known finite is a natural number.
+        let counted = |t: &Node, s: rules::System| {
+            rules::System::N0.within(s)
+                && matches!((t.notation(), t.children()),
+                    (CARDINALITY, [set]) if is_finite(&self.finite, set))
+        };
         // What the one rule says over no lines, or what such a bound says.
         let said = |t: &Node, s: rules::System| {
-            membership::holds(t, s, &given) || bounded(t, s)
+            membership::holds(t, s, &given) || bounded(t, s) || counted(t, s)
         };
         citing::within(node, rules::System::N0, &letters, &nonzero, &said)
     }
@@ -1064,6 +1077,11 @@ impl<'a> Writer<'a> {
         let Some(m) = &self.motive else {
             return node.clone();
         };
+        // A part the letter is not in is the line's own, its bound letters as
+        // the line writes them.
+        if !node.names().contains(m.letter.as_str()) {
+            return node.clone();
+        }
         let put = Binding::from([(Symbol::of(&m.letter), m.stands_for.clone())]);
         matching::substitute_apart_by(node, &put, &self.grammar.binders())
     }

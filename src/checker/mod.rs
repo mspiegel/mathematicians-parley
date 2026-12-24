@@ -578,6 +578,20 @@ pub fn checked(source: &dyn Source) -> Result<CheckedCorpus, Outcome> {
     checked_where(source, |_| true)
 }
 
+/// `checked` on `slots` workers, whatever `PARLEY_THREADS` says, as
+/// `run_slots` is `run`.
+pub fn checked_slots(
+    source: &dyn Source,
+    slots: usize,
+) -> Result<CheckedCorpus, Outcome> {
+    let ask = Ask {
+        wanted: &|_| true,
+        pairs: PairsAsked::Yes,
+        conditions: ConditionsAsked::Yes,
+    };
+    front_on(slots, source, &ask).map(|f| f.checked)
+}
+
 /// The corpus as the checker read it, which the build builds from, and the
 /// checker's record of each theorem it was asked for.
 pub struct CheckedCorpus {
@@ -995,15 +1009,31 @@ pub fn part_bounds_of(
         if claimed.len() > 1 {
             lines.extend(page::conjoined(grammar, claimed));
         }
+        // The lines of the step's reason: its own, its rows' and its requires
+        // lines', up to the next step's.
+        let rows_end = thm
+            .steps
+            .get(i + 1)
+            .map_or(usize::MAX, |next| next.just.line);
+        // Each term of its calculation.
+        lines.extend(
+            record
+                .page
+                .entries()
+                .filter(|(key, _)| (step.just.line..rows_end).contains(&key.line))
+                .map(|(_, node)| node.clone()),
+        );
         // What the item the step cites says at the citation's values, and
-        // each its requires lines cite: its conclusion and each hypothesis a
+        // each that a row of its calculation or a requires line cites: its
+        // conclusion and each hypothesis a
         // line supplies, as the checker read them there (`Cited::met_trees`,
         // `Supplied::met_trees`).
-        let by_requires = step
-            .requires
+        let by_lines = record
+            .cited_requires
             .iter()
-            .filter_map(|r| record.cited_requires.get(&r.line));
-        for cited in record.cited.get(i).into_iter().flatten().chain(by_requires) {
+            .filter(|(line, _)| (step.just.line..rows_end).contains(*line))
+            .map(|(_, cited)| cited);
+        for cited in record.cited.get(i).into_iter().flatten().chain(by_lines) {
             let met = cited.met_trees.iter().flatten();
             let supplied = cited.supplied.iter().filter_map(|s| s.met_trees.as_ref());
             lines.extend(met.chain(supplied).map(|t| t.item.clone()));
@@ -1034,10 +1064,6 @@ pub fn part_bounds_of(
         // the recorded places makes (`CheckedTheorem::substituted`, of the
         // step and of each row of its calculation, its sentences and the
         // rows of its `substitute`).
-        let rows_end = thm
-            .steps
-            .get(i + 1)
-            .map_or(usize::MAX, |next| next.just.line);
         let substituted = record
             .substituted
             .iter()
@@ -1570,9 +1596,27 @@ fn counts_of(corpus: &Corpus) -> Counts {
 /// is `run`'s to answer.
 pub fn run_edited(source: &dyn Source, edited: &[String]) -> Outcome {
     match read_corpus(source, &FileReads::new()) {
-        Ok(read) => edited_run(read, None, edited),
+        Ok(read) => edited_run(read, None, edited, Reach::Importers, BuildsRead::Yes),
         Err(out) => out,
     }
+}
+
+/// Which theorems a run of an edited corpus checks (`edited_run`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Reach {
+    /// Those of the files named, and of every file an edit to them can
+    /// reach (`reached_from`).
+    Importers,
+    /// Those of the files named, and of no other.
+    Named,
+}
+
+/// Whether a run of an edited corpus also makes what a build reads of it
+/// (`edited_run`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum BuildsRead {
+    Yes,
+    No,
 }
 
 /// The readings a clean reading keeps (`Clean`), and the files changed
@@ -1582,11 +1626,19 @@ struct Kept<'k> {
     changed: &'k [String],
 }
 
-/// `front` of the theorems an edit to `edited` can reach, in one thread,
+/// `front` of the theorems of `edited` that `reach` says, in one thread,
 /// the readings `kept` holds taken as they are: the steps `front` takes for
-/// each theorem and for the library, so that what it reports is what
-/// `front` reports of those theorems.
-fn edited_run(read: Read, kept: Option<Kept<'_>>, edited: &[String]) -> Outcome {
+/// each theorem, so that what it reports is what `front` reports of those
+/// theorems. What `front` makes after them for a build, the library's
+/// reading and each record written out, reports nothing; it is made where
+/// `builds` says, to see that it can be.
+fn edited_run(
+    read: Read,
+    kept: Option<Kept<'_>>,
+    edited: &[String],
+    reach: Reach,
+    builds: BuildsRead,
+) -> Outcome {
     let all = |_: &Theorem| true;
     let ask = Ask {
         wanted: &all,
@@ -1605,18 +1657,30 @@ fn edited_run(read: Read, kept: Option<Kept<'_>>, edited: &[String]) -> Outcome 
             CorpusChecks::Run,
             Sorting::Read(reuse.as_ref()),
             |_, c| {
-                let reached = reached_from(c.scopes, edited);
+                let reached = match reach {
+                    Reach::Importers => reached_from(c.scopes, edited),
+                    Reach::Named => edited.iter().map(String::as_str).collect(),
+                };
                 let theorems = c.theorems;
                 let mut at = (0..theorems.len())
                     .filter(|&i| reached.contains(theorems[i].path.as_str()));
                 let taken = taken(c, &ask, || at.next());
-                (taken, library_reading(c, &corpus.records))
+                let library = (builds == BuildsRead::Yes)
+                    .then(|| library_reading(c, &corpus.records));
+                (taken, library)
             },
         )
     };
     let (report, counts, (taken, library)) = match checked {
         Ok(checked) => checked,
         Err(out) => return out,
+    };
+    let Some(library) = library else {
+        let mut report = report;
+        for t in taken {
+            report.problems.extend(t.record.problems);
+        }
+        return summary(report, counts);
     };
     match finished(corpus, report, counts, taken, library) {
         Ok(front) => front.said(),
@@ -2053,8 +2117,14 @@ impl Clean {
     }
 
     /// `run_edited` of the corpus under `source`, which says what it does
-    /// and what it reports.
-    pub fn run_edited(&self, source: &dyn Source, edited: &[String]) -> Outcome {
+    /// and what it reports, with the theorems of `edited` checked that
+    /// `reach` says.
+    pub fn run_edited(
+        &self,
+        source: &dyn Source,
+        edited: &[String],
+        reach: Reach,
+    ) -> Outcome {
         let read = match read_corpus(source, &self.files) {
             Ok(read) => read,
             Err(out) => return out,
@@ -2068,7 +2138,7 @@ impl Clean {
             readings: &self.readings,
             changed: &changed,
         });
-        edited_run(read, kept, edited)
+        edited_run(read, kept, edited, reach, BuildsRead::No)
     }
 
     /// The files whose bytes differ from the clean reading's, or which one

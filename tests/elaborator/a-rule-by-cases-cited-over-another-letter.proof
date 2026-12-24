@@ -1,0 +1,92 @@
+import mundane theorem    stdlib/functions/function-into
+import axiom              stdlib/reasoning/excluded-middle
+
+lemma a-swap-is-a-function
+  let A be a set                                                      (H1)
+  let a ∈ A                                                           (H2)
+  let b ∈ A                                                           (H3)
+  let s(i) = b    if i = a
+             i    otherwise,  for i ∈ A                               (D1)
+         reads i with a sent to b
+  then s : A → A. s(a) = b.
+
+1.  For all i ∈ A, if i = a then s(i) = b.
+    proof
+    let i ∈ A                                                         (K1)
+    assume i = a                                                      (A1)
+
+    1.1.  s(i) = b
+          D1, from A1, K1
+
+2.  s(a) = b
+    instantiate i := a in line 1, from H2
+
+3.  For all i ∈ A, s(i) ∈ A.
+    proof
+    let i ∈ A                                                         (K2)
+
+    3.1.  i = a or i ≠ a
+          axi:excluded-middle P := i = a
+
+    3.2.  s(i) ∈ A
+          cases, from 3.1
+
+          case
+          assume i = a                                                (C1)
+
+          3.2.1. s(i) = b
+                 D1, from C1, K2
+
+          3.2.2. s(i) ∈ A
+                 substitute s(i) = b (line 3.2.1) into H3
+
+          case
+          assume i ≠ a                                                (C2)
+
+          3.2.3. s(i) = i
+                 D1, from C2, K2
+
+          3.2.4. s(i) ∈ A
+                 substitute s(i) = i (line 3.2.3) into K2
+
+4.  s : A → A
+    mun:function-into, from 3
+    requires s is a function on A: from D1
+
+5.  s : A → A. s(a) = b.
+    join 2, 4
+
+theorem a-rule-by-cases-cited-over-another-letter
+  note        The lemma's rule is over i and the page's over y.
+  let A be a set                                                      (H1)
+  let c ∈ A                                                           (H2)
+  let d ∈ A                                                           (H3)
+  then there is f : A → A with f(c) = d
+
+let r(y) = d    if y = c
+           y    otherwise,  for y ∈ A                                 (D1)
+       reads y with c sent to d
+
+1.  r : A → A. r(c) = d.
+    lem:a-swap-is-a-function a := c, b := d, from D1, H2, H3
+
+2.  There is f : A → A with f(c) = d.
+    exhibit, from 1
+
+theorem a-rule-by-cases-cited-over-another-letter-and-at-that-letter
+  note        The page's element is named i, as the lemma's rule letter is:
+              putting i for a in "i = a" is not "i = i".
+  let A be a set                                                      (H1)
+  let i ∈ A                                                           (H2)
+  let d ∈ A                                                           (H3)
+  then there is f : A → A with f(i) = d
+
+let r(y) = d    if y = i
+           y    otherwise,  for y ∈ A                                 (D1)
+       reads y with i sent to d
+
+1.  r : A → A. r(i) = d.
+    lem:a-swap-is-a-function a := i, b := d, from D1, H2, H3
+
+2.  There is f : A → A with f(i) = d.
+    exhibit, from 1

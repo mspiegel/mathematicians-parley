@@ -39,6 +39,7 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
+public import Mathlib.Tactic.Ring.RingNF
 public import Mathlib.Tactic.Set
 public import Parley.Items.Stdlib.Counting
 public import Parley.Items.Stdlib.Functions
@@ -87,7 +88,9 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
     have r175_1 : 0 ≤ m - k := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := m) (k := k) hJ)
     have r175_2 : m - k + 1 = m + 1 - k := by exact s9_2
     calc x * t k = x * ((LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ k.toNat) := congrArg (fun u : ℂ => x * u) s9_1
-      _ = (LeanBridges.Counting.choose m k : ℂ) * (x ^ (m - k) * x) * y ^ k.toNat := by ring1
+      _ = (LeanBridges.Counting.choose m k : ℂ) * (x ^ (m - k) * x) * y ^ k.toNat := by
+          simp only [parley_zpow_toNat (n := m - k) (h := r175_1)]
+          ring_nf
       _ = (LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat := congrArg (fun u : ℂ => (LeanBridges.Counting.choose m k : ℂ) * u * y ^ k.toNat) s9_3
   -- 10. inequalities
   have s10 : m < m + 1 := by linarith
@@ -140,7 +143,9 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
     -- 20.3. calculation
     have r245_1 : 0 ≤ m - k := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := m) (k := k) hJ)
     calc y * t k = y * ((LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ k.toNat) := congrArg (fun u : ℂ => y * u) s20_1
-      _ = (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * (y ^ k.toNat * y) := by ring1
+      _ = (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * (y ^ k.toNat * y) := by
+          simp only [parley_zpow_toNat (n := m - k) (h := r245_1)]
+          ring_nf
       _ = (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ (k + 1).toNat := congrArg (fun u : ℂ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * u) s20_2.symm
   -- 21. proof
   -- what this block shows, Lean's types give
@@ -205,7 +210,9 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
     have r348_1 : 0 ≤ m + 1 - k := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := m + 1) (k := k) hJ)
     calc p k + q k = (LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat + q k := congrArg (fun u : ℂ => u + q k) s29_1
       _ = (LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat + (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat := congrArg (fun u : ℂ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat + u) s29_2
-      _ = ((LeanBridges.Counting.choose m k : ℂ) + (LeanBridges.Counting.choose m (k - 1) : ℂ)) * x ^ (m + 1 - k) * y ^ k.toNat := by ring1
+      _ = ((LeanBridges.Counting.choose m k : ℂ) + (LeanBridges.Counting.choose m (k - 1) : ℂ)) * x ^ (m + 1 - k) * y ^ k.toNat := by
+          simp only [parley_zpow_toNat (n := m + 1 - k) (h := r348_1)]
+          ring_nf
       _ = (LeanBridges.Counting.choose (m + 1) k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat := by
           have e_w : (LeanBridges.Counting.choose m k : ℂ) + (LeanBridges.Counting.choose m (k - 1) : ℂ) = (LeanBridges.Counting.choose (m + 1) k : ℂ) := by have h := congrArg (fun x : ℤ => (x : ℂ)) s29_3; push_cast at h ⊢; linear_combination h
           exact congrArg (fun u : ℂ => u * x ^ (m + 1 - k) * y ^ k.toNat) e_w

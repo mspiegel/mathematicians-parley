@@ -32,6 +32,7 @@ use crate::targets::{is_context, is_hole, repeated, shape_part};
 use crate::term::Rpn;
 use crate::term::Term;
 
+use super::reading::page_letter;
 use super::state::{fit, Binding, Elaborator};
 use crate::formula::grammar::sort_in_full;
 use crate::formula::Sorts;
@@ -502,6 +503,7 @@ impl Elaborator<'_> {
         // A name the proof gave this term; a part of a structure is held
         // under a name no page writes (`@op`), and is read by its notation.
         let named = |page: &str| {
+            let page = page_letter(page);
             let sort = self.sorts_now.get(page).cloned().unwrap_or_else(Sort::none);
             Node::name(sort, page)
         };

@@ -50,11 +50,7 @@ theorem derivative_quotient_right (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ
   have s4 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := r))).mpr ⟨s3a, hH8⟩
   set x₁ : ℝ := c + m / 2 with hD7
   -- 5. mun:punctured-interval-point a := c, from D7, 4
-  have s5 : 0 < abs (x₁ - c) ∧ abs (x₁ - c) < m := ⟨by
-    simp only [hD7] at ⊢
-    exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := c) (m := m) s4)).1, by
-    simp only [hD7] at ⊢
-    exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := c) (m := m) s4)).2⟩
+  have s5 : 0 < abs (x₁ - c) ∧ abs (x₁ - c) < m := ⟨by exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := c) (m := m) s4)).1, by exact ((Parley.Stdlib.Limits.PuncturedIntervalPoint.punctured_interval_point (a := c) (m := m) s4)).2⟩
   -- 6. mun:lt-min z := |x₁ − c|, x := p, y := r, from D6, 5
   have s6a : abs (x₁ - c) < p := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x₁ - c)) (x := p) (y := r))).mp s5.2).1
   have s6b : abs (x₁ - c) < r := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x₁ - c)) (x := p) (y := r))).mp s5.2).2

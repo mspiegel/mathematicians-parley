@@ -97,10 +97,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : (2 : ℤ) ∣ n) (hH3 : 0 <
   have r358_1 : (0 : ℤ) < 2 ^ p.toNat - 1 := by linarith only [s6]
   have s7 : (0 : ℤ) < 2 ^ p.toNat - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := (2 ^ p.toNat - 1 : ℤ)) r358_1)
   -- 8. mun:exponent-step a := 2, m := k, from D2
-  have s8 : (2 ^ p.toNat : ℤ) = 2 ^ k.toNat * 2 := by
-    simp only [hD2] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := k) s1a); push_cast at h; exact h)
+  have s8 : (2 ^ p.toNat : ℤ) = 2 ^ k.toNat * 2 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := k) s1a)
   -- 9. contradiction
   have s9 : ¬ (2 : ℤ) ∣ (2 ^ p.toNat - 1 : ℤ) := by
     intro hS2

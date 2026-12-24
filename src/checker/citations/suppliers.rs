@@ -1193,13 +1193,15 @@ pub(super) fn stands_first(
 /// page says once there (`SYNTAX.md`, a membership is said once): the
 /// letter's in the set its line names, or in a number system holding that
 /// one, the system a range puts it in among them. A bound or another fact a
-/// `let` implies, 1 ≤ k of `let k ∈ ℕ`, is not, and is cited.
+/// `let` implies, 1 ≤ k of `let k ∈ ℕ`, is not, and is cited; nor is Y ∈
+/// 𝒫A of a line that says Y ⊆ A, which writes no membership.
 fn said_once_membership(fact: &Node, at: &FirstAt) -> bool {
-    fact.notation() == MEMBERSHIP
-        && matches!(
-            at.implied,
-            None | Some(Implication::WiderSystem | Implication::RangeSystem { .. })
-        )
+    let said = match at.implied {
+        None => at.written.notation() == MEMBERSHIP,
+        Some(Implication::WiderSystem | Implication::RangeSystem { .. }) => true,
+        Some(_) => false,
+    };
+    fact.notation() == MEMBERSHIP && said
 }
 
 /// Whether the line `a` places a fact on stands above the line `b` does, on

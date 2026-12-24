@@ -34,11 +34,7 @@ lemma fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : S
   set D : Set (Set α) := {X ∈ 𝒫 A | M X ∩ X = ∅} with hD2
   set C : Set α := ⋃ X ∈ D, X with hD3
   -- 1. mun:image-within f := g, from D1
-  have s1 : ∀ X ∈ 𝒫 A, M X ⊆ A := by
-    intro X h_X
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Functions.mun_image_within (X := B) (W := A) (Y := B \ f '' (A ∩ X)) (f := g) hH4); push_cast at h; exact h)
+  have s1 : ∀ X ∈ 𝒫 A, M X ⊆ A := by intro X h_X; (exact (Parley.Items.Stdlib.Functions.mun_image_within (X := B) (W := A) (Y := B \ f '' (A ∩ X)) (f := g) hH4))
   -- 2. proof
   have s2 : ∀ X ∈ 𝒫 A, ∀ Y ∈ 𝒫 A, X ⊆ Y → M Y ⊆ M X := by
     intro X hK1
@@ -51,16 +47,11 @@ lemma fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : S
     -- 2.3. mun:image-monotone f := g, from D1, 2.2
     have r62_1 : X ⊆ A := by exact hK1
     have r62_2 : Y ⊆ A := by exact hK2
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Functions.mun_image_monotone (X := B) (Y := B \ f '' (A ∩ Y)) (Z := B \ f '' (A ∩ X)) (f := g) (W := A) s2_2 hH4); push_cast at h; exact h)
+    exact (Parley.Items.Stdlib.Functions.mun_image_monotone (X := B) (Y := B \ f '' (A ∩ Y)) (Z := B \ f '' (A ∩ X)) (f := g) (W := A) s2_2 hH4)
   -- 3. def:part-builder, from D2
   have s3 : ∀ X ∈ D, X ⊆ A := by intro X h_X; (exact (((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := X))).mp h_X).1)
   -- 4. mun:union-within, from D3, 3
-  have s4 : C ⊆ A := by
-    simp only [hD3] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Sets.mun_union_within (D := D) (Z := A) s3); push_cast at h; exact h)
+  have s4 : C ⊆ A := by exact (Parley.Items.Stdlib.Sets.mun_union_within (D := D) (Z := A) s3)
   -- 5. instantiate X := C in line 1, from 4
   have s5 : M C ⊆ A := by exact (s1 C s4)
   -- 6. proof
@@ -75,10 +66,7 @@ lemma fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : S
       have hI : M X ∩ X = ∅ := by exact ((((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := X))).mp hK3).2)
       exact hI
     -- 6.3. mun:union-contains-member Y := X, from D3, K3
-    have s6_3 : X ⊆ C := by
-      simp only [hD3] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Items.Stdlib.Sets.mun_union_contains_member (D := D) (Y := X) hK3); push_cast at h; exact h)
+    have s6_3 : X ⊆ C := by exact (Parley.Items.Stdlib.Sets.mun_union_contains_member (D := D) (Y := X) hK3)
     -- 6.4. instantiate X := X, Y := C in line 2, from 4, 6.1, 6.3
     have s6_4 : M C ⊆ M X := by exact (s2 X s6_1 C s4 s6_3)
     -- 6.5. mun:disjoint-within, from 6.2, 6.4
@@ -125,10 +113,7 @@ lemma fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : S
   have s14 : A \ M C ∈ D := ((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := A \ M C))).mpr ⟨s10, s13⟩
   -- 15. mun:union-contains-member Y := A ∖ M(C), from D3, 14
   have r150_1 : C ⊆ A := by exact s4
-  have s15 : A \ M C ⊆ C := by
-    simp only [hD3] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Sets.mun_union_contains_member (D := D) (Y := A \ M C) s14); push_cast at h; exact h)
+  have s15 : A \ M C ⊆ C := by exact (Parley.Items.Stdlib.Sets.mun_union_contains_member (D := D) (Y := A \ M C) s14)
   -- 16. mun:complement-swap-outside, from 15
   have r154_1 : C ⊆ A := by exact s4
   have s16 : A \ C ⊆ M C := by exact ((Parley.Items.Stdlib.Sets.mun_complement_swap_outside (X := C) (Y := M C) (Z := A))).mp s15

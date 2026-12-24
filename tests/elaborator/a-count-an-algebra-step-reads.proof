@@ -1,0 +1,9 @@
+theorem a-count-an-algebra-step-reads
+  note        Lean says |A| = n in ℕ∞, since A is finite only by it, and an algebra step citing it needs it of integers.
+  let A be a set    (H1)
+  let n ∈ ℕ₀    (H2)
+  assume |A| = n    (H3)
+  then 2·|A| + 1 = 2n + 1
+
+1.  2·|A| + 1 = 2n + 1
+    algebra, from H3

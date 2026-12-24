@@ -811,6 +811,13 @@ fn free_names_under(
         }
         return;
     }
+    // A rule standing alone binds the letter it holds as its text.
+    if let (PROPERTY_OF, [body]) = (node.notation(), node.children()) {
+        bound.push(node.text());
+        free_names_under(body, binders, bound, out);
+        bound.pop();
+        return;
+    }
     let binds = binders.get(&node.notation());
     for (at, child) in node.children().iter().enumerate() {
         let Some(binds) = binds else {
@@ -2158,6 +2165,9 @@ fn fit_each(
             return then_kept(true, before, binding, then);
         }
     }
+    if let Some(respelt) = rule_over(pattern, ground, variables, &ctx) {
+        return fit_structure(&respelt, ground, binding, variables, sites, ctx, then);
+    }
     let ground = &spelt_head(ground, &ctx);
     if let Some(rest) = values_met(pattern, ground, binding, variables, ctx) {
         return fit_structure(
@@ -2418,7 +2428,13 @@ fn fit_structure(
     // in some way.
     let mut written = false;
     if !differs(pattern, ground) {
-        let pattern = bound_as(pattern, ground, binding, variables, &ctx);
+        let BoundAs { pattern, own } =
+            bound_as(pattern, ground, binding, variables, &ctx);
+        let mut inside = Cow::Borrowed(variables);
+        for letter in &own {
+            inside.to_mut().remove(letter.as_str());
+        }
+        let variables = &*inside;
         // The letters a binder binds are paired before what it binds them
         // over, wherever the notation writes them: ∫(a to x) f(t) dt names
         // its letter last, and f(t) read before t is paired would make f
@@ -2816,31 +2832,42 @@ fn without_identity(
 /// bH` answers K's `there is g ∈ G with X = gH` at X := gH. An item's
 /// hypotheses that each bind n, `lim(n → ∞) x(n)/n = L` and `x(n) ≤ B for all
 /// n ≥ N`, meet lines that bind n in one and i in the other: the first
-/// pairs n with n, and the second is read as binding i.
+/// pairs n with n, and the second is read as binding i. Each binder pairs
+/// its own letter: what another of the item's paired a letter of that name
+/// with says nothing of it.
 fn bound_as(
     pattern: &Node,
     ground: &Node,
     binding: &Binding,
     variables: &BTreeSet<String>,
     ctx: &Context,
-) -> Node {
+) -> BoundAs {
     let binds = ctx.held_body(pattern.notation());
     let (held, body) = (binds.held_of(pattern), binds.body_of(pattern));
     let mut pattern = pattern.clone();
+    let mut own: Vec<Symbol> = Vec::new();
     for at in held {
         let ours = pattern.children()[at].clone();
         let theirs = ground.children()[at].clone();
         let paired_elsewhere = binding
             .get(&ours.text())
             .is_some_and(|stood| stood.is_name() && stood.text() != theirs.text());
-        if !ours.is_name()
-            || !theirs.is_name()
-            || ours.text() == theirs.text()
-            || (variables.contains(ours.text().as_str()) && !paired_elsewhere)
-            || variables.contains(theirs.text().as_str())
-            || pattern.names().contains(theirs.text().as_str())
+        if !ours.is_name() || !theirs.is_name() {
+            continue;
+        }
+        if ours.text() == theirs.text() {
+            if paired_elsewhere {
+                own.push(ours.text());
+            }
+            continue;
+        }
+        if (variables.contains(ours.text().as_str()) && !paired_elsewhere)
+            || free_names(&pattern, &ctx.binders).contains(theirs.text().as_str())
         {
             continue;
+        }
+        if variables.contains(theirs.text().as_str()) {
+            own.push(theirs.text());
         }
         let mut swap = Binding::new();
         swap.insert(ours.text(), theirs.clone());
@@ -2861,7 +2888,44 @@ fn bound_as(
             .collect();
         pattern = pattern.with_children(children);
     }
-    pattern
+    BoundAs { pattern, own }
+}
+
+/// A pattern as `bound_as` spells it beside a ground.
+struct BoundAs {
+    pattern: Node,
+    /// The letters its binder binds that are letters of the item's by name
+    /// alone: inside the binder each is the ground's bound letter, and
+    /// stands for nothing the match has bound.
+    own: Vec<Symbol>,
+}
+
+/// A rule standing alone in the pattern, a define's written out, with the
+/// letter it binds spelt as the ground's rule spells its own: x ↦ (b if x =
+/// a, x otherwise) over y, where the page's is y ↦ (d if y = c, y
+/// otherwise). None where either is no rule, where the two bind one letter
+/// already, or where the pattern's holds the ground's letter as another.
+fn rule_over(
+    pattern: &Node,
+    ground: &Node,
+    variables: &BTreeSet<String>,
+    ctx: &Context,
+) -> Option<Node> {
+    let ((PROPERTY_OF, [body]), PROPERTY_OF) =
+        ((pattern.notation(), pattern.children()), ground.notation())
+    else {
+        return None;
+    };
+    let (ours, theirs) = (pattern.text(), ground.text());
+    if ours == theirs
+        || variables.contains(theirs.as_str())
+        || free_names(body, &ctx.binders).contains(theirs.as_str())
+    {
+        return None;
+    }
+    let mut swap = Binding::new();
+    swap.insert(ours, Node::name(letter_sort(body, ours), &theirs));
+    Some(Node::property(&theirs, substitute_apart(body, &swap, ctx)))
 }
 
 /// Whether two trees are one formula, spelt alike but for the letters they
@@ -3755,6 +3819,24 @@ fn alike_as_written(
         }
         return (a.text() == b.text()).then(Meeting::default);
     }
+    // A rule standing alone, a define's written out, binds the letter it
+    // holds as its text: x ↦ (b if x = a, x otherwise) and the same of y are
+    // one rule.
+    if let ((PROPERTY_OF, [p]), (PROPERTY_OF, [q])) =
+        ((a.notation(), a.children()), (b.notation(), b.children()))
+    {
+        if a.text() != b.text() {
+            let (mut inner_ours, mut inner_theirs) = (ours.clone(), theirs.clone());
+            inner_ours.insert(a.text(), b.text());
+            inner_theirs.insert(b.text(), a.text());
+            let met = alike_how(p, q, ctx, &inner_ours, &inner_theirs)?;
+            let renamed = Meeting {
+                renamed: true,
+                ..Meeting::default()
+            };
+            return Some(renamed.with(met.under(0, 0)));
+        }
+    }
     if a.notation() != b.notation()
         || a.text() != b.text()
         || a.children().len() != b.children().len()
@@ -4490,6 +4572,49 @@ pub fn substitute_apart_by(
     substitute_apart_from(node, binding, binders, &BTreeSet::new())
 }
 
+/// `substitute_apart_from` of a rule standing alone, `rule`, whose body is
+/// `body`: x ↦ (b if x = a, x otherwise) at a := x is z ↦ (b if z = x, z
+/// otherwise), and never x ↦ (b if x = x, x otherwise).
+fn rule_substituted(
+    rule: &Node,
+    body: &Node,
+    binding: &Binding,
+    binders: &FxIndexMap<NotationId, Binds>,
+    apart: &BTreeSet<String>,
+) -> Node {
+    let own = rule.text();
+    let mut inner: Binding = binding
+        .iter()
+        .filter(|(k, _)| **k != own)
+        .map(|(k, v)| (*k, v.clone()))
+        .collect();
+    let clashes = apart.contains(own.as_str())
+        || inner.iter().any(|(_, v)| v.names().contains(own.as_str()));
+    if !clashes {
+        let body = substitute_apart_from(body, &inner, binders, apart);
+        return Node::property(&own, body);
+    }
+    let mut used = body.names();
+    used.extend(binding.values().flat_map(|v| v.names()));
+    used.extend(apart.iter().cloned());
+    used.insert(own.to_string());
+    let letter = fresh_letters()
+        .into_iter()
+        .find(|c| !used.contains(c))
+        .unwrap_or_default();
+    inner.insert(own, Node::name(letter_sort(body, own), &letter));
+    let body = substitute_apart_from(body, &inner, binders, apart);
+    Node::property(&letter, body)
+}
+
+/// The sort a rule's body gives the letter it binds.
+fn letter_sort(body: &Node, letter: Symbol) -> Sort {
+    body.walk()
+        .into_iter()
+        .find(|n| n.is_name() && n.text() == letter)
+        .map_or_else(Sort::unknown, |n| n.sort().clone())
+}
+
 /// `substitute_apart_by` with each bound letter also kept apart from the
 /// names in `apart`, which renames it alike in two trees written out side by
 /// side: "F(3k) is even" and "F(n) is even", each written out as its meaning
@@ -4511,6 +4636,10 @@ pub fn substitute_apart_from(
     // term it stands for, which a rebuilt node would not.
     if node.children().is_empty() {
         return node.clone();
+    }
+    // A rule standing alone binds the letter it holds as its text.
+    if let (PROPERTY_OF, [body]) = (node.notation(), node.children()) {
+        return rule_substituted(node, body, binding, binders, apart);
     }
     let (held, body) = match binders.get(&node.notation()) {
         Some(b) => (b.held_of(node), b.body_of(node)),

@@ -59,6 +59,12 @@ pub const CLASS_NAMES: [&str; 26] = [
 /// so, as `·` is multiplication.
 const APART: &str = "·apart";
 
+/// The letter the page writes for `name`: the letter itself where `name` is
+/// the one a binder's letter is moved apart to (`APART`).
+pub(super) fn page_letter(name: &str) -> &str {
+    name.strip_suffix(APART).unwrap_or(name)
+}
+
 /// Whether a hypothesis says a group has a subgroup: `H is a subgroup of G`.
 pub fn is_subgroup(said: &Node) -> bool {
     said.notation() == SUBGROUP

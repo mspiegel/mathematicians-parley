@@ -13,9 +13,11 @@ use std::mem;
 
 use indexmap::IndexMap;
 
-use super::term::{Arg, BoundForm, CountForm, LeanType, Op, Term, TermKind};
+use super::bridges::BridgeModule;
+use super::term::{Arg, BoundForm, CountForm, LeanType, Op, Source, Term, TermKind};
 use crate::lean::casts;
 use crate::lean::casts::NUMERAL_CASTS;
+use crate::lean::sets::SAME_FUNCTION;
 use crate::lean::templates::Num;
 
 /// One place two statements write a term in different forms.
@@ -1574,8 +1576,9 @@ pub fn casts_dropped(term: &Term) -> Term {
     out.untyped()
 }
 
-/// The term untyped, with no bracket the writer kept and no ascription of
-/// a term to its own type, `(2 : ℝ)` of a real 2: what Lean reads alike.
+/// The term untyped, with no bracket the writer kept or a sum's set would
+/// need, and no ascription of a term to its own type, `(2 : ℝ)` of a real 2:
+/// what Lean reads alike.
 pub fn ascriptions_dropped(term: &Term) -> Term {
     match &term.kind {
         TermKind::Paren(inner) => return ascriptions_dropped(inner),
@@ -1587,6 +1590,15 @@ pub fn ascriptions_dropped(term: &Term) -> Term {
     let mut out = term.clone();
     for c in out.children_mut() {
         *c = ascriptions_dropped(c);
+    }
+    // What brackets the set a sum runs over would need is how it is laid
+    // out: ∅ put for a letter there reads as ∅ written there.
+    if let TermKind::Bound {
+        form: BoundForm::BigOp { need, .. },
+        ..
+    } = &mut out.kind
+    {
+        *need = 0;
     }
     out.untyped()
 }
@@ -2432,6 +2444,168 @@ fn filled_by(says: &Term, wanted: &Term) -> bool {
     xs.len() == ys.len()
         && alone(says) == alone(wanted)
         && xs.into_iter().zip(ys).all(|(x, y)| filled_by(x, y))
+}
+
+/// The functions from X to Y, in the bridges.
+pub const FUNCTIONS_FROM: &str = "LeanBridges.Functions.functions_from";
+
+/// The bridges' function f held to X, `heldTo f X`: the one of a set of
+/// functions on X that f is.
+pub const HELD_TO: &str = "LeanBridges.Functions.heldTo";
+
+/// `heldTo f X`, and what it is applied to where it is, taken apart.
+struct Held<'t> {
+    function: &'t Term,
+    on: &'t Term,
+    applied_to: &'t [Arg],
+}
+
+/// A function held to a set, `heldTo f X` or `heldTo f X x`; None for any
+/// other term.
+fn held(term: &Term) -> Option<Held<'_>> {
+    let TermKind::App { head, args, .. } = &bare(term).kind else {
+        return None;
+    };
+    if let (
+        TermKind::Const(c),
+        [Arg::Explicit(function), Arg::Explicit(on), rest @ ..],
+    ) = (&head.kind, args.as_slice())
+    {
+        return (c.name == HELD_TO).then_some(Held {
+            function,
+            on,
+            applied_to: rest,
+        });
+    }
+    let inner = held(head)?;
+    inner.applied_to.is_empty().then_some(Held {
+        applied_to: args,
+        ..inner
+    })
+}
+
+/// Two functions on one set X, `SameFunction f g X X`, with each side of an
+/// equation of the two as members of the functions on X.
+pub struct HeldEquation<'t> {
+    /// f, and whether the equation writes it held, `heldTo f X`.
+    pub left: (&'t Term, bool),
+    /// g, and whether the equation writes it held.
+    pub right: (&'t Term, bool),
+}
+
+/// `says`, `SameFunction f g X X`, and `wanted`, `f = heldTo g X`, one
+/// equation of functions on X said of functions and of members of a set of
+/// them; None for any other two.
+pub fn held_equation<'t>(says: &'t Term, wanted: &Term) -> Option<HeldEquation<'t>> {
+    let TermKind::App { head, args, .. } = &bare(says).kind else {
+        return None;
+    };
+    let (
+        TermKind::Const(c),
+        [Arg::Explicit(f), Arg::Explicit(g), Arg::Explicit(a), Arg::Explicit(b)],
+    ) = (&head.kind, args.as_slice())
+    else {
+        return None;
+    };
+    let TermKind::Infix { op, lhs, rhs } = &bare(wanted).kind else {
+        return None;
+    };
+    if c.name != SAME_FUNCTION || op.symbol != "=" || !alike(a, b) {
+        return None;
+    }
+    let side = |function: &'t Term, written: &Term| match held(written) {
+        Some(h) if h.applied_to.is_empty() => {
+            (alike(h.function, function) && alike(h.on, a)).then_some((function, true))
+        }
+        _ => alike(function, written).then_some((function, false)),
+    };
+    Some(HeldEquation {
+        left: side(f, lhs)?,
+        right: side(g, rhs)?,
+    })
+}
+
+/// The sets X and Y of `functions_from X Y`; None for any other term.
+fn functions_between(term: &Term) -> Option<[&Term; 2]> {
+    let TermKind::App { head, args, .. } = &bare(term).kind else {
+        return None;
+    };
+    match (&head.kind, args.as_slice()) {
+        (TermKind::Const(c), [Arg::Explicit(from), Arg::Explicit(to)])
+            if c.name == FUNCTIONS_FROM =>
+        {
+            Some([from, to])
+        }
+        _ => None,
+    }
+}
+
+/// The term with each function held to a set read as the function, `heldTo f
+/// X` as f; its membership of the functions from X to Y as Lean says it of
+/// f, `Set.MapsTo f X Y`; and two so held equal as `SameFunction f g X X`:
+/// what the bridge's `reads_held` makes of it. None where it holds no
+/// function so.
+pub fn held_read(term: &Term) -> Option<Term> {
+    term.walk()
+        .into_iter()
+        .any(|t| held(t).is_some())
+        .then(|| functions_unheld(term))
+}
+
+fn functions_unheld(term: &Term) -> Term {
+    if let TermKind::Infix { op, lhs, rhs } = &term.kind {
+        match (op.symbol, held(lhs), held(rhs), functions_between(rhs)) {
+            ("∈", Some(f), _, Some([from, to])) if f.applied_to.is_empty() => {
+                return Term::applied(
+                    "Set.MapsTo",
+                    Source::Mathlib,
+                    [f.function, from, to].map(functions_unheld).to_vec(),
+                    LeanType::Prop,
+                );
+            }
+            ("=", Some(f), Some(g), _)
+                if f.applied_to.is_empty() && g.applied_to.is_empty() =>
+            {
+                return Term::applied(
+                    SAME_FUNCTION,
+                    Source::Bridge(BridgeModule::Functions),
+                    [f.function, g.function, f.on, g.on]
+                        .map(functions_unheld)
+                        .to_vec(),
+                    LeanType::Prop,
+                );
+            }
+            _ => {}
+        }
+    }
+    let mut out = term.clone();
+    if let Some(f) = held(term) {
+        let function = functions_unheld(f.function);
+        if f.applied_to.is_empty() {
+            return function;
+        }
+        out.kind = TermKind::App {
+            head: Box::new(function),
+            args: f.applied_to.to_vec(),
+            explicit: false,
+        };
+        for c in out.children_mut().into_iter().skip(1) {
+            *c = functions_unheld(c);
+        }
+        return out;
+    }
+    for c in out.children_mut() {
+        *c = functions_unheld(c);
+    }
+    out
+}
+
+/// Whether two statements are one once each function held to a set is read
+/// as the function (`held_read`), the one holding more so than the other.
+pub fn alike_once_held(a: &Term, b: &Term) -> bool {
+    let holds = |t: &Term| t.walk().into_iter().filter(|n| held(n).is_some()).count();
+    let read = |t: &Term| held_read(t).unwrap_or_else(|| t.clone());
+    holds(a) != holds(b) && alike(&read(a), &read(b))
 }
 
 /// Whether two terms are one term but for their forms: alike once every

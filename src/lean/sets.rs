@@ -52,11 +52,7 @@ const SAME_FUNCTION_REFL: &str = "LeanBridges.Functions.SameFunction.refl";
 /// g : D → Y of a function whose definition gives its domain.
 const HAS_TYPE: &str = "LeanBridges.Functions.HasType";
 
-/// A function held to a set, one value everywhere off it: how a function is
-/// a member of a set of functions (`Writer::function_member`).
-const HELD_TO: &str = "LeanBridges.Functions.heldTo";
-/// The functions from X to Y, in the bridges.
-const FUNCTIONS_FROM: &str = "LeanBridges.Functions.functions_from";
+pub(super) use super::doc::forms::{FUNCTIONS_FROM, HELD_TO};
 
 /// The permutations of X, in the bridges: functions on X itself.
 const PERMUTATIONS: &str = "LeanBridges.Functions.permutations";
@@ -378,6 +374,11 @@ impl Writer<'_> {
                 .children()
                 .iter()
                 .find_map(|c| self.member_kind(c))
+                .or_else(|| {
+                    node.children()
+                        .iter()
+                        .find_map(|c| self.as_function_member(c))
+                })
                 .or_else(|| self.numbers_held(node.children()))
                 .or_else(|| self.sets_of_nothing(node.children())),
             // {E(s) : s ∈ Y} holds what E(s) is.
@@ -537,8 +538,19 @@ impl Writer<'_> {
             }
             // A function as a member of a set of functions.
             (Members::Maps { .. }, _) => self.function_member(node),
+            // ∅ as a member of a set of sets, a set of what those hold.
+            (Members::Sets(_), _) if node.notation() == EMPTY_SET => {
+                Route::Built(super::expr::empty_of_type(members.member_type()))
+            }
             _ => self.set_term(node),
         }
+    }
+
+    /// A term given for a letter that is a member of a set: a function as a
+    /// member of a set of functions, and any other as a set's member is
+    /// written.
+    pub fn member_given(&self, node: &Node) -> Route<Printed> {
+        self.function_member(node)
     }
 
     /// A function as a member of a set of functions: a letter that is one of
@@ -577,6 +589,33 @@ impl Writer<'_> {
             }
             _ => None,
         }
+    }
+
+    /// What a map between sets takes and gives: a letter's, a member's of a
+    /// set of functions, or a composition's, g ∘ f from what f takes to what
+    /// g gives. None for any other term.
+    pub fn map_types(&self, f: &Node) -> Option<MapTypes> {
+        if let (COMPOSITION, [outer, inner]) = (f.notation(), f.children()) {
+            return Some(MapTypes {
+                from: self.map_types(inner)?.from,
+                to: self.map_types(outer)?.to,
+            });
+        }
+        let letter = self.letters.get(f.text().as_str()).filter(|_| f.is_name());
+        letter
+            .and_then(LetterType::map_of_one)
+            .or_else(|| self.member_map(f))
+    }
+
+    /// A map as a member of the functions on its domain, the w of `{w}`:
+    /// None for a term that is no map, or one no line gives a domain.
+    fn as_function_member(&self, f: &Node) -> Option<Members> {
+        let MapTypes { from, to } = self.map_types(f)?;
+        Some(Members::Maps {
+            on: Box::new(self.the_domain(f).built()?),
+            from: Box::new(from),
+            to: Box::new(to),
+        })
     }
 
     /// What kind of member a term is: a letter of a set's members, or a set
@@ -1011,12 +1050,16 @@ impl Writer<'_> {
                     return Route::no("an image under no function of one argument");
                 };
                 match self.numbers_at(set, from) {
-                    Route::Built(s) => self.image_within(f, &s),
+                    Route::Built(s) => {
+                        self.image_within(f, &s).map(|p| self.image_typed(node, p))
+                    }
                     Route::Declined(d) => Route::Declined(d),
                 }
             }
             IMAGE => match (node.children(), parts(2)) {
-                ([f, _], Route::Built(p)) => self.image_within(f, &p[1]),
+                ([f, _], Route::Built(p)) => self
+                    .image_within(f, &p[1])
+                    .map(|p| self.image_typed(node, p)),
                 (_, Route::Built(_)) => {
                     Route::no("an image of other than a map and a set")
                 }
@@ -1094,7 +1137,7 @@ impl Writer<'_> {
             Some(ty @ LetterType::Function { .. }) => {
                 Some(Members::Numbers(ty.of_one()?.from))
             }
-            _ => None,
+            _ => self.member_map(f).map(|m| m.from),
         }
     }
 
@@ -1588,7 +1631,7 @@ impl Writer<'_> {
     /// A map as Lean writes it applied: a map letter, g ∘ f of maps,
     /// `(g ∘ f)`, or g⁻¹ of a map letter whose domain a line gives, the
     /// bridges' `inverse g D`; None for anything else.
-    fn map_term(&self, f: &Node) -> Option<Printed> {
+    pub fn map_term(&self, f: &Node) -> Option<Printed> {
         if let Some(g) = self.inverted(f) {
             let domain = self.domains.get(g.text().as_str())?.clone();
             let g_ty = self.letters.get(g.text().as_str());
@@ -1976,7 +2019,19 @@ impl Writer<'_> {
         })
     }
 
-    /// X is finite: `X.Finite`.
+    /// An image as Lean writes it, typed as a set of what its map gives,
+    /// `f '' Y : Set β` of f : α → β, and not of what the map takes.
+    fn image_typed(&self, image: &Node, printed: Printed) -> Printed {
+        Printed {
+            ty: self
+                .members_of(image)
+                .map(|m| LeanType::Set(Box::new(m.member_type()))),
+            ..printed
+        }
+    }
+
+    /// X is finite: `X.Finite`, and ∅ told what it holds, `(∅ : Set α)`,
+    /// which nothing else there gives Lean.
     pub fn finite(&self, node: &Node) -> Option<Route<Printed>> {
         if node.notation() != FINITE {
             return None;
@@ -1984,7 +2039,11 @@ impl Writer<'_> {
         let [set] = node.children() else {
             return None;
         };
-        Some(match self.set_term(set) {
+        let written = match set.notation() == EMPTY_SET {
+            true => Route::Built(self.empty_told()),
+            false => self.set_term(set),
+        };
+        Some(match written {
             Route::Built(s) => Route::Built(Printed::of(
                 TermKind::Field {
                     inner: Box::new(s),
@@ -2315,6 +2374,23 @@ impl Writer<'_> {
         ))
     }
 
+    /// What ∅ holds of a letter a line puts in it, which ∅ does not say, by
+    /// what these say of the letter: the x of "x ∈ A" is a member of A, of
+    /// f(x) of what f takes, and of x = y what y is. None where they say
+    /// none of these.
+    pub fn held_as_used(&self, letter: &Node, said: &[&Node]) -> Option<Members> {
+        let is_letter = |n: &Node| n.is_name() && n.text() == letter.text();
+        said.iter().flat_map(|n| n.walk()).find_map(|n| {
+            match (n.notation(), n.children()) {
+                (MEMBERSHIP, [x, s]) if is_letter(x) => self.members_of(s),
+                (APPLICATION, [f, x]) if is_letter(x) => self.taken_by(f),
+                (EQUALITY, [x, y]) if is_letter(x) => self.member_kind(y),
+                (EQUALITY, [x, y]) if is_letter(y) => self.member_kind(x),
+                _ => None,
+            }
+        })
+    }
+
     pub fn quantified_over_set(
         &self,
         letter: &Node,
@@ -2326,16 +2402,7 @@ impl Writer<'_> {
         // in: x of "for all x ∈ ∅, x ∈ A" is one of A's members.
         let empty = set.notation() == EMPTY_SET;
         if empty && self.empty_of.is_none() {
-            let held = body.walk().into_iter().find_map(|n| {
-                match (n.notation(), n.children()) {
-                    (MEMBERSHIP, [x, s])
-                        if x.is_name() && x.text() == letter.text() =>
-                    {
-                        self.members_of(s)
-                    }
-                    _ => None,
-                }
-            })?;
+            let held = self.held_as_used(letter, &[body])?;
             let mut w = self.with_letters(self.letters.clone());
             w.empty_of = Some(held);
             return w.quantified_over_set(letter, set, body, exists);

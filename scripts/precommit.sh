@@ -14,12 +14,11 @@
 #
 #   debug:    cargo clippy                           (target/debug)
 #   release:  cargo test --release --no-run, which builds the program and
-#             every test, then parley build metamath and
-#             parley build lean, then parley gate, whose last stage runs
+#             every test, then parley build all, which writes both
+#             backends' files, then parley gate, whose last stage runs
 #             Lean over every Lean file, as `parley evaluate lean` does,
 #             and reads each statement back (src/tools/gate.rs lists its
-#             nine stages); with --branch, parley check in its place, and
-#             no Lean is run
+#             nine stages); with --branch, no gate, and no Lean is run
 #   test:     cargo nextest run --release            (target/release)
 #             then, at the full level only, the oracle (tests/oracle.rs),
 #             which is ignored by default; then, at both levels, the
@@ -33,9 +32,10 @@
 # a test that shares its cases out itself runs on as many threads as
 # nextest gives it slots (`threads::in_order_slots`, `.config/nextest.toml`).
 #
-# With --branch the gate gives way to `parley check`, and the test lane
-# leaves out invariance's sweep, planted_elaborate, planted_gate, coverage
-# and build_failures.
+# With --branch the gate is left out, and `parley check` is not run by
+# itself: parley build first checks the whole corpus as it does, and
+# fails where that finds a problem. The test lane leaves out invariance's
+# sweep, planted_elaborate, planted_gate, coverage and build_failures.
 # What the branch level still holds is formatting, lints, every artifact
 # built and kernel-checked as it is built (and committed, below), the
 # checker over the corpus, and the remaining tests, the planted checks among
@@ -159,19 +159,13 @@ else
     failed+=("cargo fmt --check (run cargo fmt)")
 fi
 
-# The build's report is kept apart as well, to see whether it changed files.
+# Both backends built from one check of the corpus. The Lean build only
+# writes files, and needs no Lean installed. The report is kept apart as
+# well, to see whether it changed files.
 parley_build() {
-    PARLEY_THREADS=$threads ./target/release/parley build metamath >"$logs/build.out"
+    PARLEY_THREADS=$threads ./target/release/parley build all >"$logs/build.out"
     local status=$?
     cat "$logs/build.out"
-    return $status
-}
-
-# The Lean build only writes files, and needs no Lean installed.
-parley_build_lean() {
-    PARLEY_THREADS=$threads ./target/release/parley build lean >"$logs/build-lean.out"
-    local status=$?
-    tail -n 3 "$logs/build-lean.out"
     return $status
 }
 
@@ -184,29 +178,24 @@ debug_lane() {
 compiled=""
 no_compile="the release compile failed, so its binaries are an earlier tree's"
 
-# Whether each parley build ran to its end, so that its count of changed
-# files is one to read.
-built_metamath=""
-built_lean=""
+# Whether parley build ran to its end, so that its counts of changed files
+# are ones to read.
+built=""
 
 release_lane() {
     if step release "cargo test --release --no-run" cargo test --release --no-run; then
         compiled=yes
     fi
-    local checker="parley gate" each
-    [ -n "$branch" ] && checker="parley check"
+    local steps=("parley build all") each
+    [ -z "$branch" ] && steps+=("parley gate")
     if [ -z "$compiled" ]; then
-        for each in "parley build metamath" "parley build lean" "$checker"; do
+        for each in "${steps[@]}"; do
             skip release "$each" "$no_compile"
         done
         return
     fi
-    step release "parley build metamath" parley_build && built_metamath=yes
-    step release "parley build lean" parley_build_lean && built_lean=yes
-    if [ -n "$branch" ]; then
-        step release "parley check" \
-            env PARLEY_THREADS="$threads" ./target/release/parley check
-    else
+    step release "parley build all" parley_build && built=yes
+    if [ -z "$branch" ]; then
         step release "parley gate" \
             env PARLEY_THREADS="$threads" ./target/release/parley gate
     fi
@@ -260,15 +249,11 @@ run_lane release-lane release_lane
 
 # A build that changed files leaves out of the commit what the tests read.
 # The tests still run, on the files as rebuilt.
-if [ -n "$built_metamath" ] && ! grep -q " 0 changed$" "$logs/build.out"; then
+# Each backend ends its report with a count.
+if [ -n "$built" ] && [ "$(grep -c " built, 0 changed$" "$logs/build.out")" -ne 2 ]; then
     echo
-    echo "parley build rewrote artifacts: commit them and run this again"
-    failed+=("parley build rewrote artifacts (commit them)")
-fi
-if [ -n "$built_lean" ] && ! grep -q " 0 changed$" "$logs/build-lean.out"; then
-    echo
-    echo "parley build lean rewrote Lean files: commit them and run this again"
-    failed+=("parley build lean rewrote Lean files (commit them)")
+    echo "parley build rewrote files: commit them and run this again"
+    failed+=("parley build rewrote files (commit them)")
 fi
 
 run_lane test-lane test_lane

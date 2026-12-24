@@ -7,14 +7,15 @@
 //! if set.mm cannot be found.
 
 use std::path::Path;
-use std::sync::Arc;
 
+use indexmap::IndexMap;
+use parley::checker::checked_slots;
 use parley::corpus::corpus;
 use parley::metamath::elaborate::Options;
-use parley::metamath::Library;
+use parley::metamath::where_set_mm;
 use parley::source::{Disk, Memory};
 use parley::threads::in_order_slots;
-use parley::tools::build::{library, Loaded};
+use parley::tools::build::{Libraries, Maker, Shared};
 
 /// The threads the names are shared among: the slots nextest gives this
 /// binary's test (`threads-required` in `.config/nextest.toml`).
@@ -34,23 +35,20 @@ fn every_claim_is_said_back_as_itself() {
         say_back: true,
         ..Options::default()
     };
-    // Each thread elaborates with a library of its own on set.mm read once,
-    // and reads the corpus once.
-    let read = library(root, None)
-        .expect(
-            "set.mm is found: say where it is with SET_MM, or leave a copy at the root",
-        )
-        .shared();
+    // set.mm is read once and the corpus checked once, and each thread
+    // elaborates with a grammar and a library of its own.
+    let set_mm = where_set_mm(None, root).expect(
+        "set.mm is found: say where it is with SET_MM, or leave a copy at the root",
+    );
+    let libraries = Libraries::read(&set_mm).expect("set.mm reads");
+    let checked = checked_slots(&tree, SLOTS)
+        .unwrap_or_else(|out| panic!("the corpus checks: {}", out.printed));
+    let shared = Shared::of(&tree, &checked, &libraries).with_options(options);
     let said = in_order_slots(
         SLOTS,
         &names,
-        || {
-            (
-                Library::new(Arc::clone(&read)),
-                Loaded::new(&tree).expect("the corpus reads"),
-            )
-        },
-        |(lib, loaded), name| match loaded.elaborate(name, lib, options) {
+        || Maker::on_thread(&shared, IndexMap::new()).expect("the grammar loads"),
+        |maker, name| match maker.theorem(name) {
             Ok(done) => done.said_back,
             Err(p) => vec![format!("{name} fails: {p}")],
         },

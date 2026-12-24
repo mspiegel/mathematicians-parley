@@ -34,7 +34,7 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
-use parley::checker::{checked, CheckedCorpus};
+use parley::checker::{checked_where, CheckedCorpus};
 use parley::source::Disk;
 
 mod record;
@@ -148,9 +148,12 @@ fn kept_at(root: &Path, name: &str) -> PathBuf {
 #[test]
 fn the_record_the_build_is_handed_is_the_one_kept() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let read = match checked(&Disk::new(root.to_path_buf())) {
+    // Only the theorems whose records are kept are checked: a record depends
+    // on the corpus as read and on no other theorem's check.
+    let source = Disk::new(root.to_path_buf());
+    let read = match checked_where(&source, |name| KEPT.contains(&name)) {
         Ok(read) => read,
-        Err(out) => panic!("the corpus does not check: {}", out.printed),
+        Err(out) => panic!("the corpus does not read: {}", out.printed),
     };
     let write = env::var("PARLEY_RECORD_WRITE").is_ok();
     let mut differ = Vec::new();

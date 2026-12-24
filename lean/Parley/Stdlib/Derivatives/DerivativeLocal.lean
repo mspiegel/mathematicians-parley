@@ -67,10 +67,7 @@ theorem derivative_local (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : S
     -- 8. mun:subset-transitive, from H9, 7
     have s8 : (Set.Ioo (c - r) (c + r) : Set ℝ) ⊆ E := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := (Set.Ioo (c - r) (c + r) : Set ℝ)) (Y := D ∩ E) (Z := E) hH9 s7)
     -- 9. mun:interval-shrinks D := E, p := r, q := p, from D6, H2, 8
-    have s9 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ E := by
-      simp only [hD6] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := E) hH2 (a := c) (p := r) (q := p) s8); push_cast at h; exact h)
+    have s9 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ E := by exact (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := E) hH2 (a := c) (p := r) (q := p) s8)
     -- 10. substitute
     have s10 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ E := by
       have c1 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm

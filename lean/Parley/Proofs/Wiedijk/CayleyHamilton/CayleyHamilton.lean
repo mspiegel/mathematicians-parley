@@ -99,10 +99,7 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
     set G : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => t ^ k.toNat • F (k - 1) with hD8
     -- 11.1. membership, from D8, 7
     -- 11.2. thm:product-with-the-adjugate A := t·I − A, from D1
-    have s11_2 : (t • I - A) * Matrix.adjugate (t • I - A) = Matrix.det (t • I - A) • I := by
-      simp only [hD1] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Items.Stdlib.Matrices.thm_product_with_the_adjugate (n := n) hH1 (A := t • I - A)); push_cast at h; exact h)
+    have s11_2 : (t • I - A) * Matrix.adjugate (t • I - A) = Matrix.det (t • I - A) • I := by exact (Parley.Items.Stdlib.Matrices.thm_product_with_the_adjugate (n := n) hH1 (A := t • I - A))
     -- 11.3. instantiate t := t in line 1
     have s11_3 : Matrix.adjugate (t • I - A) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • B k) := by exact (s1b t)
     -- 11.4. calculation

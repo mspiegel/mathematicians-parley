@@ -22,7 +22,6 @@ public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
-public import Mathlib.Tactic.Positivity.Core
 public import Mathlib.Tactic.Qify
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
@@ -95,7 +94,7 @@ theorem choose_two_then_choose_the_rest (n : ℤ) (hH1 : 0 < n) (k : ℤ) (hH2 :
   qify
   calc (LeanBridges.Counting.choose n (2 : ℤ) : ℚ) * (LeanBridges.Counting.choose (n - 2) (k - 2) : ℚ) = (LeanBridges.Counting.factorial n : ℚ) / ((LeanBridges.Counting.factorial (n - 2) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) * (LeanBridges.Counting.choose (n - 2) (k - 2) : ℚ) := congrArg (fun t : ℚ => t * (LeanBridges.Counting.choose (n - 2) (k - 2) : ℚ)) s14
     _ = (LeanBridges.Counting.factorial n : ℚ) / ((LeanBridges.Counting.factorial (n - 2) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) * ((LeanBridges.Counting.factorial (n - 2) : ℚ) / ((LeanBridges.Counting.factorial (n - k) : ℚ) * (LeanBridges.Counting.factorial (k - 2) : ℚ))) := congrArg (fun t : ℚ => (LeanBridges.Counting.factorial n : ℚ) / ((LeanBridges.Counting.factorial (n - 2) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) * t) s19
-    _ = (LeanBridges.Counting.factorial n : ℚ) / ((LeanBridges.Counting.factorial (n - k) : ℚ) * (LeanBridges.Counting.factorial k : ℚ)) * ((LeanBridges.Counting.factorial k : ℚ) / ((LeanBridges.Counting.factorial (k - 2) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ))) := by have hz1 : (LeanBridges.Counting.factorial (n - 2) : ℚ) ≠ 0 := (by exact_mod_cast r84_1.ne'); have hz2 : (LeanBridges.Counting.factorial (n - k) : ℚ) ≠ 0 := (by exact_mod_cast r84_2.ne'); have hz3 : (LeanBridges.Counting.factorial (k - 2) : ℚ) ≠ 0 := (by exact_mod_cast r84_3.ne'); have hz4 : (LeanBridges.Counting.factorial k : ℚ) ≠ 0 := (by positivity); field
+    _ = (LeanBridges.Counting.factorial n : ℚ) / ((LeanBridges.Counting.factorial (n - k) : ℚ) * (LeanBridges.Counting.factorial k : ℚ)) * ((LeanBridges.Counting.factorial k : ℚ) / ((LeanBridges.Counting.factorial (k - 2) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ))) := by have hz1 : (LeanBridges.Counting.factorial (n - 2) : ℚ) ≠ 0 := (by exact_mod_cast r84_1.ne'); have hz2 : (LeanBridges.Counting.factorial (n - k) : ℚ) ≠ 0 := (by exact_mod_cast r84_2.ne'); have hz3 : (LeanBridges.Counting.factorial (k - 2) : ℚ) ≠ 0 := (by exact_mod_cast r84_3.ne'); have hz4 : (LeanBridges.Counting.factorial k : ℚ) ≠ 0 := (by exact_mod_cast (LeanBridges.Counting.factorial_nat (k) (le_of_lt hH2)).ne'); field
     _ = (LeanBridges.Counting.factorial n : ℚ) / ((LeanBridges.Counting.factorial (n - k) : ℚ) * (LeanBridges.Counting.factorial k : ℚ)) * (LeanBridges.Counting.choose k (2 : ℤ) : ℚ) := congrArg (fun t : ℚ => (LeanBridges.Counting.factorial n : ℚ) / ((LeanBridges.Counting.factorial (n - k) : ℚ) * (LeanBridges.Counting.factorial k : ℚ)) * t) s17.symm
     _ = (LeanBridges.Counting.choose n k : ℚ) * (LeanBridges.Counting.choose k (2 : ℤ) : ℚ) := congrArg (fun t : ℚ => t * (LeanBridges.Counting.choose k (2 : ℤ) : ℚ)) s16.symm
 

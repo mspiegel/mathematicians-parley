@@ -3,6 +3,7 @@ module
 public import Functions
 public import Matrices
 public import Sets
+public import Sums
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs

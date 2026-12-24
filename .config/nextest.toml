@@ -4,6 +4,10 @@
 # `threads::in_order_slots`) and counts as eight slots: it has the whole
 # budget while it runs, and what runs at once is what the slots say. The
 # other tests of those binaries run on one.
+#
+# They run last (`priority`): one starts only when all eight slots are free,
+# and among the others each would wait for the slowest running beside it,
+# with the slots of those that had ended idle.
 [[profile.default.overrides]]
 filter = '''
     test(=a_proof_means_what_it_says_however_it_spells_it)
@@ -18,3 +22,13 @@ filter = '''
     | test(=every_claim_is_said_back_as_itself)
 '''
 threads-required = 8
+priority = -10
+
+# The longest of those on one thread start first, so that none is left
+# running alone at the end.
+[[profile.default.overrides]]
+filter = '''
+    test(=every_compressed_proof_survives_a_round_trip)
+    | test(=a_reason_that_does_not_read_is_told_only_that)
+'''
+priority = 10

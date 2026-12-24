@@ -44,11 +44,7 @@ theorem a_requires_line_citing_for_every_member (F : ℂ → ℂ) (hH2 : ∃ n :
     (∀ x : ℝ, ∃ m : ℝ, (m : ℂ) = F (x : ℂ)) := by
   set f : ℝ → ℂ := fun x : ℝ => F (x : ℂ) with hD1
   -- 1. mun:function-into
-  have r17_1 : ∀ x : ℝ, ∃ m : ℝ, (m : ℂ) = f x := by
-    intro x
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Polynomials.mun_integer_polynomial_real (F := F) hH2 (x := x)); push_cast at h; exact h)
+  have r17_1 : ∀ x : ℝ, ∃ m : ℝ, (m : ℂ) = f x := by intro x; (exact (Parley.Items.Stdlib.Polynomials.mun_integer_polynomial_real (F := F) hH2 (x := x)))
   obtain ⟨f, r17_1_eq⟩ : ∃ f' : ℝ → ℝ, ∀ x : ℝ, (f' x : ℂ) = f x := ⟨fun x => (r17_1 x).choose, fun x => (r17_1 x).choose_spec⟩
   have hD1_f : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) := fun x => (r17_1_eq x).trans (by simp only [hD1])
   -- 2. proof

@@ -58,7 +58,7 @@ impl<'a> Elaborator<'a> {
         ) else {
             return Ok(self.no(format!("{lemma} does not unfold {{}}"), &[left]));
         };
-        let caught =
+        let mut caught =
             self.binder_moved_apart(&sig, &reads.children()[0], &mut binding)?;
         // A lemma in deduction form assumes a formula it says nothing else
         // about, and that formula is a scope: which one is chosen below,
@@ -118,6 +118,14 @@ impl<'a> Elaborator<'a> {
             if let Some(filled) = filled {
                 binding = filled;
             }
+        }
+        // A letter the lemma binds on its right side, caught by a value the
+        // left side fixed: "for all m ∈ A, m ∈ {m ∈ ℕ : P(m)}" is read as
+        // "for all u ∈ A, u ∈ {m ∈ ℕ : P(m)}", and renamed to what the step
+        // holds.
+        let near = self.rpn(&reads.children()[0].substitute(&binding));
+        if self.binder_moved_apart(&sig, &reads.children()[1], &mut binding)? {
+            caught |= self.rpn(&reads.children()[0].substitute(&binding)) != near;
         }
         // A letter the lemma binds, which neither side fixed and which it
         // keeps apart from its context, takes a letter nothing holds: left
@@ -358,7 +366,7 @@ impl<'a> Elaborator<'a> {
         )))
     }
 
-    /// `binding`, which fits a lemma's side `left` to what the page says,
+    /// `binding`, which fits a lemma's side `side` to what the page says,
     /// with each letter the lemma binds there moved to one nothing holds
     /// where a variable it is kept apart from spells it: `t ∈ {t ∈ ℝ :
     /// P(t)}`, whose member is named as the set's own letter is, is read as
@@ -367,7 +375,7 @@ impl<'a> Elaborator<'a> {
     fn binder_moved_apart(
         &self,
         sig: &Signature,
-        left: &Term,
+        side: &Term,
         binding: &mut Binding,
     ) -> Checked<bool> {
         let kept_apart = |a: Symbol, b: Symbol| {
@@ -375,7 +383,7 @@ impl<'a> Elaborator<'a> {
         };
         // Each letter of the lemma's with the page's it is caught on.
         let caught: Vec<(Symbol, Symbol)> = self
-            .letters_bound(left)
+            .letters_bound(side)
             .iter()
             .filter_map(|x| Some((*x, binding.get(x)?.variable_symbol()?)))
             .filter(|(x, letter)| {

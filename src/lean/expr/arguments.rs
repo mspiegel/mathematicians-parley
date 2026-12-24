@@ -4,9 +4,9 @@ use super::super::theorem::symbols;
 use super::*;
 use crate::citing;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMPOSITION, INTEGRAL,
-    INVERSE, MAP, MAP_OF_SEVERAL, POLYNOMIAL_DEGREE, POWER, SUM_OVER_CONDITION,
-    SUPREMUM, THE_ONE_SUCH_THAT, UNARY_MINUS,
+    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMPOSITION,
+    INTEGER_RANGE, INTEGRAL, INVERSE, MAP, MAP_OF_SEVERAL, POLYNOMIAL_DEGREE, POWER,
+    SUM_OVER_CONDITION, SUPREMUM, THE_ONE_SUCH_THAT, UNARY_MINUS,
 };
 
 impl Writer<'_> {
@@ -366,7 +366,8 @@ impl Writer<'_> {
     }
 
     /// What the function `f` takes and gives, as `applied` asks it of the
-    /// function an application applies: a map letter's, a function's of
+    /// function an application applies: a map letter's or a member's of a set
+    /// of functions, a composition's of these (`map_types`), a function's of
     /// numbers, or what the functions a combination at each point combines
     /// take and give (`pointwise_applied`).
     pub(super) fn function_applied(&self, f: &Node) -> Route<Applied> {
@@ -376,10 +377,7 @@ impl Writer<'_> {
         if let Some(MapTypes {
             from,
             to: Members::Numbers(gives),
-        }) = self
-            .letters
-            .get(f.text().as_str())
-            .and_then(LetterType::map_of_one)
+        }) = self.map_types(f)
         {
             return Route::Built(Applied { takes: from, gives });
         }
@@ -658,9 +656,13 @@ impl Writer<'_> {
     }
 
     /// The number system a map's letter runs over: its set, where that is
-    /// one, ℕ a positive integer as a letter of ℕ is; else the type of its
-    /// set's numbers, ℝ of S ⊆ ℝ. None where its set holds no numbers.
+    /// one, ℕ a positive integer as a letter of ℕ is; what a range says of
+    /// its letter, ℕ₀ of {0, …, n}, as a sum's index is; else the type of
+    /// its set's numbers, ℝ of S ⊆ ℝ. None where its set holds no numbers.
     fn map_over(&self, map: &MapRule) -> Option<System> {
+        if map.set.notation() == INTEGER_RANGE {
+            return Some(super::range_letter_system(map.set));
+        }
         system_of(map.set).or_else(|| match self.set_members(map.set)? {
             Members::Numbers(n) => Some(System::Type(n)),
             _ => None,
@@ -699,10 +701,20 @@ impl Writer<'_> {
 
     /// The writer a map's rule is read with: the outer letters, and the
     /// map's own letter introduced in `over` (`map_over`), shadowing any
-    /// letter of the same name outside.
+    /// letter of the same name outside, within the ends of the range it runs
+    /// over as a sum's index is (`summed`), so that the terms of a sum are
+    /// written alike in the sum and in the map a citation gives for them.
     fn map_rule_writer(&self, map: &MapRule, over: System) -> Writer<'_> {
         let mut inner = self.with_letters(self.letters.clone());
+        inner.wholes.shift_remove(&*map.letter.text());
         inner.introduce(&map.letter.text(), over);
+        if let (INTEGER_RANGE, [from, to]) = (map.set.notation(), map.set.children()) {
+            inner.bounds = bounds::inside_sum(
+                self,
+                map.letter,
+                Some(bounds::RangeEnds { from, to }),
+            );
+        }
         inner
     }
 

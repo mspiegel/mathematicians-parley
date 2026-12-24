@@ -6,7 +6,6 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Finset.Defs
-public import Mathlib.Data.Int.Cast.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
@@ -37,7 +36,7 @@ theorem a_product_bounded_by_its_define (n : ℤ) (hH1 : 0 < n) (ξ : ℝ) (c : 
     abs (∏ i ∈ Finset.Icc (1 : ℤ) n, (ξ + 0 - (i : ℝ) : ℝ)) ≤ c := by
   set h : ℝ → ℝ := fun x : ℝ => ∏ i ∈ Finset.Icc (1 : ℤ) n, (x + 0 - (i : ℝ) : ℝ) with hD1
   -- 1. restate D1, H4
-  have s1 : abs (h ξ) ≤ c := by simpa only [add_zero, Int.cast_one] using hH4
+  have s1 : abs (h ξ) ≤ c := by (have h := hH4; simp only [hD1] at h ⊢; push_cast at h ⊢; simp only [add_zero] at h ⊢; exact h)
   -- 2. restate D1, 1
   exact s1
 

@@ -65,9 +65,9 @@ theorem sqrt_of_odd_power_of_three (k : ℤ) (hH1 : 0 < k) (hH2 : True ∧ ¬ (2
   -- 9. mun:exponent-sum a := 3, n := m, from 5
   have s9 : (3 ^ (m + m).toNat : ℤ) = 3 ^ m.toNat * 3 ^ m.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_sum (a := (3 : ℤ)) (m := m) s5 (n := m) s5)
   -- 10. calculation
-  have r52_1 : 0 ≤ m + m := add_nonneg (le_trans (by norm_num) s4) (le_trans (by norm_num) s4)
+  have r52_1 : 0 ≤ m + m := add_nonneg (s5) (s5)
   have s10 : (3 ^ k.toNat : ℤ) = 3 ^ m.toNat * 3 ^ m.toNat * 3 := by
-    calc (3 ^ k.toNat : ℤ) = 3 ^ (m + m + 1).toNat := by (have h := congrArg (fun t : ℤ => 3 ^ t.toNat) s8; push_cast at h ⊢; exact_mod_cast h)
+    calc (3 ^ k.toNat : ℤ) = 3 ^ (m + m + 1).toNat := by (have h := congrArg (fun t : ℤ => ((3 ^ t.toNat) : ℤ)) s8; push_cast at h ⊢; exact_mod_cast h)
       _ = 3 ^ (m + m).toNat * 3 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (3 : ℤ)) (m := m + m) r52_1)
       _ = 3 ^ m.toNat * 3 ^ m.toNat * 3 := congrArg (fun t : ℤ => t * 3) s9
   -- 11. def:sqrt x := 3

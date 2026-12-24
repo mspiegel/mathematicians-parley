@@ -80,10 +80,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
     have s4_1 : h u = f u := by simp (disch := omega) only [hD2, ↓ite_eq_left hK2]
     -- 4.2. mun:value-in-image, from D1, K2
     have r239_1 : C ⊆ A := by exact s2a
-    have s4_2 : f u ∈ R := by
-      simp only [hD1] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Items.Stdlib.Functions.mun_value_in_image (X := A) (Y := C) (f := f) (s := u) (W := B) r239_1 hK2 hH3.1); push_cast at h; exact h)
+    have s4_2 : f u ∈ R := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := A) (Y := C) (f := f) (s := u) (W := B) r239_1 hK2 hH3.1)
     -- 4.3. calculation
     have r243_1 : u ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := C) (Y := A) (u := u) s2a hK2)
     have s4_3 : h v = f u := by

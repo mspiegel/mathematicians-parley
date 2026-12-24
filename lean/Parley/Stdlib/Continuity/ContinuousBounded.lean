@@ -66,10 +66,7 @@ theorem continuous_bounded (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ)
   -- 5. def:set-builder u := a, from D3, 2, 4
   have s5 : a ∈ S := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℝ => ∃ B : ℝ, ∀ x ∈ (Set.Icc a b : Set ℝ), x ≤ t → f x ≤ B)) (X := (Set.Icc a b : Set ℝ)) (u := a))).mpr ⟨s2, s4⟩
   -- 6. mun:set-builder-subset, from D3
-  have s6 : S ⊆ (Set.Icc a b : Set ℝ) := by
-    simp only [hD3] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun t : ℝ => ∃ B : ℝ, ∀ x ∈ (Set.Icc a b : Set ℝ), x ≤ t → f x ≤ B)) (X := (Set.Icc a b : Set ℝ))); push_cast at h; exact h)
+  have s6 : S ⊆ (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun t : ℝ => ∃ B : ℝ, ∀ x ∈ (Set.Icc a b : Set ℝ), x ≤ t → f x ≤ B)) (X := (Set.Icc a b : Set ℝ)))
   -- 7. mun:subset-transitive X := S, Y := [a, b], Z := ℝ, from 1, 6
   have s7 : S ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := S) (Y := (Set.Icc a b : Set ℝ)) (Z := (Set.univ : Set ℝ)) s6 s1)
   -- 8. proof
@@ -134,12 +131,8 @@ theorem continuous_bounded (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ)
   -- 24. membership, from H4, 15
   set M : ℝ := max e (f c + 1) with hD4
   -- 25. mun:le-max x := e, y := f(c) + 1, from D4, 24
-  have s25a : e ≤ M := by
-    simp only [hD4] at ⊢
-    exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := e) (y := f c + 1))
-  have s25b : f c + 1 ≤ M := by
-    simp only [hD4] at ⊢
-    exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := e) (y := f c + 1))
+  have s25a : e ≤ M := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := e) (y := f c + 1))
+  have s25b : f c + 1 ≤ M := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := e) (y := f c + 1))
   -- 26. mun:quotient-positive x := d, y := 2, from 18
   have s26 : d / 2 > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := d) (y := (2 : ℝ)) s18a (by norm_num))
   -- 27. inequalities

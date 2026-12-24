@@ -1,12 +1,8 @@
 module
 
 public import Matrices
-public import PowerTactics
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Monoid
-public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Algebra.Order.Module.Field
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.Basic
@@ -169,7 +165,7 @@ theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix 
       calc Matrix.adjugate (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A) = (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) := by exact (Parley.Items.Stdlib.Matrices.def_adjugate_1 (n := n) hH1 (A := t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) - A)) hC2.symm
         _ = (1 : ℝ) • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) := by linear_combination (norm := matrix_expand)
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (t ^ k.toNat : ℝ)) • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) := by (have h := congrArg (fun u : ℝ => u • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) s6_13_4.symm; push_cast at h ⊢; exact_mod_cast h)
-        _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) := by (have h := (Parley.Items.Stdlib.Matrices.mun_matrix_sum_of_multiples (c := (fun k : ℤ => t ^ k)) (n := n) hH1 (a := (0 : ℤ)) (b := n - 1) (M := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ))); have hb1 : ∀ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k = t ^ (k).toNat := fun k hk => parley_zpow_toNat (t) (k) (by linarith [(Finset.mem_Icc.mp hk).1]); have hb2 : ∀ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k = t ^ (k).toNat := fun k hk => parley_zpow_toNat (t) (k) (by linarith [(Finset.mem_Icc.mp hk).1]); simp +contextual only [hb1, hb2] at h ⊢; exact_mod_cast h.symm)
+        _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) := (Parley.Items.Stdlib.Matrices.mun_matrix_sum_of_multiples (c := (fun k : ℤ => t ^ k.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := n - 1) (M := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ))).symm
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • E k) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise (n := n) hH1 (a := (0 : ℤ)) (b := n - 1) (X := (fun k : ℤ => t ^ k.toNat • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ))) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => t ^ k.toNat • E k)) (Set.mapsTo_univ _ _) (fun k h_k => (s6_13_1 k h_k).symm))
     -- 6.14. exhibit, from 6.12, 6.13
     exact ⟨E, Set.mapsTo_univ _ _, s6_13⟩

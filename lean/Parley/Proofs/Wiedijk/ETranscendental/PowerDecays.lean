@@ -1,6 +1,5 @@
 module
 
-public import Batteries.Classes.RatCast
 public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Int.Defs
@@ -87,7 +86,9 @@ lemma power_decays (q : ℤ) (hH1 : 0 ≤ q) :
       have c1 : Real.exp ((n : ℝ) / (m : ℝ)) ^ m.toNat = Real.exp ((m : ℝ) * ((n : ℝ) / (m : ℝ))) := congrArg (fun t : ℝ => t) s1_6
       have row1 : ((n : ℝ) / (m : ℝ)) ^ m.toNat < Real.exp ((m : ℝ) * ((n : ℝ) / (m : ℝ))) := Eq.subst (motive := (fun t : ℝ => ((n : ℝ) / (m : ℝ)) ^ m.toNat < t)) c1 s1_4
       have c2 : (m : ℚ) * ((n : ℚ) / (m : ℚ)) = (n : ℚ) := by have hz1 : (m : ℚ) ≠ 0 := (by positivity); field
-      have row2 : ((n : ℝ) / (m : ℝ)) ^ m.toNat < Real.exp (n : ℝ) := by (have h := Eq.subst (motive := (fun t : ℚ => ((n : ℝ) / (m : ℝ)) ^ m.toNat < Real.exp (t : ℝ))) c2 row1; push_cast at h ⊢; exact_mod_cast h)
+      have row2 : ((n : ℝ) / (m : ℝ)) ^ m.toNat < Real.exp (n : ℝ) := by
+        have e_w : (m : ℝ) * ((n : ℝ) / (m : ℝ)) = (n : ℝ) := by have h := congrArg (fun x : ℚ => (x : ℝ)) c2; push_cast at h; linear_combination h
+        exact Eq.subst (motive := (fun t : ℝ => ((n : ℝ) / (m : ℝ)) ^ m.toNat < Real.exp t)) e_w row1
       exact row2
     -- 1.8. inequalities, from D4
     have s1_8 : K > 0 := by linarith only [hD4_pos, hD4]
@@ -112,7 +113,7 @@ lemma power_decays (q : ℤ) (hH1 : 0 ≤ q) :
     -- 1.14. calculation
     have s1_14 : Real.exp (-(n : ℝ)) * Real.exp (n : ℝ) = 1 := by
       calc Real.exp (-(n : ℝ)) * Real.exp (n : ℝ) = Real.exp (-(n : ℝ) + (n : ℝ)) := by
-            have hI : Real.exp (-(n : ℝ) + (n : ℝ)) = Real.exp (-(n : ℝ)) * Real.exp (n : ℝ) := by exact_mod_cast ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := -(n : ℂ)) (b := (n : ℂ))))
+            have hI : Real.exp (-(n : ℝ) + (n : ℝ)) = Real.exp (-(n : ℝ)) * Real.exp (n : ℝ) := by (have h := ((Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := -(n : ℂ)) (b := (n : ℂ)))); simp only [← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_neg, ← Complex.ofReal_intCast] at h; exact_mod_cast h)
             exact hI.symm
         _ = Real.exp (0 : ℝ) := by rw [show Real.exp (-(n : ℝ) + (n : ℝ)) = Real.exp (0 : ℝ) by ring_nf]
         _ = 1 := by

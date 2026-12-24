@@ -62,10 +62,7 @@ theorem limit_local (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E : Set �
     -- 8. mun:subset-transitive, from H9, 7
     have s8 : (Set.Ioo (a - r) (a + r) : Set ℝ) \ ({a} : Set ℝ) ⊆ E := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := (Set.Ioo (a - r) (a + r) : Set ℝ) \ ({a} : Set ℝ)) (Y := D ∩ E) (Z := E) hH9 s7)
     -- 9. mun:punctured-interval-shrinks D := E, p := r, q := p, from D2, H2, 8
-    have s9 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ E := by
-      simp only [hD2] at ⊢
-      push_cast at ⊢
-      (have h := (Parley.Stdlib.Limits.PuncturedIntervalShrinks.punctured_interval_shrinks (D := E) hH2 (a := a) (p := r) (q := p) s8); push_cast at h; exact h)
+    have s9 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ E := by exact (Parley.Stdlib.Limits.PuncturedIntervalShrinks.punctured_interval_shrinks (D := E) hH2 (a := a) (p := r) (q := p) s8)
     -- 10. substitute
     have s10 : (Set.Ioo (a - m) (a + m) : Set ℝ) \ ({a} : Set ℝ) ⊆ E := by
       have c1 : E = E := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := E) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm

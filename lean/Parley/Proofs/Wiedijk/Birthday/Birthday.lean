@@ -65,10 +65,7 @@ theorem birthday :
   have s4 : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := (365 : ℤ)) (by norm_num))
   -- 5. thm:count-functions X := {1, …, 23}, Y := {1, …, 365}, from D1, 1, 2
   have r29_1 : 0 ≤ ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) := le_of_le_of_eq (by norm_num) (s3).symm
-  have s5 : (S.ncard : ℤ) = ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) ^ (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Counting.thm_count_functions (X := (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ)) (Y := (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ)) s1 s2); push_cast at h; exact h)
+  have s5 : (S.ncard : ℤ) = ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) ^ (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard := by exact (Parley.Items.Stdlib.Counting.thm_count_functions (X := (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ)) (Y := (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ)) s1 s2)
   -- 6. substitute
   have s6 : (S.ncard : ℤ) = 365 ^ 23 := by
     have c1 : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by
@@ -92,10 +89,7 @@ theorem birthday :
   -- 8. transitivity, from 3, 7, 4
   have s8 : ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) ≤ ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) := by exact LE.le.trans_eq (Eq.trans_le s3 s7) s4.symm
   -- 9. thm:count-one-to-one X := {1, …, 23}, Y := {1, …, 365}, from D1, D2, 1, 2, 8
-  have s9 : (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) - 1), (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)) := by
-    simp only [hD1, hD2] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Counting.thm_count_one_to_one (X := (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ)) (Y := (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ)) s1 s2 s8); push_cast at h; exact h)
+  have s9 : (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) - 1), (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)) := by exact (Parley.Items.Stdlib.Counting.thm_count_one_to_one (X := (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ)) (Y := (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ)) s1 s2 s8)
   -- 10. substitute
   have s10 : (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (365 - k : ℤ)) := by
     have c1 : ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) = 23 := by
@@ -104,7 +98,8 @@ theorem birthday :
       exact congrArg (fun t : ℤ => t) e_w
     have row1 : (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (23 - 1 : ℤ), (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)) := by
       have e_nat : (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard = 23 := by exact_mod_cast c1
-      (have h := Eq.subst (motive := (fun t : ℕ => (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) ((t : ℤ) - 1), (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)))) e_nat s9; push_cast at h ⊢; exact_mod_cast h)
+      have e_w : ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) = 23 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+      (have h := Eq.subst (motive := (fun t : ℤ => (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (t - 1), (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)))) e_w s9; push_cast at h ⊢; exact_mod_cast h)
     have c2 : (23 - 1 : ℤ) = 22 := by norm_num
     have row2 : (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)) := by (have h := Eq.subst (motive := (fun t : ℤ => (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) t, (((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) - k : ℤ)))) c2 row1; push_cast at h ⊢; exact_mod_cast h)
     have c3 : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by
@@ -113,7 +108,8 @@ theorem birthday :
       exact congrArg (fun t : ℤ => t) e_w
     have row3 : (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (365 - k : ℤ)) := by
       have e_nat : (Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard = 365 := by exact_mod_cast c3
-      (have h := Eq.subst (motive := (fun t : ℕ => (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), ((t : ℤ) - k : ℤ)))) e_nat row2; push_cast at h ⊢; exact_mod_cast h)
+      have e_w : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by have h := congrArg (fun x : ℕ => (x : ℤ)) e_nat; push_cast at h ⊢; linear_combination h
+      exact Eq.subst (motive := (fun t : ℤ => (T.ncard : ℤ) = (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (t - k : ℤ)))) e_w row2
     exact row3
   -- 11. arithmetic
   have s11 : (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (365 - (k : ℚ) : ℚ)) / 365 ^ 23 < 1 / 2 := by field_simp; norm_cast

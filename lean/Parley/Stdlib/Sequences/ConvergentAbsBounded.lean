@@ -52,13 +52,9 @@ theorem convergent_abs_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, 
   obtain ⟨C, s6⟩ := s5
   set B : ℝ := max C (abs L + 1) with hD3
   -- 7. mun:le-max x := C, y := |L| + 1, from D3
-  have s7 : C ≤ B := by
-    simp only [hD3] at ⊢
-    exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := C) (y := abs L + 1))
+  have s7 : C ≤ B := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := C) (y := abs L + 1))
   -- 8. mun:le-max x := C, y := |L| + 1, from D3
-  have s8 : abs L + 1 ≤ B := by
-    simp only [hD3] at ⊢
-    exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := C) (y := abs L + 1))
+  have s8 : abs L + 1 ≤ B := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := C) (y := abs L + 1))
   -- 9. proof
   have s9 : ∀ m : ℤ, 0 < m → abs (x m) ≤ B := by
     intro m hK1

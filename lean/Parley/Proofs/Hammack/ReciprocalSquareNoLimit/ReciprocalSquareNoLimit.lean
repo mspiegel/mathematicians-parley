@@ -26,6 +26,7 @@ public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
+public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Abs
 public import Mathlib.Tactic.NormNum.Basic
@@ -108,7 +109,9 @@ theorem reciprocal_square_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.u
   -- 20. calculation
   have r119_1 : 1 / (N : ℚ) ≥ 0 := by linarith only [s14]
   have s20 : abs (1 + 1 / (N : ℝ) - 1) < p := by
-    calc abs (1 + 1 / (N : ℝ) - 1) = abs (1 / (N : ℝ)) := by (have h := congrArg (fun t : ℚ => abs t) s19; push_cast at h ⊢; exact_mod_cast h)
+    calc abs (1 + 1 / (N : ℝ) - 1) = abs (1 / (N : ℝ)) := by
+          have e_w : 1 + 1 / (N : ℝ) - 1 = 1 / (N : ℝ) := by have h := congrArg (fun x : ℚ => (x : ℝ)) s19; push_cast at h; linear_combination h
+          exact congrArg (fun t : ℝ => abs t) e_w
       _ = 1 / (N : ℝ) := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := 1 / (N : ℝ))) (show 1 / (N : ℝ) ≥ 0 by have h := (Rat.cast_le (K := ℝ)).mpr r119_1; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at h; exact h)
       _ < p := s18
   -- 21. calculation

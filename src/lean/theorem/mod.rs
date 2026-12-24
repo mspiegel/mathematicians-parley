@@ -463,6 +463,9 @@ struct Proof<'a> {
     /// The index of the step being written, whose lines a witness's whole
     /// number is named from (`witness`).
     step_now: Cell<Option<usize>>,
+    /// While a requires line is proved, how many of that step's own are
+    /// stated above it (`step_facts`); None once they all are.
+    requires_now: Cell<Option<usize>>,
     /// The names a claim's leading "for all" is opened under while its
     /// proof is written, `x h_x` of `intro x h_x` (`peel`): a line Lean
     /// states under the same binders is read at them, and a member's fact
@@ -1116,6 +1119,7 @@ fn written(
         named_now: RefCell::new(None),
         held_now: RefCell::new(Vec::new()),
         step_now: Cell::new(None),
+        requires_now: Cell::new(None),
         intros_now: RefCell::new(Vec::new()),
         claim_now: RefCell::new(None),
         defines_in_goal: RefCell::new(Vec::new()),

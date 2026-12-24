@@ -135,10 +135,7 @@ lemma degree_by_walk {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E
   have r149_1 : Set.MapsTo g S T ∧ Set.InjOn g S ∧ Set.SurjOn g S T := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := S) (Y := T) (f := g) s5.1)).mpr ⟨s5, s7⟩
   have s8 : ∃ g : ℤ → β, Set.BijOn g S T := by exact (Parley.Items.Stdlib.Functions.def_bijection (X := S) (Y := T) (f := g) r149_1)
   -- 9. mun:finite-part
-  have r153_1 : S ⊆ (Set.Icc (1 : ℤ) n : Set ℤ) := by
-    simp only [hD1] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ))); push_cast at h; exact h)
+  have r153_1 : S ⊆ (Set.Icc (1 : ℤ) n : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ)))
   have r153_2 : (Set.Icc (1 : ℤ) n : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (1 : ℤ)) (b := n))
   have s9 : S.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (Y := S) r153_2 r153_1)
   -- 10. calculation

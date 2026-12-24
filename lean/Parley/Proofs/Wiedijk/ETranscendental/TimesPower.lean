@@ -56,7 +56,7 @@ lemma times_power (g : ℝ → ℝ) (hH2 : (∃ m : ℤ, (m : ℝ) = g 0) ∧ (�
   | base =>
     -- 1. proof
     have s1 : ∀ h : ℝ → ℝ, Set.MapsTo h (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, h x = (x - (r : ℝ)) ^ 0 * g x) → (∃ m : ℤ, (m : ℝ) = h 0) ∧ (∀ q : ℤ, 0 ≤ q → (∀ p : ℝ → ℝ, Set.MapsTo p (Set.univ : Set ℝ) (Set.univ : Set ℝ) → (∀ x : ℝ, p x = x ^ q.toNat * h x) → (∃ N : ℤ, True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = (LeanBridges.Counting.factorial q : ℝ) * h 0 + (LeanBridges.Counting.factorial (q + 1) : ℝ) * (N : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε)))))))) := by
-      intro h
+      intro h hK1
       intro hA1
       -- 1.1. proof
       have s1_1 : ∀ x : ℝ, h x = g x := by
@@ -68,7 +68,7 @@ lemma times_power (g : ℝ → ℝ) (hH2 : (∃ m : ℤ, (m : ℝ) = g 0) ∧ (�
       exact (Parley.Proofs.Wiedijk.ETranscendental.SameValuesSameMoments.same_values_same_moments (g := g) hH2 (h := h) s1_1)
     simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s1
   | succ m hK hIH =>
-    intro h
+    intro h hK3
     intro hA2
     set G : ℝ → ℝ := fun x : ℝ => (x - (r : ℝ)) ^ m.toNat * g x with hD3
     -- 2. membership, from D3, H1

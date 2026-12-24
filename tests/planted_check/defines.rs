@@ -705,6 +705,26 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 writes D1 at n, so it needs n ∈ ℕ, and nothing it cites or requires says it",
         ),
+        // A term built of a letter the line binds is asked too: the binder
+        // says where j lies, and nothing of K − j.
+        case(
+            "a step writing a define at a term of a letter it binds, outside its domain",
+            vec![edit(
+                "proofs/zz/writes-at-bound.proof",
+                None,
+                "theorem writes-at-bound\n  let K ∈ ℕ                                                           (H1)\n  then K = K\n\nlet g(k) = k + 1, for k ∈ ℕ                                          (D1)\n       reads one more than k\n\n1.  For all j ∈ ℕ₀, g(K − j) = g(K − j).\n    algebra\n\n2.  K = K\n    algebra\n".to_string(),
+            )],
+            "step 1 writes D1 at K − j, whose letter the line binds, so it needs K − j ∈ ℕ, and neither the binder nor a line in scope says it",
+        ),
+        case(
+            "the line saying where a define is read at a bound letter's term, left out",
+            vec![edit(
+                "tests/elaborator/a-define-at-a-letter-the-claim-binds.proof",
+                Some("    requires for all j ∈ ℕ₀, K + j ∈ ℕ: mun:nat-plus-nat0\n".to_string()),
+                String::new(),
+            )],
+            "step 1 writes D1 at K + j, whose letter the line binds, so it needs K + j ∈ ℕ, and neither the binder nor a line in scope says it",
+        ),
         // A substitute's rows are read as steps: a row writing g(n) asks
         // n of g's domain as a claim does.
         case(

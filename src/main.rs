@@ -10,7 +10,7 @@ use parley::said::Said;
 use parley::source::Disk;
 use parley::tools::build::lean;
 #[cfg(feature = "peak-counting")]
-use parley::tools::build::metamath;
+use parley::tools::build::{self, metamath};
 use parley::tools::renumber::Run;
 use parley::tools::{gate, lean_gate, renumber};
 
@@ -26,6 +26,7 @@ compile_error!(
 const USAGE: &str = "usage: parley check [name]
        parley build metamath [name …]
        parley build lean [name …]
+       parley build all
        parley evaluate metamath [name …]
        parley evaluate lean [name …]
        parley gate
@@ -96,6 +97,19 @@ fn build_metamath(root: &Path, names: &[&str]) -> ExitCode {
     say(metamath::run(root, names, peak_held))
 }
 
+/// `parley build all`, both backends from one check of the corpus.
+#[cfg(feature = "peak-counting")]
+fn build_all(root: &Path) -> ExitCode {
+    say(build::all(root, peak_held))
+}
+
+#[cfg(not(feature = "peak-counting"))]
+fn build_all(_root: &Path) -> ExitCode {
+    refuse(
+        "build all needs the peak-counting feature, which a profiling build leaves out",
+    )
+}
+
 #[cfg(not(feature = "peak-counting"))]
 fn build_metamath(_root: &Path, _names: &[&str]) -> ExitCode {
     refuse("build metamath needs the peak-counting feature, which a profiling build leaves out")
@@ -151,10 +165,12 @@ fn command() -> ExitCode {
             match rest.first().map(String::as_str) {
                 Some("metamath") => build_metamath(root, &names),
                 Some("lean") => say(lean::run(root, &names)),
+                Some("all") if names.is_empty() => build_all(root),
+                Some("all") => refuse("build all builds everything, and takes no name"),
                 Some(other) => refuse(&format!(
-                    "unknown backend {other}: build takes metamath or lean"
+                    "unknown backend {other}: build takes metamath, lean or all"
                 )),
-                None => refuse("build takes a backend: metamath or lean"),
+                None => refuse("build takes a backend: metamath or lean, or all"),
             }
         }
         "evaluate" => {

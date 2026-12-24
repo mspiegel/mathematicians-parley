@@ -22,8 +22,8 @@ use crate::corpus::DefineParts;
 use crate::formula::{page, Sort};
 use crate::methods::membership;
 use crate::notations::{
-    CARDINALITY, DISJUNCTION, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, PI, POWER,
-    POWERSET, SQUARE_ROOT,
+    CARDINALITY, DISJUNCTION, EMPTY_SET, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, PI,
+    POWER, POWERSET, SQUARE_ROOT,
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
@@ -247,14 +247,20 @@ impl<'a> Proof<'a> {
     /// scope. A claim of a letter already in scope introduces nothing: it
     /// says something of the letter, a fact a later step may use.
     pub(super) fn introduce(&mut self, step: &Step) {
-        for s in step.claim.sentences() {
-            if let Some(node) = self.rec.page.get(&s) {
+        let sentences = step.claim.sentences();
+        let beside: Vec<&Node> = sentences
+            .iter()
+            .filter_map(|s| self.rec.page.get(s))
+            .collect();
+        for s in &sentences {
+            if let Some(node) = self.rec.page.get(s) {
                 let letter = introduces(node)
                     .map(|(l, _)| l)
                     .or_else(|| super::super::statement::range_letter(node));
                 let known = letter
                     .is_some_and(|l| self.writer.letters.contains_key(l.as_str()));
                 if known {
+                    self.now_whole(node, step);
                     continue;
                 }
                 if let Some((letter, system)) = introduces(node) {
@@ -270,7 +276,9 @@ impl<'a> Proof<'a> {
                         ),
                     };
                     self.writer.introduce(&letter, system);
-                } else if let Some((letter, members)) = self.set_member_said(node) {
+                } else if let Some((letter, members)) =
+                    self.set_member_said(node, &beside)
+                {
                     self.writer.letters.insert(letter, members.letter());
                 } else if let Some((letter, members)) = self.part_said(node) {
                     self.writer.letters.insert(letter, LetterType::Set(members));
@@ -278,6 +286,38 @@ impl<'a> Proof<'a> {
                     self.writer.letters.insert(letter, ty);
                 }
             }
+        }
+    }
+
+    /// A line that says an integer already in scope is a natural number, `j
+    /// ∈ ℕ` of `let j = p − 1, an integer`: from there on j is written as one
+    /// where Lean wants a natural number, a power's exponent. A letter the
+    /// theorem's conclusion or the claim of a step this one is in names
+    /// stays as those are written, `9 ^ m` of m ∈ ℤ in the case that m ≥ 0.
+    fn now_whole(&mut self, node: &Node, step: &Step) {
+        use super::super::expr::System;
+        let Some((letter, system @ (System::Positive | System::NonNegative))) =
+            introduces(node)
+        else {
+            return;
+        };
+        let integer = matches!(
+            self.writer.letters.get(letter.as_str()),
+            Some(LetterType::Number(super::super::templates::Num::Int))
+        );
+        let around = self
+            .thm
+            .steps
+            .iter()
+            .filter(|s| s.number != step.number)
+            .filter(|s| s.number.contains(&step.number))
+            .flat_map(|s| s.claim.sentences())
+            .chain(self.thm.stated().sentences());
+        let owed = around
+            .filter_map(|s| self.rec.page.get(&s))
+            .any(|n| n.names().contains(letter.as_str()));
+        if integer && !owed {
+            self.writer.wholes.entry(letter).or_insert(system);
         }
     }
 
@@ -318,10 +358,12 @@ impl<'a> Proof<'a> {
     }
 
     /// The letter a line says is a member of a set, `x ∈ A`, where the
-    /// letter is new and the writer has a type for A's members.
+    /// letter is new and the writer has a type for A's members; of x ∈ ∅,
+    /// by what the lines `beside` it say of x (`Writer::held_as_used`).
     pub(super) fn set_member_said(
         &self,
         node: &Node,
+        beside: &[&Node],
     ) -> Option<(String, super::super::expr::Members)> {
         let [x, set] = node.children() else {
             return None;
@@ -329,7 +371,11 @@ impl<'a> Proof<'a> {
         let new = node.notation() == MEMBERSHIP
             && x.is_name()
             && !self.writer.letters.contains_key(x.text().as_str());
-        new.then(|| self.writer.members_of(set))
+        let members = || match set.notation() {
+            EMPTY_SET => self.writer.held_as_used(x, beside),
+            _ => self.writer.members_of(set),
+        };
+        new.then(members)
             .flatten()
             .map(|m| (x.text().to_string(), m))
     }
@@ -404,6 +450,9 @@ impl<'a> Proof<'a> {
     ) -> Route<Vec<(String, Printed)>> {
         let mut narrows: Vec<(String, Printed)> = Vec::new();
         for (k, r) in step.requires.iter().enumerate() {
+            // A let's requires lines stand above every one of the step's.
+            let above = if kept { k } else { 0 };
+            self.requires_now.set(Some(above));
             let node = match self.tree(&r.fact) {
                 Route::Built(n) => n,
                 Route::Declined(d) => return Route::Declined(d),
@@ -459,7 +508,7 @@ impl<'a> Proof<'a> {
                         _ => None,
                     };
                     match part {
-                        None => match self.restated_proof(just.line, 0, wrapped) {
+                        None => match self.restated_proof(just, 0, wrapped) {
                             Some(p) => Route::Built(p),
                             None => Route::no(
                                 "a requires line its line says otherwise for all",
@@ -554,6 +603,7 @@ impl<'a> Proof<'a> {
         let made =
             self.requires_haves(i, &step, claimed, at, false, depth, &Spot::Statement);
         self.step_now.set(was);
+        self.requires_now.set(None);
         made.map(|_| ())
     }
 
@@ -590,6 +640,7 @@ impl<'a> Proof<'a> {
                 &Spot::Statement,
             );
             self.step_now.set(was);
+            self.requires_now.set(None);
             if let Route::Declined(d) = made {
                 return Route::Declined(d);
             }
@@ -668,6 +719,7 @@ impl<'a> Proof<'a> {
             Route::Built(n) => n,
             Route::Declined(d) => return Route::Declined(d),
         };
+        self.requires_now.set(None);
         // A function the step's claim types, f : ℝ → ℝ, narrowed from the
         // requires line that says its values are so.
         self.narrow_at_step(i, &narrows, step.line, depth);
@@ -1418,7 +1470,12 @@ impl<'a> Proof<'a> {
             .first()
             .and_then(|s| self.rec.page.get(s))
             .cloned();
-        for (k, r) in step.requires.iter().enumerate() {
+        // A requires line rests on none stated below it, itself among them.
+        let stated = match self.requires_now.get() {
+            Some(above) if self.step_now.get() == Some(i) => above,
+            _ => step.requires.len(),
+        };
+        for (k, r) in step.requires.iter().take(stated).enumerate() {
             if let Route::Built(node) = self.tree(&r.fact) {
                 let mut proof =
                     super::super::tactics::hyp(&format!("r{}_{}", step.line, k + 1));
@@ -1809,7 +1866,19 @@ impl<'a> Proof<'a> {
                     // The walk over letters and numerals alone, whose
                     // bounds Lean holds as hypotheses.
                     Shown::Walked { taken, .. } if taken.is_empty() => {
-                        NotZeroBy::Positive
+                        // A letter a range bounds, `k ∈ {1, …, m}`, has no
+                        // `0 < k` for `positivity` to find: by the walk.
+                        let bound = self
+                            .names_range_letter(&part.term)
+                            .then(|| self.said_bound(&part.term, rules::System::N, &[]))
+                            .flatten();
+                        match bound {
+                            Some(bound) => NotZeroBy::Line {
+                                proof: fields(bound, &["ne'"]),
+                                stated: Some(Num::Int),
+                            },
+                            None => NotZeroBy::Positive,
+                        }
                     }
                     // A function's value by its type, as a membership step
                     // proves it (`typed_bound`), 0 < f(x) in ℤ, turned to
@@ -1896,6 +1965,20 @@ impl<'a> Proof<'a> {
             out.push(NotZero { term, by });
         }
         Route::Built(out)
+    }
+
+    /// Whether a term names a letter a line in scope puts in a range of
+    /// integers, `k ∈ {1, …, m}`, which Lean states as that membership.
+    fn names_range_letter(&self, term: &Node) -> bool {
+        let ranged: Vec<String> = self
+            .trees
+            .values()
+            .flatten()
+            .filter_map(|s| super::super::statement::range_letter(&s.node))
+            .collect();
+        term.walk()
+            .iter()
+            .any(|n| n.is_name() && ranged.iter().any(|r| r.as_str() == &*n.text()))
     }
 
     /// How Lean is shown a divisor is not zero by the line `from` the
@@ -2504,7 +2587,22 @@ impl<'a> Proof<'a> {
         writer: &Writer,
     ) -> Option<Printed> {
         let i = self.step_now.get()?;
-        let letters = self.rec.introduced.get(i)?;
+        // The letters in scope, and those the claim's own "for all" binds
+        // while its binders are open (`intros_now`): n of "for all n ∈ ℕ, n
+        // + k ∈ ℕ", each in the system its guard says.
+        let mut letters = self.rec.introduced.get(i)?.clone();
+        for (letter, system) in &writer.wholes {
+            let guard = format!("h_{}", super::super::names::letter(letter));
+            let within = match system {
+                super::super::expr::System::Positive => rules::System::N,
+                super::super::expr::System::NonNegative => rules::System::N0,
+                _ => continue,
+            };
+            if self.intros_now.borrow().contains(&guard) {
+                letters.insert(letter.to_string(), within);
+            }
+        }
+        let letters = &letters;
         // The step's lines, and those the reason itself names, a requires
         // line's `from 5.13`.
         let mut facts = self.step_facts(i);

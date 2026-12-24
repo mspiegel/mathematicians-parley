@@ -149,7 +149,7 @@ theorem exp_near_its_polynomial (x : ℝ) (n : ℤ) (hH2 : 0 ≤ n) :
       _ = 1 / (LeanBridges.Counting.factorial k : ℝ) * (x - 0) ^ k.toNat := congrArg (fun t : ℝ => t / (LeanBridges.Counting.factorial k : ℝ) * (x - 0) ^ k.toNat) s24
       _ = x ^ k.toNat / (LeanBridges.Counting.factorial k : ℝ) := by
           refine (show 1 / (LeanBridges.Counting.factorial k : ℝ) * (x - 0) ^ k.toNat = x ^ k.toNat / (LeanBridges.Counting.factorial k : ℝ) ↔ 1 / (LeanBridges.Counting.factorial k : ℝ) * x ^ k.toNat = x ^ k.toNat / (LeanBridges.Counting.factorial k : ℝ) by simp only [sub_zero]).mpr ?_
-          have hz1 : (LeanBridges.Counting.factorial k : ℝ) ≠ 0 := (by positivity); field
+          have hz1 : (LeanBridges.Counting.factorial k : ℝ) ≠ 0 := (by exact_mod_cast (LeanBridges.Counting.factorial_nat (k) (le_trans (by norm_num) (Finset.mem_Icc.mp hK2).1)).ne'); field
   -- 26. proof
   -- what this block shows, Lean's types give
   -- 27. calculation

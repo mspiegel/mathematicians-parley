@@ -80,10 +80,7 @@ theorem choose_split {α : Type*} [Nonempty α] (X : Set α) (a : α) (hH2 : a �
       -- 1.3.9. def:part-builder u := R ∖ {a}, X := X ∖ {a}, from D3, 1.3.7, 1.3.8
       have s1_3_9 : R \ ({a} : Set α) ∈ V := ((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun S : Set α => (S.ncard : ℤ) = j - 1)) (X := X \ ({a} : Set α)) (u := R \ ({a} : Set α)))).mpr ⟨s1_3_8, s1_3_7⟩
       -- 1.3.10. mun:added-element-in-image Y := V, s := R ∖ {a}, from D4, 1.3.9
-      have s1_3_10 : R \ ({a} : Set α) ∪ ({a} : Set α) ∈ W := by
-        simp only [hD4] at ⊢
-        push_cast at ⊢
-        (have h := (Parley.Items.Stdlib.Functions.mun_added_element_in_image (Y := V) (s := R \ ({a} : Set α)) (a := a) s1_3_9); push_cast at h; exact h)
+      have s1_3_10 : R \ ({a} : Set α) ∪ ({a} : Set α) ∈ W := by exact (Parley.Items.Stdlib.Functions.mun_added_element_in_image (Y := V) (s := R \ ({a} : Set α)) (a := a) s1_3_9)
       -- 1.3.11. substitute
       have s1_3_11 : R ∈ W := by
         have c1 : R \ ({a} : Set α) ∪ ({a} : Set α) = R := by exact (Parley.Items.Stdlib.Sets.mun_remove_and_restore (Y := R) (a := a) hC1)
@@ -141,10 +138,7 @@ theorem choose_split {α : Type*} [Nonempty α] (X : Set α) (a : α) (hH2 : a �
     -- 6.9. def:part-builder u := T ∪ {a}, from D1, 6.4, 6.8
     exact ((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun S : Set α => (S.ncard : ℤ) = j)) (X := X) (u := T ∪ ({a} : Set α)))).mpr ⟨s6_4, s6_8⟩
   -- 7. mun:added-elements-stay-inside Y := V, Z := F, from D4, 6
-  have s7 : W ⊆ F := by
-    simp only [hD4] at ⊢
-    push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Functions.mun_added_elements_stay_inside (Y := V) (Z := F) (a := a) s6); push_cast at h; exact h)
+  have s7 : W ⊆ F := by exact (Parley.Items.Stdlib.Functions.mun_added_elements_stay_inside (Y := V) (Z := F) (a := a) s6)
   -- 8. mun:union-subset, from 5, 7
   have s8 : U ∪ W ⊆ F := by exact (Parley.Items.Stdlib.Sets.mun_union_subset (X := U) (Y := W) (Z := F) s5 s7)
   -- 9. mun:subset-antisymmetric, from D1, D2, D3, D4, 2, 8

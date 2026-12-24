@@ -1,0 +1,15 @@
+import mundane theorem    stdlib/numbers/pos-int-nat
+
+theorem an-integer-a-line-makes-natural
+  note        n is an integer until line 1, and a natural number from there
+              on, where it is an exponent.
+  let n ∈ ℤ                                                           (H1)
+  assume n > 0                                                        (H2)
+  let b ∈ ℕ                                                           (H3)
+  then bⁿ·b ∈ ℕ
+
+1.  n ∈ ℕ
+    mun:pos-int-nat, from H2
+
+2.  bⁿ·b ∈ ℕ
+    membership, from 1

@@ -536,6 +536,11 @@ out at that step.
   - the line or `let` saying the argument is in the domain with points
     taken out, x ∈ V ∖ {v(0)} (`TakenFrom`);
   - a sum's range (`SumRange`);
+  - where the domain is a range of integers, two bounds that memberships
+    imply, k − 1 in {0, …, b} for the k of Σ(k = 0 + 1 to b + 1)
+    (`Between`, each bound a `MemberBound` with its membership);
+  - the type of the function whose value the argument is, r(y) in {1, …, n}
+    for `r : {0, …, m} → {1, …, n}`, with what places y in turn (`Valued`);
   - the membership rule (`Shown`);
   - the membership rule applied to the argument with its define written
     out, each line it names with where the step supplies it
@@ -544,7 +549,9 @@ out at that step.
     step's letter (`Supplied`).
 
   Each entry keeps the letters its argument holds that a binder around it
-  binds, with their sets (`binders`). An application a meeting reads out that none of these places is a
+  binds, with their sets (`binders`). A define reached through a map
+  applied, D of (z ↦ D(z))(r(y)), is recorded at the map's argument, r(y).
+  An application a meeting reads out that none of these places is a
   problem of the step, which the checker reports, so no backend meets it.
   Lean puts the define's equation in at each argument; Metamath proves the
   membership from the entry.
@@ -561,7 +568,9 @@ out at that step.
 - `conclusion_domains`: the conclusion's applications, which the last step
   carried to the statement as set.mm writes it reads, each placed from what
   the proof holds at its outermost level, with the last step's reason line,
-  where Metamath reads them.
+  where Metamath reads them. One at a letter the conclusion binds, R(K + j)
+  under "for all j ∈ ℕ₀", is among them, placed by a line's own "for all"
+  read at the letter (`Through`, its member `Bound`) where the page has one.
 - `function_types`: for each reason, by its line, the function types it
   has in reach, as the page writes them: those the `let` and `obtain` lines
   in scope give, and those the lines it names write. Metamath takes a
@@ -692,14 +701,16 @@ out at that step.
 - `said_finite`: the sets the theorem's hypotheses, defines and bound
   letters make finite, each with why (`citing::finite::FiniteBy`): a line
   says so, a line gives its count as a number (|Y| = 2), a part of a
-  finite set by the line `B ⊆ A`, a define, or a letter
+  finite set by the line `B ⊆ A`, a line gives its count by the counts of finite
+  sets (|X| = |Y|·m of a finite Y), a define, or a letter
   bound only over sets of finite sets; and, per hypothesis, the sets only it
   makes finite, since a line giving a count that may be 0 cannot vouch for
   itself. Whether any other set
   is finite, and why, is `citing::finite::finite_by` over these: ∅, a listed
   set, a range, and A ∖ B, A ∩ B, A ∪ B, 𝒫A, a set-builder or an image of
   finite parts, the functions from a finite set to a finite set, and the
-  product of two finite sets; a letter bound only over sets of finite sets
+  product of two finite sets, and f[A] of a finite A; a letter bound only over
+  sets of finite sets
   counts a define applied whose value is such a set, S of S ∈ U(k). Every
   backend asks that one function, and none decides it for itself.
 - `set_systems`: the number system each set letter of numbers holds. Lean
@@ -707,7 +718,9 @@ out at that step.
 - `thing_types`: which of the theorem's sets, members and maps' sides hold
   things of one type (`citing::things::ThingTypes`), read over its
   hypotheses and then every line of its page: A and B of `f : A → B` apart,
-  X and Y of `X × Y` and a and b of `(a, b)` apart, C of `C ⊆ A` with A, and
+  X and Y of `X × Y` and a and b of `(a, b)` apart, C of `C ⊆ A` with A, what
+  the functions of a set T take and give, of `T ⊆ the functions from X to Y`,
+  with X and with Y, and
   the places of two products or pairs a line joins, place by place: a with X
   and b with Y of `(a, b) ∈ X × Y`. The same rule reads an item's sentences. Lean gives
   each type its own type variable.
@@ -877,7 +890,8 @@ out at that step.
     of the x of "for all x ∈ ℕ₀", and of a define's argument in its domain.
 
   `part_bounds` holds, by the step's index and read with the step's
-  letters and `bounds`, every formula written at the step. That is its
+  letters and `bounds`, every formula written at the step, each term of a
+  calculation among them. That is its
   claim and requires lines, the lines that open the block it owns, the
   lines it and its rows cite, and what it cites at the values
   (`Cited::met_trees`, `Cited::given`, `Cited::unfolded`, the values

@@ -4,18 +4,38 @@ use std::iter;
 
 use super::*;
 use crate::formula::node::ByShape;
+use crate::formula::notation_id::{Spelling, NO_LITERAL};
 use crate::formula::{page, Sort};
 use crate::matching;
 use crate::notations::{
     BICONDITIONAL, BIJECTION, COMMA_CONJUNCTION, CONDITIONAL, DISJUNCTION, EQUAL_CHAIN,
     EXISTS, FOR_ALL_SETS, FUNCTIONS_FROM, FUNCTION_ON, FUNCTION_TYPE, HOLDS_OF,
     IMPLICATION, INCIDENT, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO, MAP, PAIR,
-    PERMUTATIONS, POWER, POWERSET, SINGLETON, SUBSET, THERE_IS_SOME,
+    PERMUTATIONS, POWER, POWERSET, PROPERTY_OF, SINGLETON, SUBSET, THERE_IS_SOME,
 };
 
 impl Writer<'_> {
     /// The node, a formula, written as a Lean proposition.
     pub fn formula(&self, node: &Node) -> Route<Printed> {
+        // A function the file defines, `define R(n) := …, for n ∈ ℕ`, is
+        // read as its rule alone. Said to be a function on ℕ, or ℕ → ℝ, it
+        // is the map of the rule on that set, whose domain the checker found
+        // to be the define's.
+        if let (FUNCTION_ON | FUNCTION_TYPE, [rule, domain, ..]) =
+            (node.notation(), node.children())
+        {
+            if let (PROPERTY_OF, [body]) = (rule.notation(), rule.children()) {
+                let letter = Node::name(Sort::of("number"), &rule.text());
+                let map = Node::of(
+                    Spelling::new(MAP, NO_LITERAL),
+                    Sort::of("function"),
+                    vec![letter, domain.clone(), body.clone()],
+                );
+                let mut parts = node.children().to_vec();
+                parts[0] = map;
+                return self.formula(&node.with_children(parts));
+            }
+        }
         // A letter that stands for a statement.
         if node.is_name()
             && self.letters.get(node.text().as_str()) == Some(&LetterType::Statement)
@@ -194,15 +214,16 @@ impl Writer<'_> {
                 return r;
             }
         }
+        // f = g between functions, maps included, as a phrase naming a
+        // function written out makes one: one domain, and agreement on it;
+        // before members, which a function of a set of functions is too.
+        if let Some(r) = self.function_equality(node) {
+            return r;
+        }
         if node.notation() == EQUALITY {
             if let Some(r) = self.set_relation(node, "=") {
                 return r;
             }
-        }
-        // f = g between functions, maps included, as a phrase naming a
-        // function written out makes one: one domain, and agreement on it.
-        if let Some(r) = self.function_equality(node) {
-            return r;
         }
         // What a map between sets is, f : A → B or f : A → B is one-to-one.
         if let Some(r) = self.map_claim(node) {

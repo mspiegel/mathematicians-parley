@@ -136,7 +136,8 @@ const SHARE: usize = 50;
 
 /// The most one citation search may ask of the mutants (`largest_search`).
 /// A step citing the wrong line searches further than a right one, so this
-/// is above what the corpus is held to (`tests/search_size.rs`).
+/// is above what the corpus is held to (`SEARCH_LIMIT` in
+/// `tests/planted_check/main.rs`).
 const SEARCHED: usize = 4_000;
 
 /// How long checking a share may run before the test names its mutants.

@@ -20,8 +20,8 @@ use crate::formula::page;
 use crate::matching::{Binding, Meeting, Tree};
 use crate::methods::membership::Shown;
 use crate::notations::{
-    DISJUNCTION, EQUALS, FOR_ALL, INTEGER_RANGE, MAP, MEMBERSHIP, THERE_IS,
-    THERE_IS_SOME,
+    DISJUNCTION, EQUALS, FOR_ALL, FUNCTIONS_FROM, INTEGER_RANGE, MAP, MEMBERSHIP,
+    SET_BUILDER, THERE_IS, THERE_IS_SOME,
 };
 use crate::rules;
 use crate::rules::RANGE_BOUNDS;
@@ -164,10 +164,11 @@ impl<'a> Proof<'a> {
     /// None where the record has no place, or Lean states the two apart.
     pub(super) fn restated_proof(
         &self,
-        line: usize,
+        just: &Justification,
         k: usize,
         node: &Node,
     ) -> Option<super::super::doc::Proof> {
+        let line = just.line;
         // A line that states it, alone or under the claim's "for all"; Lean
         // proves a narrowed "for all" or what lines give together its own
         // way. Of a step of several sentences, the one that is sentence `k`.
@@ -182,6 +183,11 @@ impl<'a> Proof<'a> {
         };
         let ProofSays { proof, says } = self.line_says(at).built()?;
         let claim = self.claim_as_stated(line, node)?;
+        let by_defines = meeting
+            .and_then(|met| self.restated_by_defines(just, met, &proof, &says, &claim));
+        if by_defines.is_some() {
+            return by_defines;
+        }
         if !super::super::doc::forms::relation_types_agree(&says, &claim) {
             return None;
         }
@@ -196,6 +202,73 @@ impl<'a> Proof<'a> {
             None => self.proof_meeting(proof, &says, &claim),
         };
         proved.map(|p| super::super::doc::Proof::By(p.closer()))
+    }
+
+    /// A line restated with the names a define gives written out, `W ≥ 0`
+    /// from `Σ|a(k)| ≥ 0` of W = Σ|a(k)|: each name's equation put in the line
+    /// and the claim alike, the casts pushed in, then the equations Lean
+    /// states in a wider type than the name's, `(G : ℝ) = g 0`, which meet
+    /// the name only cast up, with the identity elements the record drops.
+    /// None where the restating writes out no such name, or where Lean sees
+    /// the two as one through its `set` letters.
+    fn restated_by_defines(
+        &self,
+        just: &Justification,
+        met: &Meeting,
+        proof: &Printed,
+        says: &Printed,
+        claim: &Printed,
+    ) -> Option<super::super::doc::Proof> {
+        let read: BTreeSet<&str> =
+            met.read_outs().map(|r| r.unfold.name.as_str()).collect();
+        let defines: Vec<CitedDefine> = self
+            .cited_defines(&just.refs)
+            .into_iter()
+            .filter(|d| read.contains(&*d.name.text()))
+            .collect();
+        // The line as the claim faces, where the record met them turned.
+        let facing = match met.turned {
+            true => forms::turned_statement(says),
+            false => says.clone(),
+        };
+        if defines.is_empty()
+            || forms::one_term_once_set(&facing, claim, &self.set_values())
+        {
+            return None;
+        }
+        let read_line =
+            match met.turned && matches!(relation_symbol(says), Some("=" | "≠")) {
+                true => t::symm(t::hyp("h")),
+                false => t::hyp("h"),
+            };
+        let (wider, own): (Vec<&CitedDefine>, Vec<&CitedDefine>) = defines
+            .iter()
+            .partition(|d| value_wider(d, &self.writer).is_some());
+        let equations = |of: Vec<&CitedDefine>| -> Vec<super::super::doc::Rule> {
+            of.into_iter()
+                .map(|d| t::forwards(t::hyp(&d.proof)))
+                .collect()
+        };
+        let laws: Option<BTreeSet<&'static str>> =
+            met.identities().map(super::terms::identity_lemma).collect();
+        let after = equations(wider)
+            .into_iter()
+            .chain(laws?.into_iter().map(|l| t::forwards(t::lemma(l))))
+            .collect();
+        let written = |rules: Vec<super::super::doc::Rule>| {
+            (!rules.is_empty())
+                .then(|| t::simp_only(false, None, rules, Some(t::at_h(true))))
+        };
+        let steps = written(equations(own))
+            .into_iter()
+            .chain([t::push_cast(Some(t::at_h(true)))])
+            .chain(written(after))
+            .chain([match forms::relation_types_agree(says, claim) {
+                true => Tactic::Exact(read_line),
+                false => t::exact_mod_cast(read_line),
+            }])
+            .collect();
+        Some(doc::Proof::By(t::on_h(proof, steps)))
     }
 
     /// A line restated with a function the header lets read out as its map
@@ -882,6 +955,76 @@ impl<'a> Proof<'a> {
         Some(Proved::Term(back.then(met.term())))
     }
 
+    /// The proof of `f = heldTo g X`, an equation of members of the functions
+    /// on X, from `proof` of `SameFunction f g X X`: the two held to X are one
+    /// (`heldTo_eq`), and one written as a member is itself held
+    /// (`heldTo_self`), by its membership. None where the two are no such
+    /// pair, or no line in scope gives a member's membership.
+    pub(super) fn held_members(
+        &self,
+        proof: &Printed,
+        says: &Printed,
+        wanted: &Printed,
+    ) -> Option<Printed> {
+        let forms::HeldEquation { left, right } = forms::held_equation(says, wanted)?;
+        let bridge =
+            |name: &str| t::bridge_lemma(name, doc::bridges::BridgeModule::Functions);
+        let itself = |(function, held): (&Printed, bool)| match held {
+            true => Some(None),
+            false => self.among_functions(function).map(|m| {
+                Some(applied_to(bridge("LeanBridges.Functions.heldTo_self"), m))
+            }),
+        };
+        let mut equal = applied_to(
+            fields(bridge("LeanBridges.Functions.heldTo_eq"), &["mpr"]),
+            proof.clone(),
+        );
+        if let Some(own) = itself(left)? {
+            let turned = projected(own, &["symm", "trans"]);
+            equal = applied_to(turned, t::bracket(equal));
+        }
+        if let Some(own) = itself(right)? {
+            equal = applied_to(projected(equal, &["trans"]), t::bracket(own));
+        }
+        Some(equal)
+    }
+
+    /// The proof that `function`, a letter for a member of a set of
+    /// functions, is one of the functions from X to Y the set is made from:
+    /// from the line in scope that introduces it, σ ∈ J, through each set J is
+    /// made as. None where no line introduces it, or its set is made
+    /// otherwise.
+    fn among_functions(&self, function: &Printed) -> Option<Printed> {
+        let TermKind::Letter(name) = &bare_term(function).kind else {
+            return None;
+        };
+        self.trees.values().flatten().find_map(|s| {
+            let (MEMBERSHIP, [letter, set]) = (s.node.notation(), s.node.children())
+            else {
+                return None;
+            };
+            let named = letter.is_name()
+                && super::super::names::letter(&letter.text()) == *name;
+            named
+                .then(|| self.member_among(set, s.proof.clone()))
+                .flatten()
+        })
+    }
+
+    /// `among_functions` of a member of `set`, by `member` of its membership.
+    fn member_among(&self, set: &Node, member: Printed) -> Option<Printed> {
+        match (set.notation(), set.children()) {
+            (FUNCTIONS_FROM, _) => Some(member),
+            (SET_BUILDER, [_, whole, _]) => {
+                self.member_among(whole, projected(member, &["1"]))
+            }
+            _ if set.is_name() => {
+                self.member_among(&self.define_value_tree(&set.text())?, member)
+            }
+            _ => None,
+        }
+    }
+
     /// `proof_meeting` of `wanted` as it is written.
     fn proof_meeting_as_written(
         &self,
@@ -889,12 +1032,23 @@ impl<'a> Proof<'a> {
         says: &Printed,
         wanted: &Printed,
     ) -> Option<Proved> {
-        let meets = forms::meets(says, wanted, &self.set_values())?; // A count is taken from ℕ to ℕ∞ or ℤ only as `forms_converted`
-                                                                     // takes it: a line counting one way meets one counting another not
-                                                                     // by its casts. The other meetings compare the two read alike, so
-                                                                     // their counts are in one form.
-        let counts = |t: &Printed| t.has_count(Natural) || t.has_count(Extended);
-        if (counts(says) || counts(wanted)) && matches!(meets, Meets::Casts { .. }) {
+        if let Some(met) = self.held_members(&proof, says, wanted) {
+            return Some(Proved::Term(met));
+        }
+        if forms::alike_once_held(says, wanted) {
+            return Some(Proved::Term(t::by_term(doc::Proof::By(t::reads_held(
+                proof,
+            )))));
+        }
+        let meets = forms::meets(says, wanted, &self.set_values())?;
+        // A count is taken from ℕ to ℕ∞ only as `forms_converted` takes it:
+        // a line counting one way meets one counting another not by its
+        // casts. Two that count in ℕ alone may stand apart in casts, ℚ and
+        // ℝ. The other meetings compare the two read alike, so their counts
+        // are in one form.
+        let extended = says.has_count(Extended) || wanted.has_count(Extended);
+        let one_form = says.has_count(Natural) == wanted.has_count(Natural);
+        if (extended || !one_form) && matches!(meets, Meets::Casts { .. }) {
             return None;
         }
         Some(match meets {
@@ -1705,6 +1859,56 @@ impl<'a> Proof<'a> {
         statement: &Printed,
     ) -> Option<Printed> {
         left_side(statement).and_then(|wanted| self.first_proof(cited, k, &wanted))
+    }
+
+    /// The premise of a definition cited through a function the header lets,
+    /// `m ∈ A(j)` read as `m ∈ {m ∈ {1, …, x} : …}` by A's define: the line
+    /// the checker read it from, rewritten by the function's equation at the
+    /// argument (`header_functions_applied`). None where the line so written
+    /// out is not the premise Lean asks.
+    pub(super) fn premise_through_headers(
+        &self,
+        just: &Justification,
+        cited: &Cited,
+        k: usize,
+        statement: &Printed,
+    ) -> Option<Printed> {
+        let wanted = left_side(statement)?;
+        let headers = self.header_functions_applied(just).built()?;
+        let [First {
+            by: SuppliedBy::Line(at),
+            ..
+        }] = cited.firsts.get(k)?.as_slice()
+        else {
+            return None;
+        };
+        let line = self.line_part(at).built()?;
+        let written = headers
+            .iter()
+            .fold(line.node.clone(), |n, h| self.put_define(&n, &h.define));
+        let says = self.writer.formula(&written).built()?;
+        if headers.is_empty()
+            || !super::super::doc::forms::taken_as_is(
+                &wanted,
+                &says,
+                &self.define_values(),
+            )
+        {
+            return None;
+        }
+        let rules = headers
+            .iter()
+            .map(|h| t::forwards(h.equation.clone()))
+            .collect();
+        let at_h = doc::Location::Hypothesis("h".to_string());
+        let rewrite = t::call(
+            "rw",
+            vec![TacticArg::Rules(rules), TacticArg::At(vec![at_h])],
+        );
+        Some(t::by_term(doc::Proof::By(t::on_h(
+            &line.proof,
+            vec![rewrite, Tactic::Exact(t::hyp("h"))],
+        ))))
     }
 
     /// What proves a fact a definition's right side asks, `wanted` as Lean
@@ -2673,6 +2877,11 @@ impl<'a> Proof<'a> {
         }
         if let Some(p) = self.parts_apart(&proof, &says, wanted) {
             return Route::Built(p);
+        }
+        // A function said held to its domain by the one and not the other,
+        // whose values Lean types on the one side alone.
+        if forms::alike_once_held(&says, wanted) {
+            return Route::Built(t::by_term(doc::Proof::By(t::reads_held(proof))));
         }
         // A line of numerals and functions of them alone for a statement of
         // the same in another type or turned, `(0 ^ 2 : ℤ) = 0` for `0 ^ 2
