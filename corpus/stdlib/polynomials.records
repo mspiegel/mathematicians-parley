@@ -185,3 +185,39 @@ theorem roots-isolated
   note        A polynomial other than 0 has finitely many roots, so the
               others lie some distance from α.
   lean-proof  LeanBridges.Polynomials.roots_isolated F h1 (by rw [← h3] at h2; exact_mod_cast h2) α
+
+mundane theorem descending-powers-step
+  let m ∈ ℕ₀                                                          (H1)
+  let a : ℕ₀ → ℝ                                                      (H2)
+  let t ∈ ℝ                                                           (H3)
+  then        Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) = t·(Σ(j = 0 to m) a(j)·t^(m − j)) + a(m + 1)
+  metamath-proof stdlib/polynomials/descending-powers-step
+  lean-proof  stdlib/polynomials/descending-powers-step
+  note        a(0)·t³ + a(1)·t² + a(2)·t + a(3) is t·(a(0)·t² + a(1)·t +
+              a(2)) + a(3): a polynomial written from its highest power
+              down gains a term at the end.
+
+theorem difference-of-polynomial-values
+  let a : ℕ₀ → ℝ                                                      (H1)
+  let t ∈ ℝ                                                           (H2)
+  let u ∈ ℝ                                                           (H3)
+  let m ∈ ℕ₀                                                          (H4)
+  then        Σ(j = 0 to m + 1) a(j)·t^((m + 1) − j) − Σ(j = 0 to m + 1) a(j)·u^((m + 1) − j) = (t − u)·(Σ(j = 0 to m) (Σ(l = 0 to j) a(l)·u^(j − l))·t^(m − j))
+  metamath-proof stdlib/polynomials/difference-of-polynomial-values
+  lean-proof  stdlib/polynomials/difference-of-polynomial-values
+  note        t − u divides p(t) − p(u), and what is left has for its
+              coefficients the numbers synthetic division by t − u writes:
+              for p(t) = t² + 3t + 5, p(t) − p(u) = (t − u)·(t + (u + 3)).
+
+theorem sum-of-roots
+  let m ∈ ℕ                                                           (H1)
+  let a : ℕ₀ → ℝ                                                      (H2)
+  let r : {1, …, m} → ℝ be one-to-one                                 (H3)
+  assume for all k ∈ {1, …, m}, Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0   (H4)
+  then        a(0)·(Σ(k = 1 to m) r(k)) = −a(1)
+  metamath-proof stdlib/polynomials/sum-of-roots
+  lean-proof  stdlib/polynomials/sum-of-roots
+  note        A real polynomial a(0)·tᵐ + a(1)·tᵐ⁻¹ + … + a(m) with m
+              different real roots has them add up to −a(1)/a(0): t² − 5t +
+              6 has the roots 2 and 3. Said without dividing, it asks
+              nothing of a(0).

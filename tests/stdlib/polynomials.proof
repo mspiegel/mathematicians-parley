@@ -14,6 +14,9 @@ import definition         stdlib/derivatives/differentiable-on
 import definition         stdlib/polynomials/transcendental
 import theorem           stdlib/polynomials/product-of-linear-factors
 import theorem           stdlib/polynomials/coefficients-of-equal-polynomials
+import mundane theorem   stdlib/polynomials/descending-powers-step
+import theorem           stdlib/polynomials/difference-of-polynomial-values
+import theorem           stdlib/polynomials/sum-of-roots
 
 theorem a-transcendental-number-is-not-algebraic
   let β ∈ ℝ                                                           (H1)
@@ -168,3 +171,30 @@ theorem a-polynomial-written-out
 
 1.  There is m ∈ ℕ₀ with there is c : {0, …, m} → ℂ with for all z ∈ ℂ, G(z) = Σ(k = 0 to m) c(k)·zᵏ.
     def:polynomial, from H1, H2
+
+theorem one-more-power
+  let a : ℕ₀ → ℝ                                                      (H1)
+  let t ∈ ℝ                                                           (H2)
+  then Σ(j = 0 to 3 + 1) a(j)·t^((3 + 1) − j) = t·(Σ(j = 0 to 3) a(j)·t^(3 − j)) + a(3 + 1)
+
+1.  Σ(j = 0 to 3 + 1) a(j)·t^((3 + 1) − j) = t·(Σ(j = 0 to 3) a(j)·t^(3 − j)) + a(3 + 1)
+    mun:descending-powers-step m := 3, from H1
+
+theorem a-polynomial-less-its-value-at-a-point
+  let a : ℕ₀ → ℝ                                                      (H1)
+  let t ∈ ℝ                                                           (H2)
+  let u ∈ ℝ                                                           (H3)
+  then Σ(j = 0 to 2 + 1) a(j)·t^((2 + 1) − j) − Σ(j = 0 to 2 + 1) a(j)·u^((2 + 1) − j) = (t − u)·(Σ(j = 0 to 2) (Σ(l = 0 to j) a(l)·u^(j − l))·t^(2 − j))
+
+1.  Σ(j = 0 to 2 + 1) a(j)·t^((2 + 1) − j) − Σ(j = 0 to 2 + 1) a(j)·u^((2 + 1) − j) = (t − u)·(Σ(j = 0 to 2) (Σ(l = 0 to j) a(l)·u^(j − l))·t^(2 − j))
+    thm:difference-of-polynomial-values m := 2, from H1
+
+theorem the-roots-add-up
+  let n ∈ ℕ                                                           (H1)
+  let b : ℕ₀ → ℝ                                                      (H2)
+  let s : {1, …, n} → ℝ be one-to-one                                 (H3)
+  assume for all k ∈ {1, …, n}, Σ(j = 0 to n) b(j)·s(k)^(n − j) = 0   (H4)
+  then b(0)·(Σ(k = 1 to n) s(k)) = −b(1)
+
+1.  b(0)·(Σ(k = 1 to n) s(k)) = −b(1)
+    thm:sum-of-roots, from H2, H3, H4
