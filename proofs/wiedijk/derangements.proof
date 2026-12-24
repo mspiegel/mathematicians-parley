@@ -1,0 +1,902 @@
+import mundane theorem    stdlib/counting/card-add-one
+import mundane theorem    stdlib/counting/card-difference
+import mundane theorem    stdlib/counting/card-disjoint-union
+import mundane theorem    stdlib/counting/card-empty
+import mundane theorem    stdlib/counting/card-equal
+import mundane theorem    stdlib/counting/card-nat0
+import mundane theorem    stdlib/counting/card-zero
+import definition         stdlib/counting/factorial
+import mundane theorem    stdlib/counting/finite-part
+import definition         stdlib/functions/bijection
+import mundane theorem    stdlib/functions/composition-one-to-one
+import mundane theorem    stdlib/functions/composition-value
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/functions/function-value
+import definition         stdlib/functions/image
+import mundane theorem    stdlib/functions/image-within
+import definition         stdlib/functions/one-to-one
+import definition         stdlib/functions/one-to-one-onto
+import definition         stdlib/functions/onto
+import mundane theorem    stdlib/functions/value-in-image
+import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
+import axiom              stdlib/reasoning/excluded-middle
+import mundane theorem    stdlib/reasoning/or-left
+import mundane theorem    stdlib/reasoning/or-right
+import definition         stdlib/sets/difference
+import mundane theorem    stdlib/sets/difference-empty
+import mundane theorem    stdlib/sets/difference-reverses
+import mundane theorem    stdlib/sets/disjoint-empty
+import mundane theorem    stdlib/sets/disjoint-member
+import axiom              stdlib/sets/extensionality
+import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/sets/in-union-left
+import mundane theorem    stdlib/sets/in-union-right
+import mundane theorem    stdlib/sets/in-union-singleton
+import mundane theorem    stdlib/sets/intersection-empty
+import mundane theorem    stdlib/sets/nothing-left-outside
+import definition         stdlib/sets/set-builder
+import mundane theorem    stdlib/sets/set-builder-empty
+import mundane theorem    stdlib/sets/set-builder-subset
+import definition         stdlib/sets/singleton
+import mundane theorem    stdlib/sets/singleton-subset
+import definition         stdlib/sets/subset
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/sets/subset-transitive
+import definition         stdlib/sets/union
+import mundane theorem    stdlib/sets/union-subset
+
+lemma one-to-one-image-size
+  note        f, kept to Y, pairs the members of Y off with those of f[Y].
+  let A be a set                                                      (H1)
+  assume A is finite                                                  (H2)
+  let f : A → A be one-to-one                                         (H3)
+  let Y ⊆ A                                                           (H4)
+  then |f[Y]| = |Y|
+
+let h(x) = f(x), for x ∈ Y                                            (D1)
+    reads f on the members of Y alone
+
+1.  For all x ∈ Y, h(x) ∈ f[Y].
+    proof
+    let x ∈ Y                                                         (K1)
+
+    1.1.  f(x) ∈ f[Y]
+          mun:value-in-image s := x, from H3, H4, K1
+
+    1.2.  h(x) = f(x)
+          D1, from K1
+
+    1.3.  h(x) ∈ f[Y]
+          substitute h(x) = f(x) (line 1.2) into line 1.1
+
+2.  h : Y → f[Y]
+    mun:function-into, from 1
+    requires h is a function on Y: from D1
+
+3.  For all s, t ∈ A, if f(s) = f(t) then s = t.
+    def:one-to-one, from H3
+
+4.  For all s, t ∈ Y, if h(s) = h(t) then s = t.
+    proof
+    let s ∈ Y                                                         (K2)
+    let t ∈ Y                                                         (K3)
+    assume h(s) = h(t)                                                (A1)
+
+    4.1.  s ∈ A
+          mun:in-subset, from H4, K2
+
+    4.2.  t ∈ A
+          mun:in-subset, from H4, K3
+
+    4.3.  f(s) = f(t)
+          calculation
+            f(s) = h(s)      D1
+                 = h(t)      A1
+                 = f(t)      D1
+          requires s ∈ Y: from K2
+          requires t ∈ Y: from K3
+
+    4.4.  s = t
+          instantiate s := s, t := t in line 3, from 4.1, 4.2, 4.3
+
+5.  h : Y → f[Y] is one-to-one
+    def:one-to-one, from 2, 4
+
+6.  For all y ∈ f[Y], there is x ∈ Y with y = h(x).
+    proof
+    let y ∈ f[Y]                                                      (K4)
+
+    6.1.  x ∈ Y. y = f(x).
+          obtain x: def:image u := y, from H4, K4
+
+    6.2.  y = h(x)
+          restate D1, 6.1
+
+    6.3.  There is x ∈ Y with y = h(x).
+          exhibit, from 6.1, 6.2
+
+7.  h : Y → f[Y] is onto
+    def:onto, from 2, 6
+
+8.  h : Y → f[Y] is one-to-one and onto
+    def:one-to-one-onto, from 2, 5, 7
+
+9.  There is a bijection from Y to f[Y].
+    def:bijection, from 8
+
+10. Y is finite
+    mun:finite-part, from H2, H4
+
+11. |f[Y]| = |Y|
+    mun:card-equal, from 9, 10
+
+lemma one-to-one-is-onto
+  note        f[A] has as many members as A, so it leaves none of A out.
+  let A be a set                                                      (H1)
+  assume A is finite                                                  (H2)
+  let f : A → A be one-to-one                                         (H3)
+  then f : A → A is one-to-one and onto
+
+1.  A ⊆ A
+    mun:subset-self X := A
+
+2.  |f[A]| = |A|
+    lem:one-to-one-image-size, from H2, H3, 1
+
+3.  f[A] ⊆ A
+    mun:image-within
+
+4.  |A| ∈ ℕ₀
+    mun:card-nat0, from H2
+
+5.  |A ∖ f[A]| = 0
+    calculation
+      |A ∖ f[A]| = |A| − |f[A]|      mun:card-difference, from H2, 3
+                 = |A| − |A|         substitute line 2
+                 = 0                 algebra
+    requires |A| ∈ ℕ₀: from 4
+
+6.  A ∖ f[A] = ∅
+    mun:card-zero, from 5
+
+7.  A ⊆ f[A]
+    mun:nothing-left-outside, from 6
+
+8.  For all y ∈ A, there is x ∈ A with y = f(x).
+    proof
+    let y ∈ A                                                         (K1)
+
+    8.1.  y ∈ f[A]
+          mun:in-subset, from K1, 7
+
+    8.2.  There is x ∈ A with y = f(x).
+          def:image u := y, from 1, 8.1
+
+9.  f : A → A is onto
+    def:onto, from H3, 8
+
+10. f : A → A is one-to-one and onto
+    def:one-to-one-onto, from H3, 9
+
+lemma swap-one-to-one
+  note        Changing a and b over twice puts every member back, so two
+              members sent to one place are the same.
+  let A be a set                                                      (H1)
+  let a ∈ A                                                           (H2)
+  let b ∈ A                                                           (H3)
+  let s(x) = b    if x = a
+             a    if x = b
+             x    otherwise,  for x ∈ A                               (D1)
+         reads x with a and b changed over
+  then s : A → A is one-to-one. s(a) = b.
+
+1.  For all x ∈ A, if x = a then s(x) = b.
+    proof
+    let x ∈ A                                                         (K1)
+    assume x = a                                                      (A1)
+
+    1.1.  s(x) = b
+          D1, from A1, K1
+
+2.  s(a) = b
+    instantiate x := a in line 1, from H2
+
+3.  For all x ∈ A, if x ≠ a and x = b then s(x) = a.
+    proof
+    let x ∈ A                                                         (K2)
+    assume x ≠ a and x = b                                            (A2)
+
+    3.1.  s(x) = a
+          D1, from A2, K2
+
+4.  For all x ∈ A, s(x) ∈ A and s(s(x)) = x.
+    proof
+    let x ∈ A                                                         (K3)
+
+    4.1.  x = a or x ≠ a
+          axi:excluded-middle P := x = a
+
+    4.2.  x = b or x ≠ b
+          axi:excluded-middle P := x = b
+
+    4.3.  b = a or b ≠ a
+          axi:excluded-middle P := b = a
+
+    4.4.  s(x) ∈ A and s(s(x)) = x
+          cases, from 4.1
+
+          case
+          assume x = a                                                (C1)
+
+          4.4.1.  s(b) = a
+                  cases, from 4.3
+
+                  case
+                  assume b = a                                        (C2)
+
+                  4.4.1.1. s(b) = a
+                           calculation
+                             s(b) = s(a)      substitute C2
+                                  = b         2
+                                  = a         C2
+
+                  case
+                  assume b ≠ a                                        (C3)
+
+                  4.4.1.2. s(b) = a
+                           instantiate x := b in line 3, from C3, H3
+
+          4.4.2.  s(x) = b
+                  calculation
+                    s(x) = s(a)      substitute C1
+                         = b         2
+
+          4.4.3.  s(x) ∈ A
+                  substitute s(x) = b (line 4.4.2) into H3
+
+          4.4.4.  s(s(x)) = x
+                  calculation
+                    s(s(x)) = s(b)      substitute line 4.4.2
+                            = a         4.4.1
+                            = x         C1
+                  requires s(x) ∈ A: from 4.4.3
+
+          4.4.5.  s(x) ∈ A and s(s(x)) = x
+                  join 4.4.3, 4.4.4
+
+          case
+          assume x ≠ a                                                (C4)
+
+          4.4.6.  s(x) ∈ A and s(s(x)) = x
+                  cases, from 4.2
+
+                  case
+                  assume x = b                                        (C5)
+
+                  4.4.6.1. s(x) = a
+                           D1, from C4, C5, K3
+
+                  4.4.6.2. s(x) ∈ A
+                           substitute s(x) = a (line 4.4.6.1) into H2
+
+                  4.4.6.3. s(s(x)) = x
+                           calculation
+                             s(s(x)) = s(a)      substitute line 4.4.6.1
+                                     = b         2
+                                     = x         C5
+                           requires s(x) ∈ A: from 4.4.6.2
+
+                  4.4.6.4. s(x) ∈ A and s(s(x)) = x
+                           join 4.4.6.2, 4.4.6.3
+
+                  case
+                  assume x ≠ b                                        (C6)
+
+                  4.4.6.5. s(x) = x
+                           D1, from C4, C6, K3
+
+                  4.4.6.6. s(x) ∈ A
+                           substitute s(x) = x (line 4.4.6.5) into K3
+
+                  4.4.6.7. s(s(x)) = x
+                           calculation
+                             s(s(x)) = s(x)      substitute line 4.4.6.5
+                                     = x         4.4.6.5
+                           requires s(x) ∈ A: from 4.4.6.6
+
+                  4.4.6.8. s(x) ∈ A and s(s(x)) = x
+                           join 4.4.6.6, 4.4.6.7
+
+5.  For all x ∈ A, s(x) ∈ A.
+    proof
+    let x ∈ A                                                         (K4)
+
+    5.1.  s(x) ∈ A and s(s(x)) = x
+          restate 4
+
+    5.2.  s(x) ∈ A
+          restate 5.1
+
+6.  s : A → A
+    mun:function-into, from 5
+    requires s is a function on A: from D1
+
+7.  For all x, y ∈ A, if s(x) = s(y) then x = y.
+    proof
+    let x ∈ A                                                         (K5)
+    let y ∈ A                                                         (K6)
+    assume s(x) = s(y)                                                (A3)
+
+    7.1.  s(x) ∈ A and s(s(x)) = x
+          instantiate x := x in line 4, from K5
+
+    7.2.  s(y) ∈ A and s(s(y)) = y
+          instantiate x := y in line 4, from K6
+
+    7.3.  x = y
+          calculation
+            x = s(s(x))      7.1
+              = s(s(y))      substitute A3
+              = y            7.2
+          requires s(x) ∈ A: from 7.1
+          requires s(y) ∈ A: from 7.2
+
+8.  s : A → A is one-to-one
+    def:one-to-one, from 6, 7
+
+9.  s : A → A is one-to-one. s(a) = b.
+    join 2, 8
+
+lemma count-by-value-at-a-point
+  note        T falls into one part for each b in Y, the functions that send
+              a to b, and each part has m members. The parts are put in one
+              at a time, over the parts W of Y.
+  let A be a set                                                      (H1)
+  let Y be a set                                                      (H2)
+  let T ⊆ the functions from A to A                                   (H3)
+  let a ∈ A                                                           (H4)
+  let m ∈ ℕ₀                                                          (H5)
+  assume Y is finite                                                  (H6)
+  assume for all σ ∈ T, σ(a) ∈ Y                                      (H7)
+  assume for all b ∈ Y, |{σ ∈ T : σ(a) = b}| = m                      (H8)
+  then |T| = |Y|·m
+
+1.  For all W ⊆ Y, |{σ ∈ T : σ(a) ∈ W}| = |W|·m.
+    induction on W starting at ∅
+    requires Y is finite: from H6
+
+    base
+    1.1.  For all σ ∈ T, σ(a) ∉ ∅.
+          proof
+          let σ ∈ T                                                   (K1)
+
+          1.1.1.  Y ∩ ∅ = ∅
+                  mun:intersection-empty
+
+          1.1.2.  σ(a) ∈ Y
+                  instantiate σ := σ in H7, from K1
+
+          1.1.3.  σ(a) ∉ ∅
+                  mun:disjoint-member, from 1.1.1, 1.1.2
+
+    1.2.  {σ ∈ T : σ(a) ∈ ∅} = ∅
+          mun:set-builder-empty, from 1.1
+
+    1.3.  |∅| = 0
+          mun:card-empty
+
+    1.4.  |{σ ∈ T : σ(a) ∈ ∅}| = |∅|·m
+          calculation
+            |{σ ∈ T : σ(a) ∈ ∅}| = |∅|      substitute line 1.2
+                                 = 0        1.3
+                                 = 0·m      algebra
+                                 = |∅|·m    substitute line 1.3
+
+    step
+    let W ⊆ Y                                                         (K2)
+    assume step 1 is true for W, the induction hypothesis             (IH)
+    let b ∈ Y ∖ W                                                     (K3)
+
+    let U = {σ ∈ T : σ(a) ∈ W}                                        (D1)
+        reads the functions of T that take a into W
+    let V = {σ ∈ T : σ(a) = b}                                        (D2)
+        reads the functions of T that take a to b
+
+    1.5.  b ∈ Y. b ∉ W.
+          def:difference, from K3
+
+    1.6.  |V| = m
+          instantiate b := b in H8, from D2, 1.5
+
+    1.7.  W is finite
+          mun:finite-part, from H6, K2
+
+    1.8.  |W| ∈ ℕ₀
+          mun:card-nat0, from 1.7
+
+    1.9.  For all σ ∈ V, σ ∉ U.
+          proof
+          let σ ∈ V                                                   (K4)
+
+          1.9.1.  σ ∈ T. σ(a) = b.
+                  def:set-builder, from D2, K4
+
+          1.9.2.  σ(a) ∉ W
+                  substitute σ(a) = b (line 1.9.1) into line 1.5
+
+          1.9.3.  σ ∉ U
+                  contradiction
+                  suppose σ ∈ U                                       (S1)
+
+                  1.9.3.1. σ(a) ∈ W
+                           def:set-builder, from D1, S1, contradicting 1.9.2
+
+    1.10. U ∩ V = ∅
+          mun:disjoint-empty, from 1.9
+
+    1.11. |U ∪ V| = |W|·m + m
+          mun:card-disjoint-union, from D1, IH, 1.6, 1.10
+          requires |W|·m ∈ ℕ₀: membership, from 1.8
+
+    1.12. For all σ ∈ {σ ∈ T : σ(a) ∈ W ∪ {b}}, σ ∈ U ∪ V.
+          proof
+          let σ ∈ {σ ∈ T : σ(a) ∈ W ∪ {b}}                            (K5)
+
+          1.12.1. σ ∈ T. σ(a) ∈ W ∪ {b}.
+                  def:set-builder, from K5
+
+          1.12.2. σ(a) ∈ W or σ(a) ∈ {b}
+                  def:union, from 1.12.1
+
+          1.12.3. σ ∈ U ∪ V
+                  cases, from 1.12.2
+
+                  case
+                  assume σ(a) ∈ W                                     (C1)
+
+                  1.12.3.1. σ ∈ U
+                            def:set-builder, from C1, D1, 1.12.1
+
+                  1.12.3.2. σ ∈ U ∪ V
+                            mun:in-union-left, from 1.12.3.1
+
+                  case
+                  assume σ(a) ∈ {b}                                   (C2)
+
+                  1.12.3.3. σ(a) = b
+                            def:singleton, from C2
+
+                  1.12.3.4. σ ∈ V
+                            def:set-builder, from D2, 1.12.1, 1.12.3.3
+
+                  1.12.3.5. σ ∈ U ∪ V
+                            mun:in-union-right, from 1.12.3.4
+
+    1.13. For all σ ∈ U ∪ V, σ ∈ {σ ∈ T : σ(a) ∈ W ∪ {b}}.
+          proof
+          let σ ∈ U ∪ V                                               (K6)
+
+          1.13.1. σ ∈ U or σ ∈ V
+                  def:union, from K6
+
+          1.13.2. σ ∈ {σ ∈ T : σ(a) ∈ W ∪ {b}}
+                  cases, from 1.13.1
+
+                  case
+                  assume σ ∈ U                                        (C3)
+
+                  1.13.2.1. σ ∈ T. σ(a) ∈ W.
+                            def:set-builder, from C3, D1
+
+                  1.13.2.2. σ(a) ∈ W ∪ {b}
+                            mun:in-union-left, from 1.13.2.1
+
+                  1.13.2.3. σ ∈ {σ ∈ T : σ(a) ∈ W ∪ {b}}
+                            def:set-builder, from 1.13.2.1, 1.13.2.2
+
+                  case
+                  assume σ ∈ V                                        (C4)
+
+                  1.13.2.4. σ ∈ T. σ(a) = b.
+                            def:set-builder, from C4, D2
+
+                  1.13.2.5. σ(a) ∈ {b}
+                            def:singleton, from 1.13.2.4
+
+                  1.13.2.6. σ(a) ∈ W ∪ {b}
+                            mun:in-union-right, from 1.13.2.5
+
+                  1.13.2.7. σ ∈ {σ ∈ T : σ(a) ∈ W ∪ {b}}
+                            def:set-builder, from 1.13.2.4, 1.13.2.6
+
+    1.14. {σ ∈ T : σ(a) ∈ W ∪ {b}} = U ∪ V
+          axi:extensionality, from 1.12, 1.13
+
+    1.15. |W ∪ {b}| = |W| + 1
+          mun:card-add-one, from 1.5, 1.7
+
+    1.16. |{σ ∈ T : σ(a) ∈ W ∪ {b}}| = |W ∪ {b}|·m
+          calculation
+            |{σ ∈ T : σ(a) ∈ W ∪ {b}}| = |U ∪ V|          substitute line 1.14
+                                       = |W|·m + m        1.11
+                                       = (|W| + 1)·m      algebra
+                                       = |W ∪ {b}|·m      substitute line 1.15
+          requires |W| ∈ ℕ₀: from 1.8
+
+2.  Y ⊆ Y
+    mun:subset-self X := Y
+
+3.  |{σ ∈ T : σ(a) ∈ Y}| = |Y|·m
+    instantiate W := Y in line 1, from 2
+
+4.  For all σ ∈ {σ ∈ T : σ(a) ∈ Y}, σ ∈ T.
+    def:set-builder
+
+5.  For all σ ∈ T, σ ∈ {σ ∈ T : σ(a) ∈ Y}.
+    proof
+    let σ ∈ T                                                         (K7)
+
+    5.1.  σ(a) ∈ Y
+          instantiate σ := σ in H7, from K7
+
+    5.2.  σ ∈ {σ ∈ T : σ(a) ∈ Y}
+          def:set-builder, from K7, 5.1
+
+6.  {σ ∈ T : σ(a) ∈ Y} = T
+    axi:extensionality, from 4, 5
+
+7.  |T| = |Y|·m
+    substitute {σ ∈ T : σ(a) ∈ Y} = T (line 6) into line 3
+
+lemma functions-agreeing-off-a-part
+  note        A one-to-one σ that agrees with u off Z ∪ {a} sends a to one of
+              the |Z| + 1 values u takes on Z ∪ {a}. Which one is chosen
+              leaves |Z|! ways to go on, so there are (|Z| + 1)·|Z|! in all.
+              F holds one function for each way the values can be given.
+  let A be a set                                                      (H1)
+  assume A is finite                                                  (H2)
+  let F ⊆ the functions from A to A                                   (H3)
+  assume for all σ ∈ F, σ : A → A is one-to-one                       (H4)
+  assume for all u : A → A, if u : A → A is one-to-one then |{σ ∈ F : for all x ∈ A, σ(x) = u(x)}| = 1    (H5)
+  then for all Z ⊆ A, for all u : A → A, if u : A → A is one-to-one then |{σ ∈ F : for all x ∈ A ∖ Z, σ(x) = u(x)}| = |Z|!
+
+1.  For all Z ⊆ A, for all u : A → A, if u : A → A is one-to-one then |{σ ∈ F : for all x ∈ A ∖ Z, σ(x) = u(x)}| = |Z|!.
+    induction on Z starting at ∅
+    requires A is finite: from H2
+
+    base
+    1.1.  A ∖ ∅ = A
+          mun:difference-empty
+
+    1.2.  |∅| = 0
+          mun:card-empty
+
+    1.3.  |∅|! = 1
+          calculation
+            |∅|! = 0!      substitute line 1.2
+                 = 1       def:factorial
+
+    1.4.  For all u : A → A, if u : A → A is one-to-one then |{σ ∈ F : for all x ∈ A ∖ ∅, σ(x) = u(x)}| = |∅|!.
+          substitute
+            for all u : A → A, if u : A → A is one-to-one then |{σ ∈ F : for all x ∈ A, σ(x) = u(x)}| = 1            H5
+            for all u : A → A, if u : A → A is one-to-one then |{σ ∈ F : for all x ∈ A ∖ ∅, σ(x) = u(x)}| = 1        substitute line 1.1
+            for all u : A → A, if u : A → A is one-to-one then |{σ ∈ F : for all x ∈ A ∖ ∅, σ(x) = u(x)}| = |∅|!     substitute line 1.3
+
+    step
+    let Z ⊆ A                                                         (K1)
+    assume step 1 is true for Z, the induction hypothesis            (IH)
+    let a ∈ A ∖ Z                                                     (K2)
+    by          proof
+    let u : A → A                                                     (K3)
+    assume u : A → A is one-to-one                                    (A1)
+
+    let T = {σ ∈ F : for all x ∈ A ∖ (Z ∪ {a}), σ(x) = u(x)}          (D1)
+          reads the functions of F that agree with u off Z and a
+    let W = u[Z ∪ {a}]                                                (D2)
+          reads the values u takes on Z and at a
+
+    1.5.  a ∈ A. a ∉ Z.
+          def:difference, from K2
+
+    1.6.  a ∈ Z ∪ {a}
+          mun:in-union-singleton
+
+    1.7.  {a} ⊆ A
+          mun:singleton-subset, from 1.5
+
+    1.8.  Z ∪ {a} ⊆ A
+          mun:union-subset, from K1, 1.7
+
+    1.9.  u : A → A is one-to-one and onto
+          lem:one-to-one-is-onto, from A1, H2
+
+    1.10. u : A → A is onto
+          def:one-to-one-onto, from 1.9
+
+    1.11. For all y ∈ A, there is x ∈ A with y = u(x).
+          def:onto, from 1.10
+
+    1.12. For all x ∈ Z, x ∈ Z ∪ {a}.
+          mun:in-union-left
+
+    1.13. Z ⊆ Z ∪ {a}
+          def:subset, from 1.12
+
+    1.14. A ∖ (Z ∪ {a}) ⊆ A ∖ Z
+          mun:difference-reverses, from 1.13
+
+    1.15. T ⊆ F
+          mun:set-builder-subset, from D1
+
+    1.16. For all σ ∈ T, σ(a) ∈ W.
+          proof
+          let σ ∈ T                                                   (K4)
+
+          1.16.1. σ ∈ F. for all x ∈ A ∖ (Z ∪ {a}), σ(x) = u(x).
+                  def:set-builder u := σ, from D1, K4
+
+          1.16.2. σ : A → A is one-to-one
+                  instantiate σ := σ in H4, from 1.16.1
+
+          1.16.3. For all s, t ∈ A, if σ(s) = σ(t) then s = t.
+                  def:one-to-one, from 1.16.2
+
+          1.16.4. σ(a) ∈ A
+                  mun:function-value f := σ, from 1.5, 1.16.2
+
+          1.16.5. There is x ∈ A with σ(a) = u(x).
+                  instantiate y := σ(a) in line 1.11, from 1.16.4
+
+          1.16.6. z ∈ A. σ(a) = u(z).
+                  obtain z from line 1.16.5
+
+          1.16.7. z ∈ Z ∪ {a}
+                  contradiction
+                  suppose z ∉ Z ∪ {a}                                 (S1)
+
+                  1.16.7.1. z ∈ A ∖ (Z ∪ {a})
+                            def:difference, from S1, 1.16.6
+
+                  1.16.7.2. σ(z) = u(z)
+                            instantiate x := z in line 1.16.1, from 1.16.7.1
+
+                  1.16.7.3. σ(z) = σ(a)
+                            calculation
+                              σ(z) = u(z)      1.16.7.2
+                                   = σ(a)      1.16.6
+
+                  1.16.7.4. z = a
+                            instantiate s := z, t := a in line 1.16.3, from 1.5, 1.16.6, 1.16.7.3
+
+                  1.16.7.5. z ∈ Z ∪ {a}
+                            substitute z = a (line 1.16.7.4) into line 1.6, contradicting S1
+
+          1.16.8. u(z) ∈ W
+                  mun:value-in-image f := u, from D2, 1.8, 1.16.7
+
+          1.16.9. σ(a) ∈ W
+                  substitute σ(a) = u(z) (line 1.16.6) into line 1.16.8
+
+    1.17. For all y ∈ W, |{σ ∈ T : σ(a) = y}| = |Z|!.
+          proof
+          let y ∈ W                                                   (K5)
+
+          1.17.1. z ∈ Z ∪ {a}. y = u(z).
+                  obtain z: def:image f := u, u := y, from D2, K5, 1.8
+
+          1.17.2. z ∈ A
+                  mun:in-subset, from 1.8, 1.17.1
+
+          let r(x) = z    if x = a
+                         a    if x = z
+                         x    otherwise,  for x ∈ A                   (D3)
+                  reads x with a and z changed over
+          let v = u ∘ r                                               (D4)
+                  reads u with its values at a and z changed over
+
+          1.17.3. r : A → A is one-to-one. r(a) = z.
+                  lem:swap-one-to-one b := z, from D3, 1.5, 1.17.2
+
+          1.17.4. v : A → A is one-to-one
+                  mun:composition-one-to-one, from A1, D4, 1.17.3
+
+          1.17.5. |{σ ∈ F : for all x ∈ A ∖ Z, σ(x) = v(x)}| = |Z|!
+                  instantiate u := v in IH, from 1.17.4
+
+          1.17.6. v(a) = y
+                  calculation
+                    v(a) = (u ∘ r)(a)      D4
+                         = u(r(a))      mun:composition-value, from A1, 1.5, 1.17.3
+                         = u(z)         substitute line 1.17.3
+                         = y            1.17.1
+
+          1.17.7. For all x ∈ A ∖ (Z ∪ {a}), v(x) = u(x).
+                  proof
+                  let x ∈ A ∖ (Z ∪ {a})                               (K6)
+
+                  1.17.7.1. x ∈ A. x ∉ Z ∪ {a}.
+                            def:difference, from K6
+
+                  1.17.7.2. x ≠ a
+                            contradiction
+                            suppose x = a                             (S2)
+
+                            1.17.7.2.1. x ∈ Z ∪ {a}
+                                        substitute x = a (S2) into line 1.6, contradicting 1.17.7.1
+
+                  1.17.7.3. x ≠ z
+                            contradiction
+                            suppose x = z                             (S3)
+
+                            1.17.7.3.1. x ∈ Z ∪ {a}
+                                        substitute x = z (S3) into line 1.17.1, contradicting 1.17.7.1
+
+                  1.17.7.4. r(x) = x
+                            D3, from 1.17.7.1, 1.17.7.2, 1.17.7.3
+
+                  1.17.7.5. v(x) = u(x)
+                            calculation
+                              v(x) = (u ∘ r)(x)      D4
+                                   = u(r(x))      mun:composition-value, from A1, 1.17.3, 1.17.7.1
+                                   = u(x)         substitute line 1.17.7.4
+
+          1.17.8. For all x ∈ A ∖ Z, x = a or x ∈ A ∖ (Z ∪ {a}).
+                  proof
+                  let x ∈ A ∖ Z                                       (K7)
+
+                  1.17.8.1. x ∈ A. x ∉ Z.
+                            def:difference, from K7
+
+                  1.17.8.2. x ∈ Z ∪ {a} or x ∉ Z ∪ {a}
+                            axi:excluded-middle P := x ∈ Z ∪ {a}
+
+                  1.17.8.3. x = a or x ∈ A ∖ (Z ∪ {a})
+                            cases, from 1.17.8.2
+
+                            case
+                            assume x ∈ Z ∪ {a}                        (C1)
+
+                            1.17.8.3.1. x ∈ Z or x ∈ {a}
+                                        def:union, from C1
+
+                            1.17.8.3.2. x ∈ {a}
+                                        mun:disjunctive-syllogism-left, from 1.17.8.1, 1.17.8.3.1
+
+                            1.17.8.3.3. x = a
+                                        def:singleton, from 1.17.8.3.2
+
+                            1.17.8.3.4. x = a or x ∈ A ∖ (Z ∪ {a})
+                                        mun:or-left, from 1.17.8.3.3
+
+                            case
+                            assume x ∉ Z ∪ {a}                        (C2)
+
+                            1.17.8.3.5. x ∈ A ∖ (Z ∪ {a})
+                                        def:difference, from C2, 1.17.8.1
+
+                            1.17.8.3.6. x = a or x ∈ A ∖ (Z ∪ {a})
+                                        mun:or-right, from 1.17.8.3.5
+
+          1.17.9. For all σ ∈ {σ ∈ T : σ(a) = y}, σ ∈ {σ ∈ F : for all x ∈ A ∖ Z, σ(x) = v(x)}.
+                  proof
+                  let σ ∈ {σ ∈ T : σ(a) = y}                          (K8)
+
+                  1.17.9.1. σ ∈ T. σ(a) = y.
+                            def:set-builder, from K8
+
+                  1.17.9.2. σ ∈ F. for all x ∈ A ∖ (Z ∪ {a}), σ(x) = u(x).
+                            def:set-builder u := σ, from D1, 1.17.9.1
+
+                  1.17.9.3. For all x ∈ A ∖ Z, σ(x) = v(x).
+                            proof
+                            let x ∈ A ∖ Z                             (K9)
+
+                            1.17.9.3.1. x = a or x ∈ A ∖ (Z ∪ {a})
+                                        restate 1.17.8
+
+                            1.17.9.3.2. σ(x) = v(x)
+                                        cases, from 1.17.9.3.1
+
+                                        case
+                                        assume x = a                  (C3)
+
+                                        1.17.9.3.2.1. σ(x) = v(x)
+                                                      calculation
+                                                        σ(x) = σ(a)      substitute C3
+                                                             = y         1.17.9.1
+                                                             = v(a)      1.17.6
+                                                             = v(x)      substitute C3
+
+                                        case
+                                        assume x ∈ A ∖ (Z ∪ {a})      (C4)
+
+                                        1.17.9.3.2.2. σ(x) = u(x)
+                                                      instantiate x := x in line 1.17.9.2, from C4
+
+                                        1.17.9.3.2.3. v(x) = u(x)
+                                                      instantiate x := x in line 1.17.7, from C4
+
+                                        1.17.9.3.2.4. σ(x) = v(x)
+                                                      transitivity, from 1.17.9.3.2.2, 1.17.9.3.2.3
+
+                  1.17.9.4. σ ∈ {σ ∈ F : for all x ∈ A ∖ Z, σ(x) = v(x)}
+                            def:set-builder, from 1.17.9.2, 1.17.9.3
+
+          1.17.10. For all σ ∈ {σ ∈ F : for all x ∈ A ∖ Z, σ(x) = v(x)}, σ ∈ {σ ∈ T : σ(a) = y}.
+                   proof
+                   let σ ∈ {σ ∈ F : for all x ∈ A ∖ Z, σ(x) = v(x)}    (K10)
+
+                   1.17.10.1. σ ∈ F. for all x ∈ A ∖ Z, σ(x) = v(x).
+                              def:set-builder, from K10
+
+                   1.17.10.2. σ(a) = v(a)
+                              instantiate x := a in line 1.17.10.1, from K2
+
+                   1.17.10.3. σ(a) = y
+                              transitivity, from 1.17.10.2, 1.17.6
+
+                   1.17.10.4. For all x ∈ A ∖ (Z ∪ {a}), σ(x) = u(x).
+                              proof
+                              let x ∈ A ∖ (Z ∪ {a})                   (K11)
+
+                              1.17.10.4.1. x ∈ A ∖ Z
+                                           mun:in-subset, from K11, 1.14
+
+                              1.17.10.4.2. σ(x) = v(x)
+                                           instantiate x := x in line 1.17.10.1, from 1.17.10.4.1
+
+                              1.17.10.4.3. v(x) = u(x)
+                                           restate 1.17.7
+
+                              1.17.10.4.4. σ(x) = u(x)
+                                           transitivity, from 1.17.10.4.2, 1.17.10.4.3
+
+                   1.17.10.5. σ ∈ T
+                              def:set-builder, from D1, 1.17.10.1, 1.17.10.4
+
+                   1.17.10.6. σ ∈ {σ ∈ T : σ(a) = y}
+                              def:set-builder, from 1.17.10.3, 1.17.10.5
+
+          1.17.11. {σ ∈ T : σ(a) = y} = {σ ∈ F : for all x ∈ A ∖ Z, σ(x) = v(x)}
+                   axi:extensionality, from 1.17.9, 1.17.10
+
+          1.17.12. |{σ ∈ T : σ(a) = y}| = |Z|!
+                   substitute {σ ∈ T : σ(a) = y} = {σ ∈ F : for all x ∈ A ∖ Z, σ(x) = v(x)} (line 1.17.11) into line 1.17.5
+
+    1.18. T ⊆ the functions from A to A
+          mun:subset-transitive, from H3, 1.15
+
+    1.19. Z is finite
+          mun:finite-part, from H2, K1
+
+    1.20. |Z| ∈ ℕ₀
+          mun:card-nat0, from 1.19
+
+    1.21. |W| = |Z ∪ {a}|
+          lem:one-to-one-image-size, from A1, D2, H2, 1.8
+
+    1.22. |Z ∪ {a}| = |Z| + 1
+          mun:card-add-one, from 1.5, 1.19
+
+    1.23. W ⊆ A
+          mun:image-within, from A1, D2
+
+    1.24. W is finite
+          mun:finite-part, from H2, 1.23
+
+    1.25. |T| = |W|·|Z|!
+          lem:count-by-value-at-a-point, from 1.5, 1.16, 1.17, 1.18, 1.24
+          requires |Z|! ∈ ℕ₀: membership, from 1.20
+
+    1.26. (|Z| + 1)! = |Z|!·(|Z| + 1)
+          def:factorial, from 1.20
+
+    1.27. |{σ ∈ F : for all x ∈ A ∖ (Z ∪ {a}), σ(x) = u(x)}| = |Z ∪ {a}|!
+          calculation
+            |{σ ∈ F : for all x ∈ A ∖ (Z ∪ {a}), σ(x) = u(x)}| = |T|              D1
+                                                               = |W|·|Z|!         1.25
+                                                               = |Z ∪ {a}|·|Z|!   substitute line 1.21
+                                                               = (|Z| + 1)·|Z|!   substitute line 1.22
+                                                               = (|Z| + 1)!       algebra, from 1.26
+                                                               = |Z ∪ {a}|!       substitute line 1.22
+          requires |Z| ∈ ℕ₀: from 1.20
