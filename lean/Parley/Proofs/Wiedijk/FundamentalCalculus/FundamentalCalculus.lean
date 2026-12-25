@@ -66,8 +66,8 @@ theorem fundamental_calculus (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → �
   -- 4. mun:interval-real
   have s4 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 5. def:interval x := a, from H3
-  have r2491_1 : a ≤ a := by linarith
-  have s5 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r2491_1⟩, hH3⟩
+  have r2516_1 : a ≤ a := by linarith
+  have s5 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r2516_1⟩, hH3⟩
   -- 6. membership, from 1, 5
   -- 7. proof
   have s7 : ∀ x ∈ (Set.Icc a b : Set ℝ), (True ∧ (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Icc a x : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ n : ℤ, 0 < n → (∀ c : ℤ → ℝ, Set.MapsTo c (Set.Icc (0 : ℤ) n : Set ℤ) (Set.Icc a x : Set ℝ) → (∀ t : ℤ → ℝ, Set.MapsTo t (Set.Icc (1 : ℤ) n : Set ℤ) (Set.Icc a x : Set ℝ) → ((c 0 = a ∧ c n = x) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → 0 ≤ c k - c (k - 1) ∧ c k - c (k - 1) < δ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → c (k - 1) ≤ t k ∧ t k ≤ c k) → abs ((∑ k ∈ Finset.Icc (1 : ℤ) n, (f (t k) * (c k - c (k - 1)) : ℝ)) - (G x - G a)) < ε)))))) ∧ A x = G x - G a := by
@@ -96,9 +96,9 @@ theorem fundamental_calculus (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → �
     -- 7.7. membership, from K2, 1
     -- 7.8. membership, from 6, 7.7
     -- 7.9. calculation
-    have r2539_1 : x ∈ (Set.Icc a b : Set ℝ) := by exact hK2
+    have r2564_1 : x ∈ (Set.Icc a b : Set ℝ) := by exact hK2
     have s7_9 : A x = G x - G a := by
-      calc A x = LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun I => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Icc a x : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ n : ℤ, 0 < n → (∀ c : ℤ → ℝ, Set.MapsTo c (Set.Icc (0 : ℤ) n : Set ℤ) (Set.Icc a x : Set ℝ) → (∀ t : ℤ → ℝ, Set.MapsTo t (Set.Icc (1 : ℤ) n : Set ℤ) (Set.Icc a x : Set ℝ) → ((c 0 = a ∧ c n = x) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → 0 ≤ c k - c (k - 1) ∧ c k - c (k - 1) < δ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → c (k - 1) ≤ t k ∧ t k ≤ c k) → abs ((∑ k ∈ Finset.Icc (1 : ℤ) n, (f (t k) * (c k - c (k - 1)) : ℝ)) - I) < ε))))) := by simp (disch := omega) only [hD4 _ r2539_1]
+      calc A x = LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun I => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Icc a x : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ n : ℤ, 0 < n → (∀ c : ℤ → ℝ, Set.MapsTo c (Set.Icc (0 : ℤ) n : Set ℤ) (Set.Icc a x : Set ℝ) → (∀ t : ℤ → ℝ, Set.MapsTo t (Set.Icc (1 : ℤ) n : Set ℤ) (Set.Icc a x : Set ℝ) → ((c 0 = a ∧ c n = x) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → 0 ≤ c k - c (k - 1) ∧ c k - c (k - 1) < δ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → c (k - 1) ≤ t k ∧ t k ≤ c k) → abs ((∑ k ∈ Finset.Icc (1 : ℤ) n, (f (t k) * (c k - c (k - 1)) : ℝ)) - I) < ε))))) := by simp (disch := omega) only [hD4 _ r2564_1]
         _ = G x - G a := by exact (Parley.Stdlib.Integrals.IntegralValue.integral_value (a := a) (b := x) s7_1.1.2 (D := (Set.Icc a b : Set ℝ)) s4 s7_2 (f := f) (Set.mapsTo_univ _ _) (I := G x - G a) s7_6)
     -- 7.10. join 7.8, 7.6, 7.9
     exact ⟨⟨trivial, s7_6⟩, s7_9⟩
@@ -158,8 +158,8 @@ theorem fundamental_calculus (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → �
     -- 17.1. lem:integral-from-antiderivative, from H3, H5, K13
     have s17_1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ n : ℤ, 0 < n → (∀ x : ℤ → ℝ, Set.MapsTo x (Set.Icc (0 : ℤ) n : Set ℤ) (Set.Icc a b : Set ℝ) → (∀ t : ℤ → ℝ, Set.MapsTo t (Set.Icc (1 : ℤ) n : Set ℤ) (Set.Icc a b : Set ℝ) → ((x 0 = a ∧ x n = b) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → 0 ≤ x k - x (k - 1) ∧ x k - x (k - 1) < δ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 n → x (k - 1) ≤ t k ∧ t k ≤ x k) → abs ((∑ k ∈ Finset.Icc (1 : ℤ) n, (f (t k) * (x k - x (k - 1)) : ℝ)) - (F b - F a)) < ε)))) := by exact (Parley.Proofs.Wiedijk.FundamentalCalculus.IntegralFromAntiderivative.integral_from_antiderivative (a := a) (b := b) hH3 (f := f) (Set.mapsTo_univ _ _) hH5 (F := F) (Set.mapsTo_univ _ _) hK13.1 hK13.2)
     -- 17.2. def:interval x := b, from H3
-    have r2628_1 : b ≤ b := by linarith
-    have s17_2 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, hH3⟩, r2628_1⟩
+    have r2653_1 : b ≤ b := by linarith
+    have s17_2 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, hH3⟩, r2653_1⟩
     -- 17.3. membership, from K12, 5, 17.2
     -- 17.4. thm:integral-value, from H3, 4, 16, 17.1, 17.3
     exact (Parley.Stdlib.Integrals.IntegralValue.integral_value (a := a) (b := b) hH3 (D := (Set.Icc a b : Set ℝ)) s4 s16 (f := f) (Set.mapsTo_univ _ _) (I := F b - F a) s17_1)

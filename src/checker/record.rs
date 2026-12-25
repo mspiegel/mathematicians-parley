@@ -434,6 +434,15 @@ pub enum DroppedIn {
     /// conditions taken off on the way to the claim
     /// (`Instantiated::met_trees`), by the reference that names the line.
     Instance { line: String },
+    /// A condition an `instantiate` reason takes off on the way to its
+    /// claim, by its place among `Instantiated::conditions`, met with the
+    /// line that supplies it: the condition at the values, or, where
+    /// `line`, the line's fact. `|x − 0| < p` met with the line's `|x| < p`.
+    Condition { index: usize, line: bool },
+    /// The membership of a value an `instantiate` reason puts in a domain,
+    /// by its place among `Instantiated::guards`, met with the line that
+    /// supplies it, as `Condition` is.
+    Guard { index: usize, line: bool },
     /// A sentence of the item the reason cites, at the citation's values,
     /// as it met the claim (`Cited::met_trees`), by its place among
     /// `Cited::concluded`: `C(0 − 0, 0)` of sum-single at a := 0, met with
@@ -2687,6 +2696,9 @@ pub struct Guard {
     pub letter: String,
     /// The membership as the page writes it, at the value as written.
     pub written: Node,
+    /// The membership as compared, defined names written out: the first of
+    /// the trees `meeting` is of.
+    pub read: Node,
     pub by: SuppliedBy,
     /// How the fact the line writes met the membership
     /// (`Supplied::meeting`): `X ⊆ X` read as X ∈ 𝒫X for "for all Y ⊆ X"

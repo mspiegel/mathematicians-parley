@@ -521,6 +521,26 @@ impl Meetings {
                 &inst.meeting.second,
                 ctx,
             ));
+            for (index, c) in inst.conditions.iter().enumerate() {
+                let read = |line| DroppedIn::Condition { index, line };
+                out.extend(supplied_drops(
+                    read,
+                    &c.read,
+                    &c.by,
+                    c.meeting.as_ref(),
+                    ctx,
+                ));
+            }
+            for (index, g) in inst.guards.iter().enumerate() {
+                let read = |line| DroppedIn::Guard { index, line };
+                out.extend(supplied_drops(
+                    read,
+                    &g.read,
+                    &g.by,
+                    g.meeting.as_ref(),
+                    ctx,
+                ));
+            }
         }
         let stated = match self.restated.get(&at.restated) {
             Some(Restated::Stated {
@@ -596,6 +616,25 @@ fn made_by(sub: &Substituted) -> Node {
         false => right,
     };
     matching::put_at_places(&sub.start, &sub.put.places, now)
+}
+
+/// What dropping identity elements let a line meet what an instantiation
+/// asks, `asked`: from the asked fact, and from the line's as it writes it,
+/// each named by `read`, given whether it is the line's. Empty where no
+/// line writes what supplies it.
+fn supplied_drops(
+    read: impl Fn(bool) -> DroppedIn,
+    asked: &Node,
+    by: &SuppliedBy,
+    meeting: Option<&Meeting>,
+    ctx: &Context,
+) -> Vec<Dropping> {
+    let (Some(meeting), SuppliedBy::Line(at)) = (meeting, by) else {
+        return Vec::new();
+    };
+    let mut out = met_drops(read(false), asked, &meeting.first, ctx);
+    out.extend(met_drops(read(true), &at.written, &meeting.second, ctx));
+    out
 }
 
 /// What a meeting drops from one of its trees (`met_by`): each fact read

@@ -49,8 +49,8 @@ theorem uniformly_continuous (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → �
   -- 1. mun:interval-real
   have s1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 2. def:interval x := a, from H3
-  have r2599_1 : a ≤ a := by linarith
-  have s2 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r2599_1⟩, hH3⟩
+  have r2606_1 : a ≤ a := by linarith
+  have s2 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r2606_1⟩, hH3⟩
   -- 3. proof
   have s3 : ∀ x ∈ (Set.Icc a b : Set ℝ), ∀ y ∈ (Set.Icc a b : Set ℝ), (x ≤ a ∧ y ≤ a) ∧ abs (x - y) < 1 → abs (f x - f y) < ε := by
     intro x hK1

@@ -139,7 +139,7 @@ theorem continuous_extension (U : Set ℝ) (hH1 : U ⊆ (Set.univ : Set ℝ)) (h
       -- 3.3.11. D1, from 3.3.8
       have s3_3_11 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (b - δ) (b + δ) : Set ℝ) ⊆ U \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - b) ∧ abs (x - b) < δ → abs ((f x - f b) / (x - b) - M) < ε)) := s3_3_8
       -- 3.3.12. instantiate ε := 1 in line 3.3.11
-      have r2414_1 : (1 : ℤ) > 0 := by norm_num
+      have r2417_1 : (1 : ℤ) > 0 := by norm_num
       have s3_3_12 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (b - δ) (b + δ) : Set ℝ) ⊆ U \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - b) ∧ abs (x - b) < δ → abs ((f x - f b) / (x - b) - M) < 1) := by exact (s3_3_11 (1 : ℝ) (by norm_num))
       -- 3.3.13. obtain s from line 3.3.12
       obtain ⟨s, ⟨⟨s3_3_13a, s3_3_13b⟩, s3_3_13c⟩⟩ := s3_3_12

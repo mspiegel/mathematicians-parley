@@ -1192,6 +1192,15 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "step 1.1.2 cites D1 at y, so it needs y ∈ V, and nothing it cites or requires says it",
         ),
+        // So has one a calculation applies between its ends alone: q(r² − t²)
+        // of `= q(r² − t²)  D2`, for q on [0, r²].
+        case(
+            "evaluate q at a chain's middle term without saying r² − t² ∈ [0, r²]",
+            vec![
+                edit("proofs/wiedijk/circle-area.proof", Some("          requires r² − t² ∈ [0, r²]: lem:under-the-root, from K6\n".to_string()), "".to_string()),
+            ],
+            "step 21.2 cites D3 at r² − t², so it needs r² − t² ∈ [0, r²], and nothing it cites or requires says it",
+        ),
         // A recursion's domain is its index: N((n − 1) + 1) asks n − 1.
         case(
             "unfold N((n − 1) + 1) without saying n − 1 ∈ ℕ₀",

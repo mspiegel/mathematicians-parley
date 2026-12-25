@@ -429,6 +429,14 @@ pub fn printed_but(
                 DroppedIn::Case { line } => format!("its case at page line {line}"),
                 DroppedIn::Hypothesis { index } => format!("hypothesis {index}"),
                 DroppedIn::Instance { line } => format!("line {line} at its values"),
+                DroppedIn::Condition { index, line } => match line {
+                    true => format!("the line supplying its condition {index}"),
+                    false => format!("its condition {index} at its values"),
+                },
+                DroppedIn::Guard { index, line } => match line {
+                    true => format!("the line putting its value {index} in its set"),
+                    false => format!("the membership of its value {index}"),
+                },
                 DroppedIn::Concluded { index } => {
                     format!("its item's sentence {index} at its values")
                 }

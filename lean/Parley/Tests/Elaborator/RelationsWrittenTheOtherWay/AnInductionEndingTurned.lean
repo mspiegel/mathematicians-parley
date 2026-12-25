@@ -60,7 +60,7 @@ theorem an_induction_ending_turned (n : ℤ) (hH1 : 0 < n) :
               have hI : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (2 ^ k.toNat : ℤ)) = 2 ^ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => (2 ^ j.toNat : ℚ))) (a := (0 : ℤ))))
               exact hI
           _ = 2 ^ 1 - 1 := by norm_num
-      simpa only [zero_add, Int.reduceAdd, Int.reduceToNat, Nat.reduceAdd] using s1_1.symm
+      exact by (have h := s1_1.symm; simp only [zero_add, Int.reduceAdd, Int.reduceToNat, Nat.reduceAdd] at h ⊢; exact_mod_cast h)
     | succ k hK hIH =>
       -- 1.2. calculation
       have r108_1 : k ≥ 0 := by exact hK

@@ -82,11 +82,20 @@ pub fn on_h(term: &Term, rest: Vec<Tactic>) -> Tactic {
     steps(all)
 }
 
-/// `have h := t`.
+/// `have h := t`. A term that is a tactic proof of its own is bracketed,
+/// `have h := (by simpa using t)`: the tactics after the `;` would be read
+/// into it.
 pub fn name_h(term: &Term) -> Tactic {
+    let term = match &term.kind {
+        // A block of steps is laid out on lines of its own.
+        TermKind::By(proof) if matches!(**proof, super::doc::Proof::By(_)) => {
+            bracket(term.clone())
+        }
+        _ => term.clone(),
+    };
     Tactic::Name {
         name: "h".to_string(),
-        term: term.clone(),
+        term,
     }
 }
 

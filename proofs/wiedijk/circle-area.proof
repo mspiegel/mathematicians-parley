@@ -1,0 +1,824 @@
+import definition         stdlib/calculus/interval
+import definition         stdlib/calculus/open-interval
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/integrals/integral
+import definition         stdlib/numbers/sqrt
+import definition         stdlib/trigonometry/cos
+import definition         stdlib/trigonometry/sin
+import lemma              proofs/wiedijk/fundamental-calculus/antiderivative-exists
+import theorem            proofs/wiedijk/fundamental-calculus/fundamental-calculus
+import mundane theorem    stdlib/calculus/interval-real
+import mundane theorem    stdlib/calculus/open-interval-real
+import theorem            stdlib/continuity/continuous-composite
+import theorem            stdlib/continuity/continuous-number-minus
+import theorem            stdlib/continuity/continuous-on-part
+import theorem            stdlib/continuity/continuous-power
+import theorem            stdlib/continuity/continuous-sqrt
+import theorem            stdlib/derivatives/chain-rule
+import mundane theorem    stdlib/derivatives/continuous-combination
+import theorem            stdlib/derivatives/continuous-scaled-by-rule
+import mundane theorem    stdlib/derivatives/derivative-combination
+import theorem            stdlib/derivatives/derivative-identity
+import theorem            stdlib/derivatives/derivative-product-by-rule
+import theorem            stdlib/derivatives/derivative-scaled-by-rule
+import mundane theorem    stdlib/derivatives/open-within-closed
+import theorem            stdlib/derivatives/differentiable-on-continuous
+import theorem            stdlib/derivatives/zero-derivative-ends
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/numbers/multiply-le
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/numbers/product-nonneg
+import mundane theorem    stdlib/numbers/product-positive
+import mundane theorem    stdlib/numbers/square-equal
+import mundane theorem    stdlib/numbers/square-nonneg
+import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/trigonometry/cos-bounded
+import mundane theorem    stdlib/trigonometry/cos-decreasing
+import mundane theorem    stdlib/trigonometry/cos-zero
+import theorem            stdlib/trigonometry/derivative-cos
+import theorem            stdlib/trigonometry/derivative-sin
+import mundane theorem    stdlib/trigonometry/sin-cos-squares
+import mundane theorem    stdlib/trigonometry/sin-positive
+
+lemma under-the-root
+  note        r² − t² is (r + t)·(r − t), and neither factor is negative.
+  let r ∈ ℝ                                                           (H1)
+  let t ∈ [−r, r]                                                     (H2)
+  then r² − t² ∈ [0, r²]
+
+1.  −r ≤ t and t ≤ r
+    def:interval a := −r, b := r, x := t, from H2
+
+2.  r + t ≥ 0
+    inequalities
+      −r ≤ t         1
+      0 ≤ r + t      adding r
+      r + t ≥ 0      restate
+
+3.  r − t ≥ 0
+    inequalities
+      t ≤ r          1
+      0 ≤ r − t      adding −t
+      r − t ≥ 0      restate
+
+4.  (r + t)·(r − t) ≥ 0
+    mun:product-nonneg x := r + t, y := r − t, from 2, 3
+
+5.  (r + t)·(r − t) = r² − t²
+    algebra
+
+6.  r² − t² ≥ 0
+    substitute (r + t)·(r − t) = r² − t² (line 5) into line 4
+
+7.  t² ≥ 0
+    mun:square-nonneg x := t
+
+8.  r² − t² ≤ r²
+    inequalities
+      t² ≥ 0              7
+      0 ≤ t²              restate
+      r² − t² ≤ r²        adding r² − t²
+
+9.  r² − t² ∈ [0, r²]
+    def:interval a := 0, b := r², x := r² − t², from 6, 8
+
+lemma root-defined
+  let r ∈ ℝ                                                           (H1)
+  let t ∈ [−r, r]                                                     (H2)
+  then r² − t² ≥ 0
+
+1.  r² − t² ∈ [0, r²]
+    lem:under-the-root, from H2
+
+2.  r² − t² ≥ 0
+    def:interval a := 0, b := r², x := r² − t², from 1
+
+lemma chord-continuous
+  note        2·√(r² − t²) is made of r² − t², the square root and a
+              multiple, and each of them is continuous.
+  let r ∈ ℝ                                                           (H1)
+  let f : [−r, r] → ℝ                                                 (H2)
+  assume for all t ∈ [−r, r], f(t) = 2·√(r² − t²)                     (H3)
+         requires r² − t² ≥ 0: lem:root-defined
+  then f is continuous on [−r, r]
+
+let s(t) = t^2, for t ∈ [−r, r]                                       (D1)
+    reads the square of t
+
+let p(t) = r² − t², for t ∈ [−r, r]                                   (D2)
+    reads what stands under the root
+
+let q(y) = √y, for y ∈ [0, r²]                                        (D3)
+    requires y ≥ 0: def:interval a := 0, b := r², x := y
+    reads the square root
+
+let w(t) = q(p(t)), for t ∈ [−r, r]                                   (D4)
+    reads half the chord at t
+
+1.  [−r, r] ⊆ ℝ
+    mun:interval-real a := −r, b := r
+
+2.  [0, r²] ⊆ ℝ
+    mun:interval-real a := 0, b := r²
+
+3.  s is continuous on [−r, r]
+    thm:continuous-power D := [−r, r], n := 2, from D1, 1
+
+4.  For all t ∈ [−r, r], p(t) = r² − s(t).
+    proof
+    let t ∈ [−r, r]                                                   (K1)
+
+    4.1.  p(t) = r² − s(t)
+          calculation
+            p(t) = r² − t²        D2
+                 = r² − s(t)      D1
+          requires t ∈ [−r, r]: from K1
+
+5.  For all t ∈ [−r, r], s(t) ∈ ℝ.
+    membership, from D1
+
+6.  s : [−r, r] → ℝ
+    mun:function-into, from 5
+    requires s is a function on [−r, r]: from D1
+
+7.  For all t ∈ [−r, r], p(t) ∈ ℝ.
+    membership, from D2
+
+8.  p : [−r, r] → ℝ
+    mun:function-into, from 7
+    requires p is a function on [−r, r]: from D2
+
+9.  p is continuous on [−r, r]
+    thm:continuous-number-minus D := [−r, r], f := s, g := p, k := r², from 1, 3, 4, 6, 8
+
+10. For all t ∈ [−r, r], p(t) ∈ [0, r²].
+    proof
+    let t ∈ [−r, r]                                                   (K2)
+
+    10.1. r² − t² ∈ [0, r²]
+          lem:under-the-root, from K2
+
+    10.2. p(t) = r² − t²
+          D2, from K2
+
+    10.3. p(t) ∈ [0, r²]
+          substitute p(t) = r² − t² (line 10.2) into line 10.1
+
+11. p : [−r, r] → [0, r²]
+    mun:function-into, from 10
+    requires p is a function on [−r, r]: from D2
+
+12. For all y ∈ [0, r²], y ≥ 0.
+    proof
+    let y ∈ [0, r²]                                                   (K3)
+
+    12.1. y ≥ 0
+          def:interval a := 0, b := r², x := y, from K3
+
+13. For all y ∈ [0, r²], q(y) = √y.
+    D3
+    requires y ≥ 0: from 12
+
+14. For all y ∈ [0, r²], q(y) ∈ ℝ.
+    proof
+    let y ∈ [0, r²]                                                   (K4)
+
+    14.1. y ≥ 0
+          instantiate y := y in line 12, from K4
+
+    14.2. √y ∈ ℝ
+          def:sqrt x := y, from 14.1
+
+    14.3. q(y) ∈ ℝ
+          membership, from D3, K4, 14.2
+
+15. q : [0, r²] → ℝ
+    mun:function-into, from 14
+    requires q is a function on [0, r²]: from D3
+
+16. q is continuous on [0, r²]
+    thm:continuous-sqrt D := [0, r²], h := q, from 2, 12, 13, 15
+
+17. For all t ∈ [−r, r], w(t) = q(p(t)).
+    D4
+
+18. For all t ∈ [−r, r], w(t) ∈ ℝ.
+    proof
+    let t ∈ [−r, r]                                                   (K5)
+
+    18.1. w(t) ∈ ℝ
+          membership, from D4, K5, 15
+          requires p(t) ∈ [0, r²]: from K5, 11
+
+19. w : [−r, r] → ℝ
+    mun:function-into, from 18
+    requires w is a function on [−r, r]: from D4
+
+20. w is continuous on [−r, r]
+    thm:continuous-composite D := [−r, r], E := [0, r²], g := p, f := q, h := w, from 1, 2, 9, 11, 15, 16, 17, 19
+
+21. For all t ∈ [−r, r], f(t) = 2·w(t).
+    proof
+    let t ∈ [−r, r]                                                   (K6)
+
+    21.1. r² − t² ≥ 0
+          lem:root-defined, from K6
+
+    21.2. w(t) = √(r² − t²)
+          calculation
+            w(t) = q(p(t))          D4
+                 = q(r² − t²)       D2
+                 = √(r² − t²)       D3
+          requires t ∈ [−r, r]: from K6
+          requires r² − t² ∈ [0, r²]: lem:under-the-root, from K6
+          requires r² − t² ≥ 0: from 21.1
+
+    21.3. f(t) = 2·w(t)
+          calculation
+            f(t) = 2·√(r² − t²)      instantiate t := t in H3, from K6
+                 = 2·w(t)            substitute line 21.2
+          requires r² − t² ≥ 0: from 21.1
+
+22. f is continuous on [−r, r]
+    thm:continuous-scaled-by-rule D := [−r, r], f := w, h := f, k := 2, from 1, 19, 20, 21
+
+lemma root-at-an-angle
+  note        r² − r²·cos(θ)² is (r·sin(θ))², and r·sin(θ) is positive.
+  let r ∈ ℝ                                                           (H1)
+  assume r > 0                                                        (H2)
+  let θ ∈ (0, π)                                                      (H3)
+  assume r² − (−r·cos(θ))² ≥ 0                                        (H4)
+  then √(r² − (−r·cos(θ))²) = r·sin(θ)
+
+1.  0 < sin(θ)
+    mun:sin-positive, from H3
+
+2.  r·sin(θ) > 0
+    mun:product-positive x := r, y := sin(θ), from H2, 1
+
+3.  r·sin(θ) ≥ 0
+    inequalities
+      r·sin(θ) > 0      2
+      r·sin(θ) ≥ 0      weakening
+
+let v = √(r² − (−r·cos(θ))²), a real number                           (D1)
+    def:sqrt x := r² − (−r·cos(θ))², from H4
+    reads the root to be worked out
+
+4.  v ≥ 0. v² = r² − (−r·cos(θ))².
+    def:sqrt x := r² − (−r·cos(θ))², from D1, H4
+
+5.  sin(θ)² + cos(θ)² = 1
+    mun:sin-cos-squares
+
+6.  r² − (−r·cos(θ))² = (r·sin(θ))²
+    algebra, from 5
+
+7.  v² = (r·sin(θ))²
+    transitivity, from 4, 6
+
+8.  v = r·sin(θ)
+    mun:square-equal x := v, y := r·sin(θ), from 3, 4, 7
+
+9.  √(r² − (−r·cos(θ))²) = r·sin(θ)
+    transitivity, from D1, 8
+    requires r² − (−r·cos(θ))² ≥ 0: from H4
+
+lemma chord-moving
+  note        g(θ) is the first coordinate of the point of the circle at the
+              angle θ from (−r, 0).
+  let r ∈ ℝ                                                           (H1)
+  let g : ℝ → ℝ                                                       (H2)
+  assume for all θ ∈ ℝ, g(θ) = −r·cos(θ)                              (H3)
+  let c ∈ ℝ                                                           (H4)
+  then g has derivative r·sin(c) at c
+
+let k(θ) = cos(θ), for θ ∈ ℝ                                          (D1)
+    reads the cosine as a function on ℝ
+
+1.  For all θ ∈ ℝ, k(θ) = cos(θ).
+    D1
+
+2.  For all θ ∈ ℝ, g(θ) = (−r)·k(θ).
+    proof
+    let θ ∈ ℝ                                                         (K1)
+
+    2.1.  g(θ) = (−r)·k(θ)
+          calculation
+            g(θ) = −r·cos(θ)        instantiate θ := θ in H3
+                 = (−r)·cos(θ)      algebra
+                 = (−r)·k(θ)        D1
+
+3.  ℝ ⊆ ℝ
+    mun:subset-self
+
+4.  k has derivative −sin(c) at c
+    thm:derivative-cos f := k, from 1
+
+5.  g has derivative (−r)·(−sin(c)) at c
+    thm:derivative-scaled-by-rule D := ℝ, f := k, h := g, k := −r, L := −sin(c), from 2, 3, 4
+
+6.  (−r)·(−sin(c)) = r·sin(c)
+    algebra
+
+7.  g has derivative r·sin(c) at c
+    substitute (−r)·(−sin(c)) = r·sin(c) (line 6) into line 5
+
+lemma angle-less-product
+  note        The derivative of sin(θ)·cos(θ) is cos(θ)² − sin(θ)², and
+              1 − cos(θ)² is sin(θ)².
+  let w : ℝ → ℝ                                                       (H1)
+  assume for all θ ∈ ℝ, w(θ) = θ − sin(θ)·cos(θ)                      (H2)
+  let c ∈ ℝ                                                           (H3)
+  then w has derivative 2·sin(c)² at c
+
+let s(θ) = sin(θ), for θ ∈ ℝ                                          (D1)
+    reads the sine as a function on ℝ
+
+let k(θ) = cos(θ), for θ ∈ ℝ                                          (D2)
+    reads the cosine as a function on ℝ
+
+let u(θ) = sin(θ)·cos(θ), for θ ∈ ℝ                                   (D3)
+    reads the product of the two
+
+let n(θ) = θ, for θ ∈ ℝ                                               (D4)
+    reads the angle itself
+
+1.  For all θ ∈ ℝ, s(θ) = sin(θ).
+    D1
+
+2.  For all θ ∈ ℝ, k(θ) = cos(θ).
+    D2
+
+3.  For all θ ∈ ℝ, n(θ) = θ.
+    D4
+
+4.  For all θ ∈ ℝ, u(θ) = s(θ)·k(θ).
+    proof
+    let θ ∈ ℝ                                                         (K1)
+
+    4.1.  u(θ) = s(θ)·k(θ)
+          calculation
+            u(θ) = sin(θ)·cos(θ)      D3
+                 = s(θ)·cos(θ)        D1
+                 = s(θ)·k(θ)          D2
+
+5.  For all θ ∈ ℝ, w(θ) = 1·n(θ) − 1·u(θ).
+    proof
+    let θ ∈ ℝ                                                         (K2)
+
+    5.1.  w(θ) = 1·n(θ) − 1·u(θ)
+          calculation
+            w(θ) = θ − sin(θ)·cos(θ)               instantiate θ := θ in H2
+                 = 1·θ − 1·(sin(θ)·cos(θ))         algebra
+                 = 1·n(θ) − 1·(sin(θ)·cos(θ))      D4
+                 = 1·n(θ) − 1·u(θ)                 D3
+
+6.  ℝ ⊆ ℝ
+    mun:subset-self
+
+7.  (c − 1, c + 1) ⊆ ℝ
+    mun:open-interval-real a := c − 1, b := c + 1
+
+8.  s has derivative cos(c) at c
+    thm:derivative-sin f := s, from 1
+
+9.  k has derivative −sin(c) at c
+    thm:derivative-cos f := k, from 2
+
+10. u has derivative cos(c)·k(c) + s(c)·(−sin(c)) at c
+    thm:derivative-product-by-rule D := ℝ, f := s, g := k, h := u, L := cos(c), M := −sin(c), from 4, 6, 8, 9
+
+11. sin(c)² + cos(c)² = 1
+    mun:sin-cos-squares
+
+12. cos(c)·k(c) + s(c)·(−sin(c)) = 1 − 2·sin(c)²
+    calculation
+      cos(c)·k(c) + s(c)·(−sin(c)) = cos(c)·cos(c) + s(c)·(−sin(c))        D2
+                                   = cos(c)·cos(c) + sin(c)·(−sin(c))      D1
+                                   = 1 − 2·sin(c)²                         algebra, from 11
+
+13. u has derivative 1 − 2·sin(c)² at c
+    substitute cos(c)·k(c) + s(c)·(−sin(c)) = 1 − 2·sin(c)² (line 12) into line 10
+
+14. n has derivative 1 at c
+    thm:derivative-identity D := ℝ, h := n, r := 1, from 3, 6, 7
+
+15. w has derivative 1·1 − 1·(1 − 2·sin(c)²) at c
+    mun:derivative-combination D := ℝ, f := n, g := u, h := w, p := 1, q := 1, L := 1, M := 1 − 2·sin(c)², from 5, 6, 13, 14
+
+16. 1·1 − 1·(1 − 2·sin(c)²) = 2·sin(c)²
+    algebra
+
+17. w has derivative 2·sin(c)² at c
+    substitute 1·1 − 1·(1 − 2·sin(c)²) = 2·sin(c)² (line 16) into line 15
+
+lemma derivative-everywhere
+  note        A function with a derivative at a point is continuous there.
+  let f : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, f is differentiable at x                      (H2)
+  then f is continuous on ℝ
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self
+
+2.  f is differentiable on ℝ
+    def:differentiable-on U := ℝ, from H2
+
+3.  f is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, from 1, 2
+
+lemma chord-inside
+  note        cos falls from 1 at 0 to −1 at π, and r is positive.
+  let r ∈ ℝ                                                           (H1)
+  assume r > 0                                                        (H2)
+  let θ ∈ (0, π)                                                      (H3)
+  then −r·cos(θ) ∈ (−r, r)
+
+1.  0 < θ and θ < π
+    def:open-interval a := 0, b := π, x := θ, from H3
+
+2.  (0, π) ⊆ [0, π]
+    mun:open-within-closed a := 0, b := π
+
+3.  θ ∈ [0, π]
+    mun:in-subset, from H3, 2
+
+4.  0 ∈ [0, π]
+    def:interval a := 0, b := π, x := 0
+    requires 0 ≤ π: real arithmetic
+
+5.  π ∈ [0, π]
+    def:interval a := 0, b := π, x := π
+    requires 0 ≤ π: real arithmetic
+    requires π ≤ π: inequalities
+
+6.  cos(θ) < 1
+    calculation
+      cos(θ) < cos(0)      mun:cos-decreasing a := 0, b := θ, from 1, 3, 4
+             = 1           mun:cos-zero
+
+7.  −1 < cos(θ)
+    calculation
+      −1 = cos(π)          real arithmetic
+         < cos(θ)          mun:cos-decreasing a := θ, b := π, from 1, 3, 5
+
+8.  r·cos(θ) < r·1
+    mun:less-scaled x := cos(θ), y := 1, c := r, from H2, 6
+
+9.  r·(−1) < r·cos(θ)
+    mun:less-scaled x := −1, y := cos(θ), c := r, from H2, 7
+
+10. −r < −r·cos(θ)
+    inequalities
+      r·cos(θ) < r·1          8
+      −r < −r·cos(θ)          adding −r − r·cos(θ)
+
+11. −r·cos(θ) < r
+    inequalities
+      r·(−1) < r·cos(θ)       9
+      −r·cos(θ) < r           adding r − r·cos(θ)
+
+12. −r·cos(θ) ∈ (−r, r)
+    def:open-interval a := −r, b := r, x := −r·cos(θ), from 10, 11
+
+lemma chord-within
+  let r ∈ ℝ                                                           (H1)
+  assume r > 0                                                        (H2)
+  let θ ∈ ℝ                                                           (H3)
+  then −r·cos(θ) ∈ [−r, r]
+
+1.  −1 ≤ cos(θ). cos(θ) ≤ 1.
+    mun:cos-bounded a := θ
+
+2.  r·cos(θ) ≤ r·1
+    mun:multiply-le x := cos(θ), y := 1, c := r, from H2, 1
+
+3.  r·(−1) ≤ r·cos(θ)
+    mun:multiply-le x := −1, y := cos(θ), c := r, from H2, 1
+
+4.  −r ≤ −r·cos(θ)
+    inequalities
+      r·cos(θ) ≤ r·1          2
+      −r ≤ −r·cos(θ)          adding −r − r·cos(θ)
+
+5.  −r·cos(θ) ≤ r
+    inequalities
+      r·(−1) ≤ r·cos(θ)       3
+      −r·cos(θ) ≤ r           adding r − r·cos(θ)
+
+6.  −r·cos(θ) ∈ [−r, r]
+    def:interval a := −r, b := r, x := −r·cos(θ), from 4, 5
+
+theorem circle-area
+  note        The disc of radius r about (0, 0) has at each t from −r to r the
+              vertical chord from (t, −√(r² − t²)) to (t, √(r² − t²)), of
+              length 2·√(r² − t²). Its area is the integral of that length.
+              With G an antiderivative of the length, G(−r·cos(θ)) and
+              r²·(θ − sin(θ)·cos(θ)) have one derivative on (0, π), so they
+              change by the same amount from 0 to π.
+  let r ∈ ℝ                                                           (H1)
+  assume r > 0                                                        (H2)
+  then ∫(−r to r) 2·√(r² − t²) dt = π·r²
+
+let f(t) = 2·√(r² − t²), for t ∈ [−r, r]                              (D1)
+    requires r² − t² ≥ 0: lem:root-defined
+    reads the length of the chord at t
+
+let g(θ) = −r·cos(θ), for θ ∈ ℝ                                       (D2)
+    reads where the chord at the angle θ stands
+
+let w(θ) = θ − sin(θ)·cos(θ), for θ ∈ ℝ                               (D3)
+    reads the angle less the product of its sine and cosine
+
+1.  −r ≤ r
+    inequalities
+      r > 0           H2
+      2·r > 0         multiplying by 2
+      0 < 2·r         restate
+      −r < r          adding −r
+      −r ≤ r          weakening
+
+2.  For all t ∈ [−r, r], f(t) = 2·√(r² − t²).
+    D1
+    requires r² − t² ≥ 0: lem:root-defined
+
+3.  For all t ∈ [−r, r], r² − t² ≥ 0.
+    proof
+    let t ∈ [−r, r]                                                   (K1)
+
+    3.1.  r² − t² ≥ 0
+          lem:root-defined, from K1
+
+4.  For all t ∈ [−r, r], f(t) ∈ ℝ.
+    proof
+    let t ∈ [−r, r]                                                   (K2)
+
+    4.1.  r² − t² ≥ 0
+          instantiate t := t in line 3, from K2
+
+    4.2.  √(r² − t²) ∈ ℝ
+          def:sqrt x := r² − t², from 4.1
+
+    4.3.  f(t) ∈ ℝ
+          membership, from D1, K2, 4.2
+
+5.  f : [−r, r] → ℝ
+    mun:function-into, from 4
+    requires f is a function on [−r, r]: from D1
+
+6.  f is continuous on [−r, r]
+    lem:chord-continuous, from 2, 5
+
+7.  G : [−r, r] → ℝ. G is continuous on [−r, r]. For all t ∈ (−r, r), G has derivative f(t) at t.
+    obtain G: lem:antiderivative-exists a := −r, b := r, from 1, 5, 6
+
+8.  For all F : [−r, r] → ℝ, if F is continuous on [−r, r] and for all t ∈ (−r, r), F has derivative f(t) at t then ∫(−r to r) f(t) dt = F(r) − F(−r).
+    thm:fundamental-calculus a := −r, b := r, from 1, 5, 6
+
+9.  ∫(−r to r) f(t) dt = G(r) − G(−r)
+    instantiate F := G in line 8, from 7
+
+10. r ∈ [−r, r]
+    def:interval a := −r, b := r, x := r, from 1
+    requires r ≤ r: inequalities
+
+11. G(r) ∈ ℝ
+    membership, from 7, 10
+
+12. [−r, r] ⊆ ℝ
+    mun:interval-real a := −r, b := r
+
+13. ℝ ⊆ ℝ
+    mun:subset-self
+
+14. For all θ ∈ ℝ, g(θ) = −r·cos(θ).
+    D2
+
+15. For all θ ∈ ℝ, g has derivative r·sin(θ) at θ.
+    proof
+    let θ ∈ ℝ                                                         (K3)
+
+    15.1. g has derivative r·sin(θ) at θ
+          lem:chord-moving, from 14
+
+16. For all θ ∈ ℝ, g is differentiable at θ.
+    proof
+    let θ ∈ ℝ                                                         (K4)
+
+    16.1. g has derivative r·sin(θ) at θ
+          instantiate θ := θ in line 15
+
+    16.2. g is differentiable at θ
+          def:differentiable-at f := g, c := θ, from 16.1
+
+17. g is continuous on ℝ
+    lem:derivative-everywhere, from 16
+
+18. For all θ ∈ ℝ, w(θ) = θ − sin(θ)·cos(θ).
+    D3
+
+19. For all θ ∈ ℝ, w has derivative 2·sin(θ)² at θ.
+    proof
+    let θ ∈ ℝ                                                         (K5)
+
+    19.1. w has derivative 2·sin(θ)² at θ
+          lem:angle-less-product, from 18
+
+20. For all θ ∈ ℝ, w is differentiable at θ.
+    proof
+    let θ ∈ ℝ                                                         (K6)
+
+    20.1. w has derivative 2·sin(θ)² at θ
+          instantiate θ := θ in line 19
+
+    20.2. w is differentiable at θ
+          def:differentiable-at f := w, c := θ, from 20.1
+
+21. w is continuous on ℝ
+    lem:derivative-everywhere, from 20
+
+22. For all θ ∈ ℝ, g(θ) ∈ [−r, r].
+    proof
+    let θ ∈ ℝ                                                         (K7)
+
+    22.1. −r·cos(θ) ∈ [−r, r]
+          lem:chord-within, from H2
+
+    22.2. g(θ) = −r·cos(θ)
+          D2
+
+    22.3. g(θ) ∈ [−r, r]
+          substitute g(θ) = −r·cos(θ) (line 22.2) into line 22.1
+
+23. g : ℝ → [−r, r]
+    mun:function-into, from 22
+    requires g is a function on ℝ: from D2
+
+let P(θ) = G(g(θ)), for θ ∈ ℝ                                         (D4)
+    reads the area up to the chord at the angle θ
+
+24. For all θ ∈ ℝ, P(θ) = G(g(θ)).
+    D4
+
+25. For all θ ∈ ℝ, P(θ) ∈ ℝ.
+    proof
+    let θ ∈ ℝ                                                         (K8)
+
+    25.1. P(θ) ∈ ℝ
+          membership, from D4, 7
+          requires g(θ) ∈ [−r, r]: from 22
+
+26. P : ℝ → ℝ
+    mun:function-into, from 25
+    requires P is a function on ℝ: from D4
+
+27. P is continuous on ℝ
+    thm:continuous-composite D := ℝ, E := [−r, r], f := G, h := P, from 7, 12, 13, 17, 23, 24, 26
+
+28. For all θ ∈ ℝ, w(θ) ∈ ℝ.
+    membership, from D3
+
+let H(θ) = 1·P(θ) − r²·w(θ), for θ ∈ ℝ                                (D5)
+    reads that area less r²·(θ − sin(θ)·cos(θ))
+
+29. For all θ ∈ ℝ, H(θ) = 1·P(θ) − r²·w(θ).
+    D5
+
+30. For all θ ∈ ℝ, H(θ) ∈ ℝ.
+    proof
+    let θ ∈ ℝ                                                         (K9)
+
+    30.1. H(θ) ∈ ℝ
+          membership, from D5, 26, 28
+
+31. H : ℝ → ℝ
+    mun:function-into, from 30
+    requires H is a function on ℝ: from D5
+
+32. H is continuous on ℝ
+    mun:continuous-combination D := ℝ, E := ℝ, f := P, g := w, h := H, p := 1, q := r², from 13, 21, 26, 27, 29, 31
+
+33. [0, π] ⊆ ℝ
+    mun:interval-real a := 0, b := π
+
+34. H is continuous on [0, π]
+    thm:continuous-on-part D := ℝ, E := [0, π], f := H, from 13, 31, 32, 33
+
+35. For all θ ∈ (0, π), H has derivative 0 at θ.
+    proof
+    let θ ∈ (0, π)                                                    (K10)
+
+    35.1.  −r·cos(θ) ∈ (−r, r)
+           lem:chord-inside, from H2, K10
+
+    35.2.  g(θ) = −r·cos(θ)
+           D2
+
+    35.3.  g(θ) ∈ (−r, r)
+           substitute g(θ) = −r·cos(θ) (line 35.2) into line 35.1
+
+    35.4.  g(θ) ∈ [−r, r]
+           instantiate θ := θ in line 22
+
+    35.5.  f(g(θ)) ∈ ℝ
+           membership, from 5, 35.4
+
+    35.6.  G has derivative f(g(θ)) at g(θ)
+           instantiate t := g(θ) in line 7, from 35.3
+           requires g(θ) ∈ [−r, r]: from 35.4
+
+    35.7.  g has derivative r·sin(θ) at θ
+           instantiate θ := θ in line 15
+
+    35.8.  P has derivative f(g(θ))·(r·sin(θ)) at θ
+           thm:chain-rule D := ℝ, E := [−r, r], f := G, h := P, c := θ, L := r·sin(θ), M := f(g(θ)), from 12, 13, 23, 24, 26, 35.5, 35.6, 35.7
+
+    35.9.  −r·cos(θ) ∈ [−r, r]
+           lem:chord-within, from H2
+
+    35.10. r² − (−r·cos(θ))² ≥ 0
+           lem:root-defined t := −r·cos(θ), from 35.9
+
+    35.11. √(r² − (−r·cos(θ))²) = r·sin(θ)
+           lem:root-at-an-angle, from H2, K10, 35.10
+
+    35.12. f(g(θ)) = 2·(r·sin(θ))
+           calculation
+             f(g(θ)) = f(−r·cos(θ))                       substitute line 35.2
+                     = 2·√(r² − (−r·cos(θ))²)             D1
+                     = 2·(r·sin(θ))                       substitute line 35.11
+           requires g(θ) ∈ [−r, r]: from 35.4
+           requires −r·cos(θ) ∈ [−r, r]: from 35.9
+           requires r² − (−r·cos(θ))² ≥ 0: from 35.10
+
+    35.13. P has derivative 2·(r·sin(θ))·(r·sin(θ)) at θ
+           substitute f(g(θ)) = 2·(r·sin(θ)) (line 35.12) into line 35.8
+
+    35.14. w has derivative 2·sin(θ)² at θ
+           instantiate θ := θ in line 19
+
+    35.15. H has derivative 1·(2·(r·sin(θ))·(r·sin(θ))) − r²·(2·sin(θ)²) at θ
+           mun:derivative-combination D := ℝ, f := P, g := w, h := H, c := θ, p := 1, q := r², L := 2·(r·sin(θ))·(r·sin(θ)), M := 2·sin(θ)², from 13, 26, 29, 31, 35.13, 35.14
+
+    35.16. 1·(2·(r·sin(θ))·(r·sin(θ))) − r²·(2·sin(θ)²) = 0
+           algebra
+
+    35.17. H has derivative 0 at θ
+           substitute 1·(2·(r·sin(θ))·(r·sin(θ))) − r²·(2·sin(θ)²) = 0 (line 35.16) into line 35.15
+
+36. 0 < π
+    real arithmetic
+
+37. H(0) = H(π)
+    thm:zero-derivative-ends D := ℝ, a := 0, b := π, f := H, from 13, 31, 33, 34, 35, 36
+
+38. g(0) = −r
+    calculation
+      g(0) = −r·cos(0)      D2
+           = −r·1           real arithmetic
+           = −r             algebra
+
+39. g(π) = r
+    calculation
+      g(π) = −r·cos(π)      D2
+           = −r·(−1)        real arithmetic
+           = r              algebra
+
+40. H(0) = G(−r)
+    calculation
+      H(0) = 1·P(0) − r²·w(0)                          D5
+           = 1·P(0) − r²·(0 − sin(0)·cos(0))           D3
+           = 1·P(0) − r²·(0 − 0·cos(0))                real arithmetic
+           = P(0)                                      algebra
+           = G(g(0))                                   D4
+           = G(−r)                                     substitute line 38
+      requires P(0) ∈ ℝ: from 26
+
+41. H(π) = G(r) − π·r²
+    calculation
+      H(π) = 1·P(π) − r²·w(π)                          D5
+           = 1·P(π) − r²·(π − sin(π)·cos(π))           D3
+           = 1·P(π) − r²·(π − 0·cos(π))                real arithmetic
+           = P(π) − π·r²                               algebra
+           = G(g(π)) − π·r²                            D4
+           = G(r) − π·r²                               substitute line 39
+      requires P(π) ∈ ℝ: from 26
+
+42. G(−r) = G(r) − π·r²
+    calculation
+      G(−r) = H(0)              40
+            = H(π)              37
+            = G(r) − π·r²       41
+
+43. ∫(−r to r) 2·√(r² − t²) dt = π·r²
+    calculation
+      ∫(−r to r) 2·√(r² − t²) dt = ∫(−r to r) f(t) dt      D1
+                                 = G(r) − G(−r)            9
+                                 = π·r²                    algebra, from 42
+      requires for all t ∈ [−r, r], r² − t² ≥ 0: from 3
+      requires G(r) ∈ ℝ: from 11

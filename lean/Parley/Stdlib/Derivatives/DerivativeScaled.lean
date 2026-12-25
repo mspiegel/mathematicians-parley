@@ -63,7 +63,7 @@ theorem derivative_scaled (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : 
     -- 5. D1, from H6
     have s5 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)) := hH6
     -- 6. instantiate ε := ε/d in line 5, from 4
-    have r1080_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
+    have r1083_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
     have s6 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε / d) := by exact (s5 (ε / d) s4)
     -- 7. obtain p from line 6
     obtain ⟨p, ⟨⟨s7a, s7b⟩, s7c⟩⟩ := s6
@@ -95,10 +95,10 @@ theorem derivative_scaled (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : 
         have hI : x - c ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (c : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hA2.1))
         exact hI
       -- 14.4. instantiate x := x in line 13, from A2
-      have r1121_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
+      have r1124_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
       have s14_4 : abs ((f x - f c) / (x - c) - L) < ε / d := by exact (s13 x hA2)
       -- 14.5. mun:bounded-times-small C := k, u := (f(x) − f(c))/(x − c) − L, K := d, d := ε/d, from 2, 3, 14.4
-      have r1125_1 : x - c ≠ 0 := by exact s14_3
+      have r1128_1 : x - c ≠ 0 := by exact s14_3
       have s14_5 : abs (k * ((f x - f c) / (x - c) - L)) < d * (ε / d) := by exact (Parley.Stdlib.Limits.BoundedTimesSmall.bounded_times_small (C := k) (u := (f x - f c) / (x - c) - L) (K := d) (d := ε / d) s2 s3 s14_4)
       -- 14.6. mun:number-times-function-value c := k, from 14.2
       have s14_6 : ((fun _ : ℝ => (k : ℝ)) * f) x = k * f x := by exact (Parley.Items.Stdlib.Functions.mun_number_times_function_value (f := f) (X := D) (x := x) (c := k) s14_2)
@@ -107,13 +107,13 @@ theorem derivative_scaled (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : 
       -- 14.8. algebra, from 14.3
       have s14_8 : (k * f x - k * f c) / (x - c) - k * L = k * ((f x - f c) / (x - c) - L) := by have hz1 : x - c ≠ 0 := s14_3; field
       -- 14.9. calculation
-      have r1141_1 : x - c ≠ 0 := by exact s14_3
-      have r1141_2 : d ≠ 0 := ne_of_gt (by linarith only [s2])
+      have r1144_1 : x - c ≠ 0 := by exact s14_3
+      have r1144_2 : d ≠ 0 := ne_of_gt (by linarith only [s2])
       calc abs ((((fun _ : ℝ => (k : ℝ)) * f) x - ((fun _ : ℝ => (k : ℝ)) * f) c) / (x - c) - k * L) = abs ((k * f x - ((fun _ : ℝ => (k : ℝ)) * f) c) / (x - c) - k * L) := congrArg (fun t : ℝ => abs ((t - ((fun _ : ℝ => (k : ℝ)) * f) c) / (x - c) - k * L)) s14_6
         _ = abs ((k * f x - k * f c) / (x - c) - k * L) := congrArg (fun t : ℝ => abs ((k * f x - t) / (x - c) - k * L)) s14_7
         _ = abs (k * ((f x - f c) / (x - c) - L)) := congrArg (fun t : ℝ => abs t) s14_8
         _ < d * (ε / d) := s14_5
-        _ = ε := by have hz1 : d ≠ 0 := r1141_2; field
+        _ = ε := by have hz1 : d ≠ 0 := r1144_2; field
     -- 15. exhibit, from 7, 10, 14
     exact ⟨p, ⟨⟨s7a, s10⟩, s14⟩⟩
   -- the suffices line. D1 f := k·f, L := k·L, from G

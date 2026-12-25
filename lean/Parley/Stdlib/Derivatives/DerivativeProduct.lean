@@ -95,7 +95,7 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
     -- 18. instantiate ε := t in line 16, from 10
     have s18 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < t) := by exact (s16 t s10a)
     -- 19. instantiate ε := ε/(2·B) in line 17, from 8
-    have r1397_1 : 2 * B ≠ 0 := ne_of_gt (by linarith only [s7])
+    have r1400_1 : 2 * B ≠ 0 := ne_of_gt (by linarith only [s7])
     have s19 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ E) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - M) < ε / (2 * B)) := by exact (s17 (ε / (2 * B)) s8)
     -- 20. obtain p from line 18
     obtain ⟨p, ⟨⟨s20a, s20b⟩, s20c⟩⟩ := s18
@@ -120,8 +120,8 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
     -- 26. mun:interval-in-both a := c, from D7, H1, H2, 22, 23
     have s26 : (Set.Ioo (c - n) (c + n) : Set ℝ) ⊆ D ∩ E := by exact (Parley.Stdlib.Derivatives.IntervalInBoth.interval_in_both (D := D) hH1 (E := E) hH2 (a := c) (p := p) (q := q) s22 s23)
     -- 27. mun:subset-transitive X := D ∩ E, Y := D, Z := ℝ, from H1
-    have r1434_1 : D ∩ E ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_intersection_subset (Y := D) (Z := E))
-    have s27 : D ∩ E ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := D ∩ E) (Y := D) (Z := (Set.univ : Set ℝ)) r1434_1 hH1)
+    have r1437_1 : D ∩ E ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_intersection_subset (Y := D) (Z := E))
+    have s27 : D ∩ E ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := D ∩ E) (Y := D) (Z := (Set.univ : Set ℝ)) r1437_1 hH1)
     -- 28. mun:interval-shrinks D := D ∩ E, p := n, q := w, from D8, 26, 27
     have s28 : (Set.Ioo (c - m) (c + m) : Set ℝ) ⊆ D ∩ E := by exact (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := D ∩ E) s27 (a := c) (p := n) (q := w) s26)
     -- 29. substitute
@@ -163,18 +163,18 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
       -- 33.7. instantiate x := x in line 30, from A2, 33.2
       have s33_7 : abs ((f x - f c) / (x - c) - L) < t := by exact (s30 x ⟨hA2.1, s33_2a⟩)
       -- 33.8. instantiate x := x in line 31, from A2, 33.2
-      have r1483_1 : 2 * B ≠ 0 := ne_of_gt (by linarith only [s7])
+      have r1486_1 : 2 * B ≠ 0 := ne_of_gt (by linarith only [s7])
       have s33_8 : abs ((g x - g c) / (x - c) - M) < ε / (2 * B) := by exact (s31 x ⟨hA2.1, s33_2b⟩)
       -- 33.9. instantiate x := x in line 32, from 33.1, 33.5
       have s33_9 : abs (g x - g c) < t := by exact (s32 x s33_5b s33_1b)
       -- 33.10. instantiate u := (f(x) − f(c))/(x − c), v := g(x) in line 11, from H3, H4, 1, 33.5, 33.6, 33.7, 33.9
       have s33_10 : abs ((f x - f c) / (x - c) * g x - L * g c) < ε / 2 := by exact (s11 ((f x - f c) / (x - c)) (g x) ⟨s33_7, s33_9⟩)
       -- 33.11. calculation
-      have r1493_3 : x - c ≠ 0 := by exact s33_6
-      have r1493_4 : B ≠ 0 := ne_of_gt (by linarith only [s4])
+      have r1496_3 : x - c ≠ 0 := by exact s33_6
+      have r1496_4 : B ≠ 0 := ne_of_gt (by linarith only [s4])
       have s33_11 : abs (f c * ((g x - g c) / (x - c) - M)) < ε / 2 := by
         calc abs (f c * ((g x - g c) / (x - c) - M)) < B * (ε / (2 * B)) := by exact (Parley.Stdlib.Limits.BoundedTimesSmall.bounded_times_small (C := f c) (u := (g x - g c) / (x - c) - M) (K := B) (d := ε / (2 * B)) s4 s5 s33_8)
-          _ = ε / 2 := by have hz1 : B ≠ 0 := r1493_4; have hz2 : x - c ≠ 0 := r1493_3; field
+          _ = ε / 2 := by have hz1 : B ≠ 0 := r1496_4; have hz2 : x - c ≠ 0 := r1496_3; field
       -- 33.12. mun:function-product-value, from 33.5
       have s33_12 : (f * g) x = f x * g x := by exact (Parley.Items.Stdlib.Functions.mun_function_product_value (f := f) (g := g) (X := D) (Y := E) (x := x) s33_5a s33_5b)
       -- 33.13. mun:function-product-value x := c, from 1, 2
@@ -182,10 +182,10 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
       -- 33.14. algebra, from 33.6
       have s33_14 : (f x * g x - f c * g c) / (x - c) - (L * g c + f c * M) = (f x - f c) / (x - c) * g x - L * g c + f c * ((g x - g c) / (x - c) - M) := by have hz1 : x - c ≠ 0 := s33_6; field
       -- 33.15. inequalities, from 33.10, 33.11
-      have r1515_1 : x - c ≠ 0 := by exact s33_6
+      have r1518_1 : x - c ≠ 0 := by exact s33_6
       have s33_15 : abs ((f x - f c) / (x - c) * g x - L * g c) + abs (f c * ((g x - g c) / (x - c) - M)) < ε / 2 + ε / 2 := by linarith only [s33_10, s33_11]
       -- 33.16. calculation
-      have r1521_1 : x - c ≠ 0 := by exact s33_6
+      have r1524_1 : x - c ≠ 0 := by exact s33_6
       calc abs (((f * g) x - (f * g) c) / (x - c) - (L * g c + f c * M)) = abs ((f x * g x - (f * g) c) / (x - c) - (L * g c + f c * M)) := congrArg (fun u : ℝ => abs ((u - (f * g) c) / (x - c) - (L * g c + f c * M))) s33_12
         _ = abs ((f x * g x - f c * g c) / (x - c) - (L * g c + f c * M)) := congrArg (fun u : ℝ => abs ((f x * g x - u) / (x - c) - (L * g c + f c * M))) s33_13
         _ = abs ((f x - f c) / (x - c) * g x - L * g c + f c * ((g x - g c) / (x - c) - M)) := congrArg (fun u : ℝ => abs u) s33_14

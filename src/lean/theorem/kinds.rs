@@ -2600,12 +2600,14 @@ impl<'a> Proof<'a> {
 
     /// The membership the step's claim, a "for all", gives its letter while
     /// the claim's binders are open (`intros_now`), with its proof, the
-    /// hypothesis Lean introduces with the letter (`h_j` of `j ∈ ℕ₀`). None
+    /// hypothesis Lean introduces with the letter (`h_j` of `j ∈ ℕ₀`); of a
+    /// requires line, the "for all" it is proved under (`under_now`). None
     /// outside such a claim.
     pub(super) fn claim_member(&self) -> Option<(Node, Printed)> {
         let step = &self.thm.steps[self.step_now.get()?];
         let sentence = step.claim.sentences().into_iter().next()?;
-        let claim = self.rec.page.get(&sentence)?;
+        let under = self.under_now.borrow();
+        let claim = under.as_ref().or_else(|| self.rec.page.get(&sentence))?;
         let member = claimed_member(claim, self.writer.grammar)?.member;
         let letter = member.children().first().filter(|l| l.is_name())?;
         let h = format!("h_{}", super::super::names::letter(&letter.text()));

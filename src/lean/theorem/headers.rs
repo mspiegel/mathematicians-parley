@@ -893,6 +893,19 @@ impl HeaderReading {
         for a in &self.arguments {
             let x = Node::name(Sort::none(), &a.name);
             w = w.in_domain(&x, &a.domain);
+            // A whole number of its domain, k of "for k ∈ ℕ₀" or "for k ∈
+            // {0, …, n}": a power to it is a natural power here as on every
+            // line that writes the rule out.
+            let system = match a.domain.notation() {
+                NUMBER_SYSTEMS => super::super::expr::system_of(&a.domain),
+                INTEGER_RANGE => {
+                    Some(super::super::expr::range_letter_system(&a.domain))
+                }
+                _ => None,
+            };
+            if let Some(s @ (System::Positive | System::NonNegative)) = system {
+                w.introduce(&a.name, s);
+            }
         }
         w
     }

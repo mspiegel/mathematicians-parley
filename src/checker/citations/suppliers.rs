@@ -203,10 +203,13 @@ impl<'a> Suppliers<'a> {
         for carrier in facts {
             let sought = subset_member(carrier, fact, known.ctx);
             for member in facts.iter().chain(sought.as_ref()) {
+                // The type is what carries the membership, whichever of the
+                // two the step names first.
                 let pair = [carrier.clone(), member.clone()];
-                let carried = function_values(&pair, known.env, &known.sorts)
-                    .iter()
-                    .any(&alike_fact)
+                let carried = types_a_function(carrier)
+                    && function_values(&pair, known.env, &known.sorts)
+                        .iter()
+                        .any(&alike_fact)
                     || subset_carries(carrier, member, fact, self.reading())
                     || for_all_carries(carrier, member, fact, self.reading());
                 if !carried {

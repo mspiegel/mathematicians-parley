@@ -2860,6 +2860,23 @@ impl<'a> Proof<'a> {
         ))
     }
 
+    /// Whether two statements in the same types are not alike as they stand,
+    /// and are alike as `norm_cast` leaves them, every cast of both one it
+    /// moves.
+    fn casts_alone_apart(&self, says: &Printed, wanted: &Printed) -> bool {
+        use super::super::casts::{norm_cast_form, norm_cast_moves_all};
+        let values = self.set_values();
+        forms::relation_types_agree(says, wanted)
+            && !forms::alike_once_set(says, wanted, &values)
+            && norm_cast_moves_all(says)
+            && norm_cast_moves_all(wanted)
+            && forms::alike_once_set(
+                &norm_cast_form(says),
+                &norm_cast_form(wanted),
+                &values,
+            )
+    }
+
     /// How `proof`, a line that says `says`, proves `wanted`, the two met as
     /// the checker recorded (`Meeting`): turned round by `.symm`, its
     /// identity elements dropped by `simpa only`, and otherwise as it is,
@@ -2963,6 +2980,21 @@ impl<'a> Proof<'a> {
                 if !rules.contains(&rule) {
                     rules.push(rule);
                 }
+            }
+            // The two apart by casts as well once the elements are dropped,
+            // `|x − 0| > 0` for a complex item's `‖(x : ℂ)‖ > 0`: dropped
+            // from both, then the casts moved.
+            let drop = |t: &Printed| forms::with_identities_dropped(t, &rules);
+            let (line, asked) = (drop(&says), drop(wanted));
+            if through.is_empty() && self.casts_alone_apart(&line, &asked) {
+                let laws = rules.iter().map(|r| t::forwards(t::lemma(r))).collect();
+                return Some(Proved::Term(t::by_term(doc::Proof::By(t::on_h(
+                    &proof,
+                    vec![
+                        t::simp_only(false, None, laws, Some(t::at_h(true))),
+                        t::exact_mod_cast(t::hyp("h")),
+                    ],
+                )))));
             }
             if through.is_empty() {
                 return Some(Proved::Simplified { rules, line: proof });
@@ -3208,7 +3240,18 @@ impl<'a> Proof<'a> {
         at: &FirstAt,
     ) -> Route<super::super::algebra::Cited> {
         if at.implied.is_none() {
-            return self.line_part(at);
+            // The membership a define says of what it names, m + 1 ∈ ℕ of
+            // `let q = m + 1, a natural number`, which stands beside its
+            // equation (`line_says`).
+            let kind = self
+                .trees
+                .get(&super::kinds::kind_key(&at.line))
+                .filter(|_| at.written.notation() == MEMBERSHIP)
+                .and_then(|said| said.first());
+            return match kind {
+                Some(said) => Route::Built(said.cited()),
+                None => self.line_part(at),
+            };
         }
         self.line_says(at).map(|ProofSays { proof, says }| {
             super::super::algebra::Cited {

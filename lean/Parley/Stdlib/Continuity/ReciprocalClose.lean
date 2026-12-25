@@ -50,7 +50,7 @@ theorem reciprocal_close (b : ℝ) (ε : ℝ) (hH3 : b ≠ 0) (hH4 : ε > 0) :
   -- 5. mun:lt-min z := 0, x := |b|/2, y := ε·|b|·(|b|/2), from D3, 2, 4
   have s5 : 0 < m := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := abs b / 2) (y := ε * abs b * (abs b / 2)))).mpr ⟨s2, s4⟩
   -- 6. proof
-  have r1386_1 : b ≠ 0 := by exact hH3
+  have r1393_1 : b ≠ 0 := by exact hH3
   have s6 : ∀ v : ℝ, v ≠ 0 ∧ abs (v - b) < m → abs (1 / v - 1 / b) < ε := by
     intro v
     intro hC1
@@ -108,9 +108,9 @@ theorem reciprocal_close (b : ℝ) (ε : ℝ) (hH3 : b ≠ 0) (hH4 : ε > 0) :
     -- 6.19. algebra, from C1, H3
     have s6_19 : 1 / v - 1 / b = (b - v) / (v * b) := by have hz1 : v ≠ 0 := hC1.1; have hz2 : b ≠ 0 := hH3; field
     -- 6.20. calculation
-    have r1468_1 : v ≠ 0 := by exact hC1.1
-    have r1468_2 : b ≠ 0 := by exact hH3
-    have r1468_3 : abs (v * b) ≠ 0 := by exact s6_18
+    have r1475_1 : v ≠ 0 := by exact hC1.1
+    have r1475_2 : b ≠ 0 := by exact hH3
+    have r1475_3 : abs (v * b) ≠ 0 := by exact s6_18
     have s6_20 : abs (1 / v - 1 / b) = abs (b - v) / (abs v * abs b) := by
       calc abs (1 / v - 1 / b) = abs ((b - v) / (v * b)) := congrArg (fun t : ℝ => abs t) s6_19
         _ = abs (b - v) / abs (v * b) := by exact (Parley.Items.Stdlib.Numbers.mun_abs_quotient (x := b - v) (y := v * b) s6_17)
@@ -118,7 +118,7 @@ theorem reciprocal_close (b : ℝ) (ε : ℝ) (hH3 : b ≠ 0) (hH4 : ε > 0) :
     -- 6.21. algebra, from 6.14
     have s6_21 : abs v * abs b * (abs (b - v) / (abs v * abs b)) = abs (b - v) := by have hz1 : abs v ≠ 0 := left_ne_zero_of_mul s6_14; have hz2 : abs b ≠ 0 := right_ne_zero_of_mul s6_14; field
     -- 6.22. substitute
-    have r1480_1 : abs v * abs b ≠ 0 := by exact s6_14
+    have r1487_1 : abs v * abs b ≠ 0 := by exact s6_14
     have s6_22 : abs v * abs b * (abs (b - v) / (abs v * abs b)) < abs v * abs b * ε := by
       have c1 : abs (b - v) = abs v * abs b * (abs (b - v) / (abs v * abs b)) := congrArg (fun t : ℝ => t) s6_21.symm
       have row1 : abs v * abs b * (abs (b - v) / (abs v * abs b)) < ε * (abs v * abs b) := Eq.subst (motive := (fun t : ℝ => t < ε * (abs v * abs b))) c1 s6_12
@@ -128,12 +128,12 @@ theorem reciprocal_close (b : ℝ) (ε : ℝ) (hH3 : b ≠ 0) (hH4 : ε > 0) :
     -- 6.23. mun:less-scaled x := |b − v|/(|v|·|b|), y := ε, c := |v|·|b|, from 6.13, 6.22
     have s6_23 : abs (b - v) / (abs v * abs b) < ε := ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := abs (b - v) / (abs v * abs b)) (y := ε) (c := abs v * abs b) s6_13)).mpr s6_22
     -- 6.24. calculation
-    have r1490_1 : v ≠ 0 := by exact hC1.1
-    have r1490_2 : b ≠ 0 := by exact hH3
+    have r1497_1 : v ≠ 0 := by exact hC1.1
+    have r1497_2 : b ≠ 0 := by exact hH3
     calc abs (1 / v - 1 / b) = abs (b - v) / (abs v * abs b) := s6_20
       _ < ε := s6_23
   -- 7. exhibit, from 5, 6
-  have r1497_1 : b ≠ 0 := by exact hH3
+  have r1504_1 : b ≠ 0 := by exact hH3
   exact ⟨m, ⟨s5, s6⟩⟩
 
 end Parley.Stdlib.Continuity.ReciprocalClose

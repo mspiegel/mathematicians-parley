@@ -103,9 +103,9 @@ theorem nth_derivatives_defined (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ))
       rcases s1_11 with hC1 | hC2
       · skip
         -- 1.12.1. def:range-between k := j, a := 0, b := m
-        have r5219_1 : 0 ≤ j := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (0 : ℤ)) (b := m + 1) (k := j) hK3)
-        have r5219_2 : j ≤ m := by exact hC1
-        have s1_12_1 : j ∈ Finset.Icc (0 : ℤ) m := ((Parley.Items.Stdlib.Sums.def_range_between (k := j) (a := (0 : ℤ)) (b := m))).mpr ⟨r5219_1, r5219_2⟩
+        have r5222_1 : 0 ≤ j := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (0 : ℤ)) (b := m + 1) (k := j) hK3)
+        have r5222_2 : j ≤ m := by exact hC1
+        have s1_12_1 : j ∈ Finset.Icc (0 : ℤ) m := ((Parley.Items.Stdlib.Sums.def_range_between (k := j) (a := (0 : ℤ)) (b := m))).mpr ⟨r5222_1, r5222_2⟩
         -- 1.12.2. instantiate i := j in line 1.10, from 1.12.1
         exact (s1_10 j s1_12_1)
       · skip

@@ -701,7 +701,7 @@ pub(super) fn value_guards(
                 step,
                 &step.just.refs,
                 None,
-                vec![Supplying::sought(m.read)],
+                vec![Supplying::sought(m.read.clone())],
                 Values {
                     binding: &Binding::new(),
                     bound: None,
@@ -718,6 +718,7 @@ pub(super) fn value_guards(
             Guard {
                 letter: m.letter,
                 written: m.written,
+                read: m.read,
                 by,
                 meeting,
             }

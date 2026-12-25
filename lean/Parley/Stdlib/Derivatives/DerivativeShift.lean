@@ -74,15 +74,15 @@ theorem derivative_shift (g : ℝ → ℝ) (h : ℝ → ℝ) (b : ℝ) (c : ℝ)
         have hI : x - c ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (c : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hA2.1))
         exact hI
       -- 8.5. substitute (x − b) − (c − b) = x − c (line 8.1) into line 8.3
-      have r4956_1 : x - c ≠ 0 := by exact s8_4
+      have r4959_1 : x - c ≠ 0 := by exact s8_4
       have s8_5 : abs ((g (x - b) - g (c - b)) / (x - c) - L) < ε := Eq.subst (motive := (fun t : ℝ => abs ((g (x - b) - g (c - b)) / t - L) < ε)) s8_1 s8_3
       -- 8.6. instantiate x := x in H6
       have s8_6 : h x = g (x - b) := by exact (hH6 x)
       -- 8.7. substitute h(x) = g(x − b) (line 8.6) into line 8.5
-      have r4963_1 : x - c ≠ 0 := by exact s8_4
+      have r4966_1 : x - c ≠ 0 := by exact s8_4
       have s8_7 : abs ((h x - g (c - b)) / (x - c) - L) < ε := Eq.subst (motive := (fun t : ℝ => abs ((t - g (c - b)) / (x - c) - L) < ε)) s8_6.symm s8_5
       -- 8.8. substitute h(c) = g(c − b) (line 7) into line 8.7
-      have r4967_1 : x - c ≠ 0 := by exact s8_4
+      have r4970_1 : x - c ≠ 0 := by exact s8_4
       exact Eq.subst (motive := (fun t : ℝ => abs ((h x - t) / (x - c) - L) < ε)) s7.symm s8_7
     -- 9. exhibit, from 3, 6, 8
     exact ⟨p, ⟨⟨s3a, s6⟩, s8⟩⟩

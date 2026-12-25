@@ -46,7 +46,7 @@ lemma two_power_add (a : ℤ) (hH1 : 0 ≤ a) (b : ℤ) (hH2 : 0 ≤ b) :
       have s1_1 : (2 ^ 0 : ℤ) = 1 := by norm_num
       -- 1.2. substitute 2⁰ = 1 (line 1.1)
       have s1_2 : (2 ^ a.toNat : ℤ) = 2 ^ a.toNat * 2 ^ 0 := by (have h := (congrArg (fun t : ℤ => 2 ^ a.toNat * t) s1_1).symm; push_cast [mul_one] at h ⊢; exact_mod_cast h)
-      simpa only [add_zero, Int.reduceToNat] using s1_2
+      exact by (have h := s1_2; simp only [add_zero, Int.reduceToNat] at h ⊢; exact_mod_cast h)
     | succ k hK hIH =>
       -- 1.3. algebra
       have s1_3 : a + (k + 1) = a + k + 1 := by ring1

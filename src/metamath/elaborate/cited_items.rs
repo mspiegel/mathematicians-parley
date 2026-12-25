@@ -1115,6 +1115,19 @@ impl<'a> Elaborator<'a> {
                     Self::met_as,
                 );
             }
+            // An identity element dropped to meet the two, |x| < p of a line
+            // for |x − 0| < p.
+            if met.drops_identity() {
+                return self.met_as(
+                    &said,
+                    proof,
+                    wanted,
+                    met,
+                    Tree::Second,
+                    scope,
+                    facts,
+                );
+            }
         }
         match self.written_out_alike(
             &self.to_term(&said),

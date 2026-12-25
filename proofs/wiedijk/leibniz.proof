@@ -1,0 +1,810 @@
+import lemma              proofs/wiedijk/fundamental-calculus/integral-within-a-domain
+import definition         stdlib/calculus/interval
+import definition         stdlib/continuity/continuous-on
+import definition         stdlib/derivatives/differentiable-at
+import definition         stdlib/derivatives/differentiable-on
+import definition         stdlib/derivatives/has-derivative
+import definition         stdlib/integrals/has-integral
+import definition         stdlib/numbers/abs
+import definition         stdlib/sequences/sequence-limit
+import definition         stdlib/sequences/series
+import definition         stdlib/trigonometry/arctan
+import mundane theorem    stdlib/calculus/interval-real
+import mundane theorem    stdlib/calculus/open-interval-real
+import theorem            stdlib/continuity/continuous-constant
+import theorem            stdlib/continuity/continuous-on-part
+import theorem            stdlib/continuity/continuous-power
+import theorem            stdlib/continuity/continuous-quotient
+import mundane theorem    stdlib/derivatives/continuous-combination
+import mundane theorem    stdlib/derivatives/derivative-combination
+import theorem            stdlib/derivatives/derivative-constant
+import theorem            stdlib/derivatives/derivative-identity
+import theorem            stdlib/derivatives/derivative-power
+import theorem            stdlib/derivatives/differentiable-on-continuous
+import mundane theorem    stdlib/functions/function-into
+import theorem            stdlib/integrals/integral-order
+import mundane theorem    stdlib/numbers/abs-negative
+import mundane theorem    stdlib/numbers/abs-one
+import mundane theorem    stdlib/numbers/abs-power
+import mundane theorem    stdlib/numbers/abs-product
+import mundane theorem    stdlib/numbers/exponent-step
+import mundane theorem    stdlib/numbers/exponent-sum
+import mundane theorem    stdlib/numbers/multiply-le-nonneg
+import mundane theorem    stdlib/numbers/nat-minus-one
+import mundane theorem    stdlib/numbers/nat0-successor
+import mundane theorem    stdlib/numbers/one-power
+import mundane theorem    stdlib/numbers/power-nonneg
+import mundane theorem    stdlib/numbers/quotient-nonneg
+import mundane theorem    stdlib/numbers/reciprocal-order
+import mundane theorem    stdlib/numbers/square-nonneg
+import mundane theorem    stdlib/numbers/zero-power
+import theorem            stdlib/sequences/limit-by-a-bound
+import theorem            stdlib/sequences/limit-one-over-n
+import theorem            stdlib/sequences/series-value-from-zero
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/sums/sum-last
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-single
+import mundane theorem    stdlib/trigonometry/arctan-real
+import mundane theorem    stdlib/trigonometry/arctan-values
+import theorem            stdlib/trigonometry/derivative-arctan
+
+lemma one-plus-square-not-zero
+  let x ∈ ℝ                                                           (H1)
+  then 1 + x² ≠ 0
+
+1.  x² ≥ 0
+    mun:square-nonneg
+
+2.  1 + x² > 0
+    inequalities, from 1
+
+3.  1 + x² ≠ 0
+    inequalities
+      1 + x² > 0      2
+      1 + x² ≠ 0      weakening
+
+lemma remainder-after-one-term
+  note        1 − 1/(1 + x²) is x²/(1 + x²).
+  let F : ℝ → ℝ                                                       (H1)
+  assume for all x ∈ ℝ, F(x) = x − arctan(x)                          (H2)
+  let c ∈ ℝ                                                           (H3)
+  then F has derivative c²/(1 + c²) at c
+
+let i(x) = x, for x ∈ ℝ                                               (D1)
+    reads the identity
+
+let a(x) = arctan(x), for x ∈ ℝ                                       (D2)
+    reads the arctangent
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+2.  (c − 1, c + 1) ⊆ ℝ
+    mun:open-interval-real a := c − 1, b := c + 1
+
+3.  For all x ∈ ℝ, i(x) = x.
+    D1
+
+4.  i has derivative 1 at c
+    thm:derivative-identity D := ℝ, h := i, r := 1, from 1, 2, 3
+
+5.  1 + c² ≠ 0
+    lem:one-plus-square-not-zero x := c
+
+6.  a has derivative 1/(1 + c²) at c
+    thm:derivative-arctan, from D2
+    requires 1 + c² ≠ 0: from 5
+
+7.  For all x ∈ ℝ, a(x) ∈ ℝ.
+    mun:arctan-real, from D2
+
+8.  For all x ∈ ℝ, F(x) = 1·i(x) − 1·a(x).
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    8.1.  F(x) = 1·i(x) − 1·a(x)
+          calculation
+            F(x) = x − arctan(x)          H2
+                 = 1·i(x) − 1·a(x)        algebra, from D1, D2
+          requires arctan(x) ∈ ℝ: mun:arctan-real
+
+9.  F has derivative 1·1 − 1·(1/(1 + c²)) at c
+    mun:derivative-combination D := ℝ, f := i, g := a, h := F, p := 1, q := 1, from D2, 1, 4, 6, 7, 8
+    requires 1 + c² ≠ 0: from 5
+
+10. 1·1 − 1·(1/(1 + c²)) = c²/(1 + c²)
+    algebra, from 5
+
+11. F has derivative c²/(1 + c²) at c
+    substitute 1·1 − 1·(1/(1 + c²)) = c²/(1 + c²) (line 10) into line 9
+    requires 1 + c² ≠ 0: from 5
+
+lemma remainder-functions
+  note        F for n + 1 is x²ⁿ⁺³/(2n + 3) less F for n, since x²ⁿ⁺² less
+              x²ⁿ⁺²/(1 + x²) is x²ⁿ⁺⁴/(1 + x²).
+  let t(k) = (−1)ᵏ/(2k + 1), for k ∈ ℕ₀                               (D1)
+         requires 2k + 1 ∈ ℕ: mun:nat0-successor k := 2k
+         reads the k-th term of the series
+  let g(n, x) = x²ⁿ/(1 + x²), for n ∈ ℕ₀, x ∈ ℝ                       (D2)
+         requires for all x ∈ ℝ, 1 + x² ≠ 0: lem:one-plus-square-not-zero
+         reads the integrand for n
+  then for all n ∈ ℕ₀, there is F : ℝ → ℝ with F(0) = 0 and π/4 − Σ(k = 0 to n) t(k) = (−1)^(n + 1)·F(1) and for all x ∈ ℝ, F has derivative g(n + 1, x) at x
+
+1.  For all k ∈ ℕ₀, t(k) ∈ ℝ.
+    membership, from D1
+    requires 2k + 1 ∈ ℕ: mun:nat0-successor k := 2k
+
+2.  For all x ∈ ℝ, 1 + x² ≠ 0.
+    lem:one-plus-square-not-zero
+
+let R(x) = x − arctan(x), for x ∈ ℝ                                   (D3)
+    reads what x exceeds its arctangent by
+
+3.  For all x ∈ ℝ, R(x) = x − arctan(x).
+    D3
+
+4.  For all x ∈ ℝ, R(x) ∈ ℝ.
+    membership, from D3
+    requires arctan(x) ∈ ℝ: mun:arctan-real
+
+5.  R : ℝ → ℝ
+    mun:function-into, from 4
+    requires R is a function on ℝ: from D3
+
+6.  arctan(0) = 0. arctan(1) = π/4.
+    mun:arctan-values
+
+7.  R(0) = 0
+    calculation
+      R(0) = 0 − arctan(0)      D3
+           = 0 − 0              substitute line 6
+           = 0                  arithmetic
+
+8.  R(1) = 1 − π/4
+    calculation
+      R(1) = 1 − arctan(1)      D3
+           = 1 − π/4            substitute line 6
+
+9.  For all n ∈ ℕ₀, there is F : ℝ → ℝ with F(0) = 0 and π/4 − Σ(k = 0 to n) t(k) = (−1)^(n + 1)·F(1) and for all x ∈ ℝ, F has derivative g(n + 1, x) at x.
+    induction on n starting at 0
+
+    base
+    9.1.  Σ(k = 0 to 0) t(k) = 1
+          calculation
+            Σ(k = 0 to 0) t(k) = t(0)                 mun:sum-single a := 0
+                               = (−1)⁰/(2·0 + 1)      D1
+                               = 1                    arithmetic
+          requires for all k ∈ {0, …, 0}, t(k) ∈ ℝ: from 1
+
+    9.2.  π/4 − Σ(k = 0 to 0) t(k) = (−1)^(0 + 1)·R(1)
+          calculation
+            π/4 − Σ(k = 0 to 0) t(k) = π/4 − 1                  substitute line 9.1
+                                     = (−1)^(0 + 1)·R(1)        algebra, from 8
+
+    9.3.  For all x ∈ ℝ, R has derivative g(0 + 1, x) at x.
+          proof
+          let x ∈ ℝ                                                   (K1)
+
+          9.3.1.  R has derivative x²/(1 + x²) at x
+                  lem:remainder-after-one-term F := R, c := x, from 3, 5
+                  requires 1 + x² ≠ 0: from 2
+
+          9.3.2.  g(0 + 1, x) = x²/(1 + x²)
+                  calculation
+                    g(0 + 1, x) = x^(2·(0 + 1))/(1 + x²)      D2
+                                = x²/(1 + x²)                 arithmetic
+                  requires 1 + x² ≠ 0: from 2
+
+          9.3.3.  R has derivative g(0 + 1, x) at x
+                  substitute g(0 + 1, x) = x²/(1 + x²) (line 9.3.2) into line 9.3.1
+
+    9.4.  There is F : ℝ → ℝ with F(0) = 0 and π/4 − Σ(k = 0 to 0) t(k) = (−1)^(0 + 1)·F(1) and for all x ∈ ℝ, F has derivative g(0 + 1, x) at x.
+          exhibit, from 5, 7, 9.2, 9.3
+
+    step
+    let n ∈ ℕ₀                                                        (K2)
+    assume step 9 is true for n, the induction hypothesis             (IH)
+
+    9.5.  F : ℝ → ℝ. F(0) = 0. π/4 − Σ(k = 0 to n) t(k) = (−1)^(n + 1)·F(1). For all x ∈ ℝ, F has derivative g(n + 1, x) at x.
+          obtain F from IH
+
+    let q = 2(n + 1) + 1, a natural number                            (D4)
+        mun:nat0-successor k := 2(n + 1)
+        reads the next odd number
+
+    let P(x) = x^q, for x ∈ ℝ                                         (D5)
+        reads the odd power
+
+    let G(x) = 1/q·P(x) − 1·F(x), for x ∈ ℝ                           (D6)
+        reads the function for n + 1
+
+    9.6.  For all x ∈ ℝ, P(x) = x^q.
+          D5
+
+    9.7.  For all x ∈ ℝ, G(x) = 1/q·P(x) − 1·F(x).
+          D6
+
+    9.8.  For all x ∈ ℝ, G(x) ∈ ℝ.
+          membership, from D5, D6, 9.5
+
+    9.9.  G : ℝ → ℝ
+          mun:function-into, from 9.8
+          requires G is a function on ℝ: from D6
+
+    9.10. ℝ ⊆ ℝ
+          mun:subset-self X := ℝ
+
+    9.11. q − 1 = 2(n + 1)
+          algebra, from D4
+
+    9.12. 2((n + 1) + 1) = 2(n + 1) + 2
+          algebra
+
+    9.13. For all x ∈ ℝ, G has derivative g((n + 1) + 1, x) at x.
+          proof
+          let x ∈ ℝ                                                   (K3)
+
+          9.13.1. (x − 1, x + 1) ⊆ ℝ
+                  mun:open-interval-real a := x − 1, b := x + 1
+
+          9.13.2. P has derivative q·x^(q − 1) at x
+                  thm:derivative-power D := ℝ, h := P, n := q, c := x, r := 1, from 9.6, 9.10, 9.13.1
+                  requires q − 1 ∈ ℕ₀: mun:nat-minus-one n := q
+
+          9.13.3. P has derivative q·x^(2(n + 1)) at x
+                  substitute q − 1 = 2(n + 1) (line 9.11) into line 9.13.2
+
+          9.13.4. G has derivative 1/q·(q·x^(2(n + 1))) − 1·g(n + 1, x) at x
+                  mun:derivative-combination D := ℝ, f := P, g := F, h := G, c := x, p := 1/q, q := 1, from 9.5, 9.7, 9.9, 9.10, 9.13.3
+                  requires g(n + 1, x) ∈ ℝ: membership, from D2, 2
+
+          9.13.5. x^(2((n + 1) + 1)) = x^(2(n + 1))·x²
+                  calculation
+                    x^(2((n + 1) + 1)) = x^(2(n + 1) + 2)      substitute line 9.12
+                                       = x^(2(n + 1))·x²       mun:exponent-sum a := x, m := 2(n + 1), n := 2
+
+          9.13.6. 1/q·(q·x^(2(n + 1))) − 1·g(n + 1, x) = g((n + 1) + 1, x)
+                  calculation
+                    1/q·(q·x^(2(n + 1))) − 1·g(n + 1, x) = 1/q·(q·x^(2(n + 1))) − 1·(x^(2(n + 1))/(1 + x²))      D2
+                                                         = x^(2(n + 1))·x²/(1 + x²)                              algebra
+                                                         = x^(2((n + 1) + 1))/(1 + x²)                           substitute line 9.13.5
+                                                         = g((n + 1) + 1, x)                                     D2
+                  requires 1 + x² ≠ 0: from 2
+
+          9.13.7. G has derivative g((n + 1) + 1, x) at x
+                  substitute 1/q·(q·x^(2(n + 1))) − 1·g(n + 1, x) = g((n + 1) + 1, x) (line 9.13.6) into line 9.13.4
+
+    9.14. 0^q = 0
+          mun:zero-power n := q
+
+    9.15. 1^q = 1
+          mun:one-power m := q
+
+    9.16. G(0) = 0
+          calculation
+            G(0) = 1/q·P(0) − 1·F(0)      D6
+                 = 1/q·0^q − 1·F(0)       D5
+                 = 1/q·0 − 1·F(0)         substitute line 9.14
+                 = 1/q·0 − 1·0            substitute line 9.5
+                 = 0                      algebra
+
+    9.17. G(1) = 1/q − F(1)
+          calculation
+            G(1) = 1/q·P(1) − 1·F(1)      D6
+                 = 1/q·1^q − 1·F(1)       D5
+                 = 1/q·1 − 1·F(1)         substitute line 9.15
+                 = 1/q − F(1)             algebra
+          requires F(1) ∈ ℝ: from 9.5
+
+    9.18. t(n + 1) = (−1)^(n + 1)/q
+          algebra, from D1, D4
+
+    9.19. Σ(k = 0 to n + 1) t(k) = Σ(k = 0 to n) t(k) + (−1)^(n + 1)/q
+          calculation
+            Σ(k = 0 to n + 1) t(k) = Σ(k = 0 to n) t(k) + t(n + 1)              mun:sum-last
+                                   = Σ(k = 0 to n) t(k) + (−1)^(n + 1)/q        substitute line 9.18
+          requires for all k ∈ {0, …, n + 1}, t(k) ∈ ℝ: from 1
+
+    9.20. Σ(k = 0 to n) t(k) ∈ ℝ
+          mun:sum-real a := 0, b := n
+          requires for all k ∈ {0, …, n}, t(k) ∈ ℝ: from 1
+
+    9.21. (−1)^((n + 1) + 1) = (−1)^(n + 1)·(−1)
+          mun:exponent-step a := −1, m := n + 1
+
+    9.22. π/4 − Σ(k = 0 to n + 1) t(k) = (−1)^((n + 1) + 1)·G(1)
+          calculation
+            π/4 − Σ(k = 0 to n + 1) t(k) = π/4 − (Σ(k = 0 to n) t(k) + (−1)^(n + 1)/q)      substitute line 9.19
+                                         = (−1)^(n + 1)·F(1) − (−1)^(n + 1)/q               algebra, from 9.5
+                                         = (−1)^(n + 1)·(−1)·(1/q − F(1))                   algebra
+                                         = (−1)^(n + 1)·(−1)·G(1)                           substitute line 9.17
+                                         = (−1)^((n + 1) + 1)·G(1)                          substitute line 9.21
+          requires F(1) ∈ ℝ: from 9.5
+          requires Σ(k = 0 to n) t(k) ∈ ℝ: from 9.20
+
+    9.23. There is F : ℝ → ℝ with F(0) = 0 and π/4 − Σ(k = 0 to n + 1) t(k) = (−1)^((n + 1) + 1)·F(1) and for all x ∈ ℝ, F has derivative g((n + 1) + 1, x) at x.
+          exhibit, from 9.9, 9.13, 9.16, 9.22
+
+lemma integral-of-a-derivative
+  note        F is continuous, having a derivative everywhere, so part 2 of
+              the fundamental theorem gives the integral of f.
+  let f : ℝ → ℝ                                                       (H1)
+  assume f is continuous on ℝ                                         (H2)
+  let F : ℝ → ℝ                                                       (H3)
+  assume for all x ∈ ℝ, F has derivative f(x) at x                    (H4)
+  then f has integral F(1) − F(0) from 0 to 1
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+2.  [0, 1] ⊆ ℝ
+    mun:interval-real
+
+3.  For all x ∈ ℝ, F is differentiable at x.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    3.1.  F has derivative f(x) at x
+          instantiate x := x in H4
+
+    3.2.  There exists L ∈ ℝ such that F has derivative L at x.
+          exhibit, from 3.1
+          requires f(x) ∈ ℝ: from H1
+
+    3.3.  F is differentiable at x
+          def:differentiable-at f := F, c := x, from 3.2
+
+4.  F is differentiable on ℝ
+    def:differentiable-on f := F, U := ℝ, from 3
+
+5.  F is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, f := F, from 1, 4
+
+6.  F is continuous on [0, 1]
+    thm:continuous-on-part D := ℝ, f := F, from 1, 2, 5
+
+7.  f is continuous on [0, 1]
+    thm:continuous-on-part D := ℝ, from H2, 1, 2
+
+8.  For all x ∈ (0, 1), F has derivative f(x) at x.
+    proof
+    let x ∈ (0, 1)                                                    (K2)
+
+    8.1.  F has derivative f(x) at x
+          instantiate x := x in H4
+
+9.  f has integral F(1) − F(0) from 0 to 1
+    lem:integral-within-a-domain a := 0, b := 1, D := ℝ, from 1, 2, 6, 7, 8
+
+lemma integrand-continuous
+  let m ∈ ℕ₀                                                          (H1)
+  let g : ℝ → ℝ                                                       (H2)
+  assume for all x ∈ ℝ, g(x) = x^m/(1 + x²)                           (H3)
+         requires 1 + x² ≠ 0: lem:one-plus-square-not-zero
+  then g is continuous on ℝ
+
+let u(x) = x^m, for x ∈ ℝ                                             (D1)
+    reads the numerator
+
+let o(x) = 1, for x ∈ ℝ                                               (D2)
+    reads the constant 1
+
+let s(x) = x², for x ∈ ℝ                                              (D3)
+    reads the square
+
+let v(x) = 1 + x², for x ∈ ℝ                                          (D4)
+    reads the denominator
+
+1.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+2.  u is continuous on ℝ
+    thm:continuous-power D := ℝ, n := m, from D1, 1
+
+3.  o is continuous on ℝ
+    thm:continuous-constant D := ℝ, C := 1, from D2, 1
+
+4.  s is continuous on ℝ
+    thm:continuous-power D := ℝ, n := 2, from D3, 1
+
+5.  For all x ∈ ℝ, v(x) = 1·o(x) − (−1)·s(x).
+    algebra, from D2, D3, D4
+
+6.  v is continuous on ℝ
+    mun:continuous-combination D := ℝ, f := o, g := s, h := v, p := 1, q := −1, E := ℝ, from 1, 3, 4, 5
+
+7.  For all x ∈ ℝ, 1 + x² ≠ 0.
+    lem:one-plus-square-not-zero
+
+8.  For all x ∈ ℝ, v(x) ≠ 0.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    8.1.  1 + x² ≠ 0
+          instantiate x := x in line 7
+
+    8.2.  v(x) = 1 + x²
+          D4
+
+    8.3.  v(x) ≠ 0
+          substitute v(x) = 1 + x² (line 8.2) into line 8.1
+
+9.  For all x ∈ ℝ, g(x) = u(x)/v(x).
+    proof
+    requires for all x ∈ ℝ, v(x) ≠ 0: from 8
+    let x ∈ ℝ                                                         (K2)
+
+    9.1.  v(x) ≠ 0
+          instantiate x := x in line 8
+
+    9.2.  g(x) = u(x)/v(x)
+          calculation
+            g(x) = x^m/(1 + x²)      H3
+                 = u(x)/(1 + x²)     D1
+                 = u(x)/v(x)         D4
+          requires v(x) ≠ 0: from 9.1
+
+10. g is continuous on ℝ
+    thm:continuous-quotient D := ℝ, f := u, g := v, h := g, from 1, 2, 6, 8, 9
+
+lemma remainder-between-bounds
+  note        F(1) is the integral of xᵐ/(1 + x²) from 0 to 1, and on [0, 1]
+              the integrand is between 0 and xᵐ.
+  let m ∈ ℕ₀                                                          (H1)
+  let F : ℝ → ℝ                                                       (H2)
+  assume F(0) = 0                                                     (H3)
+  assume for all x ∈ ℝ, F has derivative x^m/(1 + x²) at x            (H4)
+         requires 1 + x² ≠ 0: lem:one-plus-square-not-zero
+  then 0 ≤ F(1). F(1) ≤ 1/(m + 1).
+
+1.  For all x ∈ ℝ, 1 + x² ≠ 0.
+    lem:one-plus-square-not-zero
+
+let g(x) = x^m/(1 + x²), for x ∈ ℝ                                    (D1)
+    requires 1 + x² ≠ 0: from 1
+    reads the integrand
+
+let p(x) = x^m, for x ∈ ℝ                                             (D2)
+    reads the power above the integrand
+
+let z(x) = 0, for x ∈ ℝ                                               (D3)
+    reads the constant 0
+
+let q = m + 1, a natural number                                       (D4)
+    mun:nat0-successor k := m
+    reads the next exponent
+
+let w(x) = x^q, for x ∈ ℝ                                             (D5)
+    reads the next power
+
+let P(x) = 1/q·w(x) − 0·z(x), for x ∈ ℝ                               (D6)
+    reads an antiderivative of the power
+
+2.  ℝ ⊆ ℝ
+    mun:subset-self X := ℝ
+
+3.  [0, 1] ⊆ ℝ
+    mun:interval-real
+
+4.  For all x ∈ ℝ, g(x) = x^m/(1 + x²).
+    D1
+    requires 1 + x² ≠ 0: from 1
+
+5.  For all x ∈ ℝ, g(x) ∈ ℝ.
+    membership, from D1
+    requires 1 + x² ≠ 0: from 1
+
+6.  g : ℝ → ℝ
+    mun:function-into, from 5
+    requires g is a function on ℝ: from D1
+
+7.  g is continuous on ℝ
+    lem:integrand-continuous, from 4, 6
+
+8.  For all x ∈ ℝ, F has derivative g(x) at x.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    8.1.  F has derivative x^m/(1 + x²) at x
+          instantiate x := x in H4
+          requires 1 + x² ≠ 0: from 1
+
+    8.2.  F has derivative g(x) at x
+          substitute g(x) = x^m/(1 + x²) (line 4) into line 8.1
+
+9.  g has integral F(1) − F(0) from 0 to 1
+    lem:integral-of-a-derivative f := g, from 6, 7, 8
+
+10. p is continuous on ℝ
+    thm:continuous-power D := ℝ, n := m, from D2, 2
+
+11. z is continuous on ℝ
+    thm:continuous-constant D := ℝ, C := 0, from D3, 2
+
+12. For all x ∈ ℝ, z(x) = 0.
+    D3
+
+13. For all x ∈ ℝ, z(x) ∈ ℝ.
+    membership, from D3
+
+14. z(0) = 0
+    instantiate x := 0 in line 12
+
+15. z(1) = 0
+    instantiate x := 1 in line 12
+
+16. For all x ∈ ℝ, w(x) = x^q.
+    D5
+
+17. For all x ∈ ℝ, P(x) = 1/q·w(x) − 0·z(x).
+    D6
+
+18. For all x ∈ ℝ, P(x) ∈ ℝ.
+    membership, from D5, D6
+    requires z(x) ∈ ℝ: from 13
+
+19. P : ℝ → ℝ
+    mun:function-into, from 18
+    requires P is a function on ℝ: from D6
+
+20. For all x ∈ ℝ, z has derivative z(x) at x.
+    proof
+    let x ∈ ℝ                                                         (K2)
+
+    20.1. (x − 1, x + 1) ⊆ ℝ
+          mun:open-interval-real a := x − 1, b := x + 1
+
+    20.2. z has derivative 0 at x
+          thm:derivative-constant D := ℝ, h := z, C := 0, c := x, r := 1, from 2, 12, 20.1
+
+    20.3. z(x) = 0
+          instantiate x := x in line 12
+
+    20.4. z has derivative z(x) at x
+          substitute z(x) = 0 (line 20.3) into line 20.2
+
+21. For all x ∈ ℝ, P has derivative p(x) at x.
+    proof
+    let x ∈ ℝ                                                         (K3)
+
+    21.1. (x − 1, x + 1) ⊆ ℝ
+          mun:open-interval-real a := x − 1, b := x + 1
+
+    21.2. w has derivative q·x^(q − 1) at x
+          thm:derivative-power D := ℝ, h := w, n := q, c := x, r := 1, from 2, 16, 21.1
+          requires q − 1 ∈ ℕ₀: mun:nat-minus-one n := q
+
+    21.3. P has derivative 1/q·(q·x^(q − 1)) − 0·z(x) at x
+          mun:derivative-combination D := ℝ, f := w, g := z, h := P, c := x, p := 1/q, q := 0, from 2, 17, 19, 20, 21.2
+          requires q − 1 ∈ ℕ₀: mun:nat-minus-one n := q
+          requires z(x) ∈ ℝ: from 12
+
+    21.4. q − 1 = m
+          algebra, from D4
+
+    21.5. 1/q·(q·x^(q − 1)) − 0·z(x) = p(x)
+          calculation
+            1/q·(q·x^(q − 1)) − 0·z(x) = 1/q·(q·x^m) − 0·z(x)      substitute line 21.4
+                                       = x^m                       algebra
+                                       = p(x)                      D2
+          requires q − 1 ∈ ℕ₀: mun:nat-minus-one n := q
+          requires z(x) ∈ ℝ: from 12
+
+    21.6. P has derivative p(x) at x
+          substitute 1/q·(q·x^(q − 1)) − 0·z(x) = p(x) (line 21.5) into line 21.3
+
+22. p has integral P(1) − P(0) from 0 to 1
+    lem:integral-of-a-derivative f := p, F := P, from 10, 19, 21
+
+23. z has integral z(1) − z(0) from 0 to 1
+    lem:integral-of-a-derivative f := z, F := z, from 11, 20
+
+24. For all u ∈ [0, 1], z(u) ≤ g(u).
+    proof
+    let u ∈ [0, 1]                                                    (K4)
+
+    24.1. u ∈ ℝ and 0 ≤ u and u ≤ 1
+          def:interval x := u, from K4
+
+    24.2. u^m ≥ 0
+          mun:power-nonneg a := u, from 24.1
+
+    24.3. u² ≥ 0
+          mun:square-nonneg x := u
+
+    24.4. u^m/(1 + u²) ≥ 0
+          mun:quotient-nonneg x := u^m, y := 1 + u², from 24.2
+          requires 1 + u² > 0: inequalities, from 24.3
+
+    24.5. z(u) ≤ g(u)
+          calculation
+            z(u) = 0                      instantiate x := u in line 12
+                 ≤ u^m/(1 + u²)           24.4
+                 = g(u)                   D1
+
+25. For all u ∈ [0, 1], g(u) ≤ p(u).
+    proof
+    let u ∈ [0, 1]                                                    (K5)
+
+    25.1. u ∈ ℝ and 0 ≤ u and u ≤ 1
+          def:interval x := u, from K5
+
+    25.2. u^m ≥ 0
+          mun:power-nonneg a := u, from 25.1
+
+    25.3. u² ≥ 0
+          mun:square-nonneg x := u
+
+    25.4. 1 ≤ 1 + u²
+          inequalities, from 25.3
+
+    25.5. 1/(1 + u²) ≤ 1/1
+          mun:reciprocal-order x := 1, y := 1 + u², from 25.4
+          requires 1 + u² > 0: inequalities, from 25.3
+
+    25.6. 1/(1 + u²)·u^m ≤ 1/1·u^m
+          mun:multiply-le-nonneg x := 1/(1 + u²), y := 1/1, c := u^m, from 25.2, 25.5
+          requires 1 + u² ≠ 0: from 1
+
+    25.7. g(u) ≤ p(u)
+          calculation
+            g(u) = u^m/(1 + u²)          D1
+                 = 1/(1 + u²)·u^m        algebra
+                 ≤ 1/1·u^m               25.6
+                 = u^m                   algebra
+                 = p(u)                  D2
+          requires 1 + u² ≠ 0: from 1
+
+26. z(1) − z(0) = 0
+    algebra, from 14, 15
+
+27. z(1) − z(0) ≤ F(1) − F(0)
+    thm:integral-order a := 0, b := 1, D := ℝ, E := ℝ, f := z, I := z(1) − z(0), J := F(1) − F(0), from 2, 3, 6, 9, 23, 24
+    requires F(1) − F(0) ∈ ℝ: membership, from H2
+    requires z(1) − z(0) ∈ ℝ: membership, from 14, 15
+
+28. F(1) − F(0) ≤ P(1) − P(0)
+    thm:integral-order a := 0, b := 1, D := ℝ, E := ℝ, f := g, g := p, I := F(1) − F(0), J := P(1) − P(0), from 2, 3, 6, 9, 22, 25
+    requires F(1) − F(0) ∈ ℝ: membership, from H2
+    requires P(1) − P(0) ∈ ℝ: membership, from 19
+
+29. 0^q = 0
+    mun:zero-power n := q
+
+30. 1^q = 1
+    mun:one-power m := q
+
+31. P(1) − P(0) = 1/(m + 1)
+    calculation
+      P(1) − P(0) = 1/q·1^q − 0·0 − (1/q·0^q − 0·0)      algebra, from D3, D5, D6
+                  = 1/q·1 − 0·0 − (1/q·0^q − 0·0)        substitute line 30
+                  = 1/q·1 − 0·0 − (1/q·0 − 0·0)          substitute line 29
+                  = 1/(m + 1)                            algebra, from D4
+
+32. F(1) − F(0) = F(1)
+    calculation
+      F(1) − F(0) = F(1) − 0      substitute H3
+                  = F(1)          algebra
+    requires F(1) ∈ ℝ: from H2
+
+33. 0 ≤ F(1)
+    substitute
+      z(1) − z(0) ≤ F(1) − F(0)      27
+      0 ≤ F(1) − F(0)                substitute line 26
+      0 ≤ F(1)                       substitute line 32
+
+34. F(1) ≤ 1/(m + 1)
+    substitute
+      F(1) − F(0) ≤ P(1) − P(0)      28
+      F(1) − F(0) ≤ 1/(m + 1)        substitute line 31
+      F(1) ≤ 1/(m + 1)               substitute line 32
+    requires m + 1 ∈ ℕ: mun:nat0-successor k := m
+
+35. 0 ≤ F(1). F(1) ≤ 1/(m + 1).
+    join 33, 34
+
+theorem leibniz
+  note        Up to n the sum differs from π/4 by an integral between 0 and
+              1/(2n + 3), so it tends to π/4.
+  then Σ(k = 0 to ∞) (−1)ᵏ/(2k + 1) = π/4
+
+let t(k) = (−1)ᵏ/(2k + 1), for k ∈ ℕ₀                                 (D1)
+    requires 2k + 1 ∈ ℕ: mun:nat0-successor k := 2k
+    reads the k-th term
+
+1.  For all x ∈ ℝ, 1 + x² ≠ 0.
+    lem:one-plus-square-not-zero
+
+2.  For all k ∈ ℕ₀, t(k) ∈ ℝ.
+    membership, from D1
+    requires 2k + 1 ∈ ℕ: mun:nat0-successor k := 2k
+
+3.  For all n ∈ ℕ₀, there is F : ℝ → ℝ with F(0) = 0 and π/4 − Σ(k = 0 to n) t(k) = (−1)^(n + 1)·F(1) and for all x ∈ ℝ, F has derivative x^(2(n + 1))/(1 + x²) at x.
+    lem:remainder-functions, from D1
+    requires for all x ∈ ℝ, 1 + x² ≠ 0: from 1
+
+4.  For all n ∈ ℕ, |Σ(k = 0 to n) t(k) − π/4| ≤ 1/n.
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    4.1.  There is F : ℝ → ℝ with F(0) = 0 and π/4 − Σ(k = 0 to n) t(k) = (−1)^(n + 1)·F(1) and for all x ∈ ℝ, F has derivative x^(2(n + 1))/(1 + x²) at x.
+          instantiate n := n in line 3
+          requires for all x ∈ ℝ, 1 + x² ≠ 0: from 1
+
+    4.2.  F : ℝ → ℝ. F(0) = 0. π/4 − Σ(k = 0 to n) t(k) = (−1)^(n + 1)·F(1). For all x ∈ ℝ, F has derivative x^(2(n + 1))/(1 + x²) at x.
+          obtain F from line 4.1
+
+    4.3.  0 ≤ F(1). F(1) ≤ 1/(2(n + 1) + 1).
+          lem:remainder-between-bounds m := 2(n + 1), from 4.2
+
+    4.4.  F(1) ∈ ℝ
+          membership, from 4.2
+
+    4.5.  Σ(k = 0 to n) t(k) ∈ ℝ
+          mun:sum-real a := 0, b := n
+          requires for all k ∈ {0, …, n}, t(k) ∈ ℝ: from 2
+
+    4.6.  Σ(k = 0 to n) t(k) − π/4 = −((−1)^(n + 1)·F(1))
+          algebra, from 4.2, 4.5
+
+    4.7.  |−1| = 1
+          calculation
+            |−1| = |1|      mun:abs-negative x := 1
+                 = 1        mun:abs-one
+
+    4.8.  |(−1)^(n + 1)| = 1
+          calculation
+            |(−1)^(n + 1)| = |−1|^(n + 1)      mun:abs-power x := −1, n := n + 1
+                           = 1^(n + 1)         substitute line 4.7
+                           = 1                 mun:one-power m := n + 1
+
+    4.9.  |F(1)| = F(1)
+          def:abs x := F(1), from 4.3, 4.4
+
+    4.10. |Σ(k = 0 to n) t(k) − π/4| = F(1)
+          calculation
+            |Σ(k = 0 to n) t(k) − π/4| = |−((−1)^(n + 1)·F(1))|      substitute line 4.6
+                                       = |(−1)^(n + 1)·F(1)|         mun:abs-negative x := (−1)^(n + 1)·F(1)
+                                       = |(−1)^(n + 1)|·|F(1)|       mun:abs-product x := (−1)^(n + 1), y := F(1)
+                                       = 1·|F(1)|                    substitute line 4.8
+                                       = 1·F(1)                      substitute line 4.9
+                                       = F(1)                        algebra
+          requires F(1) ∈ ℝ: from 4.4
+
+    4.11. n ≤ 2(n + 1) + 1
+          inequalities, from K1
+
+    4.12. 1/(2(n + 1) + 1) ≤ 1/n
+          mun:reciprocal-order x := n, y := 2(n + 1) + 1, from 4.11
+          requires n > 0: inequalities, from K1
+          requires 2(n + 1) + 1 > 0: inequalities, from K1
+
+    4.13. |Σ(k = 0 to n) t(k) − π/4| ≤ 1/n
+          transitivity, from 4.10, 4.3, 4.12
+          requires Σ(k = 0 to n) t(k) ∈ ℝ: from 4.5
+
+5.  lim(n → ∞) 1/n = 0
+    thm:limit-one-over-n
+
+6.  For all n ∈ ℕ, 1/n ∈ ℝ.
+    membership
+
+7.  For all n ∈ ℕ, Σ(k = 0 to n) t(k) ∈ ℝ.
+    proof
+    let n ∈ ℕ                                                         (K2)
+
+    7.1.  Σ(k = 0 to n) t(k) ∈ ℝ
+          mun:sum-real a := 0, b := n
+          requires for all k ∈ {0, …, n}, t(k) ∈ ℝ: from 2
+
+8.  lim(n → ∞) Σ(k = 0 to n) t(k) = π/4
+    thm:limit-by-a-bound a := (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)), e := (n ∈ ℕ ↦ 1/n), L := π/4, from 4, 5
+    requires (n ∈ ℕ ↦ Σ(k = 0 to n) t(k)) : ℕ → ℝ: mun:function-into, from 7
+    requires (n ∈ ℕ ↦ 1/n) : ℕ → ℝ: mun:function-into, from 6
+
+9.  Σ(k = 0 to ∞) t(k) = π/4
+    thm:series-value-from-zero L := π/4, from D1, 2, 8
+
+10. Σ(k = 0 to ∞) (−1)ᵏ/(2k + 1) = π/4
+    restate D1, 9

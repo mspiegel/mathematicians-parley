@@ -2457,6 +2457,31 @@ let G(x) = F(x), for x ∈ [a, b]                                       (D5)
 21. f has integral F(b) − F(a) from a to b
     thm:integral-of-an-equal-function E := [a, b], from H4, H5, 1, 2, 5, 7, 19, 20
 
+lemma antiderivative-exists
+  note        The function that rises with f is one.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  then there is G : [a, b] → ℝ with G is continuous on [a, b] and for all x ∈ (a, b), G has derivative f(x) at x
+
+1.  G : [a, b] → ℝ. G rises with f from a to b.
+    obtain G: lem:rising-function, from H3, H5
+
+2.  G is continuous on [a, b]
+    lem:rise-is-continuous, from H3, H5, 1
+
+3.  For all x ∈ (a, b), G has derivative f(x) at x.
+    proof
+    let x ∈ (a, b)                                                    (K1)
+
+    3.1.  G has derivative f(x) at x
+          lem:derivative-of-the-rise, from H5, K1, 1
+
+4.  There is G : [a, b] → ℝ with G is continuous on [a, b] and for all x ∈ (a, b), G has derivative f(x) at x.
+    exhibit, from 1, 2, 3
+
 theorem fundamental-calculus
   note        Take a G that over each piece rises by between the length times
               a lower bound on f and the length times an upper bound. G is

@@ -1,4 +1,7 @@
+import mundane theorem    stdlib/functions/function-into
 import theorem            stdlib/trigonometry/sin-below-angle
+import theorem            stdlib/trigonometry/derivative-arctan
+import definition         stdlib/derivatives/has-derivative
 import definition         stdlib/trigonometry/cos
 import definition         stdlib/trigonometry/sin
 import mundane theorem    stdlib/trigonometry/cos-complex as trigonometry-cos-complex
@@ -144,3 +147,32 @@ theorem the-sine-and-its-angle
 
 1.  sin(t) < t. t·cos(t) < sin(t).
     thm:sin-below-angle a := t, from H1
+
+theorem the-slope-of-the-arctangent
+  then there is a : ℝ → ℝ with a has derivative 1/2 at 1
+
+let a(t) = arctan(t), for t ∈ ℝ                                       (D1)
+    reads the arctangent
+
+1.  For all t ∈ ℝ, a(t) ∈ ℝ.
+    proof
+    let t ∈ ℝ                                                         (K1)
+
+    1.1.  arctan(t) ∈ ℝ
+          mun:trigonometry-arctan-real x := t
+
+    1.2.  a(t) ∈ ℝ
+          membership, from D1, 1.1
+
+2.  a : ℝ → ℝ
+    mun:function-into, from 1
+    requires a is a function on ℝ: from D1
+
+3.  a has derivative 1/(1 + 1²) at 1
+    thm:derivative-arctan c := 1, from D1
+
+4.  a has derivative 1/2 at 1
+    substitute 1/(1 + 1²) = 1/2 (arithmetic) into line 3
+
+5.  There is a : ℝ → ℝ with a has derivative 1/2 at 1.
+    exhibit, from 2, 4

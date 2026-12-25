@@ -4451,7 +4451,14 @@ pub(in crate::checker) fn domains_unsaid(
     if used.is_empty() {
         return Vec::new();
     }
-    unsaid_by(step, evaluated(step, &used, known, library), known, library)
+    let mut asked = evaluated(step, &used, known, library);
+    // A calculation's terms between its ends are written on the page as its
+    // claim is, q(r² − t²) of `= q(r² − t²)  D2`, and a row evaluates the
+    // define at them.
+    for term in chain_terms(known.thm, step, known) {
+        asked.extend(applied_at_free(&used, &term, known));
+    }
+    unsaid_by(step, asked, known, library)
 }
 
 /// Of the applications `asked`, each whose domain nothing `step` cites or

@@ -72,17 +72,17 @@ theorem continuous_reciprocal (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
       -- 5.7.2. instantiate x := x in H5, from K4
       have s5_7_2 : g x ≠ 0 := by exact (hH5 x hK4)
       -- 5.7.3. instantiate v := g(x) in line 5.4, from 5.7.1, 5.7.2
-      have r1790_2 : g c ≠ 0 := by exact s5_1
+      have r1797_2 : g c ≠ 0 := by exact s5_1
       have s5_7_3 : abs (1 / g x - 1 / g c) < ε := by exact (s5_4 (g x) ⟨s5_7_2, s5_7_1⟩)
       -- 5.7.4. instantiate x := x in H6, from K4
-      have r1795_1 : g x ≠ 0 := by exact s5_7_2
+      have r1802_1 : g x ≠ 0 := by exact s5_7_2
       have s5_7_4 : h x = 1 / g x := by exact (hH6 x hK4)
       -- 5.7.5. instantiate x := c in H6, from K1
-      have r1799_1 : g c ≠ 0 := by exact s5_1
+      have r1806_1 : g c ≠ 0 := by exact s5_1
       have s5_7_5 : h c = 1 / g c := by exact (hH6 c hK1)
       -- 5.7.6. substitute
-      have r1803_1 : g x ≠ 0 := by exact s5_7_2
-      have r1803_2 : g c ≠ 0 := by exact s5_1
+      have r1810_1 : g x ≠ 0 := by exact s5_7_2
+      have r1810_2 : g c ≠ 0 := by exact s5_1
       have c1 : 1 / g x = h x := congrArg (fun t : ℝ => t) s5_7_4.symm
       have row1 : abs (h x - 1 / g c) < ε := Eq.subst (motive := (fun t : ℝ => abs (t - 1 / g c) < ε)) c1 s5_7_3
       have c2 : 1 / g c = h c := congrArg (fun t : ℝ => t) s5_7_5.symm

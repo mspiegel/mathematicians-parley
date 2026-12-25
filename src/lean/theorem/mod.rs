@@ -471,6 +471,11 @@ struct Proof<'a> {
     /// states under the same binders is read at them, and a member's fact
     /// is the guard's name.
     intros_now: RefCell<Vec<String>>,
+    /// The "for all" a requires line is proved under, whose binders
+    /// `intros_now` holds: the claim of its step, or what a `let` says of
+    /// every member, `t(k) = (−1)ᵏ/(2k + 1)` of every k ∈ ℕ₀, which is no
+    /// step's claim. None elsewhere, where they are the step's claim's.
+    under_now: RefCell<Option<Node>>,
     /// The sentence of a claim whose proof is being written (`proof_of`),
     /// by which the step's proof puts its cited lines in terms of the
     /// numbers lines name (`specs_in`).
@@ -1121,6 +1126,7 @@ fn written(
         step_now: Cell::new(None),
         requires_now: Cell::new(None),
         intros_now: RefCell::new(Vec::new()),
+        under_now: RefCell::new(None),
         claim_now: RefCell::new(None),
         defines_in_goal: RefCell::new(Vec::new()),
         opening_goal: None,

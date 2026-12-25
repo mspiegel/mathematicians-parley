@@ -98,29 +98,29 @@ theorem continuous_quotient (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f 
       -- 6.14.5. instantiate x := x in H7, from K4
       have s6_14_5 : g x ≠ 0 := by exact (hH7 x hK4)
       -- 6.14.6. instantiate v := g(x) in line 6.7, from 6.14.4, 6.14.5
-      have r1606_2 : g c ≠ 0 := by exact s6_1
+      have r1613_2 : g c ≠ 0 := by exact s6_1
       have s6_14_6 : abs (1 / g x - 1 / g c) < r := by exact (s6_7 (g x) ⟨s6_14_5, s6_14_4⟩)
       -- 6.14.7. instantiate u := f(x), v := 1/g(x) in line 6.4, from 6.14.3, 6.14.5, 6.14.6
-      have r1611_3 : g c ≠ 0 := by exact s6_1
+      have r1618_3 : g c ≠ 0 := by exact s6_1
       have s6_14_7 : abs (f x * (1 / g x) - f c * (1 / g c)) < ε := by exact (s6_4 (f x) (1 / g x) ⟨s6_14_3, s6_14_6⟩)
       -- 6.14.8. algebra, from 6.1, 6.14.5
       have s6_14_8 : f x * (1 / g x) - f c * (1 / g c) = f x / g x - f c / g c := by have hz1 : g x ≠ 0 := s6_14_5; have hz2 : g c ≠ 0 := s6_1; field
       -- 6.14.9. substitute
-      have r1624_1 : g x ≠ 0 := by exact s6_14_5
-      have r1624_2 : g c ≠ 0 := by exact s6_1
+      have r1631_1 : g x ≠ 0 := by exact s6_14_5
+      have r1631_2 : g c ≠ 0 := by exact s6_1
       have s6_14_9 : abs (f x / g x - f c / g c) < ε := by
         have c1 : f x * (1 / g x) - f c * (1 / g c) = f x / g x - f c / g c := congrArg (fun t : ℝ => t) s6_14_8
         have row1 : abs (f x / g x - f c / g c) < ε := Eq.subst (motive := (fun t : ℝ => abs t < ε)) c1 s6_14_7
         exact row1
       -- 6.14.10. instantiate x := x in H8, from K4
-      have r1631_1 : g x ≠ 0 := by exact s6_14_5
+      have r1638_1 : g x ≠ 0 := by exact s6_14_5
       have s6_14_10 : h x = f x / g x := by exact (hH8 x hK4)
       -- 6.14.11. instantiate x := c in H8, from K1
-      have r1635_1 : g c ≠ 0 := by exact s6_1
+      have r1642_1 : g c ≠ 0 := by exact s6_1
       have s6_14_11 : h c = f c / g c := by exact (hH8 c hK1)
       -- 6.14.12. substitute
-      have r1639_1 : g x ≠ 0 := by exact s6_14_5
-      have r1639_2 : g c ≠ 0 := by exact s6_1
+      have r1646_1 : g x ≠ 0 := by exact s6_14_5
+      have r1646_2 : g c ≠ 0 := by exact s6_1
       have c1 : f x / g x = h x := congrArg (fun t : ℝ => t) s6_14_10.symm
       have row1 : abs (h x - f c / g c) < ε := Eq.subst (motive := (fun t : ℝ => abs (t - f c / g c) < ε)) c1 s6_14_9
       have c2 : f c / g c = h c := congrArg (fun t : ℝ => t) s6_14_11.symm

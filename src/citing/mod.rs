@@ -31,8 +31,8 @@ pub use once::{
 pub use parts::{
     at_a_member, bound_in, claimed_member, finished, function_values, implied_by,
     implied_facts, shaped_seed, speaks_of_claim_letter, stood_for, subset_members,
-    type_said_otherwise, typed_seed, under_claim_binders, Implication, Parts,
-    ReadAtMember, SaidOnceFact,
+    type_said_otherwise, typed_seed, under_binders_named, under_claim_binders,
+    Implication, Parts, ReadAtMember, SaidOnceFact,
 };
 pub use supply::{
     largest_search, names_of, numerals_apart, numerals_hold, plain_arithmetic, search,

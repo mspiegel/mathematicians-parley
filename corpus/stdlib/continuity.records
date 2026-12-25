@@ -241,3 +241,25 @@ theorem extreme-value-minimum
   then        there exists c ∈ [a, b] such that for all x ∈ [a, b], f(c) ≤ f(x)
   metamath-proof stdlib/continuity/extreme-value-minimum
   lean-proof  stdlib/continuity/extreme-value-minimum
+
+theorem continuous-composite
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let g : D → E                                                       (H3)
+  let f : E → ℝ                                                       (H4)
+  let h : D → ℝ                                                       (H5)
+  assume for all x ∈ D, h(x) = f(g(x))                                (H6)
+  assume g is continuous on D                                         (H7)
+  assume f is continuous on E                                         (H8)
+  then        h is continuous on D
+  metamath-proof stdlib/continuity/continuous-composite
+  lean-proof  stdlib/continuity/continuous-composite
+
+theorem continuous-sqrt
+  let D ⊆ ℝ                                                           (H1)
+  assume for all x ∈ D, x ≥ 0                                         (H2)
+  let h : D → ℝ                                                       (H3)
+  assume for all x ∈ D, h(x) = √x                                     (H4)
+  then        h is continuous on D
+  metamath-proof stdlib/continuity/continuous-sqrt
+  lean-proof  stdlib/continuity/continuous-sqrt

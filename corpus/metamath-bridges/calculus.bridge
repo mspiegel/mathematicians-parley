@@ -1,8 +1,9 @@
 # Calculus, for `proved.mm`.
 #
 # What the page says of intervals of the real line, in the form set.mm's
-# lemmas need: a member of an interval with real ends; and that 1 + x is at
-# most exp(x).
+# lemmas need: a member of an interval with real ends; that 1 + x is at
+# most exp(x); and that arctan has derivative 1/(1 + x²), as the page's own
+# define of a derivative says it.
 
 $( Calculus: intervals of the real line, as the page says them; and the
    line below exp. $)
@@ -10,6 +11,8 @@ $d x ph $.
 $d x A $.
 $d x B $.
 $d x C $.
+$d j k m w x z C $.
+$d x y $.
 
 # `gelioo2`: what is in the open interval between two reals, said with the
 # ends real as the page has them; `elioo2` takes them in the extended reals.
@@ -120,3 +123,157 @@ lemma gsinbelow
   19 syl3anc 1 5 17 18 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( ( A x. ( cos ` A ) ) < ( sin ` A ) <-> A < ( ( sin ` A ) / ( cos ` A ) ) ) )
   20 mpbird 16 19 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( A x. ( cos ` A ) ) < ( sin ` A ) )
   21 jca 10 20 |- ( A e. ( 0 (,) ( _pi / 2 ) ) -> ( ( sin ` A ) < A /\ ( A x. ( cos ` A ) ) < ( sin ` A ) ) )
+
+# `gdvatanre`: set.mm's derivative of the arctangent over the reals. `dvatan`
+# has it on the part of the complex plane where arctan is continuous, which
+# is open (`atansopn`) and holds the real line (`ressatans`), so `dvmptres3`
+# takes it to the reals.
+lemma gdvatanre
+  |- ( RR _D ( x e. RR |-> ( arctan ` x ) ) ) = ( x e. RR |-> ( 1 / ( 1 + ( x ^ 2 ) ) ) )
+  1 eqid |- ( TopOpen ` CCfld ) = ( TopOpen ` CCfld )
+  2 reelprrecn |- RR e. { RR , CC }
+  3 a1i 2 |- ( T. -> RR e. { RR , CC } )
+  4 eqid |- ( CC \ ( -oo (,] 0 ) ) = ( CC \ ( -oo (,] 0 ) )
+  5 eqid |- { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } = { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) }
+  6 dvatan 4 5 |- ( CC _D ( arctan |` { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } ) ) = ( x e. { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } |-> ( 1 / ( 1 + ( x ^ 2 ) ) ) )
+  7 atanf |- arctan : ( CC \ { -u _i , _i } ) --> CC
+  8 a1i 7 |- ( T. -> arctan : ( CC \ { -u _i , _i } ) --> CC )
+  9 atansssdm 4 5 |- { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } C_ dom arctan
+  10 fdmi 7 |- dom arctan = ( CC \ { -u _i , _i } )
+  11 sseqtri 9 10 |- { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } C_ ( CC \ { -u _i , _i } )
+  12 a1i 11 |- ( T. -> { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } C_ ( CC \ { -u _i , _i } ) )
+  13 feqresmpt 8 12 |- ( T. -> ( arctan |` { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } ) = ( x e. { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } |-> ( arctan ` x ) ) )
+  14 oveq2d 13 |- ( T. -> ( CC _D ( arctan |` { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } ) ) = ( CC _D ( x e. { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } |-> ( arctan ` x ) ) ) )
+  15 a1i 6 |- ( T. -> ( CC _D ( arctan |` { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } ) ) = ( x e. { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } |-> ( 1 / ( 1 + ( x ^ 2 ) ) ) ) )
+  16 eqtr3d 14 15 |- ( T. -> ( CC _D ( x e. { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } |-> ( arctan ` x ) ) ) = ( x e. { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } |-> ( 1 / ( 1 + ( x ^ 2 ) ) ) ) )
+  17 atansopn 4 5 |- { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } e. ( TopOpen ` CCfld )
+  18 a1i 17 |- ( T. -> { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } e. ( TopOpen ` CCfld ) )
+  19 ressatans 4 5 |- RR C_ { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) }
+  20 dfss2 |- ( RR C_ { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } <-> ( RR i^i { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } ) = RR )
+  21 mpbi 19 20 |- ( RR i^i { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } ) = RR
+  22 a1i 21 |- ( T. -> ( RR i^i { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } ) = RR )
+  23 sseli 9 |- ( x e. { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } -> x e. dom arctan )
+  24 atancl |- ( x e. dom arctan -> ( arctan ` x ) e. CC )
+  25 syl 23 24 |- ( x e. { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } -> ( arctan ` x ) e. CC )
+  26 adantl 25 |- ( ( T. /\ x e. { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } ) -> ( arctan ` x ) e. CC )
+  27 ovex |- ( 1 / ( 1 + ( x ^ 2 ) ) ) e. _V
+  28 a1i 27 |- ( ( T. /\ x e. { y e. CC | ( 1 + ( y ^ 2 ) ) e. ( CC \ ( -oo (,] 0 ) ) } ) -> ( 1 / ( 1 + ( x ^ 2 ) ) ) e. _V )
+  29 dvmptres3 1 3 18 22 26 28 16 |- ( T. -> ( RR _D ( x e. RR |-> ( arctan ` x ) ) ) = ( x e. RR |-> ( 1 / ( 1 + ( x ^ 2 ) ) ) ) )
+  30 mptru 29 |- ( RR _D ( x e. RR |-> ( arctan ` x ) ) ) = ( x e. RR |-> ( 1 / ( 1 + ( x ^ 2 ) ) ) )
+
+# `gderivatan`: the arctangent has derivative 1/(1 + C²) at a real C, written
+# out as the page's define of `f has derivative L at c`: for each k above 0
+# there is m above 0, with the interval of radius m about C in the domain,
+# such that the difference quotient at x is within k of 1/(1 + C²) wherever
+# 0 < |x − C| < m. `eldv` reads set.mm's derivative as a limit of the
+# quotients and `ellimc3` reads that limit by its epsilons; `rexrp` and
+# `ralrp` say a positive real as a real above 0.
+lemma gderivatan
+  |- ( C e. RR -> A. k e. RR ( 0 < k -> E. m e. RR ( ( 0 < m /\ ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) )
+  1 ax-resscn |- RR C_ CC
+  2 a1i 1 |- ( C e. RR -> RR C_ CC )
+  3 id |- ( C e. RR -> C e. RR )
+  4 recnd 3 |- ( C e. RR -> C e. CC )
+  5 atanrecl |- ( j e. RR -> ( arctan ` j ) e. RR )
+  6 adantl 5 |- ( ( C e. RR /\ j e. RR ) -> ( arctan ` j ) e. RR )
+  7 fmpttd 6 |- ( C e. RR -> ( j e. RR |-> ( arctan ` j ) ) : RR --> RR )
+  8 fssd 7 2 |- ( C e. RR -> ( j e. RR |-> ( arctan ` j ) ) : RR --> CC )
+  9 ssidd |- ( C e. RR -> RR C_ RR )
+  10 gdvatanre |- ( RR _D ( x e. RR |-> ( arctan ` x ) ) ) = ( x e. RR |-> ( 1 / ( 1 + ( x ^ 2 ) ) ) )
+  11 fveq2 |- ( j = x -> ( arctan ` j ) = ( arctan ` x ) )
+  12 cbvmptv 11 |- ( j e. RR |-> ( arctan ` j ) ) = ( x e. RR |-> ( arctan ` x ) )
+  13 oveq2i 12 |- ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) = ( RR _D ( x e. RR |-> ( arctan ` x ) ) )
+  14 eqtri 13 10 |- ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) = ( x e. RR |-> ( 1 / ( 1 + ( x ^ 2 ) ) ) )
+  15 oveq1 |- ( x = C -> ( x ^ 2 ) = ( C ^ 2 ) )
+  16 oveq2d 15 |- ( x = C -> ( 1 + ( x ^ 2 ) ) = ( 1 + ( C ^ 2 ) ) )
+  17 oveq2d 16 |- ( x = C -> ( 1 / ( 1 + ( x ^ 2 ) ) ) = ( 1 / ( 1 + ( C ^ 2 ) ) ) )
+  18 ovex |- ( 1 / ( 1 + ( C ^ 2 ) ) ) e. _V
+  19 fvmpt 17 14 18 |- ( C e. RR -> ( ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) ` C ) = ( 1 / ( 1 + ( C ^ 2 ) ) ) )
+  20 ovex |- ( 1 / ( 1 + ( x ^ 2 ) ) ) e. _V
+  21 dmmpti 20 14 |- dom ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) = RR
+  22 eleqtrrdi 3 21 |- ( C e. RR -> C e. dom ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) )
+  23 dvf |- ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) : dom ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) --> CC
+  24 ffun |- ( ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) : dom ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) --> CC -> Fun ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) )
+  25 ax-mp 23 24 |- Fun ( RR _D ( j e. RR |-> ( arctan ` j ) ) )
+  26 funbrfvb |- ( ( Fun ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) /\ C e. dom ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) ) -> ( ( ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) ` C ) = ( 1 / ( 1 + ( C ^ 2 ) ) ) <-> C ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) ( 1 / ( 1 + ( C ^ 2 ) ) ) ) )
+  27 sylancr 25 22 26 |- ( C e. RR -> ( ( ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) ` C ) = ( 1 / ( 1 + ( C ^ 2 ) ) ) <-> C ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) ( 1 / ( 1 + ( C ^ 2 ) ) ) ) )
+  28 mpbid 19 27 |- ( C e. RR -> C ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) ( 1 / ( 1 + ( C ^ 2 ) ) ) )
+  29 eqid |- ( TopOpen ` CCfld ) = ( TopOpen ` CCfld )
+  30 tgioo4 |- ( topGen ` ran (,) ) = ( ( TopOpen ` CCfld ) |`t RR )
+  31 eqid |- ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) = ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) )
+  32 eldv 30 29 31 2 8 9 |- ( C e. RR -> ( C ( RR _D ( j e. RR |-> ( arctan ` j ) ) ) ( 1 / ( 1 + ( C ^ 2 ) ) ) <-> ( C e. ( ( int ` ( topGen ` ran (,) ) ) ` RR ) /\ ( 1 / ( 1 + ( C ^ 2 ) ) ) e. ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) limCC C ) ) ) )
+  33 mpbid 28 32 |- ( C e. RR -> ( C e. ( ( int ` ( topGen ` ran (,) ) ) ` RR ) /\ ( 1 / ( 1 + ( C ^ 2 ) ) ) e. ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) limCC C ) ) )
+  34 simprd 33 |- ( C e. RR -> ( 1 / ( 1 + ( C ^ 2 ) ) ) e. ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) limCC C ) )
+  35 eldifi |- ( z e. ( RR \ { C } ) -> z e. RR )
+  36 adantl 35 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> z e. RR )
+  37 adantr 8 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> ( j e. RR |-> ( arctan ` j ) ) : RR --> CC )
+  38 ffvelcdmd 37 36 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> ( ( j e. RR |-> ( arctan ` j ) ) ` z ) e. CC )
+  39 adantr 3 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> C e. RR )
+  40 ffvelcdmd 37 39 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> ( ( j e. RR |-> ( arctan ` j ) ) ` C ) e. CC )
+  41 subcld 38 40 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) e. CC )
+  42 recnd 36 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> z e. CC )
+  43 recnd 39 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> C e. CC )
+  44 subcld 42 43 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> ( z - C ) e. CC )
+  45 eldifsni |- ( z e. ( RR \ { C } ) -> z =/= C )
+  46 adantl 45 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> z =/= C )
+  47 subne0d 42 43 46 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> ( z - C ) =/= 0 )
+  48 divcld 41 44 47 |- ( ( C e. RR /\ z e. ( RR \ { C } ) ) -> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) e. CC )
+  49 fmpttd 48 |- ( C e. RR -> ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) : ( RR \ { C } ) --> CC )
+  50 ssdifssd 2 |- ( C e. RR -> ( RR \ { C } ) C_ CC )
+  51 ellimc3 49 50 4 |- ( C e. RR -> ( ( 1 / ( 1 + ( C ^ 2 ) ) ) e. ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) limCC C ) <-> ( ( 1 / ( 1 + ( C ^ 2 ) ) ) e. CC /\ A. k e. RR+ E. m e. RR+ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) )
+  52 mpbid 34 51 |- ( C e. RR -> ( ( 1 / ( 1 + ( C ^ 2 ) ) ) e. CC /\ A. k e. RR+ E. m e. RR+ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) )
+  53 simprd 52 |- ( C e. RR -> A. k e. RR+ E. m e. RR+ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) )
+  54 simplr |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> x e. RR )
+  55 recnd 54 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> x e. CC )
+  56 simplll |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> C e. RR )
+  57 recnd 56 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> C e. CC )
+  58 subcld 55 57 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> ( x - C ) e. CC )
+  59 simprl |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> 0 < ( abs ` ( x - C ) ) )
+  60 absgt0 |- ( ( x - C ) e. CC -> ( ( x - C ) =/= 0 <-> 0 < ( abs ` ( x - C ) ) ) )
+  61 syl 58 60 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> ( ( x - C ) =/= 0 <-> 0 < ( abs ` ( x - C ) ) ) )
+  62 mpbird 59 61 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> ( x - C ) =/= 0 )
+  63 subne0ad 55 57 62 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> x =/= C )
+  64 eldifsn |- ( x e. ( RR \ { C } ) <-> ( x e. RR /\ x =/= C ) )
+  65 sylanbrc 54 63 64 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> x e. ( RR \ { C } ) )
+  66 simprr |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> ( abs ` ( x - C ) ) < m )
+  67 jca 63 66 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> ( x =/= C /\ ( abs ` ( x - C ) ) < m ) )
+  68 neeq1 |- ( w = x -> ( w =/= C <-> x =/= C ) )
+  69 fvoveq1 |- ( w = x -> ( abs ` ( w - C ) ) = ( abs ` ( x - C ) ) )
+  70 breq1d 69 |- ( w = x -> ( ( abs ` ( w - C ) ) < m <-> ( abs ` ( x - C ) ) < m ) )
+  71 anbi12d 68 70 |- ( w = x -> ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) <-> ( x =/= C /\ ( abs ` ( x - C ) ) < m ) ) )
+  72 fveq2 |- ( w = x -> ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) = ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` x ) )
+  73 fvoveq1d 72 |- ( w = x -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) = ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` x ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) )
+  74 breq1d 73 |- ( w = x -> ( ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k <-> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` x ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) )
+  75 imbi12d 71 74 |- ( w = x -> ( ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) <-> ( ( x =/= C /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` x ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) )
+  76 simpllr |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) )
+  77 rspcdva 75 76 65 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> ( ( x =/= C /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` x ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) )
+  78 mpd 67 77 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` x ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k )
+  79 fveq2 |- ( z = x -> ( ( j e. RR |-> ( arctan ` j ) ) ` z ) = ( ( j e. RR |-> ( arctan ` j ) ) ` x ) )
+  80 oveq1d 79 |- ( z = x -> ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) = ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) )
+  81 oveq1 |- ( z = x -> ( z - C ) = ( x - C ) )
+  82 oveq12d 80 81 |- ( z = x -> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) = ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) )
+  83 ovex |- ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) e. _V
+  84 fvmpt 82 31 83 |- ( x e. ( RR \ { C } ) -> ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` x ) = ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) )
+  85 syl 65 84 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` x ) = ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) )
+  86 fvoveq1d 85 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` x ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) = ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) )
+  87 eqbrtrrd 86 78 |- ( ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) /\ ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k )
+  88 ex 87 |- ( ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) /\ x e. RR ) -> ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) )
+  89 ralrimiva 88 |- ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) -> A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) )
+  90 ioossre |- ( ( C - m ) (,) ( C + m ) ) C_ RR
+  91 fvex |- ( arctan ` j ) e. _V
+  92 eqid |- ( j e. RR |-> ( arctan ` j ) ) = ( j e. RR |-> ( arctan ` j ) )
+  93 dmmpti 91 92 |- dom ( j e. RR |-> ( arctan ` j ) ) = RR
+  94 sseqtrri 90 93 |- ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) )
+  95 jctil 89 94 |- ( ( C e. RR /\ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) -> ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) )
+  96 ex 95 |- ( C e. RR -> ( A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) -> ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) )
+  97 reximdv 96 |- ( C e. RR -> ( E. m e. RR+ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) -> E. m e. RR+ ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) )
+  98 ralimdv 97 |- ( C e. RR -> ( A. k e. RR+ E. m e. RR+ A. w e. ( RR \ { C } ) ( ( w =/= C /\ ( abs ` ( w - C ) ) < m ) -> ( abs ` ( ( ( z e. ( RR \ { C } ) |-> ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` z ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( z - C ) ) ) ` w ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) -> A. k e. RR+ E. m e. RR+ ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) )
+  99 mpd 53 98 |- ( C e. RR -> A. k e. RR+ E. m e. RR+ ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) )
+  100 rexrp |- ( E. m e. RR+ ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) <-> E. m e. RR ( 0 < m /\ ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) )
+  101 anass |- ( ( ( 0 < m /\ ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) <-> ( 0 < m /\ ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) )
+  102 rexbii 101 |- ( E. m e. RR ( ( 0 < m /\ ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) <-> E. m e. RR ( 0 < m /\ ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) )
+  103 bitr4i 100 102 |- ( E. m e. RR+ ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) <-> E. m e. RR ( ( 0 < m /\ ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) )
+  104 ralbii 103 |- ( A. k e. RR+ E. m e. RR+ ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) <-> A. k e. RR+ E. m e. RR ( ( 0 < m /\ ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) )
+  105 ralrp |- ( A. k e. RR+ E. m e. RR ( ( 0 < m /\ ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) <-> A. k e. RR ( 0 < k -> E. m e. RR ( ( 0 < m /\ ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) )
+  106 bitri 104 105 |- ( A. k e. RR+ E. m e. RR+ ( ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) <-> A. k e. RR ( 0 < k -> E. m e. RR ( ( 0 < m /\ ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) )
+  107 sylib 99 106 |- ( C e. RR -> A. k e. RR ( 0 < k -> E. m e. RR ( ( 0 < m /\ ( ( C - m ) (,) ( C + m ) ) C_ dom ( j e. RR |-> ( arctan ` j ) ) ) /\ A. x e. RR ( ( 0 < ( abs ` ( x - C ) ) /\ ( abs ` ( x - C ) ) < m ) -> ( abs ` ( ( ( ( ( j e. RR |-> ( arctan ` j ) ) ` x ) - ( ( j e. RR |-> ( arctan ` j ) ) ` C ) ) / ( x - C ) ) - ( 1 / ( 1 + ( C ^ 2 ) ) ) ) ) < k ) ) ) )

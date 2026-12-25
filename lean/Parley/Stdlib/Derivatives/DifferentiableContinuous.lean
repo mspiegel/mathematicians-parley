@@ -59,7 +59,7 @@ theorem differentiable_continuous (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ
   -- 3. D1, from H5
   have s3 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)) := hH5
   -- 4. instantiate ε := 1 in line 3
-  have r1177_1 : (1 : ℤ) > 0 := by norm_num
+  have r1180_1 : (1 : ℤ) > 0 := by norm_num
   have s4 : ∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < 1) := by exact (s3 (1 : ℝ) (by norm_num))
   -- 5. obtain p from line 4
   obtain ⟨p, ⟨⟨s5a, s5b⟩, s5c⟩⟩ := s4
@@ -83,13 +83,13 @@ theorem differentiable_continuous (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ
     intro hA1
     -- 10.1. mun:quotient-positive x := ε, y := B, from A1, 9
     have s10_1 : ε / B > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := B) hA1 s9)
-    have r1210_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
+    have r1213_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
     set s : ℝ := min p (ε / B) with hD7
     -- 10.2. mun:lt-min z := 0, x := p, y := ε/B, from D7, 5, 10.1
-    have r1215_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
+    have r1218_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
     have s10_2 : 0 < s := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := p) (y := ε / B))).mpr ⟨s5a, s10_1⟩
     -- 10.3. mun:interval-shrinks q := ε/B, from D7, H1, 6
-    have r1219_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
+    have r1222_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
     have s10_3 : (Set.Ioo (c - s) (c + s) : Set ℝ) ⊆ D := by exact (Parley.Stdlib.Derivatives.IntervalShrinks.interval_shrinks (D := D) hH1 (a := c) (p := p) (q := ε / B) s6)
     -- 10.4. mun:difference-subset
     have s10_4 : (Set.Ioo (c - s) (c + s) : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.Ioo (c - s) (c + s) : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := (Set.Ioo (c - s) (c + s) : Set ℝ)) (Y := ({c} : Set ℝ)))
@@ -105,7 +105,7 @@ theorem differentiable_continuous (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ
       intro x
       intro hA2
       -- 10.7.1. mun:lt-min z := |x − c|, x := p, y := ε/B, from A2, D7
-      have r1239_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
+      have r1242_1 : B ≠ 0 := ne_of_gt (by linarith only [s9])
       have s10_7_1a : abs (x - c) < p := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - c)) (x := p) (y := ε / B))).mp hA2.2).1
       have s10_7_1b : abs (x - c) < ε / B := by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - c)) (x := p) (y := ε / B))).mp hA2.2).2
       -- 10.7.2. mun:interval-member a := c, δ := s, from A2
@@ -121,30 +121,30 @@ theorem differentiable_continuous (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ
       -- 10.7.6. algebra, from 10.7.4
       have s10_7_6 : (f x - f c) / (x - c) - L + L = (f x - f c) / (x - c) := by have hz1 : x - c ≠ 0 := s10_7_4; field
       -- 10.7.7. calculation
-      have r1260_1 : x - c ≠ 0 := by exact s10_7_4
+      have r1263_1 : x - c ≠ 0 := by exact s10_7_4
       have s10_7_7 : abs ((f x - f c) / (x - c)) ≤ abs ((f x - f c) / (x - c) - L) + abs L := by
         calc abs ((f x - f c) / (x - c)) = abs ((f x - f c) / (x - c) - L + L) := congrArg (fun t : ℝ => abs t) s10_7_6.symm
           _ ≤ abs ((f x - f c) / (x - c) - L) + abs L := by exact (Parley.Items.Stdlib.Numbers.thm_triangle_inequality (a := (f x - f c) / (x - c) - L) (b := L))
       -- 10.7.8. inequalities
-      have r1267_1 : x - c ≠ 0 := by exact s10_7_4
+      have r1270_1 : x - c ≠ 0 := by exact s10_7_4
       have s10_7_8 : abs ((f x - f c) / (x - c) - L) + abs L < abs L + 1 := by linarith only [s10_7_5]
       -- 10.7.9. calculation
-      have r1274_1 : x - c ≠ 0 := by exact s10_7_4
+      have r1277_1 : x - c ≠ 0 := by exact s10_7_4
       have s10_7_9 : abs ((f x - f c) / (x - c)) < B := by
         calc abs ((f x - f c) / (x - c)) ≤ abs ((f x - f c) / (x - c) - L) + abs L := s10_7_7
           _ < abs L + 1 := s10_7_8
           _ = B := by simp (disch := omega) only [hD6]
       -- 10.7.10. mun:bounded-times-small C := (f(x) − f(c))/(x − c), u := x − c, K := B, d := ε/B, from 9, 10.7.1, 10.7.9
-      have r1281_1 : x - c ≠ 0 := by exact s10_7_4
+      have r1284_1 : x - c ≠ 0 := by exact s10_7_4
       have s10_7_10 : abs ((f x - f c) / (x - c) * (x - c)) < B * (ε / B) := by exact (Parley.Stdlib.Limits.BoundedTimesSmall.bounded_times_small (C := (f x - f c) / (x - c)) (u := x - c) (K := B) (d := ε / B) s9 s10_7_9 s10_7_1b)
       -- 10.7.11. algebra, from 10.7.4
       have s10_7_11 : (f x - f c) / (x - c) * (x - c) = f x - f c := by have hz1 : x - c ≠ 0 := s10_7_4; field
       -- 10.7.12. calculation
-      have r1291_1 : x - c ≠ 0 := by exact s10_7_4
-      have r1291_2 : B ≠ 0 := ne_of_gt (by linarith only [s9])
+      have r1294_1 : x - c ≠ 0 := by exact s10_7_4
+      have r1294_2 : B ≠ 0 := ne_of_gt (by linarith only [s9])
       calc abs (f x - f c) = abs ((f x - f c) / (x - c) * (x - c)) := congrArg (fun t : ℝ => abs t) s10_7_11.symm
         _ < B * (ε / B) := s10_7_10
-        _ = ε := by have hz1 : B ≠ 0 := r1291_2; field
+        _ = ε := by have hz1 : B ≠ 0 := r1294_2; field
     -- 10.8. exhibit, from 10.2, 10.6, 10.7
     exact ⟨s, ⟨⟨s10_2, s10_6⟩, s10_7⟩⟩
   -- 11. def:limit a := c, L := f(c), from 10

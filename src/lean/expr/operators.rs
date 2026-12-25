@@ -40,6 +40,45 @@ impl Writer<'_> {
         ))
     }
 
+    /// The writer of a map's value at an argument (`map_value`): a root in
+    /// the rule is written as the rule writes it at the map's own letter, so
+    /// what the page bounds there, r² − t² ≥ 0 of t ↦ √(r² − t²), is read
+    /// with the argument put for the letter. None where the page bounds no
+    /// term with that letter, or the node applies no map.
+    fn writer_at_argument(&self, node: &Node) -> Option<Writer<'_>> {
+        let [map, arg] = node.children() else {
+            return None;
+        };
+        let [letter, _, _] = map.children() else {
+            return None;
+        };
+        let mut put = Binding::new();
+        put.insert(letter.text(), arg.clone());
+        let named = letter.text();
+        let at_argument: Vec<bounds::Bound> = self
+            .page_bounds
+            .terms
+            .iter()
+            .filter(|b| b.term.names().contains(&*named))
+            .map(|b| bounds::Bound {
+                term: matching::substitute_apart_by(
+                    &b.term,
+                    &put,
+                    &self.grammar.binders(),
+                ),
+                ..b.clone()
+            })
+            .collect();
+        if at_argument.is_empty() {
+            return None;
+        }
+        let mut writer = self.with_letters(self.letters.clone());
+        Rc::make_mut(&mut writer.page_bounds)
+            .terms
+            .extend(at_argument);
+        Some(writer)
+    }
+
     /// Σ(k = a to b) t, `∑ k ∈ Finset.Icc a b, t`, and ∏ alike, its index ranging over
     /// the integers from a to b, and t computed in `at`. It is bracketed
     /// wherever it stands in more, since its body reaches as far right as
@@ -351,7 +390,10 @@ impl Writer<'_> {
                 if self.library_function(node).is_none() =>
             {
                 if let Some(value) = self.map_value(node) {
-                    return self.number(&value, at);
+                    return match self.writer_at_argument(node) {
+                        Some(writer) => writer.number(&value, at),
+                        None => self.number(&value, at),
+                    };
                 }
                 let applied = match self.applied(node) {
                     Route::Built(t) => t,

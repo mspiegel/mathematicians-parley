@@ -665,3 +665,82 @@ theorem mean-value-on-part
   then        there is ξ ∈ (a, b) with f has derivative (f(b) − f(a))/(b − a) at ξ
   metamath-proof stdlib/derivatives/mean-value-on-part
   lean-proof  stdlib/derivatives/mean-value-on-part
+
+theorem derivative-as-slope
+  δ ranges over ℝ
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let d ∈ D                                                           (H3)
+  let M ∈ ℝ                                                           (H4)
+  assume f has derivative M at d                                      (H5)
+  let η ∈ ℝ                                                           (H6)
+  assume η > 0                                                        (H7)
+  then        there exists δ > 0 such that for all y ∈ D, if |y − d| < δ then there is u ∈ ℝ with |u − M| < η and f(y) − f(d) = u·(y − d)
+  metamath-proof stdlib/derivatives/derivative-as-slope
+  lean-proof  stdlib/derivatives/derivative-as-slope
+
+theorem chain-rule
+  let D ⊆ ℝ                                                           (H1)
+  let E ⊆ ℝ                                                           (H2)
+  let g : D → E                                                       (H3)
+  let f : E → ℝ                                                       (H4)
+  let h : D → ℝ                                                       (H5)
+  assume for all x ∈ D, h(x) = f(g(x))                                (H6)
+  let c ∈ D                                                           (H7)
+  let L ∈ ℝ                                                           (H8)
+  let M ∈ ℝ                                                           (H9)
+  assume g has derivative L at c                                      (H10)
+  assume f has derivative M at g(c)                                   (H11)
+  then        h has derivative M·L at c
+  metamath-proof stdlib/derivatives/chain-rule
+  lean-proof  stdlib/derivatives/chain-rule
+
+theorem zero-derivative-ends
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a < b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  assume f is continuous on [a, b]                                    (H7)
+  assume for all x ∈ (a, b), f has derivative 0 at x                  (H8)
+  then        f(a) = f(b)
+  metamath-proof stdlib/derivatives/zero-derivative-ends
+  lean-proof  stdlib/derivatives/zero-derivative-ends
+
+theorem derivative-from-square-bound
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let c ∈ D                                                           (H3)
+  let L ∈ ℝ                                                           (H4)
+  let r ∈ ℝ                                                           (H5)
+  assume r > 0                                                        (H6)
+  assume (c − r, c + r) ⊆ D                                           (H7)
+  assume for all x ∈ D, if 0 < |x − c| < r then |f(x) − f(c) − L·(x − c)| ≤ (x − c)²    (H8)
+  then        f has derivative L at c
+  metamath-proof stdlib/derivatives/derivative-from-square-bound
+  lean-proof  stdlib/derivatives/derivative-from-square-bound
+
+theorem continuous-scaled-by-rule
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let h : D → ℝ                                                       (H3)
+  let k ∈ ℝ                                                           (H4)
+  assume for all x ∈ D, h(x) = k·f(x)                                 (H5)
+  assume f is continuous on D                                         (H6)
+  then        h is continuous on D
+  metamath-proof stdlib/derivatives/continuous-scaled-by-rule
+  lean-proof  stdlib/derivatives/continuous-scaled-by-rule
+
+theorem derivative-scaled-by-rule
+  let D ⊆ ℝ                                                           (H1)
+  let f : D → ℝ                                                       (H2)
+  let h : D → ℝ                                                       (H3)
+  let c ∈ D                                                           (H4)
+  let k ∈ ℝ                                                           (H5)
+  let L ∈ ℝ                                                           (H6)
+  assume for all x ∈ D, h(x) = k·f(x)                                 (H7)
+  assume f has derivative L at c                                      (H8)
+  then        h has derivative k·L at c
+  metamath-proof stdlib/derivatives/derivative-scaled-by-rule
+  lean-proof  stdlib/derivatives/derivative-scaled-by-rule

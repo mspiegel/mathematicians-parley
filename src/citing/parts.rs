@@ -397,6 +397,29 @@ pub fn under_claim_binders(claim: &Node, fact: &Node) -> Node {
     }
 }
 
+/// The fact under those of the claim's leading "for all" binders down to
+/// the last whose letter it speaks of: 1 + x² ≠ 0 as "for all x ∈ ℝ, 1 + x²
+/// ≠ 0" of a claim "for all x ∈ ℝ, for all ε > 0, …". The fact itself
+/// where it speaks of none.
+pub fn under_binders_named(
+    claim: &Node,
+    fact: &Node,
+    binders: &matching::FxIndexMap<NotationId, Binds>,
+) -> Node {
+    match (claim.notation(), claim.children()) {
+        (FOR_ALL, [letter, set, inner])
+            if speaks_of_claim_letter(claim, fact, binders) =>
+        {
+            claim.with_children(vec![
+                letter.clone(),
+                set.clone(),
+                under_binders_named(inner, fact, binders),
+            ])
+        }
+        _ => fact.clone(),
+    }
+}
+
 /// What a binder says of the letter it binds, `x ∈ S`, at the letter and
 /// the domain: "for all X ⊆ A" is built as "for all X ∈ 𝒫A", and says X ∈
 /// 𝒫A. The tree is built, not read from text, so a letter of any sort is

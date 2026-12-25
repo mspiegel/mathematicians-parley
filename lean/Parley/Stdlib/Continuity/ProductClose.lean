@@ -68,8 +68,8 @@ theorem product_close (a : ℝ) (b : ℝ) (ε : ℝ) (hH4 : ε > 0) :
   -- 12. mun:quotient-positive x := ε, y := 2·t, from H4, 10
   have s12 : ε / (2 * t) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := 2 * t) hH4 s10)
   -- 13. mun:quotient-real x := ε, y := 2·t, from 11
-  have r659_1 : 2 * s ≠ 0 := by exact s7
-  have r659_2 : 2 * t ≠ 0 := by exact s11
+  have r666_1 : 2 * s ≠ 0 := by exact s7
+  have r666_2 : 2 * t ≠ 0 := by exact s11
   set n : ℝ := min (ε / (2 * s)) (ε / (2 * t)) with hD5
   -- 14. mun:lt-min z := 0, x := ε/(2·s), y := ε/(2·t), from D5, 8, 9, 12, 13
   have s14 : 0 < n := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := ε / (2 * s)) (y := ε / (2 * t)))).mpr ⟨s8, s12⟩
@@ -104,15 +104,15 @@ theorem product_close (a : ℝ) (b : ℝ) (ε : ℝ) (hH4 : ε > 0) :
         _ < abs a + 1 := s16_6
         _ = s := by simp (disch := omega) only [hD3]
     -- 16.8. calculation
-    have r708_1 : 2 * s ≠ 0 := by exact s7
+    have r715_1 : 2 * s ≠ 0 := by exact s7
     have s16_8 : abs (u * (v - b)) < ε / 2 := by
       calc abs (u * (v - b)) < s * (ε / (2 * s)) := by exact (Parley.Stdlib.Continuity.AbsProductLt.abs_product_lt (C := u) (u := v - b) (K := s) (d := ε / (2 * s)) s2 s16_7 s16_4a)
-        _ = ε / 2 := by have hz1 : s ≠ 0 := right_ne_zero_of_mul r708_1; field
+        _ = ε / 2 := by have hz1 : s ≠ 0 := right_ne_zero_of_mul r715_1; field
     -- 16.9. calculation
-    have r714_1 : 2 * t ≠ 0 := by exact s11
+    have r721_1 : 2 * t ≠ 0 := by exact s11
     have s16_9 : abs (b * (u - a)) < ε / 2 := by
       calc abs (b * (u - a)) < t * (ε / (2 * t)) := by exact (Parley.Stdlib.Continuity.AbsProductLt.abs_product_lt (C := b) (u := u - a) (K := t) (d := ε / (2 * t)) s4 s5 s16_2b)
-        _ = ε / 2 := by have hz1 : t ≠ 0 := right_ne_zero_of_mul r714_1; field
+        _ = ε / 2 := by have hz1 : t ≠ 0 := right_ne_zero_of_mul r721_1; field
     -- 16.10. algebra
     have s16_10 : u * v - a * b = u * (v - b) + b * (u - a) := by ring1
     -- 16.11. inequalities, from 16.8, 16.9

@@ -16,14 +16,14 @@ use crate::checker::record::{
 };
 use crate::citing::{
     closed_value, nonzero_subject, reason_within, speaks_of_claim_letter,
-    under_claim_binders, Introduced, OnceReason,
+    under_binders_named, under_claim_binders, Introduced, OnceReason,
 };
 use crate::corpus::DefineParts;
 use crate::formula::{page, Sort};
 use crate::methods::membership;
 use crate::notations::{
-    CARDINALITY, DISJUNCTION, EMPTY_SET, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, PI,
-    POWER, POWERSET, SQUARE_ROOT,
+    CARDINALITY, DISJUNCTION, EMPTY_SET, FOR_ALL, FUNCTION_TYPE, LOGICAL_NOT,
+    MEMBERSHIP, PI, POWER, POWERSET, SQUARE_ROOT,
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
@@ -462,10 +462,22 @@ impl<'a> Proof<'a> {
             // ≥ 0 of every x ∈ [0, 1], is said under the claim's binders and
             // proved with its letters given.
             let binders = self.writer.grammar.binders();
+            // Under every one of them where a line says it so
+            // (`Restated::UnderClaim`), and otherwise under those down to
+            // the last whose letter it speaks of.
+            let said_under = r.by.as_ref().ok().is_some_and(|by| {
+                matches!(
+                    self.rec.restated.get(&by.line),
+                    Some(Restated::UnderClaim { .. })
+                )
+            });
             let under = claimed
                 .as_ref()
                 .filter(|c| speaks_of_claim_letter(c, &node, &binders))
-                .map(|c| under_claim_binders(c, &node));
+                .map(|c| match said_under {
+                    true => under_claim_binders(c, &node),
+                    false => under_binders_named(c, &node, &binders),
+                });
             let stated = under.clone().unwrap_or_else(|| node.clone());
             let fact = match self.writer.formula(&stated) {
                 Route::Built(f) => f,
@@ -519,10 +531,21 @@ impl<'a> Proof<'a> {
                     }
                 }
                 Some(wrapped) => {
-                    let (intros, _, inner) = self.peel(wrapped);
+                    let (mut intros, mut body, inner) = self.peel(wrapped);
                     let outer = mem::replace(&mut self.writer, inner);
+                    while !body.spelt_alike(&node) && body.notation() == FOR_ALL {
+                        let (more, within, inner) = self.peel(body);
+                        if more.is_empty() {
+                            break;
+                        }
+                        intros.extend(more);
+                        self.writer = inner;
+                        body = within;
+                    }
                     *self.intros_now.borrow_mut() = intros.clone();
+                    let above = self.under_now.replace(claimed.clone());
                     let proof = self.proof_of(reason, 0, &node);
+                    self.under_now.replace(above);
                     self.intros_now.borrow_mut().clear();
                     self.writer = outer;
                     proof.map(|p| after_intros(&intros, p))

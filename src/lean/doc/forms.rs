@@ -932,9 +932,12 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
     let ((given_whole, given_changed), (line_whole, line_changed)) =
         (whole(&given), whole(&line));
     if given_changed || line_changed {
+        // Alike with every identity element kept, none is dropped: the 0 − 0
+        // both write of a constant 0.
         let mut used = BTreeSet::new();
-        if identities_dropped(&given_whole, &mut used)
-            == identities_dropped(&line_whole, &mut used)
+        if given_whole == line_whole
+            || identities_dropped(&given_whole, &mut used)
+                == identities_dropped(&line_whole, &mut used)
         {
             return Some(Meets::Universe {
                 rules: universe_rules(given_written, line_written, values, used),

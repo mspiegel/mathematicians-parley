@@ -51,9 +51,9 @@ theorem rolle_on_part (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : ℝ)
   -- 1. inequalities
   have s1 : a ≤ b := by linarith only [hH4]
   -- 2. def:interval x := a
-  have r3677_1 : a ≤ a := by linarith
-  have r3677_2 : a ≤ b := by exact s1
-  have s2 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r3677_1⟩, r3677_2⟩
+  have r3680_1 : a ≤ a := by linarith
+  have r3680_2 : a ≤ b := by exact s1
+  have s2 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r3680_1⟩, r3680_2⟩
   -- 3. mun:open-within-closed
   have s3 : (Set.Ioo a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) := by exact (Parley.Stdlib.Derivatives.OpenWithinClosed.open_within_closed (a := a) (b := b))
   -- 4. mun:subset-transitive X := (a, b), Y := [a, b], Z := D, from H5, 3
@@ -73,10 +73,10 @@ theorem rolle_on_part (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : ℝ)
   -- 8. mun:continuous-restricted E := [a, b], from H1, H5, H7, 6, 7
   have s8 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (g x - g c) < ε))) := by exact (Parley.Stdlib.Derivatives.ContinuousRestricted.continuous_restricted (D := D) hH1 (E := (Set.Icc a b : Set ℝ)) hH5 (f := f) (Set.mapsTo_univ _ _) (g := g) (Set.mapsTo_univ _ _) s7 hH7)
   -- 9. obtain c₁: thm:extreme-value f := g, from 1, 8
-  have r3712_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s6
+  have r3715_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s6
   obtain ⟨c₁, s9a, s9b⟩ := (Parley.Stdlib.Continuity.ExtremeValue.extreme_value (a := a) (b := b) s1 (f := g) (Set.mapsTo_univ _ _) s8)
   -- 10. obtain c₂: thm:extreme-value-minimum f := g, from 1, 8
-  have r3716_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s6
+  have r3719_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s6
   obtain ⟨c₂, s10a, s10b⟩ := (Parley.Stdlib.Continuity.ExtremeValueMinimum.extreme_value_minimum (a := a) (b := b) s1 (f := g) (Set.mapsTo_univ _ _) s8)
   -- 11. proof
   have s11 : ∀ x ∈ (Set.Icc a b : Set ℝ), f x ≤ f c₁ := by

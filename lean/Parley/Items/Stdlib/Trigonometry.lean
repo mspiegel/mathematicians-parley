@@ -8,18 +8,34 @@ public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Group.Semigroup
 public import Mathlib.Algebra.GroupWithZero.Basic
 public import Mathlib.Algebra.GroupWithZero.Defs
+public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Power
 public import Mathlib.Algebra.Order.Floor.Defs
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Algebra.Order.GroupWithZero.Basic
 public import Mathlib.Algebra.Order.GroupWithZero.Defs
+public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Algebra.Ring.Nat
+public import Mathlib.Algebra.Torsor.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Defs
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
+public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Normed.Group.Defs
+public import Mathlib.Analysis.Normed.Group.Real
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 public import Mathlib.Basic.Complex.Basic
@@ -28,13 +44,20 @@ public import Mathlib.Data.Int.Cast.Defs
 public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Init
 public import Mathlib.Data.Nat.Notation
+public import Mathlib.Data.Set.Basic
 public import Mathlib.Data.Set.Defs
+public import Mathlib.Data.Set.Operations
+public import Mathlib.LinearAlgebra.AffineSpace.Slope
 public import Mathlib.Order.Basic
+public import Mathlib.Order.BooleanAlgebra.Set
 public import Mathlib.Order.Defs.LinearOrder
 public import Mathlib.Order.Defs.PartialOrder
+public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Set.Defs
+public import Mathlib.Order.Notation
 public import Mathlib.Tactic.CancelDenoms.Core
 public import Mathlib.Tactic.Linarith.Lemmas
+public import Mathlib.Tactic.NormNum.Abs
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.DivMod
 public import Mathlib.Tactic.NormNum.Eq
@@ -45,6 +68,10 @@ public import Mathlib.Tactic.NormNum.Result
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Ring.Common
+public import Mathlib.Tactic.SetNotationForOrder
+public import Mathlib.Topology.Defs.Filter
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import Mathlib.Topology.UniformSpace.Defs
 
 /-! Written from corpus/stdlib/trigonometry.records by parley build lean. -/
 
@@ -175,5 +202,9 @@ theorem thm_sin_below_angle_1 (a : ℝ) (h1 : a ∈ (Set.Ioo (0 : ℝ) (Real.pi 
 theorem thm_sin_below_angle_2 (a : ℝ) (h1 : a ∈ (Set.Ioo (0 : ℝ) (Real.pi / 2) : Set ℝ)) :
     a * Real.cos a < Real.sin a :=
   (lt_div_iff₀ (Real.cos_pos_of_mem_Ioo ⟨by linarith [h1.1, Real.pi_pos], h1.2⟩)).mp ((Real.lt_tan h1.1 h1.2).trans_eq (Real.tan_eq_sin_div_cos a))
+
+theorem thm_derivative_arctan (c : ℝ) :
+    ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - c) ∧ abs (a - c) < δ → abs ((Real.arctan a - Real.arctan c) / (a - c) - 1 / (1 + c ^ 2)) < ε)) :=
+  by intro ε hε; obtain ⟨δ, hδ, hd⟩ := Metric.tendsto_nhdsWithin_nhds.mp (hasDerivAt_iff_tendsto_slope.mp (Real.hasDerivAt_arctan c)) ε hε; refine ⟨δ, ⟨hδ, Set.subset_univ _⟩, fun x hx => ?_⟩; have hne : x ≠ c := fun he => (by simp [he] at hx); have h := hd (Set.mem_compl_singleton_iff.mpr hne) (by rw [Real.dist_eq]; exact hx.2); rwa [Real.dist_eq, slope_def_field] at h
 
 end Parley.Items.Stdlib.Trigonometry
