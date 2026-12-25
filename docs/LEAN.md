@@ -1158,7 +1158,9 @@ claim closes by its assumption.
 ## The gate
 
 - The eighth stage builds every Lean file afresh in memory and compares it
-  with the file in the tree.
+  with the file in the tree. `parley gate built`, which
+  `scripts/precommit.sh` runs straight after `parley build all`, leaves it
+  out, as that build has just written every file.
 - The ninth runs `lake build` in `lean/` and says each error against the
   theorem, the step and the line of the proof file it was written for. It
   then reads back each statement Lean accepted, through lean4export: the
@@ -1189,7 +1191,13 @@ one that does not import what it uses is accepted here, and `lake build`
 catches it. The command reads no statement back and does not ask what axioms
 a proof rests on, as the ninth stage does.
 
-`tests/invariance.rs` reads Lean the same way: for each way of rewriting the
-proofs that keeps what they say, it asks that the build fail on nothing
-(`Made::failures`), and that Lean accept every file written otherwise than
-the corpus's (`a_rewritten_proof_is_one_lean_accepts`).
+`tests/invariance.rs` reads Lean the same way
+(`a_proof_means_what_it_says_however_it_spells_it`): for each way of
+rewriting the proofs that keeps what they say, it checks the corpus once,
+builds both backends' files from that check, and asks that the Lean build
+fail on nothing (`Made::failures`) and that Lean accept every file written
+otherwise than the corpus's. It does this for the theorems the rewriting
+reaches: those whose own lines it changed, or a line of their file outside
+every theorem, and those that cite one. What such a file writes that
+`lean/mathlib-modules.jsonl` does not have is asked of Lean once, and the
+answer kept in `lean/.lake/modules-of/kept.jsonl`, which is not committed.

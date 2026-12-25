@@ -124,6 +124,12 @@ The Lean writer does not write:
 - `∫(a to b) f(t) dt` in a step citing a theorem whose statement defines f
   by `let f(t) = …`.
 
+Neither backend builds, and the checker accepts:
+
+- A line saying "for all g ∈ the functions from A to A" instantiated at h,
+  where h is given by `let h ∈ the functions from A to A`. Metamath finds no
+  line for the membership, and Lean reads h as a map of other types.
+
 ## What a Lean statement says, checked against the page
 
 Lean checks each proof, and not that the statement proved is the page's. The

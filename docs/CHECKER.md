@@ -128,7 +128,9 @@ out at that step.
   membership a function's
   type, a subset or a "for all" line carries, each of the two on its line,
   `k ∈ {1, …, n}` from `{1, …, m} ⊆ {1, …, n}` and the `let` line saying
-  `k ∈ {1, …, m}` (`Through`); the membership the claim's own "for all"
+  `k ∈ {1, …, m}` (`Through`), and of a "for all" line how the fact met
+  what it says there (`Meeting`), `0 ≠ 1 + u²` turned from `1 + u² ≠ 0`;
+  the membership the claim's own "for all"
   gives its letter (`Bound`); an equation the same on both sides once
   identity elements are dropped (`Identity`); an "and" whose parts stand
   apart, each placed (`Parts`), with the part at the citation's values and,
@@ -923,9 +925,8 @@ out at that step.
   from it.
 - `claim_finite`: for each sentence of each step's claim, the sets the
   claim's other sentences make finite, and those it vouches for itself by a
-  count at least 1 (`SentenceFinite`). `requires_finite`: for each requires
-  line, the sets the requires lines above it make finite. Both are read of
-  the page as written, with defines written out.
+  count at least 1 (`SentenceFinite`). It is read of the page as written,
+  with defines written out.
 - `defines_read`: the defined names each reason is read with written out,
   by the line the reason is on. The written-out record (`written`) leaves
   off a define it writes out everywhere, so what remains is what a backend
