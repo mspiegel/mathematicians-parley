@@ -5,7 +5,8 @@
 //! that had stopped catching it would still say green. So each case below
 //! takes the tree, makes one edit that stage exists for, and requires that
 //! the stage is red and says so. Before any edit, every stage must be green
-//! over the tree as it stands, or a red one proves nothing.
+//! over the tree as it stands, or a red one proves nothing; the full
+//! precommit, which runs the gate first, says so in `GATE_PASSED`.
 //!
 //! The tree is read into memory once, and each case edits it through an
 //! overlay of its own. The stages over the tree as it stands run side by
@@ -213,8 +214,8 @@ fn cases() -> Vec<Case> {
             name: "a worksheet comment proved.mm would carry outside ASCII",
             stage: as_built_case,
             file: "corpus/metamath-bridges/calculus.bridge",
-            old: "$( The bound letters of a limit, x, y and z,",
-            new: "$( The bound letters of a limit, ε, δ and x,",
+            old: "$( Calculus: intervals of the real line,",
+            new: "$( Calculus: ε, δ and intervals of the real line,",
             expect: "'ε' goes into proved.mm, which is ASCII",
         },
         Case {
@@ -370,10 +371,13 @@ fn the_gate_catches_every_planted_defect() {
     let setmm = set_mm();
     let cases = cases();
     // Whether every stage over the tree as it stands is green is asked before
-    // anything a case says counts.
+    // anything a case says counts, unless what runs this has just run the
+    // gate over this tree and it passed (`scripts/precommit.sh`).
+    let passed = env::var("GATE_PASSED").is_ok_and(|said| said == "yes");
+    let asked: &[(&str, Stage)] = if passed { &[] } else { &STAGES };
     let unplanted: Vec<(&str, Said)> = in_order_slots(
         SLOTS,
-        &STAGES,
+        asked,
         || (),
         |_, (name, stage)| (*name, stage(&clean, &setmm)),
     );

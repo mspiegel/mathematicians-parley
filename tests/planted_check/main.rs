@@ -341,13 +341,25 @@ fn checked_planted(case: &Case, tree: &dyn Source) -> String {
     checker::run_edited(tree, &case.checked()).printed
 }
 
-/// What one case says, whether it missed, and everything the checker
-/// printed: a case misses where its edit could not be planted, or the
-/// checker did not report it.
-fn outcome(case: &Case, clean: &Memory, read: &Clean) -> (String, bool, String) {
+/// What planting one case came to.
+struct Planted {
+    /// The line the test prints for it.
+    line: String,
+    /// Whether it missed: its edit could not be planted, or the checker did
+    /// not report it.
+    missed: bool,
+    /// Everything the checker printed.
+    printed: String,
+    /// What the checker reports against the clean corpus read once and read
+    /// afresh, where both were asked and they differ.
+    unlike: Option<String>,
+}
+
+/// One case, checked against the clean corpus as read once.
+fn outcome(case: &Case, clean: &Memory, read: &Clean) -> Planted {
     let tree = match plant(case, clean) {
         Ok(tree) => tree,
-        Err(why) => return (why, true, String::new()),
+        Err(why) => return unplanted(why),
     };
     // Only what the edits reach is checked: a case passes only where its
     // problem is reported, and a theorem left unchecked can only leave a
@@ -358,24 +370,63 @@ fn outcome(case: &Case, clean: &Memory, read: &Clean) -> (String, bool, String) 
     let mut out = read.run_edited(&tree, &checked, Reach::Named).printed;
     if !out.contains(case.expect) {
         out = read.run_edited(&tree, &checked, Reach::Importers).printed;
-        println!("TWICE|{}", case.name);
     }
+    judged(case, out)
+}
+
+/// One case, checked against the clean corpus read afresh, and the same
+/// asked against the corpus as read once, which must report it word for word.
+fn outcome_both_ways(case: &Case, clean: &Memory, read: &Clean) -> Planted {
+    let tree = match plant(case, clean) {
+        Ok(tree) => tree,
+        Err(why) => return unplanted(why),
+    };
+    let kept = read
+        .run_edited(&tree, &case.checked(), Reach::Importers)
+        .printed;
+    let fresh = checked_planted(case, &tree);
+    let unlike = (kept != fresh)
+        .then(|| format!("{}\n  kept:\n{kept}\n  fresh:\n{fresh}", case.name));
+    Planted {
+        unlike,
+        ..judged(case, fresh)
+    }
+}
+
+/// A case whose edit could not be planted, and why.
+fn unplanted(why: String) -> Planted {
+    Planted {
+        line: why,
+        missed: true,
+        printed: String::new(),
+        unlike: None,
+    }
+}
+
+/// Whether what the checker printed of a case reports it.
+fn judged(case: &Case, out: String) -> Planted {
     if out.contains(case.expect) {
-        return (format!("  caught        {}", case.name), false, out);
+        return Planted {
+            line: format!("  caught        {}", case.name),
+            missed: false,
+            printed: out,
+            unlike: None,
+        };
     }
     let lines: Vec<&str> = out
         .lines()
         .filter(|l| !l.is_empty() && !l.starts_with(|c: char| c.is_ascii_digit()))
         .collect();
     let got: String = lines.join(" | ").chars().take(200).collect();
-    (
-        format!(
+    Planted {
+        line: format!(
             "  NOT CAUGHT    {}\n      expected a report containing {:?}\n      got: {got}",
             case.name, case.expect
         ),
-        true,
-        out,
-    )
+        missed: true,
+        printed: out,
+        unlike: None,
+    }
 }
 
 /// Every `.rs` file under `dir`, in the directories the checker's modules
@@ -983,8 +1034,24 @@ fn an_operation_arithmetic_does_not_work_out_is_named_once() {
 /// to be written.
 const SEARCH_LIMIT: usize = 1_000;
 
+/// Every planted defect is reported, each asked of the clean corpus as read
+/// once: the quick test, which a branch runs.
 #[test]
 fn the_checker_catches_every_planted_defect() {
+    every_defect_caught(outcome);
+}
+
+/// The same asked of the corpus read afresh, whose reports are those of the
+/// corpus read once, word for word. It asks all the quick test does, so what
+/// runs this leaves that one out (`scripts/precommit.sh`).
+#[test]
+fn a_clean_reading_kept_reports_what_a_fresh_one_does() {
+    every_defect_caught(outcome_both_ways);
+}
+
+/// The clean corpus has no problem, each case planted as `planted` does is
+/// reported, and every message the checker writes is said by some case.
+fn every_defect_caught(planted: fn(&Case, &Memory, &Clean) -> Planted) {
     let clean = clean();
     let base = checker::run_slots(&clean, SLOTS);
     assert!(
@@ -1008,10 +1075,10 @@ fn the_checker_catches_every_planted_defect() {
         SLOTS,
         &cases,
         || clean_read(&clean),
-        |read, case| outcome(case, &clean, read),
+        |read, case| planted(case, &clean, read),
     );
-    let missed = results.iter().filter(|(_, missed, _)| *missed).count();
-    let said: Vec<&str> = results.iter().map(|(line, _, _)| line.as_str()).collect();
+    let missed = results.iter().filter(|r| r.missed).count();
+    let said: Vec<&str> = results.iter().map(|r| r.line.as_str()).collect();
     println!("{}", said.join("\n"));
     println!(
         "\n{} caught, {missed} missed, of {} planted defects",
@@ -1019,12 +1086,15 @@ fn the_checker_catches_every_planted_defect() {
         cases.len()
     );
     assert_eq!(missed, 0, "{}", said.join("\n"));
+    let unlike: Vec<&str> =
+        results.iter().filter_map(|r| r.unlike.as_deref()).collect();
+    assert!(unlike.is_empty(), "{}", unlike.join("\n\n"));
     // Every message the checker writes is said by some case, or none can be
     // planted, and the list below says why.
     let every = messages();
     let unsaid: Vec<String> = every
         .iter()
-        .filter(|m| !results.iter().any(|(_, _, out)| m.said_in(out)))
+        .filter(|m| !results.iter().any(|r| m.said_in(&r.printed)))
         .map(|m| m.words.join(" … "))
         .collect();
     let known: Vec<String> = UNPLANTED.iter().map(|(w, _)| w.to_string()).collect();
@@ -1042,33 +1112,6 @@ fn the_checker_catches_every_planted_defect() {
         new.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"),
         gone.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n")
     );
-}
-
-/// A case's edits checked against the clean corpus read once report what
-/// they report read afresh, word for word.
-#[test]
-fn a_clean_reading_kept_reports_what_a_fresh_one_does() {
-    let clean = clean();
-    let cases = cases();
-    let differ = in_order_slots(
-        SLOTS,
-        &cases,
-        || clean_read(&clean),
-        |read, case| kept_unlike_fresh(case, &clean, read),
-    );
-    let differ: Vec<String> = differ.into_iter().flatten().collect();
-    assert!(differ.is_empty(), "{}", differ.join("\n\n"));
-}
-
-/// What a case's edits report against the clean corpus read once and read
-/// afresh, where the two differ.
-fn kept_unlike_fresh(case: &Case, clean: &Memory, read: &Clean) -> Option<String> {
-    let tree = plant(case, clean).ok()?;
-    let edited = case.checked();
-    let kept = read.run_edited(&tree, &edited, Reach::Importers).printed;
-    let fresh = checker::run_edited(&tree, &edited).printed;
-    (kept != fresh)
-        .then(|| format!("{}\n  kept:\n{kept}\n  fresh:\n{fresh}", case.name))
 }
 
 /// The checker's messages no planted edit can make it say, by their words

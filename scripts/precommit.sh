@@ -21,7 +21,9 @@
 #             nine stages, of which three make again what the build has
 #             just made, and are left out where it ended well); with
 #             --branch, no gate, and no Lean is run
-#   test:     cargo nextest run --release            (target/release)
+#   test:     cargo nextest run --release            (target/release),
+#             the planted checks against a clean reading kept with
+#             --branch, and against that and a fresh one without;
 #             then, at the full level only, the oracle (tests/oracle.rs),
 #             which is ignored by default; then, at both levels, the
 #             mutation test (tests/mutation.rs), ignored by default too,
@@ -96,8 +98,13 @@ esac
 # The tests the branch level leaves out, the slowest: invariance's sweep of
 # every change at every line (its sampled mixes, at the fixed seed, stay),
 # four binaries, and the test that checks every planted case twice,
-# against the clean corpus read once and read afresh.
+# against the clean corpus read once and read afresh, and asks of the
+# second all that the quick test asks of the first.
 slow='(binary(invariance) & not test(in_any_mix_of_spellings)) | binary(planted_elaborate) | binary(planted_gate) | binary(coverage) | binary(build_failures) | test(=a_clean_reading_kept_reports_what_a_fresh_one_does)'
+
+# The quick test of the planted cases, against the clean corpus read once.
+# The full level leaves it out, as it runs the test above.
+quick='test(=the_checker_catches_every_planted_defect)'
 
 # The oracle's test, ignored where tests run by default since it elaborates
 # thousands of drawn claims (tests/oracle.rs): the full level runs it alone,
@@ -189,6 +196,10 @@ no_compile="the release compile failed, so its binaries are an earlier tree's"
 # are ones to read.
 built=""
 
+# Whether parley gate passed. It leaves stages out only where parley build
+# has just done their work, so either way every stage is green.
+gated=""
+
 release_lane() {
     if step release "cargo test --release --no-run" cargo test --release --no-run; then
         compiled=yes
@@ -206,7 +217,8 @@ release_lane() {
         # A build that ended well has checked the corpus and written every
         # file afresh, which three stages of the gate would do again.
         step release "parley gate" \
-            env PARLEY_THREADS="$threads" "$parley" gate ${built:+built}
+            env PARLEY_THREADS="$threads" "$parley" gate ${built:+built} &&
+            gated=yes
     fi
 }
 
@@ -234,7 +246,9 @@ test_lane() {
     if [ -n "$branch" ]; then
         step test "${names[0]}" run_tests -E "not ($slow)"
     else
-        step test "${names[0]}" run_tests
+        # Where the gate passed, every stage is green over this tree, which
+        # tests/planted_gate.rs would otherwise ask again before it plants.
+        GATE_PASSED=$gated step test "${names[0]}" run_tests -E "not ($quick)"
         step test "${names[1]}" run_tests --run-ignored only -E "test(=$oracle)"
     fi
     step test "$mutants mutants" run_mutants

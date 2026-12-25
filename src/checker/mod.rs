@@ -308,8 +308,9 @@ fn read_and_sorted(source: &dyn Source) -> Result<(Read, Sorted), Outcome> {
     }
 }
 
-/// `front` on `workers` workers, whatever `PARLEY_THREADS` says.
-fn front_on(
+/// `front` on `workers` workers, whatever `PARLEY_THREADS` says: for a test
+/// that nextest gives that many slots (`threads::in_order_slots`).
+pub fn front_on(
     workers: usize,
     source: &dyn Source,
     ask: &Ask<'_>,
