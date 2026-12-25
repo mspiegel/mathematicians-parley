@@ -1028,6 +1028,16 @@ fn place(after: &str, word: &str, slots: &mut Slots) -> Option<Place> {
     None
 }
 
+/// Whether a reason by `method` is written only with a `from`: what an
+/// `exhibit` shows, what `cases` splits, and the orders `transitivity` and
+/// `antisymmetry` put together.
+pub fn needs_from(method: Method) -> bool {
+    matches!(
+        method,
+        Method::Exhibit | Method::Cases | Method::Transitivity | Method::Antisymmetry
+    )
+}
+
 fn method_slots(
     method: Method,
     text: &str,
@@ -1110,14 +1120,7 @@ fn method_slots(
                 from_slot(&list, slots);
                 slots.unproduced(None);
             }
-            let needs_from = matches!(
-                method,
-                Method::Exhibit
-                    | Method::Cases
-                    | Method::Transitivity
-                    | Method::Antisymmetry
-            );
-            if needs_from && slots.from.is_empty() {
+            if needs_from(method) && slots.from.is_empty() {
                 slots.unproduced(None);
             }
         }

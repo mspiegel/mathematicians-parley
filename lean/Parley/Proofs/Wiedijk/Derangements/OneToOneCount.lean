@@ -107,8 +107,8 @@ lemma one_to_one_count {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Finite) 
     exact ⟨n - y, s5_3, s5_4⟩
   -- 6. def:onto, from 2, 5
   have s6 : Set.MapsTo r (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.Icc (1 : ℤ) n : Set ℤ) ∧ Set.SurjOn r (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.Icc (1 : ℤ) n : Set ℤ) := ((Parley.Items.Stdlib.Functions.def_onto (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (Y := (Set.Icc (1 : ℤ) n : Set ℤ)) (f := r) s2)).mpr ⟨s2, by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5⟩
-  -- 7. def:one-to-one-onto, from 2, 4, 6
-  have s7 : Set.MapsTo r (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.Icc (1 : ℤ) n : Set ℤ) ∧ Set.InjOn r (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) ∧ Set.SurjOn r (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.Icc (1 : ℤ) n : Set ℤ) := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (Y := (Set.Icc (1 : ℤ) n : Set ℤ)) (f := r) s2)).mpr ⟨s4, s6⟩
+  -- 7. def:one-to-one-onto, from 4, 6
+  have s7 : Set.MapsTo r (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.Icc (1 : ℤ) n : Set ℤ) ∧ Set.InjOn r (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) ∧ Set.SurjOn r (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.Icc (1 : ℤ) n : Set ℤ) := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := (Set.Icc (0 : ℤ) (n - 1) : Set ℤ)) (Y := (Set.Icc (1 : ℤ) n : Set ℤ)) (f := r) s4.1)).mpr ⟨s4, s6⟩
   -- 8. mun:range-finite
   have s8 : (Set.Icc (0 : ℤ) (n - 1) : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (0 : ℤ)) (b := n - 1))
   -- 9. membership

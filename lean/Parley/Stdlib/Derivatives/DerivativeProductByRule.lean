@@ -72,7 +72,7 @@ theorem derivative_product_by_rule (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set �
       exact row1
     -- 7. mun:derivative-point-in-domain, from H1, H9
     have s7 : c ∈ D := by exact (Parley.Stdlib.Derivatives.DerivativePointInDomain.derivative_point_in_domain (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (c := c) (L := L) hH9)
-    -- 8. mun:function-product-value x := c, from H2, H3, 7
+    -- 8. mun:function-product-value x := c, from 7
     have s8 : (f * g) c = f c * g c := by exact (Parley.Items.Stdlib.Functions.mun_function_product_value (f := f) (g := g) (X := D) (Y := D) (x := c) s7 s7)
     -- 9. instantiate x := c in H8, from 7
     have s9 : h c = f c * g c := by exact (hH8 c s7)
@@ -90,7 +90,7 @@ theorem derivative_product_by_rule (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set �
       have s11_3 : x - c ≠ 0 := by
         have hI : x - c ≠ 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (x : ℂ) - (c : ℂ)))).mpr (by exact_mod_cast gt_iff_lt.mpr hA2.1))
         exact hI
-      -- 11.4. mun:function-product-value, from H2, H3, 11.2
+      -- 11.4. mun:function-product-value, from 11.2
       have s11_4 : (f * g) x = f x * g x := by exact (Parley.Items.Stdlib.Functions.mun_function_product_value (f := f) (g := g) (X := D) (Y := D) (x := x) s11_2 s11_2)
       -- 11.5. instantiate x := x in H8, from 11.2
       have s11_5 : h x = f x * g x := by exact (hH8 x s11_2)

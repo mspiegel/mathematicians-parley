@@ -101,30 +101,29 @@ theorem lhopital (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set �
       have s10_5_5 : ξ ∈ (Set.Ioo a b : Set ℝ) ∧ ξ ≠ c := ⟨by exact (((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := ξ))).mp s10_5_3a).1, by
         have hI : ξ ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := ξ))).mp s10_5_3a).2)
         exact hI⟩
-      -- 10.5.6. mun:in-subset, from 1, 10.5.5
-      -- 10.5.7. algebra, from 10.5.5
-      have s10_5_7 : ξ - c ≠ 0 := by intro h; exact s10_5_5.2 (by linear_combination h)
-      -- 10.5.8. mun:abs-positive x := ξ − c, from 10.5.7
-      have s10_5_8 : 0 < abs (ξ - c) := by
-        have hI : abs (ξ - c) > 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (ξ : ℂ) - (c : ℂ)))).mp (by exact_mod_cast s10_5_7))
+      -- 10.5.6. algebra, from 10.5.5
+      have s10_5_6 : ξ - c ≠ 0 := by intro h; exact s10_5_5.2 (by linear_combination h)
+      -- 10.5.7. mun:abs-positive x := ξ − c, from 10.5.6
+      have s10_5_7 : 0 < abs (ξ - c) := by
+        have hI : abs (ξ - c) > 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (ξ : ℂ) - (c : ℂ)))).mp (by exact_mod_cast s10_5_6))
         exact hI
-      -- 10.5.9. instantiate x := ξ in line 10.2, from 10.5.4, 10.5.6, 10.5.8
-      have s10_5_9 : abs (q ξ - L) < ε := by exact (s10_2c ξ ⟨s10_5_8, s10_5_4⟩)
-      -- 10.5.10. D1, from 10.5.3
-      have r676_1 : (fun d : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (d - δ) (d + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - d) ∧ abs (x - d) < δ → abs ((g x - g d) / (x - d) - L) < ε)))) ξ ≠ 0 := by exact (hH11 ξ s10_5_3a)
-      have s10_5_10 : q ξ = (fun d : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (d - δ) (d + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - d) ∧ abs (x - d) < δ → abs ((f x - f d) / (x - d) - L) < ε)))) ξ / (fun d : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (d - δ) (d + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - d) ∧ abs (x - d) < δ → abs ((g x - g d) / (x - d) - L) < ε)))) ξ := by simp (disch := omega) only [hD1 _ s10_5_3a]
-      -- 10.5.11. D2, from 10.5.2
-      have r680_1 : g x ≠ 0 := by exact (s6 x s10_5_2)
-      have s10_5_11 : r x = f x / g x := by simp (disch := omega) only [hD2 _ s10_5_2]
-      -- 10.5.12. calculation
-      have r684_1 : x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ) := by exact s10_5_2
-      have s10_5_12 : r x = q ξ := by
-        calc r x = f x / g x := s10_5_11
+      -- 10.5.8. instantiate x := ξ in line 10.2, from 10.5.4, 10.5.7
+      have s10_5_8 : abs (q ξ - L) < ε := by exact (s10_2c ξ ⟨s10_5_7, s10_5_4⟩)
+      -- 10.5.9. D1, from 10.5.3
+      have r673_1 : (fun d : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (d - δ) (d + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - d) ∧ abs (x - d) < δ → abs ((g x - g d) / (x - d) - L) < ε)))) ξ ≠ 0 := by exact (hH11 ξ s10_5_3a)
+      have s10_5_9 : q ξ = (fun d : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (d - δ) (d + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - d) ∧ abs (x - d) < δ → abs ((f x - f d) / (x - d) - L) < ε)))) ξ / (fun d : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (d - δ) (d + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - d) ∧ abs (x - d) < δ → abs ((g x - g d) / (x - d) - L) < ε)))) ξ := by simp (disch := omega) only [hD1 _ s10_5_3a]
+      -- 10.5.10. D2, from 10.5.2
+      have r677_1 : g x ≠ 0 := by exact (s6 x s10_5_2)
+      have s10_5_10 : r x = f x / g x := by simp (disch := omega) only [hD2 _ s10_5_2]
+      -- 10.5.11. calculation
+      have r681_1 : x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ) := by exact s10_5_2
+      have s10_5_11 : r x = q ξ := by
+        calc r x = f x / g x := s10_5_10
           _ = (fun d : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (d - δ) (d + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - d) ∧ abs (x - d) < δ → abs ((f x - f d) / (x - d) - L) < ε)))) ξ / (fun d : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (d - δ) (d + δ) : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - d) ∧ abs (x - d) < δ → abs ((g x - g d) / (x - d) - L) < ε)))) ξ := s10_5_3b.2
-          _ = q ξ := s10_5_10.symm
-      -- 10.5.13. substitute r(x) = q(ξ) (line 10.5.12) into line 10.5.9
-      have r691_1 : x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ) := by exact s10_5_2
-      exact Eq.subst (motive := (fun t : ℝ => abs (t - L) < ε)) s10_5_12.symm s10_5_9
+          _ = q ξ := s10_5_9.symm
+      -- 10.5.12. substitute r(x) = q(ξ) (line 10.5.11) into line 10.5.8
+      have r688_1 : x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ) := by exact s10_5_2
+      exact Eq.subst (motive := (fun t : ℝ => abs (t - L) < ε)) s10_5_11.symm s10_5_8
     -- 10.6. exhibit, from 10.2, 10.4, 10.5
     exact ⟨δ, ⟨⟨s10_2a, s10_4⟩, s10_5⟩⟩
   -- 11. def:limit a := c, f := r, from 10

@@ -31,7 +31,7 @@ theorem a-hypothesis-of-every-function-at-a-derivative
     mun:set-builder-subset
 
 2.  f′ : {t ∈ ℝ : f is differentiable at t} → ℝ
-    mun:derivative-function, from H1, H2
+    mun:derivative-function, from H1
 
 3.  f′(c) = 0
     instantiate E := {t ∈ ℝ : f is differentiable at t}, g := f′ in H4, from H5, 1, 2
@@ -54,7 +54,7 @@ theorem a-hypothesis-of-the-nth-derivatives-of-every-function
           mun:set-builder-subset
 
     1.2.  g′ : {t ∈ ℝ : g is differentiable at t} → ℝ
-          mun:derivative-function, from K1, K2
+          mun:derivative-function, from K1
 
     1.3.  (g′)⁽ⁿ⁾(c) = 0
           instantiate D := {t ∈ ℝ : g is differentiable at t}, g := g′ in H3, from A1, 1.1, 1.2

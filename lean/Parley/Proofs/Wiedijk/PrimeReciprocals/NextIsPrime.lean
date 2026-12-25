@@ -47,13 +47,13 @@ namespace Parley.Proofs.Wiedijk.PrimeReciprocals.NextIsPrime
 lemma next_is_prime (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (n + 1).toNat) :
     (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) + 1 / ((n : ℚ) + 1) := by
   -- 1. lem:primes-in-naturals
-  have s1a : {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ⊆ {n : ℤ | 0 < n} := by exact (Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := n) hH1).1
-  have s1b : {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}.Finite := by exact (Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := n) hH1).2.1
-  have s1c : ∀ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, p ≠ 0 := by exact (Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := n) hH1).2.2
+  have s1 : {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ⊆ {n : ℤ | 0 < n} ∧ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}.Finite := ⟨by
+    have hI : {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ⊆ {n : ℤ | 0 < n} := by exact (((Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := n) hH1)).1)
+    exact hI, by exact ((Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := n) hH1)).2⟩
   -- 2. lem:primes-in-naturals n := n + 1
-  have s2a : {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat} ⊆ {n : ℤ | 0 < n} := by exact (Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := n + 1) (add_pos (hH1) (by norm_num))).1
-  have s2b : {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat}.Finite := by exact (Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := n + 1) (add_pos (hH1) (by norm_num))).2.1
-  have s2c : ∀ p ∈ {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat}, p ≠ 0 := by exact (Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := n + 1) (add_pos (hH1) (by norm_num))).2.2
+  have s2 : {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat} ⊆ {n : ℤ | 0 < n} ∧ {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat}.Finite := ⟨by
+    have hI : {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat} ⊆ {n : ℤ | 0 < n} := by exact (((Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := n + 1) (add_pos (hH1) (by norm_num)))).1)
+    exact hI, by exact ((Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := n + 1) (add_pos (hH1) (by norm_num)))).2⟩
   -- 3. contradiction
   have s3 : ¬ n + 1 ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} := by
     intro (hS1 : n + 1 ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat})
@@ -87,7 +87,7 @@ lemma next_is_prime (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (n + 1).toNat) :
       -- 4.4.1. mun:integer-step, from C1, 4.2
       have s4_4_1 : u + 1 ≤ n + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := u) (n := n + 1) hC1)
       -- 4.4.2. inequalities
-      have r153_1 : 0 < u := by exact s4_2.1
+      have r142_1 : 0 < u := by exact s4_2.1
       have s4_4_2 : u ≤ n := by linarith only [s4_4_1]
       -- 4.4.3. def:range, from 4.2, 4.4.2
       have s4_4_3 : u ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range (k := u) (n := n))).mpr ⟨s4_2.1, s4_4_2⟩
@@ -134,14 +134,12 @@ lemma next_is_prime (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (n + 1).toNat) :
   -- 8. mun:subset-antisymmetric, from 6, 7
   have s8 : {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat} = {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ∪ ({n + 1} : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_antisymmetric (X := {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat}) (Y := {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ∪ ({n + 1} : Set ℤ)) s6 s7)
   -- 9. substitute {k ∈ {1, …, n + 1} : k is prime} = {k ∈ {1, …, n} : k is prime} ∪ {n + 1} (line 8) into line 2
-  have s9 : {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ∪ ({n + 1} : Set ℤ) ⊆ {n : ℤ | 0 < n} := Eq.subst (motive := (fun t : Set ℤ => t ⊆ {n : ℤ | 0 < n})) s8 s2a
+  have s9 : {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ∪ ({n + 1} : Set ℤ) ⊆ {n : ℤ | 0 < n} := Eq.subst (motive := (fun t : Set ℤ => t ⊆ {n : ℤ | 0 < n})) s8 s2.1
   -- 10. mun:sum-add-one X := ℕ, from 1, 3, 9
   have s10 : (∑ᶠ p ∈ ({k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ∪ ({n + 1} : Set ℤ)), (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) + 1 / ((n : ℚ) + 1) := by
-    have hI : (∑ᶠ x ∈ ({k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ∪ ({n + 1} : Set ℤ)), (1 / (x : ℚ) : ℚ)) = (∑ᶠ x ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (x : ℚ) : ℚ)) + 1 / ((n : ℚ) + 1) := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_add_one (t := (fun p : ℤ => 1 / (p : ℚ))) (X := {n : ℤ | 0 < n}) (Y := {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}) (a := n + 1) s1a s1b (add_pos (hH1) (by norm_num)) s3)); push_cast at h ⊢; exact h)
+    have hI : (∑ᶠ x ∈ ({k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ∪ ({n + 1} : Set ℤ)), (1 / (x : ℚ) : ℚ)) = (∑ᶠ x ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (x : ℚ) : ℚ)) + 1 / ((n : ℚ) + 1) := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_add_one (t := (fun p : ℤ => 1 / (p : ℚ))) (X := {n : ℤ | 0 < n}) (Y := {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}) (a := n + 1) s1.1 s1.2 (add_pos (hH1) (by norm_num)) s3)); push_cast at h ⊢; exact h)
     exact hI
   -- 11. substitute {k ∈ {1, …, n} : k is prime} ∪ {n + 1} = {k ∈ {1, …, n + 1} : k is prime} (line 8) into line 10
-  have r229_1 : ∀ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, p ≠ 0 := by exact s1c
-  have r229_2 : ∀ p ∈ {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat}, p ≠ 0 := by exact s2c
   have s11 : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) + 1 / ((n : ℚ) + 1) := Eq.subst (motive := (fun t : Set ℤ => (∑ᶠ p ∈ t, (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) + 1 / ((n : ℚ) + 1))) s8.symm s10
   -- 12. calculation
   calc (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) := rfl

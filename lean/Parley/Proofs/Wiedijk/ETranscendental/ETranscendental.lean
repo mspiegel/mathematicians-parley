@@ -136,12 +136,12 @@ theorem e_transcendental :
       have s1_14_1_w : (a k : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s1_14_1; push_cast at h ⊢; linear_combination h
       linear_combination ((Real.exp 1 + δ) ^ k.toNat) * s1_14_1_w
     -- 1.15. calculation
-    have r3055_1 : 0 ≤ n := by linarith only [s1_3a]
+    have r3021_1 : 0 ≤ n := by linarith only [s1_3a]
     have s1_15 : F ((Real.exp 1 : ℂ) + (δ : ℂ)) = 0 := by
       calc F ((Real.exp 1 : ℂ) + (δ : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((a k : ℂ) * ((Real.exp 1 : ℂ) + (δ : ℂ)) ^ k.toNat : ℂ)) := by exact (s1_3b ((Real.exp 1 : ℂ) + (δ : ℂ)))
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, (0 : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => (a k : ℂ) * ((Real.exp 1 : ℂ) + (δ : ℂ)) ^ k.toNat)) (u := (fun k : ℤ => (0 : ℂ))) (a := (0 : ℤ)) (b := n) (by intro k h_k; exact_mod_cast s1_14 k h_k))
         _ = ((n : ℂ) - 0 + 1) * 0 := by
-            have hI : (∑ k ∈ Finset.Icc (0 : ℤ) n, (0 : ℂ)) = ((n : ℂ) - 0 + 1) * 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := n) r3055_1 (c := (0 : ℂ)))); push_cast at h ⊢; exact h)
+            have hI : (∑ k ∈ Finset.Icc (0 : ℤ) n, (0 : ℂ)) = ((n : ℂ) - 0 + 1) * 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := n) r3021_1 (c := (0 : ℂ)))); push_cast at h ⊢; exact h)
             exact hI
         _ = 0 := by
             refine (show ((n : ℂ) - 0 + 1) * 0 = 0 ↔ ((n : ℂ) + 1) * 0 = 0 by simp only [sub_zero]).mpr ?_

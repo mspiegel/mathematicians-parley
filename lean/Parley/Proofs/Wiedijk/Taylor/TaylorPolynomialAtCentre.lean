@@ -60,7 +60,7 @@ namespace Parley.Proofs.Wiedijk.Taylor.TaylorPolynomialAtCentre
 theorem taylor_polynomial_at_centre (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) (n : ℤ) (hH3 : 0 ≤ n) (c : ℝ) (hH5 : c ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative f D n).2) (P : ℝ → ℝ) (hH7 : P = (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ))) :
     P c = f c := by
   set a : ℤ → ℝ := fun k : ℤ => @ite _ (k ≤ n) (Classical.propDecidable (k ≤ n)) ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ)) 0 with hD1
-  -- 1. thm:taylor-polynomial-real, from H1, H2, H5
+  -- 1. thm:taylor-polynomial-real, from H1, H5
   -- 2. proof
   have s2 : ∀ k : ℤ, k ∈ Finset.Icc 0 n → a k = (Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) := by
     intro k hK1
@@ -92,15 +92,15 @@ theorem taylor_polynomial_at_centre (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set �
   -- what this block shows, Lean's types give
   -- 11. thm:sum-at-the-centre, from 4
   have s11 : ∀ m : ℤ, 0 ≤ m → (∑ k ∈ Finset.Icc (0 : ℤ) m, (a k * 0 ^ k.toNat : ℝ)) = a 0 := by exact (Parley.Proofs.Wiedijk.Taylor.SumAtTheCentre.sum_at_the_centre (a := a))
-  -- 12. mun:nth-derivatives-defined k := n, from H1, H2, H5
+  -- 12. mun:nth-derivatives-defined k := n, from H1, H5
   have s12 : ∀ j : ℤ, j ∈ Finset.Icc 0 n → c ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative f D j).2 := by exact (Parley.Stdlib.Derivatives.NthDerivativesDefined.nth_derivatives_defined (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (k := n) hH3 (c := c) hH5)
   -- 13. def:range-between a := 0, b := n
-  have r958_1 : 0 ≤ n := by exact hH3
-  have s13 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range_between (k := (0 : ℤ)) (a := (0 : ℤ)) (b := n))).mpr ⟨by norm_num, r958_1⟩
+  have r953_1 : 0 ≤ n := by exact hH3
+  have s13 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range_between (k := (0 : ℤ)) (a := (0 : ℤ)) (b := n))).mpr ⟨by norm_num, r953_1⟩
   -- 14. instantiate j := 0 in line 12, from 13
   have s14 : c ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative f D (0 : ℤ)).2 := by exact (s12 (0 : ℤ) s13)
-  -- 15. mun:nth-derivative-value, from H1, H2, 14
-  -- 16. thm:zeroth-derivative-at-a-point, from H1, H2, 14
+  -- 15. mun:nth-derivative-value, from H1, 14
+  -- 16. thm:zeroth-derivative-at-a-point, from H1, 14
   have s16 : (Parley.Items.Stdlib.Derivatives.nthDerivative f D (0 : ℤ)).1 c = f c := by exact (Parley.Proofs.Wiedijk.Taylor.ZerothDerivativeAtAPoint.zeroth_derivative_at_a_point (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (c := c) s14)
   -- 17. substitute line 6
   have s17 : P c = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (c - c) ^ k.toNat : ℝ)) := congrArg (fun t : ℝ → ℝ => t c) s6

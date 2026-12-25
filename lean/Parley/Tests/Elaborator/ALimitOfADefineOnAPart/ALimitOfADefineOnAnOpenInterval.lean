@@ -20,9 +20,7 @@ public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.SetNotationForOrder
-public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Limits
-public import Parley.Items.Stdlib.Sets
 
 /-! Written from tests/elaborator/a-limit-of-a-define-on-a-part.proof by parley build lean. -/
 
@@ -45,9 +43,7 @@ theorem a_limit_of_a_define_on_an_open_interval (a : ℝ) (b : ℝ) (c : ℝ) (L
   have s2_3 : ∀ x ∈ (Set.Ioo a b : Set ℝ), 0 < abs (x - c) ∧ abs (x - c) < r → abs (k x - L) < ε := by
     intro x hK2
     intro hA2
-    -- 2.3.1. mun:in-subset, from K2
-    have r83_1 : (Set.Ioo a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_real (a := a) (b := b))
-    -- 2.3.2. instantiate x := x in line 2.2, from A2, 2.3.1
+    -- 2.3.1. instantiate x := x in line 2.2, from A2
     exact (s2_2c x hA2)
   -- 2.4. exhibit, from 2.2, 2.3
   exact ⟨r, ⟨s2_2a, s2_3⟩⟩

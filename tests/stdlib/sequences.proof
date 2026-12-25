@@ -285,7 +285,7 @@ theorem a-series-from-its-second-term
   then Σ(j = 2 to ∞) p(j) = 8
 
 1.  Σ(j = 2 to ∞) p(j) = 8
-    thm:series-value-from t := p, m := 2, L := 8, from H1, H2
+    thm:series-value-from t := p, m := 2, L := 8, from H2
 
 theorem the-rest-of-a-series
   let p : ℕ₀ → ℝ                                                      (H1)
@@ -294,10 +294,10 @@ theorem the-rest-of-a-series
   then Σ(j = 3 to ∞) p(j) = P − Σ(j = 0 to 3 − 1) p(j) and lim(M → ∞) Σ(j = M to ∞) p(j) = 0
 
 1.  Σ(j = 3 to ∞) p(j) = P − Σ(j = 0 to 3 − 1) p(j)
-    thm:series-without-first-terms t := p, L := P, N := 3, from H1, H3
+    thm:series-without-first-terms t := p, L := P, N := 3, from H3
 
 2.  lim(M → ∞) Σ(j = M to ∞) p(j) = 0
-    thm:series-tails-vanish t := p, L := P, from H1, H3
+    thm:series-tails-vanish t := p, L := P, from H3
 
 3.  Σ(j = 3 to ∞) p(j) = P − Σ(j = 0 to 3 − 1) p(j) and lim(M → ∞) Σ(j = M to ∞) p(j) = 0
     join 1, 2
@@ -307,7 +307,7 @@ theorem values-from-the-sixth
   then for all i ∈ {6, …, 9}, p(i) ∈ ℝ
 
 1.  For all i ∈ {6, …, 9}, p(i) ∈ ℝ.
-    mun:terms-from-a-start t := p, m := 6, n := 9, from H1
+    mun:terms-from-a-start t := p, m := 6, n := 9
 
 theorem a-sequence-near-its-limit
   let p : ℕ → ℝ                                                       (H1)
@@ -317,4 +317,4 @@ theorem a-sequence-near-its-limit
   then lim(m → ∞) p(m) = 4
 
 1.  lim(m → ∞) p(m) = 4
-    thm:limit-by-a-bound a := p, e := d, L := 4, from H1, H2, H3, H4
+    thm:limit-by-a-bound a := p, e := d, L := 4, from H3, H4

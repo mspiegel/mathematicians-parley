@@ -1,5 +1,4 @@
 import definition         stdlib/limits/limit
-import mundane theorem    stdlib/calculus/open-interval-real
 import mundane theorem    stdlib/sets/remove-member
 import mundane theorem    stdlib/sets/in-subset
 
@@ -80,12 +79,8 @@ theorem a-limit-of-a-define-on-an-open-interval
           let x ∈ (a, b)                                                    (K2)
           assume 0 < |x − c| < r                                      (A2)
 
-          2.3.1.  x ∈ ℝ
-                  mun:in-subset, from K2
-                  requires (a, b) ⊆ ℝ: mun:open-interval-real
-
-          2.3.2.  |k(x) − L| < ε
-                  instantiate x := x in line 2.2, from A2, 2.3.1
+          2.3.1.  |k(x) − L| < ε
+                  instantiate x := x in line 2.2, from A2
 
     2.4.  There exists δ > 0 such that |k(x) − L| < ε for all x ∈ (a, b) with 0 < |x − c| < δ.
           exhibit, from 2.2, 2.3

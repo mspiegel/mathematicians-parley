@@ -79,7 +79,7 @@ pub use self::ends::{
     cases_splits, chain_links, check_algebra_holds, check_arithmetic_holds,
     check_block_ends, check_cases_cited, check_chain_congruences, check_chain_joins,
     check_ends_numbered, check_place_systems, ended_meetings, ended_written_out,
-    ends_asking, ends_unnumbered, places_at, proof_end_read, Link,
+    ends_unnumbered, places_at, proof_end_read, Link,
 };
 pub(in crate::checker) use self::identities::met_by;
 pub use self::identities::{
@@ -87,15 +87,13 @@ pub use self::identities::{
     walk_needs,
 };
 pub(super) use self::letters::wrappers;
-use self::letters::*;
 pub use self::letters::{
     assumed_meetings, check_both_directions, check_claimed_cases, check_contradicting,
     check_contradiction, check_impossible, check_letters_introduced,
     check_statement_names, check_structure_parts, contradictions, opener_meetings,
     suppositions,
 };
-pub(super) use self::partial::step_shown;
-pub use self::partial::{check_conditions, conditions};
+pub use self::partial::{check_conditions, check_file_define, conditions};
 pub(in crate::checker) use self::partial::{
     numerals_decide, numerals_place, says_again,
 };
@@ -109,9 +107,9 @@ pub use self::relations::{
 use self::rows::*;
 pub use self::rows::{
     check_antisymmetry, check_inequalities_holds, check_inequality_rows,
-    check_inspection_holds, check_membership_holds, check_method_cites_used,
-    check_requires_combined, check_requires_manipulations, commuted_by_lines,
-    held_by_lines, inspected, members_shown,
+    check_inspection_holds, check_membership_holds, check_requires_combined,
+    check_requires_manipulations, commuted_by_lines, held_by_lines, inspected,
+    members_shown,
 };
 
 mod clashes;

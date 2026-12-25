@@ -15,7 +15,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("                  requires x(n) ∈ ℝ: from H1\n".to_string()),
                 String::new(),
             )],
-            "proofs/setmm/limit-constant-multiple.proof:69  nothing says x(n) ∈ ℝ or ∈ ℂ, which this step needs",
+            "proofs/setmm/limit-constant-multiple.proof:65  nothing says x(n) ∈ ℝ or ∈ ℂ, which this step needs",
         ),
         // A sum read as linear is no atom (`METHODS.md`, A finite sum is
         // linear): Σ(k = 1 to n) w(k)·P is P times Σ(k = 1 to n) w(k), and
@@ -265,7 +265,7 @@ pub(super) fn cases() -> Vec<Case> {
                     "    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 24) into line 25\n    requires x^m ∈ ℝ: mun:power-real a := x, m := m, from H1\n    requires Σ(k = 1 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k ∈ ℝ: mun:sum-real a := 1, b := m + 1\n".to_string(),
                 ),
             ],
-            "the requires line of step 26 cites H1, and mun:power-real asks for nothing it says",
+            "the requires line of step 26 says Σ(k = 1 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k ∈ ℝ, which the page says once, where m and x and y are introduced",
         ),
         // So does a let's reason, read as a requires line of the step below
         // it: k > 5 is asked for by nothing int-closure asks.
@@ -414,7 +414,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("          requires 0 < r: inequalities, from S, 1\n".to_string()),
                 "          requires r ≠ 0: from S\n          requires 0 < r: inequalities, from 1\n".to_string(),
             )],
-            "the requires line of step 3.1 says r ≠ 0, and neither mun:pos-int-nat nor the step's other lines ask for it",
+            "the requires line 0 < r of step 3.1, read as a step citing what it cites: 0 < r does not follow from what step 3.1 cites",
         ),
         // A step said of every member is the item applied at one: what the
         // item concludes there has to be the claim's body, and what it asks
@@ -486,9 +486,9 @@ pub(super) fn cases() -> Vec<Case> {
             vec![edit(
                 "proofs/wiedijk/reals-uncountable.proof",
                 Some("          membership, from 16.3, 16.4\n          requires d(n) ∈ ℤ: from H1\n".to_string()),
-                "          membership, from 16.3, 16.4\n          requires d(n) ∈ ℤ: from H1, K6\n".to_string(),
+                "          membership, from 16.3, 16.4\n          requires d(n) ∈ ℤ: from H1, K7\n".to_string(),
             )],
-            "the requires line of step 16.5 cites K6, and d(n) ∈ ℤ needs nothing it says",
+            "the requires line of step 16.5 cites K7 and uses nothing it says",
         ),
         case(
             "an instantiation naming the let of the letter it puts in",
@@ -917,7 +917,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/cauchy-schwarz.proof", Some("          requires a(k)·t + b(k) ∈ ℝ: membership, from H2, H3\n".to_string()), "          requires a(k)·t + b(k) ∈ ℝ: membership, from H2, H3, K1\n".to_string()),
             ],
-            "read as a step citing what it cites: step 1.1 cites K1 and uses nothing it says",
+            "the requires line of step 1.1 cites K1 and uses nothing it says",
         ),
         // A requires line citing an item meets the codomain the item asks
         // as a step does: a : {1, …, n} → ℝ gives no value in ℚ.
@@ -1208,7 +1208,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/bezout.proof", Some("          requires 0 < r: inequalities, from S, 1\n".to_string()), "          requires r ≠ 0: from S\n          requires 0 < r: inequalities, from 1\n".to_string()),
             ],
-            "the requires line of step 3.1 says r ≠ 0, and neither mun:pos-int-nat nor the step's other lines ask for it",
+            "the requires line 0 < r of step 3.1, read as a step citing what it cites: 0 < r does not follow from what step 3.1 cites",
         ),
         // An instantiation's value is in what its letter ranges over, as a
         // line the step names says: −f(c) > 0 says nothing of ℝ, and without
@@ -1463,7 +1463,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("      algebra\n          requires d(k) ∈ ℤ: from H2\n".to_string()),
                 "      algebra\n          requires d(k) ∈ ℤ: from H2, K\n".to_string(),
             )],
-            "the requires line of step 1.4 cites K, and d(k) ∈ ℤ needs nothing it says",
+            "the requires line of step 1.4 cites K and uses nothing it says",
         ),
         // An item's hypothesis at a function's value reads the point as a
         // requires line does: said once, and a citation of it surplus.
@@ -1576,7 +1576,99 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "supply one hypothesis by a cited line and a requires line",
             vec![edit("proofs/wiedijk/twice.proof", None, SUPPLIED_TWICE.to_string())],
-            "step 1 supplies one hypothesis of mun:quotient-positive twice, by H2 and the requires line 0 < M; one of them is enough",
+            "the requires line of step 1 says 0 < M, which the step's other lines already say",
+        ),
+        case(
+            "supply one hypothesis by two cited lines",
+            vec![edit(
+                "proofs/wiedijk/twice.proof",
+                None,
+                SUPPLIED_TWICE
+                    .replace("  then", "  assume 0 < M    (H3)\n  then")
+                    .replace("from H2", "from H2, H3")
+                    .replace("    requires 0 < M: inequalities, from H2, H3\n", ""),
+            )],
+            "twice, by H2 and H3; one of them is enough",
+        ),
+        // Every line a `from` names does work, whatever the reason, and a
+        // line that does none is reported (`work::check_work`).
+        case(
+            "an instance citing a letter's type its line does not ask for",
+            vec![edit(
+                "tests/elaborator/an-instance-asking-the-fewest-conditions.proof",
+                Some("    instantiate x := a in H1\n".to_string()),
+                "    instantiate x := a in H1, from H2\n".to_string(),
+            )],
+            "step 1 cites H2 and uses nothing it says",
+        ),
+        case(
+            "a define cited with its argument's natural-number type",
+            vec![edit(
+                "tests/elaborator/a-define-read-over-another-letter.proof",
+                Some("    D0\n".to_string()),
+                "    D0, from H1\n".to_string(),
+            )],
+            "step 1 cites H1 and uses nothing it says",
+        ),
+        case(
+            "a requires line citing two lines where one says it",
+            vec![edit(
+                "proofs/hammack/product-of-sequence-limits.proof",
+                Some("                   requires 2·t ≠ 0: from 7.5\n".to_string()),
+                "                   requires 2·t ≠ 0: from 7.4, 7.5\n".to_string(),
+            )],
+            "the requires line of step 7.19.12 cites 7.4 and uses nothing it says",
+        ),
+        case(
+            "a calculation row citing a line its item asks nothing of",
+            vec![edit(
+                "tests/elaborator/an-entrywise-matrix.proof",
+                Some("i := x, j := y, from H5, H6\n                       = B(k)(x, y) + w(k)·0 ".to_string()),
+                "i := x, j := y, from H4, H5, H6\n                       = B(k)(x, y) + w(k)·0 ".to_string(),
+            )],
+            "step 6.2 cites H4, and mun:matrix-entry-of-a-sum asks for nothing it says",
+        ),
+        case(
+            "a let's reason citing a number the page says once",
+            vec![edit(
+                "proofs/wiedijk/liouville.proof",
+                Some("y := 1/(2K), from 20\n    requires 2K ≠ 0: weakening, from 21\n    reads a constant".to_string()),
+                "y := 1/(2K), from 20, 22\n    requires 2K ≠ 0: weakening, from 21\n    reads a constant".to_string(),
+            )],
+            "the reason under let D4 cites 22, and mun:min-real asks for nothing it says",
+        ),
+        // What a function is let on is said once, by its let, and a step
+        // using its values cites the line putting the argument there.
+        case(
+            "a value citing its function's type",
+            vec![edit(
+                "tests/elaborator/an-entrywise-matrix.proof",
+                Some("    mun:function-value f := B, from K1\n".to_string()),
+                "    mun:function-value f := B, from H8, K1\n".to_string(),
+            )],
+            "step 2.1 cites H8, and mun:function-value asks for nothing it says",
+        ),
+        // A let's reason names the line saying what a function the proof
+        // defines is on, as a requires line does.
+        case(
+            "a let's reason leaving out the type of a function the proof defines",
+            vec![edit(
+                "proofs/wiedijk/basel.proof",
+                Some("    mun:sum-real a := 1, b := m, from 5\n".to_string()),
+                "    mun:sum-real a := 1, b := m\n".to_string(),
+            )],
+            "the reason under let D4 cites mun:sum-real, which asks for r : {1, …, m} → ℝ, and nothing it cites says it",
+        ),
+        // A function the proof defines is on what a line says it is on, and
+        // an obtain says so as a step does.
+        case(
+            "an obtain leaving out the type of a function the proof defines",
+            vec![edit(
+                "proofs/wiedijk/taylor.proof",
+                Some("from H1, H5, H6, H7, H8, H9, 3, 9, 13, 14\n".to_string()),
+                "from H1, H5, H6, H7, H8, H9, 9, 13, 14\n".to_string(),
+            )],
+            "step 15 cites thm:equal-slopes-between, which asks for g : ℝ → ℝ, and nothing it cites or requires says it",
         ),
     ]
 }

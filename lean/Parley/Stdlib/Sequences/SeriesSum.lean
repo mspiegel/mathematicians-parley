@@ -50,7 +50,7 @@ theorem series_sum (t : ℤ → ℝ) (u : ℤ → ℝ) (L : ℝ) (M : ℝ) (hH5 
   have s4 : ∀ n : ℤ, 0 < n → n ≥ 1 → (∑ k ∈ Finset.Icc (0 : ℤ) n, (t k : ℝ)) + (∑ k ∈ Finset.Icc (0 : ℤ) n, (u k : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (t k + u k : ℝ)) := by
     intro n hK1
     intro hA1
-    -- 4.1. mun:sum-add a := 0, b := n, from H1, H2
+    -- 4.1. mun:sum-add a := 0, b := n
     exact (Parley.Items.Stdlib.Sums.mun_sum_add (t := t) (u := u) (a := (0 : ℤ)) (b := n)).symm
   -- 5. proof
   -- what this block shows, Lean's types give

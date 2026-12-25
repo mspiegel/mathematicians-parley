@@ -269,7 +269,7 @@ impl Stated {
 /// What a step's citation supplies is kept by what it depends on — the
 /// step, its claim and reason, the lines it names and its requires lines —
 /// so that a step with a
-/// line taken away, as `check_surplus` asks about, is read afresh.
+/// line taken away, as `work::check_work` asks about, is read afresh.
 pub struct Known<'a> {
     pub thm: &'a Theorem,
     pub env: Env<'a>,
@@ -324,7 +324,7 @@ pub struct Known<'a> {
 
 /// A reason a membership is asked for: the line its justification is on,
 /// and the requires lines of the step it is read as, so that a step with a
-/// requires line taken away (`check_requires_work`) is asked afresh; or a
+/// requires line taken away (`work::check_work`) is asked afresh; or a
 /// line of the statement, by its page line, with none.
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct ReasonKey {

@@ -31,7 +31,7 @@ theorem an_obtained_letter_above_zero (j : ℝ) (hH2 : ∃ N : ℤ, 0 < N ∧ (N
     0 < j := by
   -- 1. obtain N from H2
   obtain ⟨N, s1a, s1b⟩ := hH2
-  -- 2. instantiate N := N in H3, from 1
+  -- 2. instantiate N := N in H3
   have s2 : (N : ℝ) ^ 2 < j → (N : ℝ) ≤ j := by exact (hH3 N s1a)
   -- 3. mun:modus-ponens P := N² < j, from 1, 2
   have s3 : (N : ℝ) ≤ j := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := (N : ℝ) ^ 2 < j) (Q := (N : ℝ) ≤ j) s2 s1b)

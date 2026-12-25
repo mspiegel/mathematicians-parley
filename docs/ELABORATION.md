@@ -281,19 +281,19 @@ Lean after each theorem is written (`src/lean/theorem/rests.rs`).
   which sees its own reason and the lines above it (R2), so a line saying it
   is refused only where no line below needs it: none cites a record asking it
   (`citing::asked`), and none has a method asking it of the terms it names
-  (`built_on`). The checker judges it of every step: checked as a theorem of
-  that one step, the step finds something wrong without the line
-  (`check_requires_work`). The rest is by what the step does:
+  (`built_on`). The other part the checker asks of every line a reason
+  names and of every requires line, whatever the reason
+  (`work::check_work`): each is taken away in turn and the step checked
+  again as a theorem of that one step, and one whose absence leaves nothing
+  newly wrong does no work. Three lines are not asked: one saying a defined
+  function's argument is in its domain (`domains_asked`), the one line a
+  reason cannot be written without (`Justification::needs_from`), and one
+  that shows the reader an exhibit's value (`shows_value`). What a step
+  needs is by what it does:
   - the checker, on a step citing an item: the item's statement says what is
-    needed. Each cited line and each requires line is taken away in turn and
-    the step checked again, and one whose absence changes nothing is surplus.
-    A requires line is also asked for where a requires line below it builds
-    on what it says by a method that asks it: a membership or a term not
-    zero, where the line below holds the term inside what it says and cites
-    `membership`, `inequalities` or `algebra`, and an order, where the line
-    below cites `inequalities` (`built_on`). A requires line citing an item
-    is checked as a step citing it is, from the lines it cites and the
-    requires lines above it, with the same facts read from them.
+    needed. A requires line citing an item is checked as a step citing it
+    is, from the lines it cites and the requires lines above it, with the
+    same facts read from them.
     A "there is" given by an instance needs the instance in the domain, so a
     witness's membership is at work. So does the membership of a name a
     summand is built from and its sum does not bind, where the item reads a
@@ -391,7 +391,7 @@ at the member.
 ## Lines taken away
 
 The checker asks of a requires line whether its step needs it, checking the
-step as a theorem of that one step (`check_requires_work`). The gate's last
+step as a theorem of that one step (`work::check_work`). The gate's last
 stage asks the same of the whole theorem: it takes each requires line of
 each proof away in turn and checks the theorem it sits in again, read from
 the edited file against the corpus read once. A line the checker does not

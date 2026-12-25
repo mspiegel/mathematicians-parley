@@ -118,7 +118,7 @@ let h(x) = f(x), for x ∈ Y                                            (D1)
     let x ∈ Y                                                         (K1)
 
     1.1.  f(x) ∈ f[Y]
-          mun:value-in-image s := x, from H3, H4, K1
+          mun:value-in-image s := x, from H4, K1
 
     1.2.  h(x) = f(x)
           D1, from K1
@@ -176,7 +176,7 @@ let h(x) = f(x), for x ∈ Y                                            (D1)
     def:onto, from 2, 6
 
 8.  h : Y → f[Y] is one-to-one and onto
-    def:one-to-one-onto, from 2, 5, 7
+    def:one-to-one-onto, from 5, 7
 
 9.  There is a bijection from Y to f[Y].
     def:bijection, from 8
@@ -763,7 +763,7 @@ lemma functions-agreeing-off-a-part
           1.17.6. v(a) = y
                   calculation
                     v(a) = (u ∘ r)(a)      D4
-                         = u(r(a))      mun:composition-value, from A1, 1.5, 1.17.3
+                         = u(r(a))      mun:composition-value, from 1.5, 1.17.3
                          = u(z)         substitute line 1.17.3
                          = y            1.17.1
 
@@ -794,7 +794,7 @@ lemma functions-agreeing-off-a-part
                   1.17.7.5. v(x) = u(x)
                             calculation
                               v(x) = (u ∘ r)(x)      D4
-                                   = u(r(x))      mun:composition-value, from A1, 1.17.3, 1.17.7.1
+                                   = u(r(x))      mun:composition-value, from 1.17.3, 1.17.7.1
                                    = u(x)         substitute line 1.17.7.4
 
           1.17.8. For all x ∈ A ∖ Z, x = a or x ∈ A ∖ (Z ∪ {a}).
@@ -936,7 +936,7 @@ lemma functions-agreeing-off-a-part
           mun:card-add-one, from 1.5, 1.19
 
     1.23. W ⊆ A
-          mun:image-within, from A1, D2
+          mun:image-within, from D2
 
     1.24. W is finite
           mun:finite-part, from H2, 1.23
@@ -1040,7 +1040,7 @@ let r(k) = n − k, for k ∈ {0, …, n − 1}                               (D
     def:onto, from 2, 5
 
 7.  r : {0, …, n − 1} → {1, …, n} is one-to-one and onto
-    def:one-to-one-onto, from 2, 4, 6
+    def:one-to-one-onto, from 4, 6
 
 8.  {0, …, n − 1} is finite
     mun:range-finite
@@ -1289,7 +1289,7 @@ let S = {m ∈ ℕ : there is F ⊆ J with (for all h ∈ J, there is σ ∈ F w
     assume w : A → A is one-to-one                                    (A2)
 
     21.1. w ∈ the functions from A to A
-          lem:function-among-the-functions, from K8
+          lem:function-among-the-functions
 
     21.2. w ∈ J
           def:set-builder u := w, from A2, D1, 21.1
@@ -1406,10 +1406,10 @@ let S = {m ∈ ℕ : there is F ⊆ J with (for all h ∈ J, there is σ ∈ F w
     mun:nothing-left-outside, from 38
 
 40. u ∈ the functions from A to A
-    lem:function-among-the-functions w := u, from H3
+    lem:function-among-the-functions w := u
 
 41. v ∈ the functions from A to A
-    lem:function-among-the-functions w := v, from H4
+    lem:function-among-the-functions w := v
 
 42. u ∈ J
     def:set-builder, from D1, H3, 40
@@ -1503,7 +1503,7 @@ let P = {σ ∈ the functions from A to A : (σ : A → A is one-to-one) and for
         reads the one-to-one functions that agree with w
 
     4.1.  w ∈ the functions from A to A
-          lem:function-among-the-functions, from K2
+          lem:function-among-the-functions
 
     4.2.  w ∈ J
           def:set-builder u := w, from A1, D1, 4.1
@@ -1532,7 +1532,7 @@ let P = {σ ∈ the functions from A to A : (σ : A → A is one-to-one) and for
           let x ∈ A                                                   (K4)
 
           4.5.1.  w(x) ∈ A
-                  mun:function-value, from K2, K4
+                  mun:function-value, from K4
 
           4.5.2.  There is y ∈ A with w(x) = y.
                   exhibit, from 4.5.1

@@ -88,11 +88,11 @@ theorem continuous_combination (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) 
     have s9_10 : abs (p - p) < r := by exact Eq.trans_lt s6 s9_5a
     -- 9.11. transitivity, from 8, 9.7
     have s9_11 : abs (q - q) < t := by exact Eq.trans_lt s8 s9_7a
-    -- 9.12. instantiate ε := r in line 3, from K1, 9.5
+    -- 9.12. instantiate ε := r in line 3, from 9.5
     have s9_12 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ E, abs (x - c) < δ → abs (f x - f c) < r) := by exact ((s3 c hK1) r s9_5a)
     -- 9.13. obtain d from line 9.12
     obtain ⟨d, ⟨s9_13a, s9_13b⟩⟩ := s9_12
-    -- 9.14. instantiate ε := t in line 4, from K1, 9.7
+    -- 9.14. instantiate ε := t in line 4, from 9.7
     have s9_14 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ E, abs (x - c) < δ → abs (g x - g c) < t) := by exact ((s4 c hK1) t s9_7a)
     -- 9.15. obtain e from line 9.14
     obtain ⟨e, ⟨s9_15a, s9_15b⟩⟩ := s9_14

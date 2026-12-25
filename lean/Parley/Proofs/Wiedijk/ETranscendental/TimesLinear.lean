@@ -109,7 +109,7 @@ lemma times_linear (g : ℝ → ℝ) (hH2 : (∃ m : ℤ, (m : ℝ) = g 0) ∧ (
             simp only [hD4, hD5] at ⊢
             push_cast at ⊢
             ring1
-    -- 5.14. lem:weighted-integral-combination f := a, g := b, from K2, 5.2, 5.4, 5.11, 5.12, 5.13
+    -- 5.14. lem:weighted-integral-combination f := a, g := b, from 5.2, 5.4, 5.11, 5.12, 5.13
     have s5_14 : True ∧ (∃ u : ℝ → ℝ, Set.MapsTo u (Set.univ : Set ℝ) (Set.univ : Set ℝ) ∧ ((u 0 = 1 * (A : ℝ) - (r : ℝ) * (B : ℝ) ∧ (∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -(p x * Real.exp (-x))) < ε)))) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (u (n : ℝ) - 0) < ε))))) := by exact (Parley.Proofs.Wiedijk.ETranscendental.WeightedIntegralCombination.weighted_integral_combination (f := a) (g := b) (h := p) (p := (1 : ℝ)) (q := (r : ℝ)) s5_13 (L := (A : ℝ)) (M := (B : ℝ)) s5_11 s5_12)
     -- 5.15. def:factorial n := q + 1
     have s5_15 : (LeanBridges.Counting.factorial (q + 1 + 1) : ℤ) = (LeanBridges.Counting.factorial (q + 1) : ℤ) * (q + 1 + 1) := by exact (Parley.Items.Stdlib.Counting.def_factorial_3 (n := q + 1) (add_nonneg (hK1) (by norm_num)))

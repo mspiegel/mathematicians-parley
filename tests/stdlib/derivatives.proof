@@ -45,7 +45,7 @@ theorem a-line-has-its-slope
   then h has derivative 3 at c
 
 1.  h has derivative 3 at c
-    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H2, H4, H5
+    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H4, H5
 
 theorem a-line-is-differentiable
   let D ⊆ ℝ                                                           (H1)
@@ -56,7 +56,7 @@ theorem a-line-is-differentiable
   then h is differentiable at c
 
 1.  h has derivative 3 at c
-    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H2, H4, H5
+    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H4, H5
 
 2.  h is differentiable at c
     def:differentiable-at f := h, L := 3, from 1
@@ -70,10 +70,10 @@ theorem the-derivative-of-a-line-at-a-point
   then c ∈ the domain of h′. h′(c) = 3.
 
 1.  h has derivative 3 at c
-    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H2, H4, H5
+    thm:derivative-linear m := 3, b := 1, r := 1, from H1, H4, H5
 
 2.  c ∈ the domain of h′. h′(c) = 3.
-    thm:derivative-value f := h, L := 3, from H1, H2, 1
+    thm:derivative-value f := h, L := 3, from H1, 1
 
 theorem a-differentiable-function-has-a-real-derivative
   let g : ℝ → ℝ                                                       (H1)
@@ -102,7 +102,7 @@ theorem a-cube-has-derivative-three-squares
   then h has derivative 3·c^(3 − 1) at c
 
 1.  h has derivative 3·c^(3 − 1) at c
-    thm:derivative-power n := 3, r := 1, from H1, H2, H4, H5
+    thm:derivative-power n := 3, r := 1, from H1, H4, H5
 
 theorem a-difference-has-the-difference-of-derivatives
   let A ⊆ ℝ                                                           (H1)
@@ -117,7 +117,7 @@ theorem a-difference-has-the-difference-of-derivatives
   then u − v has derivative p − q at t
 
 1.  u − v has derivative p − q at t
-    thm:derivative-difference D := A, E := B, f := u, g := v, c := t, L := p, M := q, from H1, H2, H3, H4, H8, H9
+    thm:derivative-difference D := A, E := B, f := u, g := v, c := t, L := p, M := q, from H1, H2, H8, H9
 
 theorem a-multiple-has-the-multiple-of-the-derivative
   let A ⊆ ℝ                                                           (H1)
@@ -129,7 +129,7 @@ theorem a-multiple-has-the-multiple-of-the-derivative
   then s·u has derivative s·p at t
 
 1.  s·u has derivative s·p at t
-    thm:derivative-scaled D := A, f := u, c := t, L := p, k := s, from H1, H2, H6
+    thm:derivative-scaled D := A, f := u, c := t, L := p, k := s, from H1, H6
 
 theorem functions-agreeing-near-a-point-share-its-derivative
   let A ⊆ ℝ                                                           (H1)
@@ -146,7 +146,7 @@ theorem functions-agreeing-near-a-point-share-its-derivative
   then v has derivative p at t
 
 1.  v has derivative p at t
-    thm:derivative-local D := A, E := B, f := u, g := v, c := t, L := p, r := ρ, from H1, H2, H3, H4, H8, H9, H10, H11
+    thm:derivative-local D := A, E := B, f := u, g := v, c := t, L := p, r := ρ, from H1, H2, H8, H9, H10, H11
 
 theorem a-polynomial-has-its-term-by-term-derivative
   let A ⊆ ℝ                                                           (H1)
@@ -161,7 +161,7 @@ theorem a-polynomial-has-its-term-by-term-derivative
   then u has derivative Σ(k = 0 to m) (k + 1)·b(k + 1)·t^k at t
 
 1.  u has derivative Σ(k = 0 to m) (k + 1)·b(k + 1)·t^k at t
-    thm:derivative-finite-sum D := A, a := b, n := m, h := u, c := t, r := ρ, from H1, H2, H4, H7, H8, H9
+    thm:derivative-finite-sum D := A, a := b, n := m, h := u, c := t, r := ρ, from H1, H7, H8, H9
 
 theorem a-function-filled-in-at-its-limit-is-continuous
   let V ⊆ ℝ                                                           (H1)
@@ -177,7 +177,7 @@ theorem a-function-filled-in-at-its-limit-is-continuous
   then G is continuous on V
 
 1.  G is continuous on V
-    thm:continuous-extension U := V, c := t, L := p, f := u, F := G, from H1, H2, H3, H5, H6, H7, H8, H9, H10
+    thm:continuous-extension U := V, c := t, L := p, f := u, F := G, from H1, H2, H3, H7, H8, H9, H10
 
 theorem a-derivative-has-a-type
   let D ⊆ ℝ                                                           (H1)

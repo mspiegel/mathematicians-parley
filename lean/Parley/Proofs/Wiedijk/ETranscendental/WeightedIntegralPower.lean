@@ -97,7 +97,7 @@ lemma weighted_integral_power :
         intro x
         -- 1.6.1. mun:open-interval-real a := x − 1, b := x + 1
         have s1_6_1 : (Set.Ioo (x - 1) (x + 1) : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_real (a := x - 1) (b := x + 1))
-        -- 1.6.2. thm:derivative-exp-multiple D := ℝ, h := u, s := −1, r := 1, from 1.2, 1.4, 1.5, 1.6.1
+        -- 1.6.2. thm:derivative-exp-multiple D := ℝ, h := u, s := −1, r := 1, from 1.4, 1.5, 1.6.1
         have s1_6_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - -1 * Real.exp (-1 * x)) < ε)) := by exact (Parley.Stdlib.Exponential.DerivativeExpMultiple.derivative_exp_multiple (D := (Set.univ : Set ℝ)) s1_5 (h := u) (Set.mapsTo_univ _ _) (s := (-1 : ℝ)) (c := x) (r := (1 : ℝ)) (by norm_num) s1_6_1 (by simpa only [Set.mem_univ, forall_const] using s1_4))
         -- 1.6.3. instantiate x := x in A1
         have s1_6_3 : f x = x ^ 0 := by exact (hA1 x)
@@ -147,11 +147,11 @@ lemma weighted_integral_power :
       set B : ℝ := ((q : ℝ) + 1) * x ^ q.toNat * Real.exp (-x) - x ^ (q + 1).toNat * Real.exp (-x) with hD8
       -- 15.1. instantiate x := x in line 7, from D7
       have s15_1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((v a - v x) / (a - x) - A) < ε)) := by exact (s7b x)
-      -- 15.2. lem:power-times-exp h := R, from 9, 10
+      -- 15.2. lem:power-times-exp h := R, from 10
       have s15_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((R a - R x) / (a - x) - (((q : ℝ) + 1) * x ^ q.toNat * Real.exp (-x) - x ^ (q + 1).toNat * Real.exp (-x))) < ε)) := by exact (Parley.Proofs.Wiedijk.ETranscendental.PowerTimesExp.power_times_exp (m := q) hK (h := R) s10 (c := x))
       -- 15.3. substitute (q + 1)·x^q·exp(−x) − x^(q + 1)·exp(−x) = B (D8) into line 15.2
       have s15_3 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((R a - R x) / (a - x) - B) < ε)) := Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((R a - R x) / (a - x) - t) < ε)))) hD8.symm s15_2
-      -- 15.4. mun:derivative-combination D := ℝ, f := v, g := R, p := q + 1, q := −1, from 7, 9, 12, 13, 14, 15.1, 15.3
+      -- 15.4. mun:derivative-combination D := ℝ, f := v, g := R, p := q + 1, q := −1, from 12, 13, 14, 15.1, 15.3
       have s15_4 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((w a - w x) / (a - x) - (((q : ℝ) + 1) * A - -1 * B)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeCombination.derivative_combination (D := (Set.univ : Set ℝ)) s14 (f := v) (Set.mapsTo_univ _ _) (g := R) (Set.mapsTo_univ _ _) (h := w) (Set.mapsTo_univ _ _) (c := x) (Set.mem_univ _) (p := (q : ℝ) + 1) (q := (-1 : ℝ)) (L := A) (M := B) (by simpa only [Set.mem_univ, forall_const] using s13) s15_1 s15_3)
       -- 15.5. instantiate x := x in A2
       have s15_5 : f x = x ^ (q + 1).toNat := by exact (hA2 x)
@@ -165,8 +165,8 @@ lemma weighted_integral_power :
       -- 15.7. substitute (q + 1)·A − (−1)·B = −(f(x)·exp(−x)) (line 15.6) into line 15.4
       exact Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((w a - w x) / (a - x) - t) < ε)))) s15_6 s15_4
     -- 16. mun:zero-power n := q + 1
-    have r634_1 : 0 < q + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := q) hK)
-    have s16 : (0 ^ (q + 1).toNat : ℤ) = 0 := by exact (Parley.Items.Stdlib.Numbers.mun_zero_power (n := q + 1) r634_1)
+    have r620_1 : 0 < q + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := q) hK)
+    have s16 : (0 ^ (q + 1).toNat : ℤ) = 0 := by exact (Parley.Items.Stdlib.Numbers.mun_zero_power (n := q + 1) r620_1)
     -- 17. calculation
     have s17 : R 0 = 0 := by
       calc R 0 = 0 ^ (q + 1).toNat * Real.exp (-0 : ℝ) := by simp (disch := omega) only [hD5]

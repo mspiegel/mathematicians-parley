@@ -1,6 +1,5 @@
 //! A citation supplies what the item asks, and claims what it concludes.
 
-use std::cell::OnceCell;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -21,10 +20,10 @@ use super::Report;
 use crate::citing::{
     asked, bound_in, claimed_member, codomain_reason, concludes, conjuncts, filled,
     finished, function_values, identities_unsaid, index_system, obtained, obtains,
-    points_unplaced, range_system, readings, said_once, search, stood_for,
-    substitution_unsaid, supply, taken, taken_ways, type_said_otherwise, with_parts,
-    witnesses_unsaid, Cite, CodomainAsk, Concluded, FirstFact, Group, Introduced,
-    Library, Parts, Sites, Supplying, Taken, Way, Ways,
+    points_unplaced, range_system, readings, said_once, stood_for, substitution_unsaid,
+    supply, taken, type_said_otherwise, with_parts, witnesses_unsaid, Cite,
+    CodomainAsk, Concluded, FirstFact, Group, Introduced, Library, Parts, Sites,
+    Supplying, Taken, Way,
 };
 use crate::corpus::proof::{chain_reasons, reason_as_step, ReadAs, Requires};
 use crate::corpus::skeleton::Source;
@@ -36,7 +35,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{ByShape, Node, Sort};
 use crate::matching::{
     alike, binding_sites, expand, match_tree, standard, substitute_apart, Binding,
-    Context, FxIndexMap, FxIndexSet, Unfolds,
+    Context, FxIndexSet, Unfolds,
 };
 use crate::notations::{
     APPLICATION, BICONDITIONAL, CONDITIONAL, CONGRUENT_MOD, EQUALITY, FOR_ALL,
@@ -64,9 +63,9 @@ pub use self::defined::{
     recursion_steps, symbol_steps, SymbolStepRead,
 };
 pub(super) use self::defined::{
-    defined_functions, domains_unsaid, letters_bound, read_out_unplaced_at, Defined,
-    RecordedReads,
+    defined_functions, letters_bound, Defined, RecordedReads,
 };
+pub(super) use self::exhibits::shows_value;
 use self::exhibits::*;
 pub use self::exhibits::{
     check_exhibited, check_instance_claimed, check_instantiated, exhibit_values,
@@ -80,10 +79,8 @@ pub use self::joins::{
 use self::kinds::*;
 pub use self::kinds::{check_groups_cited, check_kinds, check_requires};
 pub(super) use self::kinds::{domains_asked, DomainsAsked};
-pub(super) use self::repeated::membership_said_once;
-pub use self::repeated::{
-    check_from_lines, check_item_restates, check_repeated, check_surplus,
-};
+pub use self::repeated::{check_from_lines, check_item_restates, check_repeated};
+pub(super) use self::repeated::{membership_said_once, says_domain};
 pub use self::substitutes::{
     check_obtained, check_obtained_claims, check_substitutes, obtained_parts,
     row_substitutions, rows_met, sentence_substitutions, substitute_cases,

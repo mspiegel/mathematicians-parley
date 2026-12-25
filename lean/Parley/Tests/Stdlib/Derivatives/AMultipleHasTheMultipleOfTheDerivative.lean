@@ -33,7 +33,7 @@ namespace Parley.Tests.Stdlib.Derivatives.AMultipleHasTheMultipleOfTheDerivative
 
 theorem a_multiple_has_the_multiple_of_the_derivative (A : Set ℝ) (hH1 : A ⊆ (Set.univ : Set ℝ)) (u : ℝ → ℝ) (hH2 : Set.MapsTo u A (Set.univ : Set ℝ)) (t : ℝ) (p : ℝ) (s : ℝ) (hH6 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ A) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((u x - u t) / (x - t) - p) < ε))) :
     (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ A) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((((fun _ : ℝ => (s : ℝ)) * u) x - ((fun _ : ℝ => (s : ℝ)) * u) t) / (x - t) - s * p) < ε))) := by
-  -- 1. thm:derivative-scaled D := A, f := u, c := t, L := p, k := s, from H1, H2, H6
+  -- 1. thm:derivative-scaled D := A, f := u, c := t, L := p, k := s, from H1, H6
   exact (Parley.Stdlib.Derivatives.DerivativeScaled.derivative_scaled (D := A) hH1 (f := u) (Set.mapsTo_univ _ _) (c := t) (L := p) (k := s) hH6)
 
 end Parley.Tests.Stdlib.Derivatives.AMultipleHasTheMultipleOfTheDerivative

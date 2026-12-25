@@ -653,7 +653,7 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     (
         "exhibit",
         "proofs/setmm/limit-constant-multiple.proof",
-        "          exhibit, from 4.6",
+        "          exhibit, from 4.5",
     ),
     (
         "substitute",
@@ -663,7 +663,7 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     (
         "instantiate",
         "proofs/setmm/limit-constant-multiple.proof",
-        "          instantiate ε := ε/(2·(|C| + 1)) in line 4.3, from 4.1, 4.2",
+        "          instantiate ε := ε/(2·(|C| + 1)) in line 4.2, from 4.1",
     ),
     ("algebra", "proofs/setmm/minus-one-mod.proof", "    algebra"),
     (
@@ -694,7 +694,7 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     (
         "membership",
         "proofs/setmm/limit-constant-multiple.proof",
-        "          membership",
+        "                  membership, from H1",
     ),
     (
         "inspection",
@@ -919,7 +919,7 @@ fn a_hypothesis_supplied_twice_is_said_once() {
         checker::run_edited(&tree, &["proofs/wiedijk/twice.proof".to_string()]).printed;
     assert!(
         out.contains(
-            "step 1 supplies one hypothesis of mun:quotient-positive twice, by H2 and the requires line 0 < M; one of them is enough"
+            "the requires line of step 1 says 0 < M, which the step's other lines already say"
         ),
         "{out}"
     );

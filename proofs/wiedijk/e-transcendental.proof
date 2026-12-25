@@ -338,7 +338,7 @@ let w(x) = p·u(x) − q·v(x), for x ∈ ℝ                                 (D
           instantiate x := x in line 4, from D5
 
     9.3.  w has derivative p·A − q·B at x
-          mun:derivative-combination D := ℝ, f := u, g := v, from 2, 4, 6, 7, 8, 9.1, 9.2
+          mun:derivative-combination D := ℝ, f := u, g := v, from 6, 7, 8, 9.1, 9.2
 
     9.4.  h(x) = p·f(x) − q·g(x)
           instantiate x := x in H6
@@ -419,59 +419,45 @@ let P(x) = x^(m + 1), for x ∈ ℝ                                       (D3)
 let E(x) = exp((−1)·x), for x ∈ ℝ                                       (D4)
     reads the decaying factor
 
-3.  For all x ∈ ℝ, P(x) ∈ ℝ.
-    membership, from D3
-
-4.  P : ℝ → ℝ
-    mun:function-into, from 3
-    requires P is a function on ℝ: from D3
-
-5.  For all x ∈ ℝ, E(x) ∈ ℝ.
-    membership, from D4
-
-6.  E : ℝ → ℝ
-    mun:function-into, from 5
-    requires E is a function on ℝ: from D4
-
-7.  For all x ∈ ℝ, P(x) = x^(m + 1).
+3.  For all x ∈ ℝ, P(x) = x^(m + 1).
     D3
 
-8.  For all x ∈ ℝ, E(x) = exp((−1)·x).
+4.  For all x ∈ ℝ, E(x) = exp((−1)·x).
     D4
 
-9.  m + 1 ∈ ℕ
+5.  m + 1 ∈ ℕ
     mun:nat0-successor k := m
 
-10. P has derivative (m + 1)·c^(m + 1 − 1) at c
-    thm:derivative-power D := ℝ, h := P, n := m + 1, r := 1, from 1, 2, 4, 7, 9
-    requires m + 1 − 1 ∈ ℕ₀: mun:nat-minus-one n := m + 1, from 9
+6.  P has derivative (m + 1)·c^(m + 1 − 1) at c
+    thm:derivative-power D := ℝ, h := P, n := m + 1, r := 1, from 1, 2, 3, 5
+    requires m + 1 − 1 ∈ ℕ₀: mun:nat-minus-one n := m + 1, from 5
 
-11. P has derivative (m + 1)·c^m at c
+7.  P has derivative (m + 1)·c^m at c
     substitute
-      P has derivative (m + 1)·c^(m + 1 − 1) at c      10
+      P has derivative (m + 1)·c^(m + 1 − 1) at c      6
       P has derivative (m + 1)·c^m at c                algebra
 
-12. E has derivative (−1)·exp((−1)·c) at c
-    thm:derivative-exp-multiple D := ℝ, h := E, s := −1, r := 1, from 1, 2, 6, 8
+8.  E has derivative (−1)·exp((−1)·c) at c
+    thm:derivative-exp-multiple D := ℝ, h := E, s := −1, r := 1, from 1, 2, 4
 
-13. For all x ∈ ℝ, h(x) = P(x)·E(x).
+9.  For all x ∈ ℝ, h(x) = P(x)·E(x).
     proof
     let x ∈ ℝ                                                         (K1)
 
-    13.1. h(x) = P(x)·E(x)
+    9.1.  h(x) = P(x)·E(x)
           calculation
             h(x) = x^(m + 1)·exp(−x)         H3
                  = x^(m + 1)·exp((−1)·x)       algebra
                  = P(x)·E(x)                 algebra, from D3, D4
 
-14. h has derivative (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) at c
-    thm:derivative-product-by-rule D := ℝ, f := P, g := E, L := (m + 1)·c^m, M := (−1)·exp((−1)·c), from H2, 1, 4, 6, 11, 12, 13
+10. h has derivative (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) at c
+    thm:derivative-product-by-rule D := ℝ, f := P, g := E, L := (m + 1)·c^m, M := (−1)·exp((−1)·c), from 1, 7, 8, 9
 
-15. (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) = (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c)
+11. (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) = (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c)
     algebra, from D3, D4
 
-16. h has derivative (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c) at c
-    substitute (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) = (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c) (line 15) into line 14
+12. h has derivative (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c) at c
+    substitute (m + 1)·c^m·E(c) + P(c)·((−1)·exp((−1)·c)) = (m + 1)·c^m·exp(−c) − c^(m + 1)·exp(−c) (line 11) into line 10
 
 lemma weighted-integral-power
   note        The integral of x^q·exp(−x) is q!. The part of x^(m + 1)·exp(−x)
@@ -515,7 +501,7 @@ base
                   mun:open-interval-real a := x − 1, b := x + 1
 
           1.6.2.  u has derivative (−1)·exp((−1)·x) at x
-                  thm:derivative-exp-multiple D := ℝ, h := u, s := −1, r := 1, from 1.2, 1.4, 1.5, 1.6.1
+                  thm:derivative-exp-multiple D := ℝ, h := u, s := −1, r := 1, from 1.4, 1.5, 1.6.1
 
           1.6.3.  f(x) = x^0
                   instantiate x := x in A1
@@ -612,13 +598,13 @@ let w(x) = (q + 1)·v(x) − (−1)·R(x), for x ∈ ℝ                        
           instantiate x := x in line 7, from D7
 
     15.2. R has derivative (q + 1)·x^q·exp(−x) − x^(q + 1)·exp(−x) at x
-          lem:power-times-exp h := R, from 9, 10
+          lem:power-times-exp h := R, from 10
 
     15.3. R has derivative B at x
           substitute (q + 1)·x^q·exp(−x) − x^(q + 1)·exp(−x) = B (D8) into line 15.2
 
     15.4. w has derivative (q + 1)·A − (−1)·B at x
-          mun:derivative-combination D := ℝ, f := v, g := R, p := q + 1, q := −1, from 7, 9, 12, 13, 14, 15.1, 15.3
+          mun:derivative-combination D := ℝ, f := v, g := R, p := q + 1, q := −1, from 12, 13, 14, 15.1, 15.3
 
     15.5. f(x) = x^(q + 1)
           instantiate x := x in A2
@@ -719,102 +705,95 @@ lemma mean-value-on-the-line
 let g(x) = x, for x ∈ ℝ                                               (D3)
     reads the identity, against which f is measured
 
-4.  For all x ∈ ℝ, g(x) ∈ ℝ.
-    membership, from D3
-
-5.  g : ℝ → ℝ
-    mun:function-into, from 4
-    requires g is a function on ℝ: from D3
-
-6.  For all x ∈ ℝ, g(x) = x.
+4.  For all x ∈ ℝ, g(x) = x.
     D3
 
-7.  For all x ∈ ℝ, f is differentiable at x.
+5.  For all x ∈ ℝ, f is differentiable at x.
     proof
     let x ∈ ℝ                                                         (K1)
 
-    7.1.  f has derivative d(x) at x
+    5.1.  f has derivative d(x) at x
           instantiate x := x in H3
 
-    7.2.  f is differentiable at x
-          def:differentiable-at L := d(x), from H2, 7.1
+    5.2.  f is differentiable at x
+          def:differentiable-at L := d(x), from H2, 5.1
 
-8.  For all x ∈ ℝ, g has derivative 1 at x.
+6.  For all x ∈ ℝ, g has derivative 1 at x.
     proof
     let x ∈ ℝ                                                         (K2)
 
-    8.1.  (x − 1, x + 1) ⊆ ℝ
+    6.1.  (x − 1, x + 1) ⊆ ℝ
           mun:open-interval-real a := x − 1, b := x + 1
 
-    8.2.  g has derivative 1 at x
-          thm:derivative-identity D := ℝ, r := 1, from 1, 5, 6, 8.1
+    6.2.  g has derivative 1 at x
+          thm:derivative-identity D := ℝ, r := 1, from 1, 4, 6.1
 
-9.  For all x ∈ ℝ, g is differentiable at x.
+7.  For all x ∈ ℝ, g is differentiable at x.
     proof
     let x ∈ ℝ                                                         (K3)
 
-    9.1.  g has derivative 1 at x
-          instantiate x := x in line 8
+    7.1.  g has derivative 1 at x
+          instantiate x := x in line 6
 
-    9.2.  g is differentiable at x
-          def:differentiable-at f := g, L := 1, from 9.1
+    7.2.  g is differentiable at x
+          def:differentiable-at f := g, L := 1, from 7.1
 
-10. f is differentiable on ℝ
-    def:differentiable-on, from 7
+8.  f is differentiable on ℝ
+    def:differentiable-on, from 5
 
-11. g is differentiable on ℝ
-    def:differentiable-on f := g, from 9
+9.  g is differentiable on ℝ
+    def:differentiable-on f := g, from 7
 
-12. f is continuous on ℝ
-    thm:differentiable-on-continuous D := ℝ, from H1, 1, 10
+10. f is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, from 1, 8
 
-13. g is continuous on ℝ
-    thm:differentiable-on-continuous D := ℝ, f := g, from 1, 5, 11
+11. g is continuous on ℝ
+    thm:differentiable-on-continuous D := ℝ, f := g, from 1, 9
 
-14. f is continuous on [a, b]
-    thm:continuous-on-part D := ℝ, from H1, 1, 2, 12
+12. f is continuous on [a, b]
+    thm:continuous-on-part D := ℝ, from 1, 2, 10
 
-15. g is continuous on [a, b]
-    thm:continuous-on-part D := ℝ, f := g, from 1, 2, 5, 13
+13. g is continuous on [a, b]
+    thm:continuous-on-part D := ℝ, f := g, from 1, 2, 11
 
-16. f is differentiable on (a, b)
-    mun:differentiable-on-part D := ℝ, U := ℝ, from H1, 1, 3, 10
+14. f is differentiable on (a, b)
+    mun:differentiable-on-part D := ℝ, U := ℝ, from 1, 3, 8
 
-17. g is differentiable on (a, b)
-    mun:differentiable-on-part D := ℝ, f := g, U := ℝ, from 1, 3, 5, 11
+15. g is differentiable on (a, b)
+    mun:differentiable-on-part D := ℝ, f := g, U := ℝ, from 1, 3, 9
 
-18. ξ ∈ (a, b). (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ).
-    obtain ξ: thm:cauchy-mean-value D := ℝ, from H1, H6, 1, 2, 5, 14, 15, 16, 17
+16. ξ ∈ (a, b). (f(b) − f(a))·g′(ξ) = (g(b) − g(a))·f′(ξ).
+    obtain ξ: thm:cauchy-mean-value D := ℝ, from H6, 1, 2, 12, 13, 14, 15
 
-19. f has derivative d(ξ) at ξ
+17. f has derivative d(ξ) at ξ
     instantiate x := ξ in H3
 
-20. g has derivative 1 at ξ
-    instantiate x := ξ in line 8
+18. g has derivative 1 at ξ
+    instantiate x := ξ in line 6
 
-21. f′(ξ) = d(ξ)
-    thm:derivative-value D := ℝ, from H1, H2, 1, 19
+19. f′(ξ) = d(ξ)
+    thm:derivative-value D := ℝ, from H2, 1, 17
 
-22. g′(ξ) = 1
-    thm:derivative-value D := ℝ, f := g, from 1, 5, 20
+20. g′(ξ) = 1
+    thm:derivative-value D := ℝ, f := g, from 1, 18
 
-23. (f(b) − f(a))·1 = (g(b) − g(a))·f′(ξ)
-    substitute g′(ξ) = 1 (line 22) into line 18
+21. (f(b) − f(a))·1 = (g(b) − g(a))·f′(ξ)
+    substitute g′(ξ) = 1 (line 20) into line 16
 
-24. (f(b) − f(a))·1 = (g(b) − g(a))·d(ξ)
-    substitute f′(ξ) = d(ξ) (line 21) into line 23
+22. (f(b) − f(a))·1 = (g(b) − g(a))·d(ξ)
+    substitute f′(ξ) = d(ξ) (line 19) into line 21
 
-25. f(b) − f(a) = (b − a)·d(ξ)
-    algebra, from D3, 24
+23. f(b) − f(a) = (b − a)·d(ξ)
+    algebra, from D3, 22
     requires f(a) ∈ ℝ: from H1
     requires f(b) ∈ ℝ: from H1
     requires d(ξ) ∈ ℝ: from H2
 
-26.  ξ ∈ ℝ and a < ξ and ξ < b
-     def:open-interval x := ξ, from 18
+24.  ξ ∈ ℝ and a < ξ and ξ < b
+     def:open-interval x := ξ, from 16
 
-27. There is ξ ∈ ℝ with a < ξ < b and f(b) − f(a) = (b − a)·d(ξ).
-    exhibit, from 25, 26
+25. There is ξ ∈ ℝ with a < ξ < b and f(b) − f(a) = (b − a)·d(ξ).
+    exhibit, from 23, 24
 
 lemma weighted-integral-shift
   note        With u and v the parts of the two integrals from x on,
@@ -905,10 +884,10 @@ let z(x) = 0, for x ∈ ℝ                                               (D6)
             u has derivative B at x − (−k)       algebra
 
     12.4. s has derivative B at x
-          thm:derivative-shift g := u, b := −k, from 2, 6, 11, 12.3
+          thm:derivative-shift g := u, b := −k, from 6, 11, 12.3
 
     12.5. w has derivative q·A − 1·B at x
-          mun:derivative-combination D := ℝ, f := v, g := s, from 4, 6, 8, 9, 10, 12.1, 12.4
+          mun:derivative-combination D := ℝ, f := v, g := s, from 6, 8, 9, 10, 12.1, 12.4
 
     12.6. exp(−(x + k)) = exp(−x)·q
           calculation
@@ -929,144 +908,137 @@ let z(x) = 0, for x ∈ ℝ                                               (D6)
     12.9. w has derivative z(x) at x
           substitute q·A − 1·B = z(x) (line 12.8) into line 12.5
 
-13.  For all x ∈ ℝ, z(x) ∈ ℝ.
-     membership, from D6
-
-14. z : ℝ → ℝ
-    mun:function-into, from 13
-    requires z is a function on ℝ: from D6
-
-15. For all n ∈ ℕ, w(n) = w(0).
+13. For all n ∈ ℕ, w(n) = w(0).
     proof
     let n ∈ ℕ                                                         (K2)
 
-    15.1. ξ ∈ ℝ. 0 < ξ < n. w(n) − w(0) = (n − 0)·z(ξ).
-          obtain ξ: lem:mean-value-on-the-line f := w, d := z, from 8, 12, 14
+    13.1. ξ ∈ ℝ. 0 < ξ < n. w(n) − w(0) = (n − 0)·z(ξ).
+          obtain ξ: lem:mean-value-on-the-line f := w, d := z, from 8, 12
           requires 0 < n: from K2
 
-    15.2. w(n) = w(0)
-          algebra, from D6, 15.1
+    13.2. w(n) = w(0)
+          algebra, from D6, 13.1
           requires w(n) ∈ ℝ: from 8
           requires w(0) ∈ ℝ: from 8
 
-16. For all n ∈ ℕ, v(n) ∈ ℝ.
+14. For all n ∈ ℕ, v(n) ∈ ℝ.
     membership, from 4
 
-17. (n ∈ ℕ ↦ v(n)) : ℕ → ℝ
-    mun:function-into, from 16
+15. (n ∈ ℕ ↦ v(n)) : ℕ → ℝ
+    mun:function-into, from 14
 
-18. lim(n → ∞) q·v(n) = q·0
-    thm:limit-multiple a := (n ∈ ℕ ↦ v(n)), from 4, 17
+16. lim(n → ∞) q·v(n) = q·0
+    thm:limit-multiple a := (n ∈ ℕ ↦ v(n)), from 4, 15
 
-19. For all n ∈ ℕ, n ≤ n + k.
+17. For all n ∈ ℕ, n ≤ n + k.
     inequalities, from H3
 
-20. For all n ∈ ℕ, u(n) ∈ ℝ.
+18. For all n ∈ ℕ, u(n) ∈ ℝ.
     membership, from 2
 
-21. (n ∈ ℕ ↦ u(n)) : ℕ → ℝ
-    mun:function-into, from 20
+19. (n ∈ ℕ ↦ u(n)) : ℕ → ℝ
+    mun:function-into, from 18
 
-22. For all n ∈ ℕ, n + k ∈ ℕ.
+20. For all n ∈ ℕ, n + k ∈ ℕ.
     membership
 
-23. lim(n → ∞) u(n + k) = 0
-    thm:limit-subsequence x := (n ∈ ℕ ↦ u(n)), s := (n ∈ ℕ ↦ n + k), from 2, 19, 21
-    requires (n ∈ ℕ ↦ n + k) : ℕ → ℕ: mun:function-into, from 22
+21. lim(n → ∞) u(n + k) = 0
+    thm:limit-subsequence x := (n ∈ ℕ ↦ u(n)), s := (n ∈ ℕ ↦ n + k), from 2, 17, 19
+    requires (n ∈ ℕ ↦ n + k) : ℕ → ℕ: mun:function-into, from 20
 
-24. lim(n → ∞) s(n) = 0
-    restate D4, 23
+22. lim(n → ∞) s(n) = 0
+    restate D4, 21
 
-25. For all n ∈ ℕ, q·v(n) ∈ ℝ.
+23. For all n ∈ ℕ, q·v(n) ∈ ℝ.
     membership, from 4
 
-26. For all n ∈ ℕ, s(n) ∈ ℝ.
+24. For all n ∈ ℕ, s(n) ∈ ℝ.
     membership, from 6
 
-27. lim(n → ∞) (q·v(n) − s(n)) = q·0 − 0
-    thm:limit-difference a := (n ∈ ℕ ↦ q·v(n)), b := (n ∈ ℕ ↦ s(n)), from 18, 24
-    requires (n ∈ ℕ ↦ q·v(n)) : ℕ → ℝ: mun:function-into, from 25
-    requires (n ∈ ℕ ↦ s(n)) : ℕ → ℝ: mun:function-into, from 26
+25. lim(n → ∞) (q·v(n) − s(n)) = q·0 − 0
+    thm:limit-difference a := (n ∈ ℕ ↦ q·v(n)), b := (n ∈ ℕ ↦ s(n)), from 16, 22
+    requires (n ∈ ℕ ↦ q·v(n)) : ℕ → ℝ: mun:function-into, from 23
+    requires (n ∈ ℕ ↦ s(n)) : ℕ → ℝ: mun:function-into, from 24
 
-28.  lim(n → ∞) (q·v(n) − s(n)) = 0
+26.  lim(n → ∞) (q·v(n) − s(n)) = 0
      substitute
-       lim(n → ∞) (q·v(n) − s(n)) = q·0 − 0       27
+       lim(n → ∞) (q·v(n) − s(n)) = q·0 − 0       25
        lim(n → ∞) (q·v(n) − s(n)) = 0             algebra
 
-29. q·v(n) − s(n) = w(0) for all n ≥ 1
+27. q·v(n) − s(n) = w(0) for all n ≥ 1
     proof
     let n ∈ ℕ                                                         (K3)
     assume n ≥ 1                                                      (A1)
 
-    29.1. q·v(n) − s(n) = w(0)
+    27.1. q·v(n) − s(n) = w(0)
           calculation
             q·v(n) − s(n) = w(n)       algebra, from D5
-                          = w(0)       15
+                          = w(0)       13
           requires v(n) ∈ ℝ: from 4
           requires s(n) ∈ ℝ: from 6
           requires s(0) ∈ ℝ: from 6
 
-30. For all n ∈ ℕ, q·v(n) − s(n) ∈ ℝ.
+28. For all n ∈ ℕ, q·v(n) − s(n) ∈ ℝ.
     membership, from 4, 6
 
-31. For all n ∈ ℕ, w(0) ∈ ℝ.
+29. For all n ∈ ℕ, w(0) ∈ ℝ.
     membership, from 8
 
-32. (n ∈ ℕ ↦ w(0)) : ℕ → ℝ
-    mun:function-into, from 31
+30. (n ∈ ℕ ↦ w(0)) : ℕ → ℝ
+    mun:function-into, from 29
 
-33. lim(n → ∞) w(0) = 0
-    thm:limit-of-equal-terms a := (n ∈ ℕ ↦ q·v(n) − s(n)), b := (n ∈ ℕ ↦ w(0)), K := 1, from 28, 29, 32
-    requires (n ∈ ℕ ↦ q·v(n) − s(n)) : ℕ → ℝ: mun:function-into, from 30
+31. lim(n → ∞) w(0) = 0
+    thm:limit-of-equal-terms a := (n ∈ ℕ ↦ q·v(n) − s(n)), b := (n ∈ ℕ ↦ w(0)), K := 1, from 26, 27, 30
+    requires (n ∈ ℕ ↦ q·v(n) − s(n)) : ℕ → ℝ: mun:function-into, from 28
 
-34. lim(n → ∞) w(0) = w(0)
+32. lim(n → ∞) w(0) = w(0)
     thm:limit-constant c := w(0), from 8
 
-35. w(0) = 0
-    thm:sequence-limit-unique x := (n ∈ ℕ ↦ w(0)), from 32, 33, 34
+33. w(0) = 0
+    thm:sequence-limit-unique x := (n ∈ ℕ ↦ w(0)), from 30, 31, 32
     requires w(0) ∈ ℝ: from 8
 
-36. q·M = u(k)
+34. q·M = u(k)
     calculation
       q·M = w(0) + u(k)       algebra, from D4, D5, 4
-          = u(k)              algebra, from 35
+          = u(k)              algebra, from 33
     requires u(k) ∈ ℝ: from 2
 
 let d(x) = −(f(x)·exp(−x)), for x ∈ ℝ                                 (D9)
     reads the slope of u
 
-37. For all x ∈ ℝ, d(x) ∈ ℝ.
+35. For all x ∈ ℝ, d(x) ∈ ℝ.
     membership, from D9, H1
 
-38. d : ℝ → ℝ
-    mun:function-into, from 37
+36. d : ℝ → ℝ
+    mun:function-into, from 35
     requires d is a function on ℝ: from D9
 
-39. For all x ∈ ℝ, u has derivative d(x) at x.
+37. For all x ∈ ℝ, u has derivative d(x) at x.
     proof
     let x ∈ ℝ                                                         (K4)
 
-    39.1. u has derivative d(x) at x
+    37.1. u has derivative d(x) at x
           instantiate x := x in line 2, from D9
 
-40. ξ ∈ ℝ. 0 < ξ < k. u(k) − u(0) = (k − 0)·d(ξ).
-    obtain ξ: lem:mean-value-on-the-line f := u, from 2, 38, 39
+38. ξ ∈ ℝ. 0 < ξ < k. u(k) − u(0) = (k − 0)·d(ξ).
+    obtain ξ: lem:mean-value-on-the-line f := u, from 36, 37
     requires 0 < k: from H3
 
-41. exp(−k)·M = L − k·(f(ξ)·exp(−ξ))
+39. exp(−k)·M = L − k·(f(ξ)·exp(−ξ))
     calculation
       exp(−k)·M = q·M                            D3
-                = u(k)                           36
-                = u(0) + (k − 0)·d(ξ)            algebra, from 40
+                = u(k)                           34
+                = u(0) + (k − 0)·d(ξ)            algebra, from 38
                 = L + (k − 0)·d(ξ)               substitute line 2
                 = L − k·(f(ξ)·exp(−ξ))           algebra, from D9
     requires u(k) ∈ ℝ: from 2
     requires u(0) ∈ ℝ: from 2
-    requires d(ξ) ∈ ℝ: from 38
+    requires d(ξ) ∈ ℝ: from 36
     requires f(ξ) ∈ ℝ: from H1
 
-42. There is ξ ∈ ℝ with 0 < ξ < k and exp(−k)·M = L − k·(f(ξ)·exp(−ξ)).
-    exhibit, from 40, 41
+40. There is ξ ∈ ℝ with 0 < ξ < k and exp(−k)·M = L − k·(f(ξ)·exp(−ξ)).
+    exhibit, from 38, 39
 
 lemma one-has-integer-moments
   let g : ℝ → ℝ                                                       (H1)
@@ -1216,7 +1188,7 @@ let G = g(0), an integer                                              (D3)
                   requires g(x) ∈ ℝ: from H1
 
     5.14. p has weighted integral 1·A − r·B
-          lem:weighted-integral-combination f := a, g := b, from K2, 5.2, 5.4, 5.11, 5.12, 5.13
+          lem:weighted-integral-combination f := a, g := b, from 5.2, 5.4, 5.11, 5.12, 5.13
 
     5.15. (q + 1 + 1)! = (q + 1)!·(q + 1 + 1)
           def:factorial n := q + 1
@@ -1315,7 +1287,7 @@ base
                   requires g(x) ∈ ℝ: from H1
 
     1.2.  h has integer moments
-          lem:same-values-same-moments, from H1, H2, K1, 1.1
+          lem:same-values-same-moments, from H2, 1.1
 
 step
 let m ∈ ℕ₀                                                            (K)
@@ -1355,7 +1327,7 @@ let G(x) = (x − r)^m·g(x), for x ∈ ℝ                                  (D3
           requires g(x) ∈ ℝ: from H1
 
 7.  h has integer moments
-    lem:times-linear g := G, from K3, 3, 5, 6
+    lem:times-linear g := G, from 3, 5, 6
 
 lemma product-has-integer-moments
   let t ∈ ℤ                                                           (H1)
@@ -1379,7 +1351,7 @@ base
                          = 1                                 mun:product-empty-range a := 1, b := 0
 
     1.2.  h has integer moments
-          lem:one-has-integer-moments, from K1, 1.1
+          lem:one-has-integer-moments, from 1.1
 
 step
 let m ∈ ℕ₀                                                            (K)
@@ -2274,10 +2246,10 @@ base
     assume 0 ≤ n                                                      (A1)
 
     1.1.  Σ(k = 0 to 0) a(k)·exp(k) = a(0)·exp(0)
-          mun:sum-single a := 0, from H2
+          mun:sum-single a := 0
 
     1.2.  Σ(k = 0 to 0) |a(k)| = |a(0)|
-          mun:sum-single a := 0, from H2
+          mun:sum-single a := 0
 
     1.3.  exp(0) = 1
           real arithmetic
@@ -2335,32 +2307,26 @@ assume m + 1 ≤ n                                                      (A2)
 8.  N ∈ ℤ. |p·N − exp(m + 1)·A| ≤ E.
     obtain N from line 7
 
-9.  For all k ∈ {0, …, m}, a(k)·exp(k) ∈ ℝ.
-    membership, from H2
-
-10. For all k ∈ {0, …, m}, |a(k)| ∈ ℝ.
-    mun:abs-real x := a(k), from H2
-
 let S = Σ(k = 0 to m) a(k)·exp(k), a real number                      (D3)
-    mun:sum-real a := 0, b := m, from 9
+    mun:sum-real a := 0, b := m
     reads the sum so far
 
 let W = Σ(k = 0 to m) |a(k)|, a real number                           (D4)
-    mun:sum-real a := 0, b := m, from 10
+    mun:sum-real a := 0, b := m
     reads the sizes of the coefficients so far
 
 let b = a(m + 1), an integer                                          (D5)
     membership, from H2
     reads the next coefficient
 
-11. Σ(k = 0 to m + 1) a(k)·exp(k) = S + b·exp(m + 1)
+9.  Σ(k = 0 to m + 1) a(k)·exp(k) = S + b·exp(m + 1)
     calculation
-      Σ(k = 0 to m + 1) a(k)·exp(k) = Σ(k = 0 to m) a(k)·exp(k) + a(m + 1)·exp(m + 1)      mun:sum-last n := m, from H2
+      Σ(k = 0 to m + 1) a(k)·exp(k) = Σ(k = 0 to m) a(k)·exp(k) + a(m + 1)·exp(m + 1)      mun:sum-last n := m
                                     = S + b·exp(m + 1)                                     algebra, from D3, D5
 
-12. Σ(k = 0 to m + 1) |a(k)| = W + |b|
+10. Σ(k = 0 to m + 1) |a(k)| = W + |b|
     calculation
-      Σ(k = 0 to m + 1) |a(k)| = Σ(k = 0 to m) |a(k)| + |a(m + 1)|      mun:sum-last n := m, from H2
+      Σ(k = 0 to m + 1) |a(k)| = Σ(k = 0 to m) |a(k)| + |a(m + 1)|      mun:sum-last n := m
                                = W + |a(m + 1)|                         D4
                                = W + |b|                                D5
 
@@ -2372,45 +2338,45 @@ let v = p·N − exp(m + 1)·A, a real number                             (D7)
     membership
     reads the error of the next term
 
-13. |u| ≤ W·E
+11. |u| ≤ W·E
     restate D3, D4, D6, 5
 
-14. |v| ≤ E
+12. |v| ≤ E
     restate D7, 8
 
-15. |b| ≥ 0
+13. |b| ≥ 0
     mun:abs-nonneg x := b
 
-16. |v|·|b| ≤ E·|b|
-    mun:multiply-le-nonneg x := |v|, y := E, c := |b|, from 14, 15
+14. |v|·|b| ≤ E·|b|
+    mun:multiply-le-nonneg x := |v|, y := E, c := |b|, from 12, 13
 
-17. |b·v| = |b|·|v|
+15. |b·v| = |b|·|v|
     mun:abs-product x := b, y := v
 
-18. |b·v| ≤ E·|b|
+16. |b·v| ≤ E·|b|
     calculation
-      |b·v| = |b|·|v|       17
+      |b·v| = |b|·|v|       15
             = |v|·|b|       algebra
-            ≤ E·|b|         16
+            ≤ E·|b|         14
 
-19. |u| + |b·v| ≤ W·E + E·|b|
-    inequalities, from 13, 18
+17. |u| + |b·v| ≤ W·E + E·|b|
+    inequalities, from 11, 16
 
-20. a(0)·A + p·(Z + b·N) − (S + b·exp(m + 1))·A = u + b·v
+18. a(0)·A + p·(Z + b·N) − (S + b·exp(m + 1))·A = u + b·v
     algebra, from D6, D7
     requires a(0) ∈ ℝ: from H2
 
-21. |a(0)·A + p·(Z + b·N) − (Σ(k = 0 to m + 1) a(k)·exp(k))·A| ≤ (Σ(k = 0 to m + 1) |a(k)|)·E
+19. |a(0)·A + p·(Z + b·N) − (Σ(k = 0 to m + 1) a(k)·exp(k))·A| ≤ (Σ(k = 0 to m + 1) |a(k)|)·E
     calculation
-      |a(0)·A + p·(Z + b·N) − (Σ(k = 0 to m + 1) a(k)·exp(k))·A| = |a(0)·A + p·(Z + b·N) − (S + b·exp(m + 1))·A|      substitute line 11
-                                                                = |u + b·v|                                         substitute line 20
+      |a(0)·A + p·(Z + b·N) − (Σ(k = 0 to m + 1) a(k)·exp(k))·A| = |a(0)·A + p·(Z + b·N) − (S + b·exp(m + 1))·A|      substitute line 9
+                                                                = |u + b·v|                                         substitute line 18
                                                                 ≤ |u| + |b·v|                                       thm:triangle-inequality a := u, b := b·v
-                                                                ≤ W·E + E·|b|                                       19
+                                                                ≤ W·E + E·|b|                                       17
                                                                 = (W + |b|)·E                                       algebra
-                                                                = (Σ(k = 0 to m + 1) |a(k)|)·E                      substitute line 12
+                                                                = (Σ(k = 0 to m + 1) |a(k)|)·E                      substitute line 10
 
-22. There is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to m + 1) a(k)·exp(k))·A| ≤ (Σ(k = 0 to m + 1) |a(k)|)·E.
-    exhibit, from 21
+20. There is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to m + 1) a(k)·exp(k))·A| ≤ (Σ(k = 0 to m + 1) |a(k)|)·E.
+    exhibit, from 19
 
 lemma constant-term-zero
   note        Hilbert's proof. Were a(0) not 0, take a large prime p. The
@@ -2439,14 +2405,14 @@ let X = ν^(ν + 1), a real number                                      (D5)
     reads the number whose powers the bound holds
 
 let W = Σ(k = 0 to d) |a(k)|, a real number                           (D6)
-    mun:sum-real a := 0, b := d, from H2
+    mun:sum-real a := 0, b := d
     reads the sizes of the coefficients
 
 1.  For all k ∈ {0, …, d}, |a(k)| ≥ 0.
     mun:abs-nonneg x := a(k), from H2
 
 2.  Σ(k = 0 to d) |a(k)| ≥ 0
-    mun:sum-nonneg a := 0, b := d, from H2, 1
+    mun:sum-nonneg a := 0, b := d, from 1
 
 3.  W ≥ 0
     restate D6, 2
@@ -2599,7 +2565,7 @@ let E = c·r, a real number                                            (D12)
     mun:product-nonneg x := c, y := r, from D12, 10, 38
 
 40. For all m ∈ ℕ₀, if m ≤ d then there is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to m) a(k)·exp(k))·A| ≤ (Σ(k = 0 to m) |a(k)|)·E.
-    lem:relation-shrinks, from H2, 33, 39
+    lem:relation-shrinks, from 33, 39
 
 41. If d ≤ d then there is Z ∈ ℤ with |a(0)·A + p·Z − (Σ(k = 0 to d) a(k)·exp(k))·A| ≤ (Σ(k = 0 to d) |a(k)|)·E.
     instantiate m := d in line 40
@@ -2678,7 +2644,7 @@ let z = a(0)·A + p·Z, an integer                                      (D13)
     requires a(0) ∈ ℝ: from H2
 
 56. p divides a(0)·A
-    def:divides d := p, n := a(0)·A, from H2, 55
+    def:divides d := p, n := a(0)·A, from 55
 
 57. p divides a(0) or p divides A
     thm:prime-divides-product m := a(0), n := A, from H2, 21, 56
@@ -2779,7 +2745,7 @@ base
     assume Σ(k = 0 to 0) a(k)·exp(k) = 0                              (A1)
 
     1.1.  a(0) = 0
-          lem:constant-term-zero d := 0, from A1, K1
+          lem:constant-term-zero d := 0, from A1
 
     1.2.  For all k ∈ {0, …, 0}, a(k) = 0.
           proof
@@ -2805,7 +2771,7 @@ let a : ℕ₀ → ℤ                                                        (K
 assume Σ(k = 0 to n + 1) a(k)·exp(k) = 0                              (A2)
 
 2.  a(0) = 0
-    lem:constant-term-zero d := n + 1, from A2, K3
+    lem:constant-term-zero d := n + 1, from A2
 
 let b(k) = a(k + 1), for k ∈ ℕ₀                                       (D3)
     reads the coefficients after the constant term
@@ -2818,7 +2784,7 @@ let b(k) = a(k + 1), for k ∈ ℕ₀                                       (D3)
     requires b is a function on ℕ₀: from D3
 
 5.  Σ(k = 0 to n + 1) a(k)·exp(k) = a(0)·exp(0) + Σ(k = 0 + 1 to n + 1) a(k)·exp(k)
-    mun:sum-first n := n + 1, from K3
+    mun:sum-first n := n + 1
 
 6.  For all k ∈ {0 + 1, …, n + 1}, a(k − 1 + 1)·exp(k − 1 + 1) = a(k)·exp(k).
     algebra
@@ -2856,8 +2822,8 @@ let b(k) = a(k + 1), for k ∈ ℕ₀                                       (D3)
 10. exp(1)·(Σ(k = 0 to n) b(k)·exp(k)) = 0
     calculation
       exp(1)·(Σ(k = 0 to n) b(k)·exp(k)) = Σ(k = 0 to n) exp(1)·(b(k)·exp(k))                      mun:sum-scaled a := 0, b := n, c := exp(1), from 4
-                                         = Σ(k = 0 to n) a(k + 1)·exp(k + 1)                       mun:sum-termwise a := 0, b := n, from K3, 4, 9
-                                         = Σ(k = 0 + 1 to n + 1) a(k − 1 + 1)·exp(k − 1 + 1)       mun:sum-shift a := 0, b := n, c := 1, from K3
+                                         = Σ(k = 0 to n) a(k + 1)·exp(k + 1)                       mun:sum-termwise a := 0, b := n, from 4, 9
+                                         = Σ(k = 0 + 1 to n + 1) a(k − 1 + 1)·exp(k − 1 + 1)       mun:sum-shift a := 0, b := n, c := 1
                                          = Σ(k = 0 + 1 to n + 1) a(k)·exp(k)                       mun:sum-termwise a := 0 + 1, b := n + 1, from 6, 7, 8
                                          = Σ(k = 0 to n + 1) a(k)·exp(k)                           algebra, from 2, 5
                                          = 0                                                       A2
@@ -2968,7 +2934,7 @@ theorem e-transcendental
                             requires k ≤ n: from C1
 
                   1.4.2.3.  a(k) ∈ ℤ
-                            mun:function-value f := a, from 1.3, 1.4.2.2
+                            mun:function-value f := a, from 1.4.2.2
 
                   1.4.2.4.  b(k) ∈ ℤ
                             membership, from 1.4.2.1, 1.4.2.3
@@ -3022,7 +2988,7 @@ theorem e-transcendental
 
     1.9.  Σ(k = 0 to n) b(k)·exp(k) = 0
           calculation
-            Σ(k = 0 to n) b(k)·exp(k) = Σ(k = 0 to n) a(k)·e^k       mun:sum-termwise a := 0, b := n, from 1.3, 1.5, 1.7
+            Σ(k = 0 to n) b(k)·exp(k) = Σ(k = 0 to n) a(k)·e^k       mun:sum-termwise a := 0, b := n, from 1.5, 1.7
                                       = F(e)                         1.8
                                       = 0                            1.1
 
@@ -3055,7 +3021,7 @@ theorem e-transcendental
     1.15. F(e + δ) = 0
           calculation
             F(e + δ) = Σ(k = 0 to n) a(k)·(e + δ)^k       instantiate z := e + δ in line 1.3
-                     = Σ(k = 0 to n) 0                    mun:sum-termwise a := 0, b := n, from 1.3, 1.14
+                     = Σ(k = 0 to n) 0                    mun:sum-termwise a := 0, b := n, from 1.14
                      = (n − 0 + 1)·0                      mun:sum-constant a := 0, b := n
                      = 0                                  algebra
           requires 0 ≤ n: inequalities, from 1.3

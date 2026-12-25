@@ -33,7 +33,7 @@ namespace Parley.Tests.Stdlib.Derivatives.ADifferenceHasTheDifferenceOfDerivativ
 
 theorem a_difference_has_the_difference_of_derivatives (A : Set ℝ) (hH1 : A ⊆ (Set.univ : Set ℝ)) (B : Set ℝ) (hH2 : B ⊆ (Set.univ : Set ℝ)) (u : ℝ → ℝ) (hH3 : Set.MapsTo u A (Set.univ : Set ℝ)) (v : ℝ → ℝ) (hH4 : Set.MapsTo v B (Set.univ : Set ℝ)) (t : ℝ) (p : ℝ) (q : ℝ) (hH8 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ A) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((u x - u t) / (x - t) - p) < ε))) (hH9 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ B) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((v x - v t) / (x - t) - q) < ε))) :
     (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ A ∩ B) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs (((u - v) x - (u - v) t) / (x - t) - (p - q)) < ε))) := by
-  -- 1. thm:derivative-difference D := A, E := B, f := u, g := v, c := t, L := p, M := q, from H1, H2, H3, H4, H8, H9
+  -- 1. thm:derivative-difference D := A, E := B, f := u, g := v, c := t, L := p, M := q, from H1, H2, H8, H9
   exact (Parley.Stdlib.Derivatives.DerivativeDifference.derivative_difference (D := A) hH1 (E := B) hH2 (f := u) (Set.mapsTo_univ _ _) (g := v) (Set.mapsTo_univ _ _) (c := t) (L := p) (M := q) hH8 hH9)
 
 end Parley.Tests.Stdlib.Derivatives.ADifferenceHasTheDifferenceOfDerivatives

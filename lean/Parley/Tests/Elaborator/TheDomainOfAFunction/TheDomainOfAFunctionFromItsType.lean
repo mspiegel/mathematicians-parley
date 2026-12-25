@@ -27,7 +27,7 @@ namespace Parley.Tests.Elaborator.TheDomainOfAFunction.TheDomainOfAFunctionFromI
 
 theorem the_domain_of_a_function_from_its_type (I : Set ℝ) (hH1 : I ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f I (Set.univ : Set ℝ)) :
     I = I := by
-  -- 1. mun:function-domain, from H2
+  -- 1. mun:function-domain
   exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := I) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
 
 end Parley.Tests.Elaborator.TheDomainOfAFunction.TheDomainOfAFunctionFromItsType

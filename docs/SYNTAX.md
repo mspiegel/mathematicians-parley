@@ -872,7 +872,8 @@ of
   above 0. A power's base is not zero unless its exponent is said in ℕ₀.
 
   The condition is the step's to write or cite wherever the operation is
-  written: in a claim, a requires line, a calculation row or a let's rule.
+  written: in a claim, a requires line, a calculation row, a let's rule or a
+  define's.
   It goes unwritten only where the page says it once:
     - of a term of numerals alone in plain arithmetic, numerals joined by
       +, −, ·, / and whole powers, that `arithmetic` decides: `3`, `1 − 2`
@@ -928,10 +929,10 @@ not a rule: its values are said by a line, as any function's are.
 `let k ∈ ℕ` is still cited for k ≥ 1 and k ≠ 0, which the line says beyond
 the membership. A citation made only for one of these memberships is a line
 doing no work, in a step's citation and in a requires line's reason alike,
-and the checker reports both. A step resting on a method uses each line it
-cites in the same sense: taken away, the method no longer decides the
-claim, or leaves one of its hypotheses unsaid
-(`checker::formulas::check_method_cites_used`). An item cited for a step
+and the checker reports both. A step uses each line it cites in the same
+sense, whatever its reason: taken away, the reason no longer gives the
+claim, or leaves something it asks unsaid (`checker::work::check_work`).
+An item cited for a step
 does work the same way: a step whose claim a line it cites already makes,
 `t ⊆ A  def:subset, from 3.4` where 3.4 says t ⊆ A, is refused, and
 `restate` is the word for it. Only the one statement is meant: n ≥ n is
@@ -1226,7 +1227,7 @@ its domain. So a let stands below the lines its conditions rest on:
       ...
 
 let m = min(1, ε/(2·t)), a real number                                (D3)
-       mun:min-real x := 1, y := ε/(2·t), from 7.7
+       mun:min-real x := 1, y := ε/(2·t)
        requires 2·t ≠ 0: from 7.5
        reads the smaller of 1 and ε/(2·t)
 ```

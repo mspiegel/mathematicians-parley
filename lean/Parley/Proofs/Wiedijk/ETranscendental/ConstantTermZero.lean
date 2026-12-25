@@ -83,7 +83,7 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
     intro k h_k
     have hI : abs (a k) ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (a k : ℂ))))
     exact hI
-  -- 2. mun:sum-nonneg a := 0, b := d, from H2, 1
+  -- 2. mun:sum-nonneg a := 0, b := d, from 1
   have s2 : (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k) : ℤ)) ≥ 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_nonneg (t := (fun k : ℤ => abs (a k))) (a := (0 : ℤ)) (b := d) s1)
   -- 3. restate D6, 2
   have s3 : W ≥ 0 := by (have h := s2; simp only [hD6] at h ⊢; push_cast at h ⊢; exact_mod_cast h)
@@ -148,7 +148,7 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   -- 29. lem:integers-near-the-powers-of-e n := ν, from 27
   have s29 : ∃ A : ℤ, j + 1 ∣ A - (∏ i ∈ Finset.Icc (1 : ℤ) ν, ((0 - i) ^ (j + 1).toNat : ℤ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 ν → (∃ N : ℤ, abs (((j : ℝ) + 1) * (N : ℝ) - Real.exp (k : ℝ) * (A : ℝ)) ≤ (ν : ℝ) * Real.exp (ν : ℝ) * (ν : ℝ) ^ ν.toNat * (((ν : ℝ) ^ (ν + 1).toNat) ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ)))) := by exact (Parley.Proofs.Wiedijk.ETranscendental.IntegersNearThePowersOfE.integers_near_the_powers_of_e (n := ν) hD3_pos (j := j) s27)
   -- 30. substitute j + 1 = p (line 28) into line 29
-  have r2552_1 : (LeanBridges.Counting.factorial j : ℤ) ≠ 0 := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nonzero (n := j) (le_of_lt s27))
+  have r2518_1 : (LeanBridges.Counting.factorial j : ℤ) ≠ 0 := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nonzero (n := j) (le_of_lt s27))
   have s30 : ∃ A : ℤ, p ∣ A - (∏ i ∈ Finset.Icc (1 : ℤ) ν, ((0 - i) ^ p.toNat : ℤ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 ν → (∃ N : ℤ, abs ((p : ℝ) * (N : ℝ) - Real.exp (k : ℝ) * (A : ℝ)) ≤ (ν : ℝ) * Real.exp (ν : ℝ) * (ν : ℝ) ^ ν.toNat * (((ν : ℝ) ^ (ν + 1).toNat) ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ)))) := by
     have e_line : ∃ A : ℤ, j + 1 ∣ A - (∏ i ∈ Finset.Icc (1 : ℤ) ν, ((0 - i) ^ (j + 1).toNat : ℤ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 ν → (∃ N : ℤ, abs (((j + 1 : ℤ) : ℝ) * (N : ℝ) - Real.exp (k : ℝ) * (A : ℝ)) ≤ (ν : ℝ) * Real.exp (ν : ℝ) * (ν : ℝ) ^ ν.toNat * (((ν : ℝ) ^ (ν + 1).toNat) ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ)))) := by exact_mod_cast s29
     exact Eq.subst (motive := (fun t : ℤ => ∃ A : ℤ, t ∣ A - (∏ i ∈ Finset.Icc (1 : ℤ) ν, ((0 - i) ^ t.toNat : ℤ)) ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 ν → (∃ N : ℤ, abs ((t : ℝ) * (N : ℝ) - Real.exp (k : ℝ) * (A : ℝ)) ≤ (ν : ℝ) * Real.exp (ν : ℝ) * (ν : ℝ) ^ ν.toNat * (((ν : ℝ) ^ (ν + 1).toNat) ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ)))))) s28 e_line
@@ -180,7 +180,7 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   have s38 : r ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := X ^ j.toNat) (y := (LeanBridges.Counting.factorial j : ℝ)) s35 (by exact_mod_cast s37))
   -- 39. mun:product-nonneg x := c, y := r, from D12, 10, 38
   have s39 : E ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := c) (y := r) s10 s38)
-  -- 40. lem:relation-shrinks, from H2, 33, 39
+  -- 40. lem:relation-shrinks, from 33, 39
   have s40 : ∀ m : ℤ, 0 ≤ m → m ≤ d → (∃ Z : ℤ, abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) - (∑ k ∈ Finset.Icc (0 : ℤ) m, ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) * (A : ℝ)) ≤ (∑ k ∈ Finset.Icc (0 : ℤ) m, (abs (a k : ℝ) : ℝ)) * E) := by exact (Parley.Proofs.Wiedijk.ETranscendental.RelationShrinks.relation_shrinks (n := d) hH1 (a := a) (p := p) s21a (A := A) (E := E) s39 s33)
   -- 41. instantiate m := d in line 40
   have s41 : d ≤ d → (∃ Z : ℤ, abs ((a 0 : ℝ) * (A : ℝ) + (p : ℝ) * (Z : ℝ) - (∑ k ∈ Finset.Icc (0 : ℤ) d, ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) * (A : ℝ)) ≤ (∑ k ∈ Finset.Icc (0 : ℤ) d, (abs (a k : ℝ) : ℝ)) * E) := by exact (s40 d hH1)
@@ -209,7 +209,7 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   -- 46. instantiate n := j in line 19, from 25, 27
   have s46 : abs (X ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ) - 0) < ε := by exact (s19b j s27 s25)
   -- 47. substitute
-  have r2632_1 : 0 ≤ j := by exact le_of_lt s27
+  have r2598_1 : 0 ≤ j := by exact le_of_lt s27
   have s47 : abs r < ε := by
     have c1 : X ^ j.toNat / (LeanBridges.Counting.factorial j : ℝ) - 0 = r := by (have h := congrArg (fun t : ℝ => t - 0) hD11.symm; push_cast [sub_zero] at h ⊢; exact_mod_cast h)
     have row1 : abs r < ε := Eq.subst (motive := (fun t : ℝ => abs t < ε)) c1 s46
@@ -219,12 +219,12 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   -- 49. substitute |r| = r (line 48) into line 47
   have s49 : r < ε := Eq.subst (motive := (fun t : ℝ => t < ε)) s48 s47
   -- 50. calculation
-  have r2644_1 : w ≠ 0 := by exact s14
+  have r2610_1 : w ≠ 0 := by exact s14
   have s50 : w * r < 1 := by
     calc w * r < w * ε := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := r) (y := ε) (c := w) s12)).mp s49
       _ = 1 := by
           simp only [hD8] at s49 ⊢
-          have hz1 : w ≠ 0 := r2644_1; field
+          have hz1 : w ≠ 0 := r2610_1; field
   -- 51. algebra, from D7, D12
   have s51 : W * E = w * r - r := by
     simp only [hD7, hD12] at ⊢
@@ -250,7 +250,7 @@ lemma constant_term_zero (d : ℤ) (hH1 : 0 ≤ d) (a : ℤ → ℤ) (hH3 : (∑
   have s55 : a 0 * A = p * -Z := by
     simp only [hD13] at s54
     linear_combination s54
-  -- 56. def:divides d := p, n := a(0)·A, from H2, 55
+  -- 56. def:divides d := p, n := a(0)·A, from 55
   have s56 : p ∣ a 0 * A := ((Parley.Items.Stdlib.Divisibility.def_divides (d := p) (n := a 0 * A))).mpr ⟨-Z, s55⟩
   -- 57. thm:prime-divides-product m := a(0), n := A, from H2, 21, 56
   have s57 : p ∣ a 0 ∨ p ∣ A := by exact ((Parley.Items.Stdlib.Divisibility.thm_prime_divides_product (p := p) s21a s21b (m := a 0) (n := A))).mp s56

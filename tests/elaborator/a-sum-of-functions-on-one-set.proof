@@ -16,7 +16,7 @@ theorem a-sum-of-functions-on-one-set-with-derivative-zero
   then f has derivative 0 + m at c
 
 1.  f + h : D ∩ D → ℝ
-    mun:function-sum-type X := D, Y := D, g := h, from H1, H2, H3
+    mun:function-sum-type X := D, Y := D, g := h, from H1
 
 2.  f + h : D → ℝ
     substitute
@@ -24,7 +24,7 @@ theorem a-sum-of-functions-on-one-set-with-derivative-zero
       f + h : D → ℝ                                        mun:intersection-self A := D
 
 3.  f has derivative 0 + m at c
-    mun:derivative-plus-linear f := f + h, g := f, K := 0, from H1, H2, H4, H6, H7, 2
+    mun:derivative-plus-linear f := f + h, g := f, K := 0, from H1, H4, H6, H7, 2
 
 theorem a-sum-with-a-function-on-the-line-with-derivative-zero
   note        The same where h is on all of ℝ: D and ℝ have D in common.
@@ -39,4 +39,4 @@ theorem a-sum-with-a-function-on-the-line-with-derivative-zero
   then f has derivative 0 + m at c
 
 1.  f has derivative 0 + m at c
-    mun:derivative-plus-linear f := f + h, g := f, K := 0, from H1, H2, H4, H6, H7, H8
+    mun:derivative-plus-linear f := f + h, g := f, K := 0, from H1, H4, H6, H7, H8

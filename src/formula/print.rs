@@ -107,15 +107,6 @@ impl Grammar {
             .find(|n| *n.literal == *literal && leaves_holes_out(n))
     }
 
-    /// Which child of a node its pattern writes as a formula and reads as a
-    /// function (`Maps`), counted from 0: the sequence of `lim(n → ∞) 1/n =
-    /// 0`. None for a node of any other notation.
-    pub fn mapped_child(&self, node: &Node) -> Option<usize> {
-        let n = self.placed_by(node.spelling())?;
-        let m = n.maps?;
-        n.places.as_ref()?.iter().position(|p| *p == m.formula)
-    }
-
     /// The pattern of this record and literal that joins two neighbouring
     /// holes into a set the page never writes alone, `there is _ : _ → _
     /// with _`, where it has one.

@@ -141,4 +141,4 @@ theorem values-counted
   then |g[A]| ≤ |A|
 
 1.  |g[A]| ≤ |A|
-    thm:size-of-image, from H3, H4
+    thm:size-of-image, from H4

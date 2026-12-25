@@ -79,7 +79,7 @@ theorem continuous-at-epsilon
 2.  c ∈ D
     substitute
       c ∈ the domain of f      1
-      c ∈ D                    mun:function-domain, from H2
+      c ∈ D                    mun:function-domain
 
 3.  For all ε > 0, there exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of f, and (|f(x) − f(c)| < ε for all x ∈ ℝ with 0 < |x − c| < δ).
     def:limit a := c, L := f(c), from 1
@@ -213,10 +213,10 @@ theorem continuous-sum
   then f + g is continuous on D
 
 1.  the domain of f = D
-    mun:function-domain, from H2
+    mun:function-domain
 
 2.  the domain of g = D
-    mun:function-domain, from H3
+    mun:function-domain
 
 3.  D ⊆ D
     mun:subset-self
@@ -356,10 +356,10 @@ theorem continuous-difference
   then f − g is continuous on D
 
 1.  the domain of f = D
-    mun:function-domain, from H2
+    mun:function-domain
 
 2.  the domain of g = D
-    mun:function-domain, from H3
+    mun:function-domain
 
 3.  D ⊆ D
     mun:subset-self
@@ -656,7 +656,7 @@ let t = |b| + 1, a real number                                        (D4)
     mun:quotient-real x := ε, y := 2·t, from 11
 
 let n = min(ε/(2·s), ε/(2·t)), a real number                          (D5)
-    mun:min-real x := ε/(2·s), y := ε/(2·t), from 9, 13
+    mun:min-real x := ε/(2·s), y := ε/(2·t)
     requires 2·s ≠ 0: from 7
     requires 2·t ≠ 0: from 11
     reads the smaller of ε/(2·s) and ε/(2·t)
@@ -745,10 +745,10 @@ theorem continuous-product
   then f·g is continuous on D
 
 1.  the domain of f = D
-    mun:function-domain, from H2
+    mun:function-domain
 
 2.  the domain of g = D
-    mun:function-domain, from H3
+    mun:function-domain
 
 3.  D ⊆ D
     mun:subset-self
@@ -866,7 +866,7 @@ theorem continuous-scaled
   then k·f is continuous on D
 
 1.  the domain of f = D
-    mun:function-domain, from H2
+    mun:function-domain
 
 2.  D ⊆ D
     mun:subset-self
@@ -1119,7 +1119,7 @@ theorem continuous-at-from-on
     mun:in-subset, from H1, 5
 
 7.  the domain of f = D
-    mun:function-domain, from H2
+    mun:function-domain
 
 8.  c ∈ the domain of f
     substitute
@@ -1345,7 +1345,7 @@ theorem continuous-power
                   exhibit, from 7.2.7, 7.2.8
 
 8.  For all c ∈ D, for all ε > 0, there exists δ > 0 such that |x^n − c^n| < ε for all x ∈ D with |x − c| < δ.
-    instantiate k := n in line 7, from H2
+    instantiate k := n in line 7
 
 9.  (the function h on D with h(x) = x^n) is continuous on D
     D2 f := (the function h on D with h(x) = x^n), from 6, 8
@@ -1514,7 +1514,7 @@ theorem continuous-quotient
   then h is continuous on D
 
 1.  the domain of h = D
-    mun:function-domain, from H4
+    mun:function-domain
 
 2.  D ⊆ D
     mun:subset-self
@@ -1662,7 +1662,7 @@ theorem continuous-number-minus
   then g is continuous on D
 
 1.  the domain of g = D
-    mun:function-domain, from H3
+    mun:function-domain
 
 2.  D ⊆ D
     mun:subset-self
@@ -1737,7 +1737,7 @@ theorem continuous-reciprocal
   then h is continuous on D
 
 1.  the domain of h = D
-    mun:function-domain, from H3
+    mun:function-domain
 
 2.  D ⊆ D
     mun:subset-self

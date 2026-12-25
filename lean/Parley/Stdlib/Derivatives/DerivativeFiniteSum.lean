@@ -105,7 +105,7 @@ theorem derivative_finite_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
           _ = a 1 * x + a 0 := by
               refine (show a 0 * x ^ 0 + a (0 + 1) * x ^ (0 + 1) = a 1 * x + a 0 ↔ a 0 * x ^ 0 + a 1 * x = a 1 * x + a 0 by simp only [zero_add, pow_one]).mpr ?_
               ring1
-      -- 5.1.2. thm:derivative-linear h := p, m := a(1), b := a(0), from H1, H7, H8, K1, 5.1.1
+      -- 5.1.2. thm:derivative-linear h := p, m := a(1), b := a(0), from H1, H7, H8, 5.1.1
       have s5_1_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((p x - p c) / (x - c) - a 1) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeLinear.derivative_linear (D := D) hH1 (h := p) (Set.mapsTo_univ _ _) (m := a 1) (b := a 0) (c := c) (r := r) hH7 hH8 s5_1_1)
       -- 5.1.3. calculation
       have s5_1_3 : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat : ℝ)) = a 1 := by
@@ -207,7 +207,7 @@ theorem derivative_finite_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (a k * x ^ k.toNat : ℝ)) + a (m + 1 + 1) * x ^ (m + 1 + 1).toNat := by exact (Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => a k * x ^ k.toNat)) (n := m + 1) (add_nonneg (hK3) (by norm_num)))
           _ = s x + a (m + 1 + 1) * x ^ (m + 1 + 1).toNat := congrArg (fun t : ℝ => t + a (m + 1 + 1) * x ^ (m + 1 + 1).toNat) s5_22_2.symm
           _ = s x + q x := congrArg (fun t : ℝ => s x + t) s5_22_3.symm
-      -- 5.23. thm:derivative-sum-by-rule f := s, g := q, h := p, from H1, K4, 5.4, 5.5, 5.20, 5.21, 5.22
+      -- 5.23. thm:derivative-sum-by-rule f := s, g := q, h := p, from H1, 5.4, 5.5, 5.20, 5.21, 5.22
       have r2237_1 : c ∈ D := by exact s2
       have s5_23 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((p x - p c) / (x - c) - ((∑ k ∈ Finset.Icc (0 : ℤ) m, (((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat : ℝ)) + (0 * w c + e c * (((m : ℝ) + 1 + 1) * c ^ (m + 1).toNat)))) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeSumByRule.derivative_sum_by_rule (D := D) hH1 (f := s) (Set.mapsTo_univ _ _) (g := q) (Set.mapsTo_univ _ _) (h := p) (Set.mapsTo_univ _ _) (c := c) (L := ∑ k ∈ Finset.Icc (0 : ℤ) m, (((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat : ℝ)) (M := 0 * w c + e c * (((m : ℝ) + 1 + 1) * c ^ (m + 1).toNat)) s5_22 s5_5 s5_21)
       -- 5.24. instantiate x := c in line 5.6, from 2
@@ -224,7 +224,7 @@ theorem derivative_finite_sum (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (((k : ℝ) + 1) * a (k + 1) * c ^ k.toNat : ℝ)) := s5_25.symm
       -- 5.27. substitute Σ(k = 0 to m) (k + 1)·a(k + 1)·c^k + (0·w(c) + e(c)·(((m + 1) + 1)·c^(m + 1))) = Σ(k = 0 to m + 1) (k + 1)·a(k + 1)·c^k (line 5.26) into line 5.23
       exact Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((p x - p c) / (x - c) - t) < ε)))) s5_26 s5_23
-  -- 6. instantiate m := n, p := h in line 5, from H3, H4, H9
+  -- 6. instantiate m := n, p := h in line 5, from H4, H9
   exact (s5 n hH3 h (Set.mapsTo_univ _ _) hH9)
 
 end Parley.Stdlib.Derivatives.DerivativeFiniteSum

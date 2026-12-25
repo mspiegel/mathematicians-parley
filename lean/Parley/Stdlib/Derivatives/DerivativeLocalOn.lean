@@ -79,14 +79,14 @@ theorem derivative_local_on (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E 
       have s4_8_2 : F x = f x := by exact (hH8 x s4_8_1)
       -- 4.8.3. restate 4.8.2
       exact s4_8_2.symm
-    -- 4.9. thm:derivative-local g := F, L := f′(c), from H1, H2, H6, H7, 4.3, 4.4, 4.6, 4.7, 4.8
+    -- 4.9. thm:derivative-local g := F, L := f′(c), from H1, H2, 4.3, 4.4, 4.6, 4.7, 4.8
     exact (Parley.Stdlib.Derivatives.DerivativeLocal.derivative_local (D := D) hH1 (E := E) hH2 (f := f) (Set.mapsTo_univ _ _) (g := F) (Set.mapsTo_univ _ _) (c := c) (L := (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) c) (r := r) s4_6a s4_7 s4_8 s4_4)
   -- 5. proof
   have s5 : ∀ c ∈ U, ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ E) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((F x - F c) / (x - c) - L) < ε)) := by
     intro c hK4
     -- 5.1. instantiate c := c in line 4, from K4
     have s5_1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ E) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((F x - F c) / (x - c) - (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) c) < ε)) := by exact (s4 c hK4)
-    -- 5.2. mun:derivative-real-on x := c, from H1, H3, H6, H9, K4
+    -- 5.2. mun:derivative-real-on x := c, from H1, H3, H9, K4
     -- 5.3. D2 f := F, from 5.1, 5.2
     exact ⟨(fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) c, s5_1⟩
   -- 6. D3 f := F, from 5
@@ -98,9 +98,9 @@ theorem derivative_local_on (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E 
     have s7_1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ E) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((F a - F x) / (a - x) - (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) x) < ε)) := by exact (s4 x hK5)
     -- 7.2. mun:subset-transitive, from H1, H3
     have s7_2 : U ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := U) (Y := D) (Z := (Set.univ : Set ℝ)) hH3 hH1)
-    -- 7.3. mun:derivative-real-on, from H1, H3, H6, H9, K5
+    -- 7.3. mun:derivative-real-on, from H1, H3, H9, K5
     -- 7.4. mun:in-subset, from K5, 7.2
-    -- 7.5. thm:derivative-value D := E, f := F, c := x, L := f′(x), from H2, H7, 7.1, 7.3, 7.4
+    -- 7.5. thm:derivative-value D := E, f := F, c := x, L := f′(x), from H2, 7.1, 7.3, 7.4
     exact (Parley.Stdlib.Derivatives.DerivativeValue.derivative_value (D := E) hH2 (f := F) (Set.mapsTo_univ _ _) (c := x) (L := (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) x) s7_1).2
   -- 8. join 6, 7
   have s8a : ∀ c ∈ U, ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ E) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((F x - F c) / (x - c) - L) < ε)) := s6

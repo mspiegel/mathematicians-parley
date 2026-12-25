@@ -75,9 +75,9 @@ theorem taylor_step (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
   have s4 : ∀ t : ℝ, g t = P t + r t := by simp (disch := omega) only [hD2, implies_true]
   -- 5. mun:subset-self X := ℝ
   have s5 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
-  -- 6. thm:taylor-polynomial-derivative, from H1, H2, H12, H13, H14, H15, H16
+  -- 6. thm:taylor-polynomial-derivative, from H1, H12, H14, H16
   have s6 : ∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((P a - P x) / (a - x) - Q x) < ε)) := by exact (Parley.Stdlib.Taylor.TaylorPolynomialDerivative.taylor_polynomial_derivative (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (n := n) hH10 (c := c) hH12 (P := P) hH14 (Q := Q) hH16)
-  -- 7. thm:remainder-term-derivative n := n + 1, from 1, 2
+  -- 7. thm:remainder-term-derivative n := n + 1, from 1
   have s7 : ∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((r a - r x) / (a - x) - K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat) < ε)) := by exact (Parley.Proofs.Wiedijk.Taylor.RemainderTermDerivative.remainder_term_derivative (c := c) (K := K) (n := n + 1) (add_nonneg (hH10) (by norm_num)) (r := r) s1)
   -- 8. proof
   have s8 : ∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((g a - g x) / (a - x) - (Q x + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat)) < ε)) := by
@@ -86,7 +86,7 @@ theorem taylor_step (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
     have s8_1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((P a - P x) / (a - x) - Q x) < ε)) := by exact (s6 x)
     -- 8.2. instantiate x := x in line 7
     have s8_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((r a - r x) / (a - x) - K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat) < ε)) := by exact (s7 x)
-    -- 8.3. thm:derivative-sum-by-rule D := ℝ, f := P, g := r, h := g, c := x, L := Q(x), M := K/(n + 1)!·(x − c)ⁿ⁺¹, from H13, 2, 3, 4, 5, 8.1, 8.2
+    -- 8.3. thm:derivative-sum-by-rule D := ℝ, f := P, g := r, h := g, c := x, L := Q(x), M := K/(n + 1)!·(x − c)ⁿ⁺¹, from 3, 4, 5, 8.1, 8.2
     exact (Parley.Stdlib.Derivatives.DerivativeSumByRule.derivative_sum_by_rule (D := (Set.univ : Set ℝ)) s5 (f := P) (Set.mapsTo_univ _ _) (g := r) (Set.mapsTo_univ _ _) (h := g) (Set.mapsTo_univ _ _) (c := x) (L := Q x) (M := K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat) (by simpa only [Set.mem_univ, forall_const] using s4) s8_1 s8_2)
   -- 9. proof
   have s9 : ∀ x : ℝ, ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((g a - g x) / (a - x) - L) < ε)) := by
@@ -116,7 +116,7 @@ theorem taylor_step (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ �
     calc f z = P z + K / (LeanBridges.Counting.factorial (n + 1 + 1) : ℝ) * (z - c) ^ (n + 1 + 1).toNat := hH18
       _ = P z + r z := by simp (disch := omega) only [hD1]
       _ = g z := by simp (disch := omega) only [hD2]
-  -- 15. obtain w: thm:equal-slopes-between, from H1, H2, H5, H6, H7, H8, H9, 3, 9, 13, 14
+  -- 15. obtain w: thm:equal-slopes-between, from H1, H5, H6, H7, H8, H9, 3, 9, 13, 14
   obtain ⟨w, s15a, ⟨s15b, s15c⟩⟩ := (Parley.Proofs.Wiedijk.Taylor.EqualSlopesBetween.equal_slopes_between (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (g := g) (a := a) (b := b) hH5 (c := c) hH6 (z := z) hH7 hH8 hH9 s9 s13 s14)
   -- 16. instantiate x := w in line 8
   have s16 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (w - δ) (w + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - w) ∧ abs (x - w) < δ → abs ((g x - g w) / (x - w) - (Q w + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (w - c) ^ (n + 1).toNat)) < ε)) := by exact (s8 w)

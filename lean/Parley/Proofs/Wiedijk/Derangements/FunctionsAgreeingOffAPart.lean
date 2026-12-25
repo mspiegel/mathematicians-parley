@@ -155,7 +155,7 @@ lemma functions_agreeing_off_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2
       -- 1.17.6. calculation
       have s1_17_6 : v a = y := by
         calc v a = (u ∘ r) a := by simp (disch := omega) only [hD4]
-          _ = u (r a) := by exact (Parley.Items.Stdlib.Functions.mun_composition_value (Y := A) (X := A) (f := r) (g := u) (x := a) (W := A) s1_5a s1_17_3a.1 hA1.1)
+          _ = u (r a) := by exact (Parley.Items.Stdlib.Functions.mun_composition_value (Y := A) (X := A) (f := r) (g := u) (x := a) (W := A) s1_5a s1_17_3a.1 hK3)
           _ = u z := congrArg (fun t : α => u t) s1_17_3b
           _ = y := s1_17_1b.symm
       -- 1.17.7. proof
@@ -180,7 +180,7 @@ lemma functions_agreeing_off_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2
         have s1_17_7_4 : r x = x := by simp (disch := omega) only [hD3, ↓ite_eq_right s1_17_7_2, ↓ite_eq_right s1_17_7_3]
         -- 1.17.7.5. calculation
         calc v x = (u ∘ r) x := by simp (disch := omega) only [hD4]
-          _ = u (r x) := by exact (Parley.Items.Stdlib.Functions.mun_composition_value (Y := A) (X := A) (f := r) (g := u) (x := x) (W := A) s1_17_7_1a s1_17_3a.1 hA1.1)
+          _ = u (r x) := by exact (Parley.Items.Stdlib.Functions.mun_composition_value (Y := A) (X := A) (f := r) (g := u) (x := x) (W := A) s1_17_7_1a s1_17_3a.1 hK3)
           _ = u x := congrArg (fun t : α => u t) s1_17_7_4
       -- 1.17.8. proof
       have s1_17_8 : ∀ x ∈ A \ Z, x = a ∨ x ∈ A \ (Z ∪ ({a} : Set α)) := by
@@ -282,8 +282,8 @@ lemma functions_agreeing_off_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2
     have s1_21 : (W.ncard : ℤ) = ((Z ∪ ({a} : Set α)).ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.Derangements.OneToOneImageSize.one_to_one_image_size (A := A) hH2 (f := u) hA1 (Y := Z ∪ ({a} : Set α)) s1_8)
     -- 1.22. mun:card-add-one, from 1.5, 1.19
     have s1_22 : ((Z ∪ ({a} : Set α)).ncard : ℤ) = (Z.ncard : ℤ) + 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_add_one (X := Z) (a := a) s1_19 s1_5b)
-    -- 1.23. mun:image-within, from A1, D2
-    have s1_23 : W ⊆ A := by exact (Parley.Items.Stdlib.Functions.mun_image_within (X := A) (W := A) (Y := Z ∪ ({a} : Set α)) (f := u) hA1.1)
+    -- 1.23. mun:image-within, from D2
+    have s1_23 : W ⊆ A := by exact (Parley.Items.Stdlib.Functions.mun_image_within (X := A) (W := A) (Y := Z ∪ ({a} : Set α)) (f := u) hK3)
     -- 1.24. mun:finite-part, from H2, 1.23
     have s1_24 : W.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := A) (Y := W) hH2 s1_23)
     -- 1.25. lem:count-by-value-at-a-point, from 1.5, 1.16, 1.17, 1.18, 1.24

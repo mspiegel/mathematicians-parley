@@ -72,7 +72,7 @@ theorem taylor_first_case (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a 
     intro t hK1
     -- 1.1. mun:in-subset, from H8, K1
     have s1_1 : t ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).2 := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).2) (u := t) hH8 hK1)
-    -- 1.2. thm:differentiable-where-a-later-derivative-is n := 0, from H5, H6, 1.1
+    -- 1.2. thm:differentiable-where-a-later-derivative-is n := 0, from H5, 1.1
     exact (Parley.Proofs.Wiedijk.Taylor.DifferentiableWhereALaterDerivativeIs.differentiable_where_a_later_derivative_is (D := D) hH5 (f := g) (Set.mapsTo_univ _ _) (n := (0 : ℤ)) (by norm_num) (t := t) s1_1).1
   -- 2. def:subset, from 1
   have s2 : (Set.Ioo a b : Set ℝ) ⊆ D := ((Parley.Items.Stdlib.Sets.def_subset (X := (Set.Ioo a b : Set ℝ)) (Y := D))).mpr s1
@@ -81,12 +81,12 @@ theorem taylor_first_case (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a 
     intro t hK2
     -- 3.1. mun:in-subset, from H8, K2
     have s3_1 : t ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).2 := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).2) (u := t) hH8 hK2)
-    -- 3.2. thm:differentiable-where-a-later-derivative-is n := 0, from H5, H6, 3.1
+    -- 3.2. thm:differentiable-where-a-later-derivative-is n := 0, from H5, 3.1
     exact (Parley.Proofs.Wiedijk.Taylor.DifferentiableWhereALaterDerivativeIs.differentiable_where_a_later_derivative_is (D := D) hH5 (f := g) (Set.mapsTo_univ _ _) (n := (0 : ℤ)) (by norm_num) (t := t) s3_1).2
   -- 4. mun:in-subset, from H3, 2
   have s4 : c ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := D) (u := c) s2 hH3)
   -- 5. membership, from H6, 4
-  -- 6. thm:taylor-polynomial-of-degree-zero f := g, x := z, from H5, H6, 4
+  -- 6. thm:taylor-polynomial-of-degree-zero f := g, x := z, from H5, 4
   have s6 : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative g D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (z - c) ^ k.toNat : ℝ)) = g c := by exact (Parley.Proofs.Wiedijk.Taylor.TaylorPolynomialOfDegreeZero.taylor_polynomial_of_degree_zero (D := D) hH5 (f := g) (Set.mapsTo_univ _ _) (c := c) s4 (x := z))
   set r : ℝ → ℝ := fun t : ℝ => K * t + (g c - K * c) with hD1
   -- 7. D1
@@ -126,7 +126,7 @@ theorem taylor_first_case (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a 
           refine (show g c + K / 1 * (z - c) ^ 1 = K * z + (g c - K * c) ↔ g c + K * (z - c) = K * z + (g c - K * c) by simp only [div_one, pow_one]).mpr ?_
           ring1
       _ = r z := by simp (disch := omega) only [hD1]
-  -- 15. obtain ξ: thm:equal-slopes-between, from H3, H5, H6, H7, H9, 2, 3, 8, 11, 12, 14
+  -- 15. obtain ξ: thm:equal-slopes-between, from H3, H5, H7, H9, 2, 3, 8, 11, 12, 14
   obtain ⟨ξ, s15a, ⟨s15b, s15c⟩⟩ := (Parley.Proofs.Wiedijk.Taylor.EqualSlopesBetween.equal_slopes_between (D := D) hH5 (f := g) (Set.mapsTo_univ _ _) (g := r) (a := a) (b := b) s2 (c := c) hH3 (z := z) hH7 hH9 s3 s11 s12 s14)
   -- 16. instantiate t := ξ in line 10
   have s16 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((r x - r ξ) / (x - ξ) - K) < ε)) := by exact (s10 ξ)
@@ -134,15 +134,15 @@ theorem taylor_first_case (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a 
   have s17 : (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((r x - r c) / (x - c) - L) < ε)))) ξ = K := by exact (Parley.Stdlib.Derivatives.DerivativeValue.derivative_value (D := (Set.univ : Set ℝ)) s9 (f := r) (Set.mapsTo_univ _ _) (c := ξ) (L := K) s16).2
   -- 18. mun:in-subset, from H8, 15
   have s18 : ξ ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).2 := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).2) (u := ξ) hH8 s15a)
-  -- 19. mun:derivative-first-at-a-point k := 0, from H5, H6, 18
+  -- 19. mun:derivative-first-at-a-point k := 0, from H5, 18
   have s19 : (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).1 ξ = (Parley.Items.Stdlib.Derivatives.nthDerivative (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε))} (0 : ℤ)).1 ξ := by exact (Parley.Stdlib.Taylor.DerivativeFirstAtAPoint.derivative_first_at_a_point (D := D) hH5 (f := g) (Set.mapsTo_univ _ _) (k := (0 : ℤ)) (by norm_num) (c := ξ) s18)
-  -- 20. thm:derivative-first k := 0, from H5, H6
+  -- 20. thm:derivative-first k := 0, from H5
   have s20 : LeanBridges.Functions.SameFunction (Parley.Items.Stdlib.Derivatives.nthDerivative (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε))} (0 : ℤ)).1 (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).1 (Parley.Items.Stdlib.Derivatives.nthDerivative (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε))} (0 : ℤ)).2 (Parley.Items.Stdlib.Derivatives.nthDerivative g D (0 + 1 : ℤ)).2 := by exact (Parley.Stdlib.Taylor.DerivativeFirst.derivative_first (D := D) hH5 (f := g) (Set.mapsTo_univ _ _) (k := (0 : ℤ)) (by norm_num))
   -- 21. substitute (g′)⁽⁰⁾ = g⁽⁰⁺¹⁾ (line 20) into line 18
   have s21 : ξ ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε))} (0 : ℤ)).2 := by simpa only [(s20.symm).1] using s18
   -- 22. mun:set-builder-subset
   have s22 : {t : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((g x - g t) / (x - t) - L) < ε))} ⊆ (Set.univ : Set ℝ) := by simpa only [Set.sep_univ, Set.mem_ofPred_eq, gt_iff_lt] using (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun t : ℝ => ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((g x - g t) / (x - t) - L) < ε)))) (X := (Set.univ : Set ℝ)))
-  -- 23. mun:derivative-function, from H5, H6
+  -- 23. mun:derivative-function, from H5
   have s23 : Set.MapsTo (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)))) {t : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((g x - g t) / (x - t) - L) < ε))} (Set.univ : Set ℝ) := by exact (Parley.Stdlib.Derivatives.DerivativeFunction.derivative_function (D := D) hH5 (f := g) (Set.mapsTo_univ _ _))
   -- 24. thm:zeroth-derivative-at-a-point D := {t ∈ ℝ : g is differentiable at t}, f := g′, from 21, 22, 23
   have s24 : (Parley.Items.Stdlib.Derivatives.nthDerivative (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε))} (0 : ℤ)).1 ξ = (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)))) ξ := by exact (Parley.Proofs.Wiedijk.Taylor.ZerothDerivativeAtAPoint.zeroth_derivative_at_a_point (D := {t : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((g x - g t) / (x - t) - L) < ε))}) s22 (f := (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε))))) (Set.mapsTo_univ _ _) (c := ξ) s21)

@@ -117,9 +117,9 @@ theorem derivative_difference (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
       have s17_6 : abs ((f x - f c) / (x - c) - L) < ε / 2 := by exact (s15 x ⟨hA2.1, s17_1a⟩)
       -- 17.7. instantiate x := x in line 16, from A2, 17.1
       have s17_7 : abs ((g x - g c) / (x - c) - M) < ε / 2 := by exact (s16 x ⟨hA2.1, s17_1b⟩)
-      -- 17.8. mun:function-difference-value, from H3, H4, 17.4
+      -- 17.8. mun:function-difference-value, from 17.4
       have s17_8 : (f - g) x = f x - g x := by exact (Parley.Items.Stdlib.Functions.mun_function_difference_value (f := f) (g := g) (X := D) (Y := E) (x := x) s17_4a s17_4b)
-      -- 17.9. mun:function-difference-value x := c, from H3, H4, 13, 14
+      -- 17.9. mun:function-difference-value x := c, from 13, 14
       have s17_9 : (f - g) c = f c - g c := by exact (Parley.Items.Stdlib.Functions.mun_function_difference_value (f := f) (g := g) (X := D) (Y := E) (x := c) s13 s14)
       -- 17.10. algebra, from 17.5
       have s17_10 : (f x - g x - (f c - g c)) / (x - c) - (L - M) = (f x - f c) / (x - c) - L + -((g x - g c) / (x - c) - M) := by have hz1 : x - c ≠ 0 := s17_5; field

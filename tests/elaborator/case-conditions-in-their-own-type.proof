@@ -47,7 +47,7 @@ theorem a-natural-condition-of-a-rational-value
   then f(n) = 1/2
 
 1.  f(n) = 1/2
-    D1, from H1, H2
+    D1, from H2
 
 theorem an-integer-condition-of-a-real-value
   note        The condition is of integers and the value is real.

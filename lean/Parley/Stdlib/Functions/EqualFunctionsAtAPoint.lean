@@ -32,7 +32,7 @@ theorem equal_functions_at_a_point {α β : Type*} [Nonempty α] [Nonempty β] (
     exact row1
   -- 2. substitute f = g (H6) into line 1
   have s2 : c ∈ Y := by simpa only [(hH6).1] using s1
-  -- 3. mun:function-domain f := g, from H5
+  -- 3. mun:function-domain f := g
   have s3 : Y = Y := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := Y) (f := g) (Y := Z) hH5)
   -- 4. substitute the domain of g = Y (line 3) into line 2
   have s4 : c ∈ Y := by exact s2

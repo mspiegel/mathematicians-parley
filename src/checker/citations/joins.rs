@@ -613,8 +613,7 @@ pub fn check_joins(
 /// a function on A`, asks that type of the citation as a hypothesis, which
 /// a line the step names or a requires line says (`SYNTAX.md`, a cited item
 /// whose let a citation fills with a function that declares no type). A
-/// function the proof defines is `check_surplus`'s and the define's to
-/// read.
+/// function the proof defines is `check_defined_types`'s to read.
 pub fn check_function_types(
     report: &mut Report,
     thm: &Theorem,

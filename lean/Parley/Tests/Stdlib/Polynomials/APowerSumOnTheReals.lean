@@ -43,7 +43,7 @@ namespace Parley.Tests.Stdlib.Polynomials.APowerSumOnTheReals
 
 theorem a_power_sum_on_the_reals (b : ℤ → ℝ) (m : ℤ) (hH2 : 0 ≤ m) (g : ℝ → ℝ) (hH4 : ∀ x : ℝ, g x = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (b k * x ^ k.toNat : ℝ))) :
     (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)))) 2 = (∑ k ∈ Finset.Icc (0 : ℤ) m, (((k : ℝ) + 1) * b (k + 1) * 2 ^ k.toNat : ℝ)) := by
-  -- 1. thm:power-sum-on-the-reals a := b, n := m, h := g, from H1, H4
+  -- 1. thm:power-sum-on-the-reals a := b, n := m, h := g, from H4
   have s1 : ∀ x : ℝ, (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)))) x = (∑ k ∈ Finset.Icc (0 : ℤ) m, (((k : ℝ) + 1) * b (k + 1) * x ^ k.toNat : ℝ)) := by exact (Parley.Stdlib.Polynomials.PowerSumOnTheReals.power_sum_on_the_reals (a := b) (n := m) hH2 (h := g) hH4).2
   -- 2. instantiate x := 2 in line 1
   exact (s1 (2 : ℝ))

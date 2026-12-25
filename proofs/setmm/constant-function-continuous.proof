@@ -19,7 +19,7 @@ theorem constant-function-continuous
 2.  D ⊆ the domain of f
     substitute
       D ⊆ D                    1
-      D ⊆ the domain of f      mun:function-domain, from H3
+      D ⊆ the domain of f      mun:function-domain
 
 3.  For all a ∈ D, for all ε > 0, there exists δ > 0 such that |f(x) − f(a)| < ε for all x ∈ D with |x − a| < δ.
     proof

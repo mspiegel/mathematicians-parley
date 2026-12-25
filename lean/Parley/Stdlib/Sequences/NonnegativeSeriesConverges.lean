@@ -45,9 +45,9 @@ theorem nonnegative_series_converges (t : ℤ → ℝ) (hH2 : ∀ k : ℤ, 0 < k
   -- 2. proof
   have s2 : ∀ n : ℤ, 0 < n → (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (t k : ℝ)) := by
     intro n hK1
-    -- 2.1. mun:sum-extended a := 1, from H1
-    have r2253_1 : n ≥ 1 := by linarith only [hK1]
-    have s2_1 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (t k : ℝ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ)) + t (n + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := t) (a := (1 : ℤ)) (n := n) r2253_1)
+    -- 2.1. mun:sum-extended a := 1
+    have r2245_1 : n ≥ 1 := by linarith only [hK1]
+    have s2_1 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (t k : ℝ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ)) + t (n + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := t) (a := (1 : ℤ)) (n := n) r2245_1)
     -- 2.2. instantiate k := n + 1 in H2
     have s2_2 : t (n + 1) ≥ 0 := by exact (hH2 (n + 1) (add_pos (hK1) (by norm_num)))
     -- 2.3. inequalities

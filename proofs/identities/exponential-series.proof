@@ -54,258 +54,253 @@ let b = |x| + 1, a real number                                        (D2)
 1.  For all t ∈ ℝ, f(t) = exp(t).
     D1
 
-2.  f : ℝ → ℝ
-    mun:function-into
-    requires f is a function on ℝ: from D1
-    requires for all t ∈ ℝ, f(t) ∈ ℝ: membership, from D1
-
-3.  ℝ ⊆ ℝ
+2.  ℝ ⊆ ℝ
     mun:subset-self X := ℝ
 
-4.  For all k ∈ ℕ₀, for all t ∈ ℝ, t ∈ the domain of f⁽ᵏ⁾ and f⁽ᵏ⁾(t) = exp(t).
-    thm:exp-nth-derivative, from 1, 2
+3.  For all k ∈ ℕ₀, for all t ∈ ℝ, t ∈ the domain of f⁽ᵏ⁾ and f⁽ᵏ⁾(t) = exp(t).
+    thm:exp-nth-derivative, from 1
 
-5.  |x| ≥ 0
+4.  |x| ≥ 0
     mun:abs-nonneg
 
-6.  0 < b
-    inequalities, from D2, 5
+5.  0 < b
+    inequalities, from D2, 4
 
-7.  −b < 0
+6.  −b < 0
     inequalities
-      0 < b        6
+      0 < b        5
       0 > −b       multiplying by −1
       −b < 0       restate
 
-8.  0 ∈ (−b, b)
-    def:open-interval, from 6, 7
+7.  0 ∈ (−b, b)
+    def:open-interval, from 5, 6
 
-9.  x ≤ |x|. −x ≤ |x|.
+8.  x ≤ |x|. −x ≤ |x|.
     mun:abs-bounds
 
-10. |x| < b
+9.  |x| < b
     inequalities, from D2
 
-11. x < b
-    transitivity, from 9, 10
+10. x < b
+    transitivity, from 8, 9
 
-12. −x < b
-    transitivity, from 9, 10
+11. −x < b
+    transitivity, from 8, 9
 
-13. −b < x
+12. −b < x
     inequalities
-      −x < b       12
+      −x < b       11
       −b < x       adding x − b
 
-14. x ∈ (−b, b)
-    def:open-interval, from 11, 13
+13. x ∈ (−b, b)
+    def:open-interval, from 10, 12
 
-15. For all s ∈ (−b, b), s ∈ the domain of f⁽ⁿ⁺¹⁾.
+14. For all s ∈ (−b, b), s ∈ the domain of f⁽ⁿ⁺¹⁾.
     proof
     let s ∈ (−b, b)                                                   (K1)
 
-    15.1. s ∈ the domain of f⁽ⁿ⁺¹⁾. f⁽ⁿ⁺¹⁾(s) = exp(s).
-          instantiate k := n + 1, t := s in line 4
+    14.1. s ∈ the domain of f⁽ⁿ⁺¹⁾. f⁽ⁿ⁺¹⁾(s) = exp(s).
+          instantiate k := n + 1, t := s in line 3
 
-    15.2. s ∈ the domain of f⁽ⁿ⁺¹⁾
-          restate 15.1
+    14.2. s ∈ the domain of f⁽ⁿ⁺¹⁾
+          restate 14.1
 
-16. (−b, b) ⊆ the domain of f⁽ⁿ⁺¹⁾
-    def:subset, from 15
+15. (−b, b) ⊆ the domain of f⁽ⁿ⁺¹⁾
+    def:subset, from 14
 
-17. 0 ∈ the domain of f⁽ⁿ⁾. f⁽ⁿ⁾(0) = exp(0).
-    instantiate k := n, t := 0 in line 4
+16. 0 ∈ the domain of f⁽ⁿ⁾. f⁽ⁿ⁾(0) = exp(0).
+    instantiate k := n, t := 0 in line 3
 
-18. The Taylor polynomial of f of degree n at 0 : ℝ → ℝ.
-    thm:taylor-polynomial-real c := 0, from 2, 3, 17
+17. The Taylor polynomial of f of degree n at 0 : ℝ → ℝ.
+    thm:taylor-polynomial-real c := 0, from 2, 16
 
 let P = the Taylor polynomial of f of degree n at 0                   (D3)
     reads exp's Taylor polynomial at 0
 
-19. P : ℝ → ℝ
-    substitute P = the Taylor polynomial of f of degree n at 0 (D3) into line 18
+18. P : ℝ → ℝ
+    substitute P = the Taylor polynomial of f of degree n at 0 (D3) into line 17
 
-20. the Taylor polynomial of f of degree n at 0 = the function R on ℝ with R(t) = Σ(k = 0 to n) f⁽ᵏ⁾(0)/k!·(t − 0)ᵏ
-    def:taylor-polynomial, from 17
+19. the Taylor polynomial of f of degree n at 0 = the function R on ℝ with R(t) = Σ(k = 0 to n) f⁽ᵏ⁾(0)/k!·(t − 0)ᵏ
+    def:taylor-polynomial, from 16
 
-21. (the Taylor polynomial of f of degree n at 0)(x) = (the function R on ℝ with R(t) = Σ(k = 0 to n) f⁽ᵏ⁾(0)/k!·(t − 0)ᵏ)(x)
-    substitute line 20
+20. (the Taylor polynomial of f of degree n at 0)(x) = (the function R on ℝ with R(t) = Σ(k = 0 to n) f⁽ᵏ⁾(0)/k!·(t − 0)ᵏ)(x)
+    substitute line 19
 
-22. (the Taylor polynomial of f of degree n at 0)(x) = Σ(k = 0 to n) f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ
-    restate 21
+21. (the Taylor polynomial of f of degree n at 0)(x) = Σ(k = 0 to n) f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ
+    restate 20
 
-23. P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ
-    substitute P = the Taylor polynomial of f of degree n at 0 (D3) into line 22
+22. P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ
+    substitute P = the Taylor polynomial of f of degree n at 0 (D3) into line 21
 
-24. exp(0) = 1
+23. exp(0) = 1
     real arithmetic
 
-25. For all k ∈ {0, …, n}, f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ = xᵏ/k!.
+24. For all k ∈ {0, …, n}, f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ = xᵏ/k!.
     proof
     let k ∈ {0, …, n}                                                 (K2)
 
-    25.1. 0 ∈ the domain of f⁽ᵏ⁾. f⁽ᵏ⁾(0) = exp(0).
-          instantiate k := k, t := 0 in line 4
+    24.1. 0 ∈ the domain of f⁽ᵏ⁾. f⁽ᵏ⁾(0) = exp(0).
+          instantiate k := k, t := 0 in line 3
 
-    25.2. f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ = xᵏ/k!
+    24.2. f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ = xᵏ/k!
           calculation
-            f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ = exp(0)/k!·(x − 0)ᵏ      substitute line 25.1
-                                = 1/k!·(x − 0)ᵏ           substitute line 24
+            f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ = exp(0)/k!·(x − 0)ᵏ      substitute line 24.1
+                                = 1/k!·(x − 0)ᵏ           substitute line 23
                                 = xᵏ/k!                   algebra
 
-26. For all k ∈ {0, …, n}, f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ ∈ ℝ.
+25. For all k ∈ {0, …, n}, f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ ∈ ℝ.
     proof
     let k ∈ {0, …, n}                                                 (K2)
 
-    26.1.  f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ = xᵏ/k!
-          instantiate k := k in line 25, from K2
+    25.1.  f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ = xᵏ/k!
+          instantiate k := k in line 24, from K2
 
-    26.2.  xᵏ/k! ∈ ℝ
+    25.2.  xᵏ/k! ∈ ℝ
           membership
 
-    26.3.  f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ ∈ ℝ
-          substitute f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ = xᵏ/k! (line 26.1) into line 26.2
+    25.3.  f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ ∈ ℝ
+          substitute f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ = xᵏ/k! (line 25.1) into line 25.2
 
-27. P(x) = Σ(k = 0 to n) xᵏ/k!
+26. P(x) = Σ(k = 0 to n) xᵏ/k!
     calculation
-      P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ      23
-           = Σ(k = 0 to n) xᵏ/k!                    mun:sum-termwise a := 0, b := n, from 25, 26
+      P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ      22
+           = Σ(k = 0 to n) xᵏ/k!                    mun:sum-termwise a := 0, b := n, from 24, 25
 
-28. |x|ⁿ⁺¹ ≥ 0
-    mun:power-nonneg a := |x|, m := n + 1, from 5
+27. |x|ⁿ⁺¹ ≥ 0
+    mun:power-nonneg a := |x|, m := n + 1, from 4
 
-29. (n + 1)! ∈ ℕ
+28. (n + 1)! ∈ ℕ
     mun:factorial-nat n := n + 1
 
-30. (n + 1)! > 0
-    inequalities, from 29
+29. (n + 1)! > 0
+    inequalities, from 28
 
-31. |x|ⁿ⁺¹/(n + 1)! ≥ 0
-    mun:quotient-nonneg x := |x|ⁿ⁺¹, y := (n + 1)!, from 28, 30
+30. |x|ⁿ⁺¹/(n + 1)! ≥ 0
+    mun:quotient-nonneg x := |x|ⁿ⁺¹, y := (n + 1)!, from 27, 29
 
-32. exp(b) > 0
+31. exp(b) > 0
     mun:exp-positive x := b
 
-33. exp(b) ≥ 0
+32. exp(b) ≥ 0
     inequalities
-      exp(b) > 0      32
+      exp(b) > 0      31
       exp(b) ≥ 0      weakening
 
-34. exp(b)·(|x|ⁿ⁺¹/(n + 1)!) ≥ 0
-    mun:product-nonneg x := exp(b), y := |x|ⁿ⁺¹/(n + 1)!, from 31, 33
+33. exp(b)·(|x|ⁿ⁺¹/(n + 1)!) ≥ 0
+    mun:product-nonneg x := exp(b), y := |x|ⁿ⁺¹/(n + 1)!, from 30, 32
 
-35. f(x) = exp(x)
+34. f(x) = exp(x)
     D1
 
-36. x = 0 or not x = 0
+35. x = 0 or not x = 0
     axi:excluded-middle P := x = 0
 
-37. |exp(x) − P(x)| ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)
-    cases, from 36
+36. |exp(x) − P(x)| ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)
+    cases, from 35
 
     case
     assume x = 0                                                      (C1)
 
-    37.1. P(0) = f(0)
-          thm:taylor-polynomial-at-centre c := 0, from D3, 2, 3, 17, 19
+    36.1. P(0) = f(0)
+          thm:taylor-polynomial-at-centre c := 0, from D3, 2, 16, 18
 
-    37.2. P(x) = f(x)
-          substitute x = 0 (C1) into line 37.1
+    36.2. P(x) = f(x)
+          substitute x = 0 (C1) into line 36.1
 
-    37.3.  exp(x) − exp(x) = 0
+    36.3.  exp(x) − exp(x) = 0
           algebra
 
-    37.4. |exp(x) − P(x)| ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)
+    36.4. |exp(x) − P(x)| ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)
           calculation
-            |exp(x) − P(x)| = |exp(x) − f(x)|               substitute line 37.2
-                            = |exp(x) − exp(x)|             substitute line 35
-                            = |0|                           substitute line 37.3
+            |exp(x) − P(x)| = |exp(x) − f(x)|               substitute line 36.2
+                            = |exp(x) − exp(x)|             substitute line 34
+                            = |0|                           substitute line 36.3
                             = 0                             mun:abs-zero
-                            ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)      34
+                            ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)      33
 
     case
     assume not x = 0                                                  (C2)
 
-    37.5. There is ξ ∈ (−b, b) with (ξ is between 0 and x) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − 0)ⁿ⁺¹.
-          thm:taylor D := ℝ, a := −b, c := 0, from C2, D3, 2, 3, 8, 14, 16, 19
+    36.5. There is ξ ∈ (−b, b) with (ξ is between 0 and x) and f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − 0)ⁿ⁺¹.
+          thm:taylor D := ℝ, a := −b, c := 0, from C2, D3, 2, 7, 13, 15, 18
 
-    37.6. ξ ∈ (−b, b). ξ is between 0 and x. f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − 0)ⁿ⁺¹.
-          obtain ξ from line 37.5
+    36.6. ξ ∈ (−b, b). ξ is between 0 and x. f(x) = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − 0)ⁿ⁺¹.
+          obtain ξ from line 36.5
 
-    37.7. ξ ∈ ℝ and −b < ξ and ξ < b
-          def:open-interval x := ξ, from 37.6
+    36.7. ξ ∈ ℝ and −b < ξ and ξ < b
+          def:open-interval x := ξ, from 36.6
 
-    37.8. ξ ≤ b
+    36.8. ξ ≤ b
           inequalities
-            ξ < b      37.7
+            ξ < b      36.7
             ξ ≤ b      weakening
 
-    37.9. exp(ξ) ≤ exp(b)
-          thm:exp-increasing a := ξ, from 37.8
+    36.9. exp(ξ) ≤ exp(b)
+          thm:exp-increasing a := ξ, from 36.8
 
-    37.10. ξ ∈ the domain of f⁽ⁿ⁺¹⁾. f⁽ⁿ⁺¹⁾(ξ) = exp(ξ).
-          instantiate k := n + 1, t := ξ in line 4
+    36.10. ξ ∈ the domain of f⁽ⁿ⁺¹⁾. f⁽ⁿ⁺¹⁾(ξ) = exp(ξ).
+          instantiate k := n + 1, t := ξ in line 3
 
-    37.11. exp(x) = P(x) + exp(ξ)/(n + 1)!·(x − 0)ⁿ⁺¹
+    36.11. exp(x) = P(x) + exp(ξ)/(n + 1)!·(x − 0)ⁿ⁺¹
            calculation
-             exp(x) = f(x)                                            35
-                    = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − 0)ⁿ⁺¹            37.6
-                    = P(x) + exp(ξ)/(n + 1)!·(x − 0)ⁿ⁺¹               substitute line 37.10
+             exp(x) = f(x)                                            34
+                    = P(x) + f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!·(x − 0)ⁿ⁺¹            36.6
+                    = P(x) + exp(ξ)/(n + 1)!·(x − 0)ⁿ⁺¹               substitute line 36.10
 
-    37.12. exp(x) − P(x) = exp(ξ)·(xⁿ⁺¹/(n + 1)!)
-           algebra, from 37.11
-           requires P(x) ∈ ℝ: from 19
+    36.12. exp(x) − P(x) = exp(ξ)·(xⁿ⁺¹/(n + 1)!)
+           algebra, from 36.11
+           requires P(x) ∈ ℝ: from 18
 
-    37.13. exp(ξ) > 0
+    36.13. exp(ξ) > 0
            mun:exp-positive x := ξ
 
-    37.14. exp(ξ) ≥ 0
+    36.14. exp(ξ) ≥ 0
            inequalities
-             exp(ξ) > 0      37.13
+             exp(ξ) > 0      36.13
              exp(ξ) ≥ 0      weakening
 
-    37.15. |exp(ξ)| = exp(ξ)
-           def:abs x := exp(ξ), from 37.14
+    36.15. |exp(ξ)| = exp(ξ)
+           def:abs x := exp(ξ), from 36.14
 
-    37.16. (n + 1)! ≥ 0
+    36.16. (n + 1)! ≥ 0
            inequalities
-             (n + 1)! > 0      30
+             (n + 1)! > 0      29
              (n + 1)! ≥ 0      weakening
 
-    37.17. |(n + 1)!| = (n + 1)!
-           def:abs x := (n + 1)!, from 37.16
+    36.17. |(n + 1)!| = (n + 1)!
+           def:abs x := (n + 1)!, from 36.16
 
-    37.18.  (n + 1)! ≠ 0
+    36.18.  (n + 1)! ≠ 0
            inequalities
-             (n + 1)! > 0      30
+             (n + 1)! > 0      29
              (n + 1)! ≠ 0      weakening
 
-    37.19.  |(n + 1)!| ≠ 0
-           substitute |(n + 1)!| = (n + 1)! (line 37.17) into line 37.18
+    36.19.  |(n + 1)!| ≠ 0
+           substitute |(n + 1)!| = (n + 1)! (line 36.17) into line 36.18
 
-    37.20. |xⁿ⁺¹| = |x|ⁿ⁺¹
+    36.20. |xⁿ⁺¹| = |x|ⁿ⁺¹
            mun:abs-power n := n + 1
 
-    37.21.  |xⁿ⁺¹/(n + 1)!| = |x|ⁿ⁺¹/(n + 1)!
+    36.21.  |xⁿ⁺¹/(n + 1)!| = |x|ⁿ⁺¹/(n + 1)!
            calculation
-             |xⁿ⁺¹/(n + 1)!| = |xⁿ⁺¹|/|(n + 1)!|      mun:abs-quotient x := xⁿ⁺¹, y := (n + 1)!, from 37.18
-                             = |x|ⁿ⁺¹/|(n + 1)!|      substitute line 37.20
-                             = |x|ⁿ⁺¹/(n + 1)!        substitute line 37.17
-           requires |(n + 1)!| ≠ 0: from 37.19
+             |xⁿ⁺¹/(n + 1)!| = |xⁿ⁺¹|/|(n + 1)!|      mun:abs-quotient x := xⁿ⁺¹, y := (n + 1)!, from 36.18
+                             = |x|ⁿ⁺¹/|(n + 1)!|      substitute line 36.20
+                             = |x|ⁿ⁺¹/(n + 1)!        substitute line 36.17
+           requires |(n + 1)!| ≠ 0: from 36.19
 
-    37.22. |exp(x) − P(x)| ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)
+    36.22. |exp(x) − P(x)| ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)
            calculation
-             |exp(x) − P(x)| = |exp(ξ)·(xⁿ⁺¹/(n + 1)!)|          substitute line 37.12
+             |exp(x) − P(x)| = |exp(ξ)·(xⁿ⁺¹/(n + 1)!)|          substitute line 36.12
                              = |exp(ξ)|·|xⁿ⁺¹/(n + 1)!|          mun:abs-product x := exp(ξ), y := xⁿ⁺¹/(n + 1)!
-                             = exp(ξ)·|xⁿ⁺¹/(n + 1)!|            substitute line 37.15
-                             = exp(ξ)·(|x|ⁿ⁺¹/(n + 1)!)          substitute line 37.21
-                             ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)          mun:multiply-le-nonneg x := exp(ξ), y := exp(b), c := |x|ⁿ⁺¹/(n + 1)!, from 31, 37.9
+                             = exp(ξ)·|xⁿ⁺¹/(n + 1)!|            substitute line 36.15
+                             = exp(ξ)·(|x|ⁿ⁺¹/(n + 1)!)          substitute line 36.21
+                             ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)          mun:multiply-le-nonneg x := exp(ξ), y := exp(b), c := |x|ⁿ⁺¹/(n + 1)!, from 30, 36.9
 
-38. |exp(x) − Σ(k = 0 to n) xᵏ/k!| ≤ exp(|x| + 1)·(|x|ⁿ⁺¹/(n + 1)!)
+37. |exp(x) − Σ(k = 0 to n) xᵏ/k!| ≤ exp(|x| + 1)·(|x|ⁿ⁺¹/(n + 1)!)
     substitute
-      |exp(x) − P(x)| ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)                               37
+      |exp(x) − P(x)| ≤ exp(b)·(|x|ⁿ⁺¹/(n + 1)!)                               36
       |exp(x) − P(x)| ≤ exp(|x| + 1)·(|x|ⁿ⁺¹/(n + 1)!)                         substitute b = |x| + 1 (D2)
-      |exp(x) − Σ(k = 0 to n) xᵏ/k!| ≤ exp(|x| + 1)·(|x|ⁿ⁺¹/(n + 1)!)          substitute line 27
+      |exp(x) − Σ(k = 0 to n) xᵏ/k!| ≤ exp(|x| + 1)·(|x|ⁿ⁺¹/(n + 1)!)          substitute line 26
 
 theorem limit-of-exponential-sums
   note        exp-near-its-polynomial bounds the error by a constant times

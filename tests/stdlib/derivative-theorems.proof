@@ -125,4 +125,4 @@ theorem a-curve-has-a-tangent-parallel-to-its-chord
   then there is t ∈ (p, q) with (u(q) − u(p))·v′(t) = (v(q) − v(p))·u′(t)
 
 1.  There is t ∈ (p, q) with (u(q) − u(p))·v′(t) = (v(q) − v(p))·u′(t).
-    thm:cauchy-mean-value D := A, a := p, b := q, f := u, g := v, from H1, H4, H5, H6, H7, H8, H9, H10, H11
+    thm:cauchy-mean-value D := A, a := p, b := q, f := u, g := v, from H1, H4, H5, H8, H9, H10, H11

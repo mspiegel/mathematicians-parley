@@ -202,7 +202,7 @@ lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.
   have s21 : ∀ w : α → α, Set.MapsTo w A A → Set.MapsTo w A A ∧ Set.InjOn w A → ({σ ∈ F | ∀ x ∈ A, σ x = w x}.ncard : ℤ) = 1 := by
     intro w hK8
     intro hA2
-    -- 21.1. lem:function-among-the-functions, from K8
+    -- 21.1. lem:function-among-the-functions
     have s21_1 : Set.MapsTo w A A := by exact (Parley.Proofs.Wiedijk.Derangements.FunctionAmongTheFunctions.function_among_the_functions (A := A) (w := w) hK8)
     -- 21.2. def:set-builder u := w, from A2, D1, 21.1
     have s21_2 : LeanBridges.Functions.heldTo w A ∈ J := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun σ : α → α => Set.MapsTo σ A A ∧ Set.InjOn σ A)) (X := LeanBridges.Functions.functions_from A A) (u := LeanBridges.Functions.heldTo w A))).mpr ⟨by reads_held s21_1, by reads_held hA2⟩
@@ -286,9 +286,9 @@ lemma agreeing_functions_equal {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.
   have s38 : J \ F = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := J \ F) (by (have h := s37; rw [← Set.Finite.cast_ncard_eq ((s32 : (J \ F : Set (α → α)).Finite))]; exact_mod_cast h)))
   -- 39. mun:nothing-left-outside, from 38
   have s39 : J ⊆ F := ((Parley.Items.Stdlib.Sets.mun_nothing_left_outside (X := F) (Y := J))).mpr s38
-  -- 40. lem:function-among-the-functions w := u, from H3
+  -- 40. lem:function-among-the-functions w := u
   have s40 : Set.MapsTo u A A := by exact (Parley.Proofs.Wiedijk.Derangements.FunctionAmongTheFunctions.function_among_the_functions (A := A) (w := u) hH3.1)
-  -- 41. lem:function-among-the-functions w := v, from H4
+  -- 41. lem:function-among-the-functions w := v
   have s41 : Set.MapsTo v A A := by exact (Parley.Proofs.Wiedijk.Derangements.FunctionAmongTheFunctions.function_among_the_functions (A := A) (w := v) hH4.1)
   -- 42. def:set-builder, from D1, H3, 40
   have s42 : LeanBridges.Functions.heldTo u A ∈ J := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun σ : α → α => Set.MapsTo σ A A ∧ Set.InjOn σ A)) (X := LeanBridges.Functions.functions_from A A) (u := LeanBridges.Functions.heldTo u A))).mpr ⟨by reads_held s40, by reads_held hH3⟩

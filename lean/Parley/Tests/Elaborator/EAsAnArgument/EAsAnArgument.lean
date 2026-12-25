@@ -26,7 +26,7 @@ namespace Parley.Tests.Elaborator.EAsAnArgument.EAsAnArgument
 
 theorem e_as_an_argument (g : ℝ → ℝ) :
     g (Real.exp 1) = 0 + g (Real.exp 1) := by
-  -- 1. mun:function-value f := g, x := e, from H1
+  -- 1. mun:function-value f := g, x := e
   -- 2. algebra, from 1
   refine (show g (Real.exp 1) = 0 + g (Real.exp 1) ↔ g (Real.exp 1) = g (Real.exp 1) by simp only [zero_add]).mpr ?_
   ring1

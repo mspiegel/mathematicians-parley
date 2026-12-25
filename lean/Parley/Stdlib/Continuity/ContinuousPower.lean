@@ -135,7 +135,7 @@ theorem continuous_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (n : �
         exact row2
       -- 7.2.9. exhibit, from 7.2.7, 7.2.8
       exact ⟨m, ⟨s7_2_7, s7_2_8⟩⟩
-  -- 8. instantiate k := n in line 7, from H2
+  -- 8. instantiate k := n in line 7
   have s8 : ∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - c) < δ → abs (x ^ n.toNat - c ^ n.toNat) < ε)) := by intro c h_c; exact (s7 n hH2 c h_c)
   -- 9. D2 f := (the function h on D with h(x) = x^n), from 6, 8
   exact ⟨s6, s8⟩

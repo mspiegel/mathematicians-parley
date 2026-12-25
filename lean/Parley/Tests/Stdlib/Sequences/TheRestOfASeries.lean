@@ -37,9 +37,9 @@ namespace Parley.Tests.Stdlib.Sequences.TheRestOfASeries
 
 theorem the_rest_of_a_series (p : ℤ → ℝ) (P : ℝ) (hH3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((∑ j ∈ Finset.Icc (0 : ℤ) n, (p j : ℝ)) - P) < ε))) :
     (LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((∑ k ∈ Finset.Icc (3 : ℤ) a, (p k : ℝ)) - L) < ε))) = P - (∑ j ∈ Finset.Icc (0 : ℤ) (3 - 1 : ℤ), (p j : ℝ)) ∧ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((fun M : ℤ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((∑ k ∈ Finset.Icc M a, (p k : ℝ)) - L) < ε)))) n - 0) < ε)))) := by
-  -- 1. thm:series-without-first-terms t := p, L := P, N := 3, from H1, H3
+  -- 1. thm:series-without-first-terms t := p, L := P, N := 3, from H3
   have s1 : LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((∑ k ∈ Finset.Icc (3 : ℤ) a, (p k : ℝ)) - L) < ε))) = P - (∑ j ∈ Finset.Icc (0 : ℤ) (3 - 1 : ℤ), (p j : ℝ)) := by exact (Parley.Stdlib.Sequences.SeriesWithoutFirstTerms.series_without_first_terms (t := p) (L := P) (N := (3 : ℤ)) (by norm_num) hH3)
-  -- 2. thm:series-tails-vanish t := p, L := P, from H1, H3
+  -- 2. thm:series-tails-vanish t := p, L := P, from H3
   have s2 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((fun M : ℤ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((∑ k ∈ Finset.Icc M a, (p k : ℝ)) - L) < ε)))) n - 0) < ε)) := by exact (Parley.Stdlib.Sequences.SeriesTailsVanish.series_tails_vanish (t := p) (L := P) hH3)
   -- 3. join 1, 2
   exact ⟨s1, s2⟩

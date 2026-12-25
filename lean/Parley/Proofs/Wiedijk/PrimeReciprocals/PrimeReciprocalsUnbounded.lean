@@ -99,7 +99,7 @@ theorem prime_reciprocals_unbounded (M : ℝ) :
   -- 6. def:sequence-limit x := R, from 5
   have s6 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - L) < ε)) := s5
   -- 7. instantiate ε := 1/4 in line 6
-  have r1051_1 : (1 / 4 : ℚ) > 0 := by norm_num
+  have r1026_1 : (1 / 4 : ℚ) > 0 := by norm_num
   have s7 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - L) < 1 / 4) := by exact (s6 (1 / 4 : ℝ) (by norm_num))
   -- 8. obtain K from line 7
   obtain ⟨K, s8a, s8b⟩ := s7
@@ -110,11 +110,11 @@ theorem prime_reciprocals_unbounded (M : ℝ) :
   set x : ℤ := q ^ 2 with hD3
   have hD3_pos := hD3_kind
   -- 9. instantiate n := K in line 8
-  have r1066_1 : K ≥ K := by linarith
-  have s9 : abs ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - L) < 1 / 4 := by exact (s8b K s8a r1066_1)
+  have r1041_1 : K ≥ K := by linarith
+  have s9 : abs ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - L) < 1 / 4 := by exact (s8b K s8a r1041_1)
   -- 10. instantiate n := K + x in line 8
-  have r1070_1 : K + x ≥ K := by linarith only [hD3_pos, hD3]
-  have s10 : abs ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - L) < 1 / 4 := by exact (s8b (K + x) (add_pos (s8a) (hD3_pos)) r1070_1)
+  have r1045_1 : K + x ≥ K := by linarith only [hD3_pos, hD3]
+  have s10 : abs ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℝ) : ℝ)) - L) < 1 / 4 := by exact (s8b (K + x) (add_pos (s8a) (hD3_pos)) r1045_1)
   -- 11. instantiate n := K in line 1
   -- 12. instantiate n := K + x in line 1
   -- 13. mun:abs-difference-lt, from 9, 11
@@ -130,7 +130,7 @@ theorem prime_reciprocals_unbounded (M : ℝ) :
   -- 17. inequalities
   have s17 : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) < 1 / 2 := by linarith only [s16]
   -- 18. lem:few-with-a-large-prime
-  have r1104_1 : ∀ j : ℤ, 0 ≤ j → 0 < K + j := by intro j h_j; (exact (Parley.Items.Stdlib.Numbers.mun_nat_plus_nat0 (a := K) s8a (b := j) h_j))
+  have r1079_1 : ∀ j : ℤ, 0 ≤ j → 0 < K + j := by intro j h_j; (exact (Parley.Items.Stdlib.Numbers.mun_nat_plus_nat0 (a := K) s8a (b := j) h_j))
   have s18 : ∀ j : ℤ, 0 ≤ j → ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + j) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}.ncard : ℚ) ≤ (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + j) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) := by exact (Parley.Proofs.Wiedijk.PrimeReciprocals.FewWithALargePrime.few_with_a_large_prime (x := x) hD3_pos (K := K) s8a (A := (fun j : ℤ => {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + j) ∧ (Nat.Prime p.toNat ∧ p ∣ m)})) (fun _ _ => rfl))
   -- 19. instantiate j := x in line 18
   have s19 : ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}.ncard : ℚ) ≤ (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) := by exact (s18 x (le_of_lt hD3_pos))
@@ -203,12 +203,12 @@ theorem prime_reciprocals_unbounded (M : ℝ) :
   -- 30. mun:finite-part, from 26, 29
   have s30 : {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := (Set.Icc (1 : ℤ) x : Set ℤ)) (Y := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}) s26 s29)
   -- 31. inequalities, from 19, 21
-  have r1206_1 : 0 ≤ ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K}) s28)
-  have r1206_2 : 0 ≤ ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}) s30)
+  have r1181_1 : 0 ≤ ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K}) s28)
+  have r1181_2 : 0 ≤ ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := {m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}) s30)
   have s31 : ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K}.ncard : ℚ) + ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∃ p : ℤ, p ∈ Finset.Icc (K + 1) (K + x) ∧ (Nat.Prime p.toNat ∧ p ∣ m)}.ncard : ℚ) ≤ (q : ℚ) * 2 ^ K.toNat + (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) := by linarith only [s19, (show ({m ∈ (Set.Icc (1 : ℤ) x : Set ℤ) | ∀ p : ℤ, 0 < p → Nat.Prime p.toNat ∧ p ∣ m → p ≤ K}.ncard : ℚ) ≤ (q : ℚ) * 2 ^ K.toNat by exact_mod_cast s21)]
   -- 32. mun:less-scaled, from 17
-  have r1213_2 : x > 0 := by exact hD3_pos
-  have s32 : (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) < (x : ℚ) * (1 / 2) := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) (y := (1 / 2 : ℚ)) (c := (x : ℚ)) (by exact_mod_cast r1213_2))).mp s17
+  have r1188_2 : x > 0 := by exact hD3_pos
+  have s32 : (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) < (x : ℚ) * (1 / 2) := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) (y := (1 / 2 : ℚ)) (c := (x : ℚ)) (by exact_mod_cast r1188_2))).mp s17
   -- 33. inequalities
   have s33 : (x : ℚ) * (1 / 2) + (x : ℚ) * ((∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (K + x) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) - (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) K : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ))) < (x : ℚ) * (1 / 2) + (x : ℚ) * (1 / 2) := by linarith only [s32]
   -- 34. calculation

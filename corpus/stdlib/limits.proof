@@ -176,7 +176,7 @@ mundane theorem punctured-interval-real
 4.  (a − δ, a + δ) ∖ {a} ⊆ the domain of f
     substitute
       (a − δ, a + δ) ∖ {a} ⊆ ℝ                    3
-      (a − δ, a + δ) ∖ {a} ⊆ the domain of f      mun:function-domain, from H1
+      (a − δ, a + δ) ∖ {a} ⊆ the domain of f      mun:function-domain
 
 mundane theorem punctured-interval-point
   note        The point half of m to the right of a is m/2 from a, which is
@@ -265,12 +265,12 @@ assume ε > 0                                                          (A1)
 8.  (a − p, a + p) ∖ {a} ⊆ D
     substitute
       (a − p, a + p) ∖ {a} ⊆ the domain of f      6
-      (a − p, a + p) ∖ {a} ⊆ D                    mun:function-domain, from H3
+      (a − p, a + p) ∖ {a} ⊆ D                    mun:function-domain
 
 9.  (a − q, a + q) ∖ {a} ⊆ E
     substitute
       (a − q, a + q) ∖ {a} ⊆ the domain of g      7
-      (a − q, a + q) ∖ {a} ⊆ E                    mun:function-domain f := g, from H4
+      (a − q, a + q) ∖ {a} ⊆ E                    mun:function-domain f := g
 
 let m = min(p, q), a real number                                      (D2)
     mun:min-real x := p, y := q
@@ -285,9 +285,9 @@ let m = min(p, q), a real number                                      (D2)
 12. (a − m, a + m) ∖ {a} ⊆ the domain of f + g
     substitute
       (a − m, a + m) ∖ {a} ⊆ D ∩ E                                    11
-      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ E                    mun:function-domain, from H3
-      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ (the domain of g)    mun:function-domain f := g, from H4
-      (a − m, a + m) ∖ {a} ⊆ the domain of f + g                      mun:function-sum-domain, from H3, H4
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ E                    mun:function-domain
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ (the domain of g)    mun:function-domain f := g
+      (a − m, a + m) ∖ {a} ⊆ the domain of f + g                      mun:function-sum-domain
 
 13. |f(x) − L| < ε/2 for all x ∈ ℝ with 0 < |x − a| < p
     restate 6
@@ -346,7 +346,7 @@ let m = min(p, q), a real number                                      (D2)
     15.13. |(f + g)(x) − (L + M)| < ε
            substitute
              |f(x) + g(x) − (L + M)| < ε      15.12
-             |(f + g)(x) − (L + M)| < ε       mun:function-sum-value, from H3, H4, 15.4
+             |(f + g)(x) − (L + M)| < ε       mun:function-sum-value, from 15.4
 
 16. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f + g, and (|(f + g)(x) − (L + M)| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
     exhibit, from 10, 12, 15
@@ -398,12 +398,12 @@ assume ε > 0                                                          (A1)
 8.  (a − p, a + p) ∖ {a} ⊆ D
     substitute
       (a − p, a + p) ∖ {a} ⊆ the domain of f      6
-      (a − p, a + p) ∖ {a} ⊆ D                    mun:function-domain, from H3
+      (a − p, a + p) ∖ {a} ⊆ D                    mun:function-domain
 
 9.  (a − q, a + q) ∖ {a} ⊆ E
     substitute
       (a − q, a + q) ∖ {a} ⊆ the domain of g      7
-      (a − q, a + q) ∖ {a} ⊆ E                    mun:function-domain f := g, from H4
+      (a − q, a + q) ∖ {a} ⊆ E                    mun:function-domain f := g
 
 let m = min(p, q), a real number                                      (D2)
     mun:min-real x := p, y := q
@@ -418,9 +418,9 @@ let m = min(p, q), a real number                                      (D2)
 12. (a − m, a + m) ∖ {a} ⊆ the domain of f − g
     substitute
       (a − m, a + m) ∖ {a} ⊆ D ∩ E                                    11
-      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ E                    mun:function-domain, from H3
-      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ (the domain of g)    mun:function-domain f := g, from H4
-      (a − m, a + m) ∖ {a} ⊆ the domain of f − g                      mun:function-difference-domain, from H3, H4
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ E                    mun:function-domain
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ (the domain of g)    mun:function-domain f := g
+      (a − m, a + m) ∖ {a} ⊆ the domain of f − g                      mun:function-difference-domain
 
 13. |f(x) − L| < ε/2 for all x ∈ ℝ with 0 < |x − a| < p
     restate 6
@@ -493,7 +493,7 @@ let m = min(p, q), a real number                                      (D2)
     15.15. |(f − g)(x) − (L − M)| < ε
            substitute
              |f(x) − g(x) − (L − M)| < ε      15.14
-             |(f − g)(x) − (L − M)| < ε       mun:function-difference-value, from H3, H4, 15.4
+             |(f − g)(x) − (L − M)| < ε       mun:function-difference-value, from 15.4
 
 16. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f − g, and (|(f − g)(x) − (L − M)| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
     exhibit, from 10, 12, 15
@@ -615,7 +615,7 @@ let d = |c| + 1, a real number                                        (D2)
     11.3.  x ∈ D
            substitute
              x ∈ the domain of f      11.2
-             x ∈ D                    mun:function-domain, from H2
+             x ∈ D                    mun:function-domain
 
     11.4.  |f(x) − L| < ε/d
            instantiate x := x in line 10, from A2
@@ -793,12 +793,12 @@ let t = |M| + 1, a real number                                        (D3)
 18. (a − p, a + p) ∖ {a} ⊆ D
     substitute
       (a − p, a + p) ∖ {a} ⊆ the domain of f      16
-      (a − p, a + p) ∖ {a} ⊆ D                    mun:function-domain, from H3
+      (a − p, a + p) ∖ {a} ⊆ D                    mun:function-domain
 
 19. (a − q, a + q) ∖ {a} ⊆ E
     substitute
       (a − q, a + q) ∖ {a} ⊆ the domain of g      17
-      (a − q, a + q) ∖ {a} ⊆ E                    mun:function-domain f := g, from H4
+      (a − q, a + q) ∖ {a} ⊆ E                    mun:function-domain f := g
 
 let n = min(p, q), a real number                                      (D4)
     mun:min-real x := p, y := q
@@ -827,9 +827,9 @@ let m = min(n, r), a real number                                      (D5)
 25. (a − m, a + m) ∖ {a} ⊆ the domain of f·g
     substitute
       (a − m, a + m) ∖ {a} ⊆ D ∩ E                                    24
-      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ E                    mun:function-domain, from H3
-      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ (the domain of g)    mun:function-domain f := g, from H4
-      (a − m, a + m) ∖ {a} ⊆ the domain of f·g                        mun:function-product-domain, from H3, H4
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ E                    mun:function-domain
+      (a − m, a + m) ∖ {a} ⊆ (the domain of f) ∩ (the domain of g)    mun:function-domain f := g
+      (a − m, a + m) ∖ {a} ⊆ the domain of f·g                        mun:function-product-domain
 
 26. |f(x) − L| < ε/(2·t) for all x ∈ ℝ with 0 < |x − a| < p
     restate 16
@@ -908,7 +908,7 @@ let m = min(n, r), a real number                                      (D5)
     28.15. |(f·g)(x) − L·M| < ε
            substitute
              |f(x)·g(x) − L·M| < ε      28.14
-             |(f·g)(x) − L·M| < ε       mun:function-product-value, from H3, H4, 28.5
+             |(f·g)(x) − L·M| < ε       mun:function-product-value, from 28.5
 
 29. There exists δ > 0 such that (a − δ, a + δ) ∖ {a} ⊆ the domain of f·g, and (|(f·g)(x) − L·M| < ε for all x ∈ ℝ with 0 < |x − a| < δ).
     exhibit, from 21, 25, 28
@@ -936,7 +936,7 @@ assume ε > 0                                                          (A1)
 1.  (a − r, a + r) ∖ {a} ⊆ the domain of f
     substitute
       (a − r, a + r) ∖ {a} ⊆ A                    H7
-      (a − r, a + r) ∖ {a} ⊆ the domain of f      mun:function-domain, from H2
+      (a − r, a + r) ∖ {a} ⊆ the domain of f      mun:function-domain
 
 2.  |f(x) − C| < ε for all x ∈ ℝ with 0 < |x − a| < r
     proof
@@ -996,7 +996,7 @@ let m = min(r, ε), a real number                                      (D2)
 3.  (a − m, a + m) ∖ {a} ⊆ the domain of f
     substitute
       (a − m, a + m) ∖ {a} ⊆ A                    2
-      (a − m, a + m) ∖ {a} ⊆ the domain of f      mun:function-domain, from H2
+      (a − m, a + m) ∖ {a} ⊆ the domain of f      mun:function-domain
 
 4.  |f(x) − a| < ε for all x ∈ ℝ with 0 < |x − a| < m
     proof
@@ -1082,7 +1082,7 @@ let m = min(r, p), a real number                                      (D2)
 10. (a − m, a + m) ∖ {a} ⊆ the domain of g
     substitute
       (a − m, a + m) ∖ {a} ⊆ E                    9
-      (a − m, a + m) ∖ {a} ⊆ the domain of g      mun:function-domain f := g, from H4
+      (a − m, a + m) ∖ {a} ⊆ the domain of g      mun:function-domain f := g
 
 11. |g(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < m
     proof
@@ -1151,7 +1151,7 @@ assume ε > 0                                                          (A1)
 7.  (a − p, a + p) ∖ {a} ⊆ D
     substitute
       (a − p, a + p) ∖ {a} ⊆ the domain of g      5
-      (a − p, a + p) ∖ {a} ⊆ D                    mun:function-domain f := g, from H3
+      (a − p, a + p) ∖ {a} ⊆ D                    mun:function-domain f := g
 
 8.  |g(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < p
     restate 5
@@ -1179,7 +1179,7 @@ let m = min(p, n), a real number                                      (D3)
 13. (a − m, a + m) ∖ {a} ⊆ the domain of f
     substitute
       (a − m, a + m) ∖ {a} ⊆ D                    12
-      (a − m, a + m) ∖ {a} ⊆ the domain of f      mun:function-domain, from H2
+      (a − m, a + m) ∖ {a} ⊆ the domain of f      mun:function-domain
 
 14. |f(x) − L| < ε for all x ∈ ℝ with 0 < |x − a| < m
     proof
@@ -1298,7 +1298,7 @@ let x₁ = a + m/2, a real number                                       (D3)
 11. x₁ ∈ D
     substitute
       x₁ ∈ the domain of f      10
-      x₁ ∈ D                    mun:function-domain, from H2
+      x₁ ∈ D                    mun:function-domain
 
 12. |f(x) − L| < L − B for all x ∈ ℝ with 0 < |x − a| < p
     restate 5
@@ -1386,7 +1386,7 @@ let x₁ = a + m/2, a real number                                       (D3)
 11. x₁ ∈ D
     substitute
       x₁ ∈ the domain of f      10
-      x₁ ∈ D                    mun:function-domain, from H2
+      x₁ ∈ D                    mun:function-domain
 
 12. |f(x) − L| < B − L for all x ∈ ℝ with 0 < |x − a| < p
     restate 5
@@ -1507,7 +1507,7 @@ let x₁ = a + m/2, a real number                                       (D3)
 19. x₁ ∈ D
     substitute
       x₁ ∈ the domain of f      18
-      x₁ ∈ D                    mun:function-domain, from H2
+      x₁ ∈ D                    mun:function-domain
 
 20. |f(x₁) − L| < (M − L)/3
     instantiate x := x₁ in line 7, from 14, 16

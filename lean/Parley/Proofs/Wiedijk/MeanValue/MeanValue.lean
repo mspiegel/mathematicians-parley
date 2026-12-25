@@ -72,14 +72,14 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
   have s6 : Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := h) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
   -- 7. thm:continuous-linear D := [a, b], m := −m, b := 0, from D2, 1
   have s7 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (h x - h c) < ε))) := by exact (Parley.Stdlib.Continuity.ContinuousLinear.continuous_linear (D := (Set.Icc a b : Set ℝ)) s1 (m := -m) (b := (0 : ℝ)))
-  -- 8. mun:function-sum-type X := [a, b], Y := [a, b], g := h, from H4, 1, 6
+  -- 8. mun:function-sum-type X := [a, b], Y := [a, b], g := h, from 1, 6
   have s8 : Set.MapsTo (f + h) ((Set.Icc a b : Set ℝ) ∩ (Set.Icc a b : Set ℝ)) (Set.univ : Set ℝ) := by exact (Parley.Stdlib.Functions.FunctionSumType.function_sum_type (X := (Set.Icc a b : Set ℝ)) s1 (Y := (Set.Icc a b : Set ℝ)) s1 (f := f) (Set.mapsTo_univ _ _) (g := h) (Set.mapsTo_univ _ _))
   -- 9. substitute
   have s9 : Set.MapsTo (f + h) (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by
     have c1 : (Set.Icc a b : Set ℝ) ∩ (Set.Icc a b : Set ℝ) = (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_intersection_self (Y := (Set.Icc a b : Set ℝ)))
     have row1 : Set.MapsTo (f + h) (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := Eq.subst (motive := (fun t : Set ℝ => Set.MapsTo (f + h) t (Set.univ : Set ℝ))) c1 s8
     exact row1
-  -- 10. thm:continuous-sum D := [a, b], g := h, from H4, H5, 1, 6, 7
+  -- 10. thm:continuous-sum D := [a, b], g := h, from H5, 1, 6, 7
   have s10 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∩ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs ((f + h) x - (f + h) c) < ε))) := by exact (Parley.Stdlib.Continuity.ContinuousSum.continuous_sum (D := (Set.Icc a b : Set ℝ)) s1 (f := f) (Set.mapsTo_univ _ _) (g := h) (Set.mapsTo_univ _ _) hH5 s7)
   -- 11. proof
   have s11 : ∀ x ∈ (Set.Icc a b : Set ℝ), (f + h) x = f x + -m * x := by
@@ -127,7 +127,7 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
     have s19_1 : (f + h) x = f x + -m * x := by exact (s11 x hK3)
     -- 19.2. algebra, from 19.1
     linear_combination (-1) * s19_1
-  -- 20. mun:derivative-plus-linear D := [a, b], f := f + h, g := f, c := ξ, K := 0, from H4, 1, 9, 17, 18, 19
+  -- 20. mun:derivative-plus-linear D := [a, b], f := f + h, g := f, c := ξ, K := 0, from 1, 9, 17, 18, 19
   have s20 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((f x - f ξ) / (x - ξ) - (0 + m)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativePlusLinear.derivative_plus_linear (D := (Set.Icc a b : Set ℝ)) s1 (f := (f + h)) (Set.mapsTo_univ _ _) (g := f) (Set.mapsTo_univ _ _) (c := ξ) s18 (K := (0 : ℝ)) (m := m) s19 s17b)
   -- 21. substitute
   have r152_1 : b - a ≠ 0 := by exact s5
@@ -135,7 +135,7 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
     have c1 : 0 + m = (f b - f a) / (b - a) := by (have h := congrArg (fun t : ℝ => 0 + t) hD1; push_cast [zero_add] at h ⊢; exact_mod_cast h)
     have row1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((f x - f ξ) / (x - ξ) - (f b - f a) / (b - a)) < ε)) := Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((f x - f ξ) / (x - ξ) - t) < ε)))) c1 s20
     exact row1
-  -- 22. thm:derivative-value D := [a, b], c := ξ, L := (f(b) − f(a))/(b − a), from H4, 1, 21
+  -- 22. thm:derivative-value D := [a, b], c := ξ, L := (f(b) − f(a))/(b − a), from 1, 21
   have r159_1 : b - a ≠ 0 := by exact s5
   have s22 : (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) ξ = (f b - f a) / (b - a) := by exact (Parley.Stdlib.Derivatives.DerivativeValue.derivative_value (D := (Set.Icc a b : Set ℝ)) s1 (f := f) (Set.mapsTo_univ _ _) (c := ξ) (L := (f b - f a) / (b - a)) s21).2
   -- 23. exhibit, from 17, 22

@@ -85,9 +85,9 @@ lemma factors_at_most (n : ℤ) (hH1 : 0 < n) (p : ℤ) (hH2 : 0 < p) (x : ℝ) 
     -- 4. mun:modus-ponens P := m ≤ n, from IH, 3
     have s4 : abs (∏ i ∈ Finset.Icc (1 : ℤ) m, ((x - (i : ℝ)) ^ p.toNat : ℝ)) ≤ ((n : ℝ) ^ p.toNat) ^ m.toNat := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := m ≤ n) (Q := abs (∏ i ∈ Finset.Icc (1 : ℤ) m, ((x - (i : ℝ)) ^ p.toNat : ℝ)) ≤ ((n : ℝ) ^ p.toNat) ^ m.toNat) hIH s3)
     -- 5. mun:product-extended a := 1, n := m
-    have r1671_1 : 1 ≤ m + 1 := by linarith only [hK]
+    have r1643_1 : 1 ≤ m + 1 := by linarith only [hK]
     have s5 : (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((x - (i : ℝ)) ^ p.toNat : ℝ)) = (∏ i ∈ Finset.Icc (1 : ℤ) m, ((x - (i : ℝ)) ^ p.toNat : ℝ)) * (x - ((m : ℝ) + 1)) ^ p.toNat := by
-      have hI : (∏ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((x - (k : ℝ)) ^ p.toNat : ℝ)) = (∏ k ∈ Finset.Icc (1 : ℤ) m, ((x - (k : ℝ)) ^ p.toNat : ℝ)) * (x - ((m : ℝ) + 1)) ^ p.toNat := by (have h := ((Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (x - (i : ℝ)) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1671_1)); push_cast at h ⊢; exact h)
+      have hI : (∏ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((x - (k : ℝ)) ^ p.toNat : ℝ)) = (∏ k ∈ Finset.Icc (1 : ℤ) m, ((x - (k : ℝ)) ^ p.toNat : ℝ)) * (x - ((m : ℝ) + 1)) ^ p.toNat := by (have h := ((Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (x - (i : ℝ)) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1643_1)); push_cast at h ⊢; exact h)
       exact hI
     set Q : ℝ := ∏ i ∈ Finset.Icc (1 : ℤ) m, ((x - (i : ℝ)) ^ p.toNat : ℝ) with hD3
     -- 6. inequalities

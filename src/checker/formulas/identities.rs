@@ -202,7 +202,7 @@ impl IdentitiesRead {
             read.extend(requires_read(step, known));
         }
         read.extend(rows_read(thm, step, known));
-        read.extend(chain_ends_read(thm, step, known));
+        read.extend(chain_read(thm, step, known));
         read.extend(meetings.links_read(thm, step, known));
         read.extend(meetings.defines_read(thm, step, known));
         let met = MetAt {
@@ -950,9 +950,11 @@ fn ended_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
 }
 
 /// What a `transitivity` step drops where its chain's ends meet its
-/// claim's sides (`relations::chain_ends_met`): `n·1` of a chain from
-/// `n·1 ≤ n·n` read as the claim's `n`.
-fn chain_ends_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
+/// claim's sides (`relations::chain_ends_met`), `n·1` of a chain from
+/// `n·1 ≤ n·n` read as the claim's `n`, and where each link of it meets the
+/// one before (`relations::faced`), `c/1` of `b ≤ c/1` read as the `c` of
+/// `c ≤ d`.
+fn chain_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
     if !step.just.head.is(Method::Transitivity) {
         return Vec::new();
     }
@@ -969,6 +971,22 @@ fn chain_ends_read(thm: &Theorem, step: &Step, known: &Known) -> Vec<Dropping> {
             (&end.end, &end.meeting.second, false),
         ] {
             let read = DroppedIn::ChainEnd { last, claim };
+            out.extend(met_drops(read, tree, changes, known.ctx));
+        }
+    }
+    let Ok(chain) = relations::faced(thm, step, &links, known) else {
+        return out;
+    };
+    for (i, met) in chain.windows(2).enumerate() {
+        let (left, right) = (&met[0].right, &met[1].left);
+        let Some(joint) = known.alike_how(left, right) else {
+            continue;
+        };
+        for (tree, changes, before) in
+            [(left, &joint.first, true), (right, &joint.second, false)]
+        {
+            let link = i + 1;
+            let read = DroppedIn::ChainJoint { link, before };
             out.extend(met_drops(read, tree, changes, known.ctx));
         }
     }

@@ -24,7 +24,7 @@ theorem an-identity-only-the-lemma-drops
           instantiate x := x in H7
 
     1.3.  w has derivative q·2 − 1·3 at x
-          mun:derivative-combination D := ℝ, f := v, g := s, from H2, H3, H4, H5, H8, 1.1, 1.2
+          mun:derivative-combination D := ℝ, f := v, g := s, from H5, H8, 1.1, 1.2
 
 theorem an-identity-a-cited-line-writes
   note        H5 is what the lemma assumes as it is written, so the 1 of

@@ -39,7 +39,7 @@ namespace Parley.Tests.Stdlib.Polynomials.TheRootsAddUp
 
 theorem the_roots_add_up (n : ℤ) (hH1 : 0 < n) (b : ℤ → ℝ) (s : ℤ → ℝ) (hH3 : Set.MapsTo s (Set.Icc (1 : ℤ) n : Set ℤ) (Set.univ : Set ℝ) ∧ Set.InjOn s (Set.Icc (1 : ℤ) n : Set ℤ)) (hH4 : ∀ k : ℤ, k ∈ Finset.Icc 1 n → (∑ j ∈ Finset.Icc (0 : ℤ) n, (b j * s k ^ (n - j) : ℝ)) = 0) :
     b 0 * (∑ k ∈ Finset.Icc (1 : ℤ) n, (s k : ℝ)) = -b 1 := by
-  -- 1. thm:sum-of-roots, from H2, H3, H4
+  -- 1. thm:sum-of-roots, from H3, H4
   exact (Parley.Stdlib.Polynomials.SumOfRoots.sum_of_roots (m := n) hH1 (a := b) (r := s) hH3 hH4)
 
 end Parley.Tests.Stdlib.Polynomials.TheRootsAddUp

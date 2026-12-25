@@ -25,7 +25,7 @@ namespace Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ANaturalCondition
 
 theorem a_natural_condition_of_a_rational_value (n : ℤ) (hH1 : 0 ≤ n) (f : ℤ → ℚ) (hD1 : ∀ k : ℤ, 0 ≤ k → f k = (@ite _ (k > 5) (Classical.propDecidable (k > 5)) (1 / 2) (1 / 3) : ℚ)) (hH2 : n > 5) :
     f n = 1 / 2 := by
-  -- 1. D1, from H1, H2
+  -- 1. D1, from H2
   simp (disch := omega) only [hD1 _ hH1, ↓ite_eq_left hH2]
 
 end Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ANaturalConditionOfARationalValue

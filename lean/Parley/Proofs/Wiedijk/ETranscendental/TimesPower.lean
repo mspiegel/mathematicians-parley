@@ -64,7 +64,7 @@ lemma times_power (g : ℝ → ℝ) (hH2 : (∃ m : ℤ, (m : ℝ) = g 0) ∧ (�
         -- 1.1.1. calculation
         calc h x = (x - (r : ℝ)) ^ 0 * g x := by exact (hA1 x)
           _ = g x := by ring1
-      -- 1.2. lem:same-values-same-moments, from H1, H2, K1, 1.1
+      -- 1.2. lem:same-values-same-moments, from H2, 1.1
       exact (Parley.Proofs.Wiedijk.ETranscendental.SameValuesSameMoments.same_values_same_moments (g := g) hH2 (h := h) s1_1)
     simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s1
   | succ m hK hIH =>
@@ -89,7 +89,7 @@ lemma times_power (g : ℝ → ℝ) (hH2 : (∃ m : ℤ, (m : ℝ) = g 0) ∧ (�
             simp only [hD3] at ⊢
             push_cast at ⊢
             ring1
-    -- 7. lem:times-linear g := G, from K3, 3, 5, 6
+    -- 7. lem:times-linear g := G, from 3, 5, 6
     exact (Parley.Proofs.Wiedijk.ETranscendental.TimesLinear.times_linear (g := G) s5 (r := r) (h := h) s6)
 
 end Parley.Proofs.Wiedijk.ETranscendental.TimesPower

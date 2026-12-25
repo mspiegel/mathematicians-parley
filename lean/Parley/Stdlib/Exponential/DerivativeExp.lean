@@ -46,7 +46,7 @@ theorem derivative_exp (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : ℝ
       _ = Real.exp (1 * x) := by
           refine (show Real.exp x = Real.exp (1 * x) ↔ Real.exp x = Real.exp x by simp only [one_mul]).mpr ?_
           ring1
-  -- 2. thm:derivative-exp-multiple s := 1, from H1, H2, H5, H6, 1
+  -- 2. thm:derivative-exp-multiple s := 1, from H1, H5, H6, 1
   have s2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((h x - h c) / (x - c) - 1 * Real.exp (1 * c)) < ε)) := by exact (Parley.Stdlib.Exponential.DerivativeExpMultiple.derivative_exp_multiple (D := D) hH1 (h := h) (Set.mapsTo_univ _ _) (s := (1 : ℝ)) (c := c) (r := r) hH5 hH6 s1)
   -- 3. algebra
   have s3 : 1 * Real.exp (1 * c) = Real.exp c := by

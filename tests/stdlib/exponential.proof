@@ -23,7 +23,7 @@ theorem exp-of-minus-three-times
   then g has derivative (−3)·exp((−3)·4) at 4
 
 1.  g has derivative (−3)·exp((−3)·4) at 4
-    thm:derivative-exp-multiple s := −3, c := 4, r := 1, from H1, H2, H3, H4
+    thm:derivative-exp-multiple s := −3, c := 4, r := 1, from H1, H3, H4
 
 theorem exp-on-an-interval
   let D ⊆ ℝ                                                           (H1)
@@ -33,7 +33,7 @@ theorem exp-on-an-interval
   then g has derivative exp(−2) at −2
 
 1.  g has derivative exp(−2) at −2
-    thm:derivative-exp c := −2, r := 1, from H1, H2, H3, H4
+    thm:derivative-exp c := −2, r := 1, from H1, H3, H4
 
 theorem the-seventh-derivative-of-exp
   let g : ℝ → ℝ                                                       (H1)
@@ -41,7 +41,7 @@ theorem the-seventh-derivative-of-exp
   then for all y ∈ ℝ, y ∈ the domain of g⁽⁷⁾ and g⁽⁷⁾(y) = exp(y)
 
 1.  For all k ∈ ℕ₀, for all y ∈ ℝ, y ∈ the domain of g⁽ᵏ⁾ and g⁽ᵏ⁾(y) = exp(y).
-    thm:exp-nth-derivative, from H1, H2
+    thm:exp-nth-derivative, from H2
 
 2.  For all y ∈ ℝ, y ∈ the domain of g⁽⁷⁾ and g⁽⁷⁾(y) = exp(y).
     instantiate k := 7 in line 1

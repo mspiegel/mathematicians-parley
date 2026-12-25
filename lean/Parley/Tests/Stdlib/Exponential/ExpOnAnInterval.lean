@@ -35,7 +35,7 @@ namespace Parley.Tests.Stdlib.Exponential.ExpOnAnInterval
 
 theorem exp_on_an_interval (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH2 : Set.MapsTo g D (Set.univ : Set ℝ)) (hH3 : (Set.Ioo (-2 - 1 : ℝ) (-2 + 1 : ℝ) : Set ℝ) ⊆ D) (hH4 : ∀ y ∈ D, g y = Real.exp y) :
     (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (-2 - δ) (-2 + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - -2) ∧ abs (x - -2) < δ → abs ((g x - g (-2)) / (x - -2) - Real.exp (-2 : ℝ)) < ε))) := by
-  -- 1. thm:derivative-exp c := −2, r := 1, from H1, H2, H3, H4
+  -- 1. thm:derivative-exp c := −2, r := 1, from H1, H3, H4
   exact (Parley.Stdlib.Exponential.DerivativeExp.derivative_exp (D := D) hH1 (h := g) (Set.mapsTo_univ _ _) (c := (-2 : ℝ)) (r := (1 : ℝ)) (by norm_num) hH3 hH4)
 
 end Parley.Tests.Stdlib.Exponential.ExpOnAnInterval

@@ -27,7 +27,7 @@ namespace Parley.Stdlib.Derivatives.FunctionOnItsDomain
 
 theorem function_on_its_domain (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) :
     D ⊆ (Set.univ : Set ℝ) ∧ Set.MapsTo f D (Set.univ : Set ℝ) := by
-  -- 1. mun:function-domain, from H2
+  -- 1. mun:function-domain
   have s1 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
   -- 2. substitute the domain of f = D (line 1) into H1
   have s2 : D ⊆ (Set.univ : Set ℝ) := by exact hH1

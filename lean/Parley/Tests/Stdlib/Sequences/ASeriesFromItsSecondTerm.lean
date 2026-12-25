@@ -36,7 +36,7 @@ namespace Parley.Tests.Stdlib.Sequences.ASeriesFromItsSecondTerm
 
 theorem a_series_from_its_second_term (p : ℤ → ℝ) (hH2 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((∑ j ∈ Finset.Icc (2 : ℤ) n, (p j : ℝ)) - 8) < ε))) :
     LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs ((∑ k ∈ Finset.Icc (2 : ℤ) a, (p k : ℝ)) - L) < ε))) = 8 := by
-  -- 1. thm:series-value-from t := p, m := 2, L := 8, from H1, H2
+  -- 1. thm:series-value-from t := p, m := 2, L := 8, from H2
   exact (Parley.Stdlib.Sequences.SeriesValueFrom.series_value_from (t := p) (m := (2 : ℤ)) (by norm_num) (L := (8 : ℝ)) hH2)
 
 end Parley.Tests.Stdlib.Sequences.ASeriesFromItsSecondTerm

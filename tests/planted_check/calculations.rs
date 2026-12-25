@@ -520,7 +520,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "substitute a term that captures a bound variable",
             vec![
-                edit("proofs/setmm/limit-constant-multiple.proof", Some("instantiate ε := ε/(2·(|C| + 1)) in line 4.3, from 4.1, 4.2".to_string()), "instantiate ε := ε/(2·(|C| + N)) in line 4.3, from 4.1, 4.2".to_string()),
+                edit("proofs/setmm/limit-constant-multiple.proof", Some("instantiate ε := ε/(2·(|C| + 1)) in line 4.2, from 4.1".to_string()), "instantiate ε := ε/(2·(|C| + N)) in line 4.2, from 4.1".to_string()),
             ],
             "may not capture",
         ),
@@ -529,7 +529,7 @@ pub(super) fn cases() -> Vec<Case> {
             "substitute a term with a comma that captures a bound variable",
             vec![
                 edit("proofs/setmm/limit-constant-multiple.proof", Some("import mundane theorem    stdlib/numbers/quotient-positive\n".to_string()), "import mundane theorem    stdlib/numbers/quotient-positive\nimport definition         stdlib/numbers/min\n".to_string()),
-                edit("proofs/setmm/limit-constant-multiple.proof", Some("instantiate ε := ε/(2·(|C| + 1)) in line 4.3, from 4.1, 4.2".to_string()), "instantiate ε := ε/(2·(|C| + min(N, 1))) in line 4.3, from 4.1, 4.2".to_string()),
+                edit("proofs/setmm/limit-constant-multiple.proof", Some("instantiate ε := ε/(2·(|C| + 1)) in line 4.2, from 4.1".to_string()), "instantiate ε := ε/(2·(|C| + min(N, 1))) in line 4.2, from 4.1".to_string()),
             ],
             "may not capture",
         ),

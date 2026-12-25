@@ -43,7 +43,7 @@ theorem the_identity_has_derivative_one (D : Set ℝ) (hH1 : D ⊆ (Set.univ : S
     -- 1.2. algebra, from H7, 1.1
     refine (show h x = 1 * x + 0 ↔ h x = x by simp only [one_mul, add_zero]).mpr ?_
     linear_combination (hH7 x hK1)
-  -- 2. thm:derivative-linear m := 1, b := 0, from H1, H2, H5, H6, 1
+  -- 2. thm:derivative-linear m := 1, b := 0, from H1, H5, H6, 1
   exact (Parley.Stdlib.Derivatives.DerivativeLinear.derivative_linear (D := D) hH1 (h := h) (Set.mapsTo_univ _ _) (m := (1 : ℝ)) (b := (0 : ℝ)) (c := c) (r := r) hH5 hH6 s1)
 
 end Parley.Tests.Elaborator.AnIdentityDroppedUnderABinderOverASet.TheIdentityHasDerivativeOne

@@ -6,7 +6,6 @@ public import PowerTactics
 public import Reasoning
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
@@ -57,7 +56,6 @@ public import Mathlib.Tactic.Positivity.Core
 public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Set
 public import Mathlib.Tactic.SetNotationForOrder
 public import Parley.Items.Stdlib.Calculus
@@ -95,7 +93,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
   have s4b : ∀ c : ℝ, ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)) := by exact (Parley.Stdlib.Polynomials.PolynomialOnTheReals.polynomial_on_the_reals (F := F) hH2 (f := f) (show ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) by have h := s1; simp only [← s2_eq] at h; exact_mod_cast h)).2.1
   have s4c : LeanBridges.Functions.HasType (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} (Set.univ : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Stdlib.Polynomials.PolynomialOnTheReals.polynomial_on_the_reals (F := F) hH2 (f := f) (show ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) by have h := s1; simp only [← s2_eq] at h; exact_mod_cast h)).2.2.1
   have s4d : (Set.univ : Set ℝ) ⊆ {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} ∧ (∀ c : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, abs (x - c) < δ → abs ((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) x - (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) c) < ε))) := by exact (Parley.Stdlib.Polynomials.PolynomialOnTheReals.polynomial_on_the_reals (F := F) hH2 (f := f) (show ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) by have h := s1; simp only [← s2_eq] at h; exact_mod_cast h)).2.2.2
-  -- 5. D1, from H5
+  -- 5. D1
   have s5 : (f α : ℂ) = F (α : ℂ) := by simp (disch := omega) only [hD1_f]
   -- 6. calculation
   have s6 : f α = 0 := by
@@ -241,14 +239,10 @@ theorem liouville (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ
       have r766_1 : 0 ≤ c := by linarith only [s25]
       have r766_2 : c ≤ c := by linarith
       have s28_3_7 : c / (q : ℝ) ^ N.toNat ≤ c / 1 := by exact (Parley.Items.Stdlib.Numbers.mun_quotients_compared (x := c) (y := (q : ℝ) ^ N.toNat) (z := c) (w := (1 : ℝ)) r766_1 r766_2 (by norm_num) (by exact_mod_cast s28_3_6))
-      -- 28.3.8. algebra
-      have s28_3_8 : c / 1 = c := by
-        refine (show c / 1 = c ↔ c = c by simp only [div_one]).mpr ?_
-        ring1
-      -- 28.3.9. transitivity, from 28.3.7, 28.3.8, 26, 28.3.5
-      have s28_3_9 : c / (q : ℝ) ^ N.toNat < abs (α - (p : ℝ) / (q : ℝ)) := by exact lt_of_le_of_lt (le_trans (LE.le.trans_eq s28_3_7 s28_3_8) s26a) s28_3_5
-      -- 28.3.10. mun:or-right, from 28.3.9
-      exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := α = (p : ℝ) / (q : ℝ)) (Q := c / (q : ℝ) ^ N.toNat < abs (α - (p : ℝ) / (q : ℝ))) s28_3_9)
+      -- 28.3.8. transitivity, from 28.3.7, 26, 28.3.5
+      have s28_3_8 : c / (q : ℝ) ^ N.toNat < abs (α - (p : ℝ) / (q : ℝ)) := by linarith only [s28_3_7, s26a, s28_3_5]
+      -- 28.3.9. mun:or-right, from 28.3.8
+      exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := α = (p : ℝ) / (q : ℝ)) (Q := c / (q : ℝ) ^ N.toNat < abs (α - (p : ℝ) / (q : ℝ))) s28_3_8)
   -- 29. exhibit, from 25, 28
   exact ⟨c, ⟨s25, s28⟩⟩
 

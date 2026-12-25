@@ -69,7 +69,7 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
   have s8 : Set.MapsTo h D (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := h) (X := D) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
   -- 9. D6
   have s9 : ∀ x ∈ D, h x = (f b - f a) * g x - (g b - g a) * f x := by simp (disch := omega) only [hD6, implies_true]
-  -- 10. mun:continuous-combination E := [a, b], f := g, g := f, p := f(b) − f(a), q := g(b) − g(a), from H1, H5, H6, H7, H8, H9, 8, 9
+  -- 10. mun:continuous-combination E := [a, b], f := g, g := f, p := f(b) − f(a), q := g(b) − g(a), from H1, H5, H8, H9, 8, 9
   have s10 : (Set.Icc a b : Set ℝ) ⊆ D ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (h x - h c) < ε))) := by exact (Parley.Stdlib.Derivatives.ContinuousCombination.continuous_combination (D := D) hH1 (f := g) (Set.mapsTo_univ _ _) (g := f) (Set.mapsTo_univ _ _) (h := h) (Set.mapsTo_univ _ _) (p := f b - f a) (q := g b - g a) s9 (E := (Set.Icc a b : Set ℝ)) hH5 hH9 hH8)
   -- 11. D6, from 4
   have s11 : h a = (f b - f a) * g a - (g b - g a) * f a := by simp (disch := omega) only [hD6]
@@ -105,7 +105,7 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
     have s16_7 : ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)) := s16_6
     -- 16.8. obtain M from line 16.7
     obtain ⟨M, s16_8⟩ := s16_7
-    -- 16.9. mun:derivative-combination f := g, g := f, p := f(b) − f(a), q := g(b) − g(a), L := M, M := L, from H1, H6, H7, 8, 9, 16.2, 16.5, 16.8
+    -- 16.9. mun:derivative-combination f := g, g := f, p := f(b) − f(a), q := g(b) − g(a), L := M, M := L, from H1, 8, 9, 16.2, 16.5, 16.8
     have s16_9 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((h x - h c) / (x - c) - ((f b - f a) * M - (g b - g a) * L)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeCombination.derivative_combination (D := D) hH1 (f := g) (Set.mapsTo_univ _ _) (g := f) (Set.mapsTo_univ _ _) (h := h) (Set.mapsTo_univ _ _) (c := c) s16_2 (p := f b - f a) (q := g b - g a) (L := M) (M := L) s9 s16_8 s16_5)
     -- 16.10. D2 f := h, L := (f(b) − f(a))·M − (g(b) − g(a))·L, from 16.9
     exact ⟨(f b - f a) * M - (g b - g a) * L, s16_9⟩
@@ -129,11 +129,11 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
   have s25 : ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((g x - g ξ) / (x - ξ) - L) < ε)) := s24
   -- 26. obtain M from line 25
   obtain ⟨M, s26⟩ := s25
-  -- 27. thm:derivative-value c := ξ, from H1, H6, 23
+  -- 27. thm:derivative-value c := ξ, from H1, 23
   have s27 : (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) ξ = L := by exact (Parley.Stdlib.Derivatives.DerivativeValue.derivative_value (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (c := ξ) (L := L) s23).2
-  -- 28. thm:derivative-value f := g, c := ξ, L := M, from H1, H7, 26
+  -- 28. thm:derivative-value f := g, c := ξ, L := M, from H1, 26
   have s28 : (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((g x - g c) / (x - c) - L) < ε)))) ξ = M := by exact (Parley.Stdlib.Derivatives.DerivativeValue.derivative_value (D := D) hH1 (f := g) (Set.mapsTo_univ _ _) (c := ξ) (L := M) s26).2
-  -- 29. mun:derivative-combination f := g, g := f, c := ξ, p := f(b) − f(a), q := g(b) − g(a), L := M, M := L, from H1, H6, H7, 8, 9, 20, 23, 26
+  -- 29. mun:derivative-combination f := g, g := f, c := ξ, p := f(b) − f(a), q := g(b) − g(a), L := M, M := L, from H1, 8, 9, 20, 23, 26
   have s29 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((h x - h ξ) / (x - ξ) - ((f b - f a) * M - (g b - g a) * L)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeCombination.derivative_combination (D := D) hH1 (f := g) (Set.mapsTo_univ _ _) (g := f) (Set.mapsTo_univ _ _) (h := h) (Set.mapsTo_univ _ _) (c := ξ) s20 (p := f b - f a) (q := g b - g a) (L := M) (M := L) s9 s26 s23)
   -- 30. thm:derivative-unique f := h, c := ξ, L := 0, M := (f(b) − f(a))·M − (g(b) − g(a))·L, from H1, 8, 18, 29
   have s30 : 0 = (f b - f a) * M - (g b - g a) * L := by exact (Parley.Stdlib.Derivatives.DerivativeUnique.derivative_unique (D := D) hH1 (f := h) (Set.mapsTo_univ _ _) (c := ξ) (L := (0 : ℝ)) (M := (f b - f a) * M - (g b - g a) * L) s18b s29)

@@ -76,15 +76,15 @@ lemma factors_not_divisible (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
     -- 4. mun:modus-ponens P := m < p, from IH, 3
     have s4 : True ∧ ¬ p ∣ (∏ i ∈ Finset.Icc (1 : ℤ) m, ((0 - i) ^ p.toNat : ℤ)) := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := m < p) (Q := True ∧ ¬ p ∣ (∏ i ∈ Finset.Icc (1 : ℤ) m, ((0 - i) ^ p.toNat : ℤ))) hIH s3)
     -- 5. mun:product-extended a := 1, n := m
-    have r1763_1 : 1 ≤ m + 1 := by linarith only [hK]
-    have s5 : (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((0 - i) ^ p.toNat : ℤ)) = (∏ i ∈ Finset.Icc (1 : ℤ) m, ((0 - i) ^ p.toNat : ℤ)) * (0 - (m + 1)) ^ p.toNat := by exact (Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (0 - i) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1763_1)
+    have r1735_1 : 1 ≤ m + 1 := by linarith only [hK]
+    have s5 : (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((0 - i) ^ p.toNat : ℤ)) = (∏ i ∈ Finset.Icc (1 : ℤ) m, ((0 - i) ^ p.toNat : ℤ)) * (0 - (m + 1)) ^ p.toNat := by exact (Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (0 - i) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1735_1)
     set Q : ℤ := ∏ i ∈ Finset.Icc (1 : ℤ) m, ((0 - i) ^ p.toNat : ℤ) with hD3
     -- 6. substitute ∏(i = 1 to m) (0 − i)^p = Q (D3) into line 5
     have s6 : (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((0 - i) ^ p.toNat : ℤ)) = Q * (0 - (m + 1)) ^ p.toNat := Eq.subst (motive := (fun t : ℤ => (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((0 - i) ^ p.toNat : ℤ)) = t * (0 - (m + 1)) ^ p.toNat)) hD3.symm s5
     -- 7. membership, from 6
     -- 8. mun:below-not-divisible n := p, x := m + 1, from A2
-    have r1777_1 : 0 < m + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := m) hK)
-    have s8 : ¬ p ∣ m + 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_below_not_divisible (n := p) hH1 (x := m + 1) r1777_1 hA2)
+    have r1749_1 : 0 < m + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := m) hK)
+    have s8 : ¬ p ∣ m + 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_below_not_divisible (n := p) hH1 (x := m + 1) r1749_1 hA2)
     -- 9. contradiction
     have s9 : ¬ p ∣ 0 - (m + 1) := by
       intro hS1

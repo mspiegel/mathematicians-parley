@@ -447,6 +447,10 @@ pub fn printed_but(
                         false => format!("its chain's {end} end"),
                     }
                 }
+                DroppedIn::ChainJoint { link, before } => match before {
+                    true => format!("the end its chain's link {link} meets"),
+                    false => format!("the start of its chain's link {link}"),
+                },
                 DroppedIn::RuleValue { claim } => match claim {
                     true => "the claim's side its recursion's rule meets".to_string(),
                     false => "its recursion's rule at the claim's point".to_string(),

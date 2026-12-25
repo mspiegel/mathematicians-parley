@@ -5,7 +5,7 @@ theorem e-as-an-argument
   then g(e) = 0 + g(e)
 
 1.  g(e) ∈ ℝ
-    mun:function-value f := g, x := e, from H1
+    mun:function-value f := g, x := e
 
 2.  g(e) = 0 + g(e)
     algebra, from 1

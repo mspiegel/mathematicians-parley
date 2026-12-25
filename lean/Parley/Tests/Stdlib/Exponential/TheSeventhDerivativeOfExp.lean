@@ -28,7 +28,7 @@ namespace Parley.Tests.Stdlib.Exponential.TheSeventhDerivativeOfExp
 
 theorem the_seventh_derivative_of_exp (g : ℝ → ℝ) (hH2 : ∀ y : ℝ, g y = Real.exp y) :
     (∀ y : ℝ, y ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) (7 : ℤ)).2 ∧ (Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) (7 : ℤ)).1 y = Real.exp y) := by
-  -- 1. thm:exp-nth-derivative, from H1, H2
+  -- 1. thm:exp-nth-derivative, from H2
   have s1 : ∀ k : ℤ, 0 ≤ k → (∀ y : ℝ, y ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) k).2 ∧ (Parley.Items.Stdlib.Derivatives.nthDerivative g (Set.univ : Set ℝ) k).1 y = Real.exp y) := by exact (Parley.Stdlib.Exponential.ExpNthDerivative.exp_nth_derivative (f := g) hH2)
   -- 2. instantiate k := 7 in line 1
   intro y; exact (s1 (7 : ℤ) (by norm_num) y)

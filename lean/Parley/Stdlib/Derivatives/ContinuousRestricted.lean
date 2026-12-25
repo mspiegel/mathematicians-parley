@@ -47,7 +47,7 @@ theorem continuous_restricted (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
     intro c hK1
     intro ε
     intro hK3
-    -- 4.1. instantiate ε := ε in line 3, from K1, K3
+    -- 4.1. instantiate ε := ε in line 3, from K3
     have s4_1 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ E, abs (x - c) < δ → abs (f x - f c) < ε) := by exact ((s3 c hK1) ε hK3)
     -- 4.2. obtain p from line 4.1
     obtain ⟨p, ⟨s4_2a, s4_2b⟩⟩ := s4_1

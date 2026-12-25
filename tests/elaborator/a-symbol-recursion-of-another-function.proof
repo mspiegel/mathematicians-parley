@@ -64,4 +64,4 @@ theorem a-library-theorem-at-a-derivative-turned-round
   then f⁽ᵏ⁺¹⁾ = (f′)⁽ᵏ⁾
 
 1.  f⁽ᵏ⁺¹⁾ = (f′)⁽ᵏ⁾
-    thm:derivative-first D := E, from H1, H2
+    thm:derivative-first D := E, from H1

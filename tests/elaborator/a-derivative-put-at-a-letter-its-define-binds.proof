@@ -14,7 +14,7 @@ theorem a-derivative-put-at-a-letter-its-define-binds
   then x ∈ the domain of f⁽ᵏ⁺¹⁾ and f⁽ᵏ⁺¹⁾(x) = 5
 
 1.  (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
-    thm:next-derivative, from H1, H2
+    thm:next-derivative, from H1
 
 2.  x ∈ the domain of f⁽ᵏ⁺¹⁾ and f⁽ᵏ⁺¹⁾(x) = 5
     substitute (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾ (line 1) into H5
@@ -29,7 +29,7 @@ theorem a-derivative-put-in-two-sentences
   then x ∈ the domain of f⁽ᵏ⁺¹⁾ and f⁽ᵏ⁺¹⁾(x) = 5
 
 1.  (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾
-    thm:next-derivative, from H1, H2
+    thm:next-derivative, from H1
 
 2.  x ∈ the domain of f⁽ᵏ⁺¹⁾. f⁽ᵏ⁺¹⁾(x) = 5.
     substitute (f⁽ᵏ⁾)′ = f⁽ᵏ⁺¹⁾ (line 1) into H5

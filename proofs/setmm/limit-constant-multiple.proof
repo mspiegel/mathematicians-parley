@@ -34,43 +34,39 @@ theorem limit-constant-multiple
     4.1.  ε/(2·(|C| + 1)) > 0
           mun:quotient-positive x := ε, y := 2·(|C| + 1), from A1, 3
 
-    4.2.  ε/(2·(|C| + 1)) ∈ ℝ
-          membership
-          requires 2·(|C| + 1) ≠ 0: weakening, from 3
-
-    4.3.  For all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
+    4.2.  For all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
           def:sequence-limit, from H4
 
-    4.4.  There exists N ∈ ℕ such that |x(n) − L| < ε/(2·(|C| + 1)) for all n ≥ N.
-          instantiate ε := ε/(2·(|C| + 1)) in line 4.3, from 4.1, 4.2
+    4.3.  There exists N ∈ ℕ such that |x(n) − L| < ε/(2·(|C| + 1)) for all n ≥ N.
+          instantiate ε := ε/(2·(|C| + 1)) in line 4.2, from 4.1
           requires |C| + 1 > 0: from 2
 
-    4.5.  N ∈ ℕ. |x(n) − L| < ε/(2·(|C| + 1)) for all n ≥ N.
-          obtain N from line 4.4
+    4.4.  N ∈ ℕ. |x(n) − L| < ε/(2·(|C| + 1)) for all n ≥ N.
+          obtain N from line 4.3
 
-    4.6.  For all n ≥ N, |C·x(n) − C·L| < ε.
+    4.5.  For all n ≥ N, |C·x(n) − C·L| < ε.
           proof
           let n ∈ ℕ                                                   (K2)
           assume n ≥ N                                                (A2)
 
-          4.6.1.  |x(n) − L| < ε/(2·(|C| + 1))
-                  instantiate n := n in line 4.5, from A2
+          4.5.1.  |x(n) − L| < ε/(2·(|C| + 1))
+                  instantiate n := n in line 4.4, from A2
                   requires |C| + 1 > 0: from 2
 
-          4.6.2.  x(n) − L ∈ ℝ
+          4.5.2.  x(n) − L ∈ ℝ
                   membership, from H1
 
-          4.6.3.  |C·(x(n) − L)| < ε
-                  lem:scaled-small u := x(n) − L, from A1, 4.6.1, 4.6.2
+          4.5.3.  |C·(x(n) − L)| < ε
+                  lem:scaled-small u := x(n) − L, from A1, 4.5.1, 4.5.2
 
-          4.6.4.  |C·x(n) − C·L| < ε
+          4.5.4.  |C·x(n) − C·L| < ε
                   substitute
-                    |C·(x(n) − L)| < ε      4.6.3
+                    |C·(x(n) − L)| < ε      4.5.3
                     |C·x(n) − C·L| < ε      algebra
                   requires x(n) ∈ ℝ: from H1
 
-    4.7.  There exists N ∈ ℕ such that |C·x(n) − C·L| < ε for all n ≥ N.
-          exhibit, from 4.6
+    4.6.  There exists N ∈ ℕ such that |C·x(n) − C·L| < ε for all n ≥ N.
+          exhibit, from 4.5
 
 5.  lim(n → ∞) C·x(n) = C·L
     def:sequence-limit x := (n ∈ ℕ ↦ C·x(n)), L := C·L, from 4

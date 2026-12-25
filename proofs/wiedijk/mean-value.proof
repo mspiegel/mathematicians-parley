@@ -71,7 +71,7 @@ let h = (x ∈ [a, b] ↦ (−m)·x + 0)                                   (D2)
     thm:continuous-linear D := [a, b], m := −m, b := 0, from D2, 1
 
 8.  f + h : [a, b] ∩ [a, b] → ℝ
-    mun:function-sum-type X := [a, b], Y := [a, b], g := h, from H4, 1, 6
+    mun:function-sum-type X := [a, b], Y := [a, b], g := h, from 1, 6
 
 9.  f + h : [a, b] → ℝ
     substitute
@@ -79,7 +79,7 @@ let h = (x ∈ [a, b] ↦ (−m)·x + 0)                                   (D2)
       f + h : [a, b] → ℝ               mun:intersection-self A := [a, b]
 
 10. f + h is continuous on [a, b]
-    thm:continuous-sum D := [a, b], g := h, from H4, H5, 1, 6, 7
+    thm:continuous-sum D := [a, b], g := h, from H5, 1, 6, 7
 
 11. For all x ∈ [a, b], (f + h)(x) = f(x) + (−m)·x.
     proof
@@ -87,7 +87,7 @@ let h = (x ∈ [a, b] ↦ (−m)·x + 0)                                   (D2)
 
     11.1. (f + h)(x) = f(x) + (−m)·x
           calculation
-            (f + h)(x) = f(x) + h(x)              mun:function-sum-value X := [a, b], Y := [a, b], g := h, from H4, K1, 6
+            (f + h)(x) = f(x) + h(x)              mun:function-sum-value X := [a, b], Y := [a, b], g := h, from K1, 6
                        = f(x) + (−m)·x            D2
 
 12. (f + h)(a) = (f + h)(b)
@@ -147,7 +147,7 @@ let h = (x ∈ [a, b] ↦ (−m)·x + 0)                                   (D2)
           requires f(x) ∈ ℝ: from H4, K3
 
 20. f has derivative 0 + m at ξ
-    mun:derivative-plus-linear D := [a, b], f := f + h, g := f, c := ξ, K := 0, from H4, 1, 9, 17, 18, 19
+    mun:derivative-plus-linear D := [a, b], f := f + h, g := f, c := ξ, K := 0, from 1, 9, 17, 18, 19
 
 21. f has derivative (f(b) − f(a))/(b − a) at ξ
     substitute
@@ -157,7 +157,7 @@ let h = (x ∈ [a, b] ↦ (−m)·x + 0)                                   (D2)
     requires (f(b) − f(a))/(b − a) ∈ ℝ: membership, from H4, 3, 4, 5
 
 22. f′(ξ) = (f(b) − f(a))/(b − a)
-    thm:derivative-value D := [a, b], c := ξ, L := (f(b) − f(a))/(b − a), from H4, 1, 21
+    thm:derivative-value D := [a, b], c := ξ, L := (f(b) − f(a))/(b − a), from 1, 21
     requires b − a ≠ 0: from 5
     requires (f(b) − f(a))/(b − a) ∈ ℝ: membership, from H4, 3, 4, 5
 

@@ -37,7 +37,7 @@ namespace Parley.Tests.Elaborator.ASymbolRecursionOfAnotherFunction.ALibraryTheo
 
 theorem a_library_theorem_at_a_derivative_turned_round (E : Set ℝ) (hH1 : E ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f E (Set.univ : Set ℝ)) (k : ℤ) (hH3 : 0 ≤ k) :
     LeanBridges.Functions.SameFunction (Parley.Items.Stdlib.Derivatives.nthDerivative f E (k + 1)).1 (Parley.Items.Stdlib.Derivatives.nthDerivative (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ E) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ E) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} k).1 (Parley.Items.Stdlib.Derivatives.nthDerivative f E (k + 1)).2 (Parley.Items.Stdlib.Derivatives.nthDerivative (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ E) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ E) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))} k).2 := by
-  -- 1. thm:derivative-first D := E, from H1, H2
+  -- 1. thm:derivative-first D := E, from H1
   exact (Parley.Stdlib.Taylor.DerivativeFirst.derivative_first (D := E) hH1 (f := f) (Set.mapsTo_univ _ _) (k := k) hH3).symm
 
 end Parley.Tests.Elaborator.ASymbolRecursionOfAnotherFunction.ALibraryTheoremAtADerivativeTurnedRound

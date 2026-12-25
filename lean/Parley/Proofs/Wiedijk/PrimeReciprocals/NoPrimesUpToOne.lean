@@ -4,7 +4,6 @@ public import Sums
 public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Basic.SetLike.Basic
 public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Int.Interval
@@ -31,11 +30,9 @@ public import Mathlib.Tactic.NormNum.Prime
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.SetNotationForOrder
 public import Parley.Items.Stdlib.Divisibility
 public import Parley.Items.Stdlib.Sets
 public import Parley.Items.Stdlib.Sums
-public import Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals
 
 /-! Written from proofs/wiedijk/prime-reciprocals.proof by parley build lean. -/
 
@@ -60,16 +57,11 @@ lemma no_primes_up_to_one :
     exact s1_2_2 s1_2_1
   -- 2. mun:set-builder-empty, from 1
   have s2 : {k ∈ (Set.Icc (1 : ℤ) (1 : ℤ) : Set ℤ) | Nat.Prime k.toNat} = ∅ := ((Parley.Items.Stdlib.Sets.mun_set_builder_empty (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) (1 : ℤ) : Set ℤ)))).mpr (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1)
-  -- 3. lem:primes-in-naturals n := 1
-  have s3a : {k ∈ (Set.Icc (1 : ℤ) (1 : ℤ) : Set ℤ) | Nat.Prime k.toNat} ⊆ {n : ℤ | 0 < n} := by exact (Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := (1 : ℤ)) (by norm_num)).1
-  have s3b : {k ∈ (Set.Icc (1 : ℤ) (1 : ℤ) : Set ℤ) | Nat.Prime k.toNat}.Finite := by exact (Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := (1 : ℤ)) (by norm_num)).2.1
-  have s3c : ∀ p ∈ {k ∈ (Set.Icc (1 : ℤ) (1 : ℤ) : Set ℤ) | Nat.Prime k.toNat}, p ≠ 0 := by exact (Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals.primes_in_naturals (n := (1 : ℤ)) (by norm_num)).2.2
-  -- 4. mun:sum-empty-set X := ℕ
-  have s4 : (∑ᶠ p ∈ (∅ : Set ℤ), (1 / (p : ℚ) : ℚ)) = 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_empty_set (X := {n : ℤ | 0 < n}) (t := (fun p : ℤ => 1 / (p : ℚ))))
-  -- 5. calculation
-  have r355_1 : ∀ p ∈ {k ∈ (Set.Icc (1 : ℤ) (1 : ℤ) : Set ℤ) | Nat.Prime k.toNat}, p ≠ 0 := by exact s3c
+  -- 3. mun:sum-empty-set X := ℕ
+  have s3 : (∑ᶠ p ∈ (∅ : Set ℤ), (1 / (p : ℚ) : ℚ)) = 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_empty_set (X := {n : ℤ | 0 < n}) (t := (fun p : ℤ => 1 / (p : ℚ))))
+  -- 4. calculation
   calc (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (1 : ℤ) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) = (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (1 : ℤ) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) := rfl
     _ = (∑ᶠ p ∈ (∅ : Set ℤ), (1 / (p : ℚ) : ℚ)) := congrArg (fun t : Set ℤ => ∑ᶠ p ∈ t, (1 / (p : ℚ) : ℚ)) s2
-    _ = 0 := s4
+    _ = 0 := s3
 
 end Parley.Proofs.Wiedijk.PrimeReciprocals.NoPrimesUpToOne

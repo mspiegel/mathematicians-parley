@@ -28,7 +28,7 @@ namespace Parley.Tests.Elaborator.AMapByItsRuleInAlgebra.ADomainNamedByADefine
 theorem a_domain_named_by_a_define (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (C : ℝ) (h : ℝ → ℝ) (hH3 : Set.MapsTo h D (Set.univ : Set ℝ)) :
     D = D := by
   set H : Set ℝ := D with hD1
-  -- 1. mun:function-domain f := h, Y := ℝ, from D1, H3
+  -- 1. mun:function-domain f := h, Y := ℝ, from D1
   have s1 : H = D := by simp only [hD1] at ⊢
   -- 2. substitute H = the domain of h (D1) into line 1
   exact Eq.subst (motive := (fun t : Set ℝ => t = D)) hD1 s1

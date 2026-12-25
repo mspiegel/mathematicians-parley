@@ -68,7 +68,7 @@ lemma product_has_integer_moments (t : ℤ) (p : ℤ) (hH2 : 0 ≤ p) :
       -- 1.1.1. calculation
       calc h x = (∏ i ∈ Finset.Icc (1 : ℤ) (0 : ℤ), ((x + (t : ℝ) - (i : ℝ)) ^ p.toNat : ℝ)) := by exact (hA1 x)
         _ = 1 := by exact (Parley.Items.Stdlib.Sums.mun_product_empty_range (t := (fun i : ℤ => (x + (t : ℝ) - (i : ℝ)) ^ p.toNat)) (a := (1 : ℤ)) (b := (0 : ℤ)) (by norm_num))
-    -- 1.2. lem:one-has-integer-moments, from K1, 1.1
+    -- 1.2. lem:one-has-integer-moments, from 1.1
     exact (Parley.Proofs.Wiedijk.ETranscendental.OneHasIntegerMoments.one_has_integer_moments (g := h) s1_1)
   | succ m hK hIH =>
     intro h hK3
@@ -89,10 +89,10 @@ lemma product_has_integer_moments (t : ℤ) (p : ℤ) (hH2 : 0 ≤ p) :
       -- 7.1. algebra
       have s7_1 : x + (t : ℝ) - ((m : ℝ) + 1) = x - ((m : ℝ) + 1 - (t : ℝ)) := by ring1
       -- 7.2. calculation
-      have r1424_1 : 1 ≤ m + 1 := by linarith only [hK]
+      have r1396_1 : 1 ≤ m + 1 := by linarith only [hK]
       calc h x = (∏ i ∈ Finset.Icc (1 : ℤ) (m + 1), ((x + (t : ℝ) - (i : ℝ)) ^ p.toNat : ℝ)) := by exact (hA2 x)
         _ = (∏ i ∈ Finset.Icc (1 : ℤ) m, ((x + (t : ℝ) - (i : ℝ)) ^ p.toNat : ℝ)) * (x + (t : ℝ) - ((m : ℝ) + 1)) ^ p.toNat := by
-            have hI : (∏ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((x + (t : ℝ) - (k : ℝ)) ^ p.toNat : ℝ)) = (∏ k ∈ Finset.Icc (1 : ℤ) m, ((x + (t : ℝ) - (k : ℝ)) ^ p.toNat : ℝ)) * (x + (t : ℝ) - ((m : ℝ) + 1)) ^ p.toNat := by (have h := ((Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (x + (t : ℝ) - (i : ℝ)) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1424_1)); push_cast at h ⊢; exact h)
+            have hI : (∏ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((x + (t : ℝ) - (k : ℝ)) ^ p.toNat : ℝ)) = (∏ k ∈ Finset.Icc (1 : ℤ) m, ((x + (t : ℝ) - (k : ℝ)) ^ p.toNat : ℝ)) * (x + (t : ℝ) - ((m : ℝ) + 1)) ^ p.toNat := by (have h := ((Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun i : ℤ => (x + (t : ℝ) - (i : ℝ)) ^ p.toNat)) (a := (1 : ℤ)) (n := m) r1396_1)); push_cast at h ⊢; exact h)
             exact hI
         _ = G x * (x + (t : ℝ) - ((m : ℝ) + 1)) ^ p.toNat := by simp (disch := omega) only [hD3]
         _ = G x * (x - ((m : ℝ) + 1 - (t : ℝ))) ^ p.toNat := congrArg (fun u : ℝ => G x * u ^ p.toNat) s7_1

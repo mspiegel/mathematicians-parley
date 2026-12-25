@@ -7,7 +7,7 @@ theorem the-domain-of-a-function-from-its-type
   then the domain of f = I
 
 1.  the domain of f = I
-    mun:function-domain, from H2
+    mun:function-domain
 
 theorem a-point-of-the-domain
   note        A point of the domain is a point of the set the type names.
@@ -17,7 +17,7 @@ theorem a-point-of-the-domain
   then c ∈ I
 
 1.  the domain of f = I
-    mun:function-domain, from H2
+    mun:function-domain
 
 2.  c ∈ I
     substitute the domain of f = I (line 1) into H3

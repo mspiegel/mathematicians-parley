@@ -462,6 +462,11 @@ pub enum DroppedIn {
     /// where `claim`, the claim's side. `n·1` of `n·1 ≤ n·n` met with the
     /// claim's `n`.
     ChainEnd { last: bool, claim: bool },
+    /// A middle term of a `transitivity` step's chain, where the link `link`
+    /// meets the one before it (`ChainLink::joint`): the right side of the
+    /// link before, or, where not `before`, the link's own left side.
+    /// `c/1` of `b ≤ c/1` met with the `c` of `c ≤ d`.
+    ChainJoint { link: usize, before: bool },
     /// The value a define by recursion's rule gives at the point a step's
     /// claim names, met with the claim's other side
     /// (`CheckedTheorem::recursion_steps`): the rule's value, or, where

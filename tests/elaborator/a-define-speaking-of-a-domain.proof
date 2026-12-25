@@ -17,7 +17,7 @@ theorem a-function-defined-above-a-point
 1.  c + 1 ∈ the domain of f
     substitute
       c + 1 ∈ I                    H4
-      c + 1 ∈ the domain of f      mun:function-domain, from H2
+      c + 1 ∈ the domain of f      mun:function-domain
 
 2.  c + 1 > c
     inequalities

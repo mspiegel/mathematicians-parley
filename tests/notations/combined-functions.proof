@@ -39,10 +39,10 @@ theorem the-domain-of-a-sum
   then the domain of f + g = I ∩ J
 
 1.  the domain of f = I
-    mun:function-domain, from H3
+    mun:function-domain
 
 2.  the domain of g = J
-    mun:function-domain, from H4
+    mun:function-domain
 
 3.  the domain of f + g = I ∩ J
     calculation
@@ -140,7 +140,7 @@ theorem the-domain-beside-a-number
 1.  the domain of c·f = I
     calculation
       the domain of c·f = the domain of f    mun:number-times-function-domain
-                        = I                  mun:function-domain, from H2
+                        = I                  mun:function-domain
 
 theorem the-domains-of-a-sum-with-a-number
   note        f + c and c + f are both defined on f's domain.

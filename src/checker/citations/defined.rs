@@ -41,7 +41,9 @@ pub(in crate::checker) struct Defined {
 /// as a letter's membership is (`READERS.md`, a function's type). Of any
 /// other f it asks a fact, which the step names, in its `from` or by a
 /// requires line (R1): a function the proof defines has no type until a
-/// line says one, `G : [a, b] → ℝ` by `function-into`.
+/// line says one, `G : [a, b] → ℝ` by `function-into`. A let's reason and
+/// its requires lines are asked as a step's requires lines are
+/// (`lines_read_as_steps`).
 pub fn check_defined_types(
     report: &mut Report,
     thm: &Theorem,
@@ -50,10 +52,13 @@ pub fn check_defined_types(
     scopes: &[FileScope],
 ) {
     let page = PageDefines::of(thm, known, scopes);
-    for step in &thm.steps {
+    let unders = lines_read_as_steps(thm, known);
+    let steps = thm.steps.iter().map(|s| (s, false));
+    let lines = unders.iter().map(|u| (u, true));
+    for (step, under) in steps.chain(lines) {
         let letters = super::super::library::introduced(known, step);
         let at = page.at(&letters);
-        if let Some(item) = step.just.cited_item() {
+        if let Some(item) = step.just.cited_item().filter(|_| !under) {
             for TypeUnsaid { typed, define } in
                 page.step_types_unsaid(step, library, known)
             {
@@ -78,10 +83,24 @@ pub fn check_defined_types(
             let Some(parts) = requires_parts(step, req, &[], known, library) else {
                 continue;
             };
-            let unsaid =
-                defined_types_unsaid(&parts, &name, req.refs(), &at, library, known);
+            let cited = CitedItem {
+                name: &name,
+                stands: &stood_for(&parts, &name, library),
+                named: req.refs(),
+            };
+            let unsaid = defined_types_unsaid(&parts, &cited, &at, library, known);
             for TypeUnsaid { typed, define } in unsaid {
-                let called = format!("the requires line of {}", step.called());
+                let reason = thm
+                    .defines
+                    .iter()
+                    .filter_map(|d| d.reason.as_ref())
+                    .any(|reason| reason.line == req.line);
+                let of = if reason {
+                    "reason under"
+                } else {
+                    "requires line of"
+                };
+                let called = format!("the {of} {}", step.called());
                 let message = match define {
                     Some(label) => unnamed_define(&called, &item, &typed, &label, known),
                     None => format!(
@@ -201,8 +220,7 @@ impl DefinedRule {
 }
 
 /// The functions the theorem and its file define, read once for every step
-/// (`check_defined_types`, and `check_surplus` asking a step again without
-/// a line).
+/// (`check_defined_types`).
 pub(super) struct PageDefines {
     defined: IndexMap<String, Option<DefinedRule>>,
     labels: IndexMap<String, DefineOwn>,
@@ -277,10 +295,23 @@ impl PageDefines {
         let letters = super::super::library::introduced(known, step);
         let parts = known.parts(step, library);
         let name = step.just.item(&item);
+        // An obtain claims the witness, which is no conclusion of the item,
+        // so what its letters stand for is read off what it obtains through.
+        let mut stands = stood_for(&parts, &name, library);
+        if let Some(Built(taken)) =
+            searched(step, search_of(step), known, library).as_deref()
+        {
+            for (letter, value) in &taken.binding {
+                stands.entry(*letter).or_insert_with(|| value.clone());
+            }
+        }
         defined_types_unsaid(
             &parts,
-            &name,
-            &step.just.refs,
+            &CitedItem {
+                name: &name,
+                stands: &stands,
+                named: &step.just.refs,
+            },
             &self.at(&letters),
             library,
             known,
@@ -1507,29 +1538,6 @@ fn lines_named(shown: &Shown, out: &mut Vec<Node>) {
     }
 }
 
-/// Each application of a define a citation of `step` reads out to meet what
-/// it cites, its own or one of its requires lines', that nothing places in
-/// the define's domain (`DomainPlacing::place`), with the line the citation
-/// is on: s(s(t)) met as ((t + 1) mod 10 + 1) mod 10 reads s out at s(t),
-/// which holds only where s(t) is in s's domain. Read afresh from the step
-/// as it stands, so that a step with a cited line taken away is asked again.
-pub(in crate::checker) fn read_out_unplaced_at(
-    thm: &Theorem,
-    step: &Step,
-    functions: &[Defined],
-    known: &Known,
-    library: &Library,
-) -> Vec<(usize, Applied)> {
-    read_out_unplaced(
-        thm,
-        step,
-        Reasons::StepAndRequires,
-        functions,
-        known,
-        library,
-    )
-}
-
 /// Which of a step's reasons `read_out_unplaced` asks of.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reasons {
@@ -2561,25 +2569,34 @@ pub(super) struct TypeUnsaid {
     pub(super) define: Option<String>,
 }
 
+/// An item a citation names, as `defined_types_unsaid` reads it.
+pub(super) struct CitedItem<'a> {
+    /// Its full name.
+    pub(super) name: &'a str,
+    /// What each of its letters stands for in the citation.
+    pub(super) stands: &'a Binding,
+    /// The lines the citation names.
+    pub(super) named: &'a [String],
+}
+
 /// Each type the item named asks of a function `at` defines
 /// (`check_defined_types`), at what its letters stand for, that no fact of
 /// `parts` says and that is not said once of its rule. A line saying the
 /// values on the define's own domain gives the type only with the define
-/// named beside it in `named`: the values say what f gives on D, and the
+/// named beside it in `item.named`: the values say what f gives on D, and the
 /// define that f is a function on D, with nothing outside it.
 pub(super) fn defined_types_unsaid(
     parts: &Parts,
-    name: &str,
-    named: &[String],
+    item: &CitedItem,
     at: &DefinedAt,
     library: &Library,
     known: &Known,
 ) -> Vec<TypeUnsaid> {
-    let typed = library.function_types(name);
+    let typed = library.function_types(item.name);
     if typed.is_empty() {
         return Vec::new();
     }
-    let stands = stood_for(parts, name, library);
+    let stands = item.stands;
     let mut out = Vec::new();
     for t in &typed {
         let Some(v) = t.children().first().and_then(|f| stands.get(&f.text())) else {
@@ -2591,7 +2608,7 @@ pub(super) fn defined_types_unsaid(
         let Some(rule) = at.defined.get(v.text().as_str()) else {
             continue;
         };
-        let typed = substitute_apart(t, &stands, &library.ctx);
+        let typed = substitute_apart(t, stands, &library.ctx);
         let said = parts.facts.iter().any(|fact| {
             TYPING.contains(&fact.notation())
                 && fact
@@ -2625,7 +2642,7 @@ pub(super) fn defined_types_unsaid(
             continue;
         };
         let on_own = known.alike(&own.domain, &typed.children()[1]);
-        if on_own && !named.contains(&own.label) {
+        if on_own && !item.named.contains(&own.label) {
             out.push(TypeUnsaid {
                 typed,
                 define: Some(own.label.clone()),

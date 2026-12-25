@@ -13,25 +13,6 @@ says so. The arrow form of a map then takes both spellings, each meaning
 what it says: `x ∈ A, y ∈ B ↦ e` a function of two arguments, and
 `(x, y) ∈ A × B ↦ e` a function on pairs.
 
-## Unused citations
-
-The checker does not report a header `let` line cited for nothing in a
-requires line's reason. `proofs/hammack/sign-has-no-limit.proof` cited H1,
-`let f : ℝ ∖ {0} → ℝ`, in `requires f(p/2) ∈ ℝ: mun:function-value, from
-H1, 7`. The checker supplies f's type from the header without the citation,
-so H1 did no work. Only the mutation test caught it, and the two citations
-have been removed from that page.
-
-Other proofs cite a `let` line the same way, for example
-`corpus/stdlib/matrices.proof` (`mun:function-value f := c, from K10, 3.7`)
-and `corpus/stdlib/sums.proof:62` (`from H3, 1.3`). Which of these do work
-is not known.
-
-To do: make the checker report a line cited for nothing here, as it does
-for a step's own citation (`checker::formulas::check_method_cites_used`),
-then fix each page it reports. This changes a checker rule, so the change
-is shown first.
-
 ## Witness name
 
 The Lean writer names the witness of a membership in a number system `m`
@@ -112,11 +93,9 @@ Found while Stage 6's theorems were written, and checked again on
 
 The checker accepts, and should ask about:
 
-- A function written in a step. `the map sending x ∈ ℝ to 1/x` is not asked
-  that x ≠ 0. A function a `let` or a `define` names is asked, and so is one
-  in a limit or a series.
-- A file's define at its own domain. `define R(n) := 1/n, for n ∈ ℝ` is not
-  asked that n ≠ 0. A step writing 1/n out is asked.
+- A function applied outside its domain. Where `f : ℝ ∖ {0} → ℝ` is assumed
+  to be a map, a step `f(0) = 0 + 1` that substitutes the map is not asked
+  that 0 ∈ ℝ ∖ {0}. Neither backend builds a step like it.
 
 The checker refuses, and should accept:
 
@@ -129,8 +108,6 @@ The checker refuses, and should accept:
 - `for all p ∈ P(n), p ≠ 0` in a requires line of a step citing the define
   of P: the requires line is read with P written out, and the claim as it is
   written.
-- `Σ(p ∈ ℕ : p ≤ n) 1/p`, which is said not to show p ≠ 0, though every
-  member of ℕ is at least 1.
 
-To do: the first two make the checker stricter, so count the proofs each
-would ask a line of, and show the count before the change.
+To do: the first makes the checker stricter, so count the proofs it would
+ask a line of, and show the count before the change.

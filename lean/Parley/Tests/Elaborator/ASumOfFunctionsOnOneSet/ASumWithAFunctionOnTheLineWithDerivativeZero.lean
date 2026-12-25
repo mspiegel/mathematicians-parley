@@ -35,7 +35,7 @@ namespace Parley.Tests.Elaborator.ASumOfFunctionsOnOneSet.ASumWithAFunctionOnThe
 
 theorem a_sum_with_a_function_on_the_line_with_derivative_zero (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) (h : ℝ → ℝ) (c : ℝ) (hH4 : c ∈ D) (m : ℝ) (hH6 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D ∩ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (((f + h) x - (f + h) c) / (x - c) - 0) < ε))) (hH7 : ∀ x ∈ D, f x = (f + h) x + m * x) (hH8 : Set.MapsTo (f + h) D (Set.univ : Set ℝ)) :
     (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - (0 + m)) < ε))) := by
-  -- 1. mun:derivative-plus-linear f := f + h, g := f, K := 0, from H1, H2, H4, H6, H7, H8
+  -- 1. mun:derivative-plus-linear f := f + h, g := f, K := 0, from H1, H4, H6, H7, H8
   exact (Parley.Stdlib.Derivatives.DerivativePlusLinear.derivative_plus_linear (D := D) hH1 (f := (f + h)) (Set.mapsTo_univ _ _) (g := f) (Set.mapsTo_univ _ _) (c := c) hH4 (K := (0 : ℝ)) (m := m) hH7 (by simpa only [Set.inter_univ] using hH6))
 
 end Parley.Tests.Elaborator.ASumOfFunctionsOnOneSet.ASumWithAFunctionOnTheLineWithDerivativeZero

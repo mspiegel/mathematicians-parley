@@ -28,7 +28,7 @@ namespace Parley.Tests.Stdlib.Counting.ValuesCounted
 
 theorem values_counted {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : Set β) (g : α → β) (hH3 : Set.MapsTo g A B) (hH4 : A.Finite) :
     ((g '' (A ∩ A)).ncard : ℤ) ≤ (A.ncard : ℤ) := by
-  -- 1. thm:size-of-image, from H3, H4
+  -- 1. thm:size-of-image, from H4
   exact (Parley.Stdlib.Counting.SizeOfImage.size_of_image (X := A) (W := B) (f := g) hH3 hH4).2
 
 end Parley.Tests.Stdlib.Counting.ValuesCounted

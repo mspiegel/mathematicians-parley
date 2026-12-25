@@ -45,9 +45,9 @@ theorem derivative_as_limit (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f 
     intro x h_x
     have hI : x ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := D) (a := c) (u := x))).mp h_x).2)
     exact hI
-  -- 1. mun:function-domain, from H6
+  -- 1. mun:function-domain
   have s1 : D \ ({c} : Set ℝ) = D \ ({c} : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D \ ({c} : Set ℝ)) (f := q) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-  -- 2. mun:function-domain, from H2
+  -- 2. mun:function-domain
   have s2 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
   -- 3. both directions
   constructor

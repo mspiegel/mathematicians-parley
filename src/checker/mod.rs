@@ -85,6 +85,7 @@ use crate::{citing, corpus, matching, sorts, text, threads};
 pub use library::{statements_in_scope, Known, SaidFrom};
 pub use record::{CheckedTheorem, LibraryReading};
 pub use structure::{cited_in_order, out_of_reach, unresolved};
+use work::Work;
 
 mod angles;
 mod bounds;
@@ -99,6 +100,7 @@ pub mod record;
 mod rests;
 pub mod shapes;
 mod structure;
+mod work;
 pub mod written;
 
 /// A variable may be a Greek letter and may carry a subscript or a prime.
@@ -2199,6 +2201,16 @@ pub struct Checking<'a> {
     phrase_readings: &'a IndexMap<structure::PhraseKey, structure::PhraseReading>,
 }
 
+/// A theorem with nothing in it, which a define a file writes outside its
+/// theorems is read in as a let
+/// (`Checking::check_file_define_conditions`).
+const DEFINE_HOST: &str = "theorem a-define-alone
+  then 1 = 1
+
+1.  1 = 1
+    arithmetic
+";
+
 /// One proof file's text with an edit made, and the theorem in it the edit
 /// is inside.
 pub struct Cut {
@@ -2293,11 +2305,56 @@ impl<'a> Checking<'a> {
         said
     }
 
-    /// Whether `thm`, a theorem with a line taken away, holds as written
-    /// (`check_holds`). Whether each of its lines does work is not asked:
-    /// what is asked is whether the line taken away did.
-    fn holds(&mut self, thm: &Theorem) -> bool {
-        self.problems_of(thm, Asked::Holds).is_empty()
+    /// The rule of each define a file writes outside its theorems shows the
+    /// conditions of the operations it writes, as a let's rule does. A let
+    /// is asked in its theorem; a define stands in none, so each is read as
+    /// the one let of a theorem of its file standing where it does
+    /// (`DEFINE_HOST`).
+    fn check_file_define_conditions(&mut self, report: &mut Report) {
+        for (at, scope) in self.scopes.iter().enumerate() {
+            for d in &scope.defines {
+                // A rule that does not read is `check_file_defines`'s to
+                // report.
+                let Ok(Some(defined)) = sorts::file_define(d, at, self.env) else {
+                    continue;
+                };
+                let mut host = match parse_proof(&scope.path, DEFINE_HOST, at) {
+                    Ok((_, mut found)) if found.len() == 1 => found.remove(0),
+                    _ => unreachable!("the theorem a define is read in parses"),
+                };
+                host.line = d.line;
+                host.defines = vec![d.clone()];
+                for step in &mut host.steps {
+                    step.line = d.line + 1;
+                }
+                let reader = formulas::read_with_citations(
+                    &host,
+                    self.env,
+                    self.statements,
+                    &mut self.store,
+                );
+                let (ctx, targets) = (&self.library.ctx, &self.library.targets);
+                let sorts = settled(&reader, &self.store);
+                let k = Known::new(&host, self.env, sorts, ctx, targets);
+                formulas::check_file_define(
+                    report,
+                    d,
+                    &defined,
+                    &k,
+                    targets,
+                    self.partial,
+                );
+            }
+        }
+    }
+
+    /// Whether `thm`, a theorem with a pair taken away from the step at
+    /// `step`, is checked clean, each line of that step doing work
+    /// (`Asked::Clean`): a pair matching would
+    /// find another value for may leave the theorem holding and a line it
+    /// cites with nothing to say.
+    fn clean(&mut self, thm: &Theorem, step: usize) -> bool {
+        self.problems_of(thm, Asked::Clean { step }).is_empty()
     }
 
     /// What `asked` finds of `thm`, its lines read afresh: a theorem the
@@ -2320,7 +2377,18 @@ impl<'a> Checking<'a> {
         k.set_rows_met(citations::rows_met(thm, &k, library));
         let mut report = Report::default();
         match asked {
-            Asked::Holds => check_holds(&mut report, self, thm, &k, &reader.clashes),
+            Asked::Clean { step } => {
+                check_holds(&mut report, self, thm, &k, &reader.clashes);
+                if report.problems.is_empty() {
+                    let asking = Work {
+                        c: self,
+                        thm,
+                        k: &k,
+                        clashes: &reader.clashes,
+                    };
+                    asking.of_step(&mut report, &thm.steps[step]);
+                }
+            }
             Asked::Page => check_page(&mut report, self, thm, &k, &reader.clashes),
         }
         report.problems.iter().map(|p| p.to_string()).collect()
@@ -2330,8 +2398,9 @@ impl<'a> Checking<'a> {
 /// What `Checking::problems_of` asks of a theorem read afresh.
 #[derive(Clone, Copy)]
 enum Asked {
-    /// Whether it holds as written (`check_holds`).
-    Holds,
+    /// Whether it holds as written (`check_holds`), each line of the step at
+    /// `step` doing work.
+    Clean { step: usize },
     /// Everything a page is checked for (`check_page`).
     Page,
 }
@@ -2504,7 +2573,7 @@ pub fn conditioned_there(
 
 /// A step a later step cites and needs: with the citation taken away, the
 /// checks find something wrong with the citing step that they do not find
-/// with it there, as a requires line does work (`check_requires_work`).
+/// with it there, as a requires line does work (`work::check_work`).
 pub struct NeededThere {
     pub path: String,
     /// The line of the cited step.
@@ -3207,6 +3276,9 @@ fn prepared_in<T>(
         symbols: &symbols,
         phrase_readings: &phrase_readings,
     };
+    if run {
+        checking.check_file_define_conditions(&mut report);
+    }
     let out = then(&mut report, &mut checking);
     Ok((report, counts, out))
 }
@@ -3417,7 +3489,7 @@ fn check_theorem(
     clashes: &[infer::Clash],
 ) {
     check_holds(report, c, thm, k, clashes);
-    check_requires_work(report, c, thm, k, clashes);
+    work::check_work(report, c, thm, k, clashes);
     check_let_requires(report, c, thm, k, clashes);
     check_assumed_requires(report, c, thm, k, clashes);
 }
@@ -3428,7 +3500,8 @@ fn check_theorem(
 /// requires lines answer to run on that one step.
 /// What the checks find at a requires line is said there; what they find of
 /// the reason is `citations::check_kinds`'s to say, and of a line whose
-/// reason is a method, `check_reasons_as_steps`'s.
+/// reason is a method, `check_reasons_as_steps`'s. A line the reason names
+/// for nothing is said here (`Work::of_let`).
 fn check_let_requires(
     report: &mut Report,
     c: &Checking<'_>,
@@ -3437,8 +3510,8 @@ fn check_let_requires(
     clashes: &[infer::Clash],
 ) {
     for d in &thm.defines {
-        let Some(after) = thm.step_after(d.line).filter(|_| !d.requires.is_empty())
-        else {
+        let asked = !d.requires.is_empty() || d.reason.is_some();
+        let Some(after) = thm.step_after(d.line).filter(|_| asked) else {
             continue;
         };
         // A let with a kind is its reason read as a step; any other, the
@@ -3476,18 +3549,37 @@ fn check_let_requires(
         };
         // The checks a justification answers to, as a chain line's reason
         // is checked (`check_link_reasons`); those a step's requires lines
-        // answer to, each a reason of its own; and whether each line does
-        // work.
+        // answer to, each a reason of its own.
         let mut seen = Report::default();
         link_passes(&mut seen, c, &alone, k);
         requires_passes(&mut seen, c, &alone, k);
-        check_requires_work(&mut seen, c, &alone, k, clashes);
         let at: BTreeSet<usize> = d.requires.iter().map(|r| r.line).collect();
-        report.problems.extend(
-            seen.problems
-                .into_iter()
-                .filter(|p| p.path == thm.path && at.contains(&p.line.line)),
-        );
+        seen.problems
+            .retain(|p| p.path == thm.path && at.contains(&p.line.line));
+        // Whether each line does work, the let's reason read as
+        // `citations::check_kinds` reads it, the last requires line of the
+        // step below.
+        if seen.problems.is_empty() {
+            let asking = Work {
+                c,
+                thm: &alone,
+                k,
+                clashes,
+            };
+            let as_step = &alone.steps[0];
+            asking.requires_alone(&mut seen, as_step);
+            for req in &as_step.requires {
+                asking.of_requires(&mut seen, as_step, req);
+            }
+            if let (Some(reason), Ok(Some(kinded))) =
+                (&d.reason, d.kinded(&thm.path, &k.env.g.members))
+            {
+                let under = reason.under(d, after, kinded.shown.fact.clone());
+                let asking = Work { c, thm, k, clashes };
+                asking.of_let(&mut seen, d, &under);
+            }
+        }
+        report.problems.append(&mut seen.problems);
     }
 }
 
@@ -3514,8 +3606,15 @@ fn check_assumed_requires(
         };
         let mut seen = Report::default();
         requires_passes(&mut seen, c, &alone, k);
-        check_requires_work(&mut seen, c, &alone, k, clashes);
         check_reasons_as_steps(&mut seen, c, &alone, k);
+        if seen.problems.is_empty() {
+            let asking = Work { c, thm, k, clashes };
+            let as_step = &alone.steps[0];
+            asking.requires_alone(&mut seen, as_step);
+            for req in &as_step.requires {
+                asking.of_requires(&mut seen, as_step, req);
+            }
+        }
         report.problems.extend(
             seen.problems
                 .into_iter()
@@ -3555,75 +3654,11 @@ fn check_holds(
     formulas::check_identities_numbered(report, thm, k, c.library);
 }
 
-/// A requires line does work (`SYNTAX.md`, requires; `DATABASE.md`, a named
-/// thing doing no work is an error): with it taken away, the checks find
-/// something wrong with its step that they do not find with it there, a
-/// fact the step's method or citation needs, or one a requires line below
-/// rests on, left unsaid. One rule for every method: the step is checked as
-/// a theorem of that one step, under what `k` knows of the whole theorem,
-/// once as written and once with each requires line taken away, so that
-/// what the one step's theorem lacks is found alike both times. A step the
-/// checks already find something wrong with is asked nothing here.
-fn check_requires_work(
-    report: &mut Report,
-    c: &Checking<'_>,
-    thm: &Theorem,
-    k: &Known<'_>,
-    clashes: &[infer::Clash],
-) {
-    for (i, step) in thm.steps.iter().enumerate() {
-        if step.requires.is_empty() {
-            continue;
-        }
-        let end = thm.steps.get(i + 1).map_or(usize::MAX, |next| next.line);
-        let reported = report
-            .problems
-            .iter()
-            .any(|p| p.path == thm.path && (step.line..end).contains(&p.line.line));
-        if reported {
-            continue;
-        }
-        let found = found_alone(c, thm, step, k, clashes);
-        // A line saying a defined function is applied inside its domain does
-        // work, as a cited line saying so does (`citations::domains_asked`).
-        let in_domain = citations::domains_asked(thm, step, c.scopes, k);
-        // Each line is asked of the step without the lines already found to
-        // do no work: two lines either of which would do, |AM| ∈ ℝ and
-        // |MB| ∈ ℝ beside |AM| = |MB|, are not both surplus, and only the
-        // first is said to be.
-        let mut kept = step.clone();
-        for req in &step.requires {
-            let says_domain = k
-                .whole_as_written(&req.fact)
-                .is_some_and(|n| in_domain.holds(&n, k));
-            if says_domain {
-                continue;
-            }
-            let mut lighter = kept.clone();
-            lighter.requires.retain(|r| r.line != req.line);
-            let without = found_alone(c, thm, &lighter, k, clashes);
-            if without.within(&found) {
-                kept = lighter;
-                report.say(
-                    &thm.path,
-                    req.line,
-                    format!(
-                        "the requires line of {} says {}, and the {} neither uses nor asks for it",
-                        step.called(),
-                        str::trim(req.fact.text()),
-                        step.kind_word()
-                    ),
-                );
-            }
-        }
-    }
-}
-
 /// Every pair naming a letter for itself does work (`SYNTAX.md`, no pair
 /// says what goes without saying): taken away, the theorem no longer holds.
 /// `f := f` is written only where matching would find something else for
 /// f, and where matching finds f from the claim the pair says nothing.
-/// Whether a requires line does work is `check_requires_work`'s to ask.
+/// Whether a requires line does work is `work::check_work`'s to ask.
 ///
 /// Asked only of a theorem with no problem, since what a pair does is told
 /// by the theorem going from clean to not. Each is asked without the ones
@@ -3641,7 +3676,7 @@ fn check_pairs_needed(
             let mut lighter = kept.clone();
             let just = &mut lighter.steps[s].just;
             just.values = just.values.without(&name);
-            if c.holds(&lighter) {
+            if c.clean(&lighter, s) {
                 report.say(
                     &thm.path,
                     step.just.line,
@@ -3669,7 +3704,7 @@ fn check_pairs_needed(
                 if let Ok(by) = &mut there.by {
                     by.values = by.values.without(&name);
                 }
-                if c.holds(&lighter) {
+                if c.clean(&lighter, s) {
                     report.say(
                         &thm.path,
                         req.line,
@@ -3707,6 +3742,14 @@ struct Found {
 }
 
 impl Found {
+    fn of(report: &Report) -> Found {
+        let mut said = BTreeMap::new();
+        for p in &report.problems {
+            *said.entry(p.to_string()).or_insert(0) += 1;
+        }
+        Found { said }
+    }
+
     /// Whether every problem of `self` is in `other`, as often.
     fn within(&self, other: &Found) -> bool {
         self.said
@@ -3733,11 +3776,7 @@ fn found_alone(
     // read in the whole theorem, which the one step's theorem has not.
     formulas::ends_unnumbered(&mut seen, thm, step, k, c.library);
     formulas::check_identities_numbered(&mut seen, &alone, k, c.library);
-    let mut said = BTreeMap::new();
-    for p in &seen.problems {
-        *said.entry(p.to_string()).or_insert(0) += 1;
-    }
-    Found { said }
+    Found::of(&seen)
 }
 
 /// A chain line or a row giving a reason of its own is checked as the step
@@ -3938,11 +3977,10 @@ fn method_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known
     formulas::check_inspection_holds(report, thm, k, targets);
     citations::check_joins(report, thm, library, k);
     citations::check_substitutes(report, thm, library, k);
-    citations::check_exhibited(report, thm, library, k, c.partial);
+    citations::check_exhibited(report, thm, library, k);
     citations::check_instantiated(report, thm, library, k);
     citations::check_instance_claimed(report, thm, library, k);
     // A requires line uses each line its method cites, as a step does.
-    formulas::check_method_cites_used(report, thm, library, k, c.scopes, c.partial);
 }
 
 /// The checks a step's justification answers to, which a chain line's own
@@ -3976,16 +4014,14 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
     formulas::check_define_citation(report, thm, library, k, scopes);
     formulas::check_define_names(report, thm, k, scopes);
     citations::check_kinds(report, thm, library, k);
-    citations::check_surplus(report, thm, library, k, scopes, c.partial);
     citations::check_defined_types(report, thm, library, k, scopes);
-    citations::check_from_lines(report, thm, library, k, scopes, c.partial);
+    citations::check_from_lines(report, thm, library, k, scopes);
     citations::check_instantiated(report, thm, library, k);
     citations::check_instance_claimed(report, thm, library, k);
     citations::check_define_domains(report, thm, library, k, scopes);
     citations::check_stated_domains(report, thm, library, k, scopes);
     citations::check_cited_domains(report, thm, library, k, scopes);
     citations::check_read_out_domains(report, thm, library, k, scopes);
-    formulas::check_method_cites_used(report, thm, library, k, scopes, c.partial);
     for step in &thm.steps {
         structure::check_justification_form(report, &thm.path, &step.just);
     }
@@ -4069,22 +4105,20 @@ fn check_passes(
     citations::check_requires(report, thm, library, k);
     citations::check_requires_within(report, thm, k);
     citations::check_kinds(report, thm, library, k);
-    citations::check_surplus(report, thm, library, k, scopes, c.partial);
     citations::check_defined_types(report, thm, library, k, scopes);
     // After the surplus of what a requires line cites, which says more of
     // the line than that its term is not the step's.
     formulas::check_requires_combined(report, thm, k, targets);
     citations::check_repeated(report, thm, library, k);
     citations::check_item_restates(report, thm, library, k);
-    citations::check_from_lines(report, thm, library, k, scopes, c.partial);
-    citations::check_exhibited(report, thm, library, k, c.partial);
+    citations::check_from_lines(report, thm, library, k, scopes);
+    citations::check_exhibited(report, thm, library, k);
     citations::check_instantiated(report, thm, library, k);
     citations::check_instance_claimed(report, thm, library, k);
     citations::check_define_domains(report, thm, library, k, scopes);
     citations::check_stated_domains(report, thm, library, k, scopes);
     citations::check_cited_domains(report, thm, library, k, scopes);
     citations::check_read_out_domains(report, thm, library, k, scopes);
-    formulas::check_method_cites_used(report, thm, library, k, scopes, c.partial);
     formulas::check_chain_links(report, thm, library, k, scopes);
     check_link_reasons(report, c, thm, k);
     check_reasons_as_steps(report, c, thm, k);

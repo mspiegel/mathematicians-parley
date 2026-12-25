@@ -61,7 +61,7 @@ lemma all_coefficients_zero :
     -- 1. proof
     intro a hK1
     intro hA1
-    -- 1.1. lem:constant-term-zero d := 0, from A1, K1
+    -- 1.1. lem:constant-term-zero d := 0, from A1
     have s1_1 : a 0 = 0 := by exact (Parley.Proofs.Wiedijk.ETranscendental.ConstantTermZero.constant_term_zero (d := (0 : ℤ)) (by norm_num) (a := a) hA1)
     -- 1.2. proof
     intro k hK2
@@ -77,12 +77,12 @@ lemma all_coefficients_zero :
   | succ n hK hIH =>
     intro a hK3
     intro hA2
-    -- 2. lem:constant-term-zero d := n + 1, from A2, K3
+    -- 2. lem:constant-term-zero d := n + 1, from A2
     have s2 : a 0 = 0 := by exact (Parley.Proofs.Wiedijk.ETranscendental.ConstantTermZero.constant_term_zero (d := n + 1) (add_nonneg (hK) (by norm_num)) (a := a) hA2)
     set b : ℤ → ℤ := fun k : ℤ => a (k + 1) with hD3
     -- 3. membership, from D3, K3
     -- 4. mun:function-into, from 3
-    -- 5. mun:sum-first n := n + 1, from K3
+    -- 5. mun:sum-first n := n + 1
     have s5 : (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) = (a 0 : ℝ) * Real.exp (0 : ℝ) + (∑ k ∈ Finset.Icc (0 + 1 : ℤ) (n + 1), ((a k : ℝ) * Real.exp (k : ℝ) : ℝ)) := by
       have hI : (∑ b ∈ Finset.Icc (0 : ℤ) (n + 1), ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) = (a 0 : ℝ) * Real.exp (0 : ℝ) + (∑ b ∈ Finset.Icc (0 + 1 : ℤ) (n + 1), ((a b : ℝ) * Real.exp (b : ℝ) : ℝ)) := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_first (t := (fun k : ℤ => (a k : ℝ) * Real.exp (k : ℝ))) (n := n + 1) (add_nonneg (hK) (by norm_num)))); push_cast at h ⊢; exact h)
       exact hI
@@ -149,7 +149,7 @@ lemma all_coefficients_zero :
       -- 16.2.6. instantiate k := k − 1 in line 15, from 16.2.4
       have s16_2_6 : b (k - 1) = 0 := by exact (s15 (k - 1) s16_2_4)
       -- 16.2.7. algebra, from D3, 16.2.6
-      have r2915_1 : 0 ≤ k - 1 := by exact s16_2_5
+      have r2881_1 : 0 ≤ k - 1 := by exact s16_2_5
       simp only [hD3] at s16_2_6
       linear_combination (norm := (rw [show a (k - 1 + 1) = a k by ring_nf]; ring1)) s16_2_6
     · skip

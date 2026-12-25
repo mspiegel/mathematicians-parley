@@ -8,7 +8,6 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -49,31 +48,29 @@ theorem limit_constant_multiple (x : ℤ → ℝ) (L : ℝ) (C : ℝ) (hH4 : ∀
     intro hA1
     -- 4.1. mun:quotient-positive x := ε, y := 2·(|C| + 1), from A1, 3
     have s4_1 : ε / (2 * (abs C + 1)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := 2 * (abs C + 1)) hA1 s3)
-    -- 4.2. membership
-    have r37_1 : 2 * (abs C + 1) ≠ 0 := ne_of_gt (by linarith only [s3])
-    -- 4.3. def:sequence-limit, from H4
-    have s4_3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε)) := hH4
-    -- 4.4. instantiate ε := ε/(2·(|C| + 1)) in line 4.3, from 4.1, 4.2
-    have r44_1 : abs C + 1 > 0 := by exact s2
-    have s4_4 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε / (2 * (abs C + 1))) := by exact (s4_3 (ε / (2 * (abs C + 1))) s4_1)
-    -- 4.5. obtain N from line 4.4
-    obtain ⟨N, s4_5a, s4_5b⟩ := s4_4
-    -- 4.6. proof
-    have s4_6 : ∀ n : ℤ, 0 < n → n ≥ N → abs (C * x n - C * L) < ε := by
+    -- 4.2. def:sequence-limit, from H4
+    have s4_2 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε)) := hH4
+    -- 4.3. instantiate ε := ε/(2·(|C| + 1)) in line 4.2, from 4.1
+    have r40_1 : abs C + 1 > 0 := by exact s2
+    have s4_3 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε / (2 * (abs C + 1))) := by exact (s4_2 (ε / (2 * (abs C + 1))) s4_1)
+    -- 4.4. obtain N from line 4.3
+    obtain ⟨N, s4_4a, s4_4b⟩ := s4_3
+    -- 4.5. proof
+    have s4_5 : ∀ n : ℤ, 0 < n → n ≥ N → abs (C * x n - C * L) < ε := by
       intro n hK2
       intro hA2
-      -- 4.6.1. instantiate n := n in line 4.5, from A2
-      have r56_1 : abs C + 1 > 0 := by exact s2
-      have s4_6_1 : abs (x n - L) < ε / (2 * (abs C + 1)) := by exact (s4_5b n hK2 hA2)
-      -- 4.6.2. membership, from H1
-      -- 4.6.3. lem:scaled-small u := x(n) − L, from A1, 4.6.1, 4.6.2
-      have s4_6_3 : abs (C * (x n - L)) < ε := by exact (Parley.Proofs.Setmm.LimitLemmas.ScaledSmall.scaled_small (C := C) (u := x n - L) (ε := ε) hA1 s4_6_1)
-      -- 4.6.4. substitute
+      -- 4.5.1. instantiate n := n in line 4.4, from A2
+      have r52_1 : abs C + 1 > 0 := by exact s2
+      have s4_5_1 : abs (x n - L) < ε / (2 * (abs C + 1)) := by exact (s4_4b n hK2 hA2)
+      -- 4.5.2. membership, from H1
+      -- 4.5.3. lem:scaled-small u := x(n) − L, from A1, 4.5.1, 4.5.2
+      have s4_5_3 : abs (C * (x n - L)) < ε := by exact (Parley.Proofs.Setmm.LimitLemmas.ScaledSmall.scaled_small (C := C) (u := x n - L) (ε := ε) hA1 s4_5_1)
+      -- 4.5.4. substitute
       have c1 : C * (x n - L) = C * x n - C * L := by ring1
-      have row1 : abs (C * x n - C * L) < ε := Eq.subst (motive := (fun t : ℝ => abs t < ε)) c1 s4_6_3
+      have row1 : abs (C * x n - C * L) < ε := Eq.subst (motive := (fun t : ℝ => abs t < ε)) c1 s4_5_3
       exact row1
-    -- 4.7. exhibit, from 4.6
-    exact ⟨N, s4_5a, s4_6⟩
+    -- 4.6. exhibit, from 4.5
+    exact ⟨N, s4_4a, s4_5⟩
   -- 5. def:sequence-limit x := (n ∈ ℕ ↦ C·x(n)), L := C·L, from 4
   exact s4
 

@@ -119,7 +119,7 @@ lemma few_with_small_primes_only (q : ℤ) (hH1 : 0 < q) (K : ℤ) (hH2 : 0 < K)
         have s7_5_3 : Y ⊆ (Set.univ : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := Y) (Y := (Set.Icc (1 : ℤ) K : Set ℤ)) (Z := (Set.univ : Set ℤ)) s7_5_1 s5)
         -- 7.5.4. mun:product-integer, from 7.5.2, 7.5.3
         -- 7.5.5. membership, from D3, 7.5.4
-        have r806_1 : Y ⊆ (Set.Icc (1 : ℤ) K : Set ℤ) := by exact hK3
+        have r781_1 : Y ⊆ (Set.Icc (1 : ℤ) K : Set ℤ) := by exact hK3
         exact trivial
       -- 7.6. mun:function-into E := g, from 7.5
       have s7_6 : Set.MapsTo g (𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) (Set.univ : Set ℤ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) (Y := (Set.univ : Set ℤ)) (by intro x _; exact Set.mem_univ _))
@@ -165,7 +165,7 @@ lemma few_with_small_primes_only (q : ℤ) (hH1 : 0 < q) (K : ℤ) (hH2 : 0 < K)
           exact (Parley.Items.Stdlib.Sets.mun_in_union_left (Y := U j) (Z := g '' ((𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) ∩ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ))) (u := m) s7_10_5_5)
         · skip
           -- 7.10.5.7. calculation
-          have r868_1 : Y ⊆ (Set.Icc (1 : ℤ) K : Set ℤ) := by exact s7_10_2a
+          have r843_1 : Y ⊆ (Set.Icc (1 : ℤ) K : Set ℤ) := by exact s7_10_2a
           have s7_10_5_7 : m = g Y := by
             calc m = (∏ᶠ y ∈ Y, (y : ℤ)) * s ^ 2 := s7_10_2c
               _ = (∏ᶠ y ∈ Y, (y : ℤ)) * (j + 1) ^ 2 := congrArg (fun t : ℤ => (∏ᶠ y ∈ Y, (y : ℤ)) * t ^ 2) hC2
@@ -185,8 +185,8 @@ lemma few_with_small_primes_only (q : ℤ) (hH1 : 0 < q) (K : ℤ) (hH2 : 0 < K)
       -- 7.13. mun:finite-part, from 6, 7.12
       have s7_13 : (U j).Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := (Set.Icc (1 : ℤ) (q ^ 2) : Set ℤ)) (Y := U j) s6 s7_12)
       -- 7.14. inequalities, from IH, 7.9
-      have r896_1 : 0 ≤ ((U j).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := U j) s7_13)
-      have r896_2 : 0 ≤ ((g '' ((𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) ∩ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ))).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := g '' ((𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) ∩ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ))) s7_8a)
+      have r871_1 : 0 ≤ ((U j).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := U j) s7_13)
+      have r871_2 : 0 ≤ ((g '' ((𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) ∩ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ))).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := g '' ((𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) ∩ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ))) s7_8a)
       have s7_14 : ((U j).ncard : ℤ) + ((g '' ((𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) ∩ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ))).ncard : ℤ) ≤ j * 2 ^ K.toNat + 2 ^ K.toNat := by linarith only [hIH, s7_9]
       -- 7.15. calculation
       calc ((U (j + 1)).ncard : ℤ) ≤ ((U j ∪ g '' ((𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) ∩ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ))).ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_subset (A := U (j + 1)) (B := U j ∪ g '' ((𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) ∩ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ))) s7_11); simp only [← Set.Finite.cast_ncard_eq ((((s7_13).union (s7_8a)).subset s7_11 : (U (j + 1) : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq (((s7_13).union (s7_8a) : (U j ∪ g '' ((𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) ∩ 𝒫 (Set.Icc (1 : ℤ) K : Set ℤ)) : Set ℤ).Finite))] at h ⊢; exact_mod_cast h)
@@ -219,7 +219,7 @@ lemma few_with_small_primes_only (q : ℤ) (hH1 : 0 < q) (K : ℤ) (hH2 : 0 < K)
         exact hI, ⟨((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun p : ℤ => Nat.Prime p.toNat ∧ p ∣ m)) (X := (Set.Icc (1 : ℤ) m : Set ℤ)) (u := u))).mp s8_5_1).2).1, ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun p : ℤ => Nat.Prime p.toNat ∧ p ∣ m)) (X := (Set.Icc (1 : ℤ) m : Set ℤ)) (u := u))).mp s8_5_1).2).2⟩⟩
       -- 8.5.3. def:range, from 8.2, 8.5.2
       have s8_5_3 : 0 < u ∧ u ≤ m := ⟨by exact (((Parley.Items.Stdlib.Sums.def_range (k := u) (n := m))).mp s8_5_2.1).1, by exact (((Parley.Items.Stdlib.Sums.def_range (k := u) (n := m))).mp s8_5_2.1).2⟩
-      -- 8.5.4. instantiate p := u in line 8.1, from 8.5.2, 8.5.3
+      -- 8.5.4. instantiate p := u in line 8.1, from 8.5.2
       have s8_5_4 : u ≤ K := by exact (s8_1.2 u (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp s8_5_2.1).1) ⟨s8_5_2.2.1, s8_5_2.2.2⟩)
       -- 8.5.5. def:range, from 8.5.3, 8.5.4
       exact ((Parley.Items.Stdlib.Sums.def_range (k := u) (n := K))).mpr ⟨s8_5_3.1, s8_5_4⟩
@@ -239,9 +239,9 @@ lemma few_with_small_primes_only (q : ℤ) (hH1 : 0 < q) (K : ℤ) (hH2 : 0 < K)
     -- 8.13. transitivity, from 8.12, 8.2
     have s8_13 : s ^ 2 ≤ q ^ 2 := by exact le_trans s8_12 s8_2.2
     -- 8.14. mun:square-le, from 8.13
-    have r968_1 : s ≥ 0 := by linarith only [s8_4b]
-    have r968_2 : q ≥ 0 := by linarith only [hH1]
-    have s8_14 : s ≤ q := ((Parley.Items.Stdlib.Numbers.mun_square_le (x := s) (y := q) r968_1 r968_2)).mpr s8_13
+    have r943_1 : s ≥ 0 := by linarith only [s8_4b]
+    have r943_2 : q ≥ 0 := by linarith only [hH1]
+    have s8_14 : s ≤ q := ((Parley.Items.Stdlib.Numbers.mun_square_le (x := s) (y := q) r943_1 r943_2)).mpr s8_13
     -- 8.15. def:range, from 8.14
     have s8_15 : s ∈ Finset.Icc (1 : ℤ) q := ((Parley.Items.Stdlib.Sums.def_range (k := s) (n := q))).mpr ⟨s8_4b, s8_14⟩
     -- 8.16. exhibit, from 8.4, 8.6, 8.15

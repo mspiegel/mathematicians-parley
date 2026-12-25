@@ -68,7 +68,7 @@ lemma weighted_integral_combination (f : ℝ → ℝ) (g : ℝ → ℝ) (h : ℝ
     have s9_1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - A) < ε)) := by exact (s2b x)
     -- 9.2. instantiate x := x in line 4, from D5
     have s9_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((v a - v x) / (a - x) - B) < ε)) := by exact (s4b x)
-    -- 9.3. mun:derivative-combination D := ℝ, f := u, g := v, from 2, 4, 6, 7, 8, 9.1, 9.2
+    -- 9.3. mun:derivative-combination D := ℝ, f := u, g := v, from 6, 7, 8, 9.1, 9.2
     have s9_3 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((w a - w x) / (a - x) - (p * A - q * B)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeCombination.derivative_combination (D := (Set.univ : Set ℝ)) s7 (f := u) (Set.mapsTo_univ _ _) (g := v) (Set.mapsTo_univ _ _) (h := w) (Set.mapsTo_univ _ _) (c := x) (Set.mem_univ _) (p := p) (q := q) (L := A) (M := B) (by simpa only [Set.mem_univ, forall_const] using s8) s9_1 s9_2)
     -- 9.4. instantiate x := x in H6
     have s9_4 : h x = p * f x - q * g x := by exact (hH6 x)

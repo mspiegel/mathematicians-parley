@@ -18,7 +18,7 @@ use crate::metamath::cited::Subset;
 use crate::metamath::matcher::{Held, ItemFact, Reads, RecordedHypotheses};
 use crate::metamath::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::metamath::tables::{self, Row};
-use crate::notations::{FOR_ALL, PROPERTY_OF};
+use crate::notations::{APPLICATION, FOR_ALL, PROPERTY_OF};
 use crate::rules::System;
 use crate::sorts::introduction::Entries;
 
@@ -1947,9 +1947,12 @@ impl<'a> Elaborator<'a> {
 
     /// How the checker shows the permutation of the index condition
     /// `asked`, σ(x) ∈ X, is in the permutations of X
-    /// (`ConditionBy::Permuted`). A condition of another line speaking of a
-    /// letter not in scope here, a sum's τ, is not the one asked. None
-    /// where it recorded that condition otherwise, or not at all.
+    /// (`ConditionBy::Permuted`). That is said of σ and X, whatever the
+    /// argument: a define's `P(x, a(x))` is recorded at its own x, and its
+    /// map is held at a letter the build fixes. A condition of another line
+    /// speaking of a letter not in scope here, a sum's τ, is not the one
+    /// asked. None where it recorded that condition otherwise, or not at
+    /// all.
     fn permuted_condition(&mut self, asked: &Rpn) -> Checked<Option<ConditionBy>> {
         let recorded: Vec<(Node, ConditionBy)> = self
             .checked
@@ -1965,11 +1968,28 @@ impl<'a> Elaborator<'a> {
                 _ => None,
             })
             .collect();
+        let whole = self.to_term(asked);
+        let [index, range] = whole.children() else {
+            return Ok(None);
+        };
+        let ([_, permutation], range) = (index.children(), self.rpn(range)) else {
+            return Ok(None);
+        };
+        let permutation = self.rpn(permutation);
         for (fact, map) in recorded {
-            if !self.in_scope_here(&fact, &mut Vec::new()) {
+            let [value, set] = fact.children() else {
+                continue;
+            };
+            let (APPLICATION, [function, _]) = (value.notation(), value.children())
+            else {
+                continue;
+            };
+            if !self.in_scope_here(function, &mut Vec::new())
+                || !self.in_scope_here(set, &mut Vec::new())
+            {
                 continue;
             }
-            if self.term(&fact)? == *asked {
+            if self.term(function)? == permutation && self.term(set)? == range {
                 return Ok(Some(map));
             }
         }

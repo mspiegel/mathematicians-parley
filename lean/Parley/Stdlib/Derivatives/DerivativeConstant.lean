@@ -41,7 +41,7 @@ theorem derivative_constant (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h 
     -- 1.1. mun:in-subset, from H1, K1
     -- 1.2. algebra, from H8, 1.1
     linear_combination (hH8 x hK1)
-  -- 2. thm:derivative-linear m := 0, b := C, from H1, H2, H6, H7, 1
+  -- 2. thm:derivative-linear m := 0, b := C, from H1, H6, H7, 1
   exact (Parley.Stdlib.Derivatives.DerivativeLinear.derivative_linear (D := D) hH1 (h := h) (Set.mapsTo_univ _ _) (m := (0 : ℝ)) (b := C) (c := c) (r := r) hH6 hH7 s1)
 
 end Parley.Stdlib.Derivatives.DerivativeConstant

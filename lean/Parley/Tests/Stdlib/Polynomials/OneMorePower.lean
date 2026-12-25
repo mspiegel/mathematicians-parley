@@ -37,7 +37,7 @@ namespace Parley.Tests.Stdlib.Polynomials.OneMorePower
 
 theorem one_more_power (a : ℤ → ℝ) (t : ℝ) :
     (∑ j ∈ Finset.Icc (0 : ℤ) (3 + 1 : ℤ), (a j * t ^ (3 + 1 - j) : ℝ)) = t * (∑ j ∈ Finset.Icc (0 : ℤ) (3 : ℤ), (a j * t ^ (3 - j) : ℝ)) + a (3 + 1) := by
-  -- 1. mun:descending-powers-step m := 3, from H1
+  -- 1. mun:descending-powers-step m := 3
   exact (Parley.Stdlib.Polynomials.DescendingPowersStep.descending_powers_step (m := (3 : ℤ)) (by norm_num) (a := a) (t := t))
 
 end Parley.Tests.Stdlib.Polynomials.OneMorePower

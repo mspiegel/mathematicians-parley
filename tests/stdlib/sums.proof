@@ -92,7 +92,7 @@ theorem sum-complex
   then Σ(k = 1 to n) t(k) ∈ ℂ
 
 1.  Σ(k = 1 to n) t(k) ∈ ℂ
-    mun:sums-sum-complex a := 1, b := n, from H2
+    mun:sums-sum-complex a := 1, b := n
 
 theorem product-single-complex
   let m ∈ ℤ                                                           (H1)
@@ -100,7 +100,7 @@ theorem product-single-complex
   then ∏(k = m to m) t(k) = t(m)
 
 1.  ∏(k = m to m) t(k) = t(m)
-    mun:sums-product-single-complex a := m, from H2
+    mun:sums-product-single-complex a := m
 
 theorem a-real-sum-difference
   let a ∈ ℤ                                                           (H1)

@@ -661,35 +661,32 @@ theorem lhopital
            10.5.5.  ξ ∈ (a, b) and ξ ≠ c
                     mun:remove-member, from 10.5.3
 
-           10.5.6.  ξ ∈ ℝ
-                    mun:in-subset, from 1, 10.5.5
-
-           10.5.7.  ξ − c ≠ 0
+           10.5.6.  ξ − c ≠ 0
                     algebra, from 10.5.5
 
-           10.5.8.  0 < |ξ − c|
-                    mun:abs-positive x := ξ − c, from 10.5.7
+           10.5.7.  0 < |ξ − c|
+                    mun:abs-positive x := ξ − c, from 10.5.6
 
-           10.5.9.  |q(ξ) − L| < ε
-                    instantiate x := ξ in line 10.2, from 10.5.4, 10.5.6, 10.5.8
+           10.5.8.  |q(ξ) − L| < ε
+                    instantiate x := ξ in line 10.2, from 10.5.4, 10.5.7
 
-           10.5.10. q(ξ) = f′(ξ)/g′(ξ)
+           10.5.9.  q(ξ) = f′(ξ)/g′(ξ)
                     D1, from 10.5.3
                     requires g′(ξ) ≠ 0: instantiate x := ξ in H11, from 10.5.3
 
-           10.5.11. r(x) = f(x)/g(x)
+           10.5.10. r(x) = f(x)/g(x)
                     D2, from 10.5.2
                     requires g(x) ≠ 0: instantiate x := x in line 6, from 10.5.2
 
-           10.5.12. r(x) = q(ξ)
+           10.5.11. r(x) = q(ξ)
                     calculation
-                      r(x) = f(x)/g(x)          10.5.11
+                      r(x) = f(x)/g(x)          10.5.10
                            = f′(ξ)/g′(ξ)        10.5.3
-                           = q(ξ)               10.5.10
+                           = q(ξ)               10.5.9
                     requires x ∈ (a, b) ∖ {c}: from 10.5.2
 
-           10.5.13. |r(x) − L| < ε
-                    substitute r(x) = q(ξ) (line 10.5.12) into line 10.5.9
+           10.5.12. |r(x) − L| < ε
+                    substitute r(x) = q(ξ) (line 10.5.11) into line 10.5.8
                     requires x ∈ (a, b) ∖ {c}: from 10.5.2
 
     10.6.  There exists δ > 0 such that (c − δ, c + δ) ∖ {c} ⊆ the domain of r, and (|r(x) − L| < ε for all x ∈ ℝ with 0 < |x − c| < δ).

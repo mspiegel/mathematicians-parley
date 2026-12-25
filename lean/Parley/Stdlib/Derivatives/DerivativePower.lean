@@ -91,7 +91,7 @@ theorem derivative_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : �
             calc p x = x ^ (0 + 1) := s8_1_1_1
               _ = x ^ 1 := by norm_num
           exact by simpa only [pow_one] using h
-        -- 8.1.2. thm:derivative-identity h := p, from H1, H6, H7, K1, 8.1.1
+        -- 8.1.2. thm:derivative-identity h := p, from H1, H6, H7, 8.1.1
         have s8_1_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((p x - p c) / (x - c) - 1) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeIdentity.derivative_identity (D := D) hH1 (h := p) (Set.mapsTo_univ _ _) (c := c) (r := r) hH6 hH7 s8_1_1)
         -- 8.1.3. substitute
         have c1 : 1 = (0 + 1) * c ^ 0 := by
@@ -131,7 +131,7 @@ theorem derivative_power (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (h : �
           _ = x ^ (k + 1).toNat * x := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := x) (m := k + 1) (add_nonneg (hK3) (by norm_num)))
           _ = u x * x := congrArg (fun t : ℝ => t * x) s8_6_3.symm
           _ = u x * v x := congrArg (fun t : ℝ => u x * t) s8_6_4.symm
-      -- 8.7. thm:derivative-product-by-rule f := u, g := v, h := p, L := (k + 1)·c^k, M := 1, from H1, K4, 6, 7, 8.4, 8.5, 8.6
+      -- 8.7. thm:derivative-product-by-rule f := u, g := v, h := p, L := (k + 1)·c^k, M := 1, from H1, 6, 7, 8.4, 8.5, 8.6
       have r1951_1 : c ∈ D := by exact s3
       have s8_7 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((p x - p c) / (x - c) - (((k : ℝ) + 1) * c ^ k.toNat * v c + u c * 1)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeProductByRule.derivative_product_by_rule (D := D) hH1 (f := u) (Set.mapsTo_univ _ _) (g := v) (Set.mapsTo_univ _ _) (h := p) (Set.mapsTo_univ _ _) (c := c) (L := ((k : ℝ) + 1) * c ^ k.toNat) (M := (1 : ℝ)) s8_6 s8_5 s7)
       -- 8.8. instantiate x := c in line 8.2, from 3

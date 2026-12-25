@@ -319,6 +319,16 @@ pub fn parse_proof(
             .collect();
         for d in moved {
             draft.thm.defines.retain(|x| x != &d);
+            // Nothing stands above a file's define for a requires line to
+            // rest on, and no theorem checks one: the reader takes none
+            // under a define above the first theorem either.
+            if let Some(req) = d.requires.first() {
+                return Err(Problem::new(
+                    path,
+                    req.line,
+                    "a requires line under a file's define: the define's domain shows what its rule asks",
+                ));
+            }
             if let Some(under) = draft.thm.under.shift_remove(&d.label) {
                 scope.under.insert(d.label.clone(), under);
             }

@@ -23,3 +23,31 @@ theorem control
     calculation
       1 + h(x) = 1 + 2·x      D1
     requires x ∈ [a, b]: from H3
+
+theorem turned
+  note        The last step says the statement's equation the other way round,
+              so h is read at x on the side the statement writes it out.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let x ∈ [a, b]                                                      (H3)
+  let h = (y ∈ [a, b] ↦ 2·y)                                          (D1)
+      reads the line of slope 2 through the origin
+  then 1 + h(x) = 1 + 2·x
+
+1.  1 + 2·x = 1 + h(x)
+    calculation
+      1 + h(x) = 1 + 2·x      D1
+    requires x ∈ [a, b]: from H3
+
+theorem turned-and-dropped
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let x ∈ [a, b]                                                      (H3)
+  let h = (y ∈ [a, b] ↦ 2·y + 0)                                      (D1)
+      reads the line of slope 2 through the origin
+  then 1 + h(x) = 1 + 2·x
+
+1.  1 + 2·x = 1 + h(x)
+    calculation
+      1 + h(x) = 1 + 2·x      D1
+    requires x ∈ [a, b]: from H3

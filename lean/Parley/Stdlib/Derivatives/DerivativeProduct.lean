@@ -175,9 +175,9 @@ theorem derivative_product (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (E :
       have s33_11 : abs (f c * ((g x - g c) / (x - c) - M)) < ε / 2 := by
         calc abs (f c * ((g x - g c) / (x - c) - M)) < B * (ε / (2 * B)) := by exact (Parley.Stdlib.Limits.BoundedTimesSmall.bounded_times_small (C := f c) (u := (g x - g c) / (x - c) - M) (K := B) (d := ε / (2 * B)) s4 s5 s33_8)
           _ = ε / 2 := by have hz1 : B ≠ 0 := r1493_4; have hz2 : x - c ≠ 0 := r1493_3; field
-      -- 33.12. mun:function-product-value, from H3, H4, 33.5
+      -- 33.12. mun:function-product-value, from 33.5
       have s33_12 : (f * g) x = f x * g x := by exact (Parley.Items.Stdlib.Functions.mun_function_product_value (f := f) (g := g) (X := D) (Y := E) (x := x) s33_5a s33_5b)
-      -- 33.13. mun:function-product-value x := c, from H3, H4, 1, 2
+      -- 33.13. mun:function-product-value x := c, from 1, 2
       have s33_13 : (f * g) c = f c * g c := by exact (Parley.Items.Stdlib.Functions.mun_function_product_value (f := f) (g := g) (X := D) (Y := E) (x := c) s1 s2)
       -- 33.14. algebra, from 33.6
       have s33_14 : (f x * g x - f c * g c) / (x - c) - (L * g c + f c * M) = (f x - f c) / (x - c) * g x - L * g c + f c * ((g x - g c) / (x - c) - M) := by have hz1 : x - c ≠ 0 := s33_6; field

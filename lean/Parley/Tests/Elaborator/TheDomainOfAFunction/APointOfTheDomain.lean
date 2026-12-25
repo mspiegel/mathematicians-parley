@@ -27,7 +27,7 @@ namespace Parley.Tests.Elaborator.TheDomainOfAFunction.APointOfTheDomain
 
 theorem a_point_of_the_domain (I : Set ℝ) (hH1 : I ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f I (Set.univ : Set ℝ)) (c : ℝ) (hH3 : c ∈ I) :
     c ∈ I := by
-  -- 1. mun:function-domain, from H2
+  -- 1. mun:function-domain
   have s1 : I = I := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := I) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
   -- 2. substitute the domain of f = I (line 1) into H3
   exact hH3

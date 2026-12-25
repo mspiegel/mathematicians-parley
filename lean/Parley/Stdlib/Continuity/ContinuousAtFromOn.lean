@@ -48,7 +48,7 @@ theorem continuous_at_from_on (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (
   -- 5. mun:in-subset, from H3, H6
   have s5 : c ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := U) (Y := D) (u := c) hH3 hH6)
   -- 6. mun:in-subset, from H1, 5
-  -- 7. mun:function-domain, from H2
+  -- 7. mun:function-domain
   have s7 : D = D := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
   -- 8. substitute
   have s8 : c ∈ D := by

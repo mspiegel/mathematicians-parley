@@ -1395,8 +1395,9 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> F : A --> B ) for a function's type `typed`: held as it
-    /// stands, or held as the membership `obtain` writes a function it gives
-    /// as, F ∈ ( B ^m A ), and made a type by `elmapi`.
+    /// stands; held as the membership `obtain` writes a function it gives
+    /// as, F ∈ ( B ^m A ), and made a type by `elmapi`; or declared by a
+    /// `let`, which the step need not name (`declared_type`).
     fn type_held(
         &mut self,
         typed: &Term,
@@ -1414,7 +1415,7 @@ impl<'a> Elaborator<'a> {
             (self.rpn(domain), self.rpn(codomain), self.rpn(function));
         let member = t!(&function, t!(&codomain, &domain, "cmap", "co"), "wcel");
         let Some(held) = self.held(facts, &member, scope)? else {
-            return Ok(None);
+            return Ok(self.declared_type(typed, scope, facts)?.built());
         };
         let law = self.b.ap(
             "elmapi",

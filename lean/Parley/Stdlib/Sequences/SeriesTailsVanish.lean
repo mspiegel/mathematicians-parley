@@ -78,7 +78,7 @@ theorem series_tails_vanish (t : ℤ → ℝ) (L : ℝ) (hH3 : ∀ ε : ℝ, ε 
   have s12 : ∀ n : ℤ, 0 < n → n ≥ 1 → L - (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (t k : ℝ)) = LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ b : ℤ, 0 < b → b ≥ N → abs ((∑ k ∈ Finset.Icc n b, (t k : ℝ)) - L) < ε))) := by
     intro n hK1
     intro hA1
-    -- 12.1. thm:series-without-first-terms N := n, from H1, H3
+    -- 12.1. thm:series-without-first-terms N := n, from H3
     have s12_1 : LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ b : ℤ, 0 < b → b ≥ N → abs ((∑ k ∈ Finset.Icc n b, (t k : ℝ)) - L) < ε))) = L - (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (t k : ℝ)) := by exact (Parley.Stdlib.Sequences.SeriesWithoutFirstTerms.series_without_first_terms (t := t) (L := L) (N := n) hK1 hH3)
     -- 12.2. restate 12.1
     exact s12_1.symm

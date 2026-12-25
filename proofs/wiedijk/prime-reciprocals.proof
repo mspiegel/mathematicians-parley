@@ -59,10 +59,9 @@ define R(n) := Σ(p ∈ {k ∈ {1, …, n} : k is prime}) 1/p, for n ∈ ℕ    
        reads the sum of 1/p over the primes p up to n
 
 lemma primes-in-naturals
-  note        The primes up to n are natural numbers, none of them 0, and
-              finitely many.
+  note        The primes up to n are natural numbers, and finitely many.
   let n ∈ ℕ                                                           (H1)
-  then {k ∈ {1, …, n} : k is prime} ⊆ ℕ. {k ∈ {1, …, n} : k is prime} is finite. For all p ∈ {k ∈ {1, …, n} : k is prime}, p ≠ 0.
+  then {k ∈ {1, …, n} : k is prime} ⊆ ℕ and {k ∈ {1, …, n} : k is prime} is finite
 
 1.  {k ∈ {1, …, n} : k is prime} ⊆ {1, …, n}
     mun:set-builder-subset
@@ -89,18 +88,8 @@ lemma primes-in-naturals
 6.  {k ∈ {1, …, n} : k is prime} is finite
     mun:finite-part, from 1, 5
 
-7.  For all p ∈ {k ∈ {1, …, n} : k is prime}, p ≠ 0.
-    proof
-    let p ∈ {k ∈ {1, …, n} : k is prime}                              (K2)
-
-    7.1.  p ∈ ℕ
-          mun:in-subset, from K2, 4
-
-    7.2.  p ≠ 0
-          inequalities, from 7.1
-
-8.  {k ∈ {1, …, n} : k is prime} ⊆ ℕ. {k ∈ {1, …, n} : k is prime} is finite. For all p ∈ {k ∈ {1, …, n} : k is prime}, p ≠ 0.
-    join 4, 6, 7
+7.  {k ∈ {1, …, n} : k is prime} ⊆ ℕ and {k ∈ {1, …, n} : k is prime} is finite
+    join 4, 6
 
 
 lemma next-is-prime
@@ -109,10 +98,10 @@ lemma next-is-prime
   assume n + 1 is prime                                               (H2)
   then R(n + 1) = R(n) + 1/(n + 1)
 
-1.  {k ∈ {1, …, n} : k is prime} ⊆ ℕ. {k ∈ {1, …, n} : k is prime} is finite. For all p ∈ {k ∈ {1, …, n} : k is prime}, p ≠ 0.
+1.  {k ∈ {1, …, n} : k is prime} ⊆ ℕ and {k ∈ {1, …, n} : k is prime} is finite
     lem:primes-in-naturals
 
-2.  {k ∈ {1, …, n + 1} : k is prime} ⊆ ℕ. {k ∈ {1, …, n + 1} : k is prime} is finite. For all p ∈ {k ∈ {1, …, n + 1} : k is prime}, p ≠ 0.
+2.  {k ∈ {1, …, n + 1} : k is prime} ⊆ ℕ and {k ∈ {1, …, n + 1} : k is prime} is finite
     lem:primes-in-naturals n := n + 1
 
 3.  n + 1 ∉ {k ∈ {1, …, n} : k is prime}
@@ -228,8 +217,6 @@ lemma next-is-prime
 
 11. Σ(p ∈ {k ∈ {1, …, n + 1} : k is prime}) 1/p = Σ(p ∈ {k ∈ {1, …, n} : k is prime}) 1/p + 1/(n + 1)
     substitute {k ∈ {1, …, n} : k is prime} ∪ {n + 1} = {k ∈ {1, …, n + 1} : k is prime} (line 8) into line 10
-    requires for all p ∈ {k ∈ {1, …, n} : k is prime}, p ≠ 0: from 1
-    requires for all p ∈ {k ∈ {1, …, n + 1} : k is prime}, p ≠ 0: from 2
 
 12. R(n + 1) = R(n) + 1/(n + 1)
     calculation
@@ -245,81 +232,73 @@ lemma next-is-not-prime
   assume not (n + 1 is prime)                                         (H2)
   then R(n + 1) = R(n)
 
-1.  {k ∈ {1, …, n} : k is prime} ⊆ ℕ. {k ∈ {1, …, n} : k is prime} is finite. For all p ∈ {k ∈ {1, …, n} : k is prime}, p ≠ 0.
-    lem:primes-in-naturals
-
-2.  {k ∈ {1, …, n + 1} : k is prime} ⊆ ℕ. {k ∈ {1, …, n + 1} : k is prime} is finite. For all p ∈ {k ∈ {1, …, n + 1} : k is prime}, p ≠ 0.
-    lem:primes-in-naturals n := n + 1
-
-3.  For all u ∈ {k ∈ {1, …, n + 1} : k is prime}, u ∈ {k ∈ {1, …, n} : k is prime}.
+1.  For all u ∈ {k ∈ {1, …, n + 1} : k is prime}, u ∈ {k ∈ {1, …, n} : k is prime}.
     proof
     let u ∈ {k ∈ {1, …, n + 1} : k is prime}                          (K1)
 
-    3.1.  u ∈ {1, …, n + 1} and u is prime
+    1.1.  u ∈ {1, …, n + 1} and u is prime
           def:set-builder, from K1
 
-    3.2.  u ∈ ℕ and u ≤ n + 1
-          def:range, from 3.1
+    1.2.  u ∈ ℕ and u ≤ n + 1
+          def:range, from 1.1
 
-    3.3.  u < n + 1 or u = n + 1
-          mun:le-cases, from 3.2
+    1.3.  u < n + 1 or u = n + 1
+          mun:le-cases, from 1.2
 
-    3.4.  u ∈ {k ∈ {1, …, n} : k is prime}
-          cases, from 3.3
+    1.4.  u ∈ {k ∈ {1, …, n} : k is prime}
+          cases, from 1.3
 
           case
           assume u < n + 1                                            (C1)
 
-          3.4.1.  u + 1 ≤ n + 1
-                  mun:integer-step, from C1, 3.2
+          1.4.1.  u + 1 ≤ n + 1
+                  mun:integer-step, from C1, 1.2
 
-          3.4.2.  u ≤ n
+          1.4.2.  u ≤ n
                   inequalities
-                    u + 1 ≤ n + 1      3.4.1
+                    u + 1 ≤ n + 1      1.4.1
                     u ≤ n              adding −1
-                  requires u ∈ ℕ: from 3.2
+                  requires u ∈ ℕ: from 1.2
 
-          3.4.3.  u ∈ {1, …, n}
-                  def:range, from 3.2, 3.4.2
+          1.4.3.  u ∈ {1, …, n}
+                  def:range, from 1.2, 1.4.2
 
-          3.4.4.  u ∈ {k ∈ {1, …, n} : k is prime}
-                  def:set-builder, from 3.1, 3.4.3
+          1.4.4.  u ∈ {k ∈ {1, …, n} : k is prime}
+                  def:set-builder, from 1.1, 1.4.3
 
           case
           assume u = n + 1                                            (C2)
 
-          3.4.5.  n + 1 is prime
-                  substitute u = n + 1 (C2) into line 3.1, contradicting H2
+          1.4.5.  n + 1 is prime
+                  substitute u = n + 1 (C2) into line 1.1, contradicting H2
 
-4.  For all u ∈ {k ∈ {1, …, n} : k is prime}, u ∈ {k ∈ {1, …, n + 1} : k is prime}.
+2.  For all u ∈ {k ∈ {1, …, n} : k is prime}, u ∈ {k ∈ {1, …, n + 1} : k is prime}.
     proof
     let u ∈ {k ∈ {1, …, n} : k is prime}                              (K2)
 
-    4.1.  u ∈ {1, …, n} and u is prime
+    2.1.  u ∈ {1, …, n} and u is prime
           def:set-builder, from K2
 
-    4.2.  u ∈ {1, …, n + 1}
-          mun:range-extended, from 4.1
+    2.2.  u ∈ {1, …, n + 1}
+          mun:range-extended, from 2.1
 
-    4.3.  u ∈ {k ∈ {1, …, n + 1} : k is prime}
-          def:set-builder, from 4.1, 4.2
+    2.3.  u ∈ {k ∈ {1, …, n + 1} : k is prime}
+          def:set-builder, from 2.1, 2.2
 
-5.  {k ∈ {1, …, n + 1} : k is prime} ⊆ {k ∈ {1, …, n} : k is prime}
-    def:subset, from 3
+3.  {k ∈ {1, …, n + 1} : k is prime} ⊆ {k ∈ {1, …, n} : k is prime}
+    def:subset, from 1
 
-6.  {k ∈ {1, …, n} : k is prime} ⊆ {k ∈ {1, …, n + 1} : k is prime}
-    def:subset, from 4
+4.  {k ∈ {1, …, n} : k is prime} ⊆ {k ∈ {1, …, n + 1} : k is prime}
+    def:subset, from 2
 
-7.  {k ∈ {1, …, n + 1} : k is prime} = {k ∈ {1, …, n} : k is prime}
-    mun:subset-antisymmetric, from 5, 6
+5.  {k ∈ {1, …, n + 1} : k is prime} = {k ∈ {1, …, n} : k is prime}
+    mun:subset-antisymmetric, from 3, 4
 
-8.  R(n + 1) = R(n)
+6.  R(n + 1) = R(n)
     calculation
       R(n + 1) = Σ(p ∈ {k ∈ {1, …, n + 1} : k is prime}) 1/p      D1
-               = Σ(p ∈ {k ∈ {1, …, n} : k is prime}) 1/p          substitute line 7
+               = Σ(p ∈ {k ∈ {1, …, n} : k is prime}) 1/p          substitute line 5
                = R(n)                                             D1
-    requires for all p ∈ {k ∈ {1, …, n} : k is prime}, p ≠ 0: from 1
-    requires for all p ∈ {k ∈ {1, …, n + 1} : k is prime}, p ≠ 0: from 2
 
 
 lemma no-primes-up-to-one
@@ -346,18 +325,14 @@ lemma no-primes-up-to-one
 2.  {k ∈ {1, …, 1} : k is prime} = ∅
     mun:set-builder-empty, from 1
 
-3.  {k ∈ {1, …, 1} : k is prime} ⊆ ℕ. {k ∈ {1, …, 1} : k is prime} is finite. For all p ∈ {k ∈ {1, …, 1} : k is prime}, p ≠ 0.
-    lem:primes-in-naturals n := 1
-
-4.  Σ(p ∈ ∅) 1/p = 0
+3.  Σ(p ∈ ∅) 1/p = 0
     mun:sum-empty-set X := ℕ
 
-5.  R(1) = 0
+4.  R(1) = 0
     calculation
       R(1) = Σ(p ∈ {k ∈ {1, …, 1} : k is prime}) 1/p      D1
            = Σ(p ∈ ∅) 1/p                                 substitute line 2
-           = 0                                            4
-    requires for all p ∈ {k ∈ {1, …, 1} : k is prime}, p ≠ 0: from 3
+           = 0                                            3
 
 
 lemma reciprocal-sum-grows
@@ -935,7 +910,7 @@ let U(j) = {m ∈ {1, …, q²} : there is Y ⊆ {1, …, K} with there is s ∈
                   def:range, from 8.2, 8.5.2
 
           8.5.4.  u ≤ K
-                  instantiate p := u in line 8.1, from 8.5.2, 8.5.3
+                  instantiate p := u in line 8.1, from 8.5.2
 
           8.5.5.  u ∈ {1, …, K}
                   def:range, from 8.5.3, 8.5.4

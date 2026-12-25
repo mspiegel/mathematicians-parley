@@ -11,4 +11,4 @@ theorem a-value-named-in-words
 1.  D = I
     calculation
       D = the domain of f    D1
-        = I                  mun:function-domain, from H2
+        = I                  mun:function-domain

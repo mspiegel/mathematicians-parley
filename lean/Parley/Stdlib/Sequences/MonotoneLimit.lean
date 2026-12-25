@@ -43,14 +43,14 @@ theorem monotone_limit (x : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → x n ≤ x
     (∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε))) := by
   -- 1. mun:subset-self
   have s1 : {n : ℤ | 0 < n} ⊆ {n : ℤ | 0 < n} := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := {n : ℤ | 0 < n}))
-  -- 2. mun:image-within, from H1
+  -- 2. mun:image-within
   have s2 : x '' ({n : ℤ | 0 < n} ∩ {n : ℤ | 0 < n}) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_image_within (X := {n : ℤ | 0 < n}) (W := (Set.univ : Set ℝ)) (Y := {n : ℤ | 0 < n}) (f := x) (Set.mapsTo_univ _ _))
-  -- 3. mun:value-in-image s := 1, from H1, 1
+  -- 3. mun:value-in-image s := 1, from 1
   have s3 : x 1 ∈ x '' ({n : ℤ | 0 < n} ∩ {n : ℤ | 0 < n}) := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := {n : ℤ | 0 < n}) (Y := {n : ℤ | 0 < n}) (f := x) (s := (1 : ℤ)) (W := (Set.univ : Set ℝ)) s1 (by norm_num) (Set.mapsTo_univ _ _))
   -- 4. proof
   have s4 : ∀ s ∈ x '' ({n : ℤ | 0 < n} ∩ {n : ℤ | 0 < n}), s ≤ B := by
     intro s hK1
-    -- 4.1. obtain k: def:image u := s, from H1, K1, 1
+    -- 4.1. obtain k: def:image u := s, from K1, 1
     obtain ⟨k, s4_1a, s4_1b⟩ := ((Parley.Items.Stdlib.Functions.def_image (X := {n : ℤ | 0 < n}) (Y := {n : ℤ | 0 < n}) (f := x) (u := s) (W := Set.univ) s1 (Set.mapsTo_univ _ _))).mp hK1
     -- 4.2. instantiate n := k in H4
     have s4_2 : x k ≤ B := by exact (hH4 k s4_1a)
@@ -95,7 +95,7 @@ theorem monotone_limit (x : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → x n ≤ x
       exact s10_2_4 s10_2_3
     -- 10.3. obtain s from line 10.2
     obtain ⟨s, s10_3a, s10_3b⟩ := s10_2
-    -- 10.4. obtain N: def:image u := s, from H1, 1, 10.3
+    -- 10.4. obtain N: def:image u := s, from 1, 10.3
     obtain ⟨N, s10_4a, s10_4b⟩ := ((Parley.Items.Stdlib.Functions.def_image (X := {n : ℤ | 0 < n}) (Y := {n : ℤ | 0 < n}) (f := x) (u := s) (W := Set.univ) s1 (Set.mapsTo_univ _ _))).mp s10_3a
     -- 10.5. transitivity, from 10.3, 10.4
     have s10_5 : c - ε < x N := by exact LT.lt.trans_eq s10_3b s10_4b
@@ -109,7 +109,7 @@ theorem monotone_limit (x : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → x n ≤ x
       have s10_7_1 : N ≤ n := by linarith only [hA2]
       -- 10.7.2. instantiate m := N in line 9, from 10.7.1
       have s10_7_2 : x N ≤ x n := by exact ((s9 n hK2) N s10_4a s10_7_1)
-      -- 10.7.3. mun:value-in-image s := n, from H1, 1
+      -- 10.7.3. mun:value-in-image s := n, from 1
       have s10_7_3 : x n ∈ x '' ({n : ℤ | 0 < n} ∩ {n : ℤ | 0 < n}) := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := {n : ℤ | 0 < n}) (Y := {n : ℤ | 0 < n}) (f := x) (s := n) (W := (Set.univ : Set ℝ)) s1 hK2 (Set.mapsTo_univ _ _))
       -- 10.7.4. instantiate s := x(n) in line 8, from 10.7.3
       have s10_7_4 : x n ≤ c := by exact (s8 (x n) s10_7_3)

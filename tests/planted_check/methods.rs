@@ -699,9 +699,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "two memberships claimed by one membership step",
             vec![
-                edit("proofs/hammack/constant-multiple-limit.proof", Some("    4.2.  ε/(|c| + 1) ∈ ℝ\n          membership".to_string()), "    4.2.  ε/(|c| + 1) ∈ ℝ. |c| + 1 ∈ ℝ.\n          membership".to_string()),
+                edit("proofs/hammack/fibonacci-binomial-step.proof", Some("    1.4.  C(((m + 1) + 1) − k, k) ∈ ℝ\n".to_string()), "    1.4.  C(((m + 1) + 1) − k, k) ∈ ℝ. m + 1 ∈ ℝ.\n".to_string()),
             ],
-            "step 4.2 claims 2 sentences by membership, which says one term is in a number system or a set of matrices; each is a step of its own",
+            "step 1.4 claims 2 sentences by membership, which says one term is in a number system or a set of matrices; each is a step of its own",
         ),
         // A plain inequalities step adds its lines as they stand; a claim
         // that follows only by another move is told the row it takes.

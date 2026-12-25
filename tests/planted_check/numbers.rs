@@ -2,6 +2,20 @@
 
 use super::*;
 
+/// Defines and a map whose conditions the sets they run over show.
+const BUILDERS_SET_FILE: &str =
+    "tests/elaborator/a-condition-shown-by-a-builders-set.proof";
+
+/// The map of that file, whose set leaves 0 out, and what shows it.
+const MAP_OFF_ZERO: &str =
+    "  assume f = (the map sending x ∈ ℝ ∖ {0} to 1/x)                     (H2)
+         requires for all x ∈ ℝ ∖ {0}, x ≠ 0: mun:remove-member
+";
+
+/// A file's define R(n) := 1/n over ℕ.
+const RECIPROCAL_FILE: &str =
+    "tests/elaborator/a-define-at-a-letter-the-claim-binds.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         // Every partial operation a line writes shows its condition by a
@@ -66,6 +80,58 @@ pub(super) fn cases() -> Vec<Case> {
                 "    mun:logarithms-exp-ln\n".to_string(),
             )],
             "step 1 writes ln(x), which asks x > 0, and nothing it cites or requires says so",
+        ),
+        // A map a claim writes is asked over its set, as a function a let
+        // names is over its domain.
+        case(
+            "an assumed map dividing by a member of ℝ",
+            vec![edit(
+                BUILDERS_SET_FILE,
+                Some(MAP_OFF_ZERO.to_string()),
+                "  assume f = (the map sending x ∈ ℝ to 1/x)                           (H2)\n"
+                    .to_string(),
+            )],
+            "hypothesis H2 writes 1 / x, which asks x ≠ 0, and nothing it cites or requires says so",
+        ),
+        // A file's define is asked over its domain, and by it alone.
+        case(
+            "a file's define dividing by a member of ℝ",
+            vec![edit(
+                RECIPROCAL_FILE,
+                Some("define R(n) := 1/n, for n ∈ ℕ".to_string()),
+                "define R(n) := 1/n, for n ∈ ℝ".to_string(),
+            )],
+            "define D1 writes 1 / n, which asks n ≠ 0, and its domain does not say so",
+        ),
+        case(
+            "a file's define with a requires line under it",
+            vec![edit(
+                BUILDERS_SET_FILE,
+                Some("theorem a-condition-shown-by-a-sums-set\n".to_string()),
+                "define W(n) := 1/n, for n ∈ ℝ                                        (D3)\n       requires n ≠ 0: arithmetic\n       reads one over n\n\ntheorem a-condition-shown-by-a-sums-set\n"
+                    .to_string(),
+            )],
+            "a requires line under a file's define: the define's domain shows what its rule asks",
+        ),
+        // A set given by a condition shows what its condition or the set it
+        // is taken from says, and no more.
+        case(
+            "a sum over a set whose condition lets 0 in",
+            vec![edit(
+                BUILDERS_SET_FILE,
+                Some("define G(n) := Σ(p ∈ {k ∈ {0, …, n} : k > 0}) 1/p".to_string()),
+                "define G(n) := Σ(p ∈ {k ∈ {0, …, n} : k < 9}) 1/p".to_string(),
+            )],
+            "define D1 writes 1 / p, which asks p ≠ 0, and its domain does not say so",
+        ),
+        case(
+            "a sum with a condition, over ℕ₀",
+            vec![edit(
+                BUILDERS_SET_FILE,
+                Some("define K(n) := Σ(p ∈ ℕ : p ≤ n) 1/p".to_string()),
+                "define K(n) := Σ(p ∈ ℕ₀ : p ≤ n) 1/p".to_string(),
+            )],
+            "define D2 writes 1 / p, which asks p ≠ 0, and its domain does not say so",
         ),
         // |t| > 0 exactly when t ≠ 0, so a line saying one shows the other
         // (`SYNTAX.md`), and only a line the step names does.

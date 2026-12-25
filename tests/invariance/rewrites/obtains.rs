@@ -1013,7 +1013,7 @@ pub fn steps_as_requires(ctx: &Context, path: &str, text: &str) -> Rewritten {
             // A membership the page says once at the citer, k! ∈ ℕ, is one
             // its requires lines may not say, since the step already has it
             // (`check_repeated`). And a requires line does work where a
-            // cited step need not (`check_requires_work`), so a step the
+            // cited step need not (`work::check_work`), so a step the
             // citer does not need stays a step. Both read the lines as the
             // checker read them, before any step moves.
             let at = |s: &Step| (thm.path.clone(), x.line, s.line);

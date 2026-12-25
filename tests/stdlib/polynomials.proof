@@ -130,7 +130,7 @@ theorem a-power-sum-on-the-reals
   then g′(2) = Σ(k = 0 to m) (k + 1)·b(k + 1)·2ᵏ
 
 1.  For all x ∈ ℝ, g′(x) = Σ(k = 0 to m) (k + 1)·b(k + 1)·xᵏ.
-    thm:power-sum-on-the-reals a := b, n := m, h := g, from H1, H4
+    thm:power-sum-on-the-reals a := b, n := m, h := g, from H4
 
 2.  g′(2) = Σ(k = 0 to m) (k + 1)·b(k + 1)·2ᵏ
     instantiate x := 2 in line 1
@@ -170,7 +170,7 @@ theorem a-polynomial-written-out
   then there is m ∈ ℕ₀ with there is c : {0, …, m} → ℂ with for all z ∈ ℂ, G(z) = Σ(k = 0 to m) c(k)·zᵏ
 
 1.  There is m ∈ ℕ₀ with there is c : {0, …, m} → ℂ with for all z ∈ ℂ, G(z) = Σ(k = 0 to m) c(k)·zᵏ.
-    def:polynomial, from H1, H2
+    def:polynomial, from H2
 
 theorem one-more-power
   let a : ℕ₀ → ℝ                                                      (H1)
@@ -178,7 +178,7 @@ theorem one-more-power
   then Σ(j = 0 to 3 + 1) a(j)·t^((3 + 1) − j) = t·(Σ(j = 0 to 3) a(j)·t^(3 − j)) + a(3 + 1)
 
 1.  Σ(j = 0 to 3 + 1) a(j)·t^((3 + 1) − j) = t·(Σ(j = 0 to 3) a(j)·t^(3 − j)) + a(3 + 1)
-    mun:descending-powers-step m := 3, from H1
+    mun:descending-powers-step m := 3
 
 theorem a-polynomial-less-its-value-at-a-point
   let a : ℕ₀ → ℝ                                                      (H1)
@@ -187,7 +187,7 @@ theorem a-polynomial-less-its-value-at-a-point
   then Σ(j = 0 to 2 + 1) a(j)·t^((2 + 1) − j) − Σ(j = 0 to 2 + 1) a(j)·u^((2 + 1) − j) = (t − u)·(Σ(j = 0 to 2) (Σ(l = 0 to j) a(l)·u^(j − l))·t^(2 − j))
 
 1.  Σ(j = 0 to 2 + 1) a(j)·t^((2 + 1) − j) − Σ(j = 0 to 2 + 1) a(j)·u^((2 + 1) − j) = (t − u)·(Σ(j = 0 to 2) (Σ(l = 0 to j) a(l)·u^(j − l))·t^(2 − j))
-    thm:difference-of-polynomial-values m := 2, from H1
+    thm:difference-of-polynomial-values m := 2
 
 theorem the-roots-add-up
   let n ∈ ℕ                                                           (H1)
@@ -197,4 +197,4 @@ theorem the-roots-add-up
   then b(0)·(Σ(k = 1 to n) s(k)) = −b(1)
 
 1.  b(0)·(Σ(k = 1 to n) s(k)) = −b(1)
-    thm:sum-of-roots, from H2, H3, H4
+    thm:sum-of-roots, from H3, H4

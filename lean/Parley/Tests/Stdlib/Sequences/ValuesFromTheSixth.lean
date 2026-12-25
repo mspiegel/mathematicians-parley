@@ -22,7 +22,7 @@ namespace Parley.Tests.Stdlib.Sequences.ValuesFromTheSixth
 
 theorem values_from_the_sixth (p : ℤ → ℝ) :
     True := by
-  -- 1. mun:terms-from-a-start t := p, m := 6, n := 9, from H1
+  -- 1. mun:terms-from-a-start t := p, m := 6, n := 9
   exact trivial
 
 end Parley.Tests.Stdlib.Sequences.ValuesFromTheSixth

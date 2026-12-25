@@ -68,9 +68,9 @@ theorem taylor_polynomial_of_degree_zero (D : Set ℝ) (hH1 : D ⊆ (Set.univ : 
   have s6 : (fun x : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) = (fun y : ℝ => ∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (y - c) ^ k.toNat : ℝ)) := rfl
   -- 7. substitute line 6
   have s7 : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) := rfl
-  -- 8. thm:zeroth-derivative-at-a-point, from H1, H2, 5
+  -- 8. thm:zeroth-derivative-at-a-point, from H1, 5
   have s8 : (Parley.Items.Stdlib.Derivatives.nthDerivative f D (0 : ℤ)).1 c = f c := by exact (Parley.Proofs.Wiedijk.Taylor.ZerothDerivativeAtAPoint.zeroth_derivative_at_a_point (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (c := c) s5)
-  -- 9. thm:taylor-polynomial-real n := 0, from H1, H2, 2, 5
+  -- 9. thm:taylor-polynomial-real n := 0, from H1, 2, 5
   -- 10. proof
   -- what this block shows, Lean's types give
   -- 11. def:factorial

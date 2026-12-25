@@ -11,7 +11,7 @@ theorem an-obtained-letter-above-zero
     obtain N from H2
 
 2.  If N² < j then N ≤ j.
-    instantiate N := N in H3, from 1
+    instantiate N := N in H3
 
 3.  N ≤ j
     mun:modus-ponens P := N² < j, from 1, 2

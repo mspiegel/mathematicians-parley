@@ -37,7 +37,7 @@ public section
 namespace Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals
 
 lemma primes_in_naturals (n : ℤ) (hH1 : 0 < n) :
-    {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ⊆ {n : ℤ | 0 < n} ∧ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}.Finite ∧ (∀ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, p ≠ 0) := by
+    ({k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ⊆ {n : ℤ | 0 < n} ∧ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}.Finite) := by
   -- 1. mun:set-builder-subset
   have s1 : {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ⊆ (Set.Icc (1 : ℤ) n : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun k : ℤ => Nat.Prime k.toNat)) (X := (Set.Icc (1 : ℤ) n : Set ℤ)))
   -- 2. proof
@@ -56,17 +56,7 @@ lemma primes_in_naturals (n : ℤ) (hH1 : 0 < n) :
   have s5 : (Set.Icc (1 : ℤ) n : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (1 : ℤ)) (b := n))
   -- 6. mun:finite-part, from 1, 5
   have s6 : {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (Y := {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}) s5 s1)
-  -- 7. proof
-  have s7 : ∀ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, p ≠ 0 := by
-    intro p hK2
-    -- 7.1. mun:in-subset, from K2, 4
-    have s7_1 : 0 < p := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}) (Y := {n : ℤ | 0 < n}) (u := p) s4 hK2)
-    -- 7.2. inequalities, from 7.1
-    exact s7_1.ne'
-  -- 8. join 4, 6, 7
-  have s8a : {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat} ⊆ {n : ℤ | 0 < n} := s4
-  have s8b : {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}.Finite := s6
-  have s8c : ∀ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, p ≠ 0 := s7
-  exact ⟨s8a, s8b, s8c⟩
+  -- 7. join 4, 6
+  exact ⟨s4, s6⟩
 
 end Parley.Proofs.Wiedijk.PrimeReciprocals.PrimesInNaturals

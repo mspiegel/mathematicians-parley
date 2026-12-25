@@ -31,7 +31,7 @@ theorem number_minus_function_type (X : Set ℝ) (hH1 : X ⊆ (Set.univ : Set �
   -- 1. proof
   have s1 : ∀ x ∈ X, True := by
     intro x hK1
-    -- 1.1. mun:number-minus-function-value, from H2, K1
+    -- 1.1. mun:number-minus-function-value, from K1
     have s1_1 : ((fun _ : ℝ => (c : ℝ)) - f) x = c - f x := by exact (Parley.Items.Stdlib.Functions.mun_number_minus_function_value (f := f) (X := X) (x := x) (c := c) hK1)
     -- 1.2. membership, from H2, K1, 1.1
     exact trivial

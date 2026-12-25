@@ -57,7 +57,7 @@ theorem taylor (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ
     (∃ ξ ∈ (Set.Ioo a b : Set ℝ), (c < ξ ∧ ξ < x ∨ x < ξ ∧ ξ < c) ∧ f x = P x + (Parley.Items.Stdlib.Derivatives.nthDerivative f D (n + 1)).1 ξ / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat) := by
   -- 1. mun:in-subset, from H6, H8
   have s1 : x ∈ (Parley.Items.Stdlib.Derivatives.nthDerivative f D (n + 1)).2 := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Parley.Items.Stdlib.Derivatives.nthDerivative f D (n + 1)).2) (u := x) hH6 hH8)
-  -- 2. thm:differentiable-where-a-later-derivative-is, from H1, H2, 1
+  -- 2. thm:differentiable-where-a-later-derivative-is, from H1, 1
   have s2 : x ∈ D := by exact (Parley.Proofs.Wiedijk.Taylor.DifferentiableWhereALaterDerivativeIs.differentiable_where_a_later_derivative_is (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (n := n) hH3 (t := x) s1).1
   -- 3. membership, from H2, 2
   -- 4. membership, from H10
@@ -67,9 +67,9 @@ theorem taylor (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ
   have s6 : (x - c) ^ (n + 1).toNat ≠ 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_nonzero (a := x - c) s5 (m := n + 1)); simp only [parley_zpow_toNat (n := n + 1) (h := add_nonneg (hH3) (by norm_num))] at h ⊢; exact_mod_cast h)
   set K : ℝ := (f x - P x) * (LeanBridges.Counting.factorial (n + 1) : ℝ) / (x - c) ^ (n + 1).toNat with hD1
   -- 7. calculation
-  have r1432_3 : (x - c) ^ (n + 1).toNat ≠ 0 := by exact s6
+  have r1427_3 : (x - c) ^ (n + 1).toNat ≠ 0 := by exact s6
   have s7 : f x = P x + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat := by
-    calc f x = P x + (f x - P x) * (LeanBridges.Counting.factorial (n + 1) : ℝ) / (x - c) ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat := by have hz1 : (x - c) ^ (n + 1).toNat ≠ 0 := r1432_3; have hz2 : (LeanBridges.Counting.factorial (n + 1) : ℝ) ≠ 0 := (by positivity); field
+    calc f x = P x + (f x - P x) * (LeanBridges.Counting.factorial (n + 1) : ℝ) / (x - c) ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat := by have hz1 : (x - c) ^ (n + 1).toNat ≠ 0 := r1427_3; have hz2 : (LeanBridges.Counting.factorial (n + 1) : ℝ) ≠ 0 := (by positivity); field
       _ = P x + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat := by simp (disch := omega) only [hD1]
   -- 8. substitute P = the Taylor polynomial of f of degree n at c (H11) into line 7
   have s8 : f x = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat := Eq.subst (motive := (fun t : ℝ → ℝ => f x = t x + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat)) hH11 s7

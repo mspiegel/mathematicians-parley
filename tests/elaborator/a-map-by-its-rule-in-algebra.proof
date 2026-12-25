@@ -84,7 +84,7 @@ let H = the domain of h                                               (D1)
        reads the domain of h
 
 1.  H = D
-    mun:function-domain f := h, Y := ℝ, from D1, H3
+    mun:function-domain f := h, Y := ℝ, from D1
 
 2.  the domain of h = D
     substitute H = the domain of h (D1) into line 1

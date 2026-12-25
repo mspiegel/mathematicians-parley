@@ -1257,6 +1257,11 @@ impl<'a> Elaborator<'a> {
                 if let Some(found) = self.function_value(&s, &sys, scope, facts)? {
                     return Ok(Built(found));
                 }
+                // An entry of a matrix a function gives, X(m)(i, j), as a
+                // define's rule at a letter of its own (`map_type`).
+                if let Some(found) = self.entry_of_value(&s, &sys, scope, facts)? {
+                    return Ok(Built(found));
+                }
                 // A finite sum is a number because its terms are, spending
                 // none of the depth (`summed`).
                 if kids[0].variable().is_none() && kids[0].label() == Some("csu") {

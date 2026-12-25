@@ -37,7 +37,7 @@ namespace Parley.Tests.Stdlib.Polynomials.APolynomialLessItsValueAtAPoint
 
 theorem a_polynomial_less_its_value_at_a_point (a : ℤ → ℝ) (t : ℝ) (u : ℝ) :
     (∑ j ∈ Finset.Icc (0 : ℤ) (2 + 1 : ℤ), (a j * t ^ (2 + 1 - j) : ℝ)) - (∑ j ∈ Finset.Icc (0 : ℤ) (2 + 1 : ℤ), (a j * u ^ (2 + 1 - j) : ℝ)) = (t - u) * (∑ j ∈ Finset.Icc (0 : ℤ) (2 : ℤ), ((∑ l ∈ Finset.Icc (0 : ℤ) j, (a l * u ^ (j - l) : ℝ)) * t ^ (2 - j) : ℝ)) := by
-  -- 1. thm:difference-of-polynomial-values m := 2, from H1
+  -- 1. thm:difference-of-polynomial-values m := 2
   exact (Parley.Stdlib.Polynomials.DifferenceOfPolynomialValues.difference_of_polynomial_values (a := a) (t := t) (u := u) (m := (2 : ℤ)) (by norm_num))
 
 end Parley.Tests.Stdlib.Polynomials.APolynomialLessItsValueAtAPoint

@@ -38,7 +38,7 @@ lemma one_to_one_image_size {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Fin
   -- 1. proof
   have s1 : ∀ x ∈ Y, h x ∈ f '' (A ∩ Y) := by
     intro x hK1
-    -- 1.1. mun:value-in-image s := x, from H3, H4, K1
+    -- 1.1. mun:value-in-image s := x, from H4, K1
     have s1_1 : f x ∈ f '' (A ∩ Y) := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := A) (Y := Y) (f := f) (s := x) (W := A) hH4 hK1 hH3.1)
     -- 1.2. D1, from K1
     have s1_2 : h x = f x := by simp (disch := omega) only [hD1]
@@ -79,8 +79,8 @@ lemma one_to_one_image_size {α : Type*} [Nonempty α] (A : Set α) (hH2 : A.Fin
     exact ⟨x, s6_1a, s6_2⟩
   -- 7. def:onto, from 2, 6
   have s7 : Set.MapsTo h Y (f '' (A ∩ Y)) ∧ Set.SurjOn h Y (f '' (A ∩ Y)) := ((Parley.Items.Stdlib.Functions.def_onto (X := Y) (Y := f '' (A ∩ Y)) (f := h) s2)).mpr ⟨s2, s6⟩
-  -- 8. def:one-to-one-onto, from 2, 5, 7
-  have s8 : Set.MapsTo h Y (f '' (A ∩ Y)) ∧ Set.InjOn h Y ∧ Set.SurjOn h Y (f '' (A ∩ Y)) := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := Y) (Y := f '' (A ∩ Y)) (f := h) s2)).mpr ⟨s5, s7⟩
+  -- 8. def:one-to-one-onto, from 5, 7
+  have s8 : Set.MapsTo h Y (f '' (A ∩ Y)) ∧ Set.InjOn h Y ∧ Set.SurjOn h Y (f '' (A ∩ Y)) := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := Y) (Y := f '' (A ∩ Y)) (f := h) s5.1)).mpr ⟨s5, s7⟩
   -- 9. def:bijection, from 8
   have s9 : ∃ g : α → α, Set.BijOn g Y (f '' (A ∩ Y)) := by exact (Parley.Items.Stdlib.Functions.def_bijection (X := Y) (Y := f '' (A ∩ Y)) (f := h) s8)
   -- 10. mun:finite-part, from H2, H4

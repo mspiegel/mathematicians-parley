@@ -148,9 +148,9 @@ theorem continuous_extension (U : Set ℝ) (hH1 : U ⊆ (Set.univ : Set ℝ)) (h
         have c1 : U \ ({c} : Set ℝ) = U \ ({c} : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := U \ ({c} : Set ℝ)) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
         have row1 : (Set.Ioo (b - s) (b + s) : Set ℝ) ⊆ U \ ({c} : Set ℝ) := by exact s3_3_13b
         exact row1
-      -- 3.3.15. thm:differentiable-continuous D := U ∖ {c}, c := b, L := M, from H5, 3.1, 3.3.8, 3.3.10
+      -- 3.3.15. thm:differentiable-continuous D := U ∖ {c}, c := b, L := M, from 3.1, 3.3.8, 3.3.10
       have s3_3_15 : b ∈ U \ ({c} : Set ℝ) ∧ (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (b - δ) (b + δ) : Set ℝ) \ ({b} : Set ℝ) ⊆ U \ ({c} : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - b) ∧ abs (x - b) < δ → abs (f x - f b) < ε))) := by exact (Parley.Stdlib.Derivatives.DifferentiableContinuous.differentiable_continuous (D := U \ ({c} : Set ℝ)) s3_3_10 (f := f) (Set.mapsTo_univ _ _) (c := b) (L := M) s3_3_8)
-      -- 3.3.16. thm:continuous-at-epsilon D := U ∖ {c}, c := b, from H5, 3.1, 3.3.10, 3.3.15
+      -- 3.3.16. thm:continuous-at-epsilon D := U ∖ {c}, c := b, from 3.1, 3.3.10, 3.3.15
       have s3_3_16 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ U \ ({c} : Set ℝ), abs (x - b) < δ → abs (f x - f b) < ε)) := by exact (Parley.Stdlib.Continuity.ContinuousAtEpsilon.continuous_at_epsilon (D := U \ ({c} : Set ℝ)) s3_3_10 (f := f) (Set.mapsTo_univ _ _) (c := b) s3_3_15)
       -- 3.3.17. instantiate x := b in H7, from 3.3.4
       have s3_3_17 : F b = f b := by exact (hH7 b s3_3_4)

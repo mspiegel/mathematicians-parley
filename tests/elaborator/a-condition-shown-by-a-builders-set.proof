@@ -1,0 +1,35 @@
+import mundane theorem    stdlib/sets/remove-member
+
+define G(n) := Σ(p ∈ {k ∈ {0, …, n} : k > 0}) 1/p, for n ∈ ℕ          (D1)
+       reads the sum of 1/p over the numbers from 0 to n above 0
+
+define K(n) := Σ(p ∈ ℕ : p ≤ n) 1/p, for n ∈ ℕ                       (D2)
+       reads the sum of 1/p over the natural numbers up to n
+
+theorem a-condition-shown-by-a-builders-set
+  note        No line says p ≠ 0: a member of {k ∈ S : P(k)} is a member of
+              S for which P holds, and either can show it.
+  let n ∈ ℕ                                                           (H1)
+  assume G(n) = 2                                                     (H2)
+  then Σ(p ∈ {k ∈ {0, …, n} : k > 0}) 1/p = 2
+
+1.  Σ(p ∈ {k ∈ {0, …, n} : k > 0}) 1/p = 2
+    restate D1, H2
+
+theorem a-condition-shown-by-a-sums-set
+  let n ∈ ℕ                                                           (H1)
+  assume K(n) = 2                                                     (H2)
+  then Σ(p ∈ ℕ : p ≤ n) 1/p = 2
+
+1.  Σ(p ∈ ℕ : p ≤ n) 1/p = 2
+    restate D2, H2
+
+theorem a-map-asked-over-its-set
+  note        The map divides by x, and its set leaves 0 out.
+  let f : ℝ ∖ {0} → ℝ                                                 (H1)
+  assume f = (the map sending x ∈ ℝ ∖ {0} to 1/x)                     (H2)
+         requires for all x ∈ ℝ ∖ {0}, x ≠ 0: mun:remove-member
+  then f = (the map sending x ∈ ℝ ∖ {0} to 1/x)
+
+1.  f = (the map sending x ∈ ℝ ∖ {0} to 1/x)
+    restate H2

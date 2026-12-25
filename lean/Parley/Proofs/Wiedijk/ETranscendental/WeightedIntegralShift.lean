@@ -100,9 +100,9 @@ lemma weighted_integral_shift (f : ℝ → ℝ) (g : ℝ → ℝ) (k : ℤ) (hH3
       have c1 : x + (k : ℝ) = x - -(k : ℝ) := by ring1
       have row1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - -(k : ℝ) - δ) (x - -(k : ℝ) + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - (x - -(k : ℝ))) ∧ abs (a - (x - -(k : ℝ))) < δ → abs ((u a - u (x - -(k : ℝ))) / (a - (x - -(k : ℝ))) - B) < ε)) := Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - t) ∧ abs (a - t) < δ → abs ((u a - u t) / (a - t) - B) < ε)))) c1 s12_2
       exact row1
-    -- 12.4. thm:derivative-shift g := u, b := −k, from 2, 6, 11, 12.3
+    -- 12.4. thm:derivative-shift g := u, b := −k, from 6, 11, 12.3
     have s12_4 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((s a - s x) / (a - x) - B) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeShift.derivative_shift (g := u) (h := s) (b := -(k : ℝ)) (c := x) (L := B) s11 s12_3)
-    -- 12.5. mun:derivative-combination D := ℝ, f := v, g := s, from 4, 6, 8, 9, 10, 12.1, 12.4
+    -- 12.5. mun:derivative-combination D := ℝ, f := v, g := s, from 6, 8, 9, 10, 12.1, 12.4
     have s12_5 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((w a - w x) / (a - x) - (q * A - 1 * B)) < ε)) := by exact (Parley.Stdlib.Derivatives.DerivativeCombination.derivative_combination (D := (Set.univ : Set ℝ)) s10 (f := v) (Set.mapsTo_univ _ _) (g := s) (Set.mapsTo_univ _ _) (h := w) (Set.mapsTo_univ _ _) (c := x) (Set.mem_univ _) (p := q) (q := (1 : ℝ)) (L := A) (M := B) (by simpa only [Set.mem_univ, forall_const, one_mul] using s9) s12_1 s12_4)
     -- 12.6. calculation
     have s12_6 : Real.exp (-(x + (k : ℝ))) = Real.exp (-x) * q := by
@@ -122,95 +122,93 @@ lemma weighted_integral_shift (f : ℝ → ℝ) (g : ℝ → ℝ) (k : ℤ) (hH3
       linear_combination (-1) * s12_7
     -- 12.9. substitute q·A − 1·B = z(x) (line 12.8) into line 12.5
     exact Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((w a - w x) / (a - x) - t) < ε)))) s12_8 s12_5
-  -- 13. membership, from D6
-  -- 14. mun:function-into, from 13
-  -- 15. proof
-  have s15 : ∀ n : ℤ, 0 < n → w (n : ℝ) = w 0 := by
+  -- 13. proof
+  have s13 : ∀ n : ℤ, 0 < n → w (n : ℝ) = w 0 := by
     intro n hK2
-    -- 15.1. obtain ξ: lem:mean-value-on-the-line f := w, d := z, from 8, 12, 14
-    have r943_1 : 0 < n := by exact hK2
-    obtain ⟨ξ, ⟨s15_1a, s15_1b⟩⟩ := (Parley.Proofs.Wiedijk.ETranscendental.MeanValueOnTheLine.mean_value_on_the_line (f := w) (d := z) s12 (a := (0 : ℝ)) (b := (n : ℝ)) (by exact_mod_cast r943_1))
-    -- 15.2. algebra, from D6, 15.1
-    simp only [hD6] at s15_1b
-    push_cast at s15_1b
-    linear_combination (norm := ring_nf) s15_1b
-  -- 16. membership, from 4
-  -- 17. mun:function-into, from 16
-  -- 18. thm:limit-multiple a := (n ∈ ℕ ↦ v(n)), from 4, 17
-  have s18 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (q * v (a : ℝ) - q * 0) < ε)) := by exact (Parley.Stdlib.Sequences.LimitMultiple.limit_multiple (a := (fun n : ℤ => v (n : ℝ))) (c := q) (L := (0 : ℝ)) s4c)
-  -- 19. inequalities, from H3
-  have s19 : ∀ n : ℤ, 0 < n → n ≤ n + k := by intro n h_n; linarith only [hH3]
-  -- 20. membership, from 2
-  -- 21. mun:function-into, from 20
-  -- 22. membership
-  have s22 : ∀ n : ℤ, 0 < n → 0 < n + k := by intro n h_n; exact add_pos (h_n) (hH3)
-  -- 23. thm:limit-subsequence x := (n ∈ ℕ ↦ u(n)), s := (n ∈ ℕ ↦ n + k), from 2, 19, 21
-  have r973_1 : Set.MapsTo (fun n : ℤ => n + k) {n : ℤ | 0 < n} {n : ℤ | 0 < n} := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := (fun n : ℤ => n + k)) (X := {n : ℤ | 0 < n}) (Y := {n : ℤ | 0 < n}) s22)
-  have s23 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (u ((a : ℝ) + (k : ℝ)) - 0) < ε)) := by intro ε h_2; exact_mod_cast (Parley.Stdlib.Sequences.LimitSubsequence.limit_subsequence (x := (fun n : ℤ => u (n : ℝ))) (s := (fun n : ℤ => n + k)) r973_1 (L := (0 : ℝ)) s19 s2c) ε h_2
-  -- 24. restate D4, 23
-  have s24 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (s (n : ℝ) - 0) < ε)) := by exact s23
-  -- 25. membership, from 4
-  -- 26. membership, from 6
-  -- 27. thm:limit-difference a := (n ∈ ℕ ↦ q·v(n)), b := (n ∈ ℕ ↦ s(n)), from 18, 24
-  have s27 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (q * v (a : ℝ) - s (a : ℝ) - (q * 0 - 0)) < ε)) := by exact (Parley.Stdlib.Sequences.LimitDifference.limit_difference (a := (fun n : ℤ => q * v (n : ℝ))) (b := (fun n : ℤ => s (n : ℝ))) (L := q * 0) (M := (0 : ℝ)) s18 s24)
-  -- 28. substitute
-  have s28 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (q * v (a : ℝ) - s (a : ℝ) - 0) < ε)) := by
+    -- 13.1. obtain ξ: lem:mean-value-on-the-line f := w, d := z, from 8, 12
+    have r915_1 : 0 < n := by exact hK2
+    obtain ⟨ξ, ⟨s13_1a, s13_1b⟩⟩ := (Parley.Proofs.Wiedijk.ETranscendental.MeanValueOnTheLine.mean_value_on_the_line (f := w) (d := z) s12 (a := (0 : ℝ)) (b := (n : ℝ)) (by exact_mod_cast r915_1))
+    -- 13.2. algebra, from D6, 13.1
+    simp only [hD6] at s13_1b
+    push_cast at s13_1b
+    linear_combination (norm := ring_nf) s13_1b
+  -- 14. membership, from 4
+  -- 15. mun:function-into, from 14
+  -- 16. thm:limit-multiple a := (n ∈ ℕ ↦ v(n)), from 4, 15
+  have s16 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (q * v (a : ℝ) - q * 0) < ε)) := by exact (Parley.Stdlib.Sequences.LimitMultiple.limit_multiple (a := (fun n : ℤ => v (n : ℝ))) (c := q) (L := (0 : ℝ)) s4c)
+  -- 17. inequalities, from H3
+  have s17 : ∀ n : ℤ, 0 < n → n ≤ n + k := by intro n h_n; linarith only [hH3]
+  -- 18. membership, from 2
+  -- 19. mun:function-into, from 18
+  -- 20. membership
+  have s20 : ∀ n : ℤ, 0 < n → 0 < n + k := by intro n h_n; exact add_pos (h_n) (hH3)
+  -- 21. thm:limit-subsequence x := (n ∈ ℕ ↦ u(n)), s := (n ∈ ℕ ↦ n + k), from 2, 17, 19
+  have r945_1 : Set.MapsTo (fun n : ℤ => n + k) {n : ℤ | 0 < n} {n : ℤ | 0 < n} := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := (fun n : ℤ => n + k)) (X := {n : ℤ | 0 < n}) (Y := {n : ℤ | 0 < n}) s20)
+  have s21 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (u ((a : ℝ) + (k : ℝ)) - 0) < ε)) := by intro ε h_2; exact_mod_cast (Parley.Stdlib.Sequences.LimitSubsequence.limit_subsequence (x := (fun n : ℤ => u (n : ℝ))) (s := (fun n : ℤ => n + k)) r945_1 (L := (0 : ℝ)) s17 s2c) ε h_2
+  -- 22. restate D4, 21
+  have s22 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (s (n : ℝ) - 0) < ε)) := by exact s21
+  -- 23. membership, from 4
+  -- 24. membership, from 6
+  -- 25. thm:limit-difference a := (n ∈ ℕ ↦ q·v(n)), b := (n ∈ ℕ ↦ s(n)), from 16, 22
+  have s25 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (q * v (a : ℝ) - s (a : ℝ) - (q * 0 - 0)) < ε)) := by exact (Parley.Stdlib.Sequences.LimitDifference.limit_difference (a := (fun n : ℤ => q * v (n : ℝ))) (b := (fun n : ℤ => s (n : ℝ))) (L := q * 0) (M := (0 : ℝ)) s16 s22)
+  -- 26. substitute
+  have s26 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (q * v (a : ℝ) - s (a : ℝ) - 0) < ε)) := by
     have c1 : q * 0 - 0 = 0 := by
       refine (show q * 0 - 0 = 0 ↔ q * 0 = 0 by simp only [sub_zero]).mpr ?_
       ring1
-    have row1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (q * v (a : ℝ) - s (a : ℝ) - 0) < ε)) := Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (q * v (a : ℝ) - s (a : ℝ) - t) < ε)))) c1 s27
+    have row1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (q * v (a : ℝ) - s (a : ℝ) - 0) < ε)) := Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (q * v (a : ℝ) - s (a : ℝ) - t) < ε)))) c1 s25
     exact row1
-  -- 29. proof
-  have s29 : ∀ n : ℤ, 0 < n → n ≥ 1 → q * v (n : ℝ) - s (n : ℝ) = w 0 := by
+  -- 27. proof
+  have s27 : ∀ n : ℤ, 0 < n → n ≥ 1 → q * v (n : ℝ) - s (n : ℝ) = w 0 := by
     intro n hK3
     intro hA1
-    -- 29.1. calculation
+    -- 27.1. calculation
     calc q * v (n : ℝ) - s (n : ℝ) = w (n : ℝ) := by
-          simp only [hD5] at s15 ⊢
-          push_cast at s15 ⊢
+          simp only [hD5] at s13 ⊢
+          push_cast at s13 ⊢
           ring1
-      _ = w 0 := (s15 n hK3)
-  -- 30. membership, from 4, 6
-  -- 31. membership, from 8
-  -- 32. mun:function-into, from 31
-  -- 33. thm:limit-of-equal-terms a := (n ∈ ℕ ↦ q·v(n) − s(n)), b := (n ∈ ℕ ↦ w(0)), K := 1, from 28, 29, 32
-  have s33 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (w 0 - 0) < ε)) := by exact (Parley.Stdlib.Sequences.LimitOfEqualTerms.limit_of_equal_terms (a := (fun n : ℤ => q * v (n : ℝ) - s (n : ℝ))) (b := (fun n : ℤ => w 0)) (L := (0 : ℝ)) (K := (1 : ℤ)) (by norm_num) s29 s28)
-  -- 34. thm:limit-constant c := w(0), from 8
-  have s34 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (w 0 - w 0) < ε)) := by exact (Parley.Stdlib.Sequences.LimitConstant.limit_constant (c := w 0))
-  -- 35. thm:sequence-limit-unique x := (n ∈ ℕ ↦ w(0)), from 32, 33, 34
-  have s35 : w 0 = 0 := by exact (Parley.Stdlib.Sequences.SequenceLimitUnique.sequence_limit_unique (x := (fun n : ℤ => w 0)) (A := w 0) (B := (0 : ℝ)) s34 s33)
-  -- 36. calculation
-  have s36 : q * M = u (k : ℝ) := by
+      _ = w 0 := (s13 n hK3)
+  -- 28. membership, from 4, 6
+  -- 29. membership, from 8
+  -- 30. mun:function-into, from 29
+  -- 31. thm:limit-of-equal-terms a := (n ∈ ℕ ↦ q·v(n) − s(n)), b := (n ∈ ℕ ↦ w(0)), K := 1, from 26, 27, 30
+  have s31 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (w 0 - 0) < ε)) := by exact (Parley.Stdlib.Sequences.LimitOfEqualTerms.limit_of_equal_terms (a := (fun n : ℤ => q * v (n : ℝ) - s (n : ℝ))) (b := (fun n : ℤ => w 0)) (L := (0 : ℝ)) (K := (1 : ℤ)) (by norm_num) s27 s26)
+  -- 32. thm:limit-constant c := w(0), from 8
+  have s32 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (w 0 - w 0) < ε)) := by exact (Parley.Stdlib.Sequences.LimitConstant.limit_constant (c := w 0))
+  -- 33. thm:sequence-limit-unique x := (n ∈ ℕ ↦ w(0)), from 30, 31, 32
+  have s33 : w 0 = 0 := by exact (Parley.Stdlib.Sequences.SequenceLimitUnique.sequence_limit_unique (x := (fun n : ℤ => w 0)) (A := w 0) (B := (0 : ℝ)) s32 s31)
+  -- 34. calculation
+  have s34 : q * M = u (k : ℝ) := by
     calc q * M = w 0 + u (k : ℝ) := by
-          simp only [hD4, hD5] at s35 ⊢
-          push_cast at s35 ⊢
+          simp only [hD4, hD5] at s33 ⊢
+          push_cast at s33 ⊢
           simp only [zero_add, one_mul]
           linear_combination (-q) * s4a
-      _ = u (k : ℝ) := by linear_combination s35
+      _ = u (k : ℝ) := by linear_combination s33
   set d : ℝ → ℝ := fun x : ℝ => -(f x * Real.exp (-x)) with hD9
-  -- 37. membership, from D9, H1
-  -- 38. mun:function-into, from 37
-  -- 39. proof
-  have s39 : ∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - d x) < ε)) := by
+  -- 35. membership, from D9, H1
+  -- 36. mun:function-into, from 35
+  -- 37. proof
+  have s37 : ∀ x : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((u a - u x) / (a - x) - d x) < ε)) := by
     intro x
-    -- 39.1. instantiate x := x in line 2, from D9
+    -- 37.1. instantiate x := x in line 2, from D9
     exact (s2b x)
-  -- 40. obtain ξ: lem:mean-value-on-the-line f := u, from 2, 38, 39
-  have r1052_1 : 0 < k := by exact hH3
-  obtain ⟨ξ, ⟨s40a, s40b⟩⟩ := (Parley.Proofs.Wiedijk.ETranscendental.MeanValueOnTheLine.mean_value_on_the_line (f := u) (d := d) s39 (a := (0 : ℝ)) (b := (k : ℝ)) (by exact_mod_cast r1052_1))
-  -- 41. calculation
-  have s41 : Real.exp (-(k : ℝ)) * M = L - (k : ℝ) * (f ξ * Real.exp (-ξ)) := by
+  -- 38. obtain ξ: lem:mean-value-on-the-line f := u, from 36, 37
+  have r1024_1 : 0 < k := by exact hH3
+  obtain ⟨ξ, ⟨s38a, s38b⟩⟩ := (Parley.Proofs.Wiedijk.ETranscendental.MeanValueOnTheLine.mean_value_on_the_line (f := u) (d := d) s37 (a := (0 : ℝ)) (b := (k : ℝ)) (by exact_mod_cast r1024_1))
+  -- 39. calculation
+  have s39 : Real.exp (-(k : ℝ)) * M = L - (k : ℝ) * (f ξ * Real.exp (-ξ)) := by
     calc Real.exp (-(k : ℝ)) * M = q * M := by simp (disch := omega) only [hD3]
-      _ = u (k : ℝ) := s36
+      _ = u (k : ℝ) := s34
       _ = u 0 + ((k : ℝ) - 0) * d ξ := by
           refine (show u (k : ℝ) = u 0 + ((k : ℝ) - 0) * d ξ ↔ u (k : ℝ) = u 0 + (k : ℝ) * d ξ by simp only [sub_zero]).mpr ?_
-          linear_combination (norm := ring_nf) s40b
+          linear_combination (norm := ring_nf) s38b
       _ = L + ((k : ℝ) - 0) * d ξ := congrArg (fun t : ℝ => t + ((k : ℝ) - 0) * d ξ) s2a
       _ = L - (k : ℝ) * (f ξ * Real.exp (-ξ)) := by
-          simp only [hD9] at s40b ⊢
-          push_cast at s40b ⊢
+          simp only [hD9] at s38b ⊢
+          push_cast at s38b ⊢
           ring1
-  -- 42. exhibit, from 40, 41
-  exact ⟨ξ, ⟨⟨s40a.1, s40a.2⟩, s41⟩⟩
+  -- 40. exhibit, from 38, 39
+  exact ⟨ξ, ⟨⟨s38a.1, s38a.2⟩, s39⟩⟩
 
 end Parley.Proofs.Wiedijk.ETranscendental.WeightedIntegralShift

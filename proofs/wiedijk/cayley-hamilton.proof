@@ -131,7 +131,7 @@ let H(k) = Aᵏ·F(k − 1), for k ∈ ℕ₀                                   
                   algebra
 
           11.5.3. G(k) = tᵏ·F(k − 1)
-                  D8, from K5
+                  D8
 
           11.5.4. G(k + 1) = tᵏ⁺¹·F(k)
                   calculation
@@ -217,7 +217,7 @@ let H(k) = Aᵏ·F(k − 1), for k ∈ ℕ₀                                   
                   requires c(k) ∈ ℂ: membership, from H3, K7
 
     11.17. Σ(k = 0 to n) tᵏ·E(k) = Σ(k = 0 to n) (c(k)·tᵏ)·I
-          mun:matrix-sum-termwise a := 0, b := n, from H3, 9, 11.16
+          mun:matrix-sum-termwise a := 0, b := n, from 9, 11.16
 
     11.18. Σ(k = 0 to n) (c(k)·tᵏ)·I = (Σ(k = 0 to n) c(k)·tᵏ)·I
           mun:matrix-sum-of-multiples a := 0, b := n, M := I
@@ -253,7 +253,7 @@ let H(k) = Aᵏ·F(k − 1), for k ∈ ℕ₀                                   
           algebra
 
     13.4. H(k) = Aᵏ·F(k − 1)
-          D7, from K9
+          D7
 
     13.5. H(k + 1) = Aᵏ⁺¹·F(k)
           calculation

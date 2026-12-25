@@ -62,7 +62,7 @@ lemma permutations_fixing_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2 : 
     intro hA1
     set G : Set (α → α) := {σ ∈ J | ∀ x ∈ A, σ x = w x} with hD4
     have hD4_finite : G.Finite := by rw [hD4]; exact (hD1_finite).subset (fun _ h => h.1)
-    -- 4.1. lem:function-among-the-functions, from K2
+    -- 4.1. lem:function-among-the-functions
     have s4_1 : Set.MapsTo w A A := by exact (Parley.Proofs.Wiedijk.Derangements.FunctionAmongTheFunctions.function_among_the_functions (A := A) (w := w) hK2)
     -- 4.2. def:set-builder u := w, from A1, D1, 4.1
     have s4_2 : LeanBridges.Functions.heldTo w A ∈ J := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun σ : α → α => Set.MapsTo σ A A ∧ Set.InjOn σ A)) (X := LeanBridges.Functions.functions_from A A) (u := LeanBridges.Functions.heldTo w A))).mpr ⟨by reads_held s4_1, by reads_held hA1⟩
@@ -85,7 +85,7 @@ lemma permutations_fixing_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2 : 
     -- 4.5. proof
     have s4_5 : ∀ x ∈ A, w x = w x := by
       intro x hK4
-      -- 4.5.1. mun:function-value, from K2, K4
+      -- 4.5.1. mun:function-value, from K4
       have s4_5_1 : w x ∈ A := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := A) (E := A) (f := w) (x := x) hK4 hK2)
       -- 4.5.2. exhibit, from 4.5.1
       have s4_5_2 : ∃ y ∈ A, w x = y := ⟨w x, s4_5_1, rfl⟩

@@ -25,7 +25,7 @@ theorem the-taylor-polynomial-of-degree-three-differentiated
   then R has derivative S(1) at 1
 
 1.  For all x ∈ ℝ, R has derivative S(x) at x.
-    thm:taylor-polynomial-derivative D := ℝ, f := g, n := 2, c := b, P := R, Q := S, from H3, H4, H5, H6, H7
+    thm:taylor-polynomial-derivative D := ℝ, f := g, n := 2, c := b, P := R, Q := S, from H3, H5, H7
     requires ℝ ⊆ ℝ: mun:subset-self
 
 2.  R has derivative S(1) at 1

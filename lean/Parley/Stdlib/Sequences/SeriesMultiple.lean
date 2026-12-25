@@ -48,7 +48,7 @@ theorem series_multiple (t : ℤ → ℝ) (c : ℝ) (L : ℝ) (hH4 : ∀ ε : �
   have s3 : ∀ n : ℤ, 0 < n → n ≥ 1 → c * (∑ k ∈ Finset.Icc (0 : ℤ) n, (t k : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (c * t k : ℝ)) := by
     intro n hK1
     intro hA1
-    -- 3.1. mun:sum-scaled a := 0, b := n, from H1
+    -- 3.1. mun:sum-scaled a := 0, b := n
     exact (Parley.Items.Stdlib.Sums.mun_sum_scaled (t := t) (a := (0 : ℤ)) (b := n) (c := c))
   -- 4. proof
   -- what this block shows, Lean's types give

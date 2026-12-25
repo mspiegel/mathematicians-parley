@@ -27,9 +27,9 @@ namespace Parley.Tests.Notations.CombinedFunctions.TheDomainOfASum
 
 theorem the_domain_of_a_sum (I : Set ℝ) (hH1 : I ⊆ (Set.univ : Set ℝ)) (J : Set ℝ) (hH2 : J ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH3 : Set.MapsTo f I (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH4 : Set.MapsTo g J (Set.univ : Set ℝ)) :
     I ∩ J = I ∩ J := by
-  -- 1. mun:function-domain, from H3
+  -- 1. mun:function-domain
   have s1 : I = I := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := I) (f := f) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
-  -- 2. mun:function-domain, from H4
+  -- 2. mun:function-domain
   have s2 : J = J := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := J) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _))
   -- 3. calculation
   calc I ∩ J = I ∩ J := by exact (Parley.Items.Stdlib.Functions.mun_function_sum_domain (X := I) (f := f) (Y := J) (g := g))

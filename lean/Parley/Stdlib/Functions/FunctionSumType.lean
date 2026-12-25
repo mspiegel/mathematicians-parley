@@ -35,7 +35,7 @@ theorem function_sum_type (X : Set ℝ) (hH1 : X ⊆ (Set.univ : Set ℝ)) (Y : 
     -- 1.1. def:intersection u := x, from K1
     have s1_1a : x ∈ X := by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := X) (Z := Y) (u := x))).mp hK1).1
     have s1_1b : x ∈ Y := by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := X) (Z := Y) (u := x))).mp hK1).2
-    -- 1.2. mun:function-sum-value, from H3, H4, 1.1
+    -- 1.2. mun:function-sum-value, from 1.1
     have s1_2 : (f + g) x = f x + g x := by exact (Parley.Items.Stdlib.Functions.mun_function_sum_value (f := f) (g := g) (X := X) (Y := Y) (x := x) s1_1a s1_1b)
     -- 1.3. membership, from H3, H4, 1.1, 1.2
     exact trivial

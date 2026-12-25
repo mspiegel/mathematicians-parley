@@ -159,7 +159,7 @@ suppose there is L ∈ ℝ with lim(x → 1) f(x) = L                       (S)
 
 28. L − 1 < f(1 + 1/N) and f(1 + 1/N) < L + 1
     mun:abs-difference-lt x := f(1 + 1/N), c := L, δ := 1, from 22
-    requires f(1 + 1/N) ∈ ℝ: mun:function-value, from H1, 16
+    requires f(1 + 1/N) ∈ ℝ: mun:function-value, from 16
 
 29. N² < L + 1
     substitute f(1 + 1/N) = N² (line 27) into line 28

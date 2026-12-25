@@ -48,8 +48,8 @@ lemma reciprocal_sum_grows (n : ℤ) (hH1 : 0 < n) :
   -- 3. axi:excluded-middle P := n + 1 is prime
   have s3 : Nat.Prime (n + 1).toNat ∨ ¬ Nat.Prime (n + 1).toNat := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := Nat.Prime (n + 1).toNat))
   -- 4. mun:quotient-nonneg
-  have r413_1 : n + 1 > 0 := by linarith only [hH1]
-  have s4 : 0 ≤ 1 / ((n : ℚ) + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := (1 : ℚ)) (y := (n : ℚ) + 1) (by norm_num) (by exact_mod_cast r413_1))
+  have r388_1 : n + 1 > 0 := by linarith only [hH1]
+  have s4 : 0 ≤ 1 / ((n : ℚ) + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := (1 : ℚ)) (y := (n : ℚ) + 1) (by norm_num) (by exact_mod_cast r388_1))
   -- 5. cases, from 3
   have s5 : (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) ≤ (∑ᶠ p ∈ {k ∈ (Set.Icc (1 : ℤ) (n + 1) : Set ℤ) | Nat.Prime k.toNat}, (1 / (p : ℚ) : ℚ)) := by
     rcases s3 with hC3 | hC4

@@ -38,7 +38,7 @@ namespace Parley.Tests.Stdlib.Polynomials.APolynomialWrittenOut
 
 theorem a_polynomial_written_out (G : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ a : ℤ → ℂ, Set.MapsTo a (Set.Icc (0 : ℤ) n : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ z : ℂ, G z = (∑ k ∈ Finset.Icc (0 : ℤ) n, (a k * z ^ k.toNat : ℂ))))) :
     (∃ m : ℤ, 0 ≤ m ∧ (∃ c : ℤ → ℂ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ z : ℂ, G z = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * z ^ k.toNat : ℂ))))) := by
-  -- 1. def:polynomial, from H1, H2
+  -- 1. def:polynomial, from H2
   exact hH2
 
 end Parley.Tests.Stdlib.Polynomials.APolynomialWrittenOut

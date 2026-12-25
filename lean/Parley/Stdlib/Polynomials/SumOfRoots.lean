@@ -70,7 +70,7 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
   have s2 : ∀ b : ℤ → ℝ, Set.MapsTo b {n : ℤ | 0 ≤ n} (Set.univ : Set ℝ) → (∀ x : ℝ, (∑ j ∈ Finset.Icc (0 : ℤ) (1 : ℤ), (b j * x ^ (1 - j) : ℝ)) = b 0 * x + b 1) := by
     intro b hK3
     intro x
-    -- 2.1. mun:descending-powers-step m := 0, a := b, t := x, from K3
+    -- 2.1. mun:descending-powers-step m := 0, a := b, t := x
     have s2_1 : (∑ j ∈ Finset.Icc (0 : ℤ) (1 : ℤ), (b j * x ^ (1 - j) : ℝ)) = x * (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (b j * x ^ (0 - j) : ℝ)) + b 1 := by simpa only [zero_add, Int.cast_zero, Int.cast_one] using (Parley.Stdlib.Polynomials.DescendingPowersStep.descending_powers_step (m := (0 : ℤ)) (by norm_num) (a := b) (t := x))
     -- 2.2. instantiate b := b, x := x in line 1, from K3
     have s2_2 : (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (b j * x ^ (0 - j) : ℝ)) = b 0 := by exact (s1 b (Set.mapsTo_univ _ _) x)
@@ -96,7 +96,7 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
       have s3_3 : (∑ j ∈ Finset.Icc (0 : ℤ) (1 : ℤ), (b j * s 1 ^ (1 - j) : ℝ)) = b 0 * s 1 + b 1 := by exact (s2 b (Set.mapsTo_univ _ _) (s 1))
       -- 3.4. transitivity, from 3.3, 3.2
       have s3_4 : b 0 * s 1 + b 1 = 0 := by exact Eq.trans s3_3.symm s3_2
-      -- 3.5. mun:sum-single a := 1, from K6
+      -- 3.5. mun:sum-single a := 1
       have s3_5 : (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (s k : ℝ)) = s 1 := by exact (Parley.Items.Stdlib.Sums.mun_sum_single (t := s) (a := (1 : ℤ)))
       -- 3.6. calculation
       calc b 0 * (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (s k : ℝ)) = b 0 * s 1 := congrArg (fun t : ℝ => b 0 * t) s3_5
@@ -128,7 +128,7 @@ theorem sum_of_roots (m : ℤ) (hH1 : 0 < m) (a : ℤ → ℝ) (r : ℤ → ℝ)
         have s3_14_1 : k ∈ Finset.Icc (1 : ℤ) (M + 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_extended (a := (1 : ℤ)) (b := M) (k := k) hK11)
         -- 3.14.2. instantiate k := k in line 3.8, from 3.14.1
         have s3_14_2 : (∑ j ∈ Finset.Icc (0 : ℤ) (M + 1), (b j * s k ^ (M + 1 - j) : ℝ)) = 0 := by exact (s3_8 k s3_14_1)
-        -- 3.14.3. thm:difference-of-polynomial-values m := M, a := b, t := s(k), from D2, K8
+        -- 3.14.3. thm:difference-of-polynomial-values m := M, a := b, t := s(k), from D2
         have s3_14_3 : (∑ j ∈ Finset.Icc (0 : ℤ) (M + 1), (b j * s k ^ (M + 1 - j) : ℝ)) - (∑ j ∈ Finset.Icc (0 : ℤ) (M + 1), (b j * u ^ (M + 1 - j) : ℝ)) = (s k - u) * (∑ j ∈ Finset.Icc (0 : ℤ) M, (c j * s k ^ (M - j) : ℝ)) := by exact (Parley.Stdlib.Polynomials.DifferenceOfPolynomialValues.difference_of_polynomial_values (a := b) (t := s k) (u := u) (m := M) (le_of_lt (lt_of_lt_of_le zero_lt_one hK7)))
         -- 3.14.4. calculation
         have s3_14_4 : (s k - u) * (∑ j ∈ Finset.Icc (0 : ℤ) M, (c j * s k ^ (M - j) : ℝ)) = 0 := by

@@ -28,4 +28,4 @@ theorem an-identity-under-a-letter-the-block-lets
           instantiate x := x in H7
 
     2.3.  w has derivative q·2 − 1·3 at x
-          mun:derivative-combination D := ℝ, f := v, g := s, from H2, H3, H4, H5, 1, 2.1, 2.2
+          mun:derivative-combination D := ℝ, f := v, g := s, from H5, 1, 2.1, 2.2

@@ -1112,6 +1112,9 @@ public import Parley.Tests.Elaborator.AClaimFollowedByIsAlso.AlsoOfAPhrase
 public import Parley.Tests.Elaborator.AClaimFollowedByIsAlso.AnEvenSquareWrittenOut
 public import Parley.Tests.Elaborator.AClosedConjunctionJoinedByAnd.TwoNumeralFactsJoinedByAnd
 public import Parley.Tests.Elaborator.AClosedConjunctionJoinedByAnd.TwoRealFactsJoinedByAnd
+public import Parley.Tests.Elaborator.AConditionShownByABuildersSet.AConditionShownByABuildersSet
+public import Parley.Tests.Elaborator.AConditionShownByABuildersSet.AConditionShownByASumsSet
+public import Parley.Tests.Elaborator.AConditionShownByABuildersSet.AMapAskedOverItsSet
 public import Parley.Tests.Elaborator.ACongruenceChainOpeningWithAnEquation.ACongruenceChainOpeningWithAnEquation
 public import Parley.Tests.Elaborator.ACongruenceReadEitherWay.ACongruenceCitedTheOtherWayRound
 public import Parley.Tests.Elaborator.ACongruenceReadEitherWay.ACalculationReadingACongruenceTheOtherWay
@@ -1130,6 +1133,8 @@ public import Parley.Tests.Elaborator.ADefineAtEveryMemberOfARange.ADefineAtEver
 public import Parley.Tests.Elaborator.ADefineCitedAsAStep.ADefineCitedAsAStep
 public import Parley.Tests.Elaborator.ADefineFillingACitedFunction.ValueAtOne
 public import Parley.Tests.Elaborator.ADefineFillingACitedFunction.ADefineFillingACitedFunction
+public import Parley.Tests.Elaborator.ADefineOfMatrixEntries.EntriesOfAValue
+public import Parley.Tests.Elaborator.ADefineOfMatrixEntries.EntriesAPermutationTakes
 public import Parley.Tests.Elaborator.ADefineOnAnOpenInterval.ADefineOnAnOpenInterval
 public import Parley.Tests.Elaborator.ADefinePutIntoALine.ADefinePutIntoALine
 public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.TermsOverK
@@ -1425,7 +1430,6 @@ public import Parley.Tests.Elaborator.AnAreaWeakened.AnAreaWeakened
 public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentSaidByItsLetAndARange
 public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentLetOverARange
 public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentOnlyARangePutsInItsDomain
-public import Parley.Tests.Elaborator.AnAssumeCitingADefineAtItsMember.OneMorePositive
 public import Parley.Tests.Elaborator.AnAssumeCitingADefineAtItsMember.AnAssumeCitingADefineAtItsMember
 public import Parley.Tests.Elaborator.AnAssumeLineOfSeveralSentences.AnAssumeLineOfSeveralSentences
 public import Parley.Tests.Elaborator.AnAssumeLineOfSeveralSentences.AnOpeningAssumeOfSeveralSentences
@@ -1643,6 +1647,9 @@ public import Parley.Tests.Elaborator.FunctionsAndRecursionsOfSeveralArguments.A
 public import Parley.Tests.Elaborator.FunctionsEqual.TwoMapsOnOneSet
 public import Parley.Tests.Elaborator.FunctionsEqual.TwoFunctionsOnASetOfReals
 public import Parley.Tests.Elaborator.FunctionsEqual.TwoFunctionsOnTheReals
+public import Parley.Tests.Elaborator.IdentityElements.AMiddleTermOfAChain.AnOrderChain
+public import Parley.Tests.Elaborator.IdentityElements.AMiddleTermOfAChain.AChainGoingDown
+public import Parley.Tests.Elaborator.IdentityElements.AMiddleTermOfAChain.AChainOfEquations
 public import Parley.Tests.Elaborator.IdentityElements.AlgebraRow.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.AlgebraRow.Control
 public import Parley.Tests.Elaborator.IdentityElements.ArithmeticLink.Dropped
@@ -1686,6 +1693,8 @@ public import Parley.Tests.Elaborator.IdentityElements.ValueByAnEquation.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.ValueByAnEquation.Control
 public import Parley.Tests.Elaborator.IdentityElements.ValueInACalculation.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.ValueInACalculation.Control
+public import Parley.Tests.Elaborator.IdentityElements.ValueInACalculation.Turned
+public import Parley.Tests.Elaborator.IdentityElements.ValueInACalculation.TurnedAndDropped
 public import Parley.Tests.Elaborator.IdentityElements.ValueInAChainTurned.Dropped
 public import Parley.Tests.Elaborator.IdentityElements.ValueInAChainTurned.Control
 public import Parley.Tests.Elaborator.IdentityElements.ValueInAChain.Dropped

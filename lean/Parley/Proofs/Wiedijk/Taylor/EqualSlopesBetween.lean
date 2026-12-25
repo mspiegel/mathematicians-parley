@@ -54,7 +54,7 @@ theorem equal_slopes_between (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f
       have s2_3_1 : t ∈ (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc z c : Set ℝ)) (Y := (Set.Ioo a b : Set ℝ)) (u := t) s2_1 hK1)
       -- 2.3.2. instantiate t := t in H10, from 2.3.1
       exact (hH10 t s2_3_1)
-    -- 2.4. obtain ξ: thm:equal-slopes-inside u := z, v := c, from C1, H1, H2, H3, H11, H12, H13, 2.2, 2.3
+    -- 2.4. obtain ξ: thm:equal-slopes-inside u := z, v := c, from C1, H1, H11, H12, H13, 2.2, 2.3
     obtain ⟨ξ, s2_4a, s2_4b⟩ := (Parley.Proofs.Wiedijk.Taylor.EqualSlopesInside.equal_slopes_inside (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (g := g) (u := z) (v := c) hC1 s2_2 s2_3 hH11 hH13 hH12)
     -- 2.5. def:open-interval x := ξ, a := z, b := c, from 2.4
     have s2_5 : z < ξ ∧ ξ < c := ⟨by exact (((Parley.Items.Stdlib.Calculus.def_open_interval (x := ξ) (a := z) (b := c))).mp s2_4a).1.2, by exact (((Parley.Items.Stdlib.Calculus.def_open_interval (x := ξ) (a := z) (b := c))).mp s2_4a).2⟩
@@ -80,7 +80,7 @@ theorem equal_slopes_between (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f
       have s2_13_1 : t ∈ (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc c z : Set ℝ)) (Y := (Set.Ioo a b : Set ℝ)) (u := t) s2_11 hK2)
       -- 2.13.2. instantiate t := t in H10, from 2.13.1
       exact (hH10 t s2_13_1)
-    -- 2.14. obtain ξ: thm:equal-slopes-inside u := c, v := z, from C2, H1, H2, H3, H11, H12, H13, 2.12, 2.13
+    -- 2.14. obtain ξ: thm:equal-slopes-inside u := c, v := z, from C2, H1, H11, H12, H13, 2.12, 2.13
     obtain ⟨ξ, s2_14a, s2_14b⟩ := (Parley.Proofs.Wiedijk.Taylor.EqualSlopesInside.equal_slopes_inside (D := D) hH1 (f := f) (Set.mapsTo_univ _ _) (g := g) (u := c) (v := z) hC2 s2_12 s2_13 hH11 hH12 hH13)
     -- 2.15. def:open-interval x := ξ, a := c, b := z, from 2.14
     have s2_15 : c < ξ ∧ ξ < z := ⟨by exact (((Parley.Items.Stdlib.Calculus.def_open_interval (x := ξ) (a := c) (b := z))).mp s2_14a).1.2, by exact (((Parley.Items.Stdlib.Calculus.def_open_interval (x := ξ) (a := c) (b := z))).mp s2_14a).2⟩

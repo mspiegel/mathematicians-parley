@@ -94,9 +94,9 @@ lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
     have s4_2d : Real.cos ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) > 0 := by exact (Parley.Proofs.Wiedijk.Basel.QuarterTurnFacts.quarter_turn_facts (x := (k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) s4_1).2.2.2
     -- 4.3. inequalities
     exact ne_of_gt (by linarith only [s4_2c])
-  have r1718_1 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ≠ 0 := by exact s4
+  have r1706_1 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ≠ 0 := by exact s4
   set r : ℤ → ℝ := fun k : ℤ => (Real.cos ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) / Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1))) ^ 2 with hD2
-  have r1722_1 : Real.pi > 0 := by exact s1
+  have r1710_1 : Real.pi > 0 := by exact s1
   set q : ℝ := (N : ℝ) ^ 2 / Real.pi ^ 2 with hD3
   -- 5. proof
   have s5 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → r k ≤ q * (1 / (k : ℝ) ^ 2) ∧ q * (1 / (k : ℝ) ^ 2) ≤ r k + 1 := by
@@ -109,17 +109,17 @@ lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
     -- 5.3. def:open-interval a := 0, b := π/2, x := k·π/(2m + 1), from 5.1
     have s5_3 : (k : ℝ) * Real.pi / (2 * (m : ℝ) + 1) > 0 := by exact (((Parley.Items.Stdlib.Calculus.def_open_interval (x := (k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) (a := (0 : ℝ)) (b := Real.pi / 2))).mp s5_1).1.2
     -- 5.4. lem:cotangent-squared-bounds x := k·π/(2m + 1), from 5.1
-    have r1740_1 : Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ≠ 0 := by exact s5_2
-    have r1740_2 : (k : ℝ) * Real.pi / (2 * (m : ℝ) + 1) > 0 := by exact s5_3
+    have r1728_1 : Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ≠ 0 := by exact s5_2
+    have r1728_2 : (k : ℝ) * Real.pi / (2 * (m : ℝ) + 1) > 0 := by exact s5_3
     have s5_4a : (Real.cos ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) / Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1))) ^ 2 ≤ 1 / ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ^ 2 := by exact (Parley.Proofs.Wiedijk.Basel.CotangentSquaredBounds.cotangent_squared_bounds (x := (k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) s5_1).1
     have s5_4b : 1 / ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ^ 2 ≤ (Real.cos ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) / Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1))) ^ 2 + 1 := by exact (Parley.Proofs.Wiedijk.Basel.CotangentSquaredBounds.cotangent_squared_bounds (x := (k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) s5_1).2
     -- 5.5. D2, from K3
-    have r1745_1 : Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ≠ 0 := by exact s5_2
+    have r1733_1 : Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ≠ 0 := by exact s5_2
     have s5_5 : r k = (Real.cos ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) / Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1))) ^ 2 := by simp (disch := omega) only [hD2]
     -- 5.6. calculation
-    have r1749_1 : Real.pi > 0 := by exact s1
+    have r1737_1 : Real.pi > 0 := by exact s1
     have s5_6 : 1 / ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ^ 2 = q * (1 / (k : ℝ) ^ 2) := by
-      calc 1 / ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ^ 2 = (2 * (m : ℝ) + 1) ^ 2 / Real.pi ^ 2 * (1 / (k : ℝ) ^ 2) := by have hz1 : 2 * (m : ℝ) + 1 ≠ 0 := (by positivity); have hz2 : (k : ℝ) ≠ 0 := (by exact_mod_cast (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hK3).1).ne'); have hz3 : Real.pi ≠ 0 := r1749_1.ne'; field
+      calc 1 / ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ^ 2 = (2 * (m : ℝ) + 1) ^ 2 / Real.pi ^ 2 * (1 / (k : ℝ) ^ 2) := by have hz1 : 2 * (m : ℝ) + 1 ≠ 0 := (by positivity); have hz2 : (k : ℝ) ≠ 0 := (by exact_mod_cast (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hK3).1).ne'); have hz3 : Real.pi ≠ 0 := r1737_1.ne'; field
         _ = (N : ℝ) ^ 2 / Real.pi ^ 2 * (1 / (k : ℝ) ^ 2) := by simp (disch := omega) only [hD1]; push_cast; norm_num
         _ = q * (1 / (k : ℝ) ^ 2) := by simp (disch := omega) only [hD3]
     -- 5.7. calculation
@@ -128,7 +128,7 @@ lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
         _ ≤ 1 / ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ^ 2 := s5_4a
         _ = q * (1 / (k : ℝ) ^ 2) := s5_6
     -- 5.8. calculation
-    have r1762_1 : Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ≠ 0 := by exact s5_2
+    have r1750_1 : Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ≠ 0 := by exact s5_2
     have s5_8 : q * (1 / (k : ℝ) ^ 2) ≤ r k + 1 := by
       calc q * (1 / (k : ℝ) ^ 2) = 1 / ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) ^ 2 := s5_6.symm
         _ ≤ (Real.cos ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1)) / Real.sin ((k : ℝ) * Real.pi / (2 * (m : ℝ) + 1))) ^ 2 + 1 := s5_4b
@@ -224,11 +224,11 @@ lemma partial_sum_near_its_limit (m : ℤ) (hH1 : 0 < m) :
     calc c = Real.pi ^ 2 / (N : ℝ) ^ 2 := by simp (disch := omega) only [hD6]
       _ > 0 := s22
   -- 24. calculation
-  have r1884_1 : Real.pi > 0 := by exact s1
+  have r1872_1 : Real.pi > 0 := by exact s1
   have s24 : c * (q * T) = T := by
     calc c * (q * T) = Real.pi ^ 2 / (N : ℝ) ^ 2 * (q * T) := by simp (disch := omega) only [hD6]
       _ = Real.pi ^ 2 / (N : ℝ) ^ 2 * ((N : ℝ) ^ 2 / Real.pi ^ 2 * T) := by simp (disch := omega) only [hD3]
-      _ = T := by have hz1 : (N : ℝ) ≠ 0 := (by positivity); have hz2 : Real.pi ≠ 0 := r1884_1.ne'; field
+      _ = T := by have hz1 : (N : ℝ) ≠ 0 := (by positivity); have hz2 : Real.pi ≠ 0 := r1872_1.ne'; field
   -- 25. mun:multiply-le x := q·T, y := N²/6, from 19, 23
   have s25 : c * (q * T) ≤ c * ((N : ℝ) ^ 2 / 6) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := q * T) (y := (N : ℝ) ^ 2 / 6) (c := c) s19 s23)
   -- 26. mun:multiply-le x := N²/6 − N/2, y := q·T, from 17, 23

@@ -426,7 +426,7 @@ lemma sum-in-pairs
           arithmetic
 
     1.2.  Σ(k = 0 to 0) f(k) = f(0)
-          mun:sum-single-complex a := 0, from H1
+          mun:sum-single-complex a := 0
 
     1.3.  Σ(j = 0 to 0) (f(2j) + f(2j + 1)) = f(2·0) + f(2·0 + 1)
           mun:sum-single-complex a := 0
@@ -516,7 +516,7 @@ let f(k) = t(k)      if k ∈ {0, …, 2m + 1}
 
           2.2.2.  f(k) ∈ ℂ
                   membership, from 2.2.1
-                  requires t(k) ∈ ℂ: mun:function-value f := t, from C1, H2
+                  requires t(k) ∈ ℂ: mun:function-value f := t, from C1
 
           case
           assume k ∉ {0, …, 2m + 1}                                   (C2)
@@ -1456,7 +1456,6 @@ lemma sum-of-squared-cotangents
   then Σ(k = 1 to m) (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))² = m·(2m − 1)/3
 
 let x(k) = k·π/(2m + 1), for k ∈ {1, …, m}                            (D1)
-     requires 2m + 1 > 0: inequalities, from H1
      reads the k-th angle
 
 1.  For all k ∈ {1, …, m}, x(k) ∈ (0, π/2).
@@ -1499,180 +1498,169 @@ let r(k) = (cos(x(k))/sin(x(k)))², for k ∈ {1, …, m}                  (D2)
 let a(j) = C(2m + 1, 2j + 1)·(−1)^j, for j ∈ ℕ₀                       (D3)
      reads the coefficient of the (m − j)-th power
 
-4.  For all j ∈ ℕ₀, a(j) ∈ ℝ.
+4.  For all k ∈ {1, …, m}, r(k) ∈ ℝ.
     proof
-    let j ∈ ℕ₀                                                        (K4)
+    let k ∈ {1, …, m}                                                 (K4)
 
-    4.1.  a(j) ∈ ℝ
-          membership, from D3
+    4.1.  sin(x(k)) ≠ 0
+          instantiate k := k in line 3, from K4
 
-5.  a : ℕ₀ → ℝ
+    4.2.  r(k) ∈ ℝ
+          membership, from D2, K4, 4.1
+          requires x(k) ∈ ℝ: from 2
+
+5.  r : {1, …, m} → ℝ
     mun:function-into, from 4
-    requires a is a function on ℕ₀: from D3
+    requires r is a function on {1, …, m}: from D2
 
-6.  For all k ∈ {1, …, m}, r(k) ∈ ℝ.
+6.  For all k, l ∈ {1, …, m}, if r(k) = r(l) then k = l.
     proof
     let k ∈ {1, …, m}                                                 (K5)
+    let l ∈ {1, …, m}                                                 (K6)
+    assume r(k) = r(l)                                                (K7)
 
     6.1.  sin(x(k)) ≠ 0
           instantiate k := k in line 3, from K5
 
-    6.2.  r(k) ∈ ℝ
-          membership, from D2, K5, 6.1
-          requires x(k) ∈ ℝ: from 2
+    6.2.  sin(x(l)) ≠ 0
+          instantiate k := l in line 3, from K6
 
-7.  r : {1, …, m} → ℝ
-    mun:function-into, from 6
-    requires r is a function on {1, …, m}: from D2
+    6.3.  x(k) ∈ (0, π/2)
+          instantiate k := k in line 1, from K5
 
-8.  For all k, l ∈ {1, …, m}, if r(k) = r(l) then k = l.
-    proof
-    let k ∈ {1, …, m}                                                 (K6)
-    let l ∈ {1, …, m}                                                 (K7)
-    assume r(k) = r(l)                                                (K8)
+    6.4.  x(l) ∈ (0, π/2)
+          instantiate k := l in line 1, from K6
 
-    8.1.  sin(x(k)) ≠ 0
-          instantiate k := k in line 3, from K6
+    6.5.  r(k) = (cos(x(k))/sin(x(k)))²
+          D2, from K5
+          requires sin(x(k)) ≠ 0: from 6.1
 
-    8.2.  sin(x(l)) ≠ 0
-          instantiate k := l in line 3, from K7
-
-    8.3.  x(k) ∈ (0, π/2)
-          instantiate k := k in line 1, from K6
-
-    8.4.  x(l) ∈ (0, π/2)
-          instantiate k := l in line 1, from K7
-
-    8.5.  r(k) = (cos(x(k))/sin(x(k)))²
+    6.6.  r(l) = (cos(x(l))/sin(x(l)))²
           D2, from K6
-          requires sin(x(k)) ≠ 0: from 8.1
+          requires sin(x(l)) ≠ 0: from 6.2
 
-    8.6.  r(l) = (cos(x(l))/sin(x(l)))²
-          D2, from K7
-          requires sin(x(l)) ≠ 0: from 8.2
-
-    8.7.  (cos(x(k))/sin(x(k)))² = (cos(x(l))/sin(x(l)))²
+    6.7.  (cos(x(k))/sin(x(k)))² = (cos(x(l))/sin(x(l)))²
           calculation
-            (cos(x(k))/sin(x(k)))² = r(k)                         8.5
-                                   = r(l)                         K8
-                                   = (cos(x(l))/sin(x(l)))²       8.6
-          requires sin(x(k)) ≠ 0: from 8.1
-          requires sin(x(l)) ≠ 0: from 8.2
+            (cos(x(k))/sin(x(k)))² = r(k)                         6.5
+                                   = r(l)                         K7
+                                   = (cos(x(l))/sin(x(l)))²       6.6
+          requires sin(x(k)) ≠ 0: from 6.1
+          requires sin(x(l)) ≠ 0: from 6.2
 
-    8.8.  x(k) = x(l)
-          lem:cotangent-squared-determines-the-angle x := x(k), y := x(l), from 8.1, 8.2, 8.3, 8.4, 8.7
+    6.8.  x(k) = x(l)
+          lem:cotangent-squared-determines-the-angle x := x(k), y := x(l), from 6.1, 6.2, 6.3, 6.4, 6.7
 
-    8.9.  x(k) = k·π/(2m + 1)
+    6.9.  x(k) = k·π/(2m + 1)
+          D1, from K5
+
+    6.10. x(l) = l·π/(2m + 1)
           D1, from K6
 
-    8.10. x(l) = l·π/(2m + 1)
-          D1, from K7
-
-    8.11. k = l
+    6.11. k = l
           calculation
             k = (k·π/(2m + 1))·((2m + 1)/π)      algebra
-              = x(k)·((2m + 1)/π)                substitute line 8.9
-              = x(l)·((2m + 1)/π)                substitute line 8.8
-              = (l·π/(2m + 1))·((2m + 1)/π)      substitute line 8.10
+              = x(k)·((2m + 1)/π)                substitute line 6.9
+              = x(l)·((2m + 1)/π)                substitute line 6.8
+              = (l·π/(2m + 1))·((2m + 1)/π)      substitute line 6.10
               = l                                algebra
           requires π > 0: mun:pi-positive
 
-9.  r : {1, …, m} → ℝ is one-to-one
-    def:one-to-one, from 7, 8
+7.  r : {1, …, m} → ℝ is one-to-one
+    def:one-to-one, from 5, 6
 
-10. For all k ∈ {1, …, m}, Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0.
+8.  For all k ∈ {1, …, m}, Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0.
     proof
-    let k ∈ {1, …, m}                                                 (K9)
+    let k ∈ {1, …, m}                                                 (K8)
 
-    10.1. sin(x(k)) ≠ 0
-          instantiate k := k in line 3, from K9
+    8.1.  sin(x(k)) ≠ 0
+          instantiate k := k in line 3, from K8
 
-    10.2. x(k) = k·π/(2m + 1)
-          D1, from K9
+    8.2.  x(k) = k·π/(2m + 1)
+          D1, from K8
 
-    10.3. r(k) = (cos(x(k))/sin(x(k)))²
-          D2, from K9
-          requires sin(x(k)) ≠ 0: from 10.1
+    8.3.  r(k) = (cos(x(k))/sin(x(k)))²
+          D2, from K8
+          requires sin(x(k)) ≠ 0: from 8.1
 
-    10.4. (2m + 1)·x(k) = k·π
+    8.4.  (2m + 1)·x(k) = k·π
           calculation
-            (2m + 1)·x(k) = (2m + 1)·(k·π/(2m + 1))      substitute line 10.2
+            (2m + 1)·x(k) = (2m + 1)·(k·π/(2m + 1))      substitute line 8.2
                           = k·π                          algebra
 
-    10.5. sin((2m + 1)·x(k)) = 0
+    8.5.  sin((2m + 1)·x(k)) = 0
           calculation
-            sin((2m + 1)·x(k)) = sin(k·π)      substitute line 10.4
+            sin((2m + 1)·x(k)) = sin(k·π)      substitute line 8.4
                                = 0             lem:sine-of-a-multiple-of-pi
 
-    10.6. Σ(j = 0 to m) C(2m + 1, 2j + 1)·(−1)^j·((cos(x(k))/sin(x(k)))²)^(m − j) = 0
-          lem:cotangent-squared-is-a-root x := x(k), from 10.1, 10.5
+    8.6.  Σ(j = 0 to m) C(2m + 1, 2j + 1)·(−1)^j·((cos(x(k))/sin(x(k)))²)^(m − j) = 0
+          lem:cotangent-squared-is-a-root x := x(k), from 8.1, 8.5
           requires x(k) ∈ ℝ: from 2
 
-    10.7. Σ(j = 0 to m) C(2m + 1, 2j + 1)·(−1)^j·r(k)^(m − j) = 0
-          substitute r(k) = (cos(x(k))/sin(x(k)))² (line 10.3) into line 10.6
+    8.7.  Σ(j = 0 to m) C(2m + 1, 2j + 1)·(−1)^j·r(k)^(m − j) = 0
+          substitute r(k) = (cos(x(k))/sin(x(k)))² (line 8.3) into line 8.6
 
-    10.8. Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0
-          restate D3, 10.7
+    8.8.  Σ(j = 0 to m) a(j)·r(k)^(m − j) = 0
+          restate D3, 8.7
 
-11. a(0)·(Σ(k = 1 to m) r(k)) = −a(1)
-    thm:sum-of-roots, from 5, 9, 10
+9.  a(0)·(Σ(k = 1 to m) r(k)) = −a(1)
+    thm:sum-of-roots, from 7, 8
 
-12. C(2m + 1, 1) = 2m + 1
+10. C(2m + 1, 1) = 2m + 1
     mun:binomial-one n := 2m + 1
 
-13. a(0) = 2m + 1
+11. a(0) = 2m + 1
     calculation
       a(0) = C(2m + 1, 2·0 + 1)·(−1)^0      D3
            = C(2m + 1, 1)·(−1)^0            arithmetic
-           = (2m + 1)·(−1)^0                substitute line 12
+           = (2m + 1)·(−1)^0                substitute line 10
            = 2m + 1                         algebra
 
-14. C(2m, 2) = m·(2m − 1)
+12. C(2m, 2) = m·(2m − 1)
     calculation
       C(2m, 2) = 2m·(2m − 1)/2      mun:binomial-two n := 2m
                = m·(2m − 1)         algebra
 
-15. 2 ≤ 2m
+13. 2 ≤ 2m
     inequalities
       1 ≤ m        H1
       2 ≤ 2m       multiplying by 2
 
-16. 2 ∈ {0, …, 2m}
-    def:range0 n := 2m, k := 2, from 15
+14. 2 ∈ {0, …, 2m}
+    def:range0 n := 2m, k := 2, from 13
 
-17. C(2m + 1, 2 + 1) = C(2m, 2)·((2m + 1)/(2 + 1))
-    thm:absorption n := 2m, k := 2, from 16
+15. C(2m + 1, 2 + 1) = C(2m, 2)·((2m + 1)/(2 + 1))
+    thm:absorption n := 2m, k := 2, from 14
 
-18. a(1) = −(m·(2m − 1)·((2m + 1)/3))
+16. a(1) = −(m·(2m − 1)·((2m + 1)/3))
     calculation
       a(1) = C(2m + 1, 2·1 + 1)·(−1)^1                     D3
            = C(2m + 1, 2 + 1)·(−1)^1                       arithmetic
-           = (C(2m, 2)·((2m + 1)/(2 + 1)))·(−1)^1          substitute line 17
-           = (m·(2m − 1)·((2m + 1)/(2 + 1)))·(−1)^1        substitute line 14
+           = (C(2m, 2)·((2m + 1)/(2 + 1)))·(−1)^1          substitute line 15
+           = (m·(2m − 1)·((2m + 1)/(2 + 1)))·(−1)^1        substitute line 12
            = −(m·(2m − 1)·((2m + 1)/3))                    algebra
 
 let S = Σ(k = 1 to m) r(k), a real number                             (D4)
-     mun:sum-real a := 1, b := m, from 7
+     mun:sum-real a := 1, b := m, from 5
      reads the sum of the squared cotangents
 
-19. a(0)·S = −a(1)
-    restate D4, 11
+17. a(0)·S = −a(1)
+    restate D4, 9
 
-20. (2m + 1)·S = m·(2m − 1)·((2m + 1)/3)
+18. (2m + 1)·S = m·(2m − 1)·((2m + 1)/3)
     calculation
-      (2m + 1)·S = a(0)·S                                   substitute line 13
-                 = −a(1)                                    19
-                 = −(−(m·(2m − 1)·((2m + 1)/3)))            substitute line 18
+      (2m + 1)·S = a(0)·S                                   substitute line 11
+                 = −a(1)                                    17
+                 = −(−(m·(2m − 1)·((2m + 1)/3)))            substitute line 16
                  = m·(2m − 1)·((2m + 1)/3)                  algebra
 
-21. S = m·(2m − 1)/3
+19. S = m·(2m − 1)/3
     calculation
       S = ((2m + 1)·S)/(2m + 1)                             algebra
-        = (m·(2m − 1)·((2m + 1)/3))/(2m + 1)                substitute line 20
+        = (m·(2m − 1)·((2m + 1)/3))/(2m + 1)                substitute line 18
         = m·(2m − 1)/3                                      algebra
 
-22. Σ(k = 1 to m) (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))² = m·(2m − 1)/3
-    restate D2, D4, 21, D1
+20. Σ(k = 1 to m) (cos(k·π/(2m + 1))/sin(k·π/(2m + 1)))² = m·(2m − 1)/3
+    restate D2, D4, 19, D1
 
 
 lemma partial-sum-near-its-limit

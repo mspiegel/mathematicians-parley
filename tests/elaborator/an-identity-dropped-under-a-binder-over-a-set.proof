@@ -26,4 +26,4 @@ theorem the-identity-has-derivative-one
           algebra, from H7, 1.1
 
 2.  h has derivative 1 at c
-    thm:derivative-linear m := 1, b := 0, from H1, H2, H5, H6, 1
+    thm:derivative-linear m := 1, b := 0, from H1, H5, H6, 1

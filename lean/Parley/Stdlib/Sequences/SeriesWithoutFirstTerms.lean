@@ -66,7 +66,7 @@ theorem series_without_first_terms (t : ℤ → ℝ) (L : ℝ) (N : ℤ) (hH3 : 
     have s7_1 : N - 1 ≤ n := by linarith only [hA1]
     -- 7.2. inequalities, from H3
     have s7_2 : 0 ≤ N - 1 + 1 := by linarith only [hH3]
-    -- 7.3. mun:sum-split a := 0, b := N − 1, c := n, from H1, 7.1, 7.2
+    -- 7.3. mun:sum-split a := 0, b := N − 1, c := n, from 7.1, 7.2
     have s7_3 : (∑ k ∈ Finset.Icc (0 : ℤ) n, (t k : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (N - 1), (t k : ℝ)) + (∑ k ∈ Finset.Icc (N - 1 + 1) n, (t k : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_split (t := t) (a := (0 : ℤ)) (b := N - 1) (c := n) s7_2 s7_1)
     -- 7.4. algebra
     have s7_4 : N - 1 + 1 = N := by ring1
@@ -78,7 +78,7 @@ theorem series_without_first_terms (t : ℤ → ℝ) (L : ℝ) (N : ℤ) (hH3 : 
     linear_combination s7_5
   -- 8. thm:limit-of-equal-terms a := (n ∈ ℕ ↦ Σ(k = 0 to n) t(k) − S), b := (n ∈ ℕ ↦ Σ(k = N to n) t(k)), L := L − S, K := N, from 4, 7
   have s8 : ∀ ε : ℝ, ε > 0 → (∃ a : ℤ, 0 < a ∧ (∀ b : ℤ, 0 < b → b ≥ a → abs ((∑ k ∈ Finset.Icc N b, (t k : ℝ)) - (L - S)) < ε)) := by exact (Parley.Stdlib.Sequences.LimitOfEqualTerms.limit_of_equal_terms (a := (fun n : ℤ => (∑ k ∈ Finset.Icc (0 : ℤ) n, (t k : ℝ)) - S)) (b := (fun n : ℤ => ∑ k ∈ Finset.Icc N n, (t k : ℝ))) (L := L - S) (K := N) hH3 s7 s4)
-  -- 9. thm:series-value-from m := N, L := L − S, from H1, 8
+  -- 9. thm:series-value-from m := N, L := L − S, from 8
   have s9 : LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ a : ℤ, 0 < a ∧ (∀ b : ℤ, 0 < b → b ≥ a → abs ((∑ k ∈ Finset.Icc N b, (t k : ℝ)) - L) < ε))) = L - S := by exact (Parley.Stdlib.Sequences.SeriesValueFrom.series_value_from (t := t) (m := N) (le_of_lt hH3) (L := L - S) s8)
   -- 10. substitute S = Σ(k = 0 to N − 1) t(k) (D3) into line 9
   (have h := Eq.subst (motive := (fun u : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun a => ∀ ε : ℝ, ε > 0 → (∃ c : ℤ, 0 < c ∧ (∀ d : ℤ, 0 < d → d ≥ c → abs ((∑ b ∈ Finset.Icc N d, (t b : ℝ)) - a) < ε))) = L - u)) hD3 s9; push_cast at h ⊢; exact_mod_cast h)

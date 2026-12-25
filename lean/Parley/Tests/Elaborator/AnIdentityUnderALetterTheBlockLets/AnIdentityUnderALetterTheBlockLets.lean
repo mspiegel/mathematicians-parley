@@ -43,7 +43,7 @@ theorem an_identity_under_a_letter_the_block_lets (q : ℝ) (v : ℝ → ℝ) (s
   have s2_1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((v a - v x) / (a - x) - 2) < ε)) := by exact (hH6 x)
   -- 2.2. instantiate x := x in H7
   have s2_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((s a - s x) / (a - x) - 3) < ε)) := by exact (hH7 x)
-  -- 2.3. mun:derivative-combination D := ℝ, f := v, g := s, from H2, H3, H4, H5, 1, 2.1, 2.2
+  -- 2.3. mun:derivative-combination D := ℝ, f := v, g := s, from H5, 1, 2.1, 2.2
   exact (Parley.Stdlib.Derivatives.DerivativeCombination.derivative_combination (D := (Set.univ : Set ℝ)) s1 (f := v) (Set.mapsTo_univ _ _) (g := s) (Set.mapsTo_univ _ _) (h := w) (Set.mapsTo_univ _ _) (c := x) (Set.mem_univ _) (p := q) (q := (1 : ℝ)) (L := (2 : ℝ)) (M := (3 : ℝ)) (by simpa only [Set.mem_univ, forall_const, one_mul] using hH5) s2_1 s2_2)
 
 end Parley.Tests.Elaborator.AnIdentityUnderALetterTheBlockLets.AnIdentityUnderALetterTheBlockLets

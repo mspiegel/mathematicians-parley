@@ -803,12 +803,13 @@ impl<'a> Elaborator<'a> {
         if self.rpn(one) == self.rpn(other) || self.heads_alike(one, other) {
             return Ok(None);
         }
-        if let Some(reads) = self.reading_toward(one, other, &maps.given) {
+        let bare = maps.met_by.iter().any(|row| matches!(row, Row::Identity));
+        if let Some(reads) = self.reading_toward(one, other, &maps.given, bare) {
             return Ok(Some(
                 self.read_and_walked(one, &reads, other, maps, where_, held)?,
             ));
         }
-        let Some(reads) = self.reading_toward(other, one, &maps.want) else {
+        let Some(reads) = self.reading_toward(other, one, &maps.want, bare) else {
             // Neither reads to the other. Two maps over sets apart, each
             // applied, are no one map with its parts to walk: the first is
             // read, and the walk of its rule to the other reads that.
@@ -881,7 +882,8 @@ impl<'a> Elaborator<'a> {
 
     /// Each map applied `term` reads as in turn, its rule at the argument
     /// with the build's names written out, until it has `other`'s head
-    /// (`heads_alike`) or is `other` but for the letters the two bind: the
+    /// (`heads_alike`) or is `other` but for the letters the two bind, or,
+    /// where `bare`, for the identity elements the record drops: the
     /// map applied that each reading reads, and what it reads as. None where
     /// no reading at this place reaches `other`'s head, or a map it would
     /// read is not among `only`.
@@ -890,8 +892,10 @@ impl<'a> Elaborator<'a> {
         term: &Term,
         other: &Term,
         only: &[Rpn],
+        bare: bool,
     ) -> Option<Vec<MapRead>> {
         let want = self.rpn(other);
+        let want_bare = bare.then(|| self.rpn(&self.without_identities(other)));
         let mut reads = Vec::new();
         let mut at = term.clone();
         // A define's rule names other defines, each read again where the
@@ -906,6 +910,9 @@ impl<'a> Elaborator<'a> {
             if spelt_rpn == want
                 || self.rebound(&spelt_rpn, &want)
                 || self.heads_alike(&spelt, other)
+                || want_bare
+                    .as_ref()
+                    .is_some_and(|w| *w == self.rpn(&self.without_identities(&spelt)))
             {
                 return Some(reads);
             }
@@ -1769,9 +1776,26 @@ impl<'a> Elaborator<'a> {
                 }
                 for read_out in met.read_outs() {
                     let maps = self.maps_of_name(&read_out.unfold.name);
+                    // The other tree may have the define written out
+                    // already, as the statement has
+                    // (`CheckedTheorem::ends_written_out`). The record then
+                    // reads nothing out there, and the build writes the
+                    // define's map applied, perhaps with another letter bound, which
+                    // is read as well.
+                    let other: Vec<Rpn> = written
+                        .iter()
+                        .filter(|w| maps.iter().any(|m| self.same_map(w, m)))
+                        .cloned()
+                        .collect();
                     match read_out.tree == said_in {
-                        true => out.given.extend(maps),
-                        false => out.want.extend(maps),
+                        true => {
+                            out.want.extend(other);
+                            out.given.extend(maps);
+                        }
+                        false => {
+                            out.given.extend(other);
+                            out.want.extend(maps);
+                        }
                     }
                 }
                 if met.respells() || met.reads_out_map() {
@@ -1816,6 +1840,11 @@ impl<'a> Elaborator<'a> {
             }
         }
         out
+    }
+
+    /// Whether two maps are one, but for the letter each binds.
+    fn same_map(&self, one: &Rpn, other: &Rpn) -> bool {
+        one == other || self.rebound(one, other)
     }
 
     /// The maps the defined name `name` reads as, as the build spells it

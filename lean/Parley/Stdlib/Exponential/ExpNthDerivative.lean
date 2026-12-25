@@ -65,11 +65,11 @@ theorem exp_nth_derivative (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = Real.exp 
     -- 1.2.4. substitute f⁽⁰⁾ = f (line 1.1) into line 1.2.3
     simpa only [(s1_1.symm).value (Set.mem_univ _), ← (s1_1.symm).1] using s1_2_3
   | succ k hK1 hIH =>
-    -- 1.3. mun:nth-derivative-function D := ℝ, from H1
+    -- 1.3. mun:nth-derivative-function D := ℝ
     have r474_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
     have s1_3a : (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).2 ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Derivatives.mun_nth_derivative_function_1 (f := f) (D := (Set.univ : Set ℝ)) r474_1 (k := k) hK1)
     have s1_3b : Set.MapsTo (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).2 (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Derivatives.mun_nth_derivative_function_2 (f := f) (D := (Set.univ : Set ℝ)) r474_1 (k := k) hK1)
-    -- 1.4. thm:next-derivative D := ℝ, from H1
+    -- 1.4. thm:next-derivative D := ℝ
     have r478_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
     have s1_4 : LeanBridges.Functions.SameFunction (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).2) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (((Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 x - (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 c) / (x - c) - L) < ε)))) (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) (k + 1)).1 {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).2) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (((Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 x - (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) k).1 c) / (x - c) - L) < ε))} (Parley.Items.Stdlib.Derivatives.nthDerivative f (Set.univ : Set ℝ) (k + 1)).2 := by exact (Parley.Stdlib.Derivatives.NextDerivative.next_derivative (D := (Set.univ : Set ℝ)) r478_1 (f := f) (Set.mapsTo_univ _ _) (k := k) hK1)
     -- 1.5. proof
