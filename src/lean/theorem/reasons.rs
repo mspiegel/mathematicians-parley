@@ -20,7 +20,7 @@ use crate::corpus::{skeleton, DefineParts};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::page;
-use crate::matching::{Meeting, Tree};
+use crate::matching::{self, Meeting, Tree};
 use crate::methods::matrix_algebra;
 use crate::methods::pairs::Coordinate;
 use crate::notations::{
@@ -1647,7 +1647,27 @@ impl<'a> Proof<'a> {
                 // Two values of a function the record says the step took
                 // as one, f(n + 1 − 1) and f(n)
                 // (`CheckedTheorem::equal_by_algebra`).
-                let values = self.rec.equal_by_algebra.values_at(just.line);
+                // One at a letter a binder holds, u(k + 1 − 1) and u(k)
+                // under Σ(k = 1 to n), has nothing to be rewritten by
+                // outside the binder: the check normalises inside each
+                // term.
+                let free: BTreeSet<String> = iter::once(&claim)
+                    .chain(cited.iter().map(|c| &c.node))
+                    .flat_map(|n| matching::free_names(n, &writer.ctx.binders))
+                    .collect();
+                let (values, under_binder): (Vec<_>, Vec<_>) = self
+                    .rec
+                    .equal_by_algebra
+                    .values_at(just.line)
+                    .iter()
+                    .cloned()
+                    .partition(|pair| {
+                        [&pair.one, &pair.other].iter().all(|side| {
+                            matching::free_names(side, &writer.ctx.binders)
+                                .is_subset(&free)
+                        })
+                    });
+                inside_terms |= !under_binder.is_empty();
                 for c in &mut cited {
                     match self.recorded_without(just.line, &c.node) {
                         Route::Built(Some(read)) => {
@@ -1681,7 +1701,7 @@ impl<'a> Proof<'a> {
                     making,
                     super::super::algebra::AlgebraReading {
                         inside_terms,
-                        values,
+                        values: &values,
                         divisors: &divisors,
                         worked_in: self.worked_in.get().or(stated_in),
                         commuted: self.commuted_here(just.line),

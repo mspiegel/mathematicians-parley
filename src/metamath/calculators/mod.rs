@@ -39,6 +39,7 @@ use crate::term::Term;
 use crate::{binds, pf, t, take};
 
 pub(in crate::metamath) use matrices::SpaceHeld;
+pub use respelt::Respelling;
 pub(in crate::metamath) use respelt::Respelt;
 pub(in crate::metamath) use sums::{RecordedTerms, TermsBy};
 

@@ -9,6 +9,7 @@
 use super::*;
 use crate::checker::record::EqualByAlgebra;
 use crate::formula::Node;
+use crate::metamath::state::{fit, Binding};
 use crate::metamath::tables::{Leaf, Row};
 use crate::notations::{APPLICATION, APPLICATION_TO_SEVERAL};
 
@@ -20,14 +21,20 @@ fn is_value(node: &Node) -> bool {
 
 /// One pair of the record as the build writes it: `other` is written as
 /// `one`.
-#[derive(Clone)]
-pub(in crate::metamath) struct Respelling {
+#[derive(Clone, Debug)]
+pub struct Respelling {
     one: Rpn,
     other: Rpn,
     /// Of two values of a function, their arguments written apart: the
     /// pairs the values' equation is carried from. Empty for two sizes,
     /// whose equation is one of polynomials.
     arguments: Vec<Respelling>,
+    /// The variables of the letters the pair names that a term around it
+    /// binds, the index of Σ(k = 1 to n) u(k + 1 − 1). Such a pair is met at
+    /// whatever letter the term binds there, and its equation is proved
+    /// inside the binder, where the letter's membership is in hand
+    /// (`closed_respelt`). Empty for a pair of letters in scope.
+    bound: Vec<String>,
 }
 
 /// A line a step cites, as it is written and as it is respelt
@@ -44,6 +51,17 @@ struct LineRespelt {
 pub(in crate::metamath) struct Respelt {
     pub pairs: Vec<Respelling>,
     pub equations: Facts,
+}
+
+/// What carries a term across the pairs of a step: the equations proved
+/// under its scope, and each pair proved where the walk meets it.
+fn across(pairs: &[Respelling]) -> Leaf {
+    let bound: Vec<Respelling> = pairs
+        .iter()
+        .filter(|p| !p.bound.is_empty())
+        .cloned()
+        .collect();
+    Leaf::Rows(vec![Row::Held, Row::Respelt(bound)])
 }
 
 impl<'a> Elaborator<'a> {
@@ -71,10 +89,126 @@ impl<'a> Elaborator<'a> {
             }
         }
         for pair in &values {
-            let arguments = self.arguments_apart(pair)?;
-            out.push(self.respelling(pair, arguments)?);
+            out.push(self.value_respelling(pair)?);
         }
         Ok(out)
+    }
+
+    /// Two values of a function as the build writes them, each letter a
+    /// term around the values binds written as the variable its binder has.
+    fn value_respelling(&mut self, pair: &EqualByAlgebra) -> Checked<Respelling> {
+        // A name of the library's, exp of exp(0·x), is no letter: a letter is
+        // bound where the pair is out of scope without it.
+        let names: BTreeSet<String> = pair
+            .one
+            .names()
+            .iter()
+            .chain(pair.other.names().iter())
+            .map(|n| n.to_string())
+            .collect();
+        let letters: Vec<String> = names
+            .iter()
+            .filter(|name| {
+                let others: Vec<String> =
+                    names.iter().filter(|n| n != name).cloned().collect();
+                [&pair.one, &pair.other]
+                    .iter()
+                    .any(|side| !self.in_scope_here(side, &mut others.clone()))
+            })
+            .cloned()
+            .collect();
+        self.names_kept(|me| {
+            let mut bound = Vec::with_capacity(letters.len());
+            for name in letters {
+                let variable = me.binder_var(&name)?;
+                me.names.insert(name, t!(variable, "cv"));
+                bound.push(variable);
+            }
+            let arguments = me.arguments_apart(pair)?;
+            Ok(Respelling {
+                bound,
+                ..me.respelling(pair, arguments)?
+            })
+        })
+    }
+
+    /// `pair` with each letter it has bound read as the one `term` binds
+    /// there, `side` of the pair being `term` so read. None where `term` is
+    /// no such reading of it.
+    fn respelling_at(
+        &self,
+        pair: &Respelling,
+        side: &Rpn,
+        term: &Term,
+    ) -> Option<Respelling> {
+        if pair.bound.is_empty() {
+            return (*side == self.rpn(term)).then(|| pair.clone());
+        }
+        let letters: Vec<Term> = pair
+            .bound
+            .iter()
+            .map(|v| self.to_term(&t!(v.as_str())))
+            .collect();
+        let open: BTreeSet<Symbol> =
+            letters.iter().filter_map(Term::variable_symbol).collect();
+        let met = fit(&self.to_term(side), term, &Binding::new(), &open)?;
+        let read = |written: &Rpn| {
+            let term = letters.iter().fold(self.to_term(written), |term, letter| {
+                let now = letter.variable_symbol().and_then(|v| met.get(&v));
+                match now {
+                    Some(now) => self.restated(
+                        &term,
+                        &t!(self.rpn(letter), "cv"),
+                        &t!(self.rpn(now), "cv"),
+                    ),
+                    None => term,
+                }
+            });
+            self.rpn(&term)
+        };
+        Some(Respelling {
+            one: read(&pair.one),
+            other: read(&pair.other),
+            arguments: pair
+                .arguments
+                .iter()
+                .map(|a| Respelling {
+                    one: read(&a.one),
+                    other: read(&a.other),
+                    arguments: Vec::new(),
+                    bound: Vec::new(),
+                })
+                .collect(),
+            bound: Vec::new(),
+        })
+    }
+
+    /// ( scope -> one = other ), the two a pair under a binder at the letter
+    /// bound where the walk stands (`Row::Respelt`), proved there. None
+    /// where they are no pair.
+    pub(in crate::metamath) fn closed_respelt(
+        &mut self,
+        one: &Term,
+        other: &Term,
+        pairs: &[Respelling],
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Route<Proof>>> {
+        let sides = [(one, other), (other, one)];
+        let met = pairs.iter().find_map(|pair| {
+            sides.iter().find_map(|(from, to)| {
+                self.respelling_at(pair, &pair.other, from)
+                    .filter(|here| here.one == self.rpn(to))
+            })
+        });
+        let Some(here) = met else {
+            return Ok(None);
+        };
+        let equations = match self.respelt_equations(&[here], scope, facts)? {
+            Built(equations) => equations,
+            Declined(d) => return Ok(Some(Declined(d))),
+        };
+        self.leaf(&Leaf::Rows(vec![Row::Held]), one, other, scope, &equations)
     }
 
     /// Each pair of arguments two values of one function are written apart
@@ -103,6 +237,7 @@ impl<'a> Elaborator<'a> {
             one: self.term(&pair.one)?,
             other: self.term(&pair.other)?,
             arguments,
+            bound: Vec::new(),
         })
     }
 
@@ -125,8 +260,10 @@ impl<'a> Elaborator<'a> {
     }
 
     fn as_paired_once(&self, term: &Term, pairs: &[Respelling]) -> Term {
-        let spelt = self.rpn(term);
-        if let Some(pair) = pairs.iter().find(|p| p.other == spelt) {
+        let met = pairs
+            .iter()
+            .find_map(|p| self.respelling_at(p, &p.other, term));
+        if let Some(pair) = met {
             return self.to_term(&pair.one);
         }
         if term.variable().is_some() || term.children().is_empty() {
@@ -143,6 +280,7 @@ impl<'a> Elaborator<'a> {
     /// The equations between the pairs, both ways round, known under
     /// `scope` beside `facts`: of two sizes or two arguments, as one
     /// polynomial; of two values, carried from their arguments' equations.
+    /// One whose letters a term binds is proved where it is met.
     fn respelt_equations(
         &mut self,
         pairs: &[Respelling],
@@ -150,7 +288,7 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Route<Facts>> {
         let out = facts.copy();
-        for pair in pairs {
+        for pair in pairs.iter().filter(|p| p.bound.is_empty()) {
             let proof = match pair.arguments.is_empty() {
                 true => {
                     let mut w = Work::plain(scope, facts);
@@ -163,7 +301,10 @@ impl<'a> Elaborator<'a> {
                         &pair.other,
                         &pair.one,
                         scope,
-                        &arguments
+                        &Respelt {
+                            pairs: Vec::new(),
+                            equations: arguments
+                        }
                     )?)
                 }
             };
@@ -183,12 +324,12 @@ impl<'a> Elaborator<'a> {
         said: &Rpn,
         want: &Rpn,
         scope: &Rpn,
-        equations: &Facts,
+        respelt: &Respelt,
     ) -> Checked<Route<Proof>> {
         if said == want {
             return Ok(Built(proof.clone()));
         }
-        let across = take!(self.respelt_carried_class(said, want, scope, equations)?);
+        let across = take!(self.respelt_carried_class(said, want, scope, respelt)?);
         Ok(Built(
             pf!(self.b; scope, said, want, proof, across, "mpbid"),
         ))
@@ -202,16 +343,16 @@ impl<'a> Elaborator<'a> {
         said: &Rpn,
         want: &Rpn,
         scope: &Rpn,
-        equations: &Facts,
+        respelt: &Respelt,
     ) -> Checked<Route<Proof>> {
         let (from, to) = (self.to_term(said), self.to_term(want));
         self.congruence(
             &from,
             &to,
             scope,
-            equations,
+            &respelt.equations,
             None,
-            &Leaf::Rows(vec![Row::Held]),
+            &across(&respelt.pairs),
         )
     }
 
@@ -277,6 +418,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
     ) -> Checked<Route<WrittenOut>> {
         let equations = take!(self.respelt_equations(&pairs, scope, &out.facts)?);
+        let respelling = Respelt { pairs, equations };
         let (facts_out, lines_out) = (out.facts.copy(), out.lines.copy());
         for line in respelt {
             let held = self.carried(&line.cite, &out.facts, &out.lines);
@@ -285,7 +427,7 @@ impl<'a> Elaborator<'a> {
                 &line.claim,
                 &line.spelt,
                 scope,
-                &equations
+                &respelling
             )?);
             self.know(&facts_out, line.spelt.clone(), proof.clone());
             let kept = out.lines.get(&line.cite).expect("a line cited");
@@ -296,7 +438,7 @@ impl<'a> Elaborator<'a> {
             facts: facts_out,
             lines: lines_out,
             read: LinesRead {
-                respelt: Some(Respelt { pairs, equations }),
+                respelt: Some(respelling),
                 ..out.read.clone()
             },
         }))

@@ -121,7 +121,6 @@ impl<'a> Elaborator<'a> {
         // the definition is given one: `n := d, d := a` gives n the proof's
         // d, not the definition's.
         let values = self.instantiated(&step.just)?;
-        let subject = self.subject_given(&head, &values, step.line)?;
         let Item::Record(cited) = self.item_cited(&head)? else {
             panic!("{head} is a definition of the database");
         };
@@ -140,12 +139,20 @@ impl<'a> Elaborator<'a> {
                 matched.push((name, self.term(&node)?));
             }
         }
-        let read_as: IndexMap<String, Rpn> = matched
+        // What the definition is about is a letter of it as any other is: the
+        // F of `F is differentiable at x`, whatever the page calls f.
+        let given: Vec<(String, Rpn)> = values
             .iter()
-            .map(|(name, term)| (name.to_string(), term.clone()))
+            .cloned()
+            .chain(
+                matched
+                    .iter()
+                    .map(|(name, t)| (name.to_string(), t.clone())),
+            )
             .collect();
-        let (lemma, flipped, right, letter) =
-            self.names_kept(|me| -> Checked<(String, bool, Rpn, String)> {
+        let subject = self.subject_given(&head, &given, step.line)?;
+        let (lemma, flipped, right) =
+            self.names_kept(|me| -> Checked<(String, bool, Rpn)> {
                 for (name, term) in matched {
                     me.names.insert(name.to_string(), term);
                 }
@@ -195,7 +202,7 @@ impl<'a> Elaborator<'a> {
                 }
                 let read = me.term(&right);
                 me.bound_as = kept;
-                Ok((lemma, flipped, read?, left.leftmost().text().to_string()))
+                Ok((lemma, flipped, read?))
             })?;
         // Its equation faces the way the lemma writes it.
         let mut whole = self.to_term(&right);
@@ -203,19 +210,6 @@ impl<'a> Elaborator<'a> {
             whole = Self::body_turned(&whole);
         }
         let ex = self.rpn(&whole);
-        // The witnesses are the checker's, read of what its citation makes
-        // the subject; folded of another, no line the step cites names one.
-        if let Some(was) = read_as.get(&letter).filter(|was| **was != subject) {
-            return Err(self.defect(
-                step.line,
-                format!(
-                    "no cited line names a witness for {}: {head} is folded of {}, and the lines say it of {}",
-                    self.render(&ex),
-                    self.render(&subject),
-                    self.render(was)
-                ),
-            ));
-        }
         let (var, over) = (
             self.rpn(&whole.children()[1]).to_string(),
             self.rpn(&whole.children()[2]),

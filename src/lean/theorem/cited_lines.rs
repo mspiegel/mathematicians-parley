@@ -2486,8 +2486,9 @@ impl<'a> Proof<'a> {
                     },
                 };
                 // A range Lean writes as a `Finset` where it is counted over
-                // and as a `Set` in a subset: a membership crosses between
-                // the two by `Finset.mem_Icc`, each the bounds alike.
+                // and as a `Set` in a subset or a function's type: a
+                // membership crosses between the two by `Finset.mem_Icc`,
+                // each the bounds alike.
                 let crossed = |p: Printed,
                                from: Option<&Printed>,
                                to: Option<&Printed>| {
@@ -2503,7 +2504,7 @@ impl<'a> Proof<'a> {
                     )
                 };
                 let (small, big) =
-                    subset_sides(&says).map(|s| (s.smaller, s.larger)).unzip();
+                    sets_carried(&says).map(|s| (s.from, s.into)).unzip();
                 let m = crossed(m, m_says.as_ref(), small.as_ref());
                 let c = match small {
                     Some(_) => {

@@ -1027,6 +1027,9 @@ impl<'a> Elaborator<'a> {
                             self.closed_other_form(one, other, where_, held)?
                         }
                         Row::Turned => self.closed_turned(one, other, where_),
+                        Row::Respelt(pairs) => {
+                            self.closed_respelt(one, other, pairs, where_, held)?
+                        }
                         Row::Swapped => {
                             self.closed_commuted(one, other, where_, held)?
                         }

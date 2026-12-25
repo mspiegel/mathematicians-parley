@@ -635,7 +635,7 @@ pub fn algebra(
                 vec![TacticArg::Term(t::lemma("Finset.sum_congr rfl"))],
             ),
             t::call("intros", vec![]),
-            t::call("ring1", vec![]),
+            t::call(if inside_terms { "ring_nf" } else { "ring1" }, vec![]),
         ]),
         (false, false) if inside_terms => t::call("ring_nf", vec![]),
         (false, false) => t::call("ring1", vec![]),

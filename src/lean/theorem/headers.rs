@@ -199,24 +199,24 @@ pub(super) fn writes_outside_to_nat(t: &Printed, u: &Printed) -> bool {
 }
 
 /// The two sets of a subset, `A ⊆ B`; None of anything else.
-pub(super) fn subset_sides(says: &Printed) -> Option<SubsetSides> {
+fn subset_sides(says: &Printed) -> Option<SetsCarried> {
     match &unparenthesized(says).kind {
         super::super::doc::TermKind::Infix { op, lhs, rhs } if op.symbol == "⊆" => {
-            Some(SubsetSides {
-                smaller: (**lhs).clone(),
-                larger: (**rhs).clone(),
+            Some(SetsCarried {
+                from: (**lhs).clone(),
+                into: (**rhs).clone(),
             })
         }
         _ => None,
     }
 }
 
-/// The two sets of a subset, `A` and `B` of `A ⊆ B`.
-pub(super) struct SubsetSides {
-    /// The set said to be a subset, `A`.
-    pub(super) smaller: Printed,
-    /// The set it is in, `B`.
-    pub(super) larger: Printed,
+/// The two sets a line carries a membership between (`sets_carried`).
+pub(super) struct SetsCarried {
+    /// The set a member is taken from, `A` of `A ⊆ B`.
+    pub(super) from: Printed,
+    /// The set the line puts it in, `B`.
+    pub(super) into: Printed,
 }
 
 /// The range a term is, `Finset.Icc` or `Set.Icc`, of the set itself or of
@@ -272,13 +272,38 @@ pub(super) fn is_constant(t: &Printed, name: &str) -> bool {
 /// The set a statement `Set.MapsTo f X Y` says the map takes X into, Y;
 /// None for any other statement.
 pub(super) fn maps_to_codomain(statement: &Printed) -> Option<&Printed> {
+    maps_to_sets(statement).map(|sets| sets.into)
+}
+
+/// The two sets of a statement `Set.MapsTo f X Y`; None for any other
+/// statement.
+fn maps_to_sets(statement: &Printed) -> Option<MapsToSets<'_>> {
     let TermKind::App { head, args, .. } = &bare_term(statement).kind else {
         return None;
     };
-    let [.., Arg::Explicit(to)] = args.as_slice() else {
+    let [.., Arg::Explicit(from), Arg::Explicit(into)] = args.as_slice() else {
         return None;
     };
-    is_constant(head, "Set.MapsTo").then_some(to)
+    is_constant(head, "Set.MapsTo").then_some(MapsToSets { from, into })
+}
+
+/// The sets of `Set.MapsTo f X Y`.
+struct MapsToSets<'a> {
+    /// The set the map takes, X.
+    from: &'a Printed,
+    /// The set its values are in, Y.
+    into: &'a Printed,
+}
+
+/// The sets a line carries a membership between: `A` to `B` of `A ⊆ B`, and
+/// `X` to `Y` of `Set.MapsTo f X Y`. None for any other line.
+pub(super) fn sets_carried(says: &Printed) -> Option<SetsCarried> {
+    subset_sides(says).or_else(|| {
+        maps_to_sets(says).map(|sets| SetsCarried {
+            from: sets.from.clone(),
+            into: sets.into.clone(),
+        })
+    })
 }
 
 /// Whether `statement` is `Set.MapsTo f X Y`.

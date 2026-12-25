@@ -1,0 +1,26 @@
+theorem argument-in-a-sum
+  let n ∈ ℕ                                                           (H1)
+  let u : ℤ → ℝ                                                       (H2)
+  then Σ(k = 1 to n) u(k) = Σ(k = 1 to n) u(k + 1 − 1)
+
+1.  Σ(k = 1 to n) u(k) = Σ(k = 1 to n) u(k + 1 − 1)
+    algebra
+
+theorem argument-before-the-index
+  let n ∈ ℕ                                                           (H1)
+  let u : ℤ → ℝ                                                       (H2)
+  then Σ(k = 1 to n) u(k − 1) = Σ(k = 1 to n) u(k + 1 − 2)
+
+1.  Σ(k = 1 to n) u(k − 1) = Σ(k = 1 to n) u(k + 1 − 2)
+    algebra
+
+theorem argument-in-a-sum-under-another-letter
+  note        The hypothesis binds the sum's own letter, so the build walks
+              the sum under another.
+  let n ∈ ℕ                                                           (H1)
+  let u : {0, …, n} → ℝ                                               (H2)
+  assume for all k ∈ {1, …, n}, u(k) ∈ ℝ                              (H3)
+  then Σ(k = 1 to n) u(k) = Σ(k = 1 to n) u(k + 1 − 1)
+
+1.  Σ(k = 1 to n) u(k) = Σ(k = 1 to n) u(k + 1 − 1)
+    algebra, from H3

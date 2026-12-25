@@ -585,6 +585,33 @@ fn an_intervals_ends_are_numbers_by_the_one_rule() {
     );
 }
 
+/// A letter a "for all" binds is a number inside it where it runs over a
+/// set of numbers, and not where it runs over a set the page says nothing
+/// of, whatever the page introduced under its name outside.
+#[test]
+fn an_intervals_end_is_what_its_binder_makes_it() {
+    let clean = clean();
+    let page = |set: &str| {
+        format!(
+            "theorem interval-end\n  let A be a set                                                      (H1)\n  let u ∈ ℝ                                                           (H2)\n  assume for all u ∈ {set}, for all w ∈ [u, u], w = w                  (H3)\n  then u + 0 = u\n\n1.  u + 0 = u\n    algebra\n"
+        )
+    };
+    for (set, said) in [("ℝ", false), ("[0, 1]", false), ("A", true)] {
+        let bound = case(
+            "an interval's end bound over a set",
+            vec![edit("proofs/wiedijk/interval-end.proof", None, page(set))],
+            "",
+        );
+        let tree = plant(&bound, &clean).unwrap();
+        let out = checked_planted(&bound, &tree);
+        assert_eq!(
+            out.contains("nothing in scope says u ∈ ℝ: an interval's ends are numbers"),
+            said,
+            "{set}: {out}"
+        );
+    }
+}
+
 /// An item's function letter that the page names alike is found by
 /// matching where the citation gives it no value. The map a match may bind
 /// it to names the page's letter of the same name, E ↦ (s ↦ E(s)) or

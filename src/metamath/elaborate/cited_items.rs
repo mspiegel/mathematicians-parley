@@ -1056,8 +1056,15 @@ impl<'a> Elaborator<'a> {
             return Ok(supplied);
         }
         // A line the step cites supplies each part of a conjunction it says,
-        // as `from_lines` holds them.
-        match self.settle(&self.to_term(asks), scope, from_lines, 3)? {
+        // as `from_lines` holds them, and a requires line may supply one of
+        // its parts beside it.
+        let given = from_lines.copy();
+        for (said, w) in self.written.entries() {
+            if let Some(proof) = self.lifted_to(&said, &w.proof, &w.at, scope) {
+                self.know(&given, said, proof);
+            }
+        }
+        match self.settle(&self.to_term(asks), scope, &given, 3)? {
             Built(p) => Ok(p),
             Declined(d) => Err(self.defect(
                 step.line,

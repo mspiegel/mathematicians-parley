@@ -652,3 +652,16 @@ mundane theorem nth-derivatives-defined
   then        for all j ∈ {0, …, k}, c ∈ the domain of f⁽ʲ⁾
   metamath-proof stdlib/derivatives/nth-derivatives-defined
   lean-proof  stdlib/derivatives/nth-derivatives-defined
+
+theorem mean-value-on-part
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a < b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  assume f is continuous on [a, b]                                    (H7)
+  assume f is differentiable on (a, b)                                (H8)
+  then        there is ξ ∈ (a, b) with f has derivative (f(b) − f(a))/(b − a) at ξ
+  metamath-proof stdlib/derivatives/mean-value-on-part
+  lean-proof  stdlib/derivatives/mean-value-on-part

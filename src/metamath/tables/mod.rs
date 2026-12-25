@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 use indexmap::IndexMap;
 use num_traits::{ToPrimitive, Zero};
 
-use super::calculators::Revalued;
+use super::calculators::{Respelling, Revalued};
 use super::field::{self, Value};
 use super::matcher::ChainLink;
 use super::provenance::{from_requires, rests_on_only, MEMBERSHIP};
@@ -103,6 +103,10 @@ pub enum Row {
     /// `mulcomd`, where the item's record says set.mm writes them so
     /// (`metamath-reads factors swapped`).
     Swapped,
+    /// Two values of a function the checker took as one, at a letter a term
+    /// around them binds: u(k + 1 − 1) and u(k) inside Σ(k = 1 to n)
+    /// (`Elaborator::closed_respelt`).
+    Respelt(Vec<Respelling>),
 }
 
 /// The maps each of two terms a walk carries one to the other may read as

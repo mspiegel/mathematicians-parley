@@ -126,6 +126,7 @@ public import Parley.Stdlib.Derivatives.FunctionOnItsDomain
 public import Parley.Stdlib.Derivatives.NthDerivativeFunction
 public import Parley.Stdlib.Derivatives.NthDerivativeValue
 public import Parley.Stdlib.Derivatives.NthDerivativesDefined
+public import Parley.Stdlib.Derivatives.MeanValueOnPart
 public import Parley.Stdlib.Divisibility.LeastCombinationDivides
 public import Parley.Stdlib.Divisibility.Bezout
 public import Parley.Stdlib.Divisibility.CoprimeDivides
@@ -281,6 +282,9 @@ public import Parley.Stdlib.Sums.ProductConstant
 public import Parley.Stdlib.Sums.ProductFactor
 public import Parley.Stdlib.Sums.ProductReorder
 public import Parley.Stdlib.Sums.RangeOrOutside
+public import Parley.Stdlib.Sums.SumOfStepsToTheNext
+public import Parley.Stdlib.Sums.SumOfSteps
+public import Parley.Stdlib.Sums.SumAbsAtMost
 public import Parley.Stdlib.Taylor.DerivativeFirst
 public import Parley.Stdlib.Taylor.DerivativeFirstValue
 public import Parley.Stdlib.Taylor.DerivativeFirstAtAPoint
@@ -953,6 +957,14 @@ public import Parley.Proofs.Wiedijk.ErdosSzekeres.ErdosSzekeres
 public import Parley.Proofs.Wiedijk.Euclid.Euclid
 public import Parley.Proofs.Wiedijk.Euler.Euler
 public import Parley.Proofs.Wiedijk.Factor.Factor
+public import Parley.Proofs.Wiedijk.FundamentalCalculus.IntervalWithin
+public import Parley.Proofs.Wiedijk.FundamentalCalculus.StepEnds
+public import Parley.Proofs.Wiedijk.FundamentalCalculus.FirstAndLast
+public import Parley.Proofs.Wiedijk.FundamentalCalculus.ChangeOverPieces
+public import Parley.Proofs.Wiedijk.FundamentalCalculus.LengthOfThePieces
+public import Parley.Proofs.Wiedijk.FundamentalCalculus.PieceCloseToChange
+public import Parley.Proofs.Wiedijk.FundamentalCalculus.SumCloseToChange
+public import Parley.Proofs.Wiedijk.FundamentalCalculus.IntegralFromAntiderivative
 public import Parley.Proofs.Wiedijk.GeometricSeries.GeometricSum
 public import Parley.Proofs.Wiedijk.Harmonic.HarmonicBlock
 public import Parley.Proofs.Wiedijk.Harmonic.HarmonicUnbounded
@@ -1137,6 +1149,7 @@ public import Parley.Tests.Elaborator.ADefineAtEveryMemberOfARange.ADefineAtEver
 public import Parley.Tests.Elaborator.ADefineCitedAsAStep.ADefineCitedAsAStep
 public import Parley.Tests.Elaborator.ADefineFillingACitedFunction.ValueAtOne
 public import Parley.Tests.Elaborator.ADefineFillingACitedFunction.ADefineFillingACitedFunction
+public import Parley.Tests.Elaborator.ADefineFoldedOfAnotherLetter.DifferentiableUnderAnotherName
 public import Parley.Tests.Elaborator.ADefineOfMatrixEntries.EntriesOfAValue
 public import Parley.Tests.Elaborator.ADefineOfMatrixEntries.EntriesAPermutationTakes
 public import Parley.Tests.Elaborator.ADefineOnAnOpenInterval.ADefineOnAnOpenInterval
@@ -1440,6 +1453,9 @@ public import Parley.Tests.Elaborator.AnAreaWeakened.AnAreaWeakened
 public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentSaidByItsLetAndARange
 public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentLetOverARange
 public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgumentOnlyARangePutsInItsDomain
+public import Parley.Tests.Elaborator.AnArgumentWorkedOutInsideASum.ArgumentInASum
+public import Parley.Tests.Elaborator.AnArgumentWorkedOutInsideASum.ArgumentBeforeTheIndex
+public import Parley.Tests.Elaborator.AnArgumentWorkedOutInsideASum.ArgumentInASumUnderAnotherLetter
 public import Parley.Tests.Elaborator.AnAssumeCitingADefineAtItsMember.AnAssumeCitingADefineAtItsMember
 public import Parley.Tests.Elaborator.AnAssumeLineOfSeveralSentences.AnAssumeLineOfSeveralSentences
 public import Parley.Tests.Elaborator.AnAssumeLineOfSeveralSentences.AnOpeningAssumeOfSeveralSentences
@@ -1496,6 +1512,9 @@ public import Parley.Tests.Elaborator.AnInstanceWithoutItsZero.AnInstanceWithout
 public import Parley.Tests.Elaborator.AnInstantiationBesideASubset.AnInstantiationBesideASubset
 public import Parley.Tests.Elaborator.AnIntegerALineMakesNatural.AnIntegerALineMakesNatural
 public import Parley.Tests.Elaborator.AnIntersectionCounted.AnIntersectionCounted
+public import Parley.Tests.Elaborator.AnIntervalBetweenBoundLetters.EndsBoundAround
+public import Parley.Tests.Elaborator.AnIntervalBetweenBoundLetters.EndsOfTheBlock
+public import Parley.Tests.Elaborator.AnIntervalBetweenBoundLetters.EndBoundOverAnInterval
 public import Parley.Tests.Elaborator.AnIntervalMemberIsCited.AnIntervalMemberIsCited
 public import Parley.Tests.Elaborator.AnIntervalMemberIsCited.AClosedIntervalMemberIsCited
 public import Parley.Tests.Elaborator.AnIntervalMemberIsCited.AnIntervalMemberInAMethod

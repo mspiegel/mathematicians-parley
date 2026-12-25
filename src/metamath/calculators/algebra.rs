@@ -155,7 +155,7 @@ impl<'a> Elaborator<'a> {
                 &out.term,
                 &named_term,
                 scope,
-                &respelt.equations
+                respelt
             )?);
         }
         if named_term == *term {

@@ -5244,3 +5244,162 @@ mundane theorem nth-derivatives-defined
 
 2.  For all j ∈ {0, …, k}, c ∈ the domain of f⁽ʲ⁾.
     instantiate m := k in line 1, from H4
+
+theorem mean-value-on-part
+  note        The mean value theorem for f on a set D holding [a, b]: it is
+              the theorem for g, f on [a, b], and near a point inside f and
+              g are one, so they have one derivative there.
+  let D ⊆ ℝ                                                           (H1)
+  let a ∈ ℝ                                                           (H2)
+  let b ∈ ℝ                                                           (H3)
+  assume a < b                                                        (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  assume f is continuous on [a, b]                                    (H7)
+  assume f is differentiable on (a, b)                                (H8)
+  then there is ξ ∈ (a, b) with f has derivative (f(b) − f(a))/(b − a) at ξ
+
+1.  (a, b) ⊆ [a, b]
+    mun:open-within-closed
+
+2.  (a, b) ⊆ D
+    mun:subset-transitive X := (a, b), Y := [a, b], Z := D, from H5, 1
+
+3.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+let g(x) = f(x), for x ∈ [a, b]                                       (D6)
+    reads f on [a, b]
+
+4.  For all x ∈ [a, b], g(x) ∈ ℝ.
+    proof
+    let x ∈ [a, b]                                                    (K1)
+
+    4.1.  x ∈ D
+          mun:in-subset, from H5, K1
+
+    4.2.  g(x) ∈ ℝ
+          membership, from D6, K1
+          requires f(x) ∈ ℝ: from H6, 4.1
+
+5.  g : [a, b] → ℝ
+    mun:function-into, from 4
+    requires g is a function on [a, b]: from D6
+
+6.  For all x ∈ [a, b], g(x) = f(x).
+    D6
+
+7.  g is continuous on [a, b]
+    mun:continuous-restricted E := [a, b], from H1, H5, H7, 5, 6
+
+8.  For all x ∈ (a, b), g(x) = f(x).
+    proof
+    let x ∈ (a, b)                                                    (K2)
+
+    8.1.  x ∈ [a, b]
+          mun:in-subset, from K2, 1
+
+    8.2.  g(x) = f(x)
+          instantiate x := x in line 6, from 8.1
+
+9.  (a, b) is open
+    mun:open-interval-open
+
+10. g is differentiable on (a, b)
+    thm:derivative-local-on E := [a, b], U := (a, b), F := g, from H1, H8, 1, 2, 3, 5, 8, 9
+
+11. a ≤ b
+    inequalities
+      a < b          H4
+      a ≤ b          weakening
+
+12. a ∈ [a, b]
+    def:interval x := a
+    requires a ≤ a: inequalities
+    requires a ≤ b: from 11
+
+13. b ∈ [a, b]
+    def:interval x := b
+    requires a ≤ b: from 11
+    requires b ≤ b: inequalities
+
+14. b − a ≠ 0
+    inequalities
+      a < b          H4
+      0 < b − a      adding −a
+      b − a > 0      restate
+      b − a ≠ 0      weakening
+
+15. ξ ∈ (a, b). g has derivative (g(b) − g(a))/(b − a) at ξ.
+    obtain ξ: thm:mean-value f := g, from H4, 7, 10
+    requires g : [a, b] → ℝ: from 5
+    requires a ∈ [a, b]: from 12
+    requires b ∈ [a, b]: from 13
+    requires b − a ≠ 0: from 14
+
+16. g(a) = f(a)
+    instantiate x := a in line 6, from 12
+
+17. g(b) = f(b)
+    instantiate x := b in line 6, from 13
+
+18. g has derivative (f(b) − f(a))/(b − a) at ξ
+    substitute
+      g has derivative (g(b) − g(a))/(b − a) at ξ      15
+      g has derivative (f(b) − g(a))/(b − a) at ξ      substitute line 17
+      g has derivative (f(b) − f(a))/(b − a) at ξ      substitute line 16
+    requires a ∈ [a, b]: from 12
+    requires b ∈ [a, b]: from 13
+    requires b − a ≠ 0: from 14
+
+19. r ∈ ℝ. r > 0. (ξ − r, ξ + r) ⊆ (a, b).
+    obtain r: mun:inside-interval-neighbourhood c := ξ, from 15
+
+20. For all x ∈ (ξ − r, ξ + r), x ∈ [a, b] ∩ D.
+    proof
+    let x ∈ (ξ − r, ξ + r)                                            (K3)
+
+    20.1. x ∈ (a, b)
+          mun:in-subset, from K3, 19
+
+    20.2. x ∈ [a, b]
+          mun:in-subset, from 1, 20.1
+
+    20.3. x ∈ D
+          mun:in-subset, from 2, 20.1
+
+    20.4. x ∈ [a, b] ∩ D
+          def:intersection, from 20.2, 20.3
+
+21. (ξ − r, ξ + r) ⊆ [a, b] ∩ D
+    def:subset, from 20
+
+22. For all x ∈ (ξ − r, ξ + r), g(x) = f(x).
+    proof
+    let x ∈ (ξ − r, ξ + r)                                            (K4)
+
+    22.1. x ∈ (a, b)
+          mun:in-subset, from K4, 19
+
+    22.2. x ∈ [a, b]
+          mun:in-subset, from 1, 22.1
+
+    22.3. g(x) = f(x)
+          instantiate x := x in line 6, from 22.2
+
+23. f(a) ∈ ℝ
+    membership, from H6
+    requires a ∈ D: mun:in-subset, from H5, 12
+
+24. f(b) ∈ ℝ
+    membership, from H6
+    requires b ∈ D: mun:in-subset, from H5, 13
+
+25. f has derivative (f(b) − f(a))/(b − a) at ξ
+    thm:derivative-local D := [a, b], E := D, f := g, g := f, c := ξ, L := (f(b) − f(a))/(b − a), from H1, 3, 5, 18, 19, 21, 22
+    requires (f(b) − f(a))/(b − a) ∈ ℝ: membership, from 14, 23, 24
+    requires b − a ≠ 0: from 14
+
+26. There is ξ ∈ (a, b) with f has derivative (f(b) − f(a))/(b − a) at ξ.
+    exhibit, from 15, 25
+    requires b − a ≠ 0: from 14
