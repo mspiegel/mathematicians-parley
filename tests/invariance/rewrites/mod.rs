@@ -13,16 +13,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use indexmap::IndexSet;
-use parley::checker::{
-    statements_in_scope, BoundThere, CheckedTheorem, ConditionedThere, NeededThere,
-    ObtainedThere, SaidOnceThere,
-};
+use parley::checker::{self, statements_in_scope, CheckedTheorem};
 use parley::corpus::proof::{
     chain, chain_cited, parse_proof, rows, substitute_rows, Head, Intro, Method,
     Requires, RowReason, RowsMet, StepNo, Theorem,
 };
 use parley::corpus::skeleton::{chain_reason, is_ref, label_at_end};
-use parley::corpus::{define_parts, naming_pieces, Corpus, DefineParts, Values};
+use parley::corpus::{
+    corpus, define_parts, naming_pieces, Corpus, DefineParts, Values,
+};
 use parley::formula::grammar::{Grammar, Sorts};
 use parley::formula::node::Node;
 use parley::formula::page::{conjoined, made_as, Written};
@@ -31,6 +30,7 @@ use parley::matching::free_names;
 use parley::outcome::{Built, Checked, Route};
 use parley::sorts::introduction::Introduction;
 use parley::sorts::{sorts_in_scope, Env};
+use parley::source::Source;
 use regex::Regex;
 
 use self::layout::*;
@@ -59,22 +59,10 @@ mod obtains;
 mod statements;
 mod systems;
 
-/// What every rewrite reads: the corpus, its grammar, and what the corpus
-/// says about letters.
-pub struct Context {
-    pub corpus: Corpus,
-    pub g: Arc<Grammar>,
-    /// The library's function names of more than one letter, which the
-    /// tokeniser reads whole.
-    long_names: IndexSet<String>,
-    /// The theorems another theorem cites, by qualified name. Its citers
-    /// name its letters, so its own are not renamed.
-    cited: BTreeSet<String>,
-    /// Every single letter a notation's pattern spells: `i`, `π`, and the
-    /// `a` of "is a point". Such a letter is not renamed, nor made.
-    constants: BTreeSet<String>,
-    /// The letters the library's items bind, most used first.
-    library_letters: Vec<String>,
+/// The corpus the rewrites read and what the checker says of its steps,
+/// worked out once for every thread's `Context`.
+pub struct Facts {
+    corpus: Corpus,
     /// What the item each obtain cites says there is, as the checker reads
     /// it at the step, by the step's file and line.
     obtained: BTreeMap<(String, usize), Route<Vec<String>>>,
@@ -91,6 +79,60 @@ pub struct Context {
     /// requires, by the file and the step's line: stated as an `assume`,
     /// nothing would show it.
     conditioned: BTreeSet<(String, usize)>,
+}
+
+impl Facts {
+    /// The facts of the corpus `clean` holds, the longest to work out shared
+    /// among `slots` threads.
+    pub fn of(clean: &dyn Source, slots: usize) -> Facts {
+        let read = "the corpus reads";
+        let bound = checker::bound_there(clean).expect(read).into_iter();
+        let conditioned = checker::conditioned_there(clean).expect(read);
+        Facts {
+            corpus: corpus(clean).expect(read),
+            obtained: checker::obtained_there(clean)
+                .expect(read)
+                .into_iter()
+                .map(|o| ((o.path, o.line), o.said))
+                .collect(),
+            bound: bound
+                .map(|b| {
+                    let letters = b.letters.into_iter();
+                    let stands = letters.map(|l| (l.letter, l.stands_for));
+                    ((b.path, b.line), stands.collect())
+                })
+                .collect(),
+            said_once: checker::said_once_there(clean)
+                .expect(read)
+                .into_iter()
+                .map(|s| (s.path, s.line, s.at))
+                .collect(),
+            needed: checker::needed_there(clean, slots)
+                .expect(read)
+                .into_iter()
+                .map(|n| (n.path, n.line, n.at))
+                .collect(),
+            conditioned: conditioned.into_iter().map(|c| (c.path, c.line)).collect(),
+        }
+    }
+}
+
+/// What every rewrite reads: the corpus, its grammar, and what the corpus
+/// says about letters.
+pub struct Context {
+    pub facts: Arc<Facts>,
+    pub g: Arc<Grammar>,
+    /// The library's function names of more than one letter, which the
+    /// tokeniser reads whole.
+    long_names: IndexSet<String>,
+    /// The theorems another theorem cites, by qualified name. Its citers
+    /// name its letters, so its own are not renamed.
+    cited: BTreeSet<String>,
+    /// Every single letter a notation's pattern spells: `i`, `π`, and the
+    /// `a` of "is a point". Such a letter is not renamed, nor made.
+    constants: BTreeSet<String>,
+    /// The letters the library's items bind, most used first.
+    library_letters: Vec<String>,
 }
 
 /// A theorem a rewrite left alone, and why.
@@ -244,14 +286,9 @@ fn let_letter(body: &str) -> Option<String> {
 }
 
 impl Context {
-    pub fn new(
-        corpus: Corpus,
-        obtained: Vec<ObtainedThere>,
-        bound: Vec<BoundThere>,
-        said_once: Vec<SaidOnceThere>,
-        needed: Vec<NeededThere>,
-        conditioned: Vec<ConditionedThere>,
-    ) -> Context {
+    /// A thread's own, since a grammar is not shared between threads.
+    pub fn new(facts: &Arc<Facts>) -> Context {
+        let corpus = &facts.corpus;
         let g = Grammar::load(&corpus.records).expect("the grammar loads");
         let long_names: IndexSet<String> = g
             .functions
@@ -284,32 +321,14 @@ impl Context {
         }
         let mut counts: BTreeMap<String, usize> = BTreeMap::new();
         let mut context = Context {
-            corpus,
+            facts: Arc::clone(facts),
             g,
             long_names,
             cited,
             constants,
             library_letters: Vec::new(),
-            obtained: obtained
-                .into_iter()
-                .map(|o| ((o.path, o.line), o.said))
-                .collect(),
-            bound: bound
-                .into_iter()
-                .map(|b| {
-                    let letters = b.letters.into_iter();
-                    let stands = letters.map(|l| (l.letter, l.stands_for));
-                    ((b.path, b.line), stands.collect())
-                })
-                .collect(),
-            said_once: said_once
-                .into_iter()
-                .map(|s| (s.path, s.line, s.at))
-                .collect(),
-            needed: needed.into_iter().map(|n| (n.path, n.line, n.at)).collect(),
-            conditioned: conditioned.into_iter().map(|c| (c.path, c.line)).collect(),
         };
-        for record in &context.corpus.records {
+        for record in &corpus.records {
             let mut texts: Vec<&str> =
                 record.hypotheses.iter().map(|h| h.text.as_str()).collect();
             texts.extend(record.conclusions.iter().map(|c| c.text()));

@@ -705,7 +705,7 @@ pub(super) fn lifted(
         thm,
         Env {
             g: &ctx.g,
-            scopes: &ctx.corpus.scopes,
+            scopes: &ctx.facts.corpus.scopes,
         },
     );
     let mut why = Vec::new();
@@ -1095,7 +1095,7 @@ pub(super) fn lemma_of(
             used.extend(said.names());
         }
     }
-    let targets = Targets::of(&ctx.g, &ctx.corpus.records);
+    let targets = Targets::of(&ctx.g, &ctx.facts.corpus.records);
     // What each line the lemma's citation may name says, sentence by
     // sentence, to know a requires line saying the same.
     let mut stated: BTreeMap<String, Vec<Node>> = BTreeMap::new();
@@ -1117,7 +1117,7 @@ pub(super) fn lemma_of(
         // partial operations its claim writes, and one the step shows by a
         // line it cites or requires is shown by nothing an `assume` has
         // (`GRAMMAR.md`, requires lines); the rewrite writes no requires line.
-        if is_cited && ctx.conditioned.contains(&(thm.path.clone(), t.line)) {
+        if is_cited && ctx.facts.conditioned.contains(&(thm.path.clone(), t.line)) {
             return Err(format!(
                 "it cites {number}, whose claim's condition rests on a line it cites or requires, which as an assume it would not have"
             ));
@@ -1218,7 +1218,7 @@ pub(super) fn lemma_of(
     // A block claiming what a hypothesis it cites says, `a ≠ 1` by
     // contradiction with `assume a ≠ 1`, makes a lemma the step would cite
     // for what that line says already, which is a citation doing nothing.
-    let reading = matching::Context::new(&ctx.g, &ctx.corpus.records);
+    let reading = matching::Context::new(&ctx.g, &ctx.facts.corpus.records);
     let claimed = read_all(ctx, sorts, &step.claim)?;
     for r in &outside {
         let Some(h) = hypothesis(r) else {
@@ -1324,6 +1324,7 @@ pub(super) fn lemma_of(
     }
     let name = format!("{}-{}", thm.name, step.number);
     if ctx
+        .facts
         .corpus
         .theorems
         .iter()
@@ -1447,7 +1448,7 @@ pub(super) fn lemma_of(
     cite.retain(|c| seen.insert(c.clone()));
     // A requires line the step keeps meets the lemma's hypothesis that says
     // what it says, so the citation does not name that line as well.
-    let reading = matching::Context::new(&ctx.g, &ctx.corpus.records);
+    let reading = matching::Context::new(&ctx.g, &ctx.facts.corpus.records);
     let mut kept_says: Vec<Vec<Node>> = Vec::new();
     for r in &step.requires {
         kept_says.push(read_all(ctx, sorts, &r.fact)?);

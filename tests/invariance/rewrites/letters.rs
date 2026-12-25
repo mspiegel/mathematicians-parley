@@ -139,6 +139,7 @@ pub(super) fn subjects_named(
         };
         let full = thm.names.full(&m[1]);
         let Some(record) = ctx
+            .facts
             .corpus
             .records
             .iter()
@@ -160,7 +161,7 @@ pub(super) fn subjects_named(
         let Some(new) = map.get(&subject) else {
             continue;
         };
-        let bound = step_line.and_then(|l| ctx.bound.get(&(thm.path.clone(), l)));
+        let bound = step_line.and_then(|l| ctx.facts.bound.get(&(thm.path.clone(), l)));
         let written = match bound {
             Some(letters) => letters.get(&subject) == Some(&subject),
             None => ctx.tokens(&claim).is_some_and(|t| {
@@ -213,7 +214,13 @@ pub(super) fn library_pool(ctx: &Context, thm: &Theorem) -> Vec<String> {
     let mut pool: Vec<String> = Vec::new();
     for reason in reasons(thm) {
         for full in cites(thm, &reason.text) {
-            if let Some(r) = ctx.corpus.records.iter().find(|r| r.qualified() == full) {
+            if let Some(r) = ctx
+                .facts
+                .corpus
+                .records
+                .iter()
+                .find(|r| r.qualified() == full)
+            {
                 let mut texts: Vec<&str> =
                     r.hypotheses.iter().map(|h| h.text.as_str()).collect();
                 texts.extend(r.conclusions.iter().map(|c| c.text()));
@@ -267,7 +274,7 @@ pub(super) fn bound(ctx: &Context, thm: &Theorem) -> Vec<String> {
         thm,
         Env {
             g: &ctx.g,
-            scopes: &ctx.corpus.scopes,
+            scopes: &ctx.facts.corpus.scopes,
         },
     );
     // What each line says, read: a `let` line what its introduction
@@ -495,7 +502,7 @@ pub(super) fn claims(
             thm,
             Env {
                 g: &ctx.g,
-                scopes: &ctx.corpus.scopes,
+                scopes: &ctx.facts.corpus.scopes,
             },
         );
         let mut todo: Vec<&Claim> = lay.claims.iter().collect();

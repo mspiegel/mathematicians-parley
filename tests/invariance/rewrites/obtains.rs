@@ -139,6 +139,7 @@ pub fn obtains_claimed(ctx: &Context, path: &str, text: &str) -> Rewritten {
     let mut theorems = Vec::new();
     let mut declined = Vec::new();
     let Some(scope) = ctx
+        .facts
         .corpus
         .theorems
         .iter()
@@ -267,6 +268,7 @@ pub(super) fn obtain_claimed(
 ) -> Result<usize, String> {
     let names = obtained_names(&step.just.text).ok_or("the obtain names nothing")?;
     let original = ctx
+        .facts
         .corpus
         .theorems
         .iter()
@@ -276,12 +278,12 @@ pub(super) fn obtain_claimed(
         original,
         Env {
             g: &ctx.g,
-            scopes: &ctx.corpus.scopes,
+            scopes: &ctx.facts.corpus.scopes,
         },
     );
     // What the item says there is, where the obtain asks it of the item; a
     // definition that unfolds gives the existence the claim states.
-    let there_is = match ctx.obtained.get(&(path.to_string(), step.line)) {
+    let there_is = match ctx.facts.obtained.get(&(path.to_string(), step.line)) {
         Some(Built(said)) => match said.as_slice() {
             [one] => one.clone(),
             _ => return Err("the item says more than its \"there is\"".into()),
@@ -470,7 +472,7 @@ pub(super) fn header_names(
 
 /// The names the defines above a file's first theorem give.
 pub(super) fn file_names(ctx: &Context, thm: &Theorem) -> BTreeSet<String> {
-    ctx.corpus.scopes[thm.scope]
+    ctx.facts.corpus.scopes[thm.scope]
         .defines
         .iter()
         .filter_map(|d| match define_parts(&d.text) {
@@ -524,7 +526,7 @@ pub fn header_defines_raised(ctx: &Context, path: &str, text: &str) -> Rewritten
             thm,
             Env {
                 g: &ctx.g,
-                scopes: &ctx.corpus.scopes,
+                scopes: &ctx.facts.corpus.scopes,
             },
         );
         let header: Vec<&DefineLine> = thm
@@ -777,7 +779,7 @@ fn reads_map_at_value(ctx: &Context, thm: &Theorem, step: &Step) -> bool {
         thm,
         Env {
             g: &ctx.g,
-            scopes: &ctx.corpus.scopes,
+            scopes: &ctx.facts.corpus.scopes,
         },
     );
     read_all(ctx, &sorts, &step.claim).map_or(true, |trees| {
@@ -797,6 +799,7 @@ pub fn cited_lines_restated(ctx: &Context, path: &str, text: &str) -> Rewritten 
     let mut count = 0;
     let mut theorems = Vec::new();
     let Some(scope) = ctx
+        .facts
         .corpus
         .theorems
         .iter()
@@ -920,6 +923,7 @@ pub fn steps_as_requires(ctx: &Context, path: &str, text: &str) -> Rewritten {
     let mut count = 0;
     let mut theorems = Vec::new();
     let Some(scope) = ctx
+        .facts
         .corpus
         .theorems
         .iter()
@@ -939,7 +943,8 @@ pub fn steps_as_requires(ctx: &Context, path: &str, text: &str) -> Rewritten {
     let asks = |just: &Justification| {
         just.cited_item().is_some_and(|cited| {
             let full = just.item(&cited);
-            !ctx.corpus
+            !ctx.facts
+                .corpus
                 .records
                 .iter()
                 .any(|r| r.qualified() == full && r.kind.unfolds())
@@ -1018,7 +1023,8 @@ pub fn steps_as_requires(ctx: &Context, path: &str, text: &str) -> Rewritten {
             // checker read them, before any step moves.
             let at = |s: &Step| (thm.path.clone(), x.line, s.line);
             let fits = |s: &Step| {
-                !ctx.said_once.contains(&at(s)) && ctx.needed.contains(&at(s))
+                !ctx.facts.said_once.contains(&at(s))
+                    && ctx.facts.needed.contains(&at(s))
             };
             if movable(thm, x, &lines)
                 && citer(thm, x, &lines).is_some_and(|s| fits(&s))
@@ -1110,7 +1116,7 @@ pub fn defines_lowered(ctx: &Context, path: &str, text: &str) -> Rewritten {
             thm,
             Env {
                 g: &ctx.g,
-                scopes: &ctx.corpus.scopes,
+                scopes: &ctx.facts.corpus.scopes,
             },
         );
         let proof: Vec<&DefineLine> = thm

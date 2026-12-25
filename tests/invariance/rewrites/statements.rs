@@ -177,7 +177,7 @@ pub fn statements_renamed(
                 // under its new name only where it is the citer's own.
                 let bound = citation
                     .step
-                    .and_then(|l| ctx.bound.get(&(path.clone(), l)));
+                    .and_then(|l| ctx.facts.bound.get(&(path.clone(), l)));
                 let named: BTreeSet<&str> = citation.values.names().collect();
                 let written = letters_used(ctx, lines, &layout(thm, lines, end))
                     .unwrap_or_default();
@@ -251,7 +251,7 @@ pub fn statements_renamed(
                 // names agree again and the citation still leaves it.
                 let bound = citation
                     .step
-                    .and_then(|l| ctx.bound.get(&(path.clone(), l)));
+                    .and_then(|l| ctx.facts.bound.get(&(path.clone(), l)));
                 let left: Vec<String> = map
                     .iter()
                     .filter(|(old, _)| !named.contains(*old))
@@ -394,7 +394,7 @@ pub fn parts_named(ctx: &Context, path: &str, text: &str) -> Rewritten {
                 continue;
             }
         };
-        let scope = &ctx.corpus.scopes[thm.scope];
+        let scope = &ctx.facts.corpus.scopes[thm.scope];
         let mut number = 1 + thm
             .defines
             .iter()
@@ -536,7 +536,7 @@ pub(super) fn parts_of(ctx: &Context, thm: &Theorem) -> Result<Vec<Part>, String
         thm,
         Env {
             g: &ctx.g,
-            scopes: &ctx.corpus.scopes,
+            scopes: &ctx.facts.corpus.scopes,
         },
     );
     let binders = ctx.g.binders();
@@ -687,7 +687,7 @@ pub(super) fn naming_follows(
             step,
             Env {
                 g: &ctx.g,
-                scopes: &ctx.corpus.scopes,
+                scopes: &ctx.facts.corpus.scopes,
             },
         );
         let says_part =
@@ -750,12 +750,16 @@ pub(super) fn naming_follows(
                                 if writes(&l) != says_part(&r) {
                                     return None;
                                 }
-                                // A link citing a define reads the term above
-                                // it through that define alone.
+                                // A link citing a define, the theorem's or the
+                                // file's, reads the term above it through that
+                                // define alone.
                                 let above = i.checked_sub(1).map(|k| links[k]);
                                 let parts =
                                     writes(&l) || above.is_some_and(|a| writes(&a));
-                                if parts && thm.defines.iter().any(|d| d.label == r) {
+                                let file = &ctx.facts.corpus.scopes[thm.scope];
+                                let mut defines =
+                                    thm.defines.iter().chain(&file.defines);
+                                if parts && defines.any(|d| d.label == r) {
                                     return None;
                                 }
                             }
@@ -827,7 +831,7 @@ fn ranges_with(ctx: &Context, thm: &Theorem, r: &Requires, part: &Part) -> bool 
         thm,
         Env {
             g: &ctx.g,
-            scopes: &ctx.corpus.scopes,
+            scopes: &ctx.facts.corpus.scopes,
         },
     );
     let binders = ctx.g.binders();
@@ -869,7 +873,7 @@ fn puts_identity_beside(
         thm,
         Env {
             g: &ctx.g,
-            scopes: &ctx.corpus.scopes,
+            scopes: &ctx.facts.corpus.scopes,
         },
     );
     let read = equation

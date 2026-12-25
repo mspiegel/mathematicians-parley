@@ -706,8 +706,12 @@ pub(super) fn held_own(ctx: &Context, thm: &Theorem) -> BTreeSet<String> {
     for reason in reasons(thm) {
         let named: BTreeSet<String> = reason.values.names().map(String::from).collect();
         for full in cites(thm, &reason.text) {
-            if let Some(other) =
-                ctx.corpus.theorems.iter().find(|t| t.qualified() == full)
+            if let Some(other) = ctx
+                .facts
+                .corpus
+                .theorems
+                .iter()
+                .find(|t| t.qualified() == full)
             {
                 for h in &other.hypotheses {
                     if h.kind != Intro::Let {
@@ -733,6 +737,7 @@ pub(super) fn theorems_of<'c>(
     count: usize,
 ) -> Vec<(&'c Theorem, usize)> {
     let mut thms: Vec<&Theorem> = ctx
+        .facts
         .corpus
         .theorems
         .iter()

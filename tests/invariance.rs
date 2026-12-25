@@ -22,29 +22,34 @@
 //! them, and its elaborated statement, which they read, is not built again
 //! here.
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Instant;
 use std::{env, fs};
 
 use indexmap::IndexMap;
 use parley::checker::{checked, CheckedCorpus};
-use parley::corpus::corpus;
 use parley::corpus::proof::cited_items;
+use parley::corpus::{corpus, module_of, Corpus};
 use parley::lean::doc::file::Lookup;
 use parley::lean::modules::{Answer, ModuleTable};
-use parley::metamath::elaborate::Options;
+use parley::lean::names::{self, path_of_module};
 use parley::metamath::where_set_mm;
-use parley::metamath::Library;
 use parley::source::{Disk, Memory, Overlay, Source};
 use parley::threads::in_order_slots;
 use parley::tools::build::lean::{self, Failure, Made};
-use parley::tools::build::{library, verified, Libraries, Loaded};
-use parley::tools::{lean_gate, path_of, verify};
+use parley::tools::build::metamath::Artifact;
+use parley::tools::build::{
+    artifacts, made_in_waves, unmeasured, Libraries, MadeAs, Shared,
+};
+use parley::tools::{lean_gate, verify};
 
 use parley::checker;
 use parley::corpus::{skeleton, Head, Theorem};
-use rewrites::{Context, Declined, Rewritten};
+use rewrites::{Context, Declined, Facts, Rewritten};
+use shared::included;
 
 #[path = "invariance/rewrites/mod.rs"]
 mod rewrites;
@@ -320,8 +325,9 @@ fn names_manipulation(reason: &str) -> bool {
 }
 
 /// The corpus with one change made to every proof file.
-struct Changed {
-    tree: Memory,
+struct Changed<'a> {
+    /// The committed tree with the files the change rewrote.
+    tree: Overlay<'a>,
     /// The files it changed.
     files: Vec<String>,
     /// How many lines it changed.
@@ -357,22 +363,6 @@ fn each_line(text: &str, line: fn(&str) -> Option<String>) -> Rewritten {
     }
 }
 
-/// Change `i`'s tree as the checker reads it, with its records of the
-/// theorems a round builds and of no other: a thread reads the tree once a
-/// round, and checking the whole corpus for it was half of this test's time.
-fn round_checked(tree: &Memory, i: usize, jobs: &[(usize, String)]) -> CheckedCorpus {
-    let wanted: BTreeSet<&str> = jobs
-        .iter()
-        .filter(|(j, _)| *j == i)
-        .map(|(_, name)| name.as_str())
-        .collect();
-    let wanted = |thm: &Theorem| wanted.contains(thm.qualified().as_str());
-    match changed_front(tree, &wanted) {
-        Ok(front) => front.checked,
-        Err(out) => panic!("the changed corpus reads:\n{}", out.printed),
-    }
-}
-
 /// A changed corpus read and checked, the theorems `wanted` names, as
 /// `parley check` reads it but for whether a pair naming a letter for
 /// itself does work (`PairsAsked::No`). That is how the page is written,
@@ -381,7 +371,7 @@ fn round_checked(tree: &Memory, i: usize, jobs: &[(usize, String)]) -> CheckedCo
 /// through N := deg(F). A change spells a proof otherwise and means the
 /// same, so what it means is what is asked of it.
 fn changed_front(
-    tree: &Memory,
+    tree: &dyn Source,
     wanted: &(dyn Fn(&Theorem) -> bool + Sync),
 ) -> Result<checker::Front, checker::Outcome> {
     let ask = checker::Ask {
@@ -415,7 +405,7 @@ fn proof_paths(clean: &Memory) -> Vec<String> {
     paths
 }
 
-fn changed(clean: &Memory, context: &Context, change: &Change) -> Changed {
+fn changed<'a>(clean: &'a Memory, context: &Context, change: &Change) -> Changed<'a> {
     let mut tree = Overlay::new(clean);
     let mut files = Vec::new();
     let mut lines = 0;
@@ -465,9 +455,8 @@ fn changed(clean: &Memory, context: &Context, change: &Change) -> Changed {
             lines += done.lines;
         }
     }
-    let copied = Memory::copy(&tree, &["corpus", "proofs", "tests"]).unwrap();
     Changed {
-        tree: copied,
+        tree,
         files,
         lines,
         theorems,
@@ -475,125 +464,162 @@ fn changed(clean: &Memory, context: &Context, change: &Change) -> Changed {
     }
 }
 
-/// A rewrite that changes only how a line is spelt leaves what the checker
-/// hands the build as it was: each theorem of a file it changed has the
-/// record it had (`record::printed_but`), so the build is handed one meaning
-/// however a line spells it. A requires line the rewrite changed may be
-/// read under another binding that fits it as well, `triangle` at the
-/// points of an equation turned round, so its own citation is left out.
-/// This half checks alone, and builds nothing. Each changed corpus is
-/// checked in a slot of its own, one thread a run, as the sweep below does.
-/// INVARIANCE_ONLY keeps the changes whose name holds it.
-#[test]
-fn a_line_spelt_otherwise_leaves_the_record_as_it_was() {
-    env::set_var("PARLEY_THREADS", "1");
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let clean = Memory::copy(&Disk::new(root), &["corpus", "proofs", "tests"]).unwrap();
-    let before = checked(&clean).unwrap_or_else(|out| panic!("{}", out.printed));
-    let context = Context::new(
-        corpus(&clean).expect("the corpus reads"),
-        checker::obtained_there(&clean).expect("the corpus reads"),
-        checker::bound_there(&clean).expect("the corpus reads"),
-        checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
-        checker::conditioned_there(&clean).expect("the corpus reads"),
-    );
-    let only = env::var("INVARIANCE_ONLY").ok();
-    let changes: Vec<Change> = changes()
-        .into_iter()
-        .filter(|c| matches!(c.rewrite, Rewrite::Line(_)))
-        .filter(|c| only.as_ref().is_none_or(|o| c.name.contains(o.as_str())))
-        .collect();
-    // Each change's corpus and the requires lines it rewrote, worked out
-    // here, since the clean record is read on this thread alone.
-    let work: Vec<ChangeRecords> = changes
+/// The text of a tree's proof files: each theorem's own lines, by its full
+/// name, and each file's lines outside every theorem, by its path.
+struct Lines {
+    theorems: BTreeMap<String, String>,
+    outside: BTreeMap<String, String>,
+}
+
+impl Lines {
+    /// Those of `tree`, whose corpus is `read`.
+    fn of(tree: &dyn Source, read: &Corpus) -> Lines {
+        let mut by_file: BTreeMap<&str, Vec<&Theorem>> = BTreeMap::new();
+        for scope in &read.scopes {
+            by_file.insert(&scope.path, Vec::new());
+        }
+        for thm in &read.theorems {
+            by_file.entry(&thm.path).or_default().push(thm);
+        }
+        let mut out = Lines {
+            theorems: BTreeMap::new(),
+            outside: BTreeMap::new(),
+        };
+        for (path, thms) in by_file {
+            let text = tree.read_text(path).expect("a proof file reads");
+            let mut outside = String::new();
+            for (i, line) in text.lines().enumerate() {
+                let own = thms.iter().find(|t| t.owns_line(i + 1));
+                let into = match own {
+                    Some(thm) => out.theorems.entry(thm.qualified()).or_default(),
+                    None if line.trim().is_empty() => continue,
+                    None => &mut outside,
+                };
+                into.push_str(line);
+                into.push('\n');
+            }
+            out.outside.insert(path.to_string(), outside);
+        }
+        out
+    }
+}
+
+/// What a change can reach. Every other theorem is checked and built from
+/// the text it is committed with, so it comes to what the committed corpus's
+/// check and builds made of it.
+/// Its Lean file alone may differ, in the names the writer gives requires
+/// lines by their line on the page, `r451_1`, where lines above it moved.
+struct Reached {
+    /// The theorems whose own lines it changed, or a line of their file
+    /// outside every theorem, or of a file theirs imports from; and each
+    /// theorem citing one of those, through others too.
+    theorems: BTreeSet<String>,
+    /// Those and the theorems they cite, through others too, which the Lean
+    /// writer reads to write them.
+    read: BTreeSet<String>,
+}
+
+/// The theorems of the corpus each theorem cites, by full name, a record a
+/// build proves by a Parley proof standing for that proof.
+fn citations(read: &Corpus) -> BTreeMap<String, BTreeSet<String>> {
+    let ours: BTreeSet<String> = read.theorems.iter().map(|t| t.qualified()).collect();
+    let mut proofs: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for record in &read.records {
+        proofs
+            .entry(record.qualified())
+            .or_default()
+            .extend(record.parley_proofs());
+    }
+    let mut out = BTreeMap::new();
+    for thm in &read.theorems {
+        let mut cites = BTreeSet::new();
+        for (full, _) in cited_items(thm) {
+            let named = proofs.get(&full).into_iter().flatten();
+            cites.extend(named.map(|p| p.to_string()));
+            cites.insert(full);
+        }
+        cites.retain(|c| ours.contains(c));
+        out.insert(thm.qualified(), cites);
+    }
+    out
+}
+
+/// What the change that wrote `tree` reaches, `clean` being the committed
+/// corpus's lines.
+fn reached(clean: &Lines, tree: &dyn Source) -> Reached {
+    let read = corpus(tree).expect("the changed corpus reads");
+    let now = Lines::of(tree, &read);
+    // The files whose own defines or imports changed, and those importing
+    // from them.
+    let mut files: BTreeSet<&str> = now
+        .outside
         .iter()
-        .map(|change| {
-            let done = changed(&clean, &context, change);
-            let thms = corpus(&done.tree)
-                .expect("the changed corpus reads")
-                .theorems;
-            let rewritten = thms
-                .iter()
-                .filter(|t| done.files.contains(&t.path))
-                .map(|t| (t.qualified(), rewritten_requires(&before, t)))
-                .collect();
-            ChangeRecords { done, rewritten }
-        })
+        .filter(|(path, text)| clean.outside.get(*path) != Some(*text))
+        .map(|(path, _)| path.as_str())
         .collect();
-    // The checks, which are the work, in the slots.
-    let now: Vec<BTreeMap<String, String>> =
-        in_order_slots(SLOTS, &work, || (), |_, w| records_now(w));
-    let mut compared = 0;
-    let mut differ = Vec::new();
-    for ((change, w), now) in changes.iter().zip(&work).zip(&now) {
-        for (name, now) in now {
-            let rewritten = &w.rewritten[name];
-            let omitted = |at: &str| rewritten.contains(at);
-            // What the rewrite turns round, the record before it must read
-            // the other way round to be what the record after it reads.
-            let flipped = |at: &str| change.turns_facing() && rewritten.contains(at);
-            let was = record::printed_but(
-                &before,
-                name,
-                &record::RequiresRewrite {
-                    omitted: &omitted,
-                    flipped: &flipped,
-                },
-            );
-            compared += 1;
-            if was != *now {
-                differ.push(format!(
-                    "{} | {name}\n--- was\n{was}--- now\n{now}",
-                    change.name
-                ));
+    loop {
+        let from = |module: &str| files.iter().any(|f| module_of(f) == module);
+        let more: Vec<&str> = read
+            .scopes
+            .iter()
+            .filter(|s| !files.contains(s.path.as_str()))
+            .filter(|s| {
+                s.imports.iter().any(|i| from(&i.module))
+                    || s.items.iter().any(|i| from(&i.module))
+            })
+            .map(|s| s.path.as_str())
+            .collect();
+        if more.is_empty() {
+            break;
+        }
+        files.extend(more);
+    }
+    let mut theorems: BTreeSet<String> = read
+        .theorems
+        .iter()
+        .filter(|t| {
+            let name = t.qualified();
+            files.contains(t.path.as_str())
+                || clean.theorems.get(&name) != now.theorems.get(&name)
+        })
+        .map(|t| t.qualified())
+        .collect();
+    let cites = citations(&read);
+    loop {
+        let more: Vec<String> = cites
+            .iter()
+            .filter(|(name, cited)| {
+                !theorems.contains(*name) && !cited.is_disjoint(&theorems)
+            })
+            .map(|(name, _)| name.clone())
+            .collect();
+        if more.is_empty() {
+            break;
+        }
+        theorems.extend(more);
+    }
+    let mut below = theorems.clone();
+    let mut todo: Vec<String> = theorems.iter().cloned().collect();
+    while let Some(name) = todo.pop() {
+        for cited in cites.get(&name).into_iter().flatten() {
+            if below.insert(cited.clone()) {
+                todo.push(cited.clone());
             }
         }
     }
-    // A test over nothing says nothing.
-    assert!(
-        only.is_some() || compared > 100,
-        "only {compared} records were compared"
-    );
-    assert!(differ.is_empty(), "{}", differ.join("\n"));
-}
-
-/// One change's corpus, and for each theorem of a file it changed, the
-/// requires lines it rewrote (`rewritten_requires`).
-struct ChangeRecords {
-    done: Changed,
-    rewritten: BTreeMap<String, BTreeSet<String>>,
-}
-
-/// The record of each theorem of a file the change rewrote, by its
-/// qualified name, its rewritten requires lines' citations left out.
-fn records_now(w: &ChangeRecords) -> BTreeMap<String, String> {
-    let after = checked(&w.done.tree).unwrap_or_else(|out| panic!("{}", out.printed));
-    w.rewritten
-        .iter()
-        .map(|(name, rewritten)| {
-            let omitted = |at: &str| rewritten.contains(at);
-            let now = record::printed_but(
-                &after,
-                name,
-                &record::RequiresRewrite {
-                    omitted: &omitted,
-                    flipped: &|_| false,
-                },
-            );
-            (name.clone(), now)
-        })
-        .collect()
+    Reached {
+        theorems,
+        read: below,
+    }
 }
 
 /// The requires lines of `after` whose fact is written otherwise than in
 /// the same theorem as `before` read it, by their place in their step,
 /// `requires line 1 of step 2`, or under a `let` or an `assume` by their
 /// line, `requires line on line 272`.
-fn rewritten_requires(before: &CheckedCorpus, after: &Theorem) -> BTreeSet<String> {
+fn rewritten_requires(before: &Corpus, after: &Theorem) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     let Some(was) = before
-        .corpus
         .theorems
         .iter()
         .find(|t| t.qualified() == after.qualified())
@@ -632,27 +658,37 @@ struct LeanOf {
     failures: Vec<String>,
 }
 
-/// The Lean of a changed corpus, the files alone kept that differ from
-/// `base`'s. The modules of what the table does not answer are not among a
-/// file's imports: `LeanOf::modules` has them once Lean is asked.
+/// The Lean of a changed corpus as `checked` read it, the files alone kept
+/// that differ from `base`'s. The modules of what the table does not answer
+/// are not among a file's imports: `LeanOf::modules` has them once Lean is
+/// asked. Each theorem of `reached` is written, or is among the failures.
 fn lean_of(
-    tree: &Memory,
+    checked: &CheckedCorpus,
+    reached: &BTreeSet<String>,
     table: &ModuleTable,
     base: &IndexMap<String, String>,
 ) -> LeanOf {
-    let front = changed_front(tree, &|_| true)
-        .unwrap_or_else(|out| panic!("the changed corpus reads:\n{}", out.printed));
-    let mut made = lean::make(&front.checked, table).expect("the Lean is made");
+    let mut made = lean::make(checked, table).expect("the Lean is made");
     let refused = |name: &str| {
-        let record = front.checked.theorems.get(name);
+        let record = checked.theorems.get(name);
         record.is_none_or(|r| !r.problems.is_empty())
     };
-    let failures = made
+    let mut failures: Vec<String> = made
         .failures()
         .iter()
         .filter(|f| !f.after && !refused(&f.name))
         .map(Failure::said)
         .collect();
+    // One not written after another is answered for by that one's failure,
+    // the writer's or the checker's; where there is none, it was lost.
+    let answered = !failures.is_empty() || reached.iter().any(|n| refused(n));
+    let lost = reached.iter().filter(|name| {
+        !answered
+            && !made
+                .files
+                .contains_key(&path_of_module(&names::module_of(name)))
+    });
+    failures.extend(lost.map(|name| format!("{name}: no Lean file was written")));
     let differ: BTreeSet<String> = made
         .files
         .iter()
@@ -687,289 +723,351 @@ impl LeanOf {
     }
 }
 
-/// A rewritten proof is one Lean accepts as well: the build of a changed
-/// corpus fails on nothing (`Made::failures`), and Lean accepts each file written otherwise than the
-/// corpus's is. A change's files are joined and read by one run of Lean
-/// (`lean_joined`), one change at a time, since a run holds several GB.
-/// INVARIANCE_ONLY keeps the changes whose name holds it, and
-/// INVARIANCE_DUMP keeps each joined text and what Lean said of it.
-#[test]
-fn a_rewritten_proof_is_one_lean_accepts() {
-    // As the sweep over Metamath, which runs the checker in each slot too.
-    env::set_var("PARLEY_THREADS", "1");
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    lean_gate::compiled(root, SLOTS).unwrap_or_else(|why| panic!("{why}"));
-    let clean = Memory::copy(&Disk::new(root), &["corpus", "proofs", "tests"]).unwrap();
-    let mut table = ModuleTable::read(&Disk::new(root)).expect("the table");
-    let base = lean_of(&clean, &table, &IndexMap::new()).made.files;
-    let only = env::var("INVARIANCE_ONLY").ok();
-    let changes: Vec<Change> = changes()
-        .into_iter()
-        .filter(|c| only.as_ref().is_none_or(|o| c.name.contains(o.as_str())))
-        .collect();
-    let context = Context::new(
-        corpus(&clean).expect("the corpus reads"),
-        checker::obtained_there(&clean).expect("the corpus reads"),
-        checker::bound_there(&clean).expect("the corpus reads"),
-        checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
-        checker::conditioned_there(&clean).expect("the corpus reads"),
-    );
-    let trees: Vec<Memory> = changes
-        .iter()
-        .map(|c| changed(&clean, &context, c).tree)
-        .collect();
-    let mut written: Vec<LeanOf> =
-        in_order_slots(SLOTS, &trees, || (), |_, tree| lean_of(tree, &table, &base));
-    // A run of Lean holds several GB, and the changed corpora as much.
-    drop(trees);
-    drop(context);
-    let asked: BTreeSet<Lookup> = written
-        .iter()
-        .flat_map(|lean| lean.made.unanswered.iter().cloned())
-        .collect();
-    if !asked.is_empty() {
-        table.ask(root, &asked, SLOTS).expect("Lean answers");
-    }
-    let dump = env::var("INVARIANCE_DUMP").ok();
-    let mut breaks: Vec<String> = Vec::new();
-    for (change, lean) in changes.iter().zip(&mut written) {
-        let modules = lean.modules(&table);
-        let refused = match lean.differ.is_empty() {
-            true => Vec::new(),
-            false => {
-                let (made, differ) = (&lean.made, &lean.differ);
-                let run =
-                    lean_gate::accepted_joined(root, made, differ, &modules, SLOTS)
-                        .unwrap_or_else(|why| panic!("{}: {why}", change.name));
-                if let Some(dir) = &dump {
-                    let at = Path::new(dir).join(change.name.replace(' ', "-"));
-                    fs::create_dir_all(&at).unwrap();
-                    fs::write(at.join("joined.lean"), &run.text).unwrap();
-                    fs::write(at.join("said"), &run.output).unwrap();
-                }
-                run.refused
-            }
-        };
-        println!(
-            "{}: {} files read, {} refusals, {} build failures",
-            change.name,
-            lean.differ.len(),
-            refused.len(),
-            lean.failures.len()
-        );
-        for (stage, said) in [("write", &lean.failures), ("lean", &refused)] {
-            let found = said.iter();
-            breaks.extend(found.map(|s| format!("{} | {stage} | {s}", change.name)));
-        }
-    }
-    assert!(breaks.is_empty(), "breaks:\n{}", breaks.join("\n"));
+/// A change's corpus, and what the change reaches in it.
+struct Work<'a> {
+    done: Changed<'a>,
+    reached: Reached,
+    /// Of a change to single lines, the requires lines it rewrote in each
+    /// theorem it reaches (`rewritten_requires`); None for any other.
+    rewritten: Option<BTreeMap<String, BTreeSet<String>>>,
 }
 
+/// What a changed corpus came to.
+struct Outcome {
+    /// Each problem the checker finds, and each theorem the Metamath build
+    /// does not build.
+    breaks: Vec<String>,
+    /// Each file the Metamath build makes otherwise than it is committed.
+    metamath: BTreeMap<String, String>,
+    /// Those files and every file they include, and as much for each
+    /// theorem reached whose file is as it was: what is verified.
+    to_verify: BTreeSet<String>,
+    lean: LeanOf,
+    /// The record of each theorem reached, by its full name, where the
+    /// change is one to single lines (`Work::rewritten`).
+    records: BTreeMap<String, String>,
+}
+
+/// What every changed corpus is checked and built against.
+struct Base<'a> {
+    clean: &'a Memory,
+    libraries: &'a Libraries,
+    table: &'a ModuleTable,
+    /// The Lean files of the committed corpus.
+    lean: &'a IndexMap<String, String>,
+}
+
+/// The changed corpus of `work` checked once, and both backends' files built
+/// from that one check, for the theorems the change reaches.
+fn outcome(base: &Base<'_>, work: &Work<'_>) -> Outcome {
+    let tree = &work.done.tree;
+    let reached = &work.reached;
+    let wanted = |thm: &Theorem| reached.read.contains(&thm.qualified());
+    let front = changed_front(tree, &wanted)
+        .unwrap_or_else(|out| panic!("the changed corpus reads:\n{}", out.printed));
+    let mut breaks: Vec<String> = front
+        .said()
+        .printed
+        .lines()
+        .filter(|l| l.contains(".proof:"))
+        .map(|l| format!("check | {l}"))
+        .collect();
+    let every = artifacts(&front.checked.corpus);
+    let asked: Vec<&Artifact> = every
+        .iter()
+        .filter(|a| reached.theorems.contains(&a.name))
+        .collect();
+    let shared = Shared::of(tree, &front.checked, base.libraries);
+    let mut metamath = BTreeMap::new();
+    let ordered = made_in_waves(&shared, &asked, unmeasured, |artifact, made| {
+        match made {
+            MadeAs::Made { text, .. } => {
+                let path = artifact.path();
+                if tree.read_text(&path).ok().as_ref() != Some(text) {
+                    metamath.insert(path, text.clone());
+                }
+                true
+            }
+            MadeAs::Failed(problem) => {
+                breaks.push(format!("elaborate | {problem}"));
+                false
+            }
+            // What it waits on is a break of its own.
+            MadeAs::After { .. } => false,
+        }
+    });
+    if let Err(problem) = ordered {
+        breaks.push(format!("elaborate | {problem}"));
+    }
+    let mut to_verify = BTreeSet::new();
+    if !metamath.is_empty() {
+        let built = built_over(base.clean, &metamath);
+        for artifact in &asked {
+            let path = artifact.path();
+            // One not built is said above, and has no file.
+            if let Ok(text) = built.read_text(&path) {
+                if !to_verify.contains(&path) {
+                    to_verify.extend(included(&built, &path, &text));
+                }
+            }
+        }
+    }
+    let records = work.rewritten.iter().flatten().map(|(name, rewritten)| {
+        let omitted = |at: &str| rewritten.contains(at);
+        let rewrite = record::RequiresRewrite {
+            omitted: &omitted,
+            flipped: &|_| false,
+        };
+        let now = record::printed_but(&front.checked, name, &rewrite);
+        (name.clone(), now)
+    });
+    Outcome {
+        records: records.collect(),
+        lean: lean_of(&front.checked, &reached.theorems, base.table, base.lean),
+        breaks,
+        metamath,
+        to_verify,
+    }
+}
+
+/// The committed tree with the files a change built in it.
+fn built_over<'a>(clean: &'a Memory, made: &BTreeMap<String, String>) -> Overlay<'a> {
+    let mut tree = Overlay::new(clean);
+    for (path, text) in made {
+        tree.write(path, text.clone().into_bytes());
+    }
+    tree
+}
+
+/// The records of a change to single lines that are not what the corpus
+/// had, in `before`. A rewrite that changes only how a line is spelt leaves
+/// what the checker hands the build as it was: each theorem has the record
+/// it had (`record::printed_but`), so the build is handed one meaning
+/// however a line spells it. A requires line the rewrite changed may be read
+/// under another binding that fits it as well, `triangle` at the points of
+/// an equation turned round, so its own citation is left out.
+fn records_changed(
+    before: &CheckedCorpus,
+    change: &Change,
+    work: &Work<'_>,
+    now: &BTreeMap<String, String>,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    for (name, rewritten) in work.rewritten.iter().flatten() {
+        let omitted = |at: &str| rewritten.contains(at);
+        // What the rewrite turns round, the record before it must read the
+        // other way round to be what the record after it reads.
+        let flipped = |at: &str| change.turns_facing() && rewritten.contains(at);
+        let rewrite = record::RequiresRewrite {
+            omitted: &omitted,
+            flipped: &flipped,
+        };
+        let was = record::printed_but(before, name, &rewrite);
+        if was != now[name] {
+            out.push(format!(
+                "record | {name}\n--- was\n{was}--- now\n{}",
+                now[name]
+            ));
+        }
+    }
+    out
+}
+
+/// What Lean says of the files a change wrote otherwise than the corpus's
+/// are, joined and read by one run (`lean_joined`): each it refuses, and
+/// each the writer could not write. INVARIANCE_DUMP keeps the joined text
+/// and what Lean said of it.
+fn lean_breaks(
+    root: &Path,
+    change: &Change,
+    lean: &mut LeanOf,
+    table: &ModuleTable,
+) -> Vec<String> {
+    let modules = lean.modules(table);
+    let mut refused = Vec::new();
+    if !lean.differ.is_empty() {
+        let run =
+            lean_gate::accepted_joined(root, &lean.made, &lean.differ, &modules, SLOTS)
+                .unwrap_or_else(|why| panic!("{}: {why}", change.name));
+        if let Ok(dir) = env::var("INVARIANCE_DUMP") {
+            let at = Path::new(&dir).join(change.name.replace(' ', "-"));
+            fs::create_dir_all(&at).unwrap();
+            fs::write(at.join("joined.lean"), &run.text).unwrap();
+            fs::write(at.join("said"), &run.output).unwrap();
+        }
+        refused = run.refused;
+    }
+    let unwritten = lean.failures.iter().map(|s| format!("write | {s}"));
+    unwritten
+        .chain(refused.iter().map(|s| format!("lean | {s}")))
+        .collect()
+}
+
+/// A proof respelt means what it said, to the checker and to both backends:
+/// the corpus as each change rewrites it checks with no problem; each
+/// theorem elaborates, and what it elaborates to verifies; the Lean build
+/// fails on nothing, and Lean accepts each file written otherwise than the
+/// corpus's; and a change to single lines leaves the checker's records as
+/// they were (`records_changed`).
+///
+/// A changed corpus is checked once, and only for the theorems the change
+/// reaches (`Reached`): the rest is what the committed corpus's own check
+/// and builds answer for. INVARIANCE_ONLY keeps the changes whose name holds
+/// it, to work on one change; the known breaks are then those of the changes
+/// kept.
 #[test]
 fn a_proof_means_what_it_says_however_it_spells_it() {
-    // Each checker run's front end prepares the whole corpus once per worker
-    // thread (`checker::front_worker`), and this test runs the checker on
-    // every changed corpus in each of its slots, round after round, so the
-    // threads multiply: on 8 threads a run went past 81 minutes where one
-    // thread takes about 15. One thread a run until the front end prepares
-    // the corpus once and shares it among its workers, which is the fix this
-    // stands in for.
-    env::set_var("PARLEY_THREADS", "1");
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let began = Instant::now();
+    let stage = |what: &str| println!("{what}: {}s", began.elapsed().as_secs());
+    // The committed corpus is checked and written alone, on every thread.
+    env::set_var("PARLEY_THREADS", SLOTS.to_string());
+    lean_gate::compiled(root, SLOTS).unwrap_or_else(|why| panic!("{why}"));
     let clean = Memory::copy(&Disk::new(root), &["corpus", "proofs", "tests"]).unwrap();
-    let base = checker::run(&clean);
+    let before = checked(&clean).unwrap_or_else(|out| panic!("{}", out.printed));
+    let problems: Vec<String> = before
+        .theorems
+        .values()
+        .flat_map(|r| r.problems.iter().map(|p| p.to_string()))
+        .collect();
     assert!(
-        base.printed.contains("\n0 problem(s)\n"),
+        problems.is_empty(),
         "the corpus is not clean, so a change proves nothing:\n{}",
-        base.printed
+        problems.join("\n")
     );
-    // INVARIANCE_ONLY keeps the changes whose name holds it, to work on one
-    // change; the known breaks are then those of the changes kept.
+    let mut table = ModuleTable::read(&Disk::new(root)).expect("the table");
+    let written = lean::make(&before, &table).expect("the Lean is made").files;
+    let facts = Arc::new(Facts::of(&clean, SLOTS));
+    stage("the committed corpus read");
     let only = env::var("INVARIANCE_ONLY").ok();
     let changes: Vec<Change> = changes()
         .into_iter()
         .filter(|c| only.as_ref().is_none_or(|o| c.name.contains(o.as_str())))
         .collect();
-    let context = Context::new(
-        corpus(&clean).expect("the corpus reads"),
-        checker::obtained_there(&clean).expect("the corpus reads"),
-        checker::bound_there(&clean).expect("the corpus reads"),
-        checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
-        checker::conditioned_there(&clean).expect("the corpus reads"),
-    );
-    let trees: Vec<Changed> = changes
-        .iter()
-        .map(|c| changed(&clean, &context, c))
-        .collect();
-    let mut found: BTreeSet<String> = BTreeSet::new();
-    // What the checker says of each changed corpus.
-    let checked: Vec<String> = in_order_slots(
+    // From here a slot holds one changed corpus, on one thread.
+    env::set_var("PARLEY_THREADS", "1");
+    let lines = Lines::of(&clean, &before.corpus);
+    let committed = &before.corpus;
+    let work: Vec<Work<'_>> = in_order_slots(
         SLOTS,
-        &trees,
-        || (),
-        |_, done| match changed_front(&done.tree, &|_| true) {
-            Ok(front) => front.said().printed,
-            Err(out) => out.printed,
+        &changes,
+        || Context::new(&facts),
+        |context, change| {
+            let done = changed(&clean, context, change);
+            let reached = reached(&lines, &done.tree);
+            let rewritten = matches!(change.rewrite, Rewrite::Line(_)).then(|| {
+                corpus(&done.tree)
+                    .expect("the changed corpus reads")
+                    .theorems
+                    .iter()
+                    .filter(|t| reached.theorems.contains(&t.qualified()))
+                    .map(|t| (t.qualified(), rewritten_requires(committed, t)))
+                    .collect()
+            });
+            Work {
+                done,
+                reached,
+                rewritten,
+            }
         },
     );
-    for ((change, done), said) in changes.iter().zip(&trees).zip(&checked) {
-        println!(
-            "{}: {} lines in {} files, {} theorems changed, {} left alone",
-            change.name,
-            done.lines,
-            done.files.len(),
-            done.theorems.len(),
-            done.declined.len()
-        );
-        for d in &done.declined {
-            println!("    left alone {}: {}", d.theorem, d.why);
-        }
-        assert!(done.lines > 0, "{} changes no line", change.name);
-        for line in said.lines().filter(|l| l.contains(".proof:")) {
-            found.insert(format!("{} | check | {line}", change.name));
-        }
-    }
-    // Every theorem of a changed file, elaborated against set.mm read once.
-    // A thread has a library of its own on what was read, and reads each
-    // changed corpus it is asked a theorem of once.
-    // Each with the theorems of the same change it cites, which are built
-    // first, as the build builds what a theorem cites before it: a theorem a
-    // change wrote, a lemma lifted out of a block, has no file until then.
-    let mut work: Vec<(usize, String, Vec<String>)> = Vec::new();
-    for (i, done) in trees.iter().enumerate() {
-        let thms = corpus(&done.tree)
-            .expect("the changed corpus reads")
-            .theorems;
-        let changed: BTreeSet<String> = thms
-            .iter()
-            .filter(|t| done.files.contains(&t.path))
-            .map(|t| t.qualified())
-            .collect();
-        for thm in &thms {
-            if done.files.contains(&thm.path) {
-                let cites: Vec<String> = cited_items(thm)
-                    .into_iter()
-                    .map(|(c, _)| c)
-                    .filter(|c| changed.contains(c) && *c != thm.qualified())
-                    .collect();
-                work.push((i, thm.qualified(), cites));
-            }
-        }
-    }
-    let read = library(root, None)
-        .expect(
-            "set.mm is found: say where it is with SET_MM, or leave a copy at the root",
-        )
-        .shared();
-    // What each change built, verified as the gate verifies the tree: every
-    // file the tree holds, each built one in place of the one committed.
-    // Only a change that built some file otherwise than it is committed is
-    // verified, since the committed files are the gate's to verify.
-    let mut made: Vec<BTreeMap<String, String>> =
-        trees.iter().map(|_| BTreeMap::new()).collect();
-    let mut finished: Vec<BTreeSet<String>> =
-        trees.iter().map(|_| BTreeSet::new()).collect();
-    let mut pending: Vec<&(usize, String, Vec<String>)> = work.iter().collect();
-    while !pending.is_empty() {
-        let mut ready: Vec<&(usize, String, Vec<String>)> = pending
-            .iter()
-            .copied()
-            .filter(|(i, _, cites)| cites.iter().all(|c| finished[*i].contains(c)))
-            .collect();
-        // Theorems citing each other round about are built as they stand.
-        if ready.is_empty() {
-            ready = pending.clone();
-        }
-        pending.retain(|w| !ready.contains(w));
-        // Each change's tree with what it has built so far, where this round
-        // builds any of it.
-        let overlays: Vec<Option<Memory>> = trees
-            .iter()
-            .zip(&made)
-            .enumerate()
-            .map(|(i, (t, m))| {
-                if !ready.iter().any(|(j, _, _)| *j == i) {
-                    return None;
-                }
-                let mut o = Overlay::new(&t.tree);
-                for (path, text) in m {
-                    o.write(path, text.clone().into_bytes());
-                }
-                Some(Memory::copy(&o, &["corpus", "proofs", "tests"]).unwrap())
-            })
-            .collect();
-        let jobs: Vec<(usize, String)> =
-            ready.iter().map(|(i, n, _)| (*i, n.clone())).collect();
-        let built = in_order_slots(
-            SLOTS,
-            &jobs,
-            || (Library::new(Arc::clone(&read)), BTreeMap::new()),
-            |(lib, loaded): &mut (Library, BTreeMap<usize, Loaded>), (i, name)| {
-                let tree = loaded.entry(*i).or_insert_with(|| {
-                    let overlay =
-                        overlays[*i].as_ref().expect("a tree this round builds");
-                    Loaded::with_checked(overlay, round_checked(overlay, *i, &jobs))
-                });
-                tree.elaborate(name, lib, Options::default())
-                    .map(|e| e.text)
-                    .map_err(|p| format!("{} | elaborate | {p}", changes[*i].name))
-            },
-        );
-        for ((i, name), result) in jobs.iter().zip(built) {
-            finished[*i].insert(name.clone());
-            match result {
-                Ok(text) => {
-                    let path = path_of(name);
-                    if trees[*i].tree.read_text(&path).ok().as_deref()
-                        != Some(text.as_str())
-                    {
-                        made[*i].insert(path, text);
-                    }
-                }
-                Err(broke) => {
-                    found.insert(broke);
-                }
-            }
-        }
-    }
+    stage("the corpus respelt");
     let libraries = Libraries::read_verifying_often(
         &where_set_mm(None, root)
             .expect("set.mm is found: say where it is with SET_MM"),
     )
     .expect("set.mm reads");
-    // A few at a time: each verification runs on every core already, and
-    // holds a copy of set.mm of its own.
-    let to_verify: Vec<usize> =
-        (0..trees.len()).filter(|&i| !made[i].is_empty()).collect();
+    let base = Base {
+        clean: &clean,
+        libraries: &libraries,
+        table: &table,
+        lean: &written,
+    };
+    // The change that reaches the most first, so that none is left running
+    // alone at the end.
+    let mut order: Vec<usize> = (0..work.len()).collect();
+    order.sort_by_key(|&i| Reverse(work[i].reached.read.len()));
+    let came = in_order_slots(SLOTS, &order, || (), |_, &i| outcome(&base, &work[i]));
+    let mut outcomes: BTreeMap<usize, Outcome> = order.into_iter().zip(came).collect();
+    stage("checked and built");
+    let mut found: BTreeSet<String> = BTreeSet::new();
+    let mut compared = 0;
+    for ((change, w), out) in changes.iter().zip(&work).zip(outcomes.values()) {
+        println!(
+            "{}: {} lines in {} files, {} theorems reached, {} changed, {} left alone",
+            change.name,
+            w.done.lines,
+            w.done.files.len(),
+            w.reached.theorems.len(),
+            w.done.theorems.len(),
+            w.done.declined.len()
+        );
+        for d in &w.done.declined {
+            println!("    left alone {}: {}", d.theorem, d.why);
+        }
+        assert!(w.done.lines > 0, "{} changes no line", change.name);
+        compared += out.records.len();
+        let records = records_changed(&before, change, w, &out.records);
+        let breaks = out.breaks.iter().chain(&records);
+        found.extend(breaks.map(|b| format!("{} | {b}", change.name)));
+    }
+    let theorems: usize = work.iter().map(|w| w.reached.theorems.len()).sum();
+    drop(work);
+    // A test over nothing says nothing.
+    assert!(
+        only.is_some() || compared > 100,
+        "only {compared} records were compared"
+    );
+    // A few at a time: each verification holds a copy of set.mm of its own.
+    let to_verify: Vec<usize> = outcomes
+        .iter()
+        .filter(|(_, out)| !out.metamath.is_empty())
+        .map(|(&i, _)| i)
+        .collect();
     let verdicts = in_order_slots(
         VERIFYING,
         &to_verify,
         || (),
-        |_, &i| {
-            let mut tree = Overlay::new(&trees[i].tree);
-            for (path, text) in &made[i] {
-                tree.write(path, text.clone().into_bytes());
-            }
-            let every = verified(&corpus(&tree).expect("the changed corpus reads"));
-            verify::run(&tree, &every, Some(&libraries))
+        |_, i| {
+            let out = &outcomes[i];
+            let every: Vec<String> = out.to_verify.iter().cloned().collect();
+            verify::run(&built_over(&clean, &out.metamath), &every, Some(&libraries))
         },
     );
-    for (&i, said) in to_verify.iter().zip(verdicts) {
+    for (i, said) in to_verify.iter().zip(verdicts) {
         println!(
             "{}: {} files built otherwise, verified",
-            changes[i].name,
-            made[i].len()
+            changes[*i].name,
+            outcomes[i].metamath.len()
         );
         if !said.green() {
             found.insert(format!(
                 "{} | verify | {}",
-                changes[i].name,
+                changes[*i].name,
                 said.printed.trim().replace('\n', " | ")
             ));
         }
     }
+    stage("verified");
+    let asked: BTreeSet<Lookup> = outcomes
+        .values()
+        .flat_map(|out| out.lean.made.unanswered.iter().cloned())
+        .collect();
+    if !asked.is_empty() {
+        table.ask_kept(root, &asked, SLOTS).expect("Lean answers");
+    }
+    // One run of Lean at a time, since each holds several GB.
+    for (change, out) in changes.iter().zip(outcomes.values_mut()) {
+        let breaks = lean_breaks(root, change, &mut out.lean, &table);
+        println!(
+            "{}: {} Lean files read, {} breaks",
+            change.name,
+            out.lean.differ.len(),
+            breaks.len()
+        );
+        found.extend(breaks.iter().map(|b| format!("{} | {b}", change.name)));
+    }
+    stage("read by Lean");
     let known: BTreeSet<String> = KNOWN
         .iter()
         .filter(|k| {
@@ -979,19 +1077,13 @@ fn a_proof_means_what_it_says_however_it_spells_it() {
         })
         .map(|s| s.to_string())
         .collect();
-    let new: Vec<&String> = found.difference(&known).collect();
-    let gone: Vec<&String> = known.difference(&found).collect();
-    println!("{} theorems elaborated, {} breaks", work.len(), found.len());
+    let new: Vec<&str> = found.difference(&known).map(String::as_str).collect();
+    let gone: Vec<&str> = known.difference(&found).map(String::as_str).collect();
+    println!("{theorems} theorems built, {} breaks", found.len());
     assert!(
         new.is_empty() && gone.is_empty(),
         "breaks not known:\n{}\n\nknown breaks no longer found:\n{}",
-        new.iter()
-            .map(|s| s.as_str())
-            .collect::<Vec<_>>()
-            .join("\n"),
-        gone.iter()
-            .map(|s| s.as_str())
-            .collect::<Vec<_>>()
-            .join("\n")
+        new.join("\n"),
+        gone.join("\n")
     );
 }

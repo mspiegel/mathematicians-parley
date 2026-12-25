@@ -92,7 +92,7 @@ fn named(ctx: &Context, path: &str, text: &str, levels: usize) -> Rewritten {
                 continue;
             }
         };
-        let scope = &ctx.corpus.scopes[thm.scope];
+        let scope = &ctx.facts.corpus.scopes[thm.scope];
         for d in thm.defines.iter().chain(&scope.defines) {
             if let Some(name) = d.text.split_whitespace().next() {
                 taken.insert(name.to_string());
