@@ -1007,27 +1007,6 @@ impl<'a> Writer<'a> {
         self.integers.iter().find(|s| s.term.spelt_alike(node))
     }
 
-    /// This writer where these lines hold as well: what they bound added to
-    /// its own.
-    /// The writer inside a quantifier over a number system, "for all x ∈
-    /// ℝ" or "there is x ∈ ℕ": its letter introduced and bounded by the
-    /// set, as `quantified` writes the body. None for a quantifier over
-    /// anything else.
-    pub fn inside_number_quantifier(
-        &self,
-        letter: &Node,
-        set: &Node,
-    ) -> Option<Writer<'a>> {
-        if set.notation() != NUMBER_SYSTEMS || !letter.is_name() {
-            return None;
-        }
-        let system = system_of(set)?;
-        let mut inner = self.with_letters(self.letters.clone());
-        inner.introduce(&letter.text(), system);
-        inner.bounds = self.inside_binder(letter, set);
-        Some(inner)
-    }
-
     /// This writer with `letter` bounded by the set it runs over, as a
     /// quantifier's letter is (`inside_binder`): the argument of a function
     /// the header lets, read in its domain.

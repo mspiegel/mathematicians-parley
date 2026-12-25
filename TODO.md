@@ -123,3 +123,17 @@ The Lean writer does not write:
   every t: it writes the root as a complex number.
 - `∫(a to b) f(t) dt` in a step citing a theorem whose statement defines f
   by `let f(t) = …`.
+
+## What a Lean statement says, checked against the page
+
+Lean checks each proof, and not that the statement proved is the page's. The
+gate reads each statement back only to see that nothing in it is computed in
+a type that stops at 0 or rounds.
+
+To do:
+
+- Read each statement Lean elaborated back as a formula of the page, and
+  compare the two whole: every term, relation and quantifier.
+- Prove in Lean, as tests, that Parley's defines of the calculus say what
+  Mathlib's definitions do: a limit, continuity, `f has derivative L at c`
+  and `HasDerivAt`, a series, the integral. No Parley proof rests on them.

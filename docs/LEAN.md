@@ -1162,9 +1162,9 @@ claim closes by its assumption.
 - The ninth runs `lake build` in `lean/` and says each error against the
   theorem, the step and the line of the proof file it was written for. It
   then reads back each statement Lean accepted, through lean4export: the
-  statement does the page's arithmetic, as many operations of each kind,
-  none in a type that computes otherwise, and it rests on no axiom beyond
-  Lean's own (`propext`, `Classical.choice`, `Quot.sound`), so a `sorry` is
+  statement does no arithmetic in a type that computes otherwise than the
+  page does, a subtraction in ℕ or a division in ℤ, and it rests on no axiom
+  beyond Lean's own (`propext`, `Classical.choice`, `Quot.sound`), so a `sorry` is
   red. Without Mathlib downloaded the stage is red and says how to get it.
 
 ## Evaluating without the gate

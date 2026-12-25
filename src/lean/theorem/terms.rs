@@ -1,7 +1,6 @@
 //! Terms, orders and rational casts of Lean statements.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::slice;
 
 use super::super::congruence::Congruences;
 use super::super::doc::{
@@ -1376,35 +1375,6 @@ pub fn as_item(sources: &Sources, thm: &Theorem, rec: &CheckedTheorem) -> Route<
     let module = super::super::names::module_of(&thm.qualified());
     let decl = format!("{module}.{}", snake(&thm.name));
     let n = stated.conclusion.len();
-    let conclusion: Vec<Node> =
-        stated.conclusion.iter().map(|c| c.says.clone()).collect();
-    let mut arithmetic = super::super::readback::page_arithmetic(&writer, &conclusion);
-    // Each hypothesis counted as the statement writes it: before the
-    // integers it says a term is, `g(j) + 0 ∈ ℤ` as the `∃ m : ℤ` it states
-    // and not as the fact it gives what follows, each integer proved from it
-    // set aside, `g(j)` of it read without the 0 among them
-    // (`statement::binders`).
-    for sentence in hypothesis_sentences(thm, rec)
-        .into_iter()
-        .flat_map(|(_, s)| s)
-    {
-        let mut before = writer.with_letters(writer.letters.clone());
-        if let Some(name) = sentence.name.as_deref() {
-            before.integers.retain(|i| {
-                !i.proof
-                    .text()
-                    .split(|c: char| !c.is_alphanumeric() && c != '_')
-                    .any(|word| word == name)
-            });
-        }
-        let node = slice::from_ref(&sentence.node);
-        for (op, n) in super::super::readback::page_arithmetic(&before, node) {
-            *arithmetic.entry(op).or_insert(0) += n;
-        }
-    }
-    for (op, n) in recursion_arithmetic(&writer, thm, rec) {
-        *arithmetic.entry(op).or_insert(0) += n;
-    }
     let sentences = stated
         .conclusion
         .into_iter()
@@ -1415,7 +1385,6 @@ pub fn as_item(sources: &Sources, thm: &Theorem, rec: &CheckedTheorem) -> Route<
             says: c.says,
             prop: c.prop,
             part: projection_path(i, n),
-            arithmetic: arithmetic.clone(),
             general: None,
             domains: writer.domains.clone(),
         })

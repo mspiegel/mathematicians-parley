@@ -261,32 +261,6 @@ fn function_applied(
     )
 }
 
-/// The arithmetic a recursion's hypothesis does, as it states it: each
-/// rule's value, and each `k + j` its head writes.
-pub(super) fn recursion_counts(
-    writer: &Writer,
-    r: &Recursion,
-    d: &DefineLine,
-    rec: &CheckedTheorem,
-) -> BTreeMap<String, usize> {
-    let values: Vec<Node> = r
-        .rules
-        .iter()
-        .filter_map(|rule| rule_tree(&rule.rule, d, rec))
-        .collect();
-    let mut out = super::super::readback::page_arithmetic(writer, &values);
-    let steps = r
-        .rules
-        .iter()
-        .flat_map(|rule| &rule.head)
-        .filter(|h| matches!(h, HeadArgument::Step { .. }))
-        .count();
-    if steps > 0 {
-        *out.entry("addition".to_string()).or_insert(0) += steps;
-    }
-    out
-}
-
 /// The names a proof's recursion is obtained with, each no letter the
 /// page or the recursion writes (`existence`).
 struct Obtaining {

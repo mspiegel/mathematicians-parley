@@ -12,6 +12,9 @@
 //! definition the right side of it from the left. One direction is enough:
 //! the lemma applied either way has the whole statement to match.
 //!
+//! A define of a proof's own file is no item of the library: what it says is
+//! that file's, and the file's statements use it.
+//!
 //! An item marked `open` has no lemma to be asked against, and is not asked.
 //! Nor is a definition that only introduces a symbol: it has no `then` line
 //! for a step to claim, and what it says, the `defines` field, is written
@@ -19,7 +22,7 @@
 
 use indexmap::IndexSet;
 
-use crate::corpus::{cited_items, corpus};
+use crate::corpus::{cited_items, corpus, in_stdlib};
 use crate::said::Said;
 use crate::source::Source;
 use crate::Problem;
@@ -36,6 +39,7 @@ pub fn untested(source: &dyn Source) -> Result<Vec<String>, Problem> {
         .iter()
         .filter(|r| {
             r.kind.is_item()
+                && in_stdlib(&r.qualified())
                 && !r.conclusions.is_empty()
                 && !cited.contains(&r.qualified())
         })

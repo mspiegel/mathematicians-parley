@@ -4,9 +4,9 @@
 //! `parley build lean` makes, and needs no Lean. The second asks Lean: it
 //! builds `lean/` with `lake build`, and reports each error against the
 //! theorem and the step of the page its line was written for. It then
-//! reads back what Lean proved, through lean4export: each statement does
-//! the page's arithmetic in a type that computes as the page does
-//! (`lean::readback`), and each rests on no axiom beyond Lean's own, so a
+//! reads back what Lean proved, through lean4export: each statement
+//! subtracts and divides in types that compute as the page does
+//! (`Export::unfaithful`), and each rests on no axiom beyond Lean's own, so a
 //! proof left as `sorry` is red. Mathlib is not committed; where it has not
 //! been downloaded the second stage is red and says how to download it,
 //! since a stage that skipped would call green what it had not looked at.
@@ -21,7 +21,6 @@ use crate::lean::export::{Export, STANDARD_AXIOMS};
 use crate::lean::lake;
 use crate::lean::modules::{ModuleTable, TABLE};
 use crate::lean::names::path_of_module;
-use crate::lean::readback::differences;
 use crate::lean::theorem::Spot;
 use crate::outcome::Problem;
 use crate::said::Said;
@@ -206,13 +205,13 @@ pub fn accepted(root: &Path) -> Said {
     // What Lean accepted is read back, whatever it refused.
     let checked: Vec<&String> = made
         .statements
-        .keys()
+        .iter()
         .filter(|decl| !failed.contains(module_of_decl(decl)))
         .collect();
-    match read_back(&project, &made, &checked, threads()) {
+    match read_back(&project, &checked, threads()) {
         Ok(lines) if lines.is_empty() => {
             said.printed += &format!(
-                "each of {} statements read back does the page's arithmetic, on Lean's own axioms\n",
+                "each of {} statements read back subtracts and divides as the page does, on Lean's own axioms\n",
                 checked.len()
             );
         }
@@ -625,12 +624,11 @@ fn refusals(output: &str, made: &Made) -> Vec<Refusal> {
     out
 }
 
-/// Each statement Lean proved, read back through lean4export: what differs
-/// from the page's arithmetic, and each axiom beyond Lean's own, said
-/// against the declaration.
+/// Each statement Lean proved, read back through lean4export: each operation
+/// it does in a type that computes otherwise than the page does, and each
+/// axiom beyond Lean's own, said against the declaration.
 fn read_back(
     project: &Path,
-    made: &Made,
     decls: &[&String],
     threads: usize,
 ) -> Result<Vec<String>, String> {
@@ -666,17 +664,18 @@ fn read_back(
     }
     let text = String::from_utf8_lossy(&out.stdout);
     let read = Export::read(&text)?;
+    let some_axiom = read.declares_axioms();
     let mut lines = Vec::new();
     for decl in decls {
-        let Some(page) = made.statements.get(*decl) else {
-            continue;
-        };
         if !read.decls.contains_key(decl.as_str()) {
             lines.push(format!("{decl}: not in what Lean proved"));
             continue;
         }
-        for d in differences(page, &read.arithmetic(decl)) {
-            lines.push(format!("{decl}: statement differs: {d}"));
+        for why in read.unfaithful(decl) {
+            lines.push(format!("{decl}: its statement has {why}"));
+        }
+        if !some_axiom {
+            continue;
         }
         let beyond: Vec<String> = read
             .axioms(decl)

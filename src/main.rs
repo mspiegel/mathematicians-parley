@@ -11,6 +11,7 @@ use parley::source::Disk;
 use parley::tools::build::lean;
 #[cfg(feature = "peak-counting")]
 use parley::tools::build::{self, metamath};
+use parley::tools::gate::Tree;
 use parley::tools::renumber::Run;
 use parley::tools::{gate, lean_gate, renumber};
 
@@ -29,7 +30,7 @@ const USAGE: &str = "usage: parley check [name]
        parley build all
        parley evaluate metamath [name …]
        parley evaluate lean [name …]
-       parley gate
+       parley gate [built]
        parley renumber <theorem> <steps> <shift> [--dry-run]
          <steps> is 4.2..4.9, 4.2.. (to the end of its block) or 4.2;
          <shift> is +n or -n, or ^1 to lift the steps under one step
@@ -140,8 +141,7 @@ fn command() -> ExitCode {
     }
     // At most this many arguments, for each command.
     let most = match sub.as_str() {
-        "gate" => 0,
-        "check" => 1,
+        "gate" | "check" => 1,
         // Every theorem named is read in one run, so any number may be.
         "evaluate" => usize::MAX,
         "build" => usize::MAX,
@@ -184,6 +184,12 @@ fn command() -> ExitCode {
                 None => refuse("evaluate takes a backend: metamath or lean"),
             }
         }
-        _ => say(gate::run(root)),
+        _ => match rest.first().map(String::as_str) {
+            None => say(gate::run(root, Tree::AsFound)),
+            Some("built") => say(gate::run(root, Tree::JustBuilt)),
+            Some(other) => refuse(&format!(
+                "gate takes nothing, or built after parley build all, and not {other}"
+            )),
+        },
     }
 }

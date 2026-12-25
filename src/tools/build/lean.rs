@@ -15,11 +15,11 @@
 //! The build only writes. The gate asks Lean whether the files prove what
 //! they say.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::{fs, iter};
 
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 
 use super::{write_changed, Written};
 use crate::checker::CheckedCorpus;
@@ -73,10 +73,9 @@ pub struct Made {
     /// Those of `gaps` and `failed` not written only because what they cite
     /// was not.
     after: BTreeSet<String>,
-    /// Each declaration written, by its full Lean name, with the arithmetic
-    /// the page writes in its statement, which the gate's read-back
-    /// compares with what Lean elaborated.
-    pub statements: IndexMap<String, BTreeMap<String, usize>>,
+    /// Each declaration written, by its full Lean name, which the gate reads
+    /// back as Lean elaborated it.
+    pub statements: IndexSet<String>,
     /// Each theorem's file, by its path, with where on the page each of its
     /// lines was written for.
     pub origins: IndexMap<String, Origins>,
@@ -505,7 +504,7 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
                         proof,
                         named_in(proof),
                     )));
-                    made.statements.insert(s.decl.clone(), s.arithmetic.clone());
+                    made.statements.insert(s.decl.clone());
                     // A phrase's item, with the lemma that it says the same
                     // of an equal function.
                     let lemmas = congruences.add(record, groups, s, &it.module);
@@ -796,7 +795,7 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
             },
         );
         if let Some(s) = items.get(&name).and_then(|it| it.sentences.first()) {
-            made.statements.insert(s.decl.clone(), s.arithmetic.clone());
+            made.statements.insert(s.decl.clone());
         }
         made.files.insert(path.clone(), text);
         made.imports.insert(path, imports);

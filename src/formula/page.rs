@@ -1299,7 +1299,9 @@ fn read_also(
 }
 
 /// `meaning` with `with` put first in what the "there is" at `exists`,
-/// which introduces `letter`, asks of it, after the bound it writes.
+/// which introduces `letter`, asks of it, after the bound it writes. `with`
+/// was read from a text of its own, so it stands in `meaning` as read from
+/// none (`Node::unwritten`): nothing cuts its text from the claim's.
 fn asked_also(
     meaning: Node,
     exists: &[usize],
@@ -1308,6 +1310,7 @@ fn asked_also(
     g: &Grammar,
     at: (&str, usize),
 ) -> Checked<Node> {
+    let with = with.unwritten();
     let binders = g.binders();
     let node = node_at(&meaning, exists);
     let count = node.children().len();

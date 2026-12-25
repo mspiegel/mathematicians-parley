@@ -18,7 +18,9 @@
 #             backends' files, then parley gate, whose last stage runs
 #             Lean over every Lean file, as `parley evaluate lean` does,
 #             and reads each statement back (src/tools/gate.rs lists its
-#             nine stages); with --branch, no gate, and no Lean is run
+#             nine stages, of which three make again what the build has
+#             just made, and are left out where it ended well); with
+#             --branch, no gate, and no Lean is run
 #   test:     cargo nextest run --release            (target/release)
 #             then, at the full level only, the oracle (tests/oracle.rs),
 #             which is ignored by default; then, at both levels, the
@@ -66,7 +68,8 @@
 # --no-run: without it there is no parley and no test binary of this tree,
 # and what ran would be an earlier compile's, so every step after it is
 # skipped and said to be. A failed parley build is no such stop: the gate
-# builds afresh and compares, so stale files are its failure to report.
+# then runs all nine of its stages, which build afresh and compare, so stale
+# files are its failure to report.
 # The run ends with what failed and what was skipped.
 #
 # The tests read the built files, and parley build rewrites any that are out
@@ -200,8 +203,10 @@ release_lane() {
     fi
     step release "parley build all" parley_build && built=yes
     if [ -z "$branch" ]; then
+        # A build that ended well has checked the corpus and written every
+        # file afresh, which three stages of the gate would do again.
         step release "parley gate" \
-            env PARLEY_THREADS="$threads" "$parley" gate
+            env PARLEY_THREADS="$threads" "$parley" gate ${built:+built}
     fi
 }
 

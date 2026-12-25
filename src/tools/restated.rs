@@ -166,21 +166,19 @@ impl<'a> Shapes<'a> {
         let conjunction =
             self.builds.get(&body.notation()).map(String::as_str) == Some("wa");
         if let ([bound, rest], true) = (body.children(), conjunction) {
-            let (Some(Span { to: gap_from, .. }), Some(Span { from: gap_to, .. })) =
-                (bound.span(), rest.span())
-            else {
-                return body.written(sentence);
-            };
             // "q is a B" of a sentence "q is also a B" after the claim's is
             // put first in the body and was read of a text of its own, so it
             // is printed, not cut from this one.
-            if gap_to < gap_from {
+            let Some(Span { to: gap_from, .. }) = bound.span() else {
                 return Some(format!(
                     "{}. {}",
                     self.g.print(bound),
                     rest.written(sentence)?
                 ));
-            }
+            };
+            let Some(Span { from: gap_to, .. }) = rest.span() else {
+                return body.written(sentence);
+            };
             let between: String = sentence
                 .chars()
                 .skip(gap_from)

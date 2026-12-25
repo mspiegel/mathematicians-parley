@@ -6,7 +6,7 @@
 //! and `lake build` checks each mapped record against Mathlib, as a
 //! citation's test checks it against set.mm in the Metamath build.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::{iter, ptr};
 
@@ -62,10 +62,6 @@ pub struct Sentence {
     /// sentences joined, the fields that take this one, `["2", "1"]` for
     /// `.2.1`.
     pub part: Vec<&'static str>,
-    /// The arithmetic the page writes in the whole of the declaration's
-    /// statement, what it asks included, which the gate's read-back
-    /// compares with what Lean elaborated (`readback`).
-    pub arithmetic: BTreeMap<String, usize>,
     /// What its general letters range over; None where it has none.
     pub general: Option<General>,
     /// The domain each of its maps is on, by the map's letter: the X of `f
@@ -1751,9 +1747,6 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 Route::Built(b) => statements.into_iter().chain(b).collect(),
                 Route::Declined(d) => return Route::Declined(d),
             };
-            // The types written as a guard beside the function, which the
-            // statement's arithmetic counts.
-            let mut guarded: Vec<Node> = Vec::new();
             for typed in maps {
                 let [f, from, to] = typed.tree.children() else {
                     continue;
@@ -1794,7 +1787,6 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     at: Some(StatedAt::Hypothesis(typed.at)),
                 });
                 w.domains.insert(f.text().to_string(), a);
-                guarded.push(typed.tree.clone());
             }
             let prop = match w.formula(says) {
                 Route::Built(p) => p,
@@ -1814,20 +1806,12 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             } else {
                 format!("{base}_{}", sentences.len() + 1)
             };
-            // What the statement writes: the group's facts, each map's guard,
-            // and a map into a set of matrices, whose line is its fact.
-            let mut stated: Vec<Node> = group.asked().cloned().collect();
-            stated.extend(guarded);
-            stated.extend(into_matrices.iter().map(|t| t.tree.clone()));
-            stated.push(says.clone());
-            let arithmetic = super::readback::page_arithmetic(&w, &stated);
             sentences.push(Sentence {
                 decl: format!("{module}.{name}"),
                 binders,
                 says: says.clone(),
                 prop,
                 part: Vec::new(),
-                arithmetic,
                 general: kind,
                 domains: w.domains.clone(),
             });
