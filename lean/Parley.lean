@@ -1319,6 +1319,7 @@ public import Parley.Tests.Elaborator.AMapByItsRuleInAlgebra.AConstantMapWritten
 public import Parley.Tests.Elaborator.AMapByItsRuleInAlgebra.ADomainNamedByADefine
 public import Parley.Tests.Elaborator.AMapGivenToAnItemAtANumeral.ASumOfOneTermAProduct
 public import Parley.Tests.Elaborator.AMapGivenToAnItemAtANumeral.ASumShiftedFrom0
+public import Parley.Tests.Elaborator.AMapIntoTheRationalsOnAPart.OneTermOfARationalMap
 public import Parley.Tests.Elaborator.AMapNamingAnItemsLetter.AMapWhoseValueIsNamedAsTheDefinesSet
 public import Parley.Tests.Elaborator.AMapNamingAnItemsLetter.AMapOfOneValueIsReal
 public import Parley.Tests.Elaborator.AMapNamingAnItemsLetter.AMapOfOneValueCitedWithoutTheValue

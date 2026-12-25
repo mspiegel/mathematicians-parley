@@ -615,10 +615,14 @@ impl Emitter {
 
     /// ( under -> k e. ZZ ), which `expne0d` asks for: k is in ℕ
     /// (`numerals::nn`), and `nnzi` carries that to ℤ; set.mm names k ∈ ℤ
-    /// only up to 3.
+    /// only up to 3. Zero is in no ℕ, and `0z` says it is in ℤ.
     pub(super) fn whole_index(&self, o: &dyn Oracle, power: u32) -> Proof {
-        let natural = numerals::nn(o.b(), power as u64);
-        let whole = o.b().ap("nnzi", &binds! {"N" => n(power)}, &[&natural]);
+        let whole = if power == 0 {
+            o.b().step("0z")
+        } else {
+            let natural = numerals::nn(o.b(), power as u64);
+            o.b().ap("nnzi", &binds! {"N" => n(power)}, &[&natural])
+        };
         self.a1i(o, &t!(&n(power), "cz", "wcel"), &whole)
     }
 

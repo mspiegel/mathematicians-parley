@@ -2266,9 +2266,9 @@ fn declared_holds(fact: &Node, declared: &[Node], known: &Known) -> bool {
 /// `types` gives it, `B : {1, …, p} → ℝ` of `B : ℕ → ℝ`: the type whose
 /// domain holds the asked one, as `declared_domain_holds` reads it, a range
 /// or a number system inside the declared system, its codomain the same or
-/// inside the declared one, with where it stands (`Suppliers::by`). None
-/// for any other fact, or where no such type holds it or nothing places
-/// one.
+/// a system the declared one is inside, ℝ of `B : ℤ → ℚ`, with where it
+/// stands (`Suppliers::by`). None for any other fact, or where no such type
+/// holds it or nothing places one.
 fn declared_on_a_part(
     fact: &Node,
     types: Vec<Node>,
@@ -2288,11 +2288,11 @@ fn declared_on_a_part(
         NUMBER_SYSTEMS => System::of_sign(&domain.text()),
         _ => None,
     }?;
-    let holds = |own: &Node, asked: &Node| {
+    let valued_in = |own: &Node, asked: &Node| {
         known.alike(own, asked)
             || system_named(own)
                 .zip(system_named(asked))
-                .is_some_and(|(own, asked)| asked.within(own))
+                .is_some_and(|(own, asked)| own.within(asked))
     };
     types
         .into_iter()
@@ -2307,7 +2307,7 @@ fn declared_on_a_part(
             };
             let part = system_named(own_domain).is_some_and(|own| inside.within(own))
                 && !known.alike(own_domain, domain);
-            if !part || !holds(own_codomain, codomain) {
+            if !part || !valued_in(own_codomain, codomain) {
                 return None;
             }
             let typed = match suppliers.by(&declared) {

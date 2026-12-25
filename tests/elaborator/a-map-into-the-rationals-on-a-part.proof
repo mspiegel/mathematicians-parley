@@ -1,0 +1,10 @@
+import mundane theorem      stdlib/sums/sum-single
+
+theorem one-term-of-a-rational-map
+  note        sum-single asks t : {a, …, a} → ℝ, and B is given on ℤ with
+              values in ℚ: a larger domain, and a smaller codomain.
+  let B : ℤ → ℚ                                                       (H1)
+  then Σ(k = 0 to 0) B(k) = B(0)
+
+1.  Σ(k = 0 to 0) B(k) = B(0)
+    mun:sum-single a := 0

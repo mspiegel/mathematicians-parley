@@ -328,17 +328,17 @@ fn cases() -> Vec<Case> {
             "  metamath-proof hashdifsnp1 with V := X, N := a, Y := X",
             "hashdifsnp1 (hashdifsnp1) asks ( s e. _V /\\ t e. s /\\ s e. NN0 ), which",
         ),
-        // A citation with no pair for its item's letter is about the proof's
-        // letter of the same name (`SYNTAX.md`). odd-square has an n, so
-        // `mun:odd-form` with no pair is read of n, whose witness no line
-        // names; the claim is that n² is odd.
+        // A definition with no pair for its letter is about the proof's
+        // letter of the same name (`SYNTAX.md`). The page has an f, so
+        // `def:differentiable-at` with no pair is read of f; the claim is
+        // that F is differentiable.
         case(
-            "leave out the value a citation concludes of",
-            "proofs/wiedijk/sqrt2-irrational/odd-square",
-            "proofs/wiedijk/sqrt2-irrational.proof",
-            "    mun:odd-form n := n², from 2",
-            "    mun:odd-form, from 2",
-            "no cited line names a witness for there is j ∈ ℤ with n =",
+            "leave out the value a definition is folded of",
+            "tests/elaborator/a-define-folded-of-another-letter/differentiable-under-another-name",
+            "tests/elaborator/a-define-folded-of-another-letter.proof",
+            "    def:differentiable-at f := F, c := x, from H4",
+            "    def:differentiable-at c := x, from H4",
+            "def:differentiable-at is about f, and the step gives f no value and is about F; write it, as f := F",
         ),
         // A metamath-proof naming a lemma the library as built does not
         // hold, as one added to corpus/metamath-bridges/ before a whole build has
