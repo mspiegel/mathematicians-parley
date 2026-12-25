@@ -87,9 +87,11 @@ Re-prove on the new definitions: `proofs/wiedijk/mean-value`, `liouville`, `lhop
 
 **Done (2026-12-24).** Four theorems of Wiedijk's list, in both backends: `prime-reciprocals` (#81), `basel` (#14), `derangements` (#88) and `e-transcendental` (#67). Two facts were taken from the backends: 1 + x ≤ exp(x), and sin(x) < x with x·cos(x) < sin(x) for x between 0 and π/2.
 
-## Stage 7 — later, planned separately
+## Stage 7 — the integral
 
-The integral in Parley, FTC, Leibniz, arctan.
+`f has integral I from a to b` and `∫(a to b) f(t) dt` are defines of `stdlib/integrals`: the limit of the Riemann sums over all divisions of [a, b] into short pieces, with any point taken in each piece. The backends' integrals are gone. sin′ = cos, cos′ = −sin, the chain rule and the continuity of √ and of a composite are proved in Parley.
+
+**Done (2026-12-25).** Three theorems of Wiedijk's list, in both backends: `fundamental-calculus` (#15, both parts), `leibniz` (#26) and `circle-area` (#9). One fact was taken from the backends: arctan′(x) = 1/(1 + x²).
 
 ## Verification
 

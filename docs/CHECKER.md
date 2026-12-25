@@ -531,8 +531,7 @@ out at that step.
   - the `let` introducing it (`Introduced`), also where a line the step
     cites gives the same membership and the `let` stands first on the page;
   - a binder's member: a "for all", a "there is", or a sum or product over
-    a set runs it over the set it writes, an integral over the closed
-    interval between its ends, a map over the set it is given on, as a
+    a set runs it over the set it writes, a map over the set it is given on, as a
     sequence's limit or a series over ℕ or ℕ₀, with the binder's set
     (`Member`), an entry for each set where several binders give it;
   - the line or `let` saying the argument is in the domain with points
@@ -992,7 +991,9 @@ out at that step.
   item's hypothesis, a sentence of it as met, or a part a reading asks
   first, at the citation's values; a fact of a cited definition read
   backwards that no line shows, `P = 1·P` of "1 divides P"; an
-  instantiated line at its values; what a substitution makes; a part of a
+  instantiated line at its values; a condition it asks, or the membership
+  of a value it is given, and the line that supplies each: `|x − 0| < p`
+  from `|x| < p`; what a substitution makes; a part of a
   step's claim where it ends a block or the proof, and what that part
   owes; an end of a `transitivity` chain and the claim's side there; a
   recursion rule's value and the claim's side it meets; a fact an

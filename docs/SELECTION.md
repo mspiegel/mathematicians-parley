@@ -53,6 +53,7 @@ none is chosen and not yet started. Each of the fifty-six has its proof in
 | 51 | liouville-number | 52 | taylor |
 | 53 | prime-reciprocals | 54 | basel |
 | 55 | derangements | 56 | e-transcendental |
+| 57 | circle-area | | |
 
 Theorem 17 holds both halves of the Euclid–Euler theorem. Theorem 38 is the
 existence half of the fundamental theorem of arithmetic only; uniqueness is
@@ -70,8 +71,8 @@ proves Ptolemy's theorem of four points on a circle, `cyclic-ptolemy`, from
 the intersecting chords and the law of cosines; set.mm states only the sine
 form. Theorem 48 is L'Hôpital's rule for 0/0 at a point c inside an
 interval, set.mm's `lhop`. Theorem 49 is Leibniz's series for π, set.mm's
-`leibpisum`, proved through the integrals of t^(2n)/(1 + t²), where set.mm
-goes through the power series of arctan and Abel's theorem. Theorems 50 and
+`leibpisum`, proved by writing what the finite sum leaves as an integral
+of t^(2n + 2)/(1 + t²), where set.mm goes through the power series of arctan and Abel's theorem. Theorems 50 and
 51 together are Wiedijk's #18: 50 is Liouville's approximation theorem,
 set.mm's `aaliou`, and 51 that Σ 1/2^(k!) is transcendental, set.mm's
 `aaliou3`. Theorem 52 is Wiedijk's #35, Taylor's theorem with the remainder
@@ -80,7 +81,8 @@ and is not cited. Theorem 53 is Wiedijk's #81, by Erdős's count. Theorem 54
 is #14, by Cauchy's sum of the squares of cotangents. Theorem 55 is #88, the
 count of derangements by Euler's differences, and its limit over n!. Theorem
 56 is #67, by Hilbert's proof. set.mm's `prmrec`, `basel`, `derangfmla` and
-`etransc` are not cited. The informal sources of 3, 6, 7, 10, 14 and 20
+`etransc` are not cited. Theorem 57 is #9, the area of a circle, stated as
+the integral of the chord's length; set.mm has it in a mathbox. The informal sources of 3, 6, 7, 10, 14 and 20
 were written from memory and checked against the book after their pilots: only 6 follows Hammack's proof, and
 14 and 20 are ProofWiki's arguments, not his.
 
@@ -529,25 +531,13 @@ textbook's.
     a vertex at an end of an edge, an Euler path counting its edges from 1
     as a walk does, and each degree read off the graph by `inspection`;
     the page never sees set.mm's count from 0.
-30. **Fundamental theorem of calculus.** The first integral, in the form
-    ∫ₐᵇ f′ = f(b) − f(a). set.mm's integral is Lebesgue's, far from the
-    Riemann sums a textbook uses, so the integral enters as a library item
-    with a pointer, as completeness did. The informal source, checked, is
-    ProofWiki's first proof, by the area function G(x) = ∫(a to x) f(t) dt:
-    its derivative is f by part one, two antiderivatives differ by a
-    constant, which the mean value theorem of 19 gives, and G(a) = 0.
-    set.mm's `ftc2` argues the same way; ProofWiki's second proof, by
-    Darboux sums, would put the sums on the page. The reader chose the
-    textbook statement, f continuous on [a, b] and F an antiderivative of
-    f, which a function continuous on [a, b] being integrable carries to
-    set.mm's, and the notation ∫(a to b) f(t) dt for set.mm's directed
-    integral (`cdit`), whose theorem in that form is `ftc2ditg`. The
-    notation is tested first, in `tests/elaborator/integral.proof`.
+30. **Fundamental theorem of calculus.** Both parts, for f continuous on
+    [a, b], on the integral Parley defines as the limit of Riemann sums.
+    set.mm's integral is Lebesgue's, far from the sums a textbook uses, and
+    is not cited. Part 2 is proved first, from the mean value theorem and
+    uniform continuity, and part 1 from it, once f has an antiderivative.
     Written: `proofs/wiedijk/fundamental-calculus.proof`, with
-    `docs/pilot/fundamental-calculus.md`, and both of its theorems
-    elaborate with nothing assumed. "Zero derivative means constant" is
-    proved on the page from the mean value theorem, in the endpoint form
-    the proof uses; part one is the library item `area-function`.
+    `docs/pilot/fundamental-calculus.md`.
 31. **Birthday problem.** set.mm states it as a ratio of counts of
     functions from 23 people to 365 days: the one-to-one functions against
     all of them. Below 1/2 is a calculation with a product of 23 factors
@@ -597,4 +587,5 @@ encoding; L'Hôpital's rule (#64, 428 steps) and Heron's formula (#57, 529);
 the number of combinations (#58), which the binomial theorem and the
 subsets theorem cover; and derangements, the ballot problem, Stirling's
 formula, Pell's equation, the area of a circle and the transcendence of e,
-which set.mm has only in mathboxes.
+which set.mm has only in mathboxes. The last and the circle were chosen
+later, as 56 and 57.

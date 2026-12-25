@@ -86,7 +86,7 @@ makes is removed.
 
 Every term the writer builds is a tree (`doc::Term`) with no text in it. A
 binder is a node that holds its letter, the letter's type, what it runs over
-and its body: sums and products, `⋃`, integrals, set-builders, `∀ x ∈ S`,
+and its body: sums and products, `⋃`, set-builders, `∀ x ∈ S`,
 `fun` and `if h :`. So are `⟨…⟩`, `{a, b}`, `show`, `''`, `⁻¹'`, `𝒫` and
 `⁻¹`. Only the printer makes text. Substituting, renaming and comparing all go
 through the nodes, so a letter a binder binds is never touched by a value put
@@ -382,7 +382,8 @@ Lean's ℕ starts at 0 where the page's starts at 1.
 - A power whose exponent is at least 0 by the statement, or by a line of the
   outermost proof, is the natural power: `2^n` of n ∈ ℕ is `2 ^ n.toNat`, and
   in `derivative-power`, where line 9 says n − 1 ∈ ℕ₀, `x^(n − 1)` is
-  `x ^ (n - 1).toNat`. That form holds on every line of the theorem. A line
+  `x ^ (n - 1).toNat`. A define in the statement is written so too, its
+  letter at least 0 by the domain it gives. That form holds on every line of the theorem. A line
   inside a block does not choose it: a case of a proof by cases may say
   m ∈ ℕ₀ where another says −m ∈ ℕ₀. Any other integer exponent gives the
   integer power, so that every line writes one term one way.

@@ -88,8 +88,8 @@ as another wording of that sentence, building the same formula.
 
 ## Gaps in the checker
 
-Found while Stage 6's theorems were written, and checked again on
-2026-12-24. No proof in the corpus is known to depend on one.
+Found while the theorems of Stages 6 and 7 were written, and checked again
+on 2026-12-25. No proof in the corpus is known to depend on one.
 
 The checker refuses, and should accept:
 
@@ -102,3 +102,24 @@ The checker refuses, and should accept:
 - `for all p ∈ P(n), p ≠ 0` in a requires line of a step citing the define
   of P: the requires line is read with P written out, and the claim as it is
   written.
+- `let z(x) = 0, for x ∈ ℝ` cited at 1 or at a block's x: it asks for
+  `1 ∈ ℝ` or `x ∈ ℝ`, though a `let` may say it.
+- A lemma stated of a define at a letter its claim binds, `for all x ∈ ℝ,
+  g(n, x) = c·x²`, cited with the same define: it asks for `x ∈ ℝ`, which
+  the "for all" says.
+- `f has derivative 0 at c` folded from its meaning at L := 0, unless a
+  requires line says the quotient left by `− 0` is a number.
+- A `substitute` row that puts f(x)/x for f(a)/a by `f(a)/a = f(x)/x`: it is
+  read as putting x for a.
+
+The checker does not ask, and should:
+
+- That a sum's index is in a define's domain, where the define stands in a
+  middle line of a calculation. It asks in the step's claim.
+
+The Lean writer does not write:
+
+- √(r² − u²) under an integral over u, where the page says r² − t² ≥ 0 for
+  every t: it writes the root as a complex number.
+- `∫(a to b) f(t) dt` in a step citing a theorem whose statement defines f
+  by `let f(t) = …`.
