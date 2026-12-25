@@ -27,6 +27,7 @@ use crate::outcome::Problem;
 use crate::said::Said;
 use crate::source::{Disk, Source};
 use crate::threads::threads;
+use crate::tools::build::lean::LIBRARY;
 use std::collections::BTreeSet;
 use std::io::{self, Write};
 use std::process::Stdio;
@@ -394,7 +395,7 @@ pub fn evaluate(root: &Path, wanted: &[&str]) -> Said {
             None => return stopped(format!("the Lean build makes no theorem {name}")),
         }
     }
-    if let Err(why) = lake_built(root, &["LeanBridges"], threads()) {
+    if let Err(why) = lake_built(root, &[LIBRARY], threads()) {
         return stopped(why);
     }
     // A file that imports the whole of Mathlib is read apart, or every other
@@ -452,7 +453,7 @@ pub fn compiled(root: &Path, threads: usize) -> Result<(), String> {
 
 /// `lake build` of `targets`, or of everything where there are none, Lean
 /// on `threads` threads.
-fn lake_built(root: &Path, targets: &[&str], threads: usize) -> Result<(), String> {
+pub fn lake_built(root: &Path, targets: &[&str], threads: usize) -> Result<(), String> {
     let project = root.join(PROJECT);
     ready(&project)?;
     let out = lake(&project, threads)

@@ -1461,7 +1461,7 @@ pub fn bound_renamed(term: &Term) -> Term {
 /// The term with each letter a binder binds renamed in the order the
 /// binders stand, `∑ j ∈ s, f j` and `∑ k ∈ s, f k` alike: a quantifier's
 /// letter, the letters of a `fun`, and the letter a notation binds after
-/// its mark, `∑`, `∏`, `∫`, `∀`, `∃` or a set-builder's `{`.
+/// its mark, `∑`, `∏`, `∀`, `∃` or a set-builder's `{`.
 fn renamed_bound(term: &Term, next: &mut usize) -> Term {
     let fresh = |next: &mut usize| {
         *next += 1;

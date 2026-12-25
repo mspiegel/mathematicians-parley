@@ -1,9 +1,9 @@
-//! Sums, integrals and numbers.
+//! Sums and numbers.
 
 use super::*;
 use crate::notations::{
     APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMMA_CONJUNCTION,
-    CONDITIONAL, IMPLICATION, INTEGRAL, MAP, MINUS,
+    CONDITIONAL, IMPLICATION, MAP, MINUS,
 };
 
 impl Writer<'_> {
@@ -112,50 +112,6 @@ impl Writer<'_> {
                 body: Box::new(term),
             },
             self.num_type(at),
-        ))
-    }
-
-    /// ∫(a to b) t dx, the integral from a to b, `∫ x in a..b, t`: Mathlib's
-    /// interval integral, which runs from its first end to its second and is
-    /// negated backwards, as set.mm's directed integral is. The letter is a
-    /// real there, and the term is computed in ℝ.
-    pub(super) fn integral(&self, node: &Node, at: Num) -> Route<Printed> {
-        let [from, to, term, letter] = node.children() else {
-            return Route::no("an integral of other than four parts");
-        };
-        if !letter.is_name() {
-            return Route::no("an integral whose letter is no letter");
-        }
-        if at != Num::Real {
-            return Route::no("an integral computed in other than ℝ");
-        }
-        let mut inner = self.with_letters(self.letters.clone());
-        inner
-            .letters
-            .insert(letter.text().to_string(), LetterType::Number(Num::Real));
-        let (a, b, body) = match (
-            self.number(from, Num::Real),
-            self.number(to, Num::Real),
-            inner.number(term, Num::Real),
-        ) {
-            (Route::Built(a), Route::Built(b), Route::Built(t)) => (a, b, t),
-            (Route::Declined(d), _, _)
-            | (_, Route::Declined(d), _)
-            | (_, _, Route::Declined(d)) => return Route::Declined(d),
-        };
-        let real = LeanType::Num(Num::Real);
-        let body = Printed::cast(body, real.clone());
-        Route::Built(Printed::of(
-            super::super::doc::TermKind::Bound {
-                form: super::super::doc::BoundForm::Integral {
-                    from: Box::new(a),
-                    to: Box::new(b),
-                },
-                letter: super::super::names::letter(&letter.text()),
-                letter_ty: real.clone(),
-                body: Box::new(body),
-            },
-            real,
         ))
     }
 
@@ -366,9 +322,6 @@ impl Writer<'_> {
         }
         if is_big_operator(node) {
             return self.sum(node, at);
-        }
-        if node.notation() == INTEGRAL {
-            return self.integral(node, at);
         }
         match node.notation() {
             NAME => match self.letters.get(node.text().as_str()) {

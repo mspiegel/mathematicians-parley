@@ -7,6 +7,7 @@ use super::node::{Node, Whole};
 use super::notation_id::{LiteralId, NotationId, Spelling, NO_LITERAL};
 use super::symbol::Symbol;
 use super::token::is_letter;
+use crate::corpus::define::LetterRuns;
 use crate::corpus::{Record, RecordKind};
 use crate::notations::LOGICAL_NOT;
 use crate::outcome::{Built, Checked, Problem};
@@ -120,16 +121,17 @@ pub struct Join {
 /// letter another hole writes, which the node it builds holds as the function
 /// sending each n ∈ ℕ to it. `lim(n → ∞) 1/n = 0` is said of `n ∈ ℕ ↦ 1/n`,
 /// and `lim(n → ∞) x(n) = L` of x. A series' line, `hole 3 over hole 1 from
-/// hole 2`, takes the whole numbers from what hole 2 holds on in place of ℕ.
+/// hole 2`, takes the whole numbers from what hole 2 holds on in place of ℕ,
+/// and an integral's, `hole 3 over hole 4 between holes 1 and 2`, the closed
+/// interval between what the two hold.
 #[derive(Clone, Copy, Debug)]
 pub struct Maps {
     /// The hole holding the formula, counted from 1.
     pub formula: usize,
     /// The hole holding the letter.
     pub letter: usize,
-    /// The hole holding the whole number the letter runs from; None where
-    /// it runs over ℕ.
-    pub from: Option<usize>,
+    /// What the letter runs over.
+    pub runs: LetterRuns,
 }
 
 /// One binder of a pattern that spells a binder once for each of several
@@ -670,11 +672,11 @@ regex!(
     JOINS,
     r"^\s*hole\s+(\d+)\s+to\s+hole\s+(\d+)\s+by\s+(\S+)\s*$"
 );
-// `maps hole 2 over hole 1 in ℕ`, `maps hole 3 over hole 1 from hole 2`
-// (`Maps`).
+// `maps hole 2 over hole 1 in ℕ`, `maps hole 3 over hole 1 from hole 2`,
+// `maps hole 3 over hole 4 between holes 1 and 2` (`Maps`).
 regex!(
     MAPS,
-    r"^\s*hole\s+(\d+)\s+over\s+hole\s+(\d+)\s+(?:in\s+ℕ|from\s+hole\s+(\d+))\s*$"
+    r"^\s*hole\s+(\d+)\s+over\s+hole\s+(\d+)\s+(?:in\s+ℕ|from\s+hole\s+(\d+)|between\s+holes\s+(\d+)\s+and\s+(\d+))\s*$"
 );
 // `bounds hole 1 by hole 2, joined to hole 3 by conjunction`: the name in
 // hole 1 ranges over its declared set, holes 1 to 2 are the condition, and
@@ -951,7 +953,7 @@ pub fn compile_notations(
                         &r.path,
                         r.lines.get("maps").copied().unwrap_or(r.line),
                         format!(
-                            "notation {}: `maps {}` is neither `hole N over hole M in ℕ` nor `hole N over hole M from hole K`",
+                            "notation {}: `maps {}` is none of `hole N over hole M in ℕ`, `hole N over hole M from hole K` and `hole N over hole M between holes J and K`",
                             r.name,
                             str::trim(said)
                         ),
@@ -960,7 +962,16 @@ pub fn compile_notations(
                 Some(Maps {
                     formula: m[1].parse().unwrap(),
                     letter: m[2].parse().unwrap(),
-                    from: m.get(3).map(|from| from.as_str().parse().unwrap()),
+                    runs: match (m.get(3), m.get(4), m.get(5)) {
+                        (Some(from), _, _) => {
+                            LetterRuns::From(from.as_str().parse().unwrap())
+                        }
+                        (None, Some(from), Some(to)) => LetterRuns::Between {
+                            from: from.as_str().parse().unwrap(),
+                            to: to.as_str().parse().unwrap(),
+                        },
+                        _ => LetterRuns::Naturals,
+                    },
                 })
             }
         };

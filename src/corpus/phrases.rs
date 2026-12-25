@@ -12,7 +12,9 @@
 
 use indexmap::IndexMap;
 
-use super::define::{define_parts, DefineParts, Phrase, PhraseHole, PhraseNames};
+use super::define::{
+    define_parts, DefineParts, LetterRuns, Phrase, PhraseHole, PhraseNames,
+};
 use super::module_of;
 use super::proof::{DefineLine, FileScope, Hypothesis, Intro, Range, UnderDefine};
 use super::records::{Record, RecordKind};
@@ -119,12 +121,15 @@ pub fn notation_record(p: &PhraseDefine<'_>, sort: &str) -> Record {
         let places: Vec<String> = places.iter().map(usize::to_string).collect();
         fields.insert("places".to_string(), places.join(" "));
     }
-    // A formula in the letter, read as the function it gives on ℕ, or on
-    // the whole numbers from a slot on.
+    // A formula in the letter, read as the function it gives on ℕ, on the
+    // whole numbers from a slot on, or on the interval between two slots.
     if let Some(mapped) = p.said.mapped() {
-        let runs = match mapped.from {
-            Some(from) => format!("from hole {from}"),
-            None => "in ℕ".to_string(),
+        let runs = match mapped.runs {
+            LetterRuns::Naturals => "in ℕ".to_string(),
+            LetterRuns::From(from) => format!("from hole {from}"),
+            LetterRuns::Between { from, to } => {
+                format!("between holes {from} and {to}")
+            }
         };
         fields.insert(
             "maps".to_string(),

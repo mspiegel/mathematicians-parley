@@ -1,26 +1,14 @@
 module
 
-public import Batteries.Util.ExtendedBinder
 public import Mathlib.Algebra.CharZero.Defs
-public import Mathlib.Algebra.Group.Basic
-public import Mathlib.Algebra.Group.Defs
-public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Defs
-public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Analysis.InnerProductSpace.Defs
-public import Mathlib.Analysis.Normed.Group.Defs
-public import Mathlib.Analysis.Normed.Group.Real
-public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.Cast.Defs
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Set.Basic
 public import Mathlib.Data.Set.Defs
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
-public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.ConditionallyCompleteLattice.Basic
 public import Mathlib.Order.ConditionallyCompleteLattice.Defs
@@ -76,10 +64,6 @@ theorem mun_integer_sup_member (S : Set ℤ) (h1 : S ⊆ (Set.univ : Set ℤ)) (
 theorem mun_integer_sup_above (S : Set ℤ) (x : ℤ) (h1 : S ⊆ (Set.univ : Set ℤ)) (h2 : ∃ u : ℤ, ∀ s ∈ S, s ≤ u) (h3 : x ∈ S) :
     x ≤ sSup S :=
   le_csSup h2 h3
-
-theorem mun_integral_point (f : ℝ → ℝ) (X : Set ℝ) (a : ℝ) :
-    (∫ t in a..a, (f t : ℝ)) = 0 :=
-  by (simp_all; done)
 
 theorem def_upper_bound {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] (S : Set K) (u : K) :
     (∀ s ∈ S, s ≤ u) ↔ (∀ s ∈ S, s ≤ u) :=

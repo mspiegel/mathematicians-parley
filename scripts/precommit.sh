@@ -112,6 +112,10 @@ else
 fi
 
 threads=${PRECOMMIT_THREADS:-8}
+
+# The program the release compile makes, in the folder cargo writes to: one
+# left in another folder is an earlier tree's.
+parley=${CARGO_TARGET_DIR:-./target}/release/parley
 export CARGO_BUILD_JOBS=$threads
 
 logs=$(mktemp -d)
@@ -163,7 +167,7 @@ fi
 # writes files, and needs no Lean installed. The report is kept apart as
 # well, to see whether it changed files.
 parley_build() {
-    PARLEY_THREADS=$threads ./target/release/parley build all >"$logs/build.out"
+    PARLEY_THREADS=$threads "$parley" build all >"$logs/build.out"
     local status=$?
     cat "$logs/build.out"
     return $status
@@ -197,7 +201,7 @@ release_lane() {
     step release "parley build all" parley_build && built=yes
     if [ -z "$branch" ]; then
         step release "parley gate" \
-            env PARLEY_THREADS="$threads" ./target/release/parley gate
+            env PARLEY_THREADS="$threads" "$parley" gate
     fi
 }
 

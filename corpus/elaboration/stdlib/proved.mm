@@ -2876,33 +2876,12 @@ $( Roots: the real N-th root of a real number, for an odd N, is real, is
 $}
 
 ${
-$( Calculus: intervals of the real line, and directed integrals carried
-   across equals, as the page says them; and the line below exp. $)
+$( Calculus: intervals of the real line, as the page says them; and the
+   line below exp. $)
 $d x ph $.
 $d x A $.
 $d x B $.
 $d x C $.
-
-  ${
-    gditgeq1d.1 $e |- ( ph -> A = B ) $.
-  gditgeq1d $p |- ( ph -> S_ [ A -> C ] E _d x = S_ [ B -> C ] E _d x ) $=
-    ( wceq cdit ditgeq1 syl ) ACDHBCEFIBDEFIHGBCDEFJK $.
-  $}
-
-  ${
-    gditgeq2d.1 $e |- ( ph -> A = B ) $.
-  gditgeq2d $p |- ( ph -> S_ [ C -> A ] E _d x = S_ [ C -> B ] E _d x ) $=
-    ( wceq cdit ditgeq2 syl ) ACDHBECFIBEDFIHGBCDEFJK $.
-  $}
-
-  ${
-    gditgeq3d.1 $e |- ( ph -> A <_ B ) $.
-    gditgeq3d.2 $e |- ( ( ph /\ x e. ( A [,] B ) ) -> S = T ) $.
-  gditgeq3d $p |- ( ph -> S_ [ A -> B ] S _d x = S_ [ A -> B ] T _d x ) $=
-    ( cioo co citg cdit cv wcel cicc wceq ioossicc sseli sylan2 itgeq2dv
-    ditgpos 3eqtr4d )
-    ABCDIJZEKBUCFKBCDELBCDFLABUCEFBMZUCNAUDCDOJZNEFPUCUEUDCDQRHSTABCDEGUAABCDFGUAUB $.
-  $}
 
   ${
     gelioo2.1 $e |- ( ph -> A e. RR ) $.

@@ -431,7 +431,6 @@ pub(in crate::metamath) fn moved_letter(
         (Some("wral" | "wrex" | "crab"), 1) => &[2],
         (Some("cmpt"), 0) => &[1],
         (Some("csu" | "cprod"), 2) => &[0],
-        (Some("cdit"), 0) => &[1, 2],
         _ => &[],
     };
     let kids = term.children();

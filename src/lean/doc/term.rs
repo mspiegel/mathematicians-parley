@@ -367,8 +367,6 @@ pub enum BoundForm {
         set: Box<Term>,
         need: u32,
     },
-    /// `∫ x in from..to, body`.
-    Integral { from: Box<Term>, to: Box<Term> },
     /// `{x : T | body}`.
     SetOf,
     /// `{x ∈ set | body}`.
@@ -387,7 +385,6 @@ impl BoundForm {
             | BoundForm::SetOfMember { set }
             | BoundForm::Union { set }
             | BoundForm::Inter { set } => vec![&**set],
-            BoundForm::Integral { from, to } => vec![&**from, &**to],
             BoundForm::SetOf => Vec::new(),
         }
     }
@@ -399,7 +396,6 @@ impl BoundForm {
             | BoundForm::SetOfMember { set }
             | BoundForm::Union { set }
             | BoundForm::Inter { set } => vec![&mut **set],
-            BoundForm::Integral { from, to } => vec![&mut **from, &mut **to],
             BoundForm::SetOf => Vec::new(),
         }
     }
@@ -1417,10 +1413,6 @@ impl Term {
                         finite: *finite,
                         set: filled(set)?,
                         need: *need,
-                    },
-                    BoundForm::Integral { from, to } => BoundForm::Integral {
-                        from: filled(from)?,
-                        to: filled(to)?,
                     },
                     BoundForm::SetOf => BoundForm::SetOf,
                     BoundForm::SetOfMember { set } => {

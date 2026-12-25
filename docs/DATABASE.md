@@ -94,7 +94,7 @@ has, and a subject is one file:
 | `corpus/stdlib/sets.records` | subsets, set-builder, union, intersection, difference, power set, listed sets | 89 |
 | `corpus/stdlib/functions.records` | functions, their values, images, and inverses, and functions added, subtracted and multiplied at each point | 60 |
 | `corpus/stdlib/counting.records` | the size of a set, factorials, binomial coefficients, counting by parts, the pigeonhole principle | 53 |
-| `corpus/stdlib/calculus.records` | intervals, bounds and completeness | 9 |
+| `corpus/stdlib/calculus.records` | intervals, bounds and completeness | 8 |
 | `corpus/stdlib/sequences.records` | limits of sequences: uniqueness, constants, sums, multiples and products, the squeeze, bounds, monotone sequences, a later start and a subsequence; series: the value from the partial sums, sums and multiples, terms at least 0, first terms and tails | 32 |
 | `corpus/stdlib/limits.records` | limits of functions: uniqueness, sums, differences, multiples and products, the squeeze, functions agreeing near a point, signs | 20 |
 | `corpus/stdlib/continuity.records` | continuity at a point and on a set: constants, sums, products, powers and quotients, boundedness on a closed interval, the extreme value theorem | 20 |
@@ -424,7 +424,9 @@ than guessed at.
 sending each n ∈ ℕ to it, n being the letter in hole 1. The record a sequence
 limit's define makes has this field. `maps hole 3 over hole 1 from hole 2`,
 which a series' define makes, takes the whole numbers from the one in hole 2
-on, in place of ℕ.
+on, in place of ℕ. `maps hole 3 over hole 4 between holes 1 and 2`, which an
+integral's define makes, takes the closed interval between the numbers in the
+two holes.
 
 Three things about a notation are then mechanical and the checker enforces all
 three: that every record says its `sort`, readable; that it gives one sort

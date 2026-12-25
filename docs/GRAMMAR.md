@@ -788,6 +788,8 @@ substitution in the corpus comes close.
                    | <slot> [ <mark> ] `⁽` <slot> `⁾`
                    | `Σ` `(` <name> `=` <slot> `to` `∞` `)`
                      <slot> `(` <name> `)`
+                   | `∫` `(` <slot> `to` <slot> `)`
+                     <slot> `(` <name> `)` `d` <name>
 <mark>        ::= one character that is no letter, digit, bracket, raised
                   or lowered character, and no token another notation writes
 <slot kind>   ::= <slot> `is a set`
@@ -918,9 +920,10 @@ as written: `△«PQR»` writes the pattern `△___`. A phrase has any number of
 slots. Each phrase is a pattern of its own, as `f(x)` and
 `f(x, y)` are, and its slots take sort variables in turn, past ω as α25,
 α26 and on. In a phrase or a symbol that binds a letter, the two `<name>`s
-are one letter, which it binds and which is no slot. After `∞)`, a use may
-write any term in place of the slot applied to the letter, and it is read as
-the map sending the letter to that term. The phrase and its negation, with `not` after `is`, or `does
+are one letter, which it binds and which is no slot. After `∞)`, and between
+an integral's bracket and its `d`, a use may write any term in place of the
+slot applied to the letter, and it is read as the map sending the letter to
+that term, an integral's letter over the closed interval between its ends. The phrase and its negation, with `not` after `is`, or `does
 not` and the verb's plain form in place of a verb,
 are added to the grammar of the file that writes the define and of each file
 that imports it, and to no other. A phrase another notation already writes

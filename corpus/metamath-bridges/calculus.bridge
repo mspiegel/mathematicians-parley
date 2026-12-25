@@ -1,43 +1,15 @@
 # Calculus, for `proved.mm`.
 #
-# What the page says of intervals of the real line and of directed
-# integrals, in the form set.mm's lemmas need: a member of an interval
-# with real ends, and an integral's ends and integrand put for equals; and
-# that 1 + x is at most exp(x).
+# What the page says of intervals of the real line, in the form set.mm's
+# lemmas need: a member of an interval with real ends; and that 1 + x is at
+# most exp(x).
 
-$( Calculus: intervals of the real line, and directed integrals carried
-   across equals, as the page says them; and the line below exp. $)
+$( Calculus: intervals of the real line, as the page says them; and the
+   line below exp. $)
 $d x ph $.
 $d x A $.
 $d x B $.
 $d x C $.
-
-lemma gditgeq1d
-  hypothesis gditgeq1d.1 |- ( ph -> A = B )
-  |- ( ph -> S_ [ A -> C ] E _d x = S_ [ B -> C ] E _d x )
-  1 ditgeq1 |- ( A = B -> S_ [ A -> C ] E _d x = S_ [ B -> C ] E _d x )
-  2 syl gditgeq1d.1 1 |- ( ph -> S_ [ A -> C ] E _d x = S_ [ B -> C ] E _d x )
-
-lemma gditgeq2d
-  hypothesis gditgeq2d.1 |- ( ph -> A = B )
-  |- ( ph -> S_ [ C -> A ] E _d x = S_ [ C -> B ] E _d x )
-  1 ditgeq2 |- ( A = B -> S_ [ C -> A ] E _d x = S_ [ C -> B ] E _d x )
-  2 syl gditgeq2d.1 1 |- ( ph -> S_ [ C -> A ] E _d x = S_ [ C -> B ] E _d x )
-
-# The integrand carried under its letter's membership of [A, B], the
-# integral running forward: a define read at x is its rule only inside
-# its domain, and the directed integral sees the integrand only on (A, B).
-lemma gditgeq3d
-  hypothesis gditgeq3d.1 |- ( ph -> A <_ B )
-  hypothesis gditgeq3d.2 |- ( ( ph /\ x e. ( A [,] B ) ) -> S = T )
-  |- ( ph -> S_ [ A -> B ] S _d x = S_ [ A -> B ] T _d x )
-  1 ioossicc |- ( A (,) B ) C_ ( A [,] B )
-  2 sseli 1 |- ( x e. ( A (,) B ) -> x e. ( A [,] B ) )
-  3 sylan2 2 gditgeq3d.2 |- ( ( ph /\ x e. ( A (,) B ) ) -> S = T )
-  4 itgeq2dv 3 |- ( ph -> S. ( A (,) B ) S _d x = S. ( A (,) B ) T _d x )
-  5 ditgpos gditgeq3d.1 |- ( ph -> S_ [ A -> B ] S _d x = S. ( A (,) B ) S _d x )
-  6 ditgpos gditgeq3d.1 |- ( ph -> S_ [ A -> B ] T _d x = S. ( A (,) B ) T _d x )
-  7 3eqtr4d 4 5 6 |- ( ph -> S_ [ A -> B ] S _d x = S_ [ A -> B ] T _d x )
 
 # `gelioo2`: what is in the open interval between two reals, said with the
 # ends real as the page has them; `elioo2` takes them in the extended reals.

@@ -79,7 +79,6 @@ impl Term {
             | TermKind::Section { .. } => MAX,
             TermKind::Bound { form, .. } => match form {
                 BoundForm::BigOp { .. }
-                | BoundForm::Integral { .. }
                 | BoundForm::Union { .. }
                 | BoundForm::Inter { .. } => 10,
                 BoundForm::SetOf | BoundForm::SetOfMember { .. } => MAX,
@@ -249,12 +248,6 @@ impl Term {
                         body.at(67)
                     )
                 }
-                BoundForm::Integral { from, to } => format!(
-                    "∫ {letter} in {}..{}, {}",
-                    from.at(MAX),
-                    to.at(MAX),
-                    body.at(67)
-                ),
                 BoundForm::SetOf => {
                     format!("{{{letter} : {} | {}}}", letter_ty.text(), body.at(0))
                 }

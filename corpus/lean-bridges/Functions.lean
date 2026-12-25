@@ -1,6 +1,7 @@
 module
 
 public import Lean.Parser.Command
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Computability.Reduce
@@ -96,7 +97,8 @@ macro "agrees_at_members" rule:term : tactic =>
 f has derivative L at c just where g does. The two statements are walked
 together under each "for all", "there is" and "and", keeping what each
 says on the way, and where they part f is applied at points that puts in A,
-where f and g agree. The equation of the domains is put in by `subst`: a
+where f and g agree; a sum of f's values, as an integral takes, has each of
+its terms so. The equation of the domains is put in by `subst`: a
 `rfl` pattern written in a macro is a name, and puts in nothing. -/
 macro "respects_function" h:ident : tactic =>
   `(tactic| (
@@ -107,7 +109,11 @@ macro "respects_function" h:ident : tactic =>
       | refine forall_congr' fun _ => ?_
       | refine exists_congr fun _ => ?_
       | exact Iff.rfl
-    all_goals grind [Set.EqOn, abs_lt]))
+    all_goals first
+      | (refine iff_of_eq (congrArg (fun s : ℝ => |s - _| < _)
+          (Finset.sum_congr rfl fun k hk => ?_))
+         grind [Set.EqOn, Set.MapsTo])
+      | grind [Set.EqOn, abs_lt]))
 
 /-- g : D → Y of a function g whose own definition gives its domain A, the
 derivative f′, defined where f is differentiable: A is D, and g sends D into

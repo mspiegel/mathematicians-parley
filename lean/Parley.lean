@@ -21,6 +21,7 @@ public import Parley.Items.Stdlib.Sets
 public import Parley.Items.Stdlib.Sums
 public import Parley.Items.Stdlib.Trigonometry
 public import Parley.Items.Stdlib.Continuity
+public import Parley.Items.Stdlib.Integrals
 public import Parley.Items.Stdlib.Limits
 public import Parley.Items.Stdlib.Taylor
 public import Parley.Items.Proofs.Wiedijk.Ballot
@@ -1735,6 +1736,10 @@ public import Parley.Tests.Elaborator.Inspection.ListedProperty
 public import Parley.Tests.Elaborator.Inspection.ListedPropertyNone
 public import Parley.Tests.Elaborator.Integral.IntegralLetters
 public import Parley.Tests.Elaborator.Integral.IntegralOverALetterInUse
+public import Parley.Tests.Elaborator.Integral.IntegralOfANamedFunction
+public import Parley.Tests.Elaborator.Integral.IntegralOfAQuotient
+public import Parley.Tests.Elaborator.Integral.IntegralToALetter
+public import Parley.Tests.Elaborator.Integral.IntegralOnItsDomain
 public import Parley.Tests.Elaborator.IsAndVerbPhrases.ANumberNearZeroIsSmall
 public import Parley.Tests.Elaborator.IsAndVerbPhrases.NotSmallIsIsNotSmall
 public import Parley.Tests.Elaborator.IsAndVerbPhrases.ALargerNumberExceeds
@@ -2060,6 +2065,9 @@ public import Parley.Tests.Elaborator.RelationsWrittenTheOtherWay.ARequiresLineR
 public import Parley.Tests.Elaborator.RelationsWrittenTheOtherWay.ACongruenceSwappedBetweenRangeMembers
 public import Parley.Tests.Elaborator.RequiresInABlock.AMethodRequiresLineInADirection
 public import Parley.Tests.Elaborator.RequiresInABlock.AMethodRequiresLineInAContradiction
+public import Parley.Tests.Elaborator.RiemannIntegral.IntegralRestated
+public import Parley.Tests.Elaborator.RiemannIntegral.SumsNearTheIntegral
+public import Parley.Tests.Elaborator.RiemannIntegral.IntegralFromItsSums
 public import Parley.Tests.Elaborator.RowsReadEitherWay.ARowMultipliedByANegativeNumberReadFromItsOtherSide
 public import Parley.Tests.Elaborator.SequenceLimitDefine.ASequenceLimitUnfolded
 public import Parley.Tests.Elaborator.SequenceLimitDefine.ASequenceLimitFolded
@@ -2347,7 +2355,6 @@ public import Parley.Tests.Notations.Vectors.AnOuterProduct
 public import Parley.Tests.Notations.Vectors.ADotProduct
 public import Parley.Tests.Notations.Vectors.ARowTimesAColumn
 public import Parley.Tests.Notations.Vectors.TheZeroVector
-public import Parley.Tests.Stdlib.Calculus.IntegralOverAPoint
 public import Parley.Tests.Stdlib.Calculus.InsideAnOpenInterval
 public import Parley.Tests.Stdlib.Calculus.AnOpenIntervalIsReal
 public import Parley.Tests.Stdlib.Calculus.ClosedBetweenTwoInnerPoints

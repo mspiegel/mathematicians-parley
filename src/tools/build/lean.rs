@@ -43,6 +43,7 @@ use crate::said::Said;
 use crate::source::Disk;
 use crate::threads;
 use crate::threads::threads;
+use crate::tools::lean_gate::lake_built;
 
 /// The Lean bridges, a library of their own in `corpus/lean-bridges/`,
 /// written by hand: the module importing them all.
@@ -912,6 +913,10 @@ fn made_with_modules(
     let mut table = ModuleTable::read(source)?;
     let mut made = make(checked, &table)?;
     if !made.unanswered.is_empty() {
+        // Lean answers with the compiled bridges, so a bridge edited since is
+        // compiled first: an item its old text does not prove is refused.
+        lake_built(root, &[LIBRARY], threads())
+            .map_err(|why| Problem::new(TABLE, 1, why))?;
         table.ask(root, &made.unanswered, threads())?;
         made = make(checked, &table)?;
     }

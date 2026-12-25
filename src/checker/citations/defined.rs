@@ -16,7 +16,7 @@ use crate::methods::inequalities::{self, Source};
 use crate::methods::membership::{self, Shown, UsedBare};
 use crate::methods::terms::term_of_node;
 use crate::notations::{
-    AT_MOST, DOMAIN, DOMAIN_OF, INTEGER_RANGE, INTEGRAL, MAP, MATRIX_SIGMA, PRODUCT,
+    AT_MOST, DOMAIN, DOMAIN_OF, INTEGER_RANGE, MAP, MATRIX_SIGMA, PRODUCT,
     PRODUCT_OVER, SUM, SUM_OVER, THERE_IS,
 };
 use crate::term::{FloatLabels, Term};
@@ -418,7 +418,7 @@ fn domain_said(
                 .walk()
                 .into_iter()
                 .find(|n| member_in_domain(n, arg, domain, known))
-                .and_then(|n| binder_set(&n, arg, known))
+                .and_then(|n| binder_set(&n, arg))
                 .map(|set| DomainSaid::Member { set })
         })
         .or_else(|| {
@@ -788,7 +788,7 @@ pub fn functions_put(
                 .start
                 .walk()
                 .into_iter()
-                .filter_map(|n| binder_set(&n, arg, known))
+                .filter_map(|n| binder_set(&n, arg))
                 .find(|set| {
                     set.notation() == DOMAIN
                         && set.children().iter().all(|of| of.spelt_alike(function))
@@ -1985,7 +1985,7 @@ fn maps_read_under(
         let letter = node.children().first().filter(|l| l.is_name())?;
         Some(BinderLetter {
             letter: letter.text().to_string(),
-            set: binder_set(node, letter, known)?,
+            set: binder_set(node, letter)?,
         })
     });
     let depth = around.len();
@@ -2013,7 +2013,7 @@ fn binder_placed(
     tree.walk()
         .into_iter()
         .find(|n| member_in_domain(n, asked.arg, domain, known))
-        .and_then(|n| binder_set(&n, asked.arg, known))
+        .and_then(|n| binder_set(&n, asked.arg))
         .map(|set| DomainSaid::Member { set })
 }
 
@@ -2425,7 +2425,7 @@ fn binder_placements(
     let ask = asked.asked();
     let mut by_set: IndexMap<ByShape, DomainSaid> = IndexMap::new();
     for node in claim.walk() {
-        if binder_set(&node, ask.arg, known).is_none() && !is_sum_over(&node, ask.arg) {
+        if binder_set(&node, ask.arg).is_none() && !is_sum_over(&node, ask.arg) {
             continue;
         }
         let Some(said) = binder_placed(ask, &node, known, library) else {
@@ -2452,7 +2452,7 @@ fn binder_members(claim: &Node, arg: &Node, known: &Known) -> Vec<Node> {
         if !arg.names().contains(letter.text().as_str()) {
             continue;
         }
-        if let Some(set) = binder_set(&node, letter, known) {
+        if let Some(set) = binder_set(&node, letter) {
             out.push(page::made(known.env.g, IN, vec![letter.clone(), set]));
         }
     }
@@ -2468,11 +2468,8 @@ fn is_sum_over(node: &Node, arg: &Node) -> bool {
 /// The set the binder `node` runs its letter `arg` over: a "for all"'s or a
 /// "there is"'s, a map's, or a sum's or product's over a set, the set it
 /// writes, `∏(x ∈ L) g(x)`
-/// putting x in L as `for all x ∈ L` does; an integral's, the closed
-/// interval between its ends, as the build holds its letter there
-/// (`gditgeq3d`). None for any other
-/// node, or a letter it does not bind.
-fn binder_set(node: &Node, arg: &Node, known: &Known) -> Option<Node> {
+/// putting x in L as `for all x ∈ L` does. None for any other node, or a letter it does not bind.
+fn binder_set(node: &Node, arg: &Node) -> Option<Node> {
     if !arg.is_name() {
         return None;
     }
@@ -2482,9 +2479,6 @@ fn binder_set(node: &Node, arg: &Node, known: &Known) -> Option<Node> {
             if binds(letter) =>
         {
             Some(set.clone())
-        }
-        (INTEGRAL, [from, to, _, letter]) if binds(letter) => {
-            page::made_as(known.env.g, "[_, _]", vec![from.clone(), to.clone()])
         }
         _ => None,
     }
@@ -2499,7 +2493,7 @@ pub(super) fn member_in_domain(
     domain: &Node,
     known: &Known,
 ) -> bool {
-    let Some(set) = binder_set(claim, arg, known) else {
+    let Some(set) = binder_set(claim, arg) else {
         return false;
     };
     let set = &set;

@@ -517,10 +517,6 @@ impl<'a> Elaborator<'a> {
         if (label == "csu" || label == "cprod") && spelt[1] != theirs[1] {
             return spelt[0] == theirs[0] && spelt[2] == theirs[2];
         }
-        // An integral's integrand, under its letter between the ends.
-        if label == "cdit" && spelt[3] != theirs[3] {
-            return spelt[..3] == theirs[..3];
-        }
         // A map's rule, under its letter over the domain.
         if label == "cmpt" && spelt[2] != theirs[2] {
             return spelt[..2] == theirs[..2];

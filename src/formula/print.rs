@@ -11,7 +11,7 @@
 //! where the tokens after it would extend its last term, as the bracket of
 //! f(x) does in `lim(x → a) (f + g)(x) = L`.
 
-use super::grammar::{whole_numbers_from, Grammar};
+use super::grammar::{letter_set, Grammar};
 use super::node::{Node, Sort};
 use super::notation::{binds_tighter, Notation, Part, Tighter, RAISED_HOLE};
 use super::notation_id::Spelling;
@@ -348,11 +348,12 @@ fn with_letter_left_out(g: &Grammar, n: &Notation, node: &Node) -> Vec<Node> {
     if let Some((m, function)) = mapped {
         let own = match (function.notation(), function.children()) {
             (MAP, [own, domain, rule]) => {
-                let from = m
-                    .from
-                    .and_then(|from| places.iter().position(|p| *p == from))
-                    .map(|at| &node.children()[at]);
-                let over = whole_numbers_from(g, own, from).spelt_alike(domain);
+                let held = |hole: usize| {
+                    let at = places.iter().position(|p| *p == hole);
+                    &node.children()
+                        [at.expect("the node holds what a letter runs over")]
+                };
+                let over = letter_set(g, own, m.runs, held).spelt_alike(domain);
                 (over && map_of_values(&function).is_none())
                     .then(|| (own.clone(), rule.clone()))
             }

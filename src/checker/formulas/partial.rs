@@ -20,7 +20,7 @@ use crate::matching::Defined;
 use crate::methods::membership::{self as members, Facts, Range, Summed};
 use crate::notations::{
     ABSOLUTE_VALUE, APPLICATION, AT_MOST, CLOSED_INTERVAL, CONDITIONAL, EMPTY_SET,
-    EQUALITY, IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS, LOGICAL_NOT, MAP,
+    EQUALITY, IMPLICATION, INTEGERS, INTEGER_RANGE, LESS, LOGICAL_NOT, MAP,
     MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS, NATURALS0, OPEN_INTERVAL, PERMUTATIONS,
     REAL_POWER, SET_BUILDER, SINGLETON, SUM_OVER, SUM_OVER_CONDITION, THERE_IS,
     THERE_IS_SOME, UNARY_MINUS, UNION, WITHOUT,
@@ -501,11 +501,6 @@ fn applied<'n, 't>(
 
 /// Each operation in `node` and below, asked where it stands.
 fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
-    // Whether an integral exists is a theorem about a whole function, not a
-    // fact about inputs, and nothing inside one is asked.
-    if node.notation() == INTEGRAL {
-        return;
-    }
     // A map written in a claim, or the one a limit's formula is held as, is
     // asked at every member of its set, as a function a let names is asked
     // of its rule (`rule_read`).

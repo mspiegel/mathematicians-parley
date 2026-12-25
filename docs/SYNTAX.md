@@ -1773,6 +1773,19 @@ A series is a term. What follows the bracket may be any formula in k, and
 its conditions are asked for every whole number k from m on. Where the sums
 have no limit, the term names nothing a step can use.
 
+An integral binds its letter after the `d`:
+
+```proof
+define integral: ∫(a to b) f(t) dt is
+       the I ∈ ℝ such that f has integral I from a to b,
+       for a ∈ ℝ, b ∈ ℝ, f a function from numbers to reals            (D3)
+       reads the integral of f from a to b
+```
+
+What stands between the bracket and the `d` may be any formula in t, and its
+conditions are asked for every t ∈ [a, b]. Where f has no integral from a to
+b, as when b < a, the term names nothing a step can use.
+
 A define of a phrase is an item of its file. A step uses what the phrase
 means by citing it, by its label in its own file, `D1 n := 6, from 2`, and
 in another file as a definition, `def:triangular-number n := 10, from 2`,

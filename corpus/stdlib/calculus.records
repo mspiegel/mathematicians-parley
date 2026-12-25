@@ -102,13 +102,3 @@ mundane theorem integer-sup-above
   note        No element of a set of whole numbers bounded above is above
               its least upper bound.
   lean-proof  le_csSup h2 h3
-
-mundane theorem integral-point
-  let a ∈ ℝ                                                           (H1)
-  let f : X → ℝ                                                       (H2)
-  then        ∫(a to a) f(t) dt = 0
-  metamath-proof ditg0
-  note        An integral from a point to itself is 0, whatever the
-              integrand: set.mm's directed integral over [a, a] is the
-              integral over the empty interval (a, a).
-  lean-proof  by (simp_all; done)

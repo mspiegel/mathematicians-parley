@@ -1,0 +1,18 @@
+define division: x cuts a to b into n pieces shorter than δ means
+       x(0) = a and x(n) = b and for all k ∈ {1, …, n}, 0 ≤ x(k) − x(k − 1) < δ.
+       x is a function from numbers to numbers.                         (D1)
+       reads x(0), …, x(n) go up from a to b in steps shorter than δ
+
+define has-integral: f has integral I from a to b means
+       for all ε > 0, there exists δ > 0 such that for all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b],
+       if x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k)
+       then |Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) − I| < ε.
+       ε and δ range over ℝ.
+       δ is also chosen with [a, b] ⊆ the domain of f.
+       f is a function from numbers to numbers.                         (D2)
+       reads every sum of f over short enough pieces of [a, b] is near I
+
+define integral: ∫(a to b) f(t) dt is
+       the I ∈ ℝ such that f has integral I from a to b,
+       for a ∈ ℝ, b ∈ ℝ, f a function from numbers to reals            (D3)
+       reads the integral of f from a to b

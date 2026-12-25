@@ -2351,6 +2351,7 @@ pub fn check_phrase_imports(
             let words: Vec<&str> = notation::patterns_of(pattern)
                 .first()
                 .map(|p| match p.split_once(" ∞)") {
+                    None if p.starts_with("∫(") => vec!["∫"],
                     // A phrase over a sequence or a series opens on a
                     // bracket closed by ∞, `lim(_ → ∞)` or `Σ(_ = _ to ∞)`:
                     // the word before it and ∞.

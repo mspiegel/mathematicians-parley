@@ -22,6 +22,7 @@ use indexmap::{IndexMap, IndexSet};
 use rustc_hash::FxBuildHasher;
 use sha2::{Digest, Sha256};
 
+use crate::corpus::define::LetterRuns;
 use crate::corpus::{Param, Record, RecordKind};
 use crate::formula::grammar::Grammar;
 use crate::formula::node::CachedStandard;
@@ -1752,8 +1753,14 @@ fn mapped_places(notations: &[Notation]) -> FxIndexMap<NotationId, MappedPlace> 
             continue;
         };
         let at = |hole: usize| places.iter().position(|p| *p == hole);
+        // The map sending t ∈ [a, b] to f(t) is not read as f, which may be
+        // a function on more: an integral speaks of its function's domain.
+        let from = match maps.runs {
+            LetterRuns::Naturals => None,
+            LetterRuns::From(from) => at(from),
+            LetterRuns::Between { .. } => continue,
+        };
         if let Some(function) = at(maps.formula) {
-            let from = maps.from.and_then(at);
             out.insert(n.spelling().notation, MappedPlace { function, from });
         }
     }

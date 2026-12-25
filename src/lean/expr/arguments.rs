@@ -5,7 +5,7 @@ use super::*;
 use crate::citing;
 use crate::notations::{
     APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMPOSITION,
-    INTEGER_RANGE, INTEGRAL, INVERSE, MAP, MAP_OF_SEVERAL, POLYNOMIAL_DEGREE, POWER,
+    INTEGER_RANGE, INVERSE, MAP, MAP_OF_SEVERAL, POLYNOMIAL_DEGREE, POWER,
     SUM_OVER_CONDITION, SUPREMUM, THE_ONE_SUCH_THAT, UNARY_MINUS,
 };
 
@@ -232,10 +232,6 @@ impl Writer<'_> {
         // its values are.
         if let Some(value) = self.map_number(node) {
             return value.map(|(_, own)| own);
-        }
-        // An integral is a real number.
-        if node.notation() == INTEGRAL {
-            return Route::Built(Num::Real);
         }
         // A polynomial's degree is a natural number, computed in ℤ as a
         // count is.
@@ -736,7 +732,7 @@ impl Writer<'_> {
         match node.notation() {
             NAME => true,
             NUMERAL => false,
-            _ if is_big_operator(node) || node.notation() == INTEGRAL => true,
+            _ if is_big_operator(node) => true,
             APPLICATION | APPLICATION_TO_PAIR
                 if self.library_function(node).is_none() =>
             {

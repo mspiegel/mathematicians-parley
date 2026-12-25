@@ -16,6 +16,10 @@ const SEQUENCE_LIMIT_FILE: &str = "tests/elaborator/sequence-limit-define.proof"
 /// on a file's defines read under a limit.
 const SERIES_FILE: &str = "tests/elaborator/series-define.proof";
 
+/// The theorems on the library's integral, a symbol whose letter runs
+/// between two of its slots.
+const INTEGRAL_FILE: &str = "tests/elaborator/integral.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         // A phrase binding a letter writes the letter once more, as the
@@ -1613,6 +1617,46 @@ pub(super) fn cases() -> Vec<Case> {
                 "define series: Σ(k = m to ∞) t(j) is".to_string(),
             )],
             "define series",
+        ),
+        // An integrand's conditions are asked for every t between the ends.
+        case(
+            "an integral of 1/t with nothing saying t is not 0",
+            vec![edit(
+                INTEGRAL_FILE,
+                Some("\n    D1\n    requires for all t ∈ [a, b], t ≠ 0: from H3".to_string()),
+                "\n    D1".to_string(),
+            )],
+            "which asks",
+        ),
+        // Nothing says f has a value at every t from a to b.
+        case(
+            "an integral of a function whose domain may not hold the interval",
+            vec![edit(
+                "tests/elaborator/riemann-integral.proof",
+                Some(
+                    "  assume for all ε > 0, there exists δ > 0 such that [a, b] ⊆ the domain of f and for all n".to_string(),
+                ),
+                "  assume for all ε > 0, there exists δ > 0 such that for all n".to_string(),
+            )],
+            "def:has-integral",
+        ),
+        case(
+            "an integral restated with another end",
+            vec![edit(
+                INTEGRAL_FILE,
+                Some("1.  G(c) = ∫(a to c) f(t) dt".to_string()),
+                "1.  G(c) = ∫(c to a) f(t) dt".to_string(),
+            )],
+            "step 1",
+        ),
+        case(
+            "an integral whose define closes on another letter",
+            vec![edit(
+                "corpus/stdlib/integrals.proof",
+                Some("define integral: ∫(a to b) f(t) dt is".to_string()),
+                "define integral: ∫(a to b) f(t) ds is".to_string(),
+            )],
+            "define integral: the symbol of an integral is written as",
         ),
     ]
 }

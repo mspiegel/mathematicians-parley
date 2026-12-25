@@ -20,13 +20,14 @@ use super::notation_id::{NotationId, Spelling};
 use super::page;
 use super::symbol::Symbol;
 use super::token::{lowered, tokenise, Lexing, Token, TokenKind};
+use crate::corpus::define::LetterRuns;
 use crate::corpus::{Record, RecordKind};
 use crate::matching::{FxIndexMap, FxIndexSet};
 use crate::memo::{Frozen, Memo, Seeded};
 use crate::notations::{
-    AND, APPLICATION, AT_LEAST, AT_MOST, EQUALITY, FUNCTION_DIFFERENCE,
-    FUNCTION_MINUS_NUMBER, FUNCTION_PLUS_NUMBER, FUNCTION_PRODUCT, FUNCTION_SUM,
-    GREATER, INTEGERS, LESS, LOGICAL_NOT, MAP, NATURALS, NATURALS0,
+    AND, APPLICATION, AT_LEAST, AT_MOST, CLOSED_INTERVAL, EQUALITY,
+    FUNCTION_DIFFERENCE, FUNCTION_MINUS_NUMBER, FUNCTION_PLUS_NUMBER, FUNCTION_PRODUCT,
+    FUNCTION_SUM, GREATER, INTEGERS, LESS, LOGICAL_NOT, MAP, NATURALS, NATURALS0,
     NUMBER_MINUS_FUNCTION, NUMBER_PLUS_FUNCTION, NUMBER_TIMES_FUNCTION, NUMERAL, ORDER,
     SET_BUILDER,
 };
@@ -3099,8 +3100,8 @@ impl<'a> Parser<'a> {
                 self.refuse(self.i, Refusal::Said(why.clone()));
                 return self.no(|| why);
             }
-            let from = m.from.map(|from| &kids[from - 1]);
-            kids[m.formula - 1] = self.function_of(letter, value, from);
+            let over = letter_set(self.g, letter, m.runs, |hole| &kids[hole - 1]);
+            kids[m.formula - 1] = self.function_of(letter, value, over);
         }
         // A part the hole takes as any term is read as its sort calls for
         // where the other parts settle that: in A = (1, 2), with A a point,
@@ -3337,9 +3338,8 @@ impl<'a> Parser<'a> {
     }
 
     /// `value`, a formula in `letter`, as the function sending each member
-    /// of ℕ to it, or each whole number from `from` on: x of x(n), and `n ∈
-    /// ℕ ↦ 1/n` of 1/n.
-    fn function_of(&self, letter: &Node, value: &Node, from: Option<&Node>) -> Node {
+    /// of `over` to it: `n ∈ ℕ ↦ 1/n` of 1/n, and x of x(n).
+    fn function_of(&self, letter: &Node, value: &Node, over: Node) -> Node {
         if let (APPLICATION, [f, at]) = (value.notation(), value.children()) {
             if at.is_name()
                 && at.text() == letter.text()
@@ -3348,11 +3348,7 @@ impl<'a> Parser<'a> {
                 return f.clone();
             }
         }
-        let kids = vec![
-            letter.clone(),
-            whole_numbers_from(self.g, letter, from),
-            value.clone(),
-        ];
+        let kids = vec![letter.clone(), over, value.clone()];
         let full: Vec<Sort> = kids.iter().map(|k| sort_in_full(self.g, k)).collect();
         let filled: Filled<'_> = full.iter().collect();
         let sort = self
@@ -3528,15 +3524,29 @@ impl<'a> Parser<'a> {
     }
 }
 
-/// The set the letter of a formula read as a function runs over (`Maps`): ℕ
+/// The set the letter of a formula read as a function runs over (`Maps`),
+/// `held` giving what a hole holds.
+pub(super) fn letter_set<'n>(
+    g: &Grammar,
+    letter: &Node,
+    runs: LetterRuns,
+    held: impl Fn(usize) -> &'n Node,
+) -> Node {
+    match runs {
+        LetterRuns::Naturals => whole_numbers_from(g, letter, None),
+        LetterRuns::From(from) => whole_numbers_from(g, letter, Some(held(from))),
+        LetterRuns::Between { from, to } => {
+            let ends = vec![held(from).clone(), held(to).clone()];
+            page::made_by_name(g, CLOSED_INTERVAL, ends)
+        }
+    }
+}
+
+/// The whole numbers a letter runs over: ℕ
 /// where nothing says where it starts, or it starts at 1, ℕ₀ where it
 /// starts at 0, and otherwise the integers from its start on, `{k ∈ ℤ : k ≥
 /// m}` with `letter` for k.
-pub(super) fn whole_numbers_from(
-    g: &Grammar,
-    letter: &Node,
-    from: Option<&Node>,
-) -> Node {
+fn whole_numbers_from(g: &Grammar, letter: &Node, from: Option<&Node>) -> Node {
     let Some(from) = from else {
         return page::made(g, NATURALS, Vec::new());
     };

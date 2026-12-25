@@ -1,15 +1,6 @@
-import mundane theorem    stdlib/calculus/integral-point
 import definition         stdlib/calculus/open-interval
 import mundane theorem    stdlib/calculus/open-interval-real
 import mundane theorem    stdlib/calculus/closed-within-open
-
-theorem integral-over-a-point
-  let c ∈ ℝ                                                           (H1)
-  let g : ℝ → ℝ                                                       (H2)
-  then ∫(c to c) g(s) ds = 0
-
-1.  ∫(c to c) g(s) ds = 0
-    mun:integral-point a := c, f := g
 
 theorem inside-an-open-interval
   let a ∈ ℝ                                                           (H1)

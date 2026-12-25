@@ -29,13 +29,13 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Binds, Node, Sort, Sorts, Whole};
 use crate::notations::{
-    ABSOLUTE_VALUE, ADDITIVE, APPLICATION, BICONDITIONAL, CARDINALITY,
+    ABSOLUTE_VALUE, ADDITIVE, APPLICATION, BICONDITIONAL, CARDINALITY, CLOSED_INTERVAL,
     COMMA_CONJUNCTION, CONDITIONAL, CONJUNCTION, DISJUNCTION, DIVIDED, DOMAIN,
     EMPTY_SET, EQUALITY, FINITE, FLOOR, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE,
-    IMPLICATION, INCIDENT, INTEGER_RANGE, INTEGRAL, JOINS, LISTED_FOUR, LISTED_THREE,
-    LISTED_TWO, LOGICAL_NOT, MEMBERSHIP, MULTIPLICATIVE, NAME, NUMBER_SYSTEMS, NUMERAL,
-    ONE_TO_ONE, ONE_TO_ONE_ONTO, ONTO, ORDER, PERMUTATIONS, POWER, POWERSET, PRODUCT,
-    PRODUCT_OVER, SET_OPERATIONS, SINGLETON, SUBSET, SUM, SUM_OVER, THERE_ARE,
+    IMPLICATION, INCIDENT, INTEGER_RANGE, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO,
+    LOGICAL_NOT, MEMBERSHIP, MULTIPLICATIVE, NAME, NUMBER_SYSTEMS, NUMERAL, ONE_TO_ONE,
+    ONE_TO_ONE_ONTO, ONTO, OPEN_INTERVAL, ORDER, PERMUTATIONS, POWER, POWERSET,
+    PRODUCT, PRODUCT_OVER, SET_OPERATIONS, SINGLETON, SUBSET, SUM, SUM_OVER, THERE_ARE,
     THERE_ARE_TWO, THERE_IS, UNARY_MINUS,
 };
 use crate::notations::{
@@ -617,7 +617,7 @@ pub fn slot_type(
     let ordered = said
         .iter()
         .flat_map(|n| n.walk())
-        .any(|n| n.notation() == ORDER || n.notation() == INTEGRAL);
+        .any(|n| n.notation() == ORDER);
     let said_of = SlotSaid {
         record,
         sorts,
@@ -851,7 +851,15 @@ fn free_letters(
                 .map(|e| e.text().to_string())
         })
         .collect();
-    let mut fixed = BTreeSet::new();
+    // An interval's ends are real, as `sets` writes them.
+    let mut fixed: BTreeSet<String> = stated
+        .iter()
+        .flat_map(|n| n.walk())
+        .filter(|n| matches!(n.notation(), CLOSED_INTERVAL | OPEN_INTERVAL))
+        .flat_map(|n| n.children().to_vec())
+        .filter(|end| end.is_name())
+        .map(|end| end.text().to_string())
+        .collect();
     for n in stated.iter().flat_map(|n| n.walk()) {
         let Route::Built(t) = w.template(&n) else {
             continue;
@@ -1308,13 +1316,13 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 }
             }
             // Any other set of numbers is of reals where the item compares
-            // numbers by order or integrates over reals, and of complex
+            // numbers by order, and of complex
             // numbers where it does neither, as its number letters are
             // (`free_letters`).
             let ordered = said
                 .iter()
                 .flat_map(|n| n.walk())
-                .any(|n| n.notation() == ORDER || n.notation() == INTEGRAL);
+                .any(|n| n.notation() == ORDER);
             let of_numbers = |s: &Sort| {
                 matches!(s.full(), Some(Whole::Set(m))
                     if matches!(**m, Whole::Number))
