@@ -1,0 +1,32 @@
+define grows-by: h grows by f from a to x means
+       for all u, v ∈ ℝ, for all M ∈ ℝ, if a ≤ u and u ≤ v and v ≤ x and for all w ∈ [u, v], f(w) ≤ M then h(v) − h(u) ≤ (v − u)·M,
+       where f is a function from numbers to numbers, h is a function from numbers to numbers    (D1)
+       reads h rises over each piece by at most the length times any bound on f there
+
+theorem real-beside-bound-ends
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let f : [a, b] → ℝ                                                  (H3)
+  let h : [a, b] → ℝ                                                  (H4)
+  let s ∈ [a, b]                                                      (H5)
+  assume h grows by f from a to s                                     (H6)
+  then for all x ∈ [a, b], x + h(s) ∈ ℝ and for all M ∈ ℝ, if a ≤ a and a ≤ s and s ≤ s and for all w ∈ [a, s], f(w) ≤ M then h(s) − h(a) ≤ (s − a)·M
+
+1.  For all u, v ∈ ℝ, for all M ∈ ℝ, if a ≤ u and u ≤ v and v ≤ s and for all w ∈ [u, v], f(w) ≤ M then h(v) − h(u) ≤ (v − u)·M.
+    D1 x := s, from H6
+
+2.  h(s) ∈ ℝ
+    membership, from H4, H5
+
+3.  For all x ∈ [a, b], x + h(s) ∈ ℝ and for all M ∈ ℝ, if a ≤ a and a ≤ s and s ≤ s and for all w ∈ [a, s], f(w) ≤ M then h(s) − h(a) ≤ (s − a)·M.
+    proof
+    let x ∈ [a, b]                                                    (K1)
+
+    3.1.  x + h(s) ∈ ℝ
+          membership, from 2
+
+    3.2.  For all M ∈ ℝ, if a ≤ a and a ≤ s and s ≤ s and for all w ∈ [a, s], f(w) ≤ M then h(s) − h(a) ≤ (s − a)·M.
+          instantiate u := a, v := s in line 1
+
+    3.3.  x + h(s) ∈ ℝ and for all M ∈ ℝ, if a ≤ a and a ≤ s and s ≤ s and for all w ∈ [a, s], f(w) ≤ M then h(s) − h(a) ≤ (s − a)·M
+          join 3.1, 3.2

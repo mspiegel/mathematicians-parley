@@ -12,7 +12,6 @@ public import Mathlib.Data.Set.Basic
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Function
 public import Mathlib.Data.Set.Operations
-public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
@@ -62,7 +61,7 @@ theorem derivative_type (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : �
     -- 3.2. instantiate c := t in line 1, from K2
     have s3_2 : ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((f x - f t) / (x - t) - L) < ε)) := by exact (s1 t hK2)
     -- 3.3. def:set-builder u := t, from 3.1, 3.2
-    simpa only [Filter.univ_mem, Set.mem_ofPred_eq, Set.mem_sep_iff, Set.mem_univ, true_and, true_implies] using ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℝ => ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((f x - f t) / (x - t) - L) < ε)))) (X := (Set.univ : Set ℝ)) (u := t))).mpr ⟨Set.mem_univ _, s3_2⟩
+    exact by simpa only [Set.sep_univ, Set.mem_ofPred_eq, gt_iff_lt] using ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : ℝ => ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((f x - f t) / (x - t) - L) < ε)))) (X := (Set.univ : Set ℝ)) (u := t))).mpr ⟨Set.mem_univ _, s3_2⟩
   -- 4. axi:extensionality, from 2, 3
   have s4 : {t : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((f x - f t) / (x - t) - L) < ε))} = D := by exact (Parley.Items.Stdlib.Sets.axi_extensionality (X := {t : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (t - δ) (t + δ) : Set ℝ) ⊆ D) ∧ (∀ x : ℝ, 0 < abs (x - t) ∧ abs (x - t) < δ → abs ((f x - f t) / (x - t) - L) < ε))}) (Y := D) s2 s3)
   -- 5. D4

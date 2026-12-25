@@ -1670,7 +1670,18 @@ impl<'a> Elaborator<'a> {
                         Some(Facing::Turned) => (t!(new, old, "wceq"), true),
                         _ => (t!(old, new, "wceq"), false),
                     };
-                    let Some(held) = self.held(facts, &said, scope)? else {
+                    // What the scope holds, or a part of the line named that
+                    // was laid down whole: h(s) = y of "h grows and
+                    // h(s) = y", an obtain's.
+                    let held = match self.held(facts, &said, scope)? {
+                        Some(held) => Some(held),
+                        None => {
+                            let says =
+                                self.line_supplies(&by_define, scope, facts, lines)?;
+                            self.held(&says, &said, scope)?
+                        }
+                    };
+                    let Some(held) = held else {
                         return Err(self.defect(
                             step.line,
                             format!("no equation {old} = {new} in scope"),

@@ -1,3 +1,26 @@
+import definition         stdlib/calculus/interval
+import definition         stdlib/numbers/min
+import mundane theorem    stdlib/calculus/interval-real
+import mundane theorem    stdlib/functions/function-domain
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/functions/function-value
+import mundane theorem    stdlib/numbers/abs-difference-lt
+import theorem            stdlib/numbers/archimedean-natural
+import mundane theorem    stdlib/numbers/less-scaled
+import mundane theorem    stdlib/numbers/lt-min
+import mundane theorem    stdlib/numbers/min-le
+import mundane theorem    stdlib/numbers/min-real
+import mundane theorem    stdlib/numbers/multiply-le-nonneg
+import mundane theorem    stdlib/numbers/quotient-nonneg
+import theorem            stdlib/reasoning/the-one
+import mundane theorem    stdlib/sets/in-subset
+import mundane theorem    stdlib/sums/first-and-last
+import mundane theorem    stdlib/sums/range-bounds
+import mundane theorem    stdlib/sums/step-ends
+import mundane theorem    stdlib/sums/sum-le
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-termwise
+
 define division: x cuts a to b into n pieces shorter than δ means
        x(0) = a and x(n) = b and for all k ∈ {1, …, n}, 0 ≤ x(k) − x(k − 1) < δ.
        x is a function from numbers to numbers.                         (D1)
@@ -16,3 +39,639 @@ define integral: ∫(a to b) f(t) dt is
        the I ∈ ℝ such that f has integral I from a to b,
        for a ∈ ℝ, b ∈ ℝ, f a function from numbers to reals            (D3)
        reads the integral of f from a to b
+
+theorem division-exists
+  note        With n above (b − a)/δ, n equal pieces are each shorter than δ.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let δ ∈ ℝ                                                           (H4)
+  assume δ > 0                                                        (H5)
+  then there is m ∈ ℕ with there is x : {0, …, m} → [a, b] with x cuts a to b into m pieces shorter than δ
+
+1.  δ ≠ 0
+    inequalities
+      δ > 0      H5
+      δ ≠ 0      weakening
+
+2.  n ∈ ℕ. n > (b − a)/δ.
+    obtain n: thm:archimedean-natural x := (b − a)/δ, from 1
+
+3.  n > 0
+    inequalities, from 2
+
+let h = (b − a)/n, a real number                                      (D4)
+    membership
+    reads the length of each piece
+
+let p(k) = a + k·h, for k ∈ {0, …, n}                                 (D5)
+    reads the end of the k-th piece
+
+4.  n·h = b − a
+    algebra, from D4
+
+5.  (b − a)/δ < n
+    inequalities
+      n > (b − a)/δ      2
+      (b − a)/δ < n      restate
+    requires δ ≠ 0: from 1
+
+6.  δ·((b − a)/δ) < δ·n
+    mun:less-scaled x := (b − a)/δ, y := n, c := δ, from H5, 5
+
+7.  n·h < n·δ
+    calculation
+      n·h = b − a                4
+          = δ·((b − a)/δ)        algebra, from 1
+          < δ·n                  6
+          = n·δ                  algebra
+
+8.  h < δ
+    mun:less-scaled x := h, y := δ, c := n, from 3, 7
+
+9. 0 ≤ b − a
+    inequalities
+      a ≤ b          H3
+      0 ≤ b − a      adding −a
+
+10. 0 ≤ h
+    mun:quotient-nonneg x := b − a, y := n, from D4, 3, 9
+
+11. For all k ∈ {0, …, n}, a + k·h ∈ [a, b].
+    proof
+    let k ∈ {0, …, n}                                                 (K1)
+
+    11.1. 0 ≤ k and k ≤ n
+          mun:range-bounds, from K1
+
+    11.2. 0·h ≤ k·h
+          mun:multiply-le-nonneg x := 0, y := k, c := h, from 10, 11.1
+
+    11.3. k·h ≤ n·h
+          mun:multiply-le-nonneg x := k, y := n, c := h, from 10, 11.1
+
+    11.4. a ≤ a + k·h
+          inequalities
+            0·h ≤ k·h        11.2
+            a ≤ a + k·h      adding a
+
+    11.5. k·h ≤ b − a
+          substitute n·h = b − a (line 4) into line 11.3
+
+    11.6. a + k·h ≤ b
+          inequalities
+            k·h ≤ b − a      11.5
+            a + k·h ≤ b      adding a
+
+    11.7. a + k·h ∈ [a, b]
+          def:interval x := a + k·h, from 11.4, 11.6
+
+12. For all k ∈ {0, …, n}, p(k) ∈ [a, b].
+    proof
+    let k ∈ {0, …, n}                                                 (K2)
+
+    12.1. a + k·h ∈ [a, b]
+          instantiate k := k in line 11, from K2
+
+    12.2. p(k) = a + k·h
+          D5, from K2
+
+    12.3. p(k) ∈ [a, b]
+          substitute p(k) = a + k·h (line 12.2) into line 12.1
+
+13. p : {0, …, n} → [a, b]
+    mun:function-into, from 12
+    requires p is a function on {0, …, n}: from D5
+
+14. 0 ∈ {0, …, n}. n ∈ {0, …, n}.
+    mun:first-and-last
+
+15. p(0) = a
+    calculation
+      p(0) = a + 0·h      D5
+           = a            algebra
+    requires 0 ∈ {0, …, n}: from 14
+
+16. p(n) = b
+    calculation
+      p(n) = a + n·h          D5
+           = a + (b − a)      substitute line 4
+           = b                algebra
+    requires n ∈ {0, …, n}: from 14
+
+17. For all k ∈ {1, …, n}, 0 ≤ p(k) − p(k − 1) < δ.
+    proof
+    let k ∈ {1, …, n}                                                 (K3)
+
+    17.1. k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+          mun:step-ends, from K3
+
+    17.2. p(k) − p(k − 1) = h
+          calculation
+            p(k) − p(k − 1) = a + k·h − p(k − 1)               D5
+                            = a + k·h − (a + (k − 1)·h)        D5
+                            = h                                algebra
+          requires k ∈ {0, …, n}: from 17.1
+          requires k − 1 ∈ {0, …, n}: from 17.1
+
+    17.3. 0 ≤ p(k) − p(k − 1)
+          substitute p(k) − p(k − 1) = h (line 17.2) into line 10
+          requires k ∈ {0, …, n}: from 17.1
+          requires k − 1 ∈ {0, …, n}: from 17.1
+
+    17.4. p(k) − p(k − 1) < δ
+          substitute p(k) − p(k − 1) = h (line 17.2) into line 8
+          requires k ∈ {0, …, n}: from 17.1
+          requires k − 1 ∈ {0, …, n}: from 17.1
+
+    17.5. 0 ≤ p(k) − p(k − 1) < δ
+          join 17.3, 17.4
+
+18. p cuts a to b into n pieces shorter than δ
+    D1 x := p, from 15, 16, 17
+
+19. There is m ∈ ℕ with there is x : {0, …, m} → [a, b] with x cuts a to b into m pieces shorter than δ.
+    exhibit, from 13, 18
+
+theorem shorter-division
+  note        Pieces shorter than δ are shorter than anything δ is at most.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  let p : {0, …, n} → [a, b]                                          (H4)
+  let δ ∈ ℝ                                                           (H5)
+  let γ ∈ ℝ                                                           (H6)
+  assume δ ≤ γ                                                        (H7)
+  assume p cuts a to b into n pieces shorter than δ                   (H8)
+  then p cuts a to b into n pieces shorter than γ
+
+1.  p(0) = a and p(n) = b and for all k ∈ {1, …, n}, 0 ≤ p(k) − p(k − 1) < δ
+    D1 x := p, from H8
+
+2.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+3.  For all k ∈ {1, …, n}, 0 ≤ p(k) − p(k − 1) < γ.
+    proof
+    let k ∈ {1, …, n}                                                 (K1)
+
+    3.1.  0 ≤ p(k) − p(k − 1) < δ
+          instantiate k := k in line 1, from K1
+
+    3.2.  k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+          mun:step-ends, from K1
+
+    3.3.  p(k) ∈ ℝ
+          mun:in-subset, from 2
+          requires p(k) ∈ [a, b]: from H4, 3.2
+
+    3.4.  p(k − 1) ∈ ℝ
+          mun:in-subset, from 2
+          requires p(k − 1) ∈ [a, b]: from H4, 3.2
+
+    3.5.  p(k) − p(k − 1) < γ
+          transitivity, from H7, 3.1
+          requires p(k) ∈ ℝ: from 3.3
+          requires p(k − 1) ∈ ℝ: from 3.4
+
+    3.6.  0 ≤ p(k) − p(k − 1) < γ
+          join 3.1, 3.5
+
+4.  p cuts a to b into n pieces shorter than γ
+    D1 x := p, δ := γ, from 1, 3
+
+theorem integral-order
+  note        Were J below I, take a division fine enough for the sum of f to
+              be within (I − J)/3 of I and that of g within (I − J)/3 of J.
+              The sum of f is at most that of g, so I − (I − J)/3 would be
+              below J + (I − J)/3, which makes I − J less than 2(I − J)/3.
+  ε, δ range over ℝ
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let D ⊆ ℝ                                                           (H4)
+  let E ⊆ ℝ                                                           (H5)
+  assume [a, b] ⊆ D                                                   (H6)
+  assume [a, b] ⊆ E                                                   (H7)
+  let f : D → ℝ                                                       (H8)
+  let g : E → ℝ                                                       (H9)
+  assume for all u ∈ [a, b], f(u) ≤ g(u)                              (H10)
+  let I ∈ ℝ                                                           (H11)
+  let J ∈ ℝ                                                           (H12)
+  assume f has integral I from a to b                                 (H13)
+  assume g has integral J from a to b                                 (H14)
+  then I ≤ J
+  by          contradiction
+
+suppose not I ≤ J                                                     (S)
+
+1.  J < I
+    inequalities, from S
+
+2.  (I − J)/3 > 0
+    inequalities
+      J < I              1
+      0 < I − J          adding −J
+      0 < (I − J)/3      multiplying by 1/3
+      (I − J)/3 > 0      restate
+
+3.  For all ε > 0, there exists δ > 0 such that [a, b] ⊆ the domain of f and for all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) − I| < ε.
+    D2, from H13
+
+4.  For all ε > 0, there exists δ > 0 such that [a, b] ⊆ the domain of g and for all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1)) − J| < ε.
+    D2 f := g, I := J, from H14
+
+5.  There exists δ > 0 such that [a, b] ⊆ the domain of f and for all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) − I| < (I − J)/3.
+    instantiate ε := (I − J)/3 in line 3, from 2
+
+6.  There exists δ > 0 such that [a, b] ⊆ the domain of g and for all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1)) − J| < (I − J)/3.
+    instantiate ε := (I − J)/3 in line 4, from 2
+
+7.  p ∈ ℝ. p > 0. [a, b] ⊆ the domain of f. For all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than p and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) − I| < (I − J)/3.
+    obtain p from line 5
+
+8.  q ∈ ℝ. q > 0. [a, b] ⊆ the domain of g. For all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than q and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1)) − J| < (I − J)/3.
+    obtain q from line 6
+
+let m = min(p, q), a real number                                      (D4)
+    mun:min-real x := p, y := q
+    reads the smaller of p and q
+
+9.  0 < m
+    mun:lt-min z := 0, x := p, y := q, from D4, 7, 8
+
+10. m ≤ p. m ≤ q.
+    mun:min-le x := p, y := q, from D4
+
+11. n ∈ ℕ. x : {0, …, n} → [a, b]. x cuts a to b into n pieces shorter than m.
+    obtain n, x: thm:division-exists δ := m, from H3, 9
+
+12. x cuts a to b into n pieces shorter than p
+    thm:shorter-division, from 10, 11
+
+13. x cuts a to b into n pieces shorter than q
+    thm:shorter-division, from 10, 11
+
+14. x(0) = a and x(n) = b and for all k ∈ {1, …, n}, 0 ≤ x(k) − x(k − 1) < m
+    D1, from 11
+
+let t(k) = x(k), for k ∈ {1, …, n}                                    (D5)
+    reads the right end of the k-th piece
+
+15. [a, b] ⊆ ℝ
+    mun:interval-real
+
+16. For all k ∈ {1, …, n}, x(k) ∈ [a, b].
+    proof
+    let k ∈ {1, …, n}                                                 (K1)
+
+    16.1. k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+          mun:step-ends, from K1
+
+    16.2. x(k) ∈ [a, b]
+          mun:function-value f := x, x := k, from 16.1
+
+17. For all k ∈ {1, …, n}, t(k) ∈ [a, b].
+    proof
+    let k ∈ {1, …, n}                                                 (K2)
+
+    17.1. x(k) ∈ [a, b]
+          instantiate k := k in line 16, from K2
+
+    17.2. t(k) = x(k)
+          D5, from K2
+
+    17.3. t(k) ∈ [a, b]
+          substitute t(k) = x(k) (line 17.2) into line 17.1
+
+18. t : {1, …, n} → [a, b]
+    mun:function-into, from 17
+    requires t is a function on {1, …, n}: from D5
+
+19. For all k ∈ {1, …, n}, x(k) − x(k − 1) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K3)
+
+    19.1. k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+          mun:step-ends, from K3
+
+    19.2. x(k) ∈ ℝ
+          mun:in-subset, from 15
+          requires x(k) ∈ [a, b]: from 11, 19.1
+
+    19.3. x(k − 1) ∈ ℝ
+          mun:in-subset, from 15
+          requires x(k − 1) ∈ [a, b]: from 11, 19.1
+
+    19.4. x(k) − x(k − 1) ∈ ℝ
+          membership, from 19.2, 19.3
+
+20. For all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k).
+    proof
+    let k ∈ {1, …, n}                                                 (K4)
+
+    20.1. k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+          mun:step-ends, from K4
+
+    20.2. x(k) ∈ ℝ
+          mun:in-subset, from 15
+          requires x(k) ∈ [a, b]: from 11, 20.1
+
+    20.3. x(k − 1) ∈ ℝ
+          mun:in-subset, from 15
+          requires x(k − 1) ∈ [a, b]: from 11, 20.1
+
+    20.4. 0 ≤ x(k) − x(k − 1) < m
+          instantiate k := k in line 14, from K4
+
+    20.5. x(k − 1) ≤ x(k)
+          inequalities
+            0 ≤ x(k) − x(k − 1)      20.4
+            x(k − 1) ≤ x(k)          adding x(k − 1)
+          requires x(k) ∈ ℝ: from 20.2
+          requires x(k − 1) ∈ ℝ: from 20.3
+
+    20.6. x(k) ≤ x(k)
+          inequalities
+          requires x(k) ∈ ℝ: from 20.2
+
+    20.7. t(k) = x(k)
+          D5, from K4
+
+    20.8. x(k − 1) ≤ t(k)
+          substitute t(k) = x(k) (line 20.7) into line 20.5
+
+    20.9. t(k) ≤ x(k)
+          substitute t(k) = x(k) (line 20.7) into line 20.6
+
+    20.10. x(k − 1) ≤ t(k) ≤ x(k)
+           join 20.8, 20.9
+
+21. |Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) − I| < (I − J)/3
+    instantiate n := n, x := x, t := t in line 7, from 11, 12, 18, 20
+
+22. |Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1)) − J| < (I − J)/3
+    instantiate n := n, x := x, t := t in line 8, from 11, 13, 18, 20
+
+23. For all k ∈ {1, …, n}, f(t(k))·(x(k) − x(k − 1)) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K5)
+
+    23.1. f(t(k)) ∈ ℝ
+          membership, from H8
+          requires t(k) ∈ D: mun:in-subset, from H6, K5, 18
+
+    23.2. f(t(k))·(x(k) − x(k − 1)) ∈ ℝ
+          membership, from 19, 23.1
+
+24. For all k ∈ {1, …, n}, g(t(k))·(x(k) − x(k − 1)) ∈ ℝ.
+    proof
+    let k ∈ {1, …, n}                                                 (K6)
+
+    24.1. g(t(k)) ∈ ℝ
+          membership, from H9
+          requires t(k) ∈ E: mun:in-subset, from H7, K6, 18
+
+    24.2. g(t(k))·(x(k) − x(k − 1)) ∈ ℝ
+          membership, from 19, 24.1
+
+25. For all k ∈ {1, …, n}, f(t(k))·(x(k) − x(k − 1)) ≤ g(t(k))·(x(k) − x(k − 1)).
+    proof
+    let k ∈ {1, …, n}                                                 (K7)
+
+    25.1. t(k) ∈ [a, b]
+          mun:function-value f := t, x := k, from K7, 18
+
+    25.2. f(t(k)) ≤ g(t(k))
+          instantiate u := t(k) in H10, from 25.1
+
+    25.3. x(k) − x(k − 1) ∈ ℝ
+          instantiate k := k in line 19, from K7
+
+    25.4. 0 ≤ x(k) − x(k − 1) < m
+          instantiate k := k in line 14, from K7
+
+    25.5. f(t(k)) ∈ ℝ
+          membership, from H8
+          requires t(k) ∈ D: mun:in-subset, from H6, 25.1
+
+    25.6. g(t(k)) ∈ ℝ
+          membership, from H9
+          requires t(k) ∈ E: mun:in-subset, from H7, 25.1
+
+    25.7. f(t(k))·(x(k) − x(k − 1)) ≤ g(t(k))·(x(k) − x(k − 1))
+          mun:multiply-le-nonneg x := f(t(k)), y := g(t(k)), c := x(k) − x(k − 1), from 25.2, 25.3, 25.4
+          requires f(t(k)) ∈ ℝ: from 25.5
+          requires g(t(k)) ∈ ℝ: from 25.6
+
+let A = Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)), a real number        (D6)
+    mun:sum-real a := 1, b := n, from 23
+    reads the sum of f over the division
+
+let B = Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1)), a real number        (D7)
+    mun:sum-real a := 1, b := n, from 24
+    reads the sum of g over the division
+
+26. A ≤ B
+    mun:sum-le a := 1, b := n, from D6, D7, 23, 24, 25
+
+27. |A − I| < (I − J)/3
+    substitute A = Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) (D6) into line 21
+
+28. |B − J| < (I − J)/3
+    substitute B = Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1)) (D7) into line 22
+
+29. I − (I − J)/3 < A
+    mun:abs-difference-lt x := A, c := I, δ := (I − J)/3, from 27
+
+30. B < J + (I − J)/3
+    mun:abs-difference-lt x := B, c := J, δ := (I − J)/3, from 28
+
+31. I − (I − J)/3 < J + (I − J)/3
+    transitivity, from 29, 26, 30
+
+32. I ≤ J
+    inequalities, contradicting S
+      I − (I − J)/3 < J + (I − J)/3      31
+      2·I + J < 2·J + I                  multiplying by 3
+      I < J                              adding −I − J
+      I ≤ J                              weakening
+
+theorem integral-unique
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let D ⊆ ℝ                                                           (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  let I ∈ ℝ                                                           (H7)
+  let J ∈ ℝ                                                           (H8)
+  assume f has integral I from a to b                                 (H9)
+  assume f has integral J from a to b                                 (H10)
+  then I = J
+
+1.  For all u ∈ [a, b], f(u) ≤ f(u).
+    proof
+    let u ∈ [a, b]                                                    (K1)
+
+    1.1.  f(u) ∈ ℝ
+          membership, from H6
+          requires u ∈ D: mun:in-subset, from H5, K1
+
+    1.2.  f(u) ≤ f(u)
+          inequalities
+          requires f(u) ∈ ℝ: from 1.1
+
+2.  I ≤ J
+    thm:integral-order E := D, g := f, from H3, H4, H5, H9, H10, 1
+
+3.  J ≤ I
+    thm:integral-order E := D, g := f, I := J, J := I, from H3, H4, H5, H9, H10, 1
+
+4.  I = J
+    antisymmetry, from 2, 3
+
+theorem integral-value
+  note        The integral is the one number f has as its integral.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let D ⊆ ℝ                                                           (H4)
+  assume [a, b] ⊆ D                                                   (H5)
+  let f : D → ℝ                                                       (H6)
+  let I ∈ ℝ                                                           (H7)
+  assume f has integral I from a to b                                 (H8)
+  then ∫(a to b) f(t) dt = I
+
+1.  For all y ∈ ℝ, if f has integral y from a to b then y = I.
+    proof
+    let y ∈ ℝ                                                         (K1)
+    assume f has integral y from a to b                               (A1)
+
+    1.1.  y = I
+          thm:integral-unique I := y, J := I, from A1, H3, H4, H5, H8
+
+2.  (the y ∈ ℝ such that f has integral y from a to b) = I
+    thm:the-one, from H8, 1
+
+3.  ∫(a to b) f(t) dt = (the y ∈ ℝ such that f has integral y from a to b)
+    D3
+
+4.  ∫(a to b) f(t) dt = I
+    transitivity, from 2, 3
+
+theorem integral-of-an-equal-function
+  note        The sums read a function on [a, b] alone.
+  ε, δ range over ℝ
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let D ⊆ ℝ                                                           (H3)
+  let E ⊆ ℝ                                                           (H4)
+  let f : D → ℝ                                                       (H5)
+  let g : E → ℝ                                                       (H6)
+  assume [a, b] ⊆ D                                                   (H7)
+  assume [a, b] ⊆ E                                                   (H8)
+  assume for all u ∈ [a, b], f(u) = g(u)                              (H9)
+  let I ∈ ℝ                                                           (H10)
+  assume g has integral I from a to b                                 (H11)
+  then f has integral I from a to b
+
+1.  For all ε > 0, there exists δ > 0 such that [a, b] ⊆ the domain of g and for all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1)) − I| < ε.
+    D2 f := g, from H11
+
+2.  the domain of f = D
+    mun:function-domain
+
+3.  [a, b] ⊆ the domain of f
+    substitute the domain of f = D (line 2) into H7
+
+4.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+5.  For all ε > 0, there exists δ > 0 such that [a, b] ⊆ the domain of f and for all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) − I| < ε.
+    proof
+    let ε ∈ ℝ                                                         (K1)
+    assume ε > 0                                                      (K2)
+
+    5.1.  There exists δ > 0 such that [a, b] ⊆ the domain of g and for all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1)) − I| < ε.
+          instantiate ε := ε in line 1, from K2
+
+    5.2.  δ ∈ ℝ. δ > 0. [a, b] ⊆ the domain of g. For all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1)) − I| < ε.
+          obtain δ from line 5.1
+
+    5.3.  For all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) − I| < ε.
+          proof
+          let n ∈ ℕ                                                   (K3)
+          let x : {0, …, n} → [a, b]                                  (K4)
+          let t : {1, …, n} → [a, b]                                  (K5)
+          assume x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k)    (K6)
+
+          5.3.1. |Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1)) − I| < ε
+                 instantiate x := x, t := t in line 5.2, from K4, K5, K6
+
+          5.3.2. For all k ∈ {1, …, n}, x(k) − x(k − 1) ∈ ℝ.
+                 proof
+                 let k ∈ {1, …, n}                                    (K7)
+
+                 5.3.2.1. k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+                          mun:step-ends, from K7
+
+                 5.3.2.2. x(k) ∈ ℝ
+                          mun:in-subset, from 4
+                          requires x(k) ∈ [a, b]: from K4, 5.3.2.1
+
+                 5.3.2.3. x(k − 1) ∈ ℝ
+                          mun:in-subset, from 4
+                          requires x(k − 1) ∈ [a, b]: from K4, 5.3.2.1
+
+                 5.3.2.4. x(k) − x(k − 1) ∈ ℝ
+                          membership, from 5.3.2.2, 5.3.2.3
+
+          5.3.3. For all k ∈ {1, …, n}, g(t(k))·(x(k) − x(k − 1)) ∈ ℝ.
+                 proof
+                 let k ∈ {1, …, n}                                    (K8)
+
+                 5.3.3.1. g(t(k)) ∈ ℝ
+                          membership, from H6
+                          requires t(k) ∈ E: mun:in-subset, from H8, K5, K8
+
+                 5.3.3.2. g(t(k))·(x(k) − x(k − 1)) ∈ ℝ
+                          membership, from 5.3.2, 5.3.3.1
+
+          5.3.4. For all k ∈ {1, …, n}, f(t(k))·(x(k) − x(k − 1)) = g(t(k))·(x(k) − x(k − 1)).
+                 proof
+                 let k ∈ {1, …, n}                                    (K9)
+
+                 5.3.4.1. t(k) ∈ [a, b]
+                          mun:function-value f := t, x := k, from K9
+
+                 5.3.4.2. f(t(k)) = g(t(k))
+                          instantiate u := t(k) in H9, from 5.3.4.1
+
+                 5.3.4.3. f(t(k))·(x(k) − x(k − 1)) = g(t(k))·(x(k) − x(k − 1))
+                          substitute f(t(k)) = g(t(k)) (line 5.3.4.2)
+
+          5.3.5. For all k ∈ {1, …, n}, f(t(k))·(x(k) − x(k − 1)) ∈ ℝ.
+                 proof
+                 let k ∈ {1, …, n}                                    (K10)
+
+                 5.3.5.1. f(t(k))·(x(k) − x(k − 1)) = g(t(k))·(x(k) − x(k − 1))
+                          instantiate k := k in line 5.3.4, from K10
+
+                 5.3.5.2. g(t(k))·(x(k) − x(k − 1)) ∈ ℝ
+                          instantiate k := k in line 5.3.3, from K10
+
+                 5.3.5.3. f(t(k))·(x(k) − x(k − 1)) ∈ ℝ
+                          substitute f(t(k))·(x(k) − x(k − 1)) = g(t(k))·(x(k) − x(k − 1)) (line 5.3.5.1) into line 5.3.5.2
+
+          5.3.6. Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) = Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1))
+                 mun:sum-termwise a := 1, b := n, from 5.3.3, 5.3.4, 5.3.5
+
+          5.3.7. |Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) − I| < ε
+                 substitute Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) = Σ(k = 1 to n) g(t(k))·(x(k) − x(k − 1)) (line 5.3.6) into line 5.3.1
+
+    5.4.  There exists δ > 0 such that [a, b] ⊆ the domain of f and for all n ∈ ℕ, for all x : {0, …, n} → [a, b], for all t : {1, …, n} → [a, b], if x cuts a to b into n pieces shorter than δ and for all k ∈ {1, …, n}, x(k − 1) ≤ t(k) ≤ x(k) then |Σ(k = 1 to n) f(t(k))·(x(k) − x(k − 1)) − I| < ε.
+          exhibit, from 3, 5.2, 5.3
+
+6.  f has integral I from a to b
+    D2, from 5

@@ -1,0 +1,51 @@
+import axiom              stdlib/calculus/completeness
+import definition         stdlib/calculus/upper-bound
+import definition         stdlib/calculus/least-upper-bound
+
+define hit: y is hit by g under x means
+       there is k ∈ ℝ with g(k) = y and for all u ∈ ℝ, u < x,
+       where g is a function from numbers to numbers    (D1)
+       reads a condition on y
+
+define kept: y is kept by g under x means
+       there is h : ℝ → ℝ with h(0) = y and for all u, v ∈ ℝ, if u ≤ v and for all w ∈ [u, v], g(w) ≤ x then h(v) ≤ h(u),
+       where g is a function from numbers to numbers    (D2)
+       reads a condition on y
+
+theorem a-condition-binding-the-bounds-letter
+  let g : ℝ → ℝ                                                       (H1)
+  let x ∈ ℝ                                                           (H2)
+  assume there is s ∈ {y ∈ ℝ : y is hit by g under x}    (H3)
+  assume there is u ∈ ℝ with u is an upper bound of {y ∈ ℝ : y is hit by g under x}    (H4)
+  assume {y ∈ ℝ : y is hit by g under x} ⊆ ℝ    (H5)
+  then there is c ∈ ℝ with c is a least upper bound of {y ∈ ℝ : y is hit by g under x}
+
+1.  There is c ∈ ℝ with c is a least upper bound of {y ∈ ℝ : y is hit by g under x}.
+    axi:completeness, from H3, H4, H5
+
+theorem a-condition-binding-it-deeper
+  let g : ℝ → ℝ                                                       (H1)
+  let x ∈ ℝ                                                           (H2)
+  assume there is s ∈ {y ∈ ℝ : y is kept by g under x}    (H3)
+  assume there is u ∈ ℝ with u is an upper bound of {y ∈ ℝ : y is kept by g under x}    (H4)
+  assume {y ∈ ℝ : y is kept by g under x} ⊆ ℝ    (H5)
+  then there is c ∈ ℝ with c is a least upper bound of {y ∈ ℝ : y is kept by g under x}
+
+1.  There is c ∈ ℝ with c is a least upper bound of {y ∈ ℝ : y is kept by g under x}.
+    axi:completeness, from H3, H4, H5
+
+theorem a-set-named-by-a-define
+  let g : ℝ → ℝ                                                       (H1)
+  let x ∈ ℝ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume c is a least upper bound of {y ∈ ℝ : y + 1 = g(x)}    (H4)
+  then for all u ∈ ℝ, if u is an upper bound of {y ∈ ℝ : y + 1 = g(x)} then c ≤ u
+
+let P = {y ∈ ℝ : y + 1 = g(x)}    (D3)
+    reads the values
+
+1.  c is an upper bound of P. For all u ∈ ℝ, if u is an upper bound of P then c ≤ u.
+    def:least-upper-bound S := P, from D3, H4
+
+2.  For all u ∈ ℝ, if u is an upper bound of {y ∈ ℝ : y + 1 = g(x)} then c ≤ u.
+    substitute P = {y ∈ ℝ : y + 1 = g(x)} (D3) into line 1

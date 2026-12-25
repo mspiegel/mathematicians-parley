@@ -3443,19 +3443,65 @@ impl<'a> Proof<'a> {
     /// function with an argument on a set, `i ∈ Finset.Icc 1 n`, at the
     /// reason's arguments (`header_equation`).
     pub(super) fn define_rule(&self, hyp: &str, line: usize) -> Route<Printed> {
-        let on_a_set = self
-            .header_equations
+        match self.header_on_a_set(hyp) {
+            true => self.header_equation(hyp, line),
+            false => Route::Built(t::hyp(hyp)),
+        }
+    }
+
+    /// The equation of a define, `hyp`, as `simp` puts it in for a
+    /// calculation's row (`define_rule`); of a header function with an
+    /// argument on a set, at each argument the row's two terms give it,
+    /// `hD4 _ hx` and `hD4 _ hy` of a row of A(x) + A(y). A row citing the
+    /// define alone gives no reason of its own, so its applications are
+    /// recorded by the calculation's line.
+    pub(super) fn row_define_rules(
+        &self,
+        hyp: &str,
+        row: CalcRow<'_>,
+    ) -> Route<Vec<Printed>> {
+        if !self.header_on_a_set(hyp) {
+            return Route::Built(vec![t::hyp(hyp)]);
+        }
+        let terms: Vec<Node> = [&row.terms[row.index], &row.terms[row.index + 1]]
+            .into_iter()
+            .flat_map(Node::walk)
+            .collect();
+        let mut applications = self.header_applications(hyp, row.line.line);
+        if applications.is_empty() {
+            applications = self.header_applications(hyp, row.calculation);
+        }
+        let mut rules: Vec<Printed> = Vec::new();
+        for entries in &applications {
+            let in_row = entries
+                .iter()
+                .all(|e| terms.iter().any(|n| n.spelt_alike(&e.arg)));
+            if !in_row {
+                continue;
+            }
+            match self.header_applied(hyp, entries, None) {
+                Route::Built(rule) if !rules.contains(&rule) => rules.push(rule),
+                Route::Built(_) => {}
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
+        match rules.is_empty() {
+            true => Route::no("a header's function the row applies at no argument"),
+            false => Route::Built(rules),
+        }
+    }
+
+    /// Whether the header function of equation `hyp` has an argument on a
+    /// set, `i ∈ Finset.Icc 1 n`, whose membership its equation asks.
+    fn header_on_a_set(&self, hyp: &str) -> bool {
+        self.header_equations
             .get(hyp)
             .and_then(HeaderEquation::of)
             .is_some_and(|e| {
                 e.arguments
                     .iter()
                     .any(|a| a.guard.as_ref().is_some_and(asks_membership))
-            });
-        match on_a_set {
-            true => self.header_equation(hyp, line),
-            false => Route::Built(t::hyp(hyp)),
-        }
+            })
     }
 
     /// A header function's equation `hyp` at the argument the step at `line`

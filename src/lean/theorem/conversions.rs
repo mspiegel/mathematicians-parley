@@ -350,18 +350,67 @@ pub(super) struct NonNegative {
     pub(super) proof: Printed,
 }
 
-/// The parts of what a "there is" says of its letters, as Lean states the
-/// "there is", `statement`: each letter it binds taken off with its guard,
-/// in order, and given the name the obtain gives it, `obtained`, and what is
-/// said of them taken apart at `∧` where the page's tree of it, `said`,
-/// is an "and" the page writes (`parts_along`). Empty where `statement`
-/// binds no letter.
-pub(super) fn lean_body_parts(
+/// What a "there is" says of its letters, as Lean states it.
+pub(super) struct StatedBody<'n> {
+    /// It whole, grouped as Lean groups it.
+    whole: Printed,
+    /// The page's tree of it.
+    page: &'n Node,
+    /// It taken apart at `∧` where `page` is an "and" the page writes
+    /// (`parts_along`).
+    pub(super) parts: Vec<Printed>,
+}
+
+impl StatedBody<'_> {
+    /// The `count` parts from `from` on as Lean's pattern gives them to one
+    /// name, the "and" that holds those and no other. None where none does.
+    pub(super) fn spanning(
+        &self,
+        from: usize,
+        count: usize,
+        w: &Writer,
+    ) -> Option<Printed> {
+        fn within(
+            term: &Printed,
+            node: Option<&Node>,
+            from: usize,
+            count: usize,
+            w: &Writer,
+        ) -> Option<Printed> {
+            let held = |t: &Printed, n: Option<&Node>| match n {
+                Some(n) => parts_along(t, n, w).len(),
+                None => conjoined_parts(t).len(),
+            };
+            if from == 0 && count == held(term, node) {
+                return Some(bare_term(term).clone());
+            }
+            let AndSides { left, right } = and_sides(term)?;
+            let (left_node, right_node) = match node.map(|n| (n, w.page_and_sides(n))) {
+                Some((_, Some(page))) => (Some(page.left), Some(page.right)),
+                Some((n, None)) if w.and_sides(n).is_some() => return None,
+                _ => (None, None),
+            };
+            let before = held(&left, left_node);
+            match from >= before {
+                true => within(&right, right_node, from - before, count, w),
+                false => within(&left, left_node, from, count, w),
+            }
+        }
+        within(&self.whole, Some(self.page), from, count, w)
+    }
+}
+
+/// What a "there is" says of its letters, as Lean states the "there is",
+/// `statement`: each letter it binds taken off with its guard, in order,
+/// and given the name the obtain gives it, `obtained`. `said` is the page's
+/// tree of it. None where `statement` binds no letter, or more than the
+/// obtain names.
+pub(super) fn stated_body<'n>(
     statement: &Printed,
     obtained: &[String],
-    said: &Node,
+    said: &'n Node,
     w: &Writer,
-) -> Vec<Printed> {
+) -> Option<StatedBody<'n>> {
     fn unbracketed(t: &Printed) -> &Printed {
         match &t.kind {
             TermKind::Paren(inner) => unbracketed(inner),
@@ -378,9 +427,7 @@ pub(super) fn lean_body_parts(
         ..
     } = &unbracketed(at).kind
     {
-        let Some(name) = obtained.get(given.len()) else {
-            return Vec::new();
-        };
+        let name = obtained.get(given.len())?;
         given.insert(
             letter.clone(),
             Printed::letter(super::super::names::letter(name), letter_ty.clone()),
@@ -388,12 +435,14 @@ pub(super) fn lean_body_parts(
         at = body;
     }
     if given.is_empty() {
-        return Vec::new();
+        return None;
     }
-    parts_along(at, said, w)
-        .iter()
-        .map(|p| p.substituted(&given))
-        .collect()
+    let whole = at.substituted(&given);
+    Some(StatedBody {
+        parts: parts_along(&whole, said, w),
+        whole,
+        page: said,
+    })
 }
 
 /// The parts of `term` taken apart where `node`, the page's tree of it,

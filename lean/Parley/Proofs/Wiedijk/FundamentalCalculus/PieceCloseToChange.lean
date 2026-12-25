@@ -85,8 +85,8 @@ lemma piece_close_to_change (a : ℝ) (b : ℝ) (f : ℝ → ℝ) (hH3 : Set.Map
       -- 8.5.2. instantiate x := x in H6, from 8.5.1
       have s8_5_2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ d : ℝ, 0 < abs (d - x) ∧ abs (d - x) < δ → abs ((F d - F x) / (d - x) - f x) < ε)) := by exact (hH6 x s8_5_1)
       -- 8.5.3. mun:in-subset, from 8.5.1
-      have r346_1 : (Set.Ioo a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) := by exact (Parley.Stdlib.Derivatives.OpenWithinClosed.open_within_closed (a := a) (b := b))
-      have s8_5_3 : x ∈ (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (u := x) r346_1 s8_5_1)
+      have r355_1 : (Set.Ioo a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) := by exact (Parley.Stdlib.Derivatives.OpenWithinClosed.open_within_closed (a := a) (b := b))
+      have s8_5_3 : x ∈ (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (u := x) r355_1 s8_5_1)
       -- 8.5.4. def:differentiable-at, from 8.5.2
       exact ⟨f x, s8_5_2⟩
     -- 8.6. def:differentiable-on, from 8.5
@@ -96,19 +96,19 @@ lemma piece_close_to_change (a : ℝ) (b : ℝ) (f : ℝ → ℝ) (hH3 : Set.Map
     -- 8.8. inequalities
     have s8_8 : v - u ≠ 0 := ne_of_gt (by linarith only [s8_7])
     -- 8.9. obtain ξ: thm:mean-value-on-part D := [a, b], a := u, b := v, f := F, from C1, 8.1, 8.2, 8.3, 8.6
-    have r368_1 : v - u ≠ 0 := by exact s8_8
+    have r377_1 : v - u ≠ 0 := by exact s8_8
     obtain ⟨ξ, s8_9a, s8_9b⟩ := (Parley.Stdlib.Derivatives.MeanValueOnPart.mean_value_on_part (D := (Set.Icc a b : Set ℝ)) s8_2 (a := u) (b := v) hC1 s8_1 (f := F) (Set.mapsTo_univ _ _) s8_3 s8_6)
     -- 8.10. instantiate x := ξ in line 8.4, from 8.9
     have s8_10 : ξ ∈ (Set.Ioo a b : Set ℝ) := by exact (s8_4 ξ s8_9a)
     -- 8.11. instantiate x := ξ in H6, from 8.10
     have s8_11 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (ξ - δ) (ξ + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - ξ) ∧ abs (x - ξ) < δ → abs ((F x - F ξ) / (x - ξ) - f ξ) < ε)) := by exact (hH6 ξ s8_10)
     -- 8.12. mun:in-subset, from 8.10
-    have r378_1 : (Set.Ioo a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) := by exact (Parley.Stdlib.Derivatives.OpenWithinClosed.open_within_closed (a := a) (b := b))
-    have s8_12 : ξ ∈ (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (u := ξ) r378_1 s8_10)
+    have r387_1 : (Set.Ioo a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) := by exact (Parley.Stdlib.Derivatives.OpenWithinClosed.open_within_closed (a := a) (b := b))
+    have s8_12 : ξ ∈ (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (u := ξ) r387_1 s8_10)
     -- 8.13. membership, from H3, 8.12
     -- 8.14. membership, from 3, 4, 8.8
     -- 8.15. thm:derivative-unique D := [a, b], f := F, c := ξ, L := (F(v) − F(u))/(v − u), M := f(ξ), from 8.2, 8.9, 8.11, 8.13, 8.14
-    have r388_1 : v - u ≠ 0 := by exact s8_8
+    have r397_1 : v - u ≠ 0 := by exact s8_8
     have s8_15 : (F v - F u) / (v - u) = f ξ := by exact (Parley.Stdlib.Derivatives.DerivativeUnique.derivative_unique (D := (Set.Icc a b : Set ℝ)) s8_2 (f := F) (Set.mapsTo_univ _ _) (c := ξ) (L := (F v - F u) / (v - u)) (M := f ξ) s8_9b s8_11)
     -- 8.16. algebra, from 8.8, 8.15
     have s8_16 : F v - F u = f ξ * (v - u) := by have hz1 : v - u ≠ 0 := s8_8; linear_combination (norm := (field)) (-u + v) * s8_15
@@ -139,8 +139,8 @@ lemma piece_close_to_change (a : ℝ) (b : ℝ) (f : ℝ → ℝ) (hH3 : Set.Map
     -- 8.28. mun:multiply-le x := |f(s) − f(ξ)|, y := η, c := v − u, from 8.7, 8.27
     have s8_28 : (v - u) * abs (f s - f ξ) ≤ (v - u) * η := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := abs (f s - f ξ)) (y := η) (c := v - u) s8_27 s8_7)
     -- 8.29. def:abs x := v − u
-    have r447_1 : v - u ≥ 0 := by linarith only [s8_7]
-    have s8_29 : abs (v - u) = v - u := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := v - u)) r447_1
+    have r456_1 : v - u ≥ 0 := by linarith only [s8_7]
+    have s8_29 : abs (v - u) = v - u := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := v - u)) r456_1
     -- 8.30. algebra
     have s8_30 : f s * (v - u) - f ξ * (v - u) = (v - u) * (f s - f ξ) := by ring1
     -- 8.31. calculation

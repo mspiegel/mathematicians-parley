@@ -1983,39 +1983,31 @@ impl<'a> Proof<'a> {
     /// apart at every "and", that the record's part `owed` is: the one at
     /// its place; a phrase whose meaning Lean writes as several parts, `W
     /// is a clique of size at least 1` as `1 ≤ |W| ∧ ∀ Y …`, those parts
-    /// from its place, joined; or, where the parts from its place on,
-    /// joined, meet it and that one alone does not, those, as Lean's
-    /// pattern gives them to the name that takes the rest. None where the
-    /// writer does not write the record's part, or the statement has too
-    /// few parts for it.
+    /// from its place; or, where the parts from its place on meet it and
+    /// that one alone does not, those, as Lean's pattern gives them to the
+    /// name that takes the rest. Several parts are the one "and" the
+    /// statement holds them in, grouped as it groups them
+    /// (`StatedBody::spanning`). None where the writer does not write the
+    /// record's part, or the statement holds no such "and".
     pub(super) fn stated_part(
         &self,
-        stated: &[Printed],
+        stated: &StatedBody<'_>,
         owed: &ObtainedPart,
     ) -> Option<Printed> {
-        let single = stated.get(owed.owed)?;
+        let single = stated.parts.get(owed.owed)?;
         let written = self.writer.formula(&owed.owed_written).built()?;
-        let joined = |parts: &[Printed]| {
-            parts.iter().cloned().rev().reduce(|right, left| Printed {
-                kind: super::super::doc::TermKind::Infix {
-                    op: super::super::doc::Op::AND,
-                    lhs: Box::new(left),
-                    rhs: Box::new(right),
-                },
-                ty: Some(super::super::doc::LeanType::Prop),
-            })
-        };
         let several =
             super::conversions::parts_along(&written, &owed.owed_written, &self.writer)
                 .len();
         if several > 1 {
-            return joined(stated.get(owed.owed..owed.owed + several)?);
+            return stated.spanning(owed.owed, several, &self.writer);
         }
         let values = self.set_values();
         let meets = |p: &Printed| {
             super::super::doc::forms::meets(p, &written, &values).is_some()
         };
-        match joined(&stated[owed.owed..]) {
+        let rest = stated.parts.len() - owed.owed;
+        match stated.spanning(owed.owed, rest, &self.writer) {
             Some(rest) if !meets(single) && meets(&rest) => Some(rest),
             _ => Some(single.clone()),
         }
@@ -2663,6 +2655,32 @@ impl<'a> Proof<'a> {
                                 .is_some_and(|f| f.is_truth())
                     })
                     .collect();
+                // A part whose phrase Lean writes out as an "and" of its own
+                // is one part of the page's, x cuts a to b into n pieces:
+                // the parts as the page joins them, each whole.
+                if asked.len() > stated.len() {
+                    let whole = joined_from_left(wanted, stated.len());
+                    let mut proof: Option<Printed> = None;
+                    for (part, by) in whole.into_iter().flatten().zip(&stated) {
+                        let made = match self.supplied_proof(
+                            &by.by,
+                            &part,
+                            by.meeting.as_ref(),
+                        ) {
+                            Route::Built(p) => p,
+                            Route::Declined(d) => return Route::Declined(d),
+                        };
+                        proof = Some(match proof {
+                            Some(left) => {
+                                super::super::expr::anonymous(vec![left, made])
+                            }
+                            None => made,
+                        });
+                    }
+                    if let Some(proof) = proof {
+                        return Route::Built(proof);
+                    }
+                }
                 if asked.len() != stated.len() {
                     return Route::no("an \"and\" Lean joins otherwise than the page");
                 }
@@ -2738,16 +2756,7 @@ impl<'a> Proof<'a> {
         if count < 2 {
             return None;
         }
-        // The page joins a line's sentences from the left.
-        let mut parts = Vec::new();
-        let mut rest = wanted.clone();
-        for _ in 1..count {
-            let AndSides { left, right } = and_sides(&rest)?;
-            parts.push(right);
-            rest = left;
-        }
-        parts.push(rest);
-        parts.reverse();
+        let parts = joined_from_left(wanted, count)?;
         // Those of the line's turns that stand in sentence `k` of the "and".
         let met = |k: usize| -> Option<Meeting> {
             let mut prefix = vec![0; count - 1 - k];
@@ -3473,6 +3482,22 @@ impl<'a> Proof<'a> {
         };
         self.writer.formula(&fact).map(|says| (fact, says))
     }
+}
+
+/// The `count` parts of `term`, an "and" the page joins from the left,
+/// `(A ∧ B) ∧ C` of three, each whole, whatever "and"s it holds itself. None
+/// where the left side runs out of "and"s first.
+fn joined_from_left(term: &Printed, count: usize) -> Option<Vec<Printed>> {
+    let mut parts = Vec::new();
+    let mut rest = term.clone();
+    for _ in 1..count {
+        let AndSides { left, right } = and_sides(&rest)?;
+        parts.push(right);
+        rest = left;
+    }
+    parts.push(rest);
+    parts.reverse();
+    Some(parts)
 }
 
 /// Of a set of the parts of Y with j elements counted as some natural

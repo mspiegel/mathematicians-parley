@@ -1,7 +1,7 @@
 //! Proof methods: calculations and cited items.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::iter::{self, Peekable};
+use std::iter::Peekable;
 use std::slice;
 
 use super::super::doc::{forms, CountForm, LeanType, Op, Source, TermKind};
@@ -266,6 +266,7 @@ impl<'a> Proof<'a> {
             let row = CalcRow {
                 index: k,
                 line,
+                calculation: just.line,
                 relation: &relation,
                 modulus: &modulus,
                 terms: &terms,
@@ -545,6 +546,7 @@ impl<'a> Proof<'a> {
             modulus,
             terms,
             printed,
+            ..
         } = row;
         let at = self.rec.link_places.get(&line.line)?;
         let stated = self.line_part(at).built()?.says.is_some();
@@ -689,8 +691,13 @@ impl<'a> Proof<'a> {
         // the row writes.
         let values = self.define_values();
         let define = define
-            .and_then(|h| self.define_rule(h, line.line).built())
-            .map(super::super::tactics::forwards);
+            .and_then(|h| self.row_define_rules(h, row).built())
+            .map(|rules| -> Vec<super::super::doc::Rule> {
+                rules
+                    .into_iter()
+                    .map(super::super::tactics::forwards)
+                    .collect()
+            });
         let alike_set = super::super::doc::forms::alike_once_set(
             &printed[k],
             &printed[k + 1],
@@ -714,22 +721,25 @@ impl<'a> Proof<'a> {
             &values,
         );
         if let (Some(h), Some(powers), false) = (&define, powers, alike_set) {
-            let rules = iter::once(h.clone())
+            let rules = h
+                .iter()
+                .cloned()
                 .chain(powers.iter().map(natural_power))
                 .collect();
             return Some(super::super::doc::Proof::By(simp_unfolded(
                 rules, true, false,
             )));
         }
-        let with_worked = |h: super::super::doc::Rule| -> Vec<super::super::doc::Rule> {
-            iter::once(h)
-                .chain(
-                    worked
-                        .iter()
-                        .map(|r| super::super::tactics::forwards(t::lemma(r))),
-                )
-                .collect()
-        };
+        let with_worked =
+            |h: Vec<super::super::doc::Rule>| -> Vec<super::super::doc::Rule> {
+                h.into_iter()
+                    .chain(
+                        worked
+                            .iter()
+                            .map(|r| super::super::tactics::forwards(t::lemma(r))),
+                    )
+                    .collect()
+            };
         match (define, met, self.named_specs.is_empty(), to_nat) {
             (Some(h), _, _, _) if alike_set => Some(super::super::doc::Proof::By(
                 simp_unfolded(with_worked(h), true, false),
@@ -3712,6 +3722,14 @@ impl<'a> Proof<'a> {
         };
         if let Some(read) = read {
             return Route::Built(read);
+        }
+        // The left side met with the claim as a cited line is: a member of
+        // `{y ∈ Set.univ | …}` beside one of the page's `{y ∈ ℝ : …}`, which
+        // a define names (`Meets::Universe`).
+        if let (Some(left), Some(claim), false) = (&left, claim_lean, by_to_nat) {
+            if let Some(met) = self.proof_meeting(mpr.clone(), left, claim) {
+                return Route::Built(doc::Proof::Term(met.term()));
+            }
         }
         // An item over any ring or any set, taken at ℤ or ℕ, states
         // a membership in its general terms, where the claim of an

@@ -71,7 +71,7 @@ impl<'a> Proof<'a> {
             self.named.insert(n.clone(), names.clone());
             // Lean states each part as it takes it from the item, not as the
             // writer writes the page's claim: a part's statement is kept
-            // below, where it is the item's (`lean_body_parts`).
+            // below, where it is the item's (`stated_body`).
             let said = Self::claim_sentences(&claimed, &names)
                 .into_iter()
                 .map(|s| LineSentence { says: None, ..s })
@@ -203,14 +203,13 @@ impl<'a> Proof<'a> {
             // The parts as Lean states them, from the item's statement of
             // the "there is" (`Obtained::lean`), where it takes apart into
             // as many parts as the page's.
-            let stated: Vec<Printed> = source
+            let stated = source
                 .lean
                 .as_ref()
-                .map(|s| {
-                    lean_body_parts(s, &step.just.obtained, &at_page, &self.writer)
+                .and_then(|s| {
+                    stated_body(s, &step.just.obtained, &at_page, &self.writer)
                 })
-                .filter(|p| p.len() == conjunct_count(&at_page, &self.writer))
-                .unwrap_or_default();
+                .filter(|b| b.parts.len() == conjunct_count(&at_page, &self.writer));
             let values = self.set_values();
             // The names in the order Lean's pattern takes the parts, each by
             // the place in the "there is" the checker found its sentence at
@@ -243,7 +242,9 @@ impl<'a> Proof<'a> {
                         .filter(|p| p.sentence == *place)
                         .collect();
                     match found.as_slice() {
-                        [one] if one.part == 0 => self.stated_part(&stated, one),
+                        [one] if one.part == 0 => {
+                            self.stated_part(stated.as_ref()?, one)
+                        }
                         _ => None,
                     }
                 });

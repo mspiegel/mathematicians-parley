@@ -695,6 +695,26 @@ impl<'a> Elaborator<'a> {
                 let name = bound.to_string();
                 let held = lines.copy();
                 held.set(name.clone(), Line::new(bound.clone(), proof, Vec::new()));
+                // A line the side adds that the scope holds no copy of, the
+                // equation a row rewrites a side by, was proved at `scope`
+                // itself, and is carried in here (`carried`).
+                for fact in side.facts() {
+                    let Some(line) = me.line_written(&fact.cited, lines) else {
+                        continue;
+                    };
+                    if facts.line_proof(&fact.cited, &line.claim).is_some() {
+                        continue;
+                    }
+                    if let Some(proof) =
+                        me.lifted_to(&line.claim, &line.proof, scope, &inner)
+                    {
+                        let kept = lines.get(&fact.cited).expect("a line written");
+                        held.set(
+                            fact.cited.clone(),
+                            kept.restated(line.claim.clone(), proof),
+                        );
+                    }
+                }
                 let reading = Stands {
                     cited: name,
                     said: me.to_term(bound),
@@ -995,6 +1015,12 @@ impl<'a> Elaborator<'a> {
             times,
         }];
         if matches!(reason, RowReason::Algebra) {
+            // `≠` is an equation denied, and its sides are the equation's.
+            let related = |t: &Term| match (t.label(), t.children()) {
+                (Some("wn"), [inner]) => inner.clone(),
+                _ => t.clone(),
+            };
+            let (above, row) = (related(&above), related(&row));
             for (side, sign) in [(0, -1), (1, 1)] {
                 let was_side = self.rpn(&above.children()[side]);
                 let now_side = self.rpn(&row.children()[side]);
@@ -1025,6 +1051,9 @@ impl<'a> Elaborator<'a> {
                     times: q(sign),
                 });
             }
+        }
+        if self.apart_pair(&above).is_some() && self.apart_pair(&row).is_some() {
+            return self.apart_row(parts, &row, scope, facts, lines);
         }
         if !order_sides(&row).is_some_and(|s| s.2 == "=") {
             return self.sum_proof(&parts, &row, scope, facts, lines);
@@ -1059,6 +1088,53 @@ impl<'a> Elaborator<'a> {
         )?);
         self.joined_bounds(&a, &b, pu, pd, &row, scope, facts)
             .map(Built)
+    }
+
+    /// ( scope -> row ), a disequality, from `parts`: the disequality above
+    /// it at its multiple, and the equation of each side rewritten. The one
+    /// above is taken both ways (`split_proof`): below, its bound and the
+    /// equations at their multiples set the row's one side under the other,
+    /// and above, with each equation the other way, over it.
+    fn apart_row(
+        &mut self,
+        parts: Vec<Part>,
+        row: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+        lines: &Lines,
+    ) -> Checked<Route<Proof>> {
+        let [above, equations @ ..] = parts.as_slice() else {
+            return Ok(Route::no("a row with none above it"));
+        };
+        let stands = |p: &Part| {
+            Added::Fact(Stands {
+                cited: p.cited.clone(),
+                said: p.said.clone(),
+            })
+        };
+        let side = |sign: Q| {
+            let mut sum = vec![
+                Multiple {
+                    added: Added::Denied,
+                    times: q(1),
+                },
+                Multiple {
+                    added: stands(above),
+                    times: above.times.clone(),
+                },
+            ];
+            sum.extend(equations.iter().map(|p| Multiple {
+                added: stands(p),
+                times: &p.times * &sign,
+            }));
+            Box::new(Weighed::Sum(sum))
+        };
+        let split = Weighed::Split {
+            at: stands(above),
+            below: side(q(1)),
+            above: side(q(-1)),
+        };
+        self.weighed_proof(&split, row, scope, facts, lines)
     }
 
     /// ( scope -> row ) from `proof` of `above` by a `weakening` row: a < b

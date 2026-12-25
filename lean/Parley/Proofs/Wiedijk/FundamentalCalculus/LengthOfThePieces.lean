@@ -32,8 +32,8 @@ public import Mathlib.Tactic.SetNotationForOrder
 public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Sets
 public import Parley.Items.Stdlib.Sums
-public import Parley.Proofs.Wiedijk.FundamentalCalculus.FirstAndLast
-public import Parley.Proofs.Wiedijk.FundamentalCalculus.StepEnds
+public import Parley.Stdlib.Sums.FirstAndLast
+public import Parley.Stdlib.Sums.StepEnds
 public import Parley.Stdlib.Sums.SumOfSteps
 
 /-! Written from proofs/wiedijk/fundamental-calculus.proof by parley build lean. -/
@@ -44,7 +44,7 @@ namespace Parley.Proofs.Wiedijk.FundamentalCalculus.LengthOfThePieces
 
 lemma length_of_the_pieces (X : Set ℝ) (hH1 : X ⊆ (Set.univ : Set ℝ)) (n : ℤ) (hH2 : 0 < n) (p : ℤ → ℝ) (hH3 : Set.MapsTo p (Set.Icc (0 : ℤ) n : Set ℤ) X) :
     (∑ k ∈ Finset.Icc (1 : ℤ) n, (p k - p (k - 1) : ℝ)) = p n - p 0 := by
-  set q : ℤ → ℝ := fun k : ℤ => p k with hD1
+  set q : ℤ → ℝ := fun k : ℤ => p k with hD4
   -- 1. proof
   -- what this block shows, Lean's types give
   -- 2. mun:function-into, from 1
@@ -52,27 +52,27 @@ lemma length_of_the_pieces (X : Set ℝ) (hH1 : X ⊆ (Set.univ : Set ℝ)) (n :
   have s3 : ∀ k : ℤ, k ∈ Finset.Icc 1 n → p k - p (k - 1) = q k - q (k - 1) := by
     intro k hK2
     have hK2_bounds := Finset.mem_Icc.mp hK2
-    -- 3.1. lem:step-ends, from K2
-    have s3_1a : k ∈ Finset.Icc (0 : ℤ) n := by exact (Parley.Proofs.Wiedijk.FundamentalCalculus.StepEnds.step_ends (n := n) hH2 (k := k) hK2).1
-    have s3_1b : k - 1 ∈ Finset.Icc (0 : ℤ) n := by exact (Parley.Proofs.Wiedijk.FundamentalCalculus.StepEnds.step_ends (n := n) hH2 (k := k) hK2).2
+    -- 3.1. mun:step-ends, from K2
+    have s3_1a : k ∈ Finset.Icc (0 : ℤ) n := by exact (Parley.Stdlib.Sums.StepEnds.step_ends (n := n) hH2 (k := k) hK2).1
+    have s3_1b : k - 1 ∈ Finset.Icc (0 : ℤ) n := by exact (Parley.Stdlib.Sums.StepEnds.step_ends (n := n) hH2 (k := k) hK2).2
     -- 3.2. calculation
-    have r216_1 : k ∈ Finset.Icc (0 : ℤ) n := by exact s3_1a
-    have r216_2 : k - 1 ∈ Finset.Icc (0 : ℤ) n := by exact s3_1b
-    calc p k - p (k - 1) = q k - p (k - 1) := by simp (disch := omega) only [hD1]
-      _ = q k - q (k - 1) := by simp (disch := omega) only [hD1]
+    have r225_1 : k ∈ Finset.Icc (0 : ℤ) n := by exact s3_1a
+    have r225_2 : k - 1 ∈ Finset.Icc (0 : ℤ) n := by exact s3_1b
+    calc p k - p (k - 1) = q k - p (k - 1) := by simp (disch := omega) only [hD4]
+      _ = q k - q (k - 1) := by simp (disch := omega) only [hD4]
   -- 4. proof
   -- what this block shows, Lean's types give
   -- 5. proof
   -- what this block shows, Lean's types give
-  -- 6. lem:first-and-last
-  have s6a : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) n := by exact (Parley.Proofs.Wiedijk.FundamentalCalculus.FirstAndLast.first_and_last (n := n) hH2).1
-  have s6b : n ∈ Finset.Icc (0 : ℤ) n := by exact (Parley.Proofs.Wiedijk.FundamentalCalculus.FirstAndLast.first_and_last (n := n) hH2).2
+  -- 6. mun:first-and-last
+  have s6a : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) n := by exact (Parley.Stdlib.Sums.FirstAndLast.first_and_last (n := n) hH2).1
+  have s6b : n ∈ Finset.Icc (0 : ℤ) n := by exact (Parley.Stdlib.Sums.FirstAndLast.first_and_last (n := n) hH2).2
   -- 7. calculation
-  have r254_1 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) n := by exact s6a
-  have r254_2 : n ∈ Finset.Icc (0 : ℤ) n := by exact s6b
+  have r263_1 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) n := by exact s6a
+  have r263_2 : n ∈ Finset.Icc (0 : ℤ) n := by exact s6b
   calc (∑ k ∈ Finset.Icc (1 : ℤ) n, (p k - p (k - 1) : ℝ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (q k - q (k - 1) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => p k - p (k - 1))) (u := (fun k : ℤ => q k - q (k - 1))) (a := (1 : ℤ)) (b := n) s3)
     _ = q n - q 0 := by exact (Parley.Stdlib.Sums.SumOfSteps.sum_of_steps (n := n) hH2 (u := q))
-    _ = p n - q 0 := by simp (disch := omega) only [hD1]
-    _ = p n - p 0 := by simp (disch := omega) only [hD1]
+    _ = p n - q 0 := by simp (disch := omega) only [hD4]
+    _ = p n - p 0 := by simp (disch := omega) only [hD4]
 
 end Parley.Proofs.Wiedijk.FundamentalCalculus.LengthOfThePieces

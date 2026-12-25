@@ -917,11 +917,11 @@ impl<'a> Elaborator<'a> {
         {
             let (part, shown) = match self.concluded_part(step, cited, k)? {
                 None => (read, shown),
-                Some(target) => match self.conjunct_proof(&read, shown, &target, scope)
-                {
-                    Some(at) => at,
-                    None => {
-                        return Err(self.unreached(
+                Some(target) => {
+                    match self.conjunct_or_written_out(&read, shown, &target, scope) {
+                        Some(at) => at,
+                        None => {
+                            return Err(self.unreached(
                             step.line,
                             format!(
                                 "the checker concluded {} from a part, {}, the reading does not have",
@@ -929,8 +929,9 @@ impl<'a> Elaborator<'a> {
                                 self.render(&target)
                             ),
                         ));
+                        }
                     }
-                },
+                }
             };
             let Some(met) = cited.meetings.get(k).cloned().flatten() else {
                 return Err(self.unreached(
@@ -1319,6 +1320,25 @@ impl<'a> Elaborator<'a> {
             }
         }
         None
+    }
+
+    /// `conjunct_proof`, and where the reading writes out a define `target`
+    /// names, a least upper bound of {y ∈ ℝ : …} for one of P, the part that
+    /// is `target` with its names written out (`names_out`).
+    fn conjunct_or_written_out(
+        &mut self,
+        whole: &Rpn,
+        proof: Proof,
+        target: &Rpn,
+        scope: &Rpn,
+    ) -> Option<(Rpn, Proof)> {
+        if let Some(found) = self.conjunct_proof(whole, proof.clone(), target, scope) {
+            return Some(found);
+        }
+        let named = self.to_term(target);
+        let written = self.names_out(&named);
+        let written = self.rpn(&written);
+        self.conjunct_proof(whole, proof, &written, scope)
     }
 
     /// The sides of the "and" `term`, one level down, each with its proof

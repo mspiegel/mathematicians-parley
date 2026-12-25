@@ -553,6 +553,7 @@ pub const CLASS_LIFT: &[(&str, usize, &str)] = &[
     ("cima", 1, "imaeq2i"),
     ("cres", 0, "reseq1i"),
     ("cres", 1, "reseq2i"),
+    ("csup", 0, "supeq1i"),
 ];
 
 // A binder's domain changed, its body kept, closed.

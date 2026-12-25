@@ -41,7 +41,7 @@ public import Parley.Items.Stdlib.Sums
 public import Parley.Proofs.Wiedijk.FundamentalCalculus.ChangeOverPieces
 public import Parley.Proofs.Wiedijk.FundamentalCalculus.LengthOfThePieces
 public import Parley.Proofs.Wiedijk.FundamentalCalculus.PieceCloseToChange
-public import Parley.Proofs.Wiedijk.FundamentalCalculus.StepEnds
+public import Parley.Stdlib.Sums.StepEnds
 public import Parley.Stdlib.Sums.SumAbsAtMost
 
 /-! Written from proofs/wiedijk/fundamental-calculus.proof by parley build lean. -/
@@ -60,14 +60,14 @@ lemma sum_close_to_change (a : ℝ) (b : ℝ) (f : ℝ → ℝ) (hH3 : Set.MapsT
   have s3 : ∀ k : ℤ, k ∈ Finset.Icc 1 n → k ∈ Finset.Icc (0 : ℤ) n := by
     intro k hK1
     have hK1_bounds := Finset.mem_Icc.mp hK1
-    -- 3.1. lem:step-ends, from K1
-    exact (Parley.Proofs.Wiedijk.FundamentalCalculus.StepEnds.step_ends (n := n) hH10 (k := k) hK1).1
+    -- 3.1. mun:step-ends, from K1
+    exact (Parley.Stdlib.Sums.StepEnds.step_ends (n := n) hH10 (k := k) hK1).1
   -- 4. proof
   have s4 : ∀ k : ℤ, k ∈ Finset.Icc 1 n → k - 1 ∈ Finset.Icc (0 : ℤ) n := by
     intro k hK2
     have hK2_bounds := Finset.mem_Icc.mp hK2
-    -- 4.1. lem:step-ends, from K2
-    exact (Parley.Proofs.Wiedijk.FundamentalCalculus.StepEnds.step_ends (n := n) hH10 (k := k) hK2).2
+    -- 4.1. mun:step-ends, from K2
+    exact (Parley.Stdlib.Sums.StepEnds.step_ends (n := n) hH10 (k := k) hK2).2
   -- 5. proof
   -- what this block shows, Lean's types give
   -- 6. proof
@@ -87,10 +87,10 @@ lemma sum_close_to_change (a : ℝ) (b : ℝ) (f : ℝ → ℝ) (hH3 : Set.MapsT
     -- 10.2. instantiate k := k in line 1, from K8
     have s10_2 : 0 ≤ p k - p (k - 1) ∧ p k - p (k - 1) < δ := by exact (s1.2 k hK8)
     -- 10.3. lem:piece-close-to-change u := p(k − 1), v := p(k), s := t(k), from H5, H6, H9, 10.1, 10.2
-    have r599_1 : p (k - 1) ∈ (Set.Icc a b : Set ℝ) := hH11 (Finset.mem_Icc.mp (s4 k hK8))
-    have r599_2 : p k ∈ (Set.Icc a b : Set ℝ) := hH11 (Finset.mem_Icc.mp (s3 k hK8))
-    have r599_3 : t k ∈ (Set.Icc a b : Set ℝ) := hH12 (Finset.mem_Icc.mp hK8)
-    exact (Parley.Proofs.Wiedijk.FundamentalCalculus.PieceCloseToChange.piece_close_to_change (a := a) (b := b) (f := f) (Set.mapsTo_univ _ _) (F := F) (Set.mapsTo_univ _ _) hH5 hH6 (η := η) (δ := δ) hH9 (u := p (k - 1)) r599_1 (v := p k) r599_2 (s := t k) r599_3 s10_1.1 s10_1.2 s10_2.2)
+    have r608_1 : p (k - 1) ∈ (Set.Icc a b : Set ℝ) := hH11 (Finset.mem_Icc.mp (s4 k hK8))
+    have r608_2 : p k ∈ (Set.Icc a b : Set ℝ) := hH11 (Finset.mem_Icc.mp (s3 k hK8))
+    have r608_3 : t k ∈ (Set.Icc a b : Set ℝ) := hH12 (Finset.mem_Icc.mp hK8)
+    exact (Parley.Proofs.Wiedijk.FundamentalCalculus.PieceCloseToChange.piece_close_to_change (a := a) (b := b) (f := f) (Set.mapsTo_univ _ _) (F := F) (Set.mapsTo_univ _ _) hH5 hH6 (η := η) (δ := δ) hH9 (u := p (k - 1)) r608_1 (v := p k) r608_2 (s := t k) r608_3 s10_1.1 s10_1.2 s10_2.2)
   -- 11. calculation
   have s11 : (∑ k ∈ Finset.Icc (1 : ℤ) n, (p k - p (k - 1) : ℝ)) = b - a := by
     calc (∑ k ∈ Finset.Icc (1 : ℤ) n, (p k - p (k - 1) : ℝ)) = p n - p 0 := by exact (Parley.Proofs.Wiedijk.FundamentalCalculus.LengthOfThePieces.length_of_the_pieces (X := (Set.Icc a b : Set ℝ)) s2 (n := n) hH10 (p := p) hH11)

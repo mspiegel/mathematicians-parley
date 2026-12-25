@@ -623,7 +623,40 @@ impl<'a> Elaborator<'a> {
         entry: &AppliedDomain,
         at: &Rpn,
     ) -> Checked<Option<LettersAdded>> {
-        let arg = &entry.arg;
+        let Some(names) = self.name_letters(&entry.arg, at)? else {
+            return Ok(None);
+        };
+        let mut added = LettersAdded {
+            names,
+            sets: Vec::new(),
+        };
+        for b in &entry.binders {
+            let ours =
+                added.names.contains(&b.letter) && !self.sets.contains_key(&b.letter);
+            let named = b
+                .set
+                .names()
+                .iter()
+                .all(|n| self.names.contains_key(n.as_str()));
+            if ours && named {
+                let set = self.term(&b.set)?;
+                self.let_into(b.letter.clone(), set)?;
+                added.sets.push(b.letter.clone());
+            }
+        }
+        Ok(Some(added))
+    }
+
+    /// Each letter of `arg` the scope has no kernel name for, a binder's of
+    /// the page, named for the setvar `at` holds in its place, `arg` fitted
+    /// to `at` with those letters open. The letters named, which the caller
+    /// takes back out; None where `arg` does not fit `at` so, or no letter is
+    /// left to hold a place with.
+    pub(in crate::metamath) fn name_letters(
+        &mut self,
+        arg: &Node,
+        at: &Rpn,
+    ) -> Checked<Option<Vec<String>>> {
         let unnamed: Vec<String> = arg
             .names()
             .iter()
@@ -631,7 +664,7 @@ impl<'a> Elaborator<'a> {
             .map(|n| n.to_string())
             .collect();
         if unnamed.is_empty() {
-            return Ok(Some(LettersAdded::default()));
+            return Ok(Some(Vec::new()));
         }
         let ground = self.to_term(at);
         let mut places: Vec<Term> = Vec::new();
@@ -658,7 +691,7 @@ impl<'a> Elaborator<'a> {
         let Some(binding) = fitted else {
             return Ok(None);
         };
-        let mut added = LettersAdded::default();
+        let mut added = Vec::new();
         for (letter, place) in unnamed.iter().zip(&places) {
             let Some(found) = place.variable_symbol().and_then(|v| binding.get(&v))
             else {
@@ -666,21 +699,7 @@ impl<'a> Elaborator<'a> {
             };
             let found = t!(self.rpn(found), "cv");
             self.names.insert(letter.clone(), found);
-            added.names.push(letter.clone());
-        }
-        for b in &entry.binders {
-            let ours =
-                added.names.contains(&b.letter) && !self.sets.contains_key(&b.letter);
-            let named = b
-                .set
-                .names()
-                .iter()
-                .all(|n| self.names.contains_key(n.as_str()));
-            if ours && named {
-                let set = self.term(&b.set)?;
-                self.let_into(b.letter.clone(), set)?;
-                added.sets.push(b.letter.clone());
-            }
+            added.push(letter.clone());
         }
         Ok(Some(added))
     }

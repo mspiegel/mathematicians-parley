@@ -1057,54 +1057,83 @@ impl<'a> Elaborator<'a> {
             return Ok(Route::no(format!("{set} has no two ends")));
         };
         let (low, high) = (self.rpn(low), self.rpn(high));
-        let Some(recorded) = self.recorded_ends(set)? else {
-            return Err(self.defect(
-                self.thm.line,
-                format!("the checker recorded no ends of the interval {set}"),
-            ));
-        };
         let Some(system) = System::of_label(ends) else {
             return Ok(Route::no(format!("{ends} is no number system")));
         };
-        let [low_term, high_term] = recorded.interval.children() else {
-            return Ok(Route::no(format!("{set} has no two ends")));
-        };
-        let mut proved = Vec::new();
-        for (term, shown) in [(low_term, &recorded.low), (high_term, &recorded.high)] {
-            let Some(proof) =
-                self.derived_membership(None, term, system, shown, scope, facts)?
-            else {
-                return Err(self.defect(
-                    self.thm.line,
-                    format!(
-                        "the build does not reach the end of {set} as the checker recorded it in {ends}"
-                    ),
-                ));
-            };
-            proved.push(proof);
-        }
-        let [low_in, high_in] = proved.as_slice() else {
-            return Ok(Route::no(format!("{set} has no two ends")));
+        let Some([low_in, high_in]) = self.ends_proved(set, system, scope, facts)?
+        else {
+            return Err(self.defect(
+                self.thm.line,
+                format!(
+                    "the build does not reach the ends of the interval {set} in {ends} as the checker recorded them"
+                ),
+            ));
         };
         let law = self.b.ap(interval.lemma, &self.spelt(&binding), &[]);
         Ok(Built(self.b.ap(
             "syl3anc",
             &binds! {"ph" => scope, "ps" => t!(low, ends, "wcel"),
             "ch" => t!(high, ends, "wcel"), "th" => &claim, "ta" => &gives},
-            &[low_in, high_in, &held, &law],
+            &[&low_in, &high_in, &held, &law],
         )))
     }
 
-    /// How the checker recorded the ends of the closed interval `set`
-    /// numbers (`CheckedTheorem::interval_ends`); None where it recorded
-    /// none of that interval.
-    fn recorded_ends(&mut self, set: &Rpn) -> Checked<Option<IntervalEnds>> {
-        for entry in self.checked.interval_ends.clone() {
-            if self.term(&entry.interval)? == *set {
-                return Ok(Some(entry));
+    /// ( scope -> end e. system ) for each end of the closed interval `set`,
+    /// as the checker recorded it (`CheckedTheorem::interval_ends`); None
+    /// where no interval recorded is `set` with its ends so reached. An
+    /// interval a "for all" or "there is" writes over letters it binds,
+    /// [u, v], has no kernel name for them outside it, and is `set` where
+    /// `set` holds setvars in their places (`name_letters`); an interval the
+    /// scope names whole is looked for before any such.
+    fn ends_proved(
+        &mut self,
+        set: &Rpn,
+        system: System,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<[Proof; 2]>> {
+        let (named, bound): (Vec<IntervalEnds>, Vec<IntervalEnds>) =
+            self.checked.interval_ends.iter().cloned().partition(|e| {
+                let letters = e.interval.names();
+                letters.iter().all(|n| self.names.contains_key(n.as_str()))
+            });
+        for entry in named.into_iter().chain(bound) {
+            let Some(letters) = self.name_letters(&entry.interval, set)? else {
+                continue;
+            };
+            let proved = self.ends_of(&entry, set, system, scope, facts);
+            for letter in &letters {
+                self.names.shift_remove(letter);
+            }
+            if let Some(proved) = proved? {
+                return Ok(Some(proved));
             }
         }
         Ok(None)
+    }
+
+    /// ( scope -> end e. system ) for each end of `entry`'s interval, every
+    /// letter of it named here; None where it is not `set`, or an end is not
+    /// reached as recorded.
+    fn ends_of(
+        &mut self,
+        entry: &IntervalEnds,
+        set: &Rpn,
+        system: System,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<[Proof; 2]>> {
+        let [low, high] = entry.interval.children() else {
+            return Ok(None);
+        };
+        if self.term(&entry.interval)? != *set {
+            return Ok(None);
+        }
+        let low =
+            self.derived_membership(None, low, system, &entry.low, scope, facts)?;
+        let high =
+            self.derived_membership(None, high, system, &entry.high, scope, facts)?;
+        Ok(low.zip(high).map(|(low, high)| [low, high]))
     }
 
     /// ( scope -> said e. system ) from ( scope -> said e. set ), along the

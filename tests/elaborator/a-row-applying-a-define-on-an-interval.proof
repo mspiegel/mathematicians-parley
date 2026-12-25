@@ -1,0 +1,69 @@
+import mundane theorem stdlib/sums/first-and-last
+
+theorem at-one-argument
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let f : [a, b] → ℝ                                                  (H3)
+  let A(x) = f(x)·f(x), for x ∈ [a, b]                                (D1)
+         reads the square of f
+  let p ∈ [a, b]                                                      (H4)
+  then A(p) = f(p)^2
+
+1.  f(p) ∈ ℝ
+    membership, from H3, H4
+
+2.  A(p) = f(p)^2
+    calculation
+      A(p) = f(p)·f(p)      D1
+           = f(p)^2         algebra
+    requires f(p) ∈ ℝ: from 1
+    requires p ∈ [a, b]: from H4
+
+theorem at-two-arguments
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let f : [a, b] → ℝ                                                  (H3)
+  let A(x) = f(x)·f(x), for x ∈ [a, b]                                (D1)
+         reads the square of f
+  let p ∈ [a, b]                                                      (H4)
+  let q ∈ [a, b]                                                      (H5)
+  then A(p) + A(q) = f(p)^2 + f(q)^2
+
+1.  f(p) ∈ ℝ
+    membership, from H3, H4
+
+2.  f(q) ∈ ℝ
+    membership, from H3, H5
+
+3.  A(p) + A(q) = f(p)^2 + f(q)^2
+    calculation
+      A(p) + A(q) = f(p)·f(p) + f(q)·f(q)      D1
+                  = f(p)^2 + f(q)^2            algebra
+    requires f(p) ∈ ℝ: from 1
+    requires f(q) ∈ ℝ: from 2
+    requires p ∈ [a, b]: from H4
+    requires q ∈ [a, b]: from H5
+
+theorem at-a-numeral
+  let a ∈ ℝ                                                           (H1)
+  let h ∈ ℝ                                                           (H2)
+  let n ∈ ℕ                                                           (H3)
+  then a + 0·h = a
+
+let p(k) = a + k·h, for k ∈ {0, …, n}                                 (D1)
+    reads the k-th point
+
+1.  0 ∈ {0, …, n}. n ∈ {0, …, n}.
+    mun:first-and-last
+
+2.  p(0) = a
+    calculation
+      p(0) = a + 0·h      D1
+           = a            algebra
+    requires 0 ∈ {0, …, n}: from 1
+
+3.  a + 0·h = a
+    calculation
+      a + 0·h = p(0)      D1
+              = a         2
+    requires 0 ∈ {0, …, n}: from 1

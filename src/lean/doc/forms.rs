@@ -1928,14 +1928,18 @@ pub fn casts_set_letter(term: &Term, values: &Values) -> bool {
 }
 
 /// Whether a function a `set` names, read at its argument, casts that
-/// argument whole, a sum or a product of letters: `((n + 1 : ℤ) : ℝ)` of `d
-/// (n + 1)`, d a function whose rule casts its letter.
+/// argument whole, a sum or a product of letters or a numeral: `((n + 1 : ℤ)
+/// : ℝ)` of `d (n + 1)` and `((0 : ℤ) : ℝ)` of `d 0`, d a function whose
+/// rule casts its letter.
 pub fn casts_an_argument(term: &Term, values: &Values) -> bool {
     let compound = |t: &Term| {
         t.walk().iter().any(|n| match &n.kind {
             TermKind::Cast { inner, to } => {
                 inner.ty.as_ref() != Some(to)
-                    && matches!(&bare(inner).kind, TermKind::Infix { .. })
+                    && matches!(
+                        &bare(inner).kind,
+                        TermKind::Infix { .. } | TermKind::Numeral(_)
+                    )
             }
             _ => false,
         })

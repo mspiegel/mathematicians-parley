@@ -548,3 +548,42 @@ theorem sum-abs-at-most
 
 11. |Σ(k = a to b) t(k)| ≤ Σ(k = a to b) u(k)
     substitute Σ(k = a to b) t(k) − 0 = Σ(k = a to b) t(k) (line 10) into line 9
+
+mundane theorem step-ends
+  note        The k-th step of n goes from k − 1 to k, both counted from 0.
+  let n ∈ ℕ                                                           (H1)
+  let k ∈ {1, …, n}                                                   (H2)
+  then k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+
+1.  1 ≤ k and k ≤ n
+    mun:range-bounds, from H2
+
+2.  k ∈ {0, …, n}
+    def:range-between, from 1
+    requires 0 ≤ k: inequalities, from 1
+
+3.  k − 1 ∈ {0, …, n}
+    def:range-between
+    requires 0 ≤ k − 1: inequalities, from 1
+    requires k − 1 ≤ n: inequalities, from 1
+
+4.  k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+    join 2, 3
+
+mundane theorem first-and-last
+  note        A division of n steps has a 0-th point and an n-th.
+  let n ∈ ℕ                                                           (H1)
+  then 0 ∈ {0, …, n}. n ∈ {0, …, n}.
+
+1.  0 ≤ n
+    inequalities, from H1
+
+2.  0 ∈ {0, …, n}
+    def:range-between, from 1
+
+3.  n ∈ {0, …, n}
+    def:range-between, from 1
+    requires n ≤ n: inequalities
+
+4.  0 ∈ {0, …, n}. n ∈ {0, …, n}.
+    join 2, 3

@@ -284,6 +284,7 @@ impl<'a> Proof<'a> {
                     self.writer.letters.insert(letter, LetterType::Set(members));
                 } else if let Some((letter, ty)) = self.function_said(node) {
                     self.writer.letters.insert(letter, ty);
+                    super::super::statement::record_domain(&mut self.writer, node);
                 }
             }
         }

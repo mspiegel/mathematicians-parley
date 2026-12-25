@@ -546,6 +546,9 @@ pub(super) struct CalcRow<'c> {
     pub(super) index: usize,
     /// The chain line the row is.
     pub(super) line: &'c ChainLine,
+    /// The line of the calculation's own reason, by which the checker
+    /// records what a row citing a define alone reads (`domains_read`).
+    pub(super) calculation: usize,
     /// The relation the row joins its terms by.
     pub(super) relation: &'c str,
     /// The modulus of a congruence, as Lean writes it.

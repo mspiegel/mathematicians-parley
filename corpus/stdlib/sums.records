@@ -835,3 +835,18 @@ theorem sum-abs-at-most
   then        |Σ(k = a to b) t(k)| ≤ Σ(k = a to b) u(k)
   metamath-proof stdlib/sums/sum-abs-at-most
   lean-proof  stdlib/sums/sum-abs-at-most
+
+mundane theorem step-ends
+  let n ∈ ℕ                                                           (H1)
+  let k ∈ {1, …, n}                                                   (H2)
+  then        k ∈ {0, …, n}. k − 1 ∈ {0, …, n}.
+  metamath-proof stdlib/sums/step-ends
+  lean-proof  stdlib/sums/step-ends
+  note        The k-th step of n goes from k − 1 to k, both counted from 0.
+
+mundane theorem first-and-last
+  let n ∈ ℕ                                                           (H1)
+  then        0 ∈ {0, …, n}. n ∈ {0, …, n}.
+  metamath-proof stdlib/sums/first-and-last
+  lean-proof  stdlib/sums/first-and-last
+  note        A division of n steps has a 0-th point and an n-th.

@@ -69,9 +69,15 @@ impl<'a> Elaborator<'a> {
         let want = t!(self.rpn(body), name, where_, "wral");
         let across = self.renaming(&self.to_term(&said), &self.to_term(&want))?;
         let Some(across) = across else {
-            return Ok(Route::no(format!(
-                "the scope names {name}, and the claim over another name is not carried back to it"
-            )));
+            // The claim's own letter may be bound inside the body too, the u
+            // of `for all u ∈ ℝ, …` over a set whose condition says "for all
+            // u": then every letter is moved by way of ones neither holds.
+            return Ok(match self.renamed_across(&said, made, &want, scope)? {
+                Some(proof) => Built(proof),
+                None => Route::no(format!(
+                    "the scope names {name}, and the claim over another name is not carried back to it"
+                )),
+            });
         };
         Ok(Built(self.b.ap(
             "sylib",
