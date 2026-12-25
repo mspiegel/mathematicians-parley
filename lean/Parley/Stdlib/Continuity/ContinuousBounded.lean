@@ -47,8 +47,8 @@ theorem continuous_bounded (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ)
   -- 1. mun:interval-real
   have s1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 2. def:interval x := a, from H3
-  have r1837_1 : a ≤ a := by linarith
-  have s2 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r1837_1⟩, hH3⟩
+  have r1838_1 : a ≤ a := by linarith
+  have s2 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r1838_1⟩, hH3⟩
   -- 3. proof
   have s3 : ∀ x ∈ (Set.Icc a b : Set ℝ), x ≤ a → f x ≤ f a := by
     intro x hK1
@@ -94,7 +94,7 @@ theorem continuous_bounded (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ)
   -- 16. D2 D := [a, b], from H5
   have s16 : ∀ y ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - y) < δ → abs (f x - f y) < ε)) := hH5.2
   -- 17. instantiate y := c, ε := 1 in line 16, from 15
-  have r1907_1 : (1 : ℤ) > 0 := by norm_num
+  have r1908_1 : (1 : ℤ) > 0 := by norm_num
   have s17 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (f x - f c) < 1) := by exact (s16 c s15 (1 : ℝ) (by norm_num))
   -- 18. obtain d from line 17
   obtain ⟨d, ⟨s18a, s18b⟩⟩ := s17

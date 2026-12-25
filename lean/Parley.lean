@@ -66,6 +66,8 @@ public import Parley.Stdlib.Continuity.ContinuousReciprocal
 public import Parley.Stdlib.Continuity.ContinuousBounded
 public import Parley.Stdlib.Continuity.ExtremeValue
 public import Parley.Stdlib.Continuity.ExtremeValueMinimum
+public import Parley.Stdlib.Continuity.NearOneNumber
+public import Parley.Stdlib.Continuity.UniformlyContinuous
 public import Parley.Stdlib.Counting.CardNonempty
 public import Parley.Stdlib.Counting.CardBijection
 public import Parley.Stdlib.Counting.SizeOfImage
@@ -233,6 +235,7 @@ public import Parley.Stdlib.Matrices.TraceOfACombination
 public import Parley.Stdlib.Matrices.TraceOfAProduct
 public import Parley.Stdlib.Numbers.AbsBounds
 public import Parley.Stdlib.Numbers.SumWithConjugateReal
+public import Parley.Stdlib.Numbers.AbsDifferenceSwap
 public import Parley.Stdlib.Polynomials.ProductOfLinearFactors
 public import Parley.Stdlib.Polynomials.ProductOfLinearFactorsComplex
 public import Parley.Stdlib.Polynomials.PowerSumOnTheReals

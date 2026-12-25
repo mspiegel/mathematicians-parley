@@ -34,6 +34,7 @@ import theorem            stdlib/numbers/triangle-inequality
 import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/numbers/product-positive
 import mundane theorem    stdlib/numbers/abs-negative
+import mundane theorem    stdlib/numbers/abs-difference-swap
 import mundane theorem    stdlib/numbers/abs-quotient
 import axiom              stdlib/reasoning/excluded-middle
 import axiom              stdlib/calculus/completeness
@@ -2534,3 +2535,412 @@ let g(x) = −f(x), for x ∈ [a, b]                                      (D3)
 
 8.  There exists c ∈ [a, b] such that for all x ∈ [a, b], f(c) ≤ f(x).
     exhibit, from 6, 7
+
+theorem near-one-number
+  note        Two numbers each within ε/2 of a third are within ε of one
+              another.
+  let p ∈ ℝ                                                           (H1)
+  let q ∈ ℝ                                                           (H2)
+  let r ∈ ℝ                                                           (H3)
+  let ε ∈ ℝ                                                           (H4)
+  assume |p − r| < ε/2                                                (H5)
+  assume |q − r| < ε/2                                                (H6)
+  then |p − q| < ε
+
+1.  r − ε/2 < p and p < r + ε/2
+    mun:abs-difference-lt x := p, c := r, δ := ε/2, from H5
+
+2.  r − ε/2 < q and q < r + ε/2
+    mun:abs-difference-lt x := q, c := r, δ := ε/2, from H6
+
+3.  r + ε/2 < q + ε
+    inequalities
+      r − ε/2 < q          2
+      r + ε/2 < q + ε      adding ε
+
+4.  p < q + ε
+    transitivity, from 1, 3
+
+5.  q − ε < r − ε/2
+    inequalities
+      q < r + ε/2          2
+      q − ε < r − ε/2      adding −ε
+
+6.  q − ε < p
+    transitivity, from 1, 5
+
+7.  |p − q| < ε
+    mun:abs-difference-lt x := p, c := q, δ := ε, from 4, 6
+
+theorem uniformly-continuous
+  note        Let c be the least upper bound of the points t of [a, b] such
+              that one δ works for all pairs of points up to t. Near c, f
+              stays within ε/2 of f(c), and some t in the set lies within
+              d/2 of c. Two points up to c + d/2 that are close together are
+              both up to t, or both near c, so one δ works up to c + d/2.
+              Were c + d/2 at most b it would be in the set and above c, so
+              b is below c + d/2 and one δ works on all of [a, b].
+  δ, η range over ℝ
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  let ε ∈ ℝ                                                           (H6)
+  assume ε > 0                                                        (H7)
+  then there exists δ > 0 such that for all x, y ∈ [a, b], if |x − y| < δ then |f(x) − f(y)| < ε
+
+let S = {t ∈ [a, b] : there exists δ > 0 such that for all x, y ∈ [a, b], if x ≤ t and y ≤ t and |x − y| < δ then |f(x) − f(y)| < ε}    (D3)
+    reads the points t of the interval such that one δ works for f on [a, t]
+
+1.  [a, b] ⊆ ℝ
+    mun:interval-real
+
+2.  a ∈ [a, b]
+    def:interval x := a, from H3
+    requires a ≤ a: inequalities
+
+3.  For all x, y ∈ [a, b], if x ≤ a and y ≤ a and |x − y| < 1 then |f(x) − f(y)| < ε.
+    proof
+    let x ∈ [a, b]                                                    (K1)
+    let y ∈ [a, b]                                                    (K2)
+    assume x ≤ a and y ≤ a and |x − y| < 1                            (K3)
+
+    3.1.  a ≤ x
+          def:interval, from K1
+
+    3.2.  a ≤ y
+          def:interval x := y, from K2
+
+    3.3.  x ≤ a
+          restate K3
+
+    3.4.  y ≤ a
+          restate K3
+
+    3.5.  x = a
+          antisymmetry, from 3.1, 3.3
+
+    3.6.  y = a
+          antisymmetry, from 3.2, 3.4
+
+    3.7.  f(a) − f(a) = 0
+          algebra
+          requires f(a) ∈ ℝ: from H4, 2
+
+    3.8.  |f(x) − f(y)| = 0
+          calculation
+            |f(x) − f(y)| = |f(a) − f(y)|      substitute line 3.5
+                          = |f(a) − f(a)|      substitute line 3.6
+                          = |0|                substitute line 3.7
+                          = 0                  mun:abs-zero
+
+    3.9.  |f(x) − f(y)| < ε
+          transitivity, from H7, 3.8
+
+4.  There exists δ > 0 such that for all x, y ∈ [a, b], if x ≤ a and y ≤ a and |x − y| < δ then |f(x) − f(y)| < ε.
+    exhibit, from 3
+
+5.  a ∈ S
+    def:set-builder u := a, from D3, 2, 4
+
+6.  S ⊆ [a, b]
+    mun:set-builder-subset, from D3
+
+7.  S ⊆ ℝ
+    mun:subset-transitive X := S, Y := [a, b], Z := ℝ, from 1, 6
+
+8.  For all s ∈ S, s ≤ b.
+    proof
+    let s ∈ S                                                         (K4)
+
+    8.1.  s ∈ [a, b]
+          def:set-builder, from D3, K4
+
+    8.2.  s ≤ b
+          def:interval, from 8.1
+
+9.  b is an upper bound of S
+    def:upper-bound, from 8
+
+10. c ∈ ℝ. c is a least upper bound of S.
+    obtain c: axi:completeness, from 5, 7, 9
+
+11. c is an upper bound of S.
+    For all u ∈ ℝ, if u is an upper bound of S then c ≤ u.
+    def:least-upper-bound, from 10
+
+12. For all s ∈ S, s ≤ c.
+    def:upper-bound, from 11
+
+13. a ≤ c
+    instantiate s := a in line 12, from 5
+
+14. c ≤ b
+    instantiate u := b in line 11, from 9
+
+15. c ∈ [a, b]
+    def:interval x := c, from 13, 14
+
+16. For all y ∈ [a, b], for all η > 0, there exists δ > 0 such that |f(x) − f(y)| < η for all x ∈ [a, b] with |x − y| < δ.
+    D2 D := [a, b], from H5
+
+17. ε/2 > 0
+    mun:quotient-positive x := ε, y := 2, from H7
+
+18. There exists δ > 0 such that |f(x) − f(c)| < ε/2 for all x ∈ [a, b] with |x − c| < δ.
+    instantiate y := c, η := ε/2 in line 16, from 15, 17
+
+19. d ∈ ℝ. d > 0. |f(x) − f(c)| < ε/2 for all x ∈ [a, b] with |x − c| < d.
+    obtain d from line 18
+
+20. d/2 > 0
+    mun:quotient-positive x := d, y := 2, from 19
+
+21. c − d/2 < c
+    inequalities
+      d/2 > 0          20
+      −(d/2) < 0       multiplying by −1
+      c − d/2 < c      adding c
+
+22. There is s ∈ S with c − d/2 < s.
+    contradiction
+    suppose there is no s ∈ S with c − d/2 < s                        (S1)
+
+    22.1. For all s ∈ S, s ≤ c − d/2.
+          proof
+          let s ∈ S                                                   (K5)
+          by          contradiction
+          suppose not s ≤ c − d/2                                     (S2)
+
+          22.1.1. s ∈ ℝ
+                  mun:in-subset, from K5, 7
+
+          22.1.2. c − d/2 < s
+                  inequalities, from S2, 22.1.1
+
+          22.1.3. There is s ∈ S with c − d/2 < s.
+                  exhibit, from K5, 22.1.2, contradicting S1
+
+    22.2. c − d/2 is an upper bound of S
+          def:upper-bound, from 22.1
+
+    22.3. c ≤ c − d/2
+          instantiate u := c − d/2 in line 11, from 22.2
+
+    22.4. not c ≤ c − d/2
+          inequalities, from 21, contradicting 22.3
+
+23. s ∈ S. c − d/2 < s.
+    obtain s from line 22
+
+24. s ∈ ℝ
+    mun:in-subset, from 7, 23
+
+25. There exists δ > 0 such that for all x, y ∈ [a, b], if x ≤ s and y ≤ s and |x − y| < δ then |f(x) − f(y)| < ε.
+    def:set-builder, from D3, 23
+
+26. e ∈ ℝ. e > 0. For all x, y ∈ [a, b], if x ≤ s and y ≤ s and |x − y| < e then |f(x) − f(y)| < ε.
+    obtain e from line 25
+
+27. c < c + d/2
+    inequalities
+      d/2 > 0            20
+      c + d/2 > c        adding c
+      c < c + d/2        restate
+
+28. c + d/2 < c + d
+    inequalities
+      d/2 > 0            20
+      d > d/2            adding d/2
+      c + d > c + d/2    adding c
+      c + d/2 < c + d    restate
+
+29. For all x, y ∈ [a, b], if s < x and x ≤ c + d/2 and y ≤ c + d/2 and |x − y| < d/2 then |f(x) − f(y)| < ε.
+    proof
+    let x ∈ [a, b]                                                    (K6)
+    let y ∈ [a, b]                                                    (K7)
+    assume s < x and x ≤ c + d/2 and y ≤ c + d/2 and |x − y| < d/2    (K8)
+
+    29.1. c − d/2 < x
+          transitivity, from K8, 23
+          requires s ∈ ℝ: from 24
+
+    29.2. y − d/2 < x and x < y + d/2
+          mun:abs-difference-lt c := y, δ := d/2, from K8
+
+    29.3. c − d/2 < y + d/2
+          transitivity, from 29.1, 29.2
+
+    29.4. c − d < y
+          inequalities
+            c − d/2 < y + d/2      29.3
+            c − d < y              adding −(d/2)
+
+    29.5. y < c + d
+          transitivity, from 28, K8
+
+    29.6. |y − c| < d
+          mun:abs-difference-lt x := y, δ := d, from 29.4, 29.5
+
+    29.7. c − d < c − d/2
+          inequalities
+            c + d/2 < c + d        28
+            c − d < c − d/2        adding −d − d/2
+
+    29.8. c − d < x
+          transitivity, from 29.1, 29.7
+
+    29.9. x < c + d
+          transitivity, from 28, K8
+
+    29.10. |x − c| < d
+           mun:abs-difference-lt δ := d, from 29.8, 29.9
+
+    29.11. |f(x) − f(c)| < ε/2
+           instantiate x := x in line 19, from K6, 29.10
+
+    29.12. |f(y) − f(c)| < ε/2
+           instantiate x := y in line 19, from K7, 29.6
+
+    29.13. |f(x) − f(y)| < ε
+           thm:near-one-number p := f(x), q := f(y), r := f(c), from 29.11, 29.12
+           requires f(x) ∈ ℝ: from H4, K6
+           requires f(y) ∈ ℝ: from H4, K7
+           requires f(c) ∈ ℝ: from H4, 15
+
+let m = min(e, d/2), a real number                                    (D4)
+    mun:min-real x := e, y := d/2
+    reads the smaller of e and d/2
+
+30. m > 0
+    mun:lt-min z := 0, x := e, y := d/2, from D4, 20, 26
+
+31. For all x, y ∈ [a, b], if x ≤ c + d/2 and y ≤ c + d/2 and |x − y| < m then |f(x) − f(y)| < ε.
+    proof
+    let x ∈ [a, b]                                                    (K9)
+    let y ∈ [a, b]                                                    (K10)
+    assume x ≤ c + d/2 and y ≤ c + d/2 and |x − y| < m                (K11)
+
+    31.1. |x − y| < e and |x − y| < d/2
+          mun:lt-min z := |x − y|, x := e, y := d/2, from D4, K11
+
+    31.2. x ≤ s or not x ≤ s
+          axi:excluded-middle
+
+    31.3. y ≤ s or not y ≤ s
+          axi:excluded-middle
+
+    31.4. |f(x) − f(y)| < ε
+          cases, from 31.2
+
+          case
+          assume x ≤ s                                                (C1)
+
+          31.4.1. |f(x) − f(y)| < ε
+                  cases, from 31.3
+
+                  case
+                  assume y ≤ s                                        (C2)
+
+                  31.4.1.1. |f(x) − f(y)| < ε
+                            instantiate x := x, y := y in line 26, from C1, C2, K9, K10, 31.1
+
+                  case
+                  assume not y ≤ s                                    (C3)
+
+                  31.4.1.2. s < y
+                            inequalities, from C3
+                            requires s ∈ ℝ: from 24
+
+                  31.4.1.3. |y − x| = |x − y|
+                            mun:abs-difference-swap x := y, y := x
+
+                  31.4.1.4. |y − x| < d/2
+                            transitivity, from 31.1, 31.4.1.3
+
+                  31.4.1.5. |f(y) − f(x)| < ε
+                            instantiate x := y, y := x in line 29, from K9, K10, K11, 31.4.1.2, 31.4.1.4
+
+                  31.4.1.6. |f(x) − f(y)| = |f(y) − f(x)|
+                            mun:abs-difference-swap x := f(x), y := f(y)
+                            requires f(x) ∈ ℝ: from H4, K9
+                            requires f(y) ∈ ℝ: from H4, K10
+
+                  31.4.1.7. |f(x) − f(y)| < ε
+                            transitivity, from 31.4.1.5, 31.4.1.6
+                            requires f(x) ∈ ℝ: from H4, K9
+                            requires f(y) ∈ ℝ: from H4, K10
+
+          case
+          assume not x ≤ s                                            (C4)
+
+          31.4.2. s < x
+                  inequalities, from C4
+                  requires s ∈ ℝ: from 24
+
+          31.4.3. |f(x) − f(y)| < ε
+                  instantiate x := x, y := y in line 29, from K9, K10, K11, 31.1, 31.4.2
+
+32. b < c + d/2
+    contradiction
+    suppose not b < c + d/2                                           (S3)
+
+    32.1. c + d/2 ≤ b
+          inequalities, from S3
+
+    32.2. a < c + d/2
+          transitivity, from 13, 27
+
+    32.3. a ≤ c + d/2
+          inequalities
+            a < c + d/2      32.2
+            a ≤ c + d/2      weakening
+
+    32.4. c + d/2 ∈ [a, b]
+          def:interval x := c + d/2, from 32.1, 32.3
+
+    32.5. There exists δ > 0 such that for all x, y ∈ [a, b], if x ≤ c + d/2 and y ≤ c + d/2 and |x − y| < δ then |f(x) − f(y)| < ε.
+          exhibit, from 30, 31
+
+    32.6. c + d/2 ∈ S
+          def:set-builder u := c + d/2, from D3, 32.4, 32.5
+
+    32.7. c + d/2 ≤ c
+          instantiate s := c + d/2 in line 12, from 32.6
+
+    32.8. not c + d/2 ≤ c
+          inequalities, from 27, contradicting 32.7
+
+33. For all x ∈ [a, b], x ≤ c + d/2.
+    proof
+    let x ∈ [a, b]                                                    (K12)
+
+    33.1. x ≤ b
+          def:interval, from K12
+
+    33.2. x < c + d/2
+          transitivity, from 32, 33.1
+
+    33.3. x ≤ c + d/2
+          inequalities
+            x < c + d/2      33.2
+            x ≤ c + d/2      weakening
+
+34. For all x, y ∈ [a, b], if |x − y| < m then |f(x) − f(y)| < ε.
+    proof
+    let x ∈ [a, b]                                                    (K13)
+    let y ∈ [a, b]                                                    (K14)
+    assume |x − y| < m                                                (K15)
+
+    34.1. x ≤ c + d/2
+          instantiate x := x in line 33, from K13
+
+    34.2. y ≤ c + d/2
+          instantiate x := y in line 33, from K14
+
+    34.3. |f(x) − f(y)| < ε
+          instantiate x := x, y := y in line 31, from K13, K14, K15, 34.1, 34.2
+
+35. There exists δ > 0 such that for all x, y ∈ [a, b], if |x − y| < δ then |f(x) − f(y)| < ε.
+    exhibit, from 30, 34

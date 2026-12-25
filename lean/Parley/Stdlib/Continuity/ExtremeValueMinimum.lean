@@ -52,10 +52,10 @@ theorem extreme_value_minimum (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → �
   -- 4. mun:function-into, from 3
   have s4 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
   -- 5. thm:continuous-number-minus D := [a, b], k := 0, from H5, 1, 2
-  have r2501_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s4
+  have r2502_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s4
   have s5 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (g x - g c) < ε))) := by exact (Parley.Stdlib.Continuity.ContinuousNumberMinus.continuous_number_minus (D := (Set.Icc a b : Set ℝ)) s1 (f := f) (Set.mapsTo_univ _ _) (g := g) (Set.mapsTo_univ _ _) (k := (0 : ℝ)) hH5 s2)
   -- 6. obtain c: thm:extreme-value f := g, from H3, 5
-  have r2505_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s4
+  have r2506_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s4
   obtain ⟨c, s6a, s6b⟩ := (Parley.Stdlib.Continuity.ExtremeValue.extreme_value (a := a) (b := b) hH3 (f := g) (Set.mapsTo_univ _ _) s5)
   -- 7. proof
   have s7 : ∀ x ∈ (Set.Icc a b : Set ℝ), f c ≤ f x := by

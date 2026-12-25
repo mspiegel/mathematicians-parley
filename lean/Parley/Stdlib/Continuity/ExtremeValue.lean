@@ -50,8 +50,8 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
   -- 1. mun:interval-real
   have s1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 2. def:interval x := a, from H3
-  have r2120_1 : a ≤ a := by linarith
-  have s2 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r2120_1⟩, hH3⟩
+  have r2121_1 : a ≤ a := by linarith
+  have s2 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r2121_1⟩, hH3⟩
   -- 3. obtain B: thm:continuous-bounded, from H3, H5
   obtain ⟨B, s3⟩ := (Parley.Stdlib.Continuity.ContinuousBounded.continuous_bounded (a := a) (b := b) hH3 (f := f) (Set.mapsTo_univ _ _) hH5)
   -- 4. exhibit, from 2
@@ -126,7 +126,7 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
     -- 13.4. mun:function-into, from 13.3
     have s13_4 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
     -- 13.5. thm:continuous-number-minus D := [a, b], k := M, from H5, 1, 13.2
-    have r2223_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s13_4
+    have r2224_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s13_4
     have s13_5 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (g x - g c) < ε))) := by exact (Parley.Stdlib.Continuity.ContinuousNumberMinus.continuous_number_minus (D := (Set.Icc a b : Set ℝ)) s1 (f := f) (Set.mapsTo_univ _ _) (g := g) (Set.mapsTo_univ _ _) (k := M) hH5 s13_2)
     -- 13.6. proof
     have s13_6 : ∀ x ∈ (Set.Icc a b : Set ℝ), g x > 0 := by
@@ -148,43 +148,43 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
       have s13_7_1 : g x > 0 := by exact (s13_6 x hK6)
       -- 13.7.2. inequalities
       exact ne_of_gt (by linarith only [s13_7_1])
-    have r2262_1 : ∀ x ∈ (Set.Icc a b : Set ℝ), g x ≠ 0 := by exact s13_7
+    have r2263_1 : ∀ x ∈ (Set.Icc a b : Set ℝ), g x ≠ 0 := by exact s13_7
     set h : ℝ → ℝ := fun x : ℝ => 1 / g x with hD5
     -- 13.8. proof
-    have r2266_1 : ∀ x ∈ (Set.Icc a b : Set ℝ), g x ≠ 0 := by exact s13_7
+    have r2267_1 : ∀ x ∈ (Set.Icc a b : Set ℝ), g x ≠ 0 := by exact s13_7
     have s13_8 : ∀ x ∈ (Set.Icc a b : Set ℝ), h x = 1 / g x := by
       intro x hK7
       -- 13.8.1. instantiate x := x in line 13.7, from K7
       have s13_8_1 : g x ≠ 0 := by exact (s13_7 x hK7)
       -- 13.8.2. D5, from K7
-      have r2274_1 : g x ≠ 0 := by exact s13_8_1
+      have r2275_1 : g x ≠ 0 := by exact s13_8_1
       simp (disch := omega) only [hD5]
     -- 13.9. membership, from D5
-    have r2278_2 : ∀ x ∈ (Set.Icc a b : Set ℝ), g x ≠ 0 := by exact s13_7
+    have r2279_2 : ∀ x ∈ (Set.Icc a b : Set ℝ), g x ≠ 0 := by exact s13_7
     have s13_9 : ∀ x ∈ (Set.Icc a b : Set ℝ), True := by intro x h_x; exact by trivial
     -- 13.10. mun:function-into, from 13.9
     have s13_10 : Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := h) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
     -- 13.11. thm:continuous-reciprocal D := [a, b], from 1, 13.5, 13.7, 13.8
-    have r2287_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s13_4
-    have r2287_2 : Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s13_10
+    have r2288_1 : Set.MapsTo g (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s13_4
+    have r2288_2 : Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s13_10
     have s13_11 : (Set.Icc a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) ∧ (∀ c ∈ (Set.Icc a b : Set ℝ), ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.Icc a b : Set ℝ), abs (x - c) < δ → abs (h x - h c) < ε))) := by exact (Parley.Stdlib.Continuity.ContinuousReciprocal.continuous_reciprocal (D := (Set.Icc a b : Set ℝ)) s1 (g := g) (Set.mapsTo_univ _ _) (h := h) (Set.mapsTo_univ _ _) s13_5 s13_7 s13_8)
     -- 13.12. obtain K: thm:continuous-bounded f := h, from H3, 13.11
-    have r2292_1 : Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s13_10
+    have r2293_1 : Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s13_10
     obtain ⟨K, s13_12⟩ := (Parley.Stdlib.Continuity.ContinuousBounded.continuous_bounded (a := a) (b := b) hH3 (f := h) (Set.mapsTo_univ _ _) s13_11)
     -- 13.13. instantiate x := a in line 13.6, from 2
     have s13_13 : g a > 0 := by exact (s13_6 a s2)
     -- 13.14. inequalities
-    have r2299_1 : a ∈ (Set.Icc a b : Set ℝ) := by exact s2
+    have r2300_1 : a ∈ (Set.Icc a b : Set ℝ) := by exact s2
     have s13_14 : g a ≠ 0 := ne_of_gt (by linarith only [s13_13])
     -- 13.15. D5, from 2
-    have r2306_1 : g a ≠ 0 := by exact s13_14
+    have r2307_1 : g a ≠ 0 := by exact s13_14
     have s13_15 : h a = 1 / g a := by simp (disch := omega) only [hD5]
     -- 13.16. mun:reciprocal-positive x := g(a), from 13.13
-    have r2310_1 : a ∈ (Set.Icc a b : Set ℝ) := by exact s2
+    have r2311_1 : a ∈ (Set.Icc a b : Set ℝ) := by exact s2
     have s13_16 : 1 / g a > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := g a) s13_13)
     -- 13.17. substitute
-    have r2315_1 : a ∈ (Set.Icc a b : Set ℝ) := by exact s2
-    have r2315_2 : g a ≠ 0 := by exact s13_14
+    have r2316_1 : a ∈ (Set.Icc a b : Set ℝ) := by exact s2
+    have r2316_2 : g a ≠ 0 := by exact s13_14
     have s13_17 : h a > 0 := by
       have c1 : 1 / g a = h a := congrArg (fun t : ℝ => t) s13_15.symm
       have row1 : h a > 0 := Eq.subst (motive := (fun t : ℝ => t > 0)) c1 s13_16
@@ -198,7 +198,7 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
     -- 13.21. mun:reciprocal-positive x := K, from 13.19
     have s13_21 : 1 / K > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := K) s13_19)
     -- 13.22. proof
-    have r2338_1 : K ≠ 0 := by exact s13_20
+    have r2339_1 : K ≠ 0 := by exact s13_20
     have s13_22 : ∀ x ∈ (Set.Icc a b : Set ℝ), f x ≤ M - 1 / K := by
       intro x hK8
       -- 13.22.1. instantiate x := x in line 13.6, from K8
@@ -208,10 +208,10 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
       -- 13.22.3. instantiate x := x in line 13.12, from K8
       have s13_22_3 : h x ≤ K := by exact (s13_12 x hK8)
       -- 13.22.4. D5, from K8
-      have r2352_1 : g x ≠ 0 := by exact s13_22_2
+      have r2353_1 : g x ≠ 0 := by exact s13_22_2
       have s13_22_4 : h x = 1 / g x := by simp (disch := omega) only [hD5]
       -- 13.22.5. substitute
-      have r2356_1 : g x ≠ 0 := by exact s13_22_2
+      have r2357_1 : g x ≠ 0 := by exact s13_22_2
       have s13_22_5 : 1 / g x ≤ K := by
         have c1 : h x = 1 / g x := congrArg (fun t : ℝ => t) s13_22_4
         have row1 : 1 / g x ≤ K := Eq.subst (motive := (fun t : ℝ => t ≤ K)) c1 s13_22_3
@@ -221,7 +221,7 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
       -- 13.22.7. algebra, from 13.22.2
       have s13_22_7 : g x * (1 / g x) = 1 := by have hz1 : g x ≠ 0 := s13_22_2; field
       -- 13.22.8. substitute
-      have r2370_1 : g x ≠ 0 := by exact s13_22_2
+      have r2371_1 : g x ≠ 0 := by exact s13_22_2
       have s13_22_8 : 1 ≤ g x * K := by
         have c1 : g x * (1 / g x) = 1 := congrArg (fun t : ℝ => t) s13_22_7
         have row1 : 1 ≤ g x * K := Eq.subst (motive := (fun t : ℝ => t ≤ g x * K)) c1 s13_22_6
@@ -231,7 +231,7 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
       -- 13.22.10. algebra, from 13.20
       have s13_22_10 : g x * K / K = g x := by have hz1 : K ≠ 0 := s13_20; field
       -- 13.22.11. substitute
-      have r2384_1 : K ≠ 0 := by exact s13_20
+      have r2385_1 : K ≠ 0 := by exact s13_20
       have s13_22_11 : 1 / K ≤ g x := by
         have c1 : g x * K / K = g x := congrArg (fun t : ℝ => t) s13_22_10
         have row1 : 1 / K ≤ g x := Eq.subst (motive := (fun t : ℝ => 1 / K ≤ t)) c1 s13_22_9
@@ -239,16 +239,16 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
       -- 13.22.12. D4, from K8
       have s13_22_12 : g x = M - f x := by simp (disch := omega) only [hD4]
       -- 13.22.13. substitute
-      have r2393_1 : K ≠ 0 := by exact s13_20
+      have r2394_1 : K ≠ 0 := by exact s13_20
       have s13_22_13 : 1 / K ≤ M - f x := by
         have c1 : g x = M - f x := congrArg (fun t : ℝ => t) s13_22_12
         have row1 : 1 / K ≤ M - f x := Eq.subst (motive := (fun t : ℝ => 1 / K ≤ t)) c1 s13_22_11
         exact row1
       -- 13.22.14. inequalities
-      have r2399_2 : K ≠ 0 := by exact s13_20
+      have r2400_2 : K ≠ 0 := by exact s13_20
       linarith only [s13_22_13]
     -- 13.23. proof
-    have r2407_1 : K ≠ 0 := by exact s13_20
+    have r2408_1 : K ≠ 0 := by exact s13_20
     have s13_23 : ∀ y ∈ T, y ≤ M - 1 / K := by
       intro y hK9
       -- 13.23.1. def:set-builder, from D3, K9
@@ -258,22 +258,22 @@ theorem extreme_value (a : ℝ) (b : ℝ) (hH3 : a ≤ b) (f : ℝ → ℝ) (hH4
       -- 13.23.2. obtain z from line 13.23.1
       obtain ⟨z, s13_23_2a, s13_23_2b⟩ := s13_23_1
       -- 13.23.3. instantiate x := z in line 13.22, from 13.23.2
-      have r2418_1 : K ≠ 0 := by exact s13_20
+      have r2419_1 : K ≠ 0 := by exact s13_20
       have s13_23_3 : f z ≤ M - 1 / K := by exact (s13_22 z s13_23_2a)
       -- 13.23.4. transitivity, from 13.23.2, 13.23.3
-      have r2422_2 : K ≠ 0 := by exact s13_20
+      have r2423_2 : K ≠ 0 := by exact s13_20
       exact Eq.trans_le s13_23_2b s13_23_3
     -- 13.24. def:upper-bound, from 13.23
-    have r2427_1 : K ≠ 0 := by exact s13_20
+    have r2428_1 : K ≠ 0 := by exact s13_20
     have s13_24 : ∀ s ∈ T, s ≤ M - 1 / K := s13_23
     -- 13.25. instantiate u := M − 1/K in line 10, from 13.24
-    have r2431_1 : K ≠ 0 := by exact s13_20
+    have r2432_1 : K ≠ 0 := by exact s13_20
     have s13_25 : M ≤ M - 1 / K := by exact (s10b (M - 1 / K) s13_24)
     -- 13.26. inequalities
-    have r2435_1 : K ≠ 0 := by exact s13_20
+    have r2436_1 : K ≠ 0 := by exact s13_20
     have s13_26 : M - 1 / K < M := by linarith only [s13_21]
     -- 13.27. inequalities, from 13.26
-    have r2442_1 : K ≠ 0 := by exact s13_20
+    have r2443_1 : K ≠ 0 := by exact s13_20
     have s13_27 : ¬ M ≤ M - 1 / K := by linarith only [s13_26]
     exact s13_27 s13_25
   -- 14. obtain c from line 13

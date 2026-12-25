@@ -198,6 +198,30 @@ theorem continuous-bounded
   metamath-proof stdlib/continuity/continuous-bounded
   lean-proof  stdlib/continuity/continuous-bounded
 
+theorem near-one-number
+  let p ∈ ℝ                                                           (H1)
+  let q ∈ ℝ                                                           (H2)
+  let r ∈ ℝ                                                           (H3)
+  let ε ∈ ℝ                                                           (H4)
+  assume |p − r| < ε/2                                                (H5)
+  assume |q − r| < ε/2                                                (H6)
+  then        |p − q| < ε
+  metamath-proof stdlib/continuity/near-one-number
+  lean-proof  stdlib/continuity/near-one-number
+
+theorem uniformly-continuous
+  δ ranges over ℝ
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume a ≤ b                                                        (H3)
+  let f : [a, b] → ℝ                                                  (H4)
+  assume f is continuous on [a, b]                                    (H5)
+  let ε ∈ ℝ                                                           (H6)
+  assume ε > 0                                                        (H7)
+  then        there exists δ > 0 such that for all x, y ∈ [a, b], if |x − y| < δ then |f(x) − f(y)| < ε
+  metamath-proof stdlib/continuity/uniformly-continuous
+  lean-proof  stdlib/continuity/uniformly-continuous
+
 theorem extreme-value
   let a ∈ ℝ                                                           (H1)
   let b ∈ ℝ                                                           (H2)

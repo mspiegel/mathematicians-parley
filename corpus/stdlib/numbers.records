@@ -1022,6 +1022,13 @@ mundane theorem abs-negative
   metamath-proof absneg
   lean-proof abs_neg x
 
+mundane theorem abs-difference-swap
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  then        |x − y| = |y − x|
+  metamath-proof stdlib/numbers/abs-difference-swap
+  lean-proof  stdlib/numbers/abs-difference-swap
+
 mundane theorem abs-integer
   let z ∈ ℤ                                                           (H1)
   then        |z| ∈ ℕ₀
