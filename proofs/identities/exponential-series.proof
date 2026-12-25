@@ -131,6 +131,7 @@ let P = the Taylor polynomial of f of degree n at 0                   (D3)
 
 22. P(x) = Σ(k = 0 to n) f⁽ᵏ⁾(0)/k!·(x − 0)ᵏ
     substitute P = the Taylor polynomial of f of degree n at 0 (D3) into line 21
+    requires P : ℝ → ℝ: from 18
 
 23. exp(0) = 1
     real arithmetic

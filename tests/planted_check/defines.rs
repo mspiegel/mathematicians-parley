@@ -1628,6 +1628,15 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "which asks",
         ),
+        case(
+            "a map put for a function at a point outside its domain",
+            vec![edit(
+                "tests/elaborator/a-function-put-inside-its-domain.proof",
+                Some("  let x ∈ ℝ ∖ {0}  ".to_string()),
+                "  let x ∈ ℝ        ".to_string(),
+            )],
+            "puts another function for f at x, so it needs x ∈ ℝ ∖ {0}, and nothing it cites or requires says it",
+        ),
         // Nothing says f has a value at every t from a to b.
         case(
             "an integral of a function whose domain may not hold the interval",

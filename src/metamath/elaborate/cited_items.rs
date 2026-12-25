@@ -12,7 +12,7 @@ use crate::citing::Implication;
 use crate::corpus::Source;
 use crate::matching::Meeting;
 use crate::matching::Tree;
-use crate::metamath::matcher::reorders;
+use crate::metamath::matcher::{reorders, Reads};
 use crate::metamath::tables::{Leaf, Row};
 
 /// A proof of one tree to be carried to another as the checker met them.
@@ -1178,7 +1178,11 @@ impl<'a> Elaborator<'a> {
             self.term(&node.children()[0])?,
             self.term(&node.children()[1])?,
         );
-        if !recorded.meeting.drops_identity() {
+        let (reads_map, drops) = (
+            recorded.meeting.applies_map(),
+            recorded.meeting.drops_identity(),
+        );
+        if !reads_map && !drops {
             // The equation alone makes the claim as it stands; the sides are
             // one term put either way round, so the congruence runs from the
             // claim's left side. Where a phrase written out makes the two
@@ -1201,9 +1205,10 @@ impl<'a> Elaborator<'a> {
                 },
             );
         }
-        // An identity element dropped on the way: the equation is put into
-        // the side the record names, and the claim is t = t′ either way
-        // round, t′ = t where that side is its right.
+        // A map put in and read at its argument, or an identity element
+        // dropped on the way: the equation is put into the side the record
+        // names, and the claim is t = t′ either way round, t′ = t where that
+        // side is its right.
         let (start, other) = match side {
             0 => (left, right),
             _ => (right, left),
@@ -1212,12 +1217,69 @@ impl<'a> Elaborator<'a> {
             true => PutFor { was: new, now: old },
             false => PutFor { was: old, now: new },
         };
-        let proof =
-            self.replaced_tidied(&start, &other, put, scope, equation, facts, step)?;
+        let proof = match reads_map {
+            true => {
+                let met = &recorded.meeting;
+                self.replaced_read(
+                    &start, &other, put, met, scope, equation, facts, step,
+                )?
+            }
+            false => {
+                self.replaced_tidied(&start, &other, put, scope, equation, facts, step)?
+            }
+        };
         Ok(proof.map(|p| match side {
             0 => p,
             _ => pf!(self.b; scope, start, other, p, "eqcomd"),
         }))
+    }
+
+    /// ( scope -> start = other ), or `<->` of two claims, where `other` is
+    /// `start` with the equation put in and each map it puts there read at
+    /// its argument, as the record says the two meet (`met`): f(x) with f = (t ↦ t + 1) put in is
+    /// (t ↦ t + 1)(x), written x + 1. None where the equation does not reach.
+    #[allow(clippy::too_many_arguments)]
+    fn replaced_read(
+        &mut self,
+        start: &Rpn,
+        other: &Rpn,
+        put: PutFor<'_>,
+        met: &Meeting,
+        scope: &Rpn,
+        equation: &Facts,
+        facts: &Facts,
+        step: &Step,
+    ) -> Checked<Option<Proof>> {
+        let (from, to) = (self.to_term(start), self.to_term(other));
+        let now = self.to_term(put.now);
+        let made = self.replaced(&from, put.was, &now);
+        let leaf = substitution_leaf();
+        let Built(across) =
+            self.congruence(&from, &made, scope, equation, Some(step), &leaf)?
+        else {
+            return Ok(None);
+        };
+        let reads = Reads::Met {
+            met,
+            said_in: Tree::First,
+        };
+        let Built(read) = self.written_out_read(&made, &to, reads, scope, facts)?
+        else {
+            return Ok(None);
+        };
+        let links = [
+            ChainLink {
+                from,
+                to: made.clone(),
+                proof: across,
+            },
+            ChainLink {
+                from: made,
+                to,
+                proof: read,
+            },
+        ];
+        Ok(Some(self.chained(scope, &links)))
     }
 
     /// A `substitute` step's rows (`substitute_rows`): the first is what the
@@ -1703,7 +1765,25 @@ impl<'a> Elaborator<'a> {
                 format!("{where_} does not say what the checker put the equation into"),
             ));
         };
-        let made = if !recorded.meeting.drops_identity() {
+        let put = match recorded.put.turned {
+            true => PutFor {
+                was: &new,
+                now: &old,
+            },
+            false => PutFor {
+                was: &old,
+                now: &new,
+            },
+        };
+        let made = if recorded.meeting.applies_map() {
+            let met = &recorded.meeting;
+            let read = self
+                .replaced_read(&start, &aim, put, met, scope, &equation, facts, step)?;
+            let Some(alike) = read else {
+                return Err(self.defect(step.line, "the substitution misses the claim"));
+            };
+            pf!(self.b; scope, start, aim, given, alike, "mpbid")
+        } else if !recorded.meeting.drops_identity() {
             let walked = self.congruence(
                 &self.to_term(&start),
                 &self.to_term(&aim),
@@ -1723,16 +1803,6 @@ impl<'a> Elaborator<'a> {
                 }
             }
         } else {
-            let put = match recorded.put.turned {
-                true => PutFor {
-                    was: &new,
-                    now: &old,
-                },
-                false => PutFor {
-                    was: &old,
-                    now: &new,
-                },
-            };
             let tidy = self.substituted_tidied(
                 &start, &aim, &given, put, scope, &equation, facts, step,
             )?;

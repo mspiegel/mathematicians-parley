@@ -91,12 +91,6 @@ as another wording of that sentence, building the same formula.
 Found while Stage 6's theorems were written, and checked again on
 2026-12-24. No proof in the corpus is known to depend on one.
 
-The checker accepts, and should ask about:
-
-- A function applied outside its domain. Where `f : ℝ ∖ {0} → ℝ` is assumed
-  to be a map, a step `f(0) = 0 + 1` that substitutes the map is not asked
-  that 0 ∈ ℝ ∖ {0}. Neither backend builds a step like it.
-
 The checker refuses, and should accept:
 
 - An induction over the parts of a finite set, `by induction` with `requires
@@ -108,6 +102,3 @@ The checker refuses, and should accept:
 - `for all p ∈ P(n), p ≠ 0` in a requires line of a step citing the define
   of P: the requires line is read with P written out, and the claim as it is
   written.
-
-To do: the first makes the checker stricter, so count the proofs it would
-ask a line of, and show the count before the change.

@@ -1350,12 +1350,14 @@ theorem taylor-for-each-degree
 
     1.23. g(z) = P(z) + K/((n + 1) + 1)!·(z − c)⁽ⁿ⁺¹⁾⁺¹
           substitute P = the Taylor polynomial of g of degree n + 1 at c (line 1.16) into line 1.4
+          requires P : ℝ → ℝ: from 1.19
 
     1.24. w ∈ (a, b). w is between c and z. g′(w) = Q(w) + K/(n + 1)!·(w − c)ⁿ⁺¹.
           obtain w: thm:taylor-step f := g, from H3, K5, K7, 1.3, 1.6, 1.7, 1.11, 1.16, 1.17, 1.19, 1.21, 1.22, 1.23
 
     1.25. g′(w) = (the Taylor polynomial of g′ of degree n at c)(w) + K/(n + 1)!·(w − c)ⁿ⁺¹
           substitute Q = the Taylor polynomial of g′ of degree n at c (line 1.17) into line 1.24
+          requires Q : ℝ → ℝ: from 1.21
 
     1.26. (g′)⁽ⁿ⁺¹⁾ = g⁽⁽ⁿ⁺¹⁾⁺¹⁾
           thm:derivative-first k := n + 1, from K5

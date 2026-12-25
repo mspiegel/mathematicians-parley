@@ -67,9 +67,9 @@ theorem taylor (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ
   have s6 : (x - c) ^ (n + 1).toNat ≠ 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_nonzero (a := x - c) s5 (m := n + 1)); simp only [parley_zpow_toNat (n := n + 1) (h := add_nonneg (hH3) (by norm_num))] at h ⊢; exact_mod_cast h)
   set K : ℝ := (f x - P x) * (LeanBridges.Counting.factorial (n + 1) : ℝ) / (x - c) ^ (n + 1).toNat with hD1
   -- 7. calculation
-  have r1427_3 : (x - c) ^ (n + 1).toNat ≠ 0 := by exact s6
+  have r1429_3 : (x - c) ^ (n + 1).toNat ≠ 0 := by exact s6
   have s7 : f x = P x + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat := by
-    calc f x = P x + (f x - P x) * (LeanBridges.Counting.factorial (n + 1) : ℝ) / (x - c) ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat := by have hz1 : (x - c) ^ (n + 1).toNat ≠ 0 := r1427_3; have hz2 : (LeanBridges.Counting.factorial (n + 1) : ℝ) ≠ 0 := (by positivity); field
+    calc f x = P x + (f x - P x) * (LeanBridges.Counting.factorial (n + 1) : ℝ) / (x - c) ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat := by have hz1 : (x - c) ^ (n + 1).toNat ≠ 0 := r1429_3; have hz2 : (LeanBridges.Counting.factorial (n + 1) : ℝ) ≠ 0 := (by positivity); field
       _ = P x + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat := by simp (disch := omega) only [hD1]
   -- 8. substitute P = the Taylor polynomial of f of degree n at c (H11) into line 7
   have s8 : f x = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((Parley.Items.Stdlib.Derivatives.nthDerivative f D k).1 c / (LeanBridges.Counting.factorial k : ℝ) * (x - c) ^ k.toNat : ℝ)) + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat := Eq.subst (motive := (fun t : ℝ → ℝ => f x = t x + K / (LeanBridges.Counting.factorial (n + 1) : ℝ) * (x - c) ^ (n + 1).toNat)) hH11 s7

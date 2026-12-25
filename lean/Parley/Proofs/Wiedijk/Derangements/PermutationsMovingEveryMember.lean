@@ -68,7 +68,7 @@ lemma permutations_moving_every_member {α : Type*} [Nonempty α] (A : Set α) (
     -- 1.2. mun:card-nat0, from 1.1
     exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := Y) s1_1)
   -- 2. induction on B starting at ∅
-  have r2342_1 : A.Finite := by exact hH2
+  have r2343_1 : A.Finite := by exact hH2
   have s2 : ∀ B ∈ 𝒫 A, ∀ S ∈ 𝒫 (A \ B), ∀ r : ℤ, 0 ≤ r → (((A \ B) \ S).ncard : ℤ) = r → ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) = T (B.ncard : ℤ) r := by
     refine LeanBridges.Sets.subset_induction hH2 ?_ ?_
     · skip
@@ -79,7 +79,7 @@ lemma permutations_moving_every_member {α : Type*} [Nonempty α] (A : Set α) (
       -- 2.3. instantiate Y := ∅ in line 1, from 2.2
       have s2_3 : 0 ≤ ((∅ : Set α).ncard : ℤ) := by exact (s1 (∅ : Set α) s2_2)
       -- 2.4. proof
-      have r2356_1 : 0 ≤ ((∅ : Set α).ncard : ℤ) := by exact s2_3
+      have r2357_1 : 0 ≤ ((∅ : Set α).ncard : ℤ) := by exact s2_3
       intro S hK2
       intro r hK3
       intro hA1
@@ -154,7 +154,7 @@ lemma permutations_moving_every_member {α : Type*} [Nonempty α] (A : Set α) (
       -- 2.11. mun:card-add-one, from 2.5, 2.10
       have s2_11 : ((B ∪ ({a} : Set α)).ncard : ℤ) = (B.ncard : ℤ) + 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_add_one (X := B) (a := a) s2_10 s2_5b)
       -- 2.12. proof
-      have r2461_1 : 0 ≤ ((B ∪ ({a} : Set α)).ncard : ℤ) := by exact s2_9
+      have r2462_1 : 0 ≤ ((B ∪ ({a} : Set α)).ncard : ℤ) := by exact s2_9
       intro S hK9
       intro r hK10
       intro hA2
@@ -243,22 +243,22 @@ lemma permutations_moving_every_member {α : Type*} [Nonempty α] (A : Set α) (
           _ = ((Q \ ({a} : Set α)).ncard : ℤ) + 1 := s2_12_18
           _ = r + 1 := congrArg (fun t : ℤ => t + 1) s2_12_23
       -- 2.12.25. instantiate S := S, r := r + 1 in IH, from 2.12.9, 2.12.24
-      have r2582_1 : 0 ≤ (B.ncard : ℤ) := by exact s2_8
+      have r2583_1 : 0 ≤ (B.ncard : ℤ) := by exact s2_8
       have s2_12_25 : ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) = T (B.ncard : ℤ) (r + 1) := by exact (hIH S s2_12_9 (r + 1) (add_nonneg (hK10) (by norm_num)) s2_12_24)
       -- 2.12.26. calculation
       have s2_12_26 : (((A \ B) \ (S ∪ ({a} : Set α))).ncard : ℤ) = r := by
         calc (((A \ B) \ (S ∪ ({a} : Set α))).ncard : ℤ) = ((Q \ ({a} : Set α)).ncard : ℤ) := congrArg (fun t : Set α => (t.ncard : ℤ)) s2_12_19
           _ = r := s2_12_23
       -- 2.12.27. instantiate S := S ∪ {a}, r := r in IH, from 2.12.14, 2.12.26
-      have r2591_1 : 0 ≤ (B.ncard : ℤ) := by exact s2_8
+      have r2592_1 : 0 ≤ (B.ncard : ℤ) := by exact s2_8
       have s2_12_27 : ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S ∪ ({a} : Set α), σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) = T (B.ncard : ℤ) r := by exact (hIH (S ∪ ({a} : Set α)) s2_12_14 r hK10 s2_12_26)
       -- 2.12.28. membership, from 2.8
       have s2_12_28 : 0 ≤ (B.ncard : ℤ) + 1 := add_nonneg (s2_8) (by norm_num)
       -- 2.12.29. lem:table-step, from D1, 2.8, 2.12.28
       have s2_12_29 : T ((B.ncard : ℤ) + 1) r = T (B.ncard : ℤ) (r + 1) - T (B.ncard : ℤ) r := by exact (Parley.Proofs.Wiedijk.Derangements.TableStep.table_step (b := (B.ncard : ℤ)) s2_8 (m := r) hK10 (T := (fun b : ℤ => (fun m : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) b, ((-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℤ) * (LeanBridges.Counting.factorial (m + (b - j)) : ℤ) : ℤ)))) (fun _ _ _ _ => rfl))
       -- 2.12.30. calculation
-      have r2601_1 : 0 ≤ (B.ncard : ℤ) := by exact s2_8
-      have r2601_2 : 0 ≤ ((B ∪ ({a} : Set α)).ncard : ℤ) := by exact s2_9
+      have r2602_1 : 0 ≤ (B.ncard : ℤ) := by exact s2_8
+      have r2602_2 : 0 ≤ ((B ∪ ({a} : Set α)).ncard : ℤ) := by exact s2_9
       calc ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B ∪ ({a} : Set α), ¬ σ x = x)}.ncard : ℤ) = ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S, σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) - ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S ∪ ({a} : Set α), σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.Derangements.PermutationsMovingOneMore.permutations_moving_one_more (A := A) hH2 (B := B) hK7 (S := S) s2_12_10 (a := a) s2_5a)
         _ = T (B.ncard : ℤ) (r + 1) - ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S ∪ ({a} : Set α), σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ) := congrArg (fun t : ℤ => t - ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ S ∪ ({a} : Set α), σ x = x)) ∧ (∀ x ∈ B, ¬ σ x = x)}.ncard : ℤ)) s2_12_25
         _ = T (B.ncard : ℤ) (r + 1) - T (B.ncard : ℤ) r := congrArg (fun t : ℤ => T (B.ncard : ℤ) (r + 1) - t) s2_12_27
@@ -280,7 +280,7 @@ lemma permutations_moving_every_member {α : Type*} [Nonempty α] (A : Set α) (
       _ = ((∅ : Set α).ncard : ℤ) := congrArg (fun t : Set α => (t.ncard : ℤ)) s7
       _ = 0 := by exact Parley.Items.Stdlib.Counting.mun_card_empty
   -- 9. instantiate B := A, S := ∅, r := 0 in line 2, from 3, 5, 8
-  have r2632_1 : 0 ≤ (A.ncard : ℤ) := by exact s4
+  have r2633_1 : 0 ≤ (A.ncard : ℤ) := by exact s4
   have s9 : ({σ ∈ LeanBridges.Functions.functions_from A A | ((Set.MapsTo σ A A ∧ Set.InjOn σ A) ∧ (∀ x ∈ (∅ : Set α), σ x = x)) ∧ (∀ x ∈ A, ¬ σ x = x)}.ncard : ℤ) = T (A.ncard : ℤ) 0 := by exact (s2 A s3 (∅ : Set α) s5 (0 : ℤ) (by norm_num) s8)
   -- 10. lem:table-end, from D1, 4
   have s10 : (T (A.ncard : ℤ) 0 : ℚ) = (LeanBridges.Counting.factorial (A.ncard : ℤ) : ℚ) * (∑ k ∈ Finset.Icc (0 : ℤ) (A.ncard : ℤ), ((-1) ^ k.toNat / (LeanBridges.Counting.factorial k : ℚ) : ℚ)) := by exact (Parley.Proofs.Wiedijk.Derangements.TableEnd.table_end (n := (A.ncard : ℤ)) s4 (m := (0 : ℤ)) (by norm_num) (by norm_num) (T := (fun b : ℤ => (fun m : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) b, ((-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℤ) * (LeanBridges.Counting.factorial (m + (b - j)) : ℤ) : ℤ)))) (fun _ _ _ _ => rfl))

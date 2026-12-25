@@ -730,21 +730,53 @@ pub fn domains_read(
     out
 }
 
+/// Where each substitution of a function applies it, as `functions_put`
+/// reads it.
+#[derive(Default)]
+pub struct FunctionsPut {
+    /// Each application whose argument something places in the function's
+    /// own domain, by the line of the substitution
+    /// (`CheckedTheorem::functions_put`).
+    pub placed: IndexMap<usize, Vec<AppliedDomain>>,
+    /// Each application of a map a substitution puts in and the claim writes
+    /// as the map's rule there, x + 1 of f(x) with f = (the map sending t ∈
+    /// D to t + 1), its argument placed in the map's own set, by the line of
+    /// the substitution: the step reads that map as one it cites
+    /// (`CheckedTheorem::domains_read`).
+    pub maps: IndexMap<usize, Vec<AppliedDomain>>,
+    /// Each application whose argument nothing places in the domain of
+    /// either function.
+    unsaid: Vec<PutUnsaid>,
+}
+
+/// A substitution of a function applied where nothing says it has a value.
+struct PutUnsaid {
+    line: usize,
+    /// The step or row, as a report names it.
+    called: String,
+    function: Node,
+    arg: Node,
+    /// The membership nothing says, `0 ∈ ℝ ∖ {0}`.
+    fact: Node,
+}
+
 /// For each substitution that puts another function for f, by the line it
 /// is on, each application of f in what it is put into, with what says the
 /// argument is in f's domain, D of `let f : D → ℝ`, or `the domain of f`
-/// where no line types f, as none does f′
-/// (`CheckedTheorem::functions_put`): the binder that gives it there
+/// where no line types f, as none does f′: the binder that gives it there
 /// (`binder_placed`), or what places any argument at the reason
-/// (`DomainPlacing::place_argument`). An application none of these places
-/// is left out.
+/// (`DomainPlacing::place_argument`).
+///
+/// Equal functions have one domain, so an argument placed in one the page
+/// gives for either function (`domains_given`) is in f's too. An entry
+/// speaks of f's own domain, so such an application has none.
 pub fn functions_put(
     thm: &Theorem,
     library: &Library,
     known: &Known,
     substituted: [&IndexMap<usize, Substituted>; 2],
-) -> IndexMap<usize, Vec<AppliedDomain>> {
-    let mut out = IndexMap::new();
+) -> FunctionsPut {
+    let mut out = FunctionsPut::default();
     for StepReason { step, reason } in &theorem_reasons(thm, known) {
         let line = reason.just.line;
         let Some(s) = substituted.iter().find_map(|by_line| by_line.get(&line)) else {
@@ -753,34 +785,53 @@ pub fn functions_put(
         let [left, right] = s.equation.children() else {
             continue;
         };
-        let function = match s.put.turned {
-            false => left,
-            true => right,
+        let (function, other) = match s.put.turned {
+            false => (left, right),
+            true => (right, left),
         };
-        let typed = typed_in_scope(known, step);
-        let domain = typed
-            .iter()
-            .find_map(|t| match (t.notation(), t.children()) {
-                (FUNCTION_TYPE, [f, domain, _]) if f.spelt_alike(function) => {
-                    Some(domain)
-                }
+        let applied_at = s.start.walk().into_iter().filter_map(|node| {
+            match (node.notation(), node.children()) {
+                (APPLICATION, [f, arg]) if f.spelt_alike(function) => Some(arg.clone()),
                 _ => None,
-            });
-        // A function no line types, f′ or f⁽ᵏ⁾, is asked of its own domain.
-        let own = || page::made(known.env.g, DOMAIN_OF, vec![function.clone()]);
-        let domain = domain.cloned().unwrap_or_else(own);
+            }
+        });
+        let mut args: Vec<Node> = Vec::new();
+        for arg in applied_at {
+            if !args.iter().any(|a| a.spelt_alike(&arg)) {
+                args.push(arg);
+            }
+        }
+        if args.is_empty() {
+            continue;
+        }
         let Some(placing) = DomainPlacing::new(thm, step, reason, known, library)
         else {
             continue;
         };
+        let typed = typed_in_scope(known, step);
+        // A function no line types, f′ or f⁽ᵏ⁾, is asked of its own domain.
+        let own = |f: &Node| page::made(known.env.g, DOMAIN_OF, vec![f.clone()]);
+        let domain = domain_typed(function, &typed).unwrap_or_else(|| own(function));
+        let in_reach = types_in_reach(step, reason, known);
         let mut found: Vec<AppliedDomain> = Vec::new();
-        for node in s.start.walk() {
-            let (APPLICATION, [f, arg]) = (node.notation(), node.children()) else {
-                continue;
+        for arg in &args {
+            let place = |within: Node| {
+                let fact = page::made(known.env.g, IN, vec![arg.clone(), within]);
+                let asked = ArgAsked { arg, fact: &fact };
+                binder_placed(asked, &s.start, known, library)
+                    .or_else(|| placing.place_argument(asked))
             };
-            if !f.spelt_alike(function) || found.iter().any(|a| a.arg.spelt_alike(arg))
-            {
-                continue;
+            let read_at = match (other.notation(), other.children()) {
+                (MAP, [_, set, _]) if s.meeting.applies_map() => place(set.clone()),
+                _ => None,
+            };
+            if let Some(said) = read_at {
+                out.maps.entry(line).or_default().push(AppliedDomain {
+                    applies: Applies::Map,
+                    binders: binder_letters(&s.start, arg, known),
+                    arg: arg.clone(),
+                    said,
+                });
             }
             // A letter the statement runs over `the domain of f` is asked of
             // that set, which is D said another way; any other argument of D.
@@ -794,24 +845,91 @@ pub fn functions_put(
                         && set.children().iter().all(|of| of.spelt_alike(function))
                 });
             let within = own_domain.unwrap_or_else(|| domain.clone());
-            let fact = page::made(known.env.g, IN, vec![arg.clone(), within]);
-            let asked = ArgAsked { arg, fact: &fact };
-            let said = binder_placed(asked, &s.start, known, library)
-                .or_else(|| placing.place_argument(asked));
-            if let Some(said) = said {
+            if let Some(said) = place(within) {
                 found.push(AppliedDomain {
                     applies: Applies::Typed,
                     binders: binder_letters(&s.start, arg, known),
                     arg: arg.clone(),
                     said,
                 });
+                continue;
+            }
+            let given = [function, other]
+                .into_iter()
+                .flat_map(|f| domains_given(f, &in_reach))
+                .chain([own(function), own(other)]);
+            let mut elsewhere = given.map(place);
+            if !elsewhere.any(|said| said.is_some()) {
+                out.unsaid.push(PutUnsaid {
+                    line,
+                    called: reason.called(),
+                    function: function.clone(),
+                    arg: arg.clone(),
+                    fact: page::made(
+                        known.env.g,
+                        IN,
+                        vec![arg.clone(), domain.clone()],
+                    ),
+                });
             }
         }
         if !found.is_empty() {
-            out.insert(line, found);
+            out.placed.insert(line, found);
         }
     }
     out
+}
+
+/// D of the line among `typed` saying `f : D → Y`, one-to-one or onto or
+/// neither.
+fn domain_typed(f: &Node, typed: &[Node]) -> Option<Node> {
+    typed
+        .iter()
+        .find_map(|t| match (t.notation(), t.children()) {
+            (typing, [g, domain, _])
+                if TYPING.contains(&typing) && g.spelt_alike(f) =>
+            {
+                Some(domain.clone())
+            }
+            _ => None,
+        })
+}
+
+/// Each domain the page gives f where a reason stands: the set a map is
+/// over, ℝ of `the function R on ℝ with …`, and D of `f : D → Y` among the
+/// types the reason has in reach (`types_in_reach`).
+fn domains_given(f: &Node, typed: &[Node]) -> Vec<Node> {
+    let map = match (f.notation(), f.children()) {
+        (MAP, [_, set, _]) => Some(set.clone()),
+        _ => None,
+    };
+    map.into_iter().chain(domain_typed(f, typed)).collect()
+}
+
+/// A step putting one function for another applies the first only where the
+/// page says it has a value: `substitute` with f = (the map sending x ∈ ℝ ∖
+/// {0} to x + 1) puts nothing for f(0) (`functions_put`).
+pub fn check_functions_put(
+    report: &mut Report,
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+) {
+    let steps = substitutions(thm, library, known);
+    let rows = row_substitutions(thm, library, known);
+    for u in functions_put(thm, library, known, [&steps, &rows]).unsaid {
+        report.say(
+            &thm.path,
+            u.line,
+            format!(
+                "{} puts another function for {} at {}, so it needs {}, and nothing it cites or requires says it",
+                u.called,
+                known.print(&u.function),
+                known.print(&u.arg),
+                known.print(&u.fact)
+            ),
+        );
+    }
 }
 
 /// The entries for what an obtain reads out of the "there is" `tree` it
@@ -1056,35 +1174,41 @@ pub(super) fn theorem_reasons(thm: &Theorem, known: &Known) -> Vec<StepReason> {
     out
 }
 
-/// For each reason, by its line, the function types it has in reach, as the
-/// page writes them (`CheckedTheorem::function_types`): those the `let` and
+/// For each reason, by its line, the function types it has in reach
+/// (`types_in_reach`), as the page writes them
+/// (`CheckedTheorem::function_types`).
+pub fn function_types(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<Node>> {
+    theorem_reasons(thm, known)
+        .into_iter()
+        .map(|StepReason { step, reason }| {
+            (reason.just.line, types_in_reach(&step, &reason, known))
+        })
+        .filter(|(_, typed)| !typed.is_empty())
+        .collect()
+}
+
+/// The function types a reason of `step` has in reach: those the `let` and
 /// `obtain` lines in scope give (`typed_in_scope`), those the lines it
 /// names write (`cited_line_facts`), and, of a chain's line or a requires
 /// line, those the step's requires lines it rests on say
 /// (`Step::requires_under`): a chain's line rests on all of them
 /// (`RestsOn::requires`).
-pub fn function_types(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<Node>> {
-    let mut out = IndexMap::new();
-    for StepReason { step, reason } in theorem_reasons(thm, known) {
-        let mut typed = typed_in_scope(known, &step);
+fn types_in_reach(step: &Step, reason: &Step, known: &Known) -> Vec<Node> {
+    let mut typed = typed_in_scope(known, step);
+    typed.extend(
+        super::cited_line_facts(reason, known)
+            .into_iter()
+            .filter(types_a_function),
+    );
+    if reason.line != step.line {
         typed.extend(
-            super::cited_line_facts(&reason, known)
-                .into_iter()
+            step.requires_under(reason.line)
+                .flat_map(|r| r.fact.sentences())
+                .filter_map(|s| known.read_as_written(&s))
                 .filter(types_a_function),
         );
-        if reason.line != step.line {
-            typed.extend(
-                step.requires_under(reason.line)
-                    .flat_map(|r| r.fact.sentences())
-                    .filter_map(|s| known.read_as_written(&s))
-                    .filter(types_a_function),
-            );
-        }
-        if !typed.is_empty() {
-            out.insert(reason.just.line, typed);
-        }
     }
-    out
+    typed
 }
 
 /// Each letter of `arg` a binder in `formula` gives, with the set it runs

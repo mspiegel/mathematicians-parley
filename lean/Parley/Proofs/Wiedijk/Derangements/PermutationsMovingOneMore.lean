@@ -53,7 +53,7 @@ lemma permutations_moving_one_more {α : Type*} [Nonempty α] (A : Set α) (hH2 
   -- 1. mun:card-nat0, from H2
   have s1 : 0 ≤ (A.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := A) hH2)
   -- 2. thm:count-functions, from H2
-  have r2131_1 : 0 ≤ (A.ncard : ℤ) := by exact s1
+  have r2132_1 : 0 ≤ (A.ncard : ℤ) := by exact s1
   have s2 : ((LeanBridges.Functions.functions_from A A).ncard : ℤ) = (A.ncard : ℤ) ^ A.ncard := by exact (Parley.Items.Stdlib.Counting.thm_count_functions (X := A) (Y := A) hH2 hH2)
   -- 3. membership, from 1
   have s3 : 0 ≤ (A.ncard : ℤ) ^ A.ncard := pow_nonneg (s1) _

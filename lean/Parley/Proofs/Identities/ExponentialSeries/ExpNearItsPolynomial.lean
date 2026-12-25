@@ -226,7 +226,7 @@ theorem exp_near_its_polynomial (x : ℝ) (n : ℤ) (hH2 : 0 ≤ n) :
       -- 36.20. mun:abs-power n := n + 1
       have s36_20 : abs (x ^ (n + 1).toNat) = abs x ^ (n + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_abs_power (x := x) (n := n + 1) (add_nonneg (hH2) (by norm_num)))
       -- 36.21. calculation
-      have r284_1 : abs (LeanBridges.Counting.factorial (n + 1) : ℤ) ≠ 0 := by exact s36_19
+      have r285_1 : abs (LeanBridges.Counting.factorial (n + 1) : ℤ) ≠ 0 := by exact s36_19
       have s36_21 : abs (x ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ)) = abs x ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ) := by
         calc abs (x ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ)) = abs (x ^ (n + 1).toNat) / abs (LeanBridges.Counting.factorial (n + 1) : ℝ) := by exact (Parley.Items.Stdlib.Numbers.mun_abs_quotient (x := x ^ (n + 1).toNat) (y := (LeanBridges.Counting.factorial (n + 1) : ℝ)) (by exact_mod_cast s36_18))
           _ = abs x ^ (n + 1).toNat / abs (LeanBridges.Counting.factorial (n + 1) : ℝ) := congrArg (fun t : ℝ => t / abs (LeanBridges.Counting.factorial (n + 1) : ℝ)) s36_20

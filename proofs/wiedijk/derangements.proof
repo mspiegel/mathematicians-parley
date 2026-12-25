@@ -1151,131 +1151,132 @@ let S = {m ∈ ℕ : there is F ⊆ J with (for all h ∈ J, there is σ ∈ F w
 15. For all σ ∈ F, σ ∈ J.
     def:subset, from 14
 
-16. For all σ ∈ F, for all τ ∈ F, if for all x ∈ A, σ(x) = τ(x) then σ = τ.
+16. For all σ ∈ J, σ ∈ the functions from A to A and σ : A → A is one-to-one.
+    def:set-builder, from D1
+
+17. For all σ ∈ F, σ : A → A is one-to-one.
     proof
     let σ ∈ F                                                         (K3)
-    let τ ∈ F                                                         (K4)
+
+    17.1. σ ∈ J
+          restate 15
+
+    17.2. σ ∈ the functions from A to A and σ : A → A is one-to-one
+          instantiate σ := σ in line 16, from 17.1
+
+    17.3. σ : A → A is one-to-one
+          restate 17.2
+
+18. For all σ ∈ F, for all τ ∈ F, if for all x ∈ A, σ(x) = τ(x) then σ = τ.
+    proof
+    let σ ∈ F                                                         (K4)
+    let τ ∈ F                                                         (K5)
     assume for all x ∈ A, σ(x) = τ(x)                                 (A1)
     by          contradiction
     suppose σ ≠ τ                                                     (S1)
 
-    16.1. σ ∈ F ∖ {τ}
-          mun:remove-member, from K3, S1
+    18.1. σ ∈ F ∖ {τ}
+          mun:remove-member, from K4, S1
 
-    16.2. F ∖ {τ} ⊆ F
+    18.2. F ∖ {τ} ⊆ F
           mun:difference-subset
 
-    16.3. F ∖ {τ} ⊆ J
-          mun:subset-transitive, from 14, 16.2
+    18.3. F ∖ {τ} ⊆ J
+          mun:subset-transitive, from 14, 18.2
 
-    16.4. For all h ∈ J, there is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
+    18.4. For all h ∈ J, there is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
           proof
-          let h ∈ J                                                   (K5)
+          let h ∈ J                                                   (K6)
 
-          16.4.1. There is ρ ∈ F with for all x ∈ A, ρ(x) = h(x).
-                  instantiate h := h in line 14, from K5
+          18.4.1. There is ρ ∈ F with for all x ∈ A, ρ(x) = h(x).
+                  instantiate h := h in line 14, from K6
 
-          16.4.2. ρ ∈ F. for all x ∈ A, ρ(x) = h(x).
-                  obtain ρ from line 16.4.1
+          18.4.2. ρ ∈ F. for all x ∈ A, ρ(x) = h(x).
+                  obtain ρ from line 18.4.1
 
-          16.4.3. ρ = τ or ρ ≠ τ
+          18.4.3. ρ = τ or ρ ≠ τ
                   axi:excluded-middle P := ρ = τ
 
-          16.4.4. There is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
-                  cases, from 16.4.3
+          18.4.4. There is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
+                  cases, from 18.4.3
 
                   case
                   assume ρ = τ                                        (C1)
 
-                  16.4.4.1. For all x ∈ A, σ(x) = h(x).
+                  18.4.4.1. For all x ∈ A, σ(x) = h(x).
                             proof
-                            let x ∈ A                                 (K6)
+                            let x ∈ A                                 (K7)
 
-                            16.4.4.1.1. σ(x) = h(x)
+                            18.4.4.1.1. σ(x) = h(x)
                                         calculation
-                                          σ(x) = τ(x)      instantiate x := x in A1, from K6
+                                          σ(x) = τ(x)      instantiate x := x in A1, from K7
                                                = ρ(x)      substitute C1
-                                               = h(x)      16.4.2
+                                               = h(x)      18.4.2
+                                        requires τ : A → A is one-to-one: instantiate σ := τ in line 17, from K5
 
-                  16.4.4.2. There is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
-                            exhibit, from 16.1, 16.4.4.1
+                  18.4.4.2. There is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
+                            exhibit, from 18.1, 18.4.4.1
 
                   case
                   assume ρ ≠ τ                                        (C2)
 
-                  16.4.4.3. ρ ∈ F ∖ {τ}
-                            mun:remove-member, from C2, 16.4.2
+                  18.4.4.3. ρ ∈ F ∖ {τ}
+                            mun:remove-member, from C2, 18.4.2
 
-                  16.4.4.4. There is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
-                            exhibit, from 16.4.2, 16.4.4.3
+                  18.4.4.4. There is ρ ∈ F ∖ {τ} with for all x ∈ A, ρ(x) = h(x).
+                            exhibit, from 18.4.2, 18.4.4.3
 
-    16.5. F is finite
+    18.5. F is finite
           mun:finite-part, from 4, 14
 
-    16.6. {τ} ⊆ F
-          mun:singleton-subset, from K4
+    18.6. {τ} ⊆ F
+          mun:singleton-subset, from K5
 
-    16.7. |{τ}| = 1
+    18.7. |{τ}| = 1
           mun:card-singleton
 
-    16.8. |F ∖ {τ}| = |F| − 1
+    18.8. |F ∖ {τ}| = |F| − 1
           calculation
-            |F ∖ {τ}| = |F| − |{τ}|      mun:card-difference, from 16.5, 16.6
-                      = |F| − 1          substitute line 16.7
+            |F ∖ {τ}| = |F| − |{τ}|      mun:card-difference, from 18.5, 18.6
+                      = |F| − 1          substitute line 18.7
 
-    16.9. F ∖ {τ} is finite
-          mun:finite-part, from 16.2, 16.5
+    18.9. F ∖ {τ} is finite
+          mun:finite-part, from 18.2, 18.5
 
-    16.10. |F ∖ {τ}| ∈ ℕ₀
-           mun:card-nat0, from 16.9
+    18.10. |F ∖ {τ}| ∈ ℕ₀
+           mun:card-nat0, from 18.9
 
-    16.11. |F ∖ {τ}| + 1 ∈ ℕ
-           mun:nat0-successor, from 16.10
+    18.11. |F ∖ {τ}| + 1 ∈ ℕ
+           mun:nat0-successor, from 18.10
 
-    16.12. There is G ⊆ J with (for all h ∈ J, there is σ ∈ G with for all x ∈ A, σ(x) = h(x)) and |F ∖ {τ}| + 1 = |G| + 1.
-           exhibit, from 16.3, 16.4
+    18.12. There is G ⊆ J with (for all h ∈ J, there is σ ∈ G with for all x ∈ A, σ(x) = h(x)) and |F ∖ {τ}| + 1 = |G| + 1.
+           exhibit, from 18.3, 18.4
 
-    16.13. |F ∖ {τ}| + 1 ∈ S
-           def:set-builder, from D2, 16.11, 16.12
+    18.13. |F ∖ {τ}| + 1 ∈ S
+           def:set-builder, from D2, 18.11, 18.12
 
-    16.14. d ≤ |F ∖ {τ}| + 1
-           instantiate s := |F ∖ {τ}| + 1 in line 12, from 16.13
+    18.14. d ≤ |F ∖ {τ}| + 1
+           instantiate s := |F ∖ {τ}| + 1 in line 12, from 18.13
 
-    16.15. |F| ∈ ℕ₀
-           mun:card-nat0, from 16.5
+    18.15. |F| ∈ ℕ₀
+           mun:card-nat0, from 18.5
 
-    16.16. d = |F| + 1
+    18.16. d = |F| + 1
            restate 14
 
-    16.17. |F| − 1 + 1 < |F| + 1
-           inequalities, from 16.15
+    18.17. |F| − 1 + 1 < |F| + 1
+           inequalities, from 18.15
 
-    16.18. |F ∖ {τ}| + 1 < d
+    18.18. |F ∖ {τ}| + 1 < d
            calculation
-             |F ∖ {τ}| + 1 = |F| − 1 + 1      substitute line 16.8
-                           < |F| + 1          16.17
-                           = d                16.16
+             |F ∖ {τ}| + 1 = |F| − 1 + 1      substitute line 18.8
+                           < |F| + 1          18.17
+                           = d                18.16
 
-    16.19. not d ≤ |F ∖ {τ}| + 1
-           inequalities, from 16.18, contradicting 16.14
+    18.19. not d ≤ |F ∖ {τ}| + 1
+           inequalities, from 18.18, contradicting 18.14
            requires d ∈ ℕ: from 13
-           requires |F ∖ {τ}| ∈ ℕ₀: from 16.10
-
-17. For all σ ∈ J, σ ∈ the functions from A to A and σ : A → A is one-to-one.
-    def:set-builder, from D1
-
-18. For all σ ∈ F, σ : A → A is one-to-one.
-    proof
-    let σ ∈ F                                                         (K7)
-
-    18.1. σ ∈ J
-          restate 15
-
-    18.2. σ ∈ the functions from A to A and σ : A → A is one-to-one
-          instantiate σ := σ in line 17, from 18.1
-
-    18.3. σ : A → A is one-to-one
-          restate 18.2
+           requires |F ∖ {τ}| ∈ ℕ₀: from 18.10
 
 19. J ⊆ the functions from A to A
     mun:set-builder-subset, from D1
@@ -1320,7 +1321,7 @@ let S = {m ∈ ℕ : there is F ⊆ J with (for all h ∈ J, there is σ ∈ F w
                                    = ρ(x)      21.4
 
           21.5.3. σ = ρ
-                  instantiate σ := σ, τ := ρ in line 16, from 21.4, 21.5.1, 21.5.2
+                  instantiate σ := σ, τ := ρ in line 18, from 21.4, 21.5.1, 21.5.2
 
           21.5.4. σ ∈ {ρ}
                   def:singleton, from 21.5.3
@@ -1344,7 +1345,7 @@ let S = {m ∈ ℕ : there is F ⊆ J with (for all h ∈ J, there is σ ∈ F w
                                                     = 1          mun:card-singleton
 
 22. For all Z ⊆ A, for all w : A → A, if w : A → A is one-to-one then |{σ ∈ F : for all x ∈ A ∖ Z, σ(x) = w(x)}| = |Z|!.
-    lem:functions-agreeing-off-a-part, from H2, 18, 20, 21
+    lem:functions-agreeing-off-a-part, from H2, 17, 20, 21
 
 23. A ⊆ A
     mun:subset-self X := A
@@ -1424,7 +1425,7 @@ let S = {m ∈ ℕ : there is F ⊆ J with (for all h ∈ J, there is σ ∈ F w
     mun:in-subset, from 39, 43
 
 46. u = v
-    instantiate σ := u, τ := v in line 16, from H5, 44, 45
+    instantiate σ := u, τ := v in line 18, from H5, 44, 45
 
 lemma difference-of-a-difference
   let A be a set                                                      (H1)

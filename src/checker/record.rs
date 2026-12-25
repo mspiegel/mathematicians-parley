@@ -1013,7 +1013,9 @@ pub struct CheckedTheorem {
     /// backend whose f is defined off its domain puts g(c) for f(c) by that
     /// membership. The trees are as the page reads (`page_as_read`), but for
     /// what a line that says the membership writes, which is written out as
-    /// the line is. An application nothing places is left out.
+    /// the line is. An application placed only by
+    /// the other function's domain is left out; one nothing places is a
+    /// problem (`citations::check_functions_put`).
     pub functions_put: IndexMap<usize, Vec<AppliedDomain>>,
     /// The conclusion's applications of the defines in scope, which the last
     /// step carried to the statement as set.mm writes it reads at each

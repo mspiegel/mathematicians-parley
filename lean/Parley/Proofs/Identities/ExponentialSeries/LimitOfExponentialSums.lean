@@ -77,8 +77,8 @@ theorem limit_of_exponential_sums (x : ℝ) :
     -- 6.1. inequalities
     linarith
   -- 7. thm:limit-subsequence x := (n ∈ ℕ ↦ |x|ⁿ/n!), s := (n ∈ ℕ ↦ n + 1), L := 0, from 4, 6
-  have r353_2 : Set.MapsTo (fun n : ℤ => n + 1) {n : ℤ | 0 < n} {n : ℤ | 0 < n} := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := (fun n : ℤ => n + 1)) (X := {n : ℤ | 0 < n}) (Y := {n : ℤ | 0 < n}) s5)
-  have s7 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (abs x ^ (a + 1).toNat / (LeanBridges.Counting.factorial (a + 1) : ℝ) - 0) < ε)) := by exact (Parley.Stdlib.Sequences.LimitSubsequence.limit_subsequence (x := (fun n : ℤ => abs x ^ n.toNat / (LeanBridges.Counting.factorial n : ℝ))) (s := (fun n : ℤ => n + 1)) r353_2 (L := (0 : ℝ)) s6 s4)
+  have r354_2 : Set.MapsTo (fun n : ℤ => n + 1) {n : ℤ | 0 < n} {n : ℤ | 0 < n} := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := (fun n : ℤ => n + 1)) (X := {n : ℤ | 0 < n}) (Y := {n : ℤ | 0 < n}) s5)
+  have s7 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (abs x ^ (a + 1).toNat / (LeanBridges.Counting.factorial (a + 1) : ℝ) - 0) < ε)) := by exact (Parley.Stdlib.Sequences.LimitSubsequence.limit_subsequence (x := (fun n : ℤ => abs x ^ n.toNat / (LeanBridges.Counting.factorial n : ℝ))) (s := (fun n : ℤ => n + 1)) r354_2 (L := (0 : ℝ)) s6 s4)
   -- 8. thm:limit-multiple a := (n ∈ ℕ ↦ |x|ⁿ⁺¹/(n + 1)!), c := B, L := 0, from 7
   have s8 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (B * (abs x ^ (a + 1).toNat / (LeanBridges.Counting.factorial (a + 1) : ℝ)) - B * 0) < ε)) := by exact (Parley.Stdlib.Sequences.LimitMultiple.limit_multiple (a := (fun n : ℤ => abs x ^ (n + 1).toNat / (LeanBridges.Counting.factorial (n + 1) : ℝ))) (c := B) (L := (0 : ℝ)) s7)
   -- 9. substitute

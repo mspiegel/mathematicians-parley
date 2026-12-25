@@ -121,8 +121,8 @@ lemma permutations_fixing_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2 : 
     intro t hK7
     intro hA2
     -- 8.1. calculation
-    have r1586_1 : s ∈ A := by exact hK6
-    have r1586_2 : t ∈ A := by exact hK7
+    have r1587_1 : s ∈ A := by exact hK6
+    have r1587_2 : t ∈ A := by exact hK7
     calc s = i s := by simp (disch := omega) only [hD2]
       _ = i t := hA2
       _ = t := by simp (disch := omega) only [hD2]
@@ -150,7 +150,7 @@ lemma permutations_fixing_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2 : 
       -- 14.3.1. mun:in-subset, from H3, K9
       have s14_3_1 : x ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := S) (Y := A) (u := x) hH3 hK9)
       -- 14.3.2. calculation
-      have r1626_1 : x ∈ A := by exact s14_3_1
+      have r1627_1 : x ∈ A := by exact s14_3_1
       calc σ x = x := by exact (s14_1b.2 x hK9)
         _ = i x := by simp (disch := omega) only [hD2]
     -- 14.4. def:set-builder, from 14.2, 14.3
@@ -171,7 +171,7 @@ lemma permutations_fixing_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2 : 
       -- 15.3.1. mun:in-subset, from H3, K11
       have s15_3_1 : x ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := S) (Y := A) (u := x) hH3 hK11)
       -- 15.3.2. calculation
-      have r1652_1 : x ∈ A := by exact s15_3_1
+      have r1653_1 : x ∈ A := by exact s15_3_1
       calc σ x = i x := by exact (s15_1b x hK11)
         _ = x := by simp (disch := omega) only [hD2]
     -- 15.4. join 15.2, 15.3

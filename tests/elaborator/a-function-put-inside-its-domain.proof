@@ -1,0 +1,69 @@
+theorem a-function-put-inside-its-domain
+  note        f has no value at 0, so a step putting the map for f says the
+              point is in f's domain.
+  let f : ℝ ∖ {0} → ℝ                                                 (H1)
+  let x ∈ ℝ ∖ {0}                                                     (H2)
+  assume f = the map sending t ∈ ℝ ∖ {0} to t + 1                     (H3)
+  then f(x) = x + 1
+
+1.  f(x) = x + 1
+    substitute H3
+
+theorem a-function-put-into-a-line
+  note        The map is put into another line, and read at its argument there.
+  let f : ℝ ∖ {0} → ℝ                                                 (H1)
+  let x ∈ ℝ ∖ {0}                                                     (H2)
+  assume f = the map sending t ∈ ℝ ∖ {0} to t + 1                     (H3)
+  assume f(x) = 5                                                     (H4)
+  then x + 1 = 5
+
+1.  x + 1 = 5
+    substitute f = the map sending t ∈ ℝ ∖ {0} to t + 1 (H3) into H4
+
+theorem a-function-put-at-two-points
+  note        One substitution puts the map at two points of the line.
+  let f : ℝ ∖ {0} → ℝ                                                 (H1)
+  let x ∈ ℝ ∖ {0}                                                     (H2)
+  let y ∈ ℝ ∖ {0}                                                     (H3)
+  assume f = the map sending t ∈ ℝ ∖ {0} to t + 1                     (H4)
+  then f(x)·f(y) = (x + 1)·(y + 1)
+
+1.  f(x)·f(y) = (x + 1)·(y + 1)
+    substitute H4
+
+theorem a-function-put-under-a-binder
+  note        The point is the letter of a "for all", which gives its set.
+  let f : ℝ ∖ {0} → ℝ                                                 (H1)
+  assume f = the map sending t ∈ ℝ ∖ {0} to t + 1                     (H2)
+  assume for all x ∈ ℝ ∖ {0}, f(x) < 5                                (H3)
+  then for all x ∈ ℝ ∖ {0}, x + 1 < 5
+
+1.  For all x ∈ ℝ ∖ {0}, x + 1 < 5.
+    substitute f = the map sending t ∈ ℝ ∖ {0} to t + 1 (H2) into H3
+
+theorem a-function-put-in-a-calculation
+  note        A calculation row puts the map in and reads it.
+  let f : ℝ ∖ {0} → ℝ                                                 (H1)
+  let x ∈ ℝ ∖ {0}                                                     (H2)
+  assume f = the map sending t ∈ ℝ ∖ {0} to t + 1                     (H3)
+  assume x = 4                                                        (H4)
+  then f(x) = 5
+
+1.  f(x) = 5
+    calculation
+    f(x) = x + 1     substitute H3
+         = 4 + 1     substitute H4
+         = 5         arithmetic
+
+theorem a-function-put-in-a-row
+  note        A substitute row puts the map in and reads it.
+  let f : ℝ ∖ {0} → ℝ                                                 (H1)
+  let x ∈ ℝ ∖ {0}                                                     (H2)
+  assume f = the map sending t ∈ ℝ ∖ {0} to t + 1                     (H3)
+  assume f(x) < 5                                                     (H4)
+  then x + 1 < 5
+
+1.  x + 1 < 5
+    substitute
+      f(x) < 5       H4
+      x + 1 < 5      substitute H3

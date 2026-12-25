@@ -521,7 +521,9 @@ out at that step.
   the rule's domain; and, of an obtain, what it reads out of the "there
   is" it obtains from. And, in a reason read with defines written out
   (`defines_read`), each application in such a define's value at its
-  argument: g(x) in F(x) = f(x) + g(x). Each entry names what it applies
+  argument: g(x) in F(x) = f(x) + g(x). And, of a substitution that puts a
+  map in for a function and reads it, the map at each point it is put at: x
+  of x + 1 for f(x), with f = the map sending t ∈ D to t + 1. Each entry names what it applies
   (`Applies`): a function or recursion a define gives, by the define's
   label, or a map, the page's own or one a define's name stands for.
   What says the argument is in the domain:
@@ -563,8 +565,9 @@ out at that step.
   `the domain of f` is placed by that set. A Lean function is
   defined off D too, so f = g gives f(c) = g(c) there only by c ∈ D. For
   Metamath the two are one function, and it reads none of these. An
-  application nothing places is left out and is no problem of the page's;
-  Lean declines the step.
+  application placed only by the other function's domain, as equal functions
+  have one domain, is left out. One that nothing places is a problem of the
+  step, which the checker reports.
 - `conclusion_domains`: the conclusion's applications, which the last step
   carried to the statement as set.mm writes it reads, each placed from what
   the proof holds at its outermost level, with the last step's reason line,

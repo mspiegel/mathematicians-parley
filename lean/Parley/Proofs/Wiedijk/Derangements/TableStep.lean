@@ -84,8 +84,8 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
     -- 10.2. algebra
     have s10_2 : m + (b + 1 - j) = m + 1 + (b - j) := by ring1
     -- 10.3. calculation
-    have r1795_1 : j ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s10_1
-    have r1795_2 : j ∈ Finset.Icc (0 : ℤ) b := by exact hK6
+    have r1796_1 : j ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s10_1
+    have r1796_2 : j ∈ Finset.Icc (0 : ℤ) b := by exact hK6
     calc u j = (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) := by simp (disch := omega) only [hD2]
       _ = (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial (m + 1 + (b - j)) : ℝ) := congrArg (fun s : ℤ => (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial s : ℝ)) s10_2
       _ = v j := by simp (disch := omega) only [hD5]
@@ -102,7 +102,7 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
   -- 16. algebra
   have s16 : b + 1 - (b + 1) = 0 := by ring1
   -- 17. calculation
-  have r1821_1 : b + 1 ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s13
+  have r1822_1 : b + 1 ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s13
   have s17 : u (b + 1) = 0 := by
     calc u (b + 1) = (-1) ^ (b + 1).toNat * (LeanBridges.Counting.choose b (b + 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - (b + 1))) : ℝ) := by simp (disch := omega) only [hD2]
       _ = (-1) ^ (b + 1).toNat * 0 * (LeanBridges.Counting.factorial (m + (b + 1 - (b + 1))) : ℝ) := by
@@ -125,7 +125,7 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
   -- 22. mun:sum-termwise t := (j ∈ {0, …, b} ↦ u(j)), u := v, from 8, 10
   have s22 : (∑ j ∈ Finset.Icc (0 : ℤ) b, (u j : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) b, (v j : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun j : ℤ => u j)) (u := v) (a := (0 : ℤ)) (b := b) s10)
   -- 23. calculation
-  have r1851_2 : b + 1 ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s13
+  have r1852_2 : b + 1 ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s13
   have s23 : (∑ j ∈ Finset.Icc (0 : ℤ) (b + 1), (u j : ℝ)) = (T b (m + 1) : ℝ) := by
     calc (∑ j ∈ Finset.Icc (0 : ℤ) (b + 1), (u j : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) b, (u j : ℝ)) + u (b + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_last (t := u) (n := b) hH1)
       _ = (∑ j ∈ Finset.Icc (0 : ℤ) b, (u j : ℝ)) + 0 := congrArg (fun s : ℝ => (∑ j ∈ Finset.Icc (0 : ℤ) b, (u j : ℝ)) + s) s17
@@ -138,7 +138,7 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
     calc (LeanBridges.Counting.choose b (0 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose b (-1 : ℤ) : ℤ) := by norm_num
       _ = 0 := by exact (Parley.Items.Stdlib.Counting.def_C_1 (n := b) hH1)
   -- 26. calculation
-  have r1868_1 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s24
+  have r1869_1 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s24
   have s26 : w 0 = 0 := by
     calc w 0 = (-1) ^ 0 * (LeanBridges.Counting.choose b (0 - 1 : ℤ) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - 0)) : ℝ) := by simp (disch := omega) only [hD3, Int.reduceToNat]
       _ = (-1) ^ 0 * 0 * (LeanBridges.Counting.factorial (m + (b + 1 - 0)) : ℝ) := by
@@ -186,9 +186,9 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
     -- 28.8. algebra
     have s28_8 : b + 1 - j = b - (j - 1) := by ring1
     -- 28.9. calculation
-    have r1920_1 : j ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s28_4
-    have r1920_2 : j - 1 ∈ Finset.Icc (0 : ℤ) b := by exact s28_2
-    have r1920_3 : 0 ≤ b - (j - 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := b) (k := j - 1) s28_2)
+    have r1921_1 : j ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s28_4
+    have r1921_2 : j - 1 ∈ Finset.Icc (0 : ℤ) b := by exact s28_2
+    have r1921_3 : 0 ≤ b - (j - 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := b) (k := j - 1) s28_2)
     calc w j = (-1) ^ j.toNat * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) := by simp (disch := omega) only [hD3]
       _ = (-1) ^ (j - 1) * -1 * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) := by
           have e_w : ((-1) ^ j.toNat : ℝ) = (-1) ^ (j - 1) * -1 := by have h := congrArg (fun x : ℚ => (x : ℝ)) s28_7; push_cast at h ⊢; linear_combination h
@@ -208,7 +208,7 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
   -- 34. mun:sum-real, from 6
   -- 35. substitute
   -- 36. calculation
-  have r1990_3 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s24
+  have r1991_3 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact s24
   have s36 : (∑ j ∈ Finset.Icc (0 : ℤ) (b + 1), (w j : ℝ)) = -(T b m : ℝ) := by
     calc (∑ j ∈ Finset.Icc (0 : ℤ) (b + 1), (w j : ℝ)) = w 0 + (∑ j ∈ Finset.Icc (1 : ℤ) (b + 1), (w j : ℝ)) := by simpa only [zero_add, Int.cast_zero, Int.cast_one] using (Parley.Items.Stdlib.Sums.mun_sum_first (t := w) (n := b + 1) (add_nonneg (hH1) (by norm_num)))
       _ = 0 + (∑ j ∈ Finset.Icc (1 : ℤ) (b + 1), (w j : ℝ)) := congrArg (fun s : ℝ => s + (∑ j ∈ Finset.Icc (1 : ℤ) (b + 1), (w j : ℝ))) s26
@@ -226,8 +226,8 @@ lemma table_step (b : ℤ) (hH1 : 0 ≤ b) (m : ℤ) (hH2 : 0 ≤ m) (T : ℤ �
     -- 37.1. thm:pascal
     have s37_1 : (LeanBridges.Counting.choose b j : ℤ) + (LeanBridges.Counting.choose b (j - 1) : ℤ) = (LeanBridges.Counting.choose (b + 1) j : ℤ) := by exact (Parley.Items.Stdlib.Counting.thm_pascal (n := b) hH1 (k := j))
     -- 37.2. calculation
-    have r2011_1 : 0 ≤ b + 1 - j := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := b + 1) (k := j) hK12)
-    have r2011_2 : j ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact hK12
+    have r2012_1 : 0 ≤ b + 1 - j := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := b + 1) (k := j) hK12)
+    have r2012_2 : j ∈ Finset.Icc (0 : ℤ) (b + 1) := by exact hK12
     calc u j + w j = (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) + w j := by simp (disch := omega) only [hD2]
       _ = (-1) ^ j.toNat * (LeanBridges.Counting.choose b j : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) + (-1) ^ j.toNat * (LeanBridges.Counting.choose b (j - 1) : ℝ) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) := by simp (disch := omega) only [hD3]
       _ = (-1) ^ j.toNat * ((LeanBridges.Counting.choose b j : ℝ) + (LeanBridges.Counting.choose b (j - 1) : ℝ)) * (LeanBridges.Counting.factorial (m + (b + 1 - j)) : ℝ) := by ring1

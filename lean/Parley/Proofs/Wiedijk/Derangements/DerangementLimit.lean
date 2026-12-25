@@ -110,12 +110,12 @@ theorem derangement_limit (D : ℤ → Set (ℤ → ℤ)) (hD1 : ∀ n : ℤ, 0 
           have hv1 : Real.exp (1 + -1 : ℝ) = 1 := by rw [congrArg Real.exp (show (1 + -1 : ℝ) = 0 by ring1), Real.exp_zero]
           linear_combination hv1
   -- 11. calculation
-  have r2795_1 : Real.exp 1 ≠ 0 := ne_of_gt (by linarith only [s9])
+  have r2796_1 : Real.exp 1 ≠ 0 := ne_of_gt (by linarith only [s9])
   have s11 : Real.exp (-1 : ℝ) = 1 / Real.exp 1 := by
-    calc Real.exp (-1 : ℝ) = Real.exp 1 * Real.exp (-1 : ℝ) / Real.exp 1 := by have hz1 : Real.exp 1 ≠ 0 := r2795_1; field
+    calc Real.exp (-1 : ℝ) = Real.exp 1 * Real.exp (-1 : ℝ) / Real.exp 1 := by have hz1 : Real.exp 1 ≠ 0 := r2796_1; field
       _ = 1 / Real.exp 1 := congrArg (fun t : ℝ => t / Real.exp 1) s10
   -- 12. substitute exp(−1) = 1/e (line 11) into line 6
-  have r2801_1 : Real.exp 1 ≠ 0 := ne_of_gt (by linarith only [s9])
+  have r2802_1 : Real.exp 1 ≠ 0 := ne_of_gt (by linarith only [s9])
   exact Eq.subst (motive := (fun t : ℝ => ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ a : ℤ, 0 < a → a ≥ N → abs (((D a).ncard : ℝ) / (LeanBridges.Counting.factorial a : ℝ) - t) < ε)))) s11 s6
 
 end Parley.Proofs.Wiedijk.Derangements.DerangementLimit

@@ -1847,12 +1847,16 @@ fn theorem_record(
         &reads,
         &bound_reads,
     );
-    record.functions_put = citations::functions_put(
+    let put = citations::functions_put(
         thm,
         c.library,
         &c.known[i],
         [&record.substituted, &record.substituted_rows],
     );
+    record.functions_put = put.placed;
+    for (line, maps) in put.maps {
+        record.domains_read.entry(line).or_default().extend(maps);
+    }
     record.conclusion_domains =
         citations::conclusion_domains(thm, &c.known[i], c.library, c.scopes);
     record.function_types = citations::function_types(thm, &c.known[i]);
@@ -4116,6 +4120,7 @@ fn check_passes(
     citations::check_instantiated(report, thm, library, k);
     citations::check_instance_claimed(report, thm, library, k);
     citations::check_define_domains(report, thm, library, k, scopes);
+    citations::check_functions_put(report, thm, library, k);
     citations::check_stated_domains(report, thm, library, k, scopes);
     citations::check_cited_domains(report, thm, library, k, scopes);
     citations::check_read_out_domains(report, thm, library, k, scopes);
