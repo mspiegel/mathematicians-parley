@@ -11,5 +11,5 @@ theorem differentiable-under-another-name
   then F is differentiable at x
 
 1.  F is differentiable at x
-    def:differentiable-at c := x, from H4
+    def:differentiable-at f := F, c := x, from H4
     requires f(x) ∈ ℝ: from H1

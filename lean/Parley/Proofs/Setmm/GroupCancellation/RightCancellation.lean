@@ -47,7 +47,7 @@ theorem right_cancellation {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ 
     -- 7. substitute g·g⁻¹ = e (line 2) into line 6
     have s7 : b * g * g⁻¹ = b * (1 : G) := Eq.subst (motive := (fun t : G => b * g * g⁻¹ = b * t)) s2 s6
     -- 8. calculation
-    calc a = a * (1 : G) := (Parley.Items.Stdlib.Groups.axi_group_identity (G := G) (a := a) (Set.mem_univ _)).symm
+    calc a = a * (1 : G) := by exact (Parley.Items.Stdlib.Groups.axi_group_identity (G := G) (a := a) (Set.mem_univ _)).symm
       _ = b * g * g⁻¹ := s5.symm
       _ = b * (1 : G) := s7
       _ = b := by exact (Parley.Items.Stdlib.Groups.axi_group_identity (G := G) (a := b) (Set.mem_univ _))

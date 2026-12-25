@@ -32,7 +32,7 @@ theorem constant_map_is_not_one_to_one {α β : Type*} [Nonempty α] [Nonempty �
   -- 3. calculation
   have s3 : F X = F Y := by
     calc F X = B := by exact ((Parley.Items.Stdlib.Sets.def_singleton (a := B) (x := F X))).mp s1
-      _ = F Y := (((Parley.Items.Stdlib.Sets.def_singleton (a := B) (x := F Y))).mp s2).symm
+      _ = F Y := by exact (((Parley.Items.Stdlib.Sets.def_singleton (a := B) (x := F Y))).mp s2).symm
   -- 4. contradiction
   intro hS
   -- 4.1. def:one-to-one f := F, X := A, Y := C, from S

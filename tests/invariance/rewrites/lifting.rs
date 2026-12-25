@@ -8,9 +8,13 @@ use indexmap::IndexMap;
 use parley::citing::{conjuncts_in, numerals_hold};
 use parley::corpus::proof::{DefineLine, Step};
 use parley::corpus::{define, Hypothesis};
+use parley::formula::page;
+use parley::formula::symbol::Symbol;
 use parley::matching;
 use parley::methods::terms::Targets;
-use parley::notations::{FUNCTION_TYPE, MEMBERSHIP, NUMBER_SYSTEMS, PLANE};
+use parley::notations::{
+    DISJUNCTION, FUNCTION_TYPE, MEMBERSHIP, NUMBER_SYSTEMS, PLANE,
+};
 use parley::outcome;
 use parley::sorts::introduction::Form;
 use regex::escape;
@@ -798,6 +802,27 @@ fn said_by_another(
         })
 }
 
+/// Whether numerals alone show `said`, or a side of the "or" it says, at some
+/// value of `letter`: `x ≥ 0 or x < 0` at 0. A hypothesis so shown needs no
+/// line (`SYNTAX.md`), so the line saying it does not fix the letter.
+fn settled_by_numerals(
+    said: &Node,
+    letter: &str,
+    reading: &matching::Context,
+    targets: &Targets,
+) -> bool {
+    ["0", "1"].iter().any(|digits| {
+        let value = IndexMap::from([(Symbol::of(letter), page::numeral(digits))]);
+        let at = matching::substitute_apart(said, &value, reading);
+        let side_holds = at.notation() == DISJUNCTION
+            && at
+                .children()
+                .iter()
+                .any(|side| numerals_hold(side, targets));
+        side_holds || numerals_hold(&at, targets)
+    })
+}
+
 /// The names a theorem's defines give, as the define reader reads them:
 /// its defines, recursions and named numbers, which a lemma could not
 /// write without giving them again.
@@ -1102,6 +1127,8 @@ pub(super) fn lemma_of(
     let mut map: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut above: Vec<Assumed> = Vec::new();
     let mut cite: Vec<String> = Vec::new();
+    // The names of each line cited for what it introduces.
+    let mut asked_names: BTreeSet<String> = BTreeSet::new();
     for t in tops.iter().filter(|t| t.line - 1 < start) {
         let number = t.number.to_string();
         let names: Vec<String> = obtained
@@ -1201,6 +1228,11 @@ pub(super) fn lemma_of(
         }
         if is_cited || asks {
             cite.push(number.clone());
+        }
+        if asks {
+            asked_names.extend(t.claim.sentences().iter().flat_map(|s| {
+                s.read(&ctx.g, sorts).map(|n| n.names()).unwrap_or_default()
+            }));
         }
         if is_cited {
             map.insert(number, labels);
@@ -1468,11 +1500,37 @@ pub(super) fn lemma_of(
             "it cites {c}, which a part of another line it cites says, so the lemma's citation names it for nothing, and without it nothing cites {c}"
         ));
     }
-    citing.push(if cite.is_empty() {
-        format!("{indent}thm:{name}")
-    } else {
-        format!("{indent}thm:{name}, from {}", cite.join(", "))
-    });
+    // A letter neither the claim nor a line the citation names says is one
+    // matching does not find, so its pair is written (`SYNTAX.md`, no pair
+    // says what goes without saying): the a of `let F : [a, b] → ℝ`, for a
+    // claim about F alone. One nothing else the lemma assumes writes may be
+    // anything, and has none.
+    let mut fixed: BTreeSet<String> = asked_names;
+    fixed.extend(claimed.iter().flat_map(|t| free_names(t, &binders)));
+    let settled = |t: &Node, l: &str| settled_by_numerals(t, l, &reading, &targets);
+    for said in cite.iter().filter_map(|c| stated.get(c)).flatten() {
+        let names = free_names(said, &binders).into_iter();
+        fixed.extend(names.filter(|l| !settled(said, l)));
+    }
+    let lets = kept.iter().filter(|i| hypotheses[**i].kind == Intro::Let);
+    let pairs: Vec<String> = lets
+        .flat_map(|i| introduced[*i].iter().map(move |l| (*i, l)))
+        .filter(|(_, l)| !fixed.contains(*l))
+        .filter(|(i, l)| {
+            kept.iter()
+                .any(|j| j != i && read_hypotheses[*j].contains(*l))
+                || above.iter().any(|a| a.names.contains(*l))
+        })
+        .map(|(_, l)| format!("{l} := {l}"))
+        .collect();
+    let mut cited = format!("{indent}thm:{name}");
+    if !pairs.is_empty() {
+        cited.push_str(&format!(" {}", pairs.join(", ")));
+    }
+    if !cite.is_empty() {
+        cited.push_str(&format!(", from {}", cite.join(", ")));
+    }
+    citing.push(cited);
     // The step's requires lines show the conditions its claim asks, which
     // it still writes.
     for r in &step.requires {

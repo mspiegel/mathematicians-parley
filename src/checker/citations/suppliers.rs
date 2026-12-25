@@ -9,7 +9,7 @@ use crate::checker::record::{Besides, MetTrees, OrSide, StatedAt, SuppliedPart};
 use crate::citing::{Implication, SaidOnceFact};
 use crate::corpus::proof;
 use crate::formula::ByShape;
-use crate::matching::{expand, Definitions, Meeting, Reading, Unfolds};
+use crate::matching::{alike_how, expand, Definitions, Meeting, Reading, Unfolds};
 use crate::notations::{DISJUNCTION, FUNCTIONS_FROM};
 use crate::{citing, matching};
 
@@ -210,9 +210,9 @@ impl<'a> Suppliers<'a> {
                     && function_values(&pair, known.env, &known.sorts)
                         .iter()
                         .any(&alike_fact)
-                    || subset_carries(carrier, member, fact, self.reading())
-                    || for_all_carries(carrier, member, fact, self.reading());
-                if !carried {
+                    || subset_carries(carrier, member, fact, self.reading());
+                let each = for_all_carries(carrier, member, fact, self.reading());
+                if !carried && each.is_none() {
                     continue;
                 }
                 // The member said by a line, or by the claim's own "for all".
@@ -221,6 +221,7 @@ impl<'a> Suppliers<'a> {
                     return Some(SuppliedBy::Through {
                         carrier: Box::new(c),
                         member: Box::new(m),
+                        meeting: each,
                     });
                 }
             }
@@ -308,13 +309,14 @@ impl<'a> Suppliers<'a> {
         members: &[Node],
     ) -> Option<SuppliedBy> {
         self.parts.facts.iter().find_map(|carrier| {
-            let member = members
-                .iter()
-                .find(|m| for_all_carries(carrier, m, fact, self.reading()))?;
+            let (member, meeting) = members.iter().find_map(|m| {
+                Some((m, for_all_carries(carrier, m, fact, self.reading())?))
+            })?;
             let letter = member.children().first()?.text().to_string();
             Some(SuppliedBy::Through {
                 carrier: Box::new(self.said(carrier)?),
                 member: Box::new(SuppliedBy::Bound { letter }),
+                meeting: Some(meeting),
             })
         })
     }
@@ -437,30 +439,30 @@ pub(super) fn read_at_member(step: &Step, known: &Known, library: &Library) -> b
     claims.is_some_and(|claims| citing::at_a_member(step, &claims, library).is_some())
 }
 
-/// Whether `carrier`, a "for all x ∈ A, P(x)", and `member`, `t ∈ A`, give
-/// `fact`, `P(t)`.
+/// How `fact` meets the P(t) that `carrier`, a "for all x ∈ A, P(x)", says at
+/// `member`, `t ∈ A`, `fact` the first tree. None where they do not give it.
 pub(super) fn for_all_carries(
     carrier: &Node,
     member: &Node,
     fact: &Node,
     reading: Reading<'_>,
-) -> bool {
+) -> Option<Meeting> {
     let none = IndexMap::new();
     let ctx = reading.ctx;
-    let same = |a: &Node, b: &Node| alike(a, b, reading, &none, &none);
     let ([x, domain, body], [t, within]) = (carrier.children(), member.children())
     else {
-        return false;
+        return None;
     };
     if carrier.notation() != FOR_ALL
         || member.notation() != MEMBERSHIP
-        || !same(domain, within)
+        || !alike(domain, within, reading, &none, &none)
     {
-        return false;
+        return None;
     }
     let mut at = Binding::new();
     at.insert(Symbol::of(&x.text()), t.clone());
-    same(&substitute_apart(body, &at, ctx), fact)
+    let said = substitute_apart(body, &at, ctx);
+    alike_how(fact, &said, reading, &none, &none)
 }
 
 /// The membership `subset`, `A ⊆ B` in either form (`library::part_pair`),
@@ -810,6 +812,24 @@ pub fn check_hypotheses(
                     known.print(&asked)
                 ),
             );
+        }
+        // A requires line's citation asks a map's type as a step's does.
+        for req in &step.requires {
+            let Some(as_step) = requires_read_as_step(step, req) else {
+                continue;
+            };
+            for asked in map_types_unsaid(&as_step, known, library) {
+                report.say(
+                    &thm.path,
+                    req.line,
+                    format!(
+                        "the requires line of {} cites {}, which asks for {}, and nothing it names says it; name the line saying it",
+                        step.called(),
+                        as_step.just.cited_item().unwrap_or_default(),
+                        known.print(&asked)
+                    ),
+                );
+            }
         }
     }
 }

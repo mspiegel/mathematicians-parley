@@ -1306,6 +1306,9 @@ public import Parley.Tests.Elaborator.ALimitObtainedOfAMap.ALimitObtainedOfAMap
 public import Parley.Tests.Elaborator.ALimitOfADefineOnAPart.ALimitOfADefineOffAPoint
 public import Parley.Tests.Elaborator.ALimitOfADefineOnAPart.ALimitOfADefineOnAnOpenInterval
 public import Parley.Tests.Elaborator.ALinearSumOverPartOfADomain.ALinearSumOverPartOfADomain
+public import Parley.Tests.Elaborator.AMapARequiresLineGives.AValueTaken
+public import Parley.Tests.Elaborator.AMapARequiresLineGives.OneMoreThanFour
+public import Parley.Tests.Elaborator.AMapARequiresLineGives.AMapARequiresLineGives
 public import Parley.Tests.Elaborator.AMapAppliedAtAPoint.AMapAppliedAtAPoint
 public import Parley.Tests.Elaborator.AMapApplied.AMapAppliedIsItsRule
 public import Parley.Tests.Elaborator.AMapApplied.AValueAssumed
@@ -1738,6 +1741,13 @@ public import Parley.Tests.Elaborator.Divisors.TwoEquationsThenDivided
 public import Parley.Tests.Elaborator.Divisors.ADivisorSharingAFactor
 public import Parley.Tests.Elaborator.EAsAnArgument.EAsAnArgument
 public import Parley.Tests.Elaborator.EAsAnArgument.EBoundByAFunctionsRule
+public import Parley.Tests.Elaborator.EquationsTurned.ADenialAForAllSaysTurned
+public import Parley.Tests.Elaborator.EquationsTurned.ACountOnTheRight
+public import Parley.Tests.Elaborator.EquationsTurned.AMapWithAValue
+public import Parley.Tests.Elaborator.EquationsTurned.ASentenceOfSeveralCitedTurned
+public import Parley.Tests.Elaborator.EquationsTurned.ASentenceLeanWritesAsTwo
+public import Parley.Tests.Elaborator.EquationsTurned.OneSentenceOfAnInstanceTurned
+public import Parley.Tests.Elaborator.EquationsTurned.APartALetSaysIsFinite
 public import Parley.Tests.Elaborator.FactorialsByArithmetic.AFactorialOfASum
 public import Parley.Tests.Elaborator.FactorialsByArithmetic.TheFactorialOfZero
 public import Parley.Tests.Elaborator.FactorialsByArithmetic.AFactorialOfSeveralDigits
@@ -1865,6 +1875,9 @@ public import Parley.Tests.Elaborator.LargeArithmetic.TwoSentencesByArithmetic
 public import Parley.Tests.Elaborator.LetBeThe.AValueNamedInWords
 public import Parley.Tests.Elaborator.LetterI.ObtainedI
 public import Parley.Tests.Elaborator.LetterI.FixedI
+public import Parley.Tests.Elaborator.LettersThePageChose.ATableWithARule
+public import Parley.Tests.Elaborator.LettersThePageChose.ADefineReadOutUnderAnotherLetter
+public import Parley.Tests.Elaborator.LettersThePageChose.ASubstitutionAmongManyLetters
 public import Parley.Tests.Elaborator.LimitDefine.ALimitUnfolded
 public import Parley.Tests.Elaborator.LimitDefine.ALimitFolded
 public import Parley.Tests.Elaborator.LimitDefine.ALimitWithItsLetterRenamed

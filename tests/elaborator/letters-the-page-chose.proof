@@ -1,0 +1,65 @@
+theorem a-table-with-a-rule
+  note        The item's "for all" is over n.
+  let t : ℕ₀ → ℝ    (H1)
+  assume for all n ∈ ℕ₀, t(n) = n + 1    (H2)
+  then for all n ∈ ℕ₀, t(n) ≥ 0 and t(n) = n + 1
+
+1.  For all n ∈ ℕ₀, t(n) ≥ 0 and t(n) = n + 1.
+    proof
+    let n ∈ ℕ₀    (K1)
+
+    1.1.  t(n) = n + 1
+          instantiate n := n in H2
+
+    1.2.  n + 1 ≥ 0
+          inequalities, from K1
+
+    1.3.  t(n) ≥ 0
+          transitivity, from 1.1, 1.2
+
+    1.4.  t(n) ≥ 0 and t(n) = n + 1
+          join 1.3, 1.1
+
+theorem a-define-read-out-under-another-letter
+  note        The page says it over i and lets r give the values, so what the line says before its "and" is the item's in neither letter nor rule.
+  then for all i ∈ ℕ₀, i + 1 ≥ 0
+
+let r(k) = k + 1, for k ∈ ℕ₀    (D1)
+    reads the number after k
+
+1.  For all n ∈ ℕ₀, r(n) = n + 1.
+    proof
+    let n ∈ ℕ₀    (K1)
+
+    1.1.  r(n) = n + 1
+          D1
+
+2.  For all i ∈ ℕ₀, r(i) ≥ 0 and r(i) = i + 1.
+    thm:a-table-with-a-rule t := r, from 1
+
+3.  For all i ∈ ℕ₀, i + 1 ≥ 0.
+    proof
+    let i ∈ ℕ₀    (K2)
+
+    3.1.  r(i) ≥ 0 and r(i) = i + 1
+          instantiate i := i in line 2
+
+    3.2.  i + 1 ≥ 0
+          substitute r(i) = i + 1 (line 3.1) into line 3.1
+
+theorem a-substitution-among-many-letters
+  note        The page has used each letter a substitution's motive is first given.
+  let q ∈ ℝ    (H1)
+  let r ∈ ℝ    (H2)
+  let s ∈ ℝ    (H3)
+  let t ∈ ℝ    (H4)
+  let u ∈ ℝ    (H5)
+  let v ∈ ℝ    (H6)
+  let w ∈ ℝ    (H7)
+  let z ∈ ℝ    (H8)
+  assume q + r + s + t = u + v    (H9)
+  assume w·(u + v) < z    (H10)
+  then w·(q + r + s + t) < z
+
+1.  w·(q + r + s + t) < z
+    substitute q + r + s + t = u + v (H9) into H10

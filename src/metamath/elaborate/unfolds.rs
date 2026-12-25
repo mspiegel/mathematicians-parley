@@ -2485,8 +2485,8 @@ impl<'a> Elaborator<'a> {
                 }
                 self.carried_to(step, &walk, &proof, wanted, None, scope, facts)
             }
-            SuppliedBy::Through { carrier, member } => Ok(self
-                .through_proof(carrier, member, wanted, scope, facts)?
+            SuppliedBy::Through { .. } => Ok(self
+                .through_proof(by, wanted, scope, facts)?
                 .and_then(Route::built)),
             SuppliedBy::Bound { .. } => self.bound_supplied(wanted, scope, facts),
             SuppliedBy::Identity(met) => self.identity_proof(wanted, met, scope, facts),

@@ -45,7 +45,7 @@ theorem group_inverse_by_left {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.un
     -- 4. axi:group-inverse, from H2
     have s4 : a * a⁻¹ = (1 : G) := by exact (Parley.Items.Stdlib.Groups.axi_group_inverse (G := G) (a := a) (Set.mem_univ _))
     -- 5. calculation
-    calc a⁻¹ = (1 : G) * a⁻¹ := (Parley.Proofs.Setmm.GroupInverses.GroupLeftIdentity.group_left_identity (G := G) (a := a⁻¹) (Set.mem_univ _)).symm
+    calc a⁻¹ = (1 : G) * a⁻¹ := by exact (Parley.Proofs.Setmm.GroupInverses.GroupLeftIdentity.group_left_identity (G := G) (a := a⁻¹) (Set.mem_univ _)).symm
       _ = b * a * a⁻¹ := congrArg (fun t : G => t * a⁻¹) hD2.symm
       _ = b * (a * a⁻¹) := by exact (Parley.Items.Stdlib.Groups.axi_group_associative (G := G) (a := b) (b := a) (c := a⁻¹) (Set.mem_univ _) (Set.mem_univ _) (Set.mem_univ _))
       _ = b * (1 : G) := congrArg (fun t : G => b * t) s4

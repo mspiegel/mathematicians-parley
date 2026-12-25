@@ -87,7 +87,7 @@ lemma piece_close_to_change (a : ℝ) (b : ℝ) (f : ℝ → ℝ) (hH3 : Set.Map
       -- 8.5.3. mun:in-subset, from 8.5.1
       have r355_1 : (Set.Ioo a b : Set ℝ) ⊆ (Set.Icc a b : Set ℝ) := by exact (Parley.Stdlib.Derivatives.OpenWithinClosed.open_within_closed (a := a) (b := b))
       have s8_5_3 : x ∈ (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (u := x) r355_1 s8_5_1)
-      -- 8.5.4. def:differentiable-at, from 8.5.2
+      -- 8.5.4. def:differentiable-at f := F, from 8.5.2
       exact ⟨f x, s8_5_2⟩
     -- 8.6. def:differentiable-on, from 8.5
     have s8_6 : ∀ c ∈ (Set.Ioo u v : Set ℝ), ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.Icc a b : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((F x - F c) / (x - c) - L) < ε)) := s8_5

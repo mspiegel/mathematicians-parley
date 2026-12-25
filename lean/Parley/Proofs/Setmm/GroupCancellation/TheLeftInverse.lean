@@ -69,7 +69,7 @@ lemma the_left_inverse {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ : Se
     have row1 : (1 : G) = a⁻¹ * a * (1 : G) := Eq.subst (motive := (fun t : G => t = a⁻¹ * a * t)) c1 s13
     exact row1
   -- 15. calculation
-  calc a⁻¹ * a = a⁻¹ * a * (1 : G) := (Parley.Items.Stdlib.Groups.axi_group_identity (G := G) (a := a⁻¹ * a) (Set.mem_univ _)).symm
+  calc a⁻¹ * a = a⁻¹ * a * (1 : G) := by exact (Parley.Items.Stdlib.Groups.axi_group_identity (G := G) (a := a⁻¹ * a) (Set.mem_univ _)).symm
     _ = (1 : G) := s14.symm
 
 end Parley.Proofs.Setmm.GroupCancellation.TheLeftInverse

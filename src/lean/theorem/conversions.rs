@@ -10,7 +10,7 @@ use super::*;
 use crate::citing::conjuncts_in;
 use crate::formula::page;
 use crate::matching::Meeting;
-use crate::notations::{INTEGER_RANGE, MEMBERSHIP, MOD, NUMBER_SYSTEMS};
+use crate::notations::{CONJUNCTION, INTEGER_RANGE, MEMBERSHIP, MOD, NUMBER_SYSTEMS};
 use crate::rules::System;
 
 /// The child indices that lead from `node` to a part of the shape of `part`,
@@ -508,6 +508,48 @@ pub(super) fn conjunct_path(term: &Printed, k: usize) -> Option<Vec<&'static str
         }
         None => (k == 0).then(Vec::new),
     }
+}
+
+/// A part of an "and" the page writes, as Lean states it.
+pub(super) struct PartSaid {
+    /// The projections that take it from a proof of the whole.
+    pub(super) path: Vec<&'static str>,
+    /// Its place in the page's "and".
+    pub(super) at: Vec<usize>,
+    pub(super) says: Printed,
+}
+
+/// How many parts the page joins by "and" in `page`: one where it is none.
+pub(super) fn parts_joined(page: &Node) -> usize {
+    match (page.notation(), page.children()) {
+        (CONJUNCTION, [left, right]) => parts_joined(left) + parts_joined(right),
+        _ => 1,
+    }
+}
+
+/// Part `k` of the parts the page joins by "and" in `page`, which Lean
+/// states as `term`: divided where the page's "and"s stand and nowhere else,
+/// as Lean writes one part of the page as an "and" of its own, "σ : A → A is
+/// one-to-one" as what σ maps and that it is injective. None where `term` is
+/// no "and" where the page writes one.
+pub(super) fn part_said(page: &Node, term: &Printed, k: usize) -> Option<PartSaid> {
+    let (CONJUNCTION, [left, right]) = (page.notation(), page.children()) else {
+        return (k == 0).then(|| PartSaid {
+            path: Vec::new(),
+            at: Vec::new(),
+            says: bare_term(term).clone(),
+        });
+    };
+    let sides = and_sides(term)?;
+    let before = parts_joined(left);
+    let (side, field, page, said, at) = match k < before {
+        true => (0, "1", left, sides.left, k),
+        false => (1, "2", right, sides.right, k - before),
+    };
+    let mut part = part_said(page, &said, at)?;
+    part.path.insert(0, field);
+    part.at.insert(0, side);
+    Some(part)
 }
 
 /// A set as Lean writes it, with the proof that it is finite

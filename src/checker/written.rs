@@ -99,7 +99,9 @@ pub fn record_graphs(records: &[Record]) -> IndexMap<String, GraphLetters> {
 fn supplied_written(by: &mut super::record::SuppliedBy, out: &impl Fn(&Node) -> Node) {
     match by {
         SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => at.write_out(out),
-        SuppliedBy::Through { carrier, member } => {
+        SuppliedBy::Through {
+            carrier, member, ..
+        } => {
             supplied_written(carrier, out);
             supplied_written(member, out);
         }

@@ -106,9 +106,7 @@ theorem polynomial_on_the_reals (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n �
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) + (b (n + 1) : ℂ) * (x : ℂ) ^ (n + 1).toNat := by
             have e_w : 0 = (b (n + 1) : ℂ) := by have h := congrArg (fun x : ℝ => (x : ℂ)) s5.symm; push_cast at h ⊢; linear_combination h
             exact congrArg (fun t : ℂ => (∑ k ∈ Finset.Icc (0 : ℤ) n, ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) + t * (x : ℂ) ^ (n + 1).toNat) e_w
-        _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) := by
-            have hI : (∑ a ∈ Finset.Icc (0 : ℤ) (n + 1), ((b a : ℂ) * (x : ℂ) ^ a.toNat : ℂ)) = (∑ a ∈ Finset.Icc (0 : ℤ) n, ((b a : ℂ) * (x : ℂ) ^ a.toNat : ℂ)) + (b (n + 1) : ℂ) * (x : ℂ) ^ (n + 1).toNat := by exact ((Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => (b k : ℂ) * (x : ℂ) ^ k.toNat)) (n := n) s2a))
-            exact hI.symm
+        _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((b k : ℂ) * (x : ℂ) ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => (b k : ℂ) * (x : ℂ) ^ k.toNat)) (n := n) s2a).symm
     exact_mod_cast h
   -- 8. thm:power-sum-on-the-reals a := b, h := f, from 4, 7
   have s8a : ∀ c : ℝ, ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)) := by exact (Parley.Stdlib.Polynomials.PowerSumOnTheReals.power_sum_on_the_reals (a := b) (n := n) s2a (h := f) s7).1
@@ -151,9 +149,7 @@ theorem polynomial_on_the_reals (F : ℂ → ℂ) (hH2 : ∃ n : ℤ, 0 ≤ n �
       _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k * x ^ k.toNat : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => ((k : ℝ) + 1) * b (k + 1) * x ^ k.toNat)) (u := (fun k : ℤ => d k * x ^ k.toNat)) (a := (0 : ℤ)) (b := n) s15_1)
       _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k * x ^ k.toNat : ℝ)) + 0 * x ^ (n + 1).toNat := by ring1
       _ = (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k * x ^ k.toNat : ℝ)) + d (n + 1) * x ^ (n + 1).toNat := congrArg (fun t : ℝ => (∑ k ∈ Finset.Icc (0 : ℤ) n, (d k * x ^ k.toNat : ℝ)) + t * x ^ (n + 1).toNat) s14.symm
-      _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), (d k * x ^ k.toNat : ℝ)) := by
-          have hI : (∑ a ∈ Finset.Icc (0 : ℤ) (n + 1), (d a * x ^ a.toNat : ℝ)) = (∑ a ∈ Finset.Icc (0 : ℤ) n, (d a * x ^ a.toNat : ℝ)) + d (n + 1) * x ^ (n + 1).toNat := by exact ((Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => d k * x ^ k.toNat)) (n := n) s2a))
-          exact hI.symm
+      _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), (d k * x ^ k.toNat : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => d k * x ^ k.toNat)) (n := n) s2a).symm
   -- 16. thm:power-sum-on-the-reals a := d, h := f′, from 11, 13, 15
   have s16 : ∀ c : ℝ, ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ {c : ℝ | ∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))}) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs (((fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) x - (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε)))) c) / (x - c) - L) < ε)) := by simpa only [s11.1] using (Parley.Stdlib.Polynomials.PowerSumOnTheReals.power_sum_on_the_reals (a := d) (n := n) s2a (h := (fun c : ℝ => LeanBridges.Reasoning.the (Set.univ : Set ℝ) (fun L => ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (c - δ) (c + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ x : ℝ, 0 < abs (x - c) ∧ abs (x - c) < δ → abs ((f x - f c) / (x - c) - L) < ε))))) s15).1
   -- 17. thm:differentiable-on-continuous D := ℝ, f := f′, from 9, 11, 16

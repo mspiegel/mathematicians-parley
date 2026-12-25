@@ -301,6 +301,27 @@ pub fn check_subjects(
                     just.head
                 ),
             );
+            continue;
+        }
+        // Where the claim makes the subject another term, that is not the
+        // proof's letter, and its pair is written.
+        let taken = searched(step, search_of(step), known, library);
+        let Some(Built(taken)) = taken.as_deref() else {
+            continue;
+        };
+        let Some(given) = taken.binding.get(letter.as_str()) else {
+            continue;
+        };
+        if !(given.is_name() && given.text() == letter) {
+            report.say(
+                &thm.path,
+                just.line,
+                format!(
+                    "{} is about {letter}, and the step gives {letter} no value and is about {given}; write it, as {letter} := {given}",
+                    just.head,
+                    given = known.print(given)
+                ),
+            );
         }
     }
 }

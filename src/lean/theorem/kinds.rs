@@ -1603,6 +1603,34 @@ impl<'a> Proof<'a> {
         says: &Printed,
         wanted: &Printed,
     ) -> Option<Route<Printed>> {
+        // The line writes the count on its right, m + 1 = |Y|, and so do both
+        // statements: met with both turned, and what is made turned back.
+        if value.notation() == CARDINALITY {
+            let (says_turned, wanted_turned) = (
+                forms::turned_statement(says),
+                forms::turned_statement(wanted),
+            );
+            if super::orders::count_value_shape(&says_turned, &wanted_turned).is_some()
+                || super::orders::count_value_shape(&wanted_turned, &says_turned)
+                    .is_some()
+            {
+                let turned = super::terms::turned_proof(proof.clone(), says);
+                let made = self.count_values(
+                    value,
+                    count,
+                    &turned,
+                    &says_turned,
+                    &wanted_turned,
+                )?;
+                return Some(made.map(|p| {
+                    let stated = super::conversions::shown(
+                        wanted_turned.clone(),
+                        super::super::doc::Proof::Term(p),
+                    );
+                    super::terms::turned_proof(t::bracket(stated), &wanted_turned)
+                }));
+            }
+        }
         // A count said as some natural number, asked in ℕ∞ at the value.
         if let Some(p) = super::orders::witness_to_value(proof, says, wanted) {
             return Some(Route::Built(super::super::tactics::by_term(p)));

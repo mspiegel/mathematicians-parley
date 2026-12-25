@@ -3086,6 +3086,52 @@ impl Meeting {
         self
     }
 
+    /// How the two meet at the part `at`, the place of a part in both trees,
+    /// each place counted from the part's top: Q of "P and Q" is met turned
+    /// where P is met as it stands. None where the parts were paired out of
+    /// their places or something was taken above the part, so the meeting
+    /// says nothing of the part alone.
+    pub fn at_part(&self, at: &[usize]) -> Option<Meeting> {
+        let above = |place: &[usize]| at.starts_with(place) && place.len() < at.len();
+        let mut places = (self.every_change().map(|c| &c.at))
+            .chain(self.flips.iter().map(|f| &f.at))
+            .chain(&self.turns);
+        if self.permuted || places.any(|p| above(p)) {
+            return None;
+        }
+        let below = |place: &[usize]| place.strip_prefix(at).map(<[usize]>::to_vec);
+        let changes = |of: &[Rewritten]| -> Vec<Rewritten> {
+            of.iter()
+                .filter_map(|c| {
+                    Some(Rewritten {
+                        at: below(&c.at)?,
+                        ..c.clone()
+                    })
+                })
+                .collect()
+        };
+        let flips: Vec<Flip> = self
+            .flips
+            .iter()
+            .filter_map(|f| {
+                Some(Flip {
+                    at: below(&f.at)?,
+                    ..f.clone()
+                })
+            })
+            .collect();
+        let turns: Vec<Vec<usize>> =
+            self.turns.iter().filter_map(|t| below(t)).collect();
+        Some(Meeting {
+            turned: self.turned && !(flips.is_empty() && turns.is_empty()),
+            first: changes(&self.first),
+            second: changes(&self.second),
+            flips,
+            turns,
+            ..self.clone()
+        })
+    }
+
     /// What was done to the tree `which` names to meet the other, in order
     /// (`first`, `second`).
     /// Each place the tree `which` names is read in its other form at

@@ -71,8 +71,6 @@ lemma table_end (n : ℤ) (hH1 : 0 ≤ n) (m : ℤ) (hH2 : 0 ≤ m) (hH3 : m = 0
   -- 5. calculation
   calc (T n m : ℚ) = (∑ j ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ j.toNat * (LeanBridges.Counting.choose n j : ℚ) * (LeanBridges.Counting.factorial (m + (n - j)) : ℚ) : ℚ)) := by simp (disch := omega) only [hD1]; push_cast; norm_num
     _ = (∑ j ∈ Finset.Icc (0 : ℤ) n, ((LeanBridges.Counting.factorial n : ℚ) * ((-1) ^ j.toNat / (LeanBridges.Counting.factorial j : ℚ)) : ℚ)) := s4
-    _ = (LeanBridges.Counting.factorial n : ℚ) * (∑ k ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ k.toNat / (LeanBridges.Counting.factorial k : ℚ) : ℚ)) := by
-        have hI : (LeanBridges.Counting.factorial n : ℚ) * (∑ c ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ c.toNat / (LeanBridges.Counting.factorial c : ℚ) : ℚ)) = (∑ d ∈ Finset.Icc (0 : ℤ) n, ((LeanBridges.Counting.factorial n : ℚ) * ((-1) ^ d.toNat / (LeanBridges.Counting.factorial d : ℚ)) : ℚ)) := by exact ((Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun k : ℤ => (-1) ^ k.toNat / (LeanBridges.Counting.factorial k : ℚ))) (a := (0 : ℤ)) (b := n) (c := (LeanBridges.Counting.factorial n : ℚ))))
-        exact hI.symm
+    _ = (LeanBridges.Counting.factorial n : ℚ) * (∑ k ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ k.toNat / (LeanBridges.Counting.factorial k : ℚ) : ℚ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun k : ℤ => (-1) ^ k.toNat / (LeanBridges.Counting.factorial k : ℚ))) (a := (0 : ℤ)) (b := n) (c := (LeanBridges.Counting.factorial n : ℚ))).symm
 
 end Parley.Proofs.Wiedijk.Derangements.TableEnd

@@ -2454,7 +2454,21 @@ impl<'a> Proof<'a> {
             // applied to the other, `hH4 s8_1a`, as Mathlib's `Set.MapsTo`
             // and `⊆` each take a membership to one.
             // A "for all" line takes the member itself first, `hH6 x h_x`.
-            SuppliedBy::Through { carrier, member } => {
+            // Turned back where the record met it from its other side.
+            SuppliedBy::Through {
+                carrier,
+                member,
+                meeting: at_member,
+            } => {
+                let faced = |p: Printed| match at_member {
+                    Some(met) if met.turned => {
+                        match super::terms::turned_at(p, wanted, &met.turns) {
+                            Some(p) => Route::Built(p),
+                            None => Route::no("a line turned where no lemma turns it"),
+                        }
+                    }
+                    _ => Route::Built(p),
+                };
                 let ProofSays { proof: c, says } = match self.line_proof(carrier) {
                     Route::Built(p) => p,
                     Route::Declined(d) => return Route::Declined(d),
@@ -2468,7 +2482,10 @@ impl<'a> Proof<'a> {
                     ..
                 } = &bare_term(&says).kind
                 {
-                    return self.member_term(member, *n).map(|x| applied_to(c, x));
+                    return match self.member_term(member, *n) {
+                        Route::Built(x) => faced(applied_to(c, x)),
+                        declined => declined,
+                    };
                 }
                 let (m, m_says) = match &**member {
                     SuppliedBy::Bound { letter } => (bound_proof(letter), None),
@@ -2523,7 +2540,7 @@ impl<'a> Proof<'a> {
                             super::super::names::letter(letter),
                             letter_ty.clone(),
                         );
-                        Route::Built(applied_to(applied_to(c, x), m))
+                        faced(applied_to(applied_to(c, x), m))
                     }
                     _ => Route::Built(applied_to(c, m)),
                 };

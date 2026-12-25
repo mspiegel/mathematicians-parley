@@ -74,9 +74,7 @@ theorem descending_powers_step (m : ℤ) (hH1 : 0 ≤ m) (a : ℤ → ℝ) (t : 
   -- 4. calculation
   have s4 : (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m + 1 - j) : ℝ)) = t * (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m - j) : ℝ)) := by
     calc (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m + 1 - j) : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) m, (t * (a j * t ^ (m - j)) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun j : ℤ => a j * t ^ (m + 1 - j))) (u := (fun j : ℤ => t * (a j * t ^ (m - j)))) (a := (0 : ℤ)) (b := m) s1)
-      _ = t * (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m - j) : ℝ)) := by
-          have hI : t * (∑ k ∈ Finset.Icc (0 : ℤ) m, (a k * t ^ (m - k) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (t * (a k * t ^ (m - k)) : ℝ)) := by exact ((Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun j : ℤ => a j * t ^ (m - j))) (a := (0 : ℤ)) (b := m) (c := t)))
-          exact hI.symm
+      _ = t * (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m - j) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun j : ℤ => a j * t ^ (m - j))) (a := (0 : ℤ)) (b := m) (c := t)).symm
   -- 5. calculation
   have r1478_1 : m + 1 - (m + 1) = 0 := by exact s3
   calc (∑ j ∈ Finset.Icc (0 : ℤ) (m + 1), (a j * t ^ (m + 1 - j) : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) m, (a j * t ^ (m + 1 - j) : ℝ)) + a (m + 1) * t ^ (m + 1 - (m + 1)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun j : ℤ => a j * t ^ (m + 1 - j))) (n := m) hH1)

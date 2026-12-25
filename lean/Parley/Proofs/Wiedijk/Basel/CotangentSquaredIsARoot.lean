@@ -111,9 +111,7 @@ lemma cotangent_squared_is_a_root (x : ℝ) (m : ℤ) (hH2 : 0 ≤ m) (hH3 : Rea
   -- 6. calculation
   have s6 : (∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (Real.cos x ^ 2) ^ (m - j) * (-(Real.sin x ^ 2)) ^ j.toNat : ℝ)) = p ^ m.toNat * S := by
     calc (∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (Real.cos x ^ 2) ^ (m - j) * (-(Real.sin x ^ 2)) ^ j.toNat : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) m, (p ^ m.toNat * ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j)) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun j : ℤ => (LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (Real.cos x ^ 2) ^ (m - j) * (-(Real.sin x ^ 2)) ^ j.toNat)) (u := (fun j : ℤ => p ^ m.toNat * ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j)))) (a := (0 : ℤ)) (b := m) s5)
-      _ = p ^ m.toNat * (∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j) : ℝ)) := by
-          have hI : p ^ m.toNat * (∑ k ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * k + 1) : ℝ) * (-1) ^ k.toNat * t ^ (m - k) : ℝ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (p ^ m.toNat * ((LeanBridges.Counting.choose (2 * m + 1) (2 * k + 1) : ℝ) * (-1) ^ k.toNat * t ^ (m - k)) : ℝ)) := by exact ((Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun j : ℤ => (LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j))) (a := (0 : ℤ)) (b := m) (c := p ^ m.toNat)))
-          exact hI.symm
+      _ = p ^ m.toNat * (∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun j : ℤ => (LeanBridges.Counting.choose (2 * m + 1) (2 * j + 1) : ℝ) * (-1) ^ j.toNat * t ^ (m - j))) (a := (0 : ℤ)) (b := m) (c := p ^ m.toNat)).symm
       _ = p ^ m.toNat * S := by simp (disch := omega) only [hD3]
   -- 7. calculation
   have s7 : Real.sin x * p ^ m.toNat * S = 0 := by

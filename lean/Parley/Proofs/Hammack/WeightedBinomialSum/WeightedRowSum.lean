@@ -52,9 +52,7 @@ lemma weighted_row_sum (m : ℤ) (hH1 : 0 ≤ m) :
       _ = 2 ^ m.toNat := by exact (Parley.Proofs.Hammack.WeightedBinomialSum.BinomialRowSum.binomial_row_sum (m := m) hH1)
   -- 3. calculation
   calc (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), (k * (LeanBridges.Counting.choose (m + 1) k : ℤ) : ℤ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((m + 1) * (LeanBridges.Counting.choose m (k - 1) : ℤ) : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => k * (LeanBridges.Counting.choose (m + 1) k : ℤ))) (u := (fun k : ℤ => (m + 1) * (LeanBridges.Counting.choose m (k - 1) : ℤ))) (a := (1 : ℤ)) (b := m + 1) s1)
-    _ = (m + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℤ) : ℤ)) := by
-        have hI : (m + 1) * (∑ c ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (c - 1) : ℤ) : ℤ)) = (∑ d ∈ Finset.Icc (1 : ℤ) (m + 1), ((m + 1) * (LeanBridges.Counting.choose m (d - 1) : ℤ) : ℤ)) := by exact ((Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℤ))) (a := (1 : ℤ)) (b := m + 1) (c := m + 1)))
-        exact hI.symm
+    _ = (m + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℤ) : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℤ))) (a := (1 : ℤ)) (b := m + 1) (c := m + 1)).symm
     _ = (m + 1) * 2 ^ m.toNat := congrArg (fun t : ℤ => (m + 1) * t) s2
 
 end Parley.Proofs.Hammack.WeightedBinomialSum.WeightedRowSum

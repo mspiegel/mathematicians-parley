@@ -16,9 +16,10 @@ use crate::citing::bounds::Bound;
 use crate::citing::finite;
 use crate::corpus::proof;
 use crate::corpus::skeleton::Source;
+use crate::formula::symbol::Symbol;
 use crate::lean::doc::{forms, CountForm};
 use crate::matching;
-use crate::matching::Binding;
+use crate::matching::{Binding, Meeting};
 use crate::notations::{
     APPLICATION, BY_CASES, CARDINALITY, EMPTY_SET, FINITE, FOR_ALL, LOGICAL_NOT,
     MEMBERSHIP, MOD, NUMBER_SYSTEMS, NUMERAL,
@@ -77,7 +78,7 @@ impl<'a> Proof<'a> {
                 && !met.turns.is_empty()
                 && !met.turns.iter().any(Vec::is_empty)
         });
-        if let Some(met) = inside {
+        let turned_after = |met: &Meeting| {
             let Some(as_made) = met.with_turned(claim) else {
                 return Route::no("a turned equation where the claim has none");
             };
@@ -91,13 +92,27 @@ impl<'a> Proof<'a> {
                 Route::Built(p) => t::bracket(shown(says.clone(), p)),
                 Route::Declined(d) => return Route::Declined(d),
             };
-            return match super::terms::turned_at(made, &says, &met.turns) {
+            match super::terms::turned_at(made, &says, &met.turns) {
                 Some(p) => Route::Built(doc::Proof::Term(p)),
                 None => Route::no("an equation turned where no lemma turns it"),
-            };
+            }
+        };
+        if let Some(met) = inside {
+            return turned_after(met);
         }
         let turned = recorded.is_some_and(|r| r.meeting.turned);
         let proof = self.substituted_as_written(line, sentence, claim, row, writer);
+        // An equation what the putting makes is compared with as the claim
+        // writes it, two counts of sets: the claim as the line has it, and
+        // the whole of it turned.
+        let whole = recorded.map(|r| &r.meeting).filter(|met| {
+            proof.is_declined()
+                && claim.notation() == EQUALITY
+                && met.turns.iter().any(Vec::is_empty)
+        });
+        if let Some(met) = whole {
+            return proof.or_try(|| turned_after(met));
+        }
         match turned {
             false => proof,
             true => proof.map(|p| {
@@ -1598,8 +1613,11 @@ impl<'a> Proof<'a> {
     /// equation is put into, and to the letters in scope.
     pub(super) fn motive_letter(&self, start: &Node) -> Option<&'static str> {
         let taken = start.names();
+        // Where the page uses each of these for itself, t1, t2, ….
+        let numbered = (1..).map(|n| Symbol::of(&format!("t{n}")).as_str());
         ["t", "u", "w", "s", "r", "v", "q", "z"]
             .into_iter()
+            .chain(numbered)
             .find(|l| {
                 !taken.iter().any(|n| n == l) && !self.writer.letters.contains_key(*l)
             })

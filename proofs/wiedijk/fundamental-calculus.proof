@@ -357,7 +357,7 @@ lemma piece-close-to-change
                   requires (a, b) ⊆ [a, b]: mun:open-within-closed
 
           8.5.4.  F is differentiable at x
-                  def:differentiable-at, from 8.5.2
+                  def:differentiable-at f := F, from 8.5.2
                   requires f(x) ∈ ℝ: from H3, 8.5.3
 
     8.6.  F is differentiable on (u, v)

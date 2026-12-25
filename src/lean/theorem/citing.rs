@@ -2457,7 +2457,6 @@ impl<'a> Proof<'a> {
             compared,
             claim,
             claim_read,
-            turned,
             counted,
             powered,
             cast_powers,
@@ -2473,7 +2472,6 @@ impl<'a> Proof<'a> {
         );
         let agrees = found.is_empty()
             && !two_types
-            && !turned
             && counted.is_empty()
             && powered.is_empty()
             && !cast_powers
@@ -2881,7 +2879,6 @@ impl<'a> Proof<'a> {
                     compared: &compared,
                     claim: &claim,
                     claim_read: &claim_read,
-                    turned,
                     counted: &counted,
                     powered: &powered,
                     cast_powers,
@@ -3317,16 +3314,27 @@ impl<'a> Proof<'a> {
         }
         // What the item says is the claim once each `set` letter is read as
         // its value, `r(a) = z` of an r the step gives the item by its rule:
-        // Lean sees through the letter, and nothing is written out.
-        let one_term = match (&says, &claim_lean) {
+        // Lean sees through the letter, and nothing is written out. So is
+        // one the record met turned, `z = r(a)`, by the item turned round.
+        let as_faced = match (&says, &claim_lean) {
             (Some(says), Some(claim)) => {
-                forms::one_term_once_set(says, claim, &self.set_values())
+                let (faced, proof) = match comparison.turned {
+                    true => (
+                        forms::turned_statement(says),
+                        turned_proof(term.clone(), says),
+                    ),
+                    false => (says.clone(), term.clone()),
+                };
+                forms::one_term_once_set(&faced, claim, &self.set_values())
+                    .then_some(proof)
             }
-            _ => false,
+            _ => None,
         };
-        if one_term && !defines.is_empty() && headers.is_empty() {
+        if let Some(proof) =
+            as_faced.filter(|_| !defines.is_empty() && headers.is_empty())
+        {
             self.defines_in_goal.replace(outer_in_goal);
-            return Route::Built(doc::Proof::By(Tactic::Exact(term)));
+            return Route::Built(doc::Proof::By(Tactic::Exact(proof)));
         }
         let (closing_node, claim_lean) = if written_node.spelt_alike(node) {
             (node, claim_lean)
@@ -3597,7 +3605,12 @@ impl<'a> Proof<'a> {
             {
                 forms_converted(&term, &conversion, turned)
             }
-            _ if agrees => doc::Proof::By(Tactic::Exact(term)),
+            // The item is the claim as it stands, or turned round.
+            _ if agrees => doc::Proof::By(Tactic::Exact(match (&says, turned) {
+                (Some(says), true) => turned_proof(term, says),
+                (None, true) => t::symm(term),
+                (_, false) => term,
+            })),
             // The item read in the step's spelling and met with the claim
             // (`docs/LEAN.md`, a citation); the recorded identities where
             // they are all that stands apart; the closer's rules where

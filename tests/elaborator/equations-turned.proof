@@ -1,0 +1,90 @@
+import mundane theorem    stdlib/counting/card-equal
+import mundane theorem    stdlib/counting/finite-part
+
+theorem a-denial-a-for-all-says-turned
+  note        The requires line writes the denial the other way round from the line it is an instance of.
+  let u ∈ ℝ    (H1)
+  assume for all x ∈ ℝ, 1 + x² ≠ 0    (H2)
+  then (1 + u²)/(1 + u²) = 1
+
+1.  (1 + u²)/(1 + u²) = 1
+    algebra
+    requires 0 ≠ 1 + u²: from H2
+
+theorem a-count-on-the-right
+  note        The count stands on the right of the line and of the claim.
+  let A be a set    (H1)
+  let n ∈ ℕ₀    (H2)
+  assume n = |A|    (H3)
+  then 2n + 1 = 2·|A| + 1
+
+1.  2n + 1 = 2·|A| + 1
+    algebra, from H3
+
+theorem a-map-with-a-value
+  let A be a set    (H1)
+  let a ∈ A    (H2)
+  let f : A → A    (H3)
+  assume f(a) = a    (H4)
+  then f : A → A. f(a) = a.
+
+1.  f : A → A. f(a) = a.
+    join H3, H4
+
+theorem a-sentence-of-several-cited-turned
+  note        The second sentence is the item's equation turned round, and the first is as the item says it.
+  let A be a set    (H1)
+  let c ∈ A    (H2)
+  let g : A → A    (H3)
+  assume g(c) = c    (H4)
+  then c = g(c)
+
+1.  g : A → A. c = g(c).
+    thm:a-map-with-a-value a := c, f := g, from H2, H4
+
+2.  c = g(c)
+    restate 1
+
+theorem a-sentence-lean-writes-as-two
+  note        Lean writes "g : A → A is one-to-one" as an "and" of its own, which is one sentence of the two here.
+  let A be a set    (H1)
+  let F ⊆ the functions from A to A    (H2)
+  assume for all g ∈ F, g ∈ the functions from A to A and g : A → A is one-to-one    (H3)
+  let h ∈ F    (H4)
+  then h : A → A is one-to-one
+
+1.  h ∈ the functions from A to A. h : A → A is one-to-one.
+    instantiate g := h in H3, from H4
+
+2.  h : A → A is one-to-one
+    restate 1
+
+theorem one-sentence-of-an-instance-turned
+  note        The second sentence is turned round and the first stands as the line says it.
+  let A be a set    (H1)
+  let B be a set    (H2)
+  let h : A → B    (H3)
+  let g : B → A    (H4)
+  let C ⊆ B    (H5)
+  assume for all x ∈ A, h(x) ∈ C and g(h(x)) = x    (H6)
+  let s ∈ A    (H7)
+  then h(s) ∈ C and s = g(h(s))
+
+1.  h(s) ∈ C. s = g(h(s)).
+    instantiate x := s in H6, from H7
+
+2.  h(s) ∈ C and s = g(h(s))
+    restate 1
+
+theorem a-part-a-let-says-is-finite
+  note        Y is finite by its let, Y ⊆ A, and no line of the proof says it is.
+  let A be a set    (H1)
+  assume A is finite    (H2)
+  let Y ⊆ A    (H3)
+  let Z be a set    (H4)
+  assume there is a bijection from Y to Z    (H5)
+  then |Z| = |Y|
+
+1.  |Z| = |Y|
+    mun:card-equal, from H5
+    requires Y is finite: mun:finite-part, from H2, H3

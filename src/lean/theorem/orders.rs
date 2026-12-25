@@ -11,8 +11,8 @@ use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
     AppliedDomain, ChainLink, DefineAt, DomainSaid, DroppedIn, Facing, FirstAt,
-    IdentityDropped, Instantiated, JoinedPart, JoinedWhole, OrderFact, OrderPart,
-    ReadWithout, Weakened,
+    IdentityDropped, JoinedPart, JoinedWhole, OrderFact, OrderPart, ReadWithout,
+    Weakened,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{finite, forward_side, Implication};
@@ -20,7 +20,7 @@ use crate::corpus::{DefineParts, RuleText};
 use crate::formula::node::ByShape;
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Sort};
-use crate::matching::Binding;
+use crate::matching::{Binding, Meeting};
 use crate::notations::{
     APPLICATION, APPLICATION_TO_SEVERAL, CARDINALITY, EQUALS, FOR_ALL, FOR_ALL_SETS,
     FUNCTIONS_FROM, INTEGER_RANGE, SET_BUILDER,
@@ -135,12 +135,20 @@ impl<'a> Proof<'a> {
         self.line_sentence(line).map(|s| s.proof.clone())
     }
 
-    /// The sentence of a line in scope that is `line`, by its tree.
+    /// The sentence of a line in scope that is `line`, by its tree; or the
+    /// one that writes it in its other form where Lean takes the two as one,
+    /// `Y ⊆ A` of the `Y ∈ 𝒫A` a `let` asserts (`rules::OTHER_FORMS`).
     pub(super) fn line_sentence(&self, line: &ByShape) -> Option<&LineSentence> {
-        self.trees
-            .values()
-            .flatten()
-            .find(|s| s.node.spelt_alike(&line.0))
+        let ctx = self.sources.ctx;
+        let standard = |node: &Node| match matching::in_standard_form(node, ctx) {
+            Some((made, form)) => form.lean.is_none().then_some(made),
+            None => Some(node.clone()),
+        };
+        let lines = || self.trees.values().flatten();
+        lines().find(|s| s.node.spelt_alike(&line.0)).or_else(|| {
+            let asked = standard(&line.0)?;
+            lines().find(|s| standard(&s.node).is_some_and(|n| n.spelt_alike(&asked)))
+        })
     }
 
     /// A `transitivity` step's chain composed link by link
@@ -1836,7 +1844,7 @@ impl<'a> Proof<'a> {
                 instance,
                 None,
                 Some(&page),
-                recorded,
+                &recorded.meeting,
             );
         }
         let part = &part;
@@ -2032,17 +2040,22 @@ impl<'a> Proof<'a> {
             .step_now
             .get()
             .map_or(1, |i| self.thm.steps[i].claim.sentences().len());
-        if sentences > 1 {
-            if let Route::Built(whole) = &instance {
-                let parts = super::conversions::conjoined_parts(whole);
-                let path = super::conversions::conjunct_path(whole, k);
-                if let (true, Some(path)) = (parts.len() == sentences, path) {
-                    instance = Route::Built(parts[k].clone());
-                    proof = fields(proof, &path);
-                    written = written.and_then(|w| {
-                        super::conversions::conjoined_parts(&w).get(k).cloned()
-                    });
-                    page = None;
+        let joined = page
+            .as_ref()
+            .filter(|p| sentences > 1 && parts_joined(p) == sentences)
+            .cloned();
+        // How the part alone met: only what stands in it is turned.
+        let mut meeting = recorded.meeting.clone();
+        if let (Some(whole), Route::Built(says)) = (&joined, &instance) {
+            if let Some(part) = part_said(whole, says, k) {
+                proof = fields(proof, &part.path);
+                instance = Route::Built(part.says);
+                written = written
+                    .and_then(|w| part_said(whole, &w, k))
+                    .map(|p| p.says);
+                page = None;
+                if let Some(at) = recorded.meeting.at_part(&part.at) {
+                    meeting = at;
                 }
             }
         }
@@ -2053,7 +2066,7 @@ impl<'a> Proof<'a> {
             instance,
             written,
             page.as_ref(),
-            recorded,
+            &meeting,
         )
     }
 
@@ -2082,7 +2095,7 @@ impl<'a> Proof<'a> {
         instance: Route<Printed>,
         written: Option<Printed>,
         page: Option<&Node>,
-        recorded: &Instantiated,
+        meeting: &Meeting,
     ) -> Route<super::super::doc::Proof> {
         let lean = match (&instance, claim.clone()) {
             (Route::Built(says), Route::Built(wanted)) => Some((says.clone(), wanted)),
@@ -2093,7 +2106,7 @@ impl<'a> Proof<'a> {
         // `set` letter read as its value, the types the same
         // (`forms::one_term_once_set`). `exact` checks just that.
         if let Some((says, wanted)) = &lean {
-            let turned = recorded.meeting.turned;
+            let turned = meeting.turned;
             let facing = match turned {
                 true => forms::turned_statement(says),
                 false => says.clone(),
@@ -2126,7 +2139,7 @@ impl<'a> Proof<'a> {
                 };
             }
         }
-        let met = &recorded.meeting;
+        let met = meeting;
         let through_named = !self.specs_in(node, &self.said_used.borrow()).is_empty();
         if through_named && met.renamed_only() {
             return Route::Built(super::super::doc::Proof::By(
@@ -2141,7 +2154,7 @@ impl<'a> Proof<'a> {
             // difference is in the types Lean gives the line's letters, ℝ
             // for a claim in ℚ, which the writer does not name.
             (Route::Built(says), Route::Built(wanted)) => {
-                let met = &recorded.meeting;
+                let met = meeting;
                 let lean_says = match met.turned {
                     true => forms::turned_statement(&says),
                     false => says.clone(),
@@ -2176,7 +2189,7 @@ impl<'a> Proof<'a> {
                 says,
                 wanted,
                 &proof,
-                recorded.meeting.turned,
+                meeting.turned,
             ) {
                 return Route::Built(converted);
             }
@@ -2191,7 +2204,9 @@ impl<'a> Proof<'a> {
                     printed: wanted,
                     stated: false,
                 };
-                self.read_in_spelling(None, None, &proof, said, written, claim)
+                // The instance is the first tree of its meeting, as an item is.
+                let met = Some(meeting).filter(|m| m.turned_only());
+                self.read_in_spelling(None, met, &proof, said, written, claim)
             }
             _ => None,
         };
@@ -2199,7 +2214,7 @@ impl<'a> Proof<'a> {
             return Route::Built(read);
         }
         // The instance turned round where the checker turned it.
-        let proof = faced(proof, facing_of_turned(recorded.meeting.turned));
+        let proof = faced(proof, facing_of_turned(meeting.turned));
         // An instance in a wider field than the claim's, ℝ for a claim in ℚ,
         // taken down to it by the writer's own conversion (`read_down`).
         let down = lean
@@ -2216,7 +2231,7 @@ impl<'a> Proof<'a> {
         let Some((says, wanted)) = lean else {
             return several_ways(ListReason::CitedUnstated);
         };
-        let says = match recorded.meeting.turned {
+        let says = match meeting.turned {
             true => super::super::doc::forms::turned_statement(&says),
             false => says,
         };

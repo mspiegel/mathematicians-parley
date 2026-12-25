@@ -30,7 +30,7 @@ namespace Parley.Tests.Elaborator.ADefineFoldedOfAnotherLetter.DifferentiableUnd
 
 theorem differentiable_under_another_name (f : ℝ → ℝ) (F : ℝ → ℝ) (x : ℝ) (hH4 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((F a - F x) / (a - x) - f x) < ε))) :
     (∃ L : ℝ, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, (δ > 0 ∧ (Set.Ioo (x - δ) (x + δ) : Set ℝ) ⊆ (Set.univ : Set ℝ)) ∧ (∀ a : ℝ, 0 < abs (a - x) ∧ abs (a - x) < δ → abs ((F a - F x) / (a - x) - L) < ε))) := by
-  -- 1. def:differentiable-at c := x, from H4
+  -- 1. def:differentiable-at f := F, c := x, from H4
   exact ⟨f x, hH4⟩
 
 end Parley.Tests.Elaborator.ADefineFoldedOfAnotherLetter.DifferentiableUnderAnotherName

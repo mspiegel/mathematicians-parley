@@ -416,6 +416,9 @@ pub fn printed_but(
         }
     }
     for (line, reads) in &record.identities_dropped {
+        // The facts a step's memberships read are read in the order the
+        // values its citation gives are asked in, which says nothing.
+        let mut facts: Vec<String> = Vec::new();
         for read in reads {
             let formula = match &read.read {
                 DroppedIn::Claim => "its claim".to_string(),
@@ -497,8 +500,7 @@ pub fn printed_but(
             // A requires line turned round holds each drop on the other side.
             let turned = matches!(read.read, DroppedIn::Requires { line } if flipped(&reason_at(line)));
             for d in &read.drops {
-                writeln!(
-                    out,
+                let said = format!(
                     "{} reads {formula}, {}, without the {} of {} at {:?}, leaving {} {}",
                     reason_at(*line),
                     g.print(&sides_turned(&read.formula, turned)),
@@ -507,9 +509,16 @@ pub fn printed_but(
                     side_turned(&read.formula, &d.at, turned),
                     g.print(&d.left),
                     shown_words(&d.shown, g)
-                )
-                .unwrap();
+                );
+                match read.read {
+                    DroppedIn::Fact => facts.push(said),
+                    _ => writeln!(out, "{said}").unwrap(),
+                }
             }
+        }
+        facts.sort();
+        for said in facts {
+            writeln!(out, "{said}").unwrap();
         }
     }
     for (line, names) in &record.defines_read {
@@ -1207,7 +1216,10 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
             }
             said
         }
-        SuppliedBy::Through { carrier, member } => {
+        // How the fact met the line at the member is a backend's to read.
+        SuppliedBy::Through {
+            carrier, member, ..
+        } => {
             format!(
                 "through {} and {}",
                 supplier(g, carrier),

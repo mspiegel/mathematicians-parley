@@ -231,9 +231,7 @@ theorem a_map_over_a_set_binding_its_letter (g : ℝ → ℝ) (hD2 : ∀ x : ℝ
   have s4 : D ⊆ D := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := D))
   -- 5. substitute
   have s5 : D ⊆ {x : ℝ | x > 0} := by
-    have c1 : D = {x : ℝ | x > 0} := by
-      have hI : {x : ℝ | x > 0} = D := by exact_mod_cast ((Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)))
-      exact hI.symm
+    have c1 : D = {x : ℝ | x > 0} := by exact (Parley.Items.Stdlib.Functions.mun_function_domain (X := D) (f := g) (Y := (Set.univ : Set ℝ)) (Set.mapsTo_univ _ _)).symm
     have row1 : D ⊆ {x : ℝ | x > 0} := Eq.subst (motive := (fun t : Set ℝ => D ⊆ t)) c1 s4
     exact row1
   -- 6. def:continuous-on f := g, from 3, 5

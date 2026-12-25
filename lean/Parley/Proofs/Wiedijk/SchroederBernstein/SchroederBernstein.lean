@@ -212,7 +212,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
       have s8_2_11 : h (g b) = LeanBridges.Functions.inverse g B (g b) := by simp (disch := omega) only [hD2, ↓ite_eq_right s8_2_10b]
       -- 8.2.12. calculation
       have s8_2_12 : b = h (g b) := by
-        calc b = LeanBridges.Functions.inverse g B (g b) := (Parley.Items.Stdlib.Functions.mun_inverse_value (X := A) (Y := B) (g := g) (y := b) hH4 hK7).symm
+        calc b = LeanBridges.Functions.inverse g B (g b) := by exact (Parley.Items.Stdlib.Functions.mun_inverse_value (X := A) (Y := B) (g := g) (y := b) hH4 hK7).symm
           _ = h (g b) := s8_2_11.symm
       -- 8.2.13. exhibit, from 8.2.10, 8.2.12
       exact ⟨g b, s8_2_10a, s8_2_12⟩

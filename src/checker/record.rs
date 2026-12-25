@@ -3001,6 +3001,10 @@ pub enum SuppliedBy {
         carrier: Box<SuppliedBy>,
         /// The membership of the argument, or of the smaller set.
         member: Box<SuppliedBy>,
+        /// How the fact met what the carrier, a "for all", says at the
+        /// member, the fact the first tree: turned, `0 ≠ 1 + u²` of `for all
+        /// x ∈ ℝ, 1 + x² ≠ 0`. None of a type or a subset.
+        meeting: Option<Meeting>,
     },
     /// No line: the membership a step's claim "for all t ∈ A, …" gives the
     /// step that proves it in one line (`citing::claimed_member`), by the

@@ -74,7 +74,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::token::{RAISED, RAISED_OTHERS};
 use crate::formula::Binds;
 use crate::formula::{Whole, RAISED_HOLE};
-use crate::matching::{Binding, Defined, FxIndexMap};
+use crate::matching::{Binding, Defined, FxIndexMap, Tree};
 use crate::memo::Frozen;
 use crate::notations::{APPLICATION, CARDINALITY, FOR_ALL, FUNCTION_TYPE, MEMBERSHIP};
 use crate::rules::System;
@@ -1036,9 +1036,19 @@ pub fn part_bounds_of(
             .filter(|(line, _)| (step.just.line..rows_end).contains(*line))
             .map(|(_, cited)| cited);
         for cited in record.cited.get(i).into_iter().flatten().chain(by_lines) {
-            let met = cited.met_trees.iter().flatten();
-            let supplied = cited.supplied.iter().filter_map(|s| s.met_trees.as_ref());
-            lines.extend(met.chain(supplied).map(|t| t.item.clone()));
+            // Each with what it met, whose bound letters may be other than
+            // the item's: the page's own formula, and it with each define
+            // the meeting read out in it put as what it was read as.
+            let met = cited.met_trees.iter().zip(&cited.meetings);
+            let supplied = cited.supplied.iter().map(|s| (&s.met_trees, &s.meeting));
+            for (trees, meeting) in met.chain(supplied) {
+                let Some(trees) = trees else { continue };
+                lines.extend([trees.item.clone(), trees.claim.clone()]);
+                let read = meeting
+                    .as_ref()
+                    .and_then(|m| m.with_unfolded(&trees.claim, Tree::Second, ctx));
+                lines.extend(read);
+            }
             // What each concluded sentence gives at the values, whole
             // (`Cited::given`).
             lines.extend(cited.given.iter().flatten().cloned());

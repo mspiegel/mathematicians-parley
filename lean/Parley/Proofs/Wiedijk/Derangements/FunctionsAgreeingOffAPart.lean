@@ -74,7 +74,9 @@ lemma functions_agreeing_off_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2
     intro u hK3
     intro hA1
     set T : Set (α → α) := {σ ∈ F | ∀ x ∈ A \ (Z ∪ ({a} : Set α)), σ x = u x} with hD1
+    have hD1_finite : T.Finite := by rw [hD1]; exact ((LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset hH3).subset (fun _ h => h.1)
     set W : Set α := u '' (A ∩ (Z ∪ ({a} : Set α))) with hD2
+    have hD2_finite : W.Finite := by rw [hD2]; exact (((((hH2).subset hK1).union (Set.toFinite _)).subset (fun _ h => h.2))).image _
     -- 1.5. def:difference, from K2
     have s1_5a : a ∈ A := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := Z) (u := a))).mp hK2).1
     have s1_5b : ¬ a ∈ Z := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := Z) (u := a))).mp hK2).2
@@ -288,7 +290,7 @@ lemma functions_agreeing_off_a_part {α : Type*} [Nonempty α] (A : Set α) (hH2
     have s1_24 : W.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := A) (Y := W) hH2 s1_23)
     -- 1.25. lem:count-by-value-at-a-point, from 1.5, 1.16, 1.17, 1.18, 1.24
     have r944_1 : 0 ≤ (LeanBridges.Counting.factorial (Z.ncard : ℤ) : ℤ) := Nat.cast_nonneg _
-    have s1_25 : (T.ncard : ℤ) = (W.ncard : ℤ) * (LeanBridges.Counting.factorial (Z.ncard : ℤ) : ℤ) := by rw [Set.ncard_def, (Parley.Proofs.Wiedijk.Derangements.CountByValueAtAPoint.count_by_value_at_a_point (A := A) (Y := W) (T := T) s1_18 (a := a) s1_5a (m := (LeanBridges.Counting.factorial (Z.ncard : ℤ) : ℤ)) r944_1 s1_24 s1_16 (fun b h_mem => by simp only [← Set.Finite.cast_ncard_eq ((((LeanBridges.Functions.functions_from_finite (hH2) (hH2)).subset s1_18).subset (fun _ h => h.1) : ({σ ∈ T | σ a = b} : Set (α → α)).Finite)), Int.toNat_natCast]; exact_mod_cast s1_17 b h_mem)), ENat.toNat_coe, Int.toNat_of_nonneg (mul_nonneg (Nat.cast_nonneg _) (r944_1))]
+    have s1_25 : (T.ncard : ℤ) = (W.ncard : ℤ) * (LeanBridges.Counting.factorial (Z.ncard : ℤ) : ℤ) := by rw [Set.ncard_def, (Parley.Proofs.Wiedijk.Derangements.CountByValueAtAPoint.count_by_value_at_a_point (A := A) (Y := W) (T := T) s1_18 (a := a) s1_5a (m := (LeanBridges.Counting.factorial (Z.ncard : ℤ) : ℤ)) r944_1 s1_24 s1_16 (fun b h_mem => by simp only [← Set.Finite.cast_ncard_eq (((hD1_finite).subset (fun _ h => h.1) : ({σ ∈ T | σ a = b} : Set (α → α)).Finite)), Int.toNat_natCast]; exact_mod_cast s1_17 b h_mem)), ENat.toNat_coe, Int.toNat_of_nonneg (mul_nonneg (Nat.cast_nonneg _) (r944_1))]
     -- 1.26. def:factorial, from 1.20
     have s1_26 : (LeanBridges.Counting.factorial ((Z.ncard : ℤ) + 1) : ℤ) = (LeanBridges.Counting.factorial (Z.ncard : ℤ) : ℤ) * ((Z.ncard : ℤ) + 1) := by exact (Parley.Items.Stdlib.Counting.def_factorial_3 (n := (Z.ncard : ℤ)) s1_20)
     -- 1.27. calculation

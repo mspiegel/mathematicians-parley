@@ -128,9 +128,7 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
   -- 19. calculation
   have s19 : x * (∑ k ∈ Finset.Icc (0 : ℤ) m, (t k : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (p k : ℂ)) := by
     calc x * (∑ k ∈ Finset.Icc (0 : ℤ) m, (t k : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) := s17.symm
-      _ = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (p k : ℂ)) := by
-          have hI : (∑ c ∈ Finset.Icc (0 : ℤ) (m + 1), (p c : ℂ)) = (∑ c ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m c : ℂ) * x ^ (m + 1 - c) * y ^ c.toNat : ℂ)) := by exact ((Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := p) (u := (fun k : ℤ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat)) (a := (0 : ℤ)) (b := m + 1) s18))
-          exact hI.symm
+      _ = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (p k : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := p) (u := (fun k : ℤ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat)) (a := (0 : ℤ)) (b := m + 1) s18).symm
   -- 20. proof
   have s20 : ∀ k : ℤ, k ∈ Finset.Icc 0 m → y * t k = (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ (k + 1).toNat := by
     intro k hJ
@@ -191,9 +189,7 @@ lemma binomial_complex_step (x : ℂ) (y : ℂ) (m : ℤ) (hH3 : 0 ≤ m) :
       _ = (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m - (k - 1)) * y ^ (k - 1 + 1) : ℂ)) := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_shift_complex (t := (fun k : ℤ => (LeanBridges.Counting.choose m k : ℂ) * x ^ (m - k) * y ^ (k + 1).toNat)) (a := (0 : ℤ)) (b := m) (c := (1 : ℤ))); have hb1 : ∀ k ∈ Finset.Icc (1 : ℤ) (m + 1), y ^ (k - 1 + 1) = y ^ ((k - 1 + 1)).toNat := fun k hk => parley_zpow_toNat (y) ((k - 1 + 1)) (by linarith [(Finset.mem_Icc.mp hk).1]); simp +contextual only [hb1, zero_add] at h ⊢; exact_mod_cast h)
       _ = (∑ k ∈ Finset.Icc (1 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m - (k - 1)) * y ^ (k - 1 + 1))) (u := (fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat)) (a := (1 : ℤ)) (b := m + 1) s22)
       _ = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat : ℂ)) := s26.symm
-      _ = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (q k : ℂ)) := by
-          have hI : (∑ c ∈ Finset.Icc (0 : ℤ) (m + 1), (q c : ℂ)) = (∑ c ∈ Finset.Icc (0 : ℤ) (m + 1), ((LeanBridges.Counting.choose m (c - 1) : ℂ) * x ^ (m + 1 - c) * y ^ c.toNat : ℂ)) := by exact ((Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := q) (u := (fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat)) (a := (0 : ℤ)) (b := m + 1) s27))
-          exact hI.symm
+      _ = (∑ k ∈ Finset.Icc (0 : ℤ) (m + 1), (q k : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := q) (u := (fun k : ℤ => (LeanBridges.Counting.choose m (k - 1) : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat)) (a := (0 : ℤ)) (b := m + 1) s27).symm
   -- 29. proof
   have s29 : ∀ k : ℤ, k ∈ Finset.Icc 0 (m + 1) → p k + q k = (LeanBridges.Counting.choose (m + 1) k : ℂ) * x ^ (m + 1 - k) * y ^ k.toNat := by
     intro k hJ

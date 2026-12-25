@@ -281,12 +281,11 @@ pub(super) struct AgreementAsked<'a> {
     pub(super) found: Vec<super::super::doc::forms::FormDifference>,
     /// What the reading gives, as Lean states it at the citation's values.
     pub(super) compared: &'a Printed,
-    /// The claim as Lean states it.
+    /// The claim as Lean states it, turned round where the item's equation
+    /// faces it the other way.
     pub(super) claim: &'a Printed,
     /// The claim with the identity elements dropped.
     pub(super) claim_read: &'a Printed,
-    /// Whether the item's equation faces the claim the other way.
-    pub(super) turned: bool,
     /// The sets whose counts differ only in form.
     pub(super) counted: &'a [Printed],
     /// The exponents whose powers differ only in form.
@@ -301,7 +300,8 @@ pub(super) struct AgreementAsked<'a> {
 
 /// How a cited item agrees with its claim (`Proof::agreement`).
 pub(super) struct Agreement {
-    /// Whether `exact` alone closes the line.
+    /// Whether `exact` alone closes the line, of the item turned round where
+    /// it faces the claim the other way.
     pub(super) agrees: bool,
     /// Whether the identity elements dropped are all that stands apart.
     pub(super) by_identities: bool,

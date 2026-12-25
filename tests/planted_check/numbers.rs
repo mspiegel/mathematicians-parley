@@ -695,6 +695,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 2 cites thm:a-value-assumed, which asks for (the map sending y ∈ ℝ to y + 1) : ℝ → ℝ, and nothing the step names says it; a requires line says it",
         ),
+        // A requires line that cites the item asks the same, and names the
+        // line that says it.
+        case(
+            "a map a requires line gives for a function letter, naming no line saying its type",
+            vec![edit(
+                "tests/elaborator/a-map-a-requires-line-gives.proof",
+                Some("thm:a-value-taken f := (the map sending y ∈ ℝ to y + 1), from H2, 2\n".to_string()),
+                "thm:a-value-taken f := (the map sending y ∈ ℝ to y + 1), from H2\n".to_string(),
+            )],
+            "which asks for (the map sending y ∈ ℝ to y + 1) : ℝ → ℝ, and nothing it names says it; name the line saying it",
+        ),
         // An obtain takes its item's letters as every citation does, and
         // asks the same of a map it gives one.
         case(

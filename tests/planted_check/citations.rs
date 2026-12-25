@@ -458,6 +458,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "def:divides is about d, and the step gives d no value and the proof has no d; write it, as d := t",
         ),
+        // differentiable-at is about f, and the fold makes the definition's f
+        // the page's F, though the page has an f of its own.
+        case(
+            "fold a definition whose letter is another of the proof's, with no value given",
+            vec![edit(
+                "tests/elaborator/a-define-folded-of-another-letter.proof",
+                Some("    def:differentiable-at f := F, c := x, from H4\n".to_string()),
+                "    def:differentiable-at c := x, from H4\n".to_string(),
+            )],
+            "def:differentiable-at is about f, and the step gives f no value and is about F; write it, as f := F",
+        ),
         // A mod 1 = A − 1·⌊A/1⌋ with its identity elements dropped is the
         // claim, and dropping 1· asks that ⌊A⌋ be a number, which only the
         // requires line says.
