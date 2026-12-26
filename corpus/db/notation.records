@@ -1385,14 +1385,18 @@ notation application-to-several
 notation application-to-pair
   pattern     _(_, _)
   sort        function from pair of α and β to γ, α, β → γ
+  spells      application ()
+  joins       hole 2 to hole 3 by pair
   reads       applied to the pair of, and
-  metamath-syntax co
-  metamath-builds _2 _3 _1 co
+  metamath-syntax cfv at a cop
+  metamath-builds _2 _3 cop _1 cfv
   note        A function on pairs applied to one, written as a textbook
-              writes it: f(x, y) for f : X × Y → Z. set.mm's ( x F y ) is F
-              applied to the pair <. x , y >., which is the target; the sort
-              of the function in the first hole tells it from a function of
-              two arguments taken one at a time (`application-to-several`).
+              writes it: f(x, y) for f : X × Y → Z. It is f((x, y)) with one
+              pair of brackets, and `joins` and `spells` make it that tree,
+              so what a line says of f(z) for a point z is said of f(x, y).
+              The sort of the function in the first hole tells it from a
+              function of two arguments taken one at a time
+              (`application-to-several`).
 
 notation inverse
   pattern     _⁻¹

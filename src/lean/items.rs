@@ -34,7 +34,7 @@ use crate::notations::{
     EMPTY_SET, EQUALITY, FINITE, FLOOR, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE,
     IMPLICATION, INCIDENT, INTEGER_RANGE, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO,
     LOGICAL_NOT, MEMBERSHIP, MULTIPLICATIVE, NAME, NUMBER_SYSTEMS, NUMERAL, ONE_TO_ONE,
-    ONE_TO_ONE_ONTO, ONTO, OPEN_INTERVAL, ORDER, PERMUTATIONS, POWER, POWERSET,
+    ONE_TO_ONE_ONTO, ONTO, OPEN_INTERVAL, ORDER, PAIR, PERMUTATIONS, POWER, POWERSET,
     PRODUCT, PRODUCT_OVER, SET_OPERATIONS, SINGLETON, SUBSET, SUM, SUM_OVER, THERE_ARE,
     THERE_ARE_TWO, THERE_IS, UNARY_MINUS,
 };
@@ -1400,7 +1400,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             let listed = |n: &Node| {
                 matches!(
                     n.notation(),
-                    SINGLETON | LISTED_TWO | LISTED_THREE | LISTED_FOUR
+                    SINGLETON | LISTED_TWO | LISTED_THREE | LISTED_FOUR | PAIR
                 )
             };
             let of_no_number = |n: &Node| {
@@ -1408,7 +1408,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     && free.iter().any(|f| *f.name == *n.text())
                     && !n.sort().is("number")
             };
-            // {u, w} where no letter of it has a number's sort, a pair of
+            // {u, w} or (u, w) where no letter of it has a number's sort, two
             // elements of any sort, wherever it stands: each is a thing, and
             // the statement holds of numbers as of any other type. Ahead of
             // the memberships below, so that x of x ∈ {u, w} is one too.

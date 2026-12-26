@@ -1710,6 +1710,10 @@ public import Parley.Tests.Elaborator.ConditionsShownThroughAbsoluteValues.ADivi
 public import Parley.Tests.Elaborator.ConditionsShownThroughAbsoluteValues.AnAbsoluteValueDividing
 public import Parley.Tests.Elaborator.ConstantLeftOver.OneEquationAndAConstant
 public import Parley.Tests.Elaborator.DefineRanges.ADefineWithARange
+public import Parley.Tests.Elaborator.DefinesOnPairs.AValueAtAPair
+public import Parley.Tests.Elaborator.DefinesOnPairs.AValueAtTwoLetters
+public import Parley.Tests.Elaborator.DefinesOnPairs.TheTypeOfAFunctionOnPairs
+public import Parley.Tests.Elaborator.DefinesOnPairs.APairInASetCutByAFunction
 public import Parley.Tests.Elaborator.DegreesSaidOnce.ADegreeInAnOrder
 public import Parley.Tests.Elaborator.DegreesSaidOnce.ADegreeInAnEquation
 public import Parley.Tests.Elaborator.DegreesSaidOnce.ADegreeOfALetter
@@ -1896,6 +1900,7 @@ public import Parley.Tests.Elaborator.ListedSetsInAnyOrder.ATripleReversed
 public import Parley.Tests.Elaborator.ListedSetsInAnyOrder.ATripleInAnEquation
 public import Parley.Tests.Elaborator.ListedSetsInAnyOrder.FourInAnEquation
 public import Parley.Tests.Elaborator.ListedSetsInAnyOrder.FiveSubstituted
+public import Parley.Tests.Elaborator.MapsOfPoints.TheCoordinatesExchanged
 public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraAnIdentity
 public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraMultipliedOnTheLeft
 public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraMultipliedOnTheRight
@@ -2402,6 +2407,8 @@ public import Parley.Tests.Notations.Numbers.SqrtFourNotIrrational
 public import Parley.Tests.Notations.Pairs.AFunctionOnPairs
 public import Parley.Tests.Notations.Pairs.AnIntervalAndAPair
 public import Parley.Tests.Notations.Pairs.APointByItsCoordinates
+public import Parley.Tests.Notations.Pairs.AFunctionAtANamedPair
+public import Parley.Tests.Notations.Pairs.APairOfIntegersIsItself
 public import Parley.Tests.Notations.Permutations.ASignOfAPermutation
 public import Parley.Tests.Notations.Permutations.ASumOverThePermutations
 public import Parley.Tests.Notations.Powers.ARealPowerOfAPositiveReal
@@ -2944,6 +2951,7 @@ public import Parley.Tests.Stdlib.Sets.IntersectionDistributes
 public import Parley.Tests.Stdlib.Sets.SubsetEmpty
 public import Parley.Tests.Stdlib.Sets.PairPartsEqual
 public import Parley.Tests.Stdlib.Sets.PairInProduct
+public import Parley.Tests.Stdlib.Sets.ProductSetMembers
 public import Parley.Tests.Stdlib.Sums.SumEmptyRange
 public import Parley.Tests.Stdlib.Sums.SumEmptySet
 public import Parley.Tests.Stdlib.Sums.Range

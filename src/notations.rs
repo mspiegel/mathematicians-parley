@@ -119,7 +119,7 @@ notations! {
     BIJECTION = 87, "bijection";
     PAIR = 88, "pair";
     PRODUCT_SET = 89, "product-set";
-    APPLICATION_TO_PAIR = 90, "application-to-pair";
+    NUMBER_MINUS_FUNCTION = 90, "number-minus-function";
     SUM_OVER_CONDITION = 91, "sum-over-condition";
     JOINS = 92, "joins";
     INCIDENT = 93, "incident";
@@ -160,5 +160,4 @@ notations! {
     FUNCTION_PLUS_NUMBER = 128, "function-plus-number";
     NUMBER_PLUS_FUNCTION = 129, "number-plus-function";
     FUNCTION_MINUS_NUMBER = 130, "function-minus-number";
-    NUMBER_MINUS_FUNCTION = 131, "number-minus-function";
 }

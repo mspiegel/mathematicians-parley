@@ -1114,6 +1114,9 @@ pub(super) struct CitedDefine {
     /// F(j)², which each application q(a) puts a for; none for a define of
     /// a term.
     pub(super) params: Vec<String>,
+    /// Whether the arguments are the coordinates of the one pair the
+    /// function takes (`Define::pairs`).
+    pub(super) on_pairs: bool,
 }
 
 /// The proof of `d ≠ 0` from a line `proof` stating, in Lean, `d ≠ 0`, `0 ≠

@@ -16,6 +16,7 @@ import mundane theorem    stdlib/sets/union-difference as sets-union-difference
 import mundane theorem    stdlib/sets/nonempty-member as sets-nonempty-member
 import mundane theorem    stdlib/sets/pair-parts-equal as sets-pair-parts-equal
 import mundane theorem    stdlib/sets/pair-in-product as sets-pair-in-product
+import theorem            stdlib/sets/product-set-members as sets-product-set-members
 import axiom              stdlib/sets/extensionality as sets-extensionality
 import axiom              stdlib/sets/empty-set as sets-empty-set
 import axiom              stdlib/sets/pairing as sets-pairing
@@ -248,3 +249,10 @@ theorem pair-in-product
 
 1.  (a, b) ∈ ℝ × ℝ
     mun:sets-pair-in-product
+
+theorem product-set-members
+  let z ∈ ℤ × ℤ                                                       (H1)
+  then there are x ∈ ℤ and y ∈ ℤ with z = (x, y)
+
+1.  there are x ∈ ℤ and y ∈ ℤ with z = (x, y)
+    thm:sets-product-set-members, from H1

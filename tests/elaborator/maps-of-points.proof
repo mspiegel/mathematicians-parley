@@ -1,0 +1,117 @@
+import definition         stdlib/functions/bijection
+import mundane theorem    stdlib/functions/function-into
+import definition         stdlib/functions/one-to-one
+import definition         stdlib/functions/one-to-one-onto
+import definition         stdlib/functions/onto
+import mundane theorem    stdlib/counting/card-equal
+import mundane theorem    stdlib/sets/pair-in-product
+import mundane theorem    stdlib/sets/pair-parts-equal
+import theorem            stdlib/sets/product-set-members
+
+theorem the-coordinates-exchanged
+  note        (x, y) ↦ (y, x) pairs X × Y off against Y × X, each point given
+              by its two coordinates.
+  let X ⊆ ℤ                                                           (H1)
+  let Y ⊆ ℤ                                                           (H2)
+  assume X × Y is finite                                              (H3)
+  then |X × Y| = |Y × X|
+
+let s(x, y) = (y, x), for (x, y) ∈ X × Y                              (D1)
+    reads the point with its coordinates exchanged
+
+1.  For all z ∈ X × Y, s(z) ∈ Y × X.
+    proof
+    let z ∈ X × Y                                                     (K1)
+
+    1.1.  x ∈ X. y ∈ Y. z = (x, y).
+          obtain x, y: thm:product-set-members, from K1
+
+    1.2.  (y, x) ∈ Y × X
+          mun:pair-in-product, from 1.1
+
+    1.3.  s(x, y) ∈ Y × X
+          substitute s(x, y) = (y, x) (D1) into line 1.2
+          requires x ∈ X: from 1.1
+          requires y ∈ Y: from 1.1
+
+    1.4.  s(z) ∈ Y × X
+          substitute z = (x, y) (line 1.1) into line 1.3
+
+2.  s : X × Y → Y × X
+    mun:function-into, from 1
+    requires s is a function on X × Y: from D1
+
+3.  For all z, w ∈ X × Y, if s(z) = s(w) then z = w.
+    proof
+    let z ∈ X × Y                                                     (K1)
+    let w ∈ X × Y                                                     (K2)
+    assume s(z) = s(w)                                                (A1)
+
+    3.1.  x ∈ X. y ∈ Y. z = (x, y).
+          obtain x, y: thm:product-set-members, from K1
+
+    3.2.  a ∈ X. b ∈ Y. w = (a, b).
+          obtain a, b: thm:product-set-members, from K2
+
+    3.3.  s(x, y) = s(w)
+          substitute z = (x, y) (line 3.1) into A1
+
+    3.4.  s(x, y) = s(a, b)
+          substitute w = (a, b) (line 3.2) into line 3.3
+
+    3.5.  (y, x) = (b, a)
+          calculation
+            (y, x) = s(x, y)       D1
+                   = s(a, b)       3.4
+                   = (b, a)        D1
+          requires x ∈ X: from 3.1
+          requires y ∈ Y: from 3.1
+          requires a ∈ X: from 3.2
+          requires b ∈ Y: from 3.2
+
+    3.6.  y = b and x = a
+          mun:pair-parts-equal, from 3.5
+
+    3.7.  (x, y) = (a, b)
+          mun:pair-parts-equal, from 3.6
+
+    3.8.  z = w
+          calculation
+            z = (x, y)       3.1
+              = (a, b)       3.7
+              = w            3.2
+
+4.  s : X × Y → Y × X is one-to-one
+    def:one-to-one, from 2, 3
+
+5.  For all w ∈ Y × X, there is z ∈ X × Y with w = s(z).
+    proof
+    let w ∈ Y × X                                                     (K1)
+
+    5.1.  b ∈ Y. a ∈ X. w = (b, a).
+          obtain b, a: thm:product-set-members, from K1
+
+    5.2.  (a, b) ∈ X × Y
+          mun:pair-in-product, from 5.1
+
+    5.3.  w = s(a, b)
+          calculation
+            w = (b, a)       5.1
+              = s(a, b)      D1
+          requires a ∈ X: from 5.1
+          requires b ∈ Y: from 5.1
+
+    5.4.  There is z ∈ X × Y with w = s(z).
+          exhibit, from 5.2, 5.3
+
+6.  s : X × Y → Y × X is onto
+    def:onto, from 2, 5
+
+7.  s : X × Y → Y × X is one-to-one and onto
+    def:one-to-one-onto, from 4, 6
+
+8.  There is a bijection from X × Y to Y × X.
+    def:bijection, from 7
+
+9.  |X × Y| = |Y × X|
+    mun:card-equal, from H3, 8

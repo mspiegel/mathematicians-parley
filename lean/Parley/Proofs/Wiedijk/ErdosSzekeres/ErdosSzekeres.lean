@@ -1,7 +1,6 @@
 module
 
 public import Batteries.Tactic.Init
-public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Basic.SProd
@@ -160,11 +159,7 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
       -- 10.4.3. contradiction
       intro hS5
       -- 10.4.3.1. mun:pair-parts-equal, from D4, K5, K6, S5
-      have s10_4_3_1 : L i = L j ∧ M i = M j := ⟨by
-        have hI : L i = L j := by exact_mod_cast ((((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (L i : ℂ)) (b := (M i : ℂ)) (c := (L j : ℂ)) (d := (M j : ℂ)))).mp (by (have h := hS5; simp only [hD4, Prod.mk.injEq] at h ⊢; exact_mod_cast h))).1)
-        exact hI, by
-        have hI : M i = M j := by exact_mod_cast ((((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (L i : ℂ)) (b := (M i : ℂ)) (c := (L j : ℂ)) (d := (M j : ℂ)))).mp (by (have h := hS5; simp only [hD4, Prod.mk.injEq] at h ⊢; exact_mod_cast h))).2)
-        exact hI⟩
+      have s10_4_3_1 : L i = L j ∧ M i = M j := ⟨by exact (((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := L i) (b := M i) (c := L j) (d := M j))).mp hS5).1, by exact (((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := L i) (b := M i) (c := L j) (d := M j))).mp hS5).2⟩
       -- 10.4.3.2. restate 10.4.3.1
       have s10_4_3_2 : L i = L j := by exact s10_4_3_1.1
       exact s10_4_2 s10_4_3_2
@@ -187,11 +182,7 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
       -- 10.4.10. contradiction
       intro hS6
       -- 10.4.10.1. mun:pair-parts-equal, from D4, K5, K6, S6
-      have s10_4_10_1 : L i = L j ∧ M i = M j := ⟨by
-        have hI : L i = L j := by exact_mod_cast ((((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (L i : ℂ)) (b := (M i : ℂ)) (c := (L j : ℂ)) (d := (M j : ℂ)))).mp (by (have h := hS6; simp only [hD4, Prod.mk.injEq] at h ⊢; exact_mod_cast h))).1)
-        exact hI, by
-        have hI : M i = M j := by exact_mod_cast ((((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (L i : ℂ)) (b := (M i : ℂ)) (c := (L j : ℂ)) (d := (M j : ℂ)))).mp (by (have h := hS6; simp only [hD4, Prod.mk.injEq] at h ⊢; exact_mod_cast h))).2)
-        exact hI⟩
+      have s10_4_10_1 : L i = L j ∧ M i = M j := ⟨by exact (((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := L i) (b := M i) (c := L j) (d := M j))).mp hS6).1, by exact (((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := L i) (b := M i) (c := L j) (d := M j))).mp hS6).2⟩
       -- 10.4.10.2. restate 10.4.10.1
       have s10_4_10_2 : M i = M j := by exact s10_4_10_1.2
       exact s10_4_9 s10_4_10_2

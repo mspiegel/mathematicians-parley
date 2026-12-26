@@ -231,7 +231,9 @@ any define is. To the calculators `S(n)` is one atom. Elsewhere the standard
 form reads it as the rule at n. set.mm's shortest lemma for that, `fvmptd`,
 cannot be used, since it forbids the map's letter in the scope and the scope
 holds the define's own equation. A function of two arguments is set.mm's
-`cmpo`, and each argument beyond two adds a map inside it.
+`cmpo`, and each argument beyond two adds a map inside it. A function on
+pairs is the same `cmpo`, a function on `( X X. Y )`, applied to the pair by
+`cfv` and not by `co`; `df-ov` makes the two one value.
 
 A define's body has to be a thing, a number, a set or a map, since there is
 otherwise nothing for the name to be equal to. One whose body is a statement,

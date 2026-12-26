@@ -1468,6 +1468,21 @@ writes the sum with A, Σ(k = 0 to n) c(k)·A^k, which is how Cayley–Hamilton
 is stated. A function that takes matrices is a define of its own: `let q(X)
 = X·X + I, for X ∈ the n × n matrices over ℝ`.
 
+**A function on pairs is defined by its two coordinates**, with the pair in
+the `for` clause:
+
+```proof
+let v(x, y) = q·x − p·y, for (x, y) ∈ X × Y                   (D1)
+    reads the height of a point above a line
+```
+
+v takes one argument, a point of X × Y, so it may be applied to a letter for
+one, `{z ∈ X × Y : v(z) < 0}`, and v(a, b) is its value at the point (a, b).
+A step citing D1 at (a, b) needs a ∈ X and b ∈ Y. At a point z the define says
+nothing until a line names z's coordinates, z = (a, b)
+(`thm:product-set-members`). `for x ∈ X, y ∈ Y` defines a function of two
+arguments instead, which is not applied to one point.
+
 **A function may be defined by cases**, one case to a line, as a textbook
 prints it inside a brace:
 

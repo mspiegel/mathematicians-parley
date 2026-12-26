@@ -31,8 +31,8 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, ByShape, Node, NodeId, Notation, Sort, Sorts};
 use crate::notations::{
     APPLICATION, APPLICATION_TO_SEVERAL, COMPLEXES, INTEGERS, INTEGER_RANGE, MAP,
-    MAP_OF_SEVERAL, MATRIX_ENTRY, NAME, NATURALS, NATURALS0, NUMERAL, PROPERTY_OF,
-    RATIONALS, REALS,
+    MAP_OF_SEVERAL, MATRIX_ENTRY, NAME, NATURALS, NATURALS0, NUMERAL, PAIR,
+    PROPERTY_OF, RATIONALS, REALS,
 };
 use crate::targets::Commutes;
 use crate::{regex, rules, targets};
@@ -4329,6 +4329,9 @@ pub struct Rule {
     /// The same arguments read where the define is written: each name with
     /// the sort its domain gives it, and the domain.
     pub read: Vec<ParamRead>,
+    /// Whether the function takes one pair, whose two coordinates `params`
+    /// are (`Define::pairs`): v(a, b) is v of the pair (a, b).
+    pub on_pairs: bool,
     pub body: Node,
     /// What binds, from the grammar the body was read with
     /// (`Grammar::binders`).
@@ -4344,9 +4347,12 @@ pub struct ParamRead {
 
 impl Rule {
     /// The rule with `values` put for its arguments, in order; None where
-    /// the count differs. A letter the body binds is kept apart from the
-    /// values: `f(x) := Σ(k = 1 to x) 1/k` at k sums over another letter.
+    /// the count differs, and for a function on pairs at a point z not
+    /// written as a pair, whose coordinates nothing names. A letter the body
+    /// binds is kept apart from the values: `f(x) := Σ(k = 1 to x) 1/k` at k
+    /// sums over another letter.
     pub fn at(&self, values: &[Node]) -> Option<Node> {
+        let values = values_given(self.on_pairs, values)?;
         if values.len() != self.params.len() {
             return None;
         }
@@ -4371,7 +4377,7 @@ impl Rule {
     pub fn matrix_size(&self) -> Option<MatrixSize> {
         // A value by cases, `1 if x = r and y = s, 0 otherwise`, is read
         // before its sort is settled.
-        if !matches!(self.body.sort().name(), Some("number" | "any")) {
+        if self.on_pairs || !matches!(self.body.sort().name(), Some("number" | "any")) {
             return None;
         }
         let domains: Vec<&Node> = self.read.iter().map(|p| &p.domain).collect();
@@ -4429,6 +4435,17 @@ pub fn matrix_domains(domains: &[&Node]) -> Option<MatrixSize> {
         rows: counted_from_one(row)?.clone(),
         columns: counted_from_one(column)?.clone(),
     })
+}
+
+/// The values an application to `args` gives a define's parameters: the
+/// arguments themselves, or for a function on pairs the two coordinates of
+/// the pair it is applied to; None at a point not written as a pair.
+pub fn values_given(on_pairs: bool, args: &[Node]) -> Option<&[Node]> {
+    match (on_pairs, args) {
+        (false, _) => Some(args),
+        (true, [pair]) if pair.notation() == PAIR => Some(pair.children()),
+        (true, _) => None,
+    }
 }
 
 /// Whether `node` applies its first part to the rest, as a define is
@@ -4861,6 +4878,7 @@ mod tests {
                 said: "x ∈ ℕ".to_string(),
             }],
             read: Vec::new(),
+            on_pairs: false,
             body: plus(name("x"), Node::numeral("1")),
             binders: Arc::new(FxIndexMap::default()),
         };
@@ -5055,6 +5073,7 @@ mod tests {
                 said: "x ∈ ℝ".to_string(),
             }],
             read: Vec::new(),
+            on_pairs: false,
             body: applied("F", name("x")),
             binders: Arc::new(FxIndexMap::default()),
         };
@@ -5088,6 +5107,7 @@ mod tests {
                 said: "x ∈ ℝ".to_string(),
             }],
             read: Vec::new(),
+            on_pairs: false,
             body: applied("F", name("x")),
             binders: Arc::new(FxIndexMap::default()),
         };

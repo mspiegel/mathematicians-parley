@@ -31,6 +31,10 @@ pub struct Define {
     /// The arguments, in the order the name takes them; none for a name
     /// that stands for a term.
     pub params: Vec<Param>,
+    /// The set of pairs a function on pairs takes, X × Y of `let v(x, y) =
+    /// …, for (x, y) ∈ X × Y`: its `params` are then the pair's two
+    /// coordinates, and v takes one argument. None for any other define.
+    pub pairs: Option<String>,
     /// What kind of number a let says its name is, in a reader's words:
     /// `let m = gcd(s, w), a natural number`. The reason is the line under
     /// it (`DefineLine::reason`).
@@ -57,6 +61,11 @@ pub enum Within {
     Members,
     /// `for X ⊆ A`: over the parts of A, the members of 𝒫A.
     Parts,
+    /// `for (x, y) ∈ X × Y`: x, over X, the first set of the product
+    /// written.
+    First,
+    /// `for (x, y) ∈ X × Y`: y, over Y, the second.
+    Second,
 }
 
 impl Param {
@@ -74,6 +83,8 @@ impl Param {
         match self.within {
             Within::Members => set,
             Within::Parts => Written::parts(self.said.as_str(), set, path, line),
+            Within::First => Written::factor(set, 0),
+            Within::Second => Written::factor(set, 1),
         }
     }
 }
@@ -1003,6 +1014,25 @@ fn for_one(piece: &str) -> Option<ForOne<'_>> {
     (one_word && !domain.is_empty()).then_some(ForOne { over, how, domain })
 }
 
+/// A pair's domain in a define's `for` clause, `(x, y) ∈ X × Y`.
+struct ForPair<'t> {
+    first: &'t str,
+    second: &'t str,
+    domain: &'t str,
+}
+
+/// A `for` piece read as a pair's domain; None for any other piece.
+fn for_pair(piece: &str) -> Option<ForPair<'_>> {
+    let (inside, after) = piece.strip_prefix('(')?.split_once(')')?;
+    let (first, second) = inside.split_once(',')?;
+    let domain = after.trim_start().strip_prefix('∈')?.trim();
+    (!domain.is_empty()).then_some(ForPair {
+        first: first.trim(),
+        second: second.trim(),
+        domain,
+    })
+}
+
 /// A case of a define by cases, `value if condition`.
 struct CaseLine<'t> {
     value: &'t str,
@@ -1643,7 +1673,41 @@ pub fn define_parts(text: &str) -> Route<DefineParts> {
         ));
     }
     let mut params = Vec::new();
-    for (at, piece) in fors.iter().enumerate() {
+    let pair = match fors.as_slice() {
+        [piece] => for_pair(piece),
+        _ => None,
+    };
+    if let Some(pair) = &pair {
+        if names != [pair.first, pair.second] {
+            return Route::no(format!(
+                "define {name}({said}) gives the domain of ({}, {})",
+                pair.first, pair.second
+            ));
+        }
+        if pair.first == pair.second {
+            return Route::no(format!(
+                "define {name}({said}) names both coordinates {}",
+                pair.first
+            ));
+        }
+        for (over, within) in
+            [(pair.first, Within::First), (pair.second, Within::Second)]
+        {
+            params.push(Param {
+                name: over.to_string(),
+                domain: squash(pair.domain),
+                within,
+                said: fors[0].clone(),
+            });
+        }
+    }
+    let pairs = pair.map(|p| squash(p.domain));
+    let each = if pairs.is_some() {
+        &[]
+    } else {
+        fors.as_slice()
+    };
+    for (at, piece) in each.iter().enumerate() {
         let Some(f) = for_one(piece) else {
             return Route::no(format!(
                 "define {name}({said}) says `for {piece}`, which is not `x ∈ D`"
@@ -1680,6 +1744,7 @@ pub fn define_parts(text: &str) -> Route<DefineParts> {
         head: m.head.to_string(),
         body,
         params,
+        pairs,
         kind,
     }))
 }

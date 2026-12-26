@@ -17,6 +17,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Ring.RingNF
 
 /-! Written from tests/elaborator/identity-elements/value-by-an-equation.proof by parley build lean. -/
 
@@ -27,6 +28,6 @@ namespace Parley.Tests.Elaborator.IdentityElements.ValueByAnEquation.Control
 theorem control (A : Set ℂ) (C : Set ℂ) (B : ℂ × ℂ → ℂ) (hH3 : Set.MapsTo B (A ×ˢ A) C) (hH4 : B ((0 : ℂ), (1 : ℂ)) = 0) :
     B ((0 : ℂ), (1 : ℂ)) + 1 = 1 := by
   -- 1. algebra, from H4
-  linear_combination hH4
+  linear_combination (norm := ring_nf) hH4
 
 end Parley.Tests.Elaborator.IdentityElements.ValueByAnEquation.Control

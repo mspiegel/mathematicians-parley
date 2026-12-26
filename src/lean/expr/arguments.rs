@@ -4,9 +4,9 @@ use super::super::theorem::symbols;
 use super::*;
 use crate::citing;
 use crate::notations::{
-    APPLICATION, APPLICATION_TO_PAIR, APPLICATION_TO_SEVERAL, COMPOSITION,
-    INTEGER_RANGE, INVERSE, MAP, MAP_OF_SEVERAL, POLYNOMIAL_DEGREE, POWER,
-    SUM_OVER_CONDITION, SUPREMUM, THE_ONE_SUCH_THAT, UNARY_MINUS,
+    APPLICATION, APPLICATION_TO_SEVERAL, COMPOSITION, INTEGER_RANGE, INVERSE, MAP,
+    MAP_OF_SEVERAL, POLYNOMIAL_DEGREE, POWER, SUM_OVER_CONDITION, SUPREMUM,
+    THE_ONE_SUCH_THAT, UNARY_MINUS,
 };
 
 impl Writer<'_> {
@@ -277,9 +277,7 @@ impl Writer<'_> {
             } else {
                 Num::Int
             }),
-            APPLICATION | APPLICATION_TO_PAIR
-                if self.library_function(node).is_none() =>
-            {
+            APPLICATION if self.library_function(node).is_none() => {
                 match self.applied(node) {
                     Route::Built(a) => Route::Built(a.gives.max(Num::Int)),
                     Route::Declined(d) => Route::Declined(d),
@@ -733,11 +731,7 @@ impl Writer<'_> {
             NAME => true,
             NUMERAL => false,
             _ if is_big_operator(node) => true,
-            APPLICATION | APPLICATION_TO_PAIR
-                if self.library_function(node).is_none() =>
-            {
-                true
-            }
+            APPLICATION if self.library_function(node).is_none() => true,
             _ => match self.template(node) {
                 Route::Built(t) => match t.yields {
                     Slot::Alpha(_) => self
@@ -774,9 +768,7 @@ impl Writer<'_> {
                 Some(LetterType::Number(Num::Nat))
             ),
             NUMERAL => !node.text().contains('.'),
-            APPLICATION | APPLICATION_TO_PAIR
-                if self.library_function(node).is_none() =>
-            {
+            APPLICATION if self.library_function(node).is_none() => {
                 matches!(
                     self.applied(node),
                     Route::Built(Applied {

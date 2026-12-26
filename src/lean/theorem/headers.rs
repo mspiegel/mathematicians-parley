@@ -12,6 +12,7 @@ use crate::checker::shapes::Shape;
 use crate::citing::HypothesisAt;
 use crate::corpus;
 use crate::corpus::{Define, DefineLine, DefineParts, RuleText};
+use crate::formula::page;
 use crate::formula::ByShape;
 use crate::formula::Sort;
 use crate::matching::Defined;
@@ -743,6 +744,18 @@ pub(super) struct HeaderArgument {
 pub(super) struct HeaderReading {
     pub(super) arguments: Vec<HeaderArgument>,
     pub(super) body: Node,
+    /// The pair a function on pairs takes, whose coordinates `arguments`
+    /// are (`Define::pairs`).
+    pub(super) pair: Option<PairTaken>,
+}
+
+/// The one argument of a function on pairs, z of `fun z : ℤ × ℤ => q * z.1
+/// - p * z.2`.
+pub(super) struct PairTaken {
+    /// The product of the two coordinates' sets.
+    pub(super) domain: Node,
+    /// `Members::Pairs` of what the coordinates are among.
+    pub(super) takes: Members,
 }
 
 /// What `header_function` reads of a function the header lets, the
@@ -785,9 +798,25 @@ pub(super) fn header_reading(
     let Some(body) = rule_tree(&def.body, d, rec) else {
         return Route::no("a function the header lets whose value did not read");
     };
+    let pair = match (def.pairs.is_some(), arguments.as_slice()) {
+        (true, [x, y]) => Some(PairTaken {
+            domain: page::made_as(
+                writer.grammar,
+                "_ × _",
+                vec![x.domain.clone(), y.domain.clone()],
+            )
+            .expect("the product of two sets"),
+            takes: Members::Pairs {
+                first: Box::new(x.takes.clone()),
+                second: Box::new(y.takes.clone()),
+            },
+        }),
+        _ => None,
+    };
     Route::Built(HeaderReading {
         arguments,
         body: defined_out(&body, rec),
+        pair,
     })
 }
 
@@ -813,7 +842,33 @@ fn taken_from(writer: &Writer, domain: &Node) -> Option<Members> {
 /// derivatives read it: a step of 0 and 1 on [0, 1] is a function into ℝ.
 /// Of things: a map into the members the value is among, or into numbers,
 /// |{i ∈ {1, …, j} : y is incident with e(i)}|.
+///
+/// Of a pair: a map from pairs, whose value is written in the two
+/// coordinates' letters.
 pub(super) fn function_value(
+    inside: &Writer,
+    reading: &HeaderReading,
+    set_valued: bool,
+) -> Route<(LetterType, Printed)> {
+    let (ty, value) = match value_at_letters(inside, reading, set_valued) {
+        Route::Built(v) => v,
+        Route::Declined(why) => return Route::Declined(why),
+    };
+    let Some(pair) = &reading.pair else {
+        return Route::Built((ty, value));
+    };
+    let to = match ty {
+        LetterType::Function { to, .. } => Members::Numbers(to),
+        LetterType::Map { to, .. } => to,
+        _ => return Route::no("a function on pairs of no Lean function type"),
+    };
+    let from = vec![pair.takes.clone()];
+    Route::Built((LetterType::Map { from, to }, value))
+}
+
+/// The type of a function taking each argument of `reading` in turn, and its
+/// value in their letters (`function_value`).
+fn value_at_letters(
     inside: &Writer,
     reading: &HeaderReading,
     set_valued: bool,
@@ -856,7 +911,9 @@ pub(super) fn function_value(
             None => Route::no("a function a define lets whose value has no Lean type"),
         };
     }
-    match numbers {
+    // A point, (y, x), is a member of a set of pairs whatever the arguments.
+    let point = matches!(inside.member_kind(body), Some(Members::Pairs { .. }));
+    match numbers.filter(|_| !point) {
         Some(nums) => match inside.carrier(body) {
             Route::Built(to) => {
                 let to = nums
@@ -956,11 +1013,16 @@ pub(super) fn header_function(
     writer.letters.insert(def.name.clone(), ty.clone());
     // Of one argument on a set, D ∖ {c}: that set is its domain, within
     // which its images, preimages and limits are taken (`domain_of`).
-    if let [a] = reading.arguments.as_slice() {
-        if !super::super::expr::whole_type(&a.domain) {
-            let written = match &a.takes {
-                Members::Numbers(n) => writer.numbers_at(&a.domain, *n),
-                _ => writer.set_term(&a.domain),
+    let taken = match (&reading.pair, reading.arguments.as_slice()) {
+        (Some(pair), _) => Some((&pair.domain, &pair.takes)),
+        (None, [a]) => Some((&a.domain, &a.takes)),
+        _ => None,
+    };
+    if let Some((domain, takes)) = taken {
+        if !super::super::expr::whole_type(domain) {
+            let written = match takes {
+                Members::Numbers(n) => writer.numbers_at(domain, *n),
+                _ => writer.set_term(domain),
             };
             match written {
                 Route::Built(p) => {
@@ -982,6 +1044,16 @@ pub(super) fn header_function(
             )
         })
         .collect();
+    let args = match &reading.pair {
+        Some(pair) => vec![Printed {
+            kind: TermKind::Listed {
+                brackets: Brackets::Round,
+                items: args,
+            },
+            ty: Some(pair.takes.member_type()),
+        }],
+        None => args,
+    };
     let applied = Printed {
         kind: TermKind::App {
             head: Box::new(Printed::letter(f.clone(), ty.lean_type())),

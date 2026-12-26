@@ -615,13 +615,18 @@ pub(in crate::checker) fn define_facing(
         return facing_of(named, equation, None, known);
     }
     let d = thm.defines.iter().find(|d| d.label == label)?;
-    let rule = DefinedRule::of(d, known).ok()??;
+    let Built(DefineParts::One(function)) = define_parts(&d.text) else {
+        return None;
+    };
+    if function.params.is_empty() {
+        return None;
+    }
     let applies = |side: &Node| {
-        side.notation() == APPLICATION
+        matching::applies(side)
             && side
                 .children()
                 .first()
-                .is_some_and(|f| f.is_name() && f.text() == rule.name)
+                .is_some_and(|f| f.is_name() && f.text() == function.name)
     };
     match equation.children() {
         [left, _] if applies(left) => Some(Facing::Straight),

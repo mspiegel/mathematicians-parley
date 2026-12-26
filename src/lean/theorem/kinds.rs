@@ -867,21 +867,51 @@ impl<'a> Proof<'a> {
             Route::Declined(why) => return Route::Declined(why),
         };
         let function = ty.lean_type();
-        let lambda = reading
-            .arguments
-            .iter()
-            .rev()
-            .fold(value, |body, a| Printed {
-                kind: TermKind::Quantified {
-                    quant: Quant::Fun,
-                    letter: super::super::names::letter(&a.name),
-                    letter_ty: a.takes.letter().lean_type(),
-                    guard: None,
-                    body: Box::new(body),
-                    bounded: false,
-                },
-                ty: None,
-            });
+        let taking = |body: Printed, letter: String, letter_ty: LeanType| Printed {
+            kind: TermKind::Quantified {
+                quant: Quant::Fun,
+                letter,
+                letter_ty,
+                guard: None,
+                body: Box::new(body),
+                bounded: false,
+            },
+            ty: None,
+        };
+        let lambda = match &reading.pair {
+            // `fun z => q * z.1 - p * z.2`: each letter the coordinate of
+            // the one argument, named apart from what the value names.
+            Some(pair) => {
+                let mut used: BTreeSet<String> =
+                    reading.body.names().iter().cloned().collect();
+                let point = match used.contains("z") {
+                    true => super::super::doc::term::fresh_letter("z", &mut used),
+                    false => "z".to_string(),
+                };
+                let ty = pair.takes.member_type();
+                let mut value = value;
+                for (a, field) in reading.arguments.iter().zip(["1", "2"]) {
+                    let coordinate = Printed {
+                        kind: TermKind::Field {
+                            inner: Box::new(Printed::letter(point.clone(), ty.clone())),
+                            field: field.to_string(),
+                        },
+                        ty: Some(a.takes.member_type()),
+                    };
+                    let letter = super::super::names::letter(&a.name);
+                    value = super::super::doc::forms::substituted(
+                        &value,
+                        &letter,
+                        &coordinate,
+                    );
+                }
+                taking(value, point, ty)
+            }
+            None => reading.arguments.iter().rev().fold(value, |body, a| {
+                let ty = a.takes.letter().lean_type();
+                taking(body, super::super::names::letter(&a.name), ty)
+            }),
+        };
         let lambda = Printed {
             ty: Some(function.clone()),
             ..lambda
@@ -899,6 +929,14 @@ impl<'a> Proof<'a> {
             Spot::Statement,
         );
         self.writer.letters.insert(def.name.clone(), ty);
+        if let Some(pair) = &reading.pair {
+            match self.writer.set_term(&pair.domain) {
+                Route::Built(p) => {
+                    self.writer.domains.insert(def.name.clone(), p);
+                }
+                Route::Declined(why) => return Route::Declined(why),
+            }
+        }
         self.named.insert(line.label.clone(), vec![label]);
         Route::Built(())
     }

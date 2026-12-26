@@ -623,6 +623,28 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "define G(a, n) gives the domain of n",
         ),
+        // A function on pairs (`SYNTAX.md`): its set a product, its two
+        // coordinates named once each, and each value in its own set.
+        case(
+            "define a function on pairs over a set that is no product",
+            vec![edit("proofs/zz/pair-define.proof", None, "theorem pair-define\n  let X ⊆ ℤ                                                           (H1)\n  let v(x, y) = 5·x − 3·y, for (x, y) ∈ X   (D1)\n         reads the height of a point above a line\n  then v(2, 1) = 7\n\n1.  v(2, 1) = 7\n    calculation\n      v(2, 1) = 5·2 − 3·1      D1\n              = 7              arithmetic\n".to_string())],
+            "a pair runs over a product of two sets, X × Y, and X is none",
+        ),
+        case(
+            "define a function on pairs naming both coordinates one letter",
+            vec![edit("proofs/zz/pair-define.proof", None, "theorem pair-define\n  let X ⊆ ℤ                                                           (H1)\n  let v(x, x) = 5·x − 3·y, for (x, x) ∈ X × X   (D1)\n         reads the height of a point above a line\n  then v(2, 1) = 7\n\n1.  v(2, 1) = 7\n    calculation\n      v(2, 1) = 5·2 − 3·1      D1\n              = 7              arithmetic\n".to_string())],
+            "names both coordinates x",
+        ),
+        case(
+            "define a function on pairs naming the coordinates in another order",
+            vec![edit("proofs/zz/pair-define.proof", None, "theorem pair-define\n  let X ⊆ ℤ                                                           (H1)\n  let v(x, y) = 5·x − 3·y, for (y, x) ∈ X × X   (D1)\n         reads the height of a point above a line\n  then v(2, 1) = 7\n\n1.  v(2, 1) = 7\n    calculation\n      v(2, 1) = 5·2 − 3·1      D1\n              = 7              arithmetic\n".to_string())],
+            "gives the domain of (y, x)",
+        ),
+        case(
+            "apply a function on pairs outside its set",
+            vec![edit("proofs/zz/pair-define.proof", None, "theorem pair-define\n  let X ⊆ ℤ                                                           (H1)\n  let v(x, y) = 5·x − 3·y, for (x, y) ∈ X × ℤ   (D1)\n         reads the height of a point above a line\n  then v(2, 1) = 7\n\n1.  v(2, 1) = 7\n    calculation\n      v(2, 1) = 5·2 − 3·1      D1\n              = 7              arithmetic\n".to_string())],
+            "cites D1 at 2, so it needs 2 ∈ X",
+        ),
         case(
             "define a function whose values are statements",
             vec![edit(

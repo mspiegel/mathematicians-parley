@@ -23,7 +23,7 @@ use crate::corpus::{
     RecordKind, ScopeId, Theorem,
 };
 
-use crate::corpus::define::{Phrase, PhraseHole, PhraseNames};
+use crate::corpus::define::{Phrase, PhraseHole, PhraseNames, Within};
 use crate::corpus::{phrases, skeleton};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{tokens, Written};
@@ -31,7 +31,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::token::{Token, TokenKind};
 use crate::formula::{holds, Grammar, Node, Side, Sort, Sorts, Whole};
 use crate::matching::{expand, Defined, Definitions, ParamRead, Rule};
-use crate::notations::{FUNCTION_TYPE, ONE_TO_ONE, ONE_TO_ONE_ONTO, ONTO};
+use crate::notations::{self, FUNCTION_TYPE, ONE_TO_ONE, ONE_TO_ONE_ONTO, ONTO};
 use crate::outcome::{Built, Checked, Declined};
 use indexmap::IndexMap;
 pub use introduction::graph_line;
@@ -317,6 +317,7 @@ fn defines_into<'d>(
             Defined::Rule(Rule {
                 params: said.params.clone(),
                 read: params,
+                on_pairs: said.pairs.is_some(),
                 body,
                 binders: env.g.binders(),
             })
@@ -501,6 +502,7 @@ fn written_definition(
         Defined::Rule(Rule {
             params: said.params.clone(),
             read: params,
+            on_pairs: said.pairs.is_some(),
             body,
             binders: env.g.binders(),
         })
@@ -567,14 +569,22 @@ fn rule_sort(rule: &Rule) -> Sort {
         .cloned()
         .or_else(|| read.name().and_then(Whole::of_category))
         .unwrap_or(Whole::Open);
-    let whole = rule.params.iter().rev().fold(value, |value, p| {
-        let argument = if p.member_of().is_some_and(|d| NUMBER_SYSTEMS.contains(&d)) {
+    let argument = |p: &ParamRead| {
+        if p.domain.notation() == notations::NUMBER_SYSTEMS {
             Whole::Number
         } else {
             Whole::Open
-        };
-        Whole::Function(Arc::new(argument), Arc::new(value))
-    });
+        }
+    };
+    let whole = match rule.read.as_slice() {
+        [x, y] if rule.on_pairs => {
+            let pair = Whole::Pair(Arc::new(argument(x)), Arc::new(argument(y)));
+            Whole::Function(Arc::new(pair), Arc::new(value))
+        }
+        read => read.iter().rev().fold(value, |value, p| {
+            Whole::Function(Arc::new(argument(p)), Arc::new(value))
+        }),
+    };
     Sort::whole(whole).unwrap_or_else(|| Sort::of("function"))
 }
 
@@ -602,15 +612,21 @@ pub fn define_sorts(
 ) -> Checked<Sorts> {
     let mut out = sorts.clone();
     for p in &said.params {
-        let held = p
-            .member_of()
-            .map(|d| element_sort(d, sorts))
-            .unwrap_or_default();
+        let domain = match p.within {
+            Within::Parts => None,
+            Within::Members | Within::First | Within::Second => {
+                Some(p.domain_written(path, line).formula()?.read(g, sorts)?)
+            }
+        };
+        let held = match (p.member_of(), &domain) {
+            (Some(d), _) => element_sort(d, sorts),
+            (None, Some(factor)) => holds(factor.sort()).unwrap_or_default(),
+            (None, None) => Sort::default(),
+        };
         out.insert(Symbol::of(&p.name), held);
-        let real = match p.member_of() {
-            Some(_) => {
-                let domain = p.domain_written(path, line).formula()?.read(g, sorts)?;
-                powers::needs_not_be_whole(&domain, &|name| sorts.reals.contains(name))
+        let real = match &domain {
+            Some(domain) => {
+                powers::needs_not_be_whole(domain, &|name| sorts.reals.contains(name))
             }
             None => false,
         };

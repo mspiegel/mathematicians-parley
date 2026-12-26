@@ -1468,6 +1468,7 @@ impl<'a> Proof<'a> {
             value: body.clone(),
             proof: hyp.to_string(),
             params: def.params.iter().map(|p| p.name.clone()).collect(),
+            on_pairs: def.pairs.is_some(),
         })
     }
 
@@ -1495,11 +1496,18 @@ impl<'a> Proof<'a> {
         let application = self.rec.page.entries().find_map(|(_, node)| {
             node.walk().into_iter().find(|n| {
                 matches!(n.notation(), APPLICATION | APPLICATION_TO_SEVERAL)
-                    && matches!(n.children().split_first(),
-                        Some((f, given)) if f.is_name()
+                    && n.children().split_first().is_some_and(|(f, given)| {
+                        f.is_name()
                             && *f.text() == def.name
-                            && given.len() == args.len()
-                            && given.iter().zip(args).all(|(g, a)| g.spelt_alike(a)))
+                            && matching::values_given(def.pairs.is_some(), given)
+                                .is_some_and(|given| {
+                                    given.len() == args.len()
+                                        && given
+                                            .iter()
+                                            .zip(args)
+                                            .all(|(g, a)| g.spelt_alike(a))
+                                })
+                    })
             })
         })?;
         let put: Binding = def
@@ -2536,6 +2544,7 @@ impl<'a> Proof<'a> {
                         value: value.clone(),
                         proof: line.name.clone()?,
                         params: Vec::new(),
+                        on_pairs: false,
                     })
                 }
                 _ => None,
@@ -2677,6 +2686,7 @@ impl<'a> Proof<'a> {
             value: body,
             proof,
             params: def.params.iter().map(|p| p.name.clone()).collect(),
+            on_pairs: def.pairs.is_some(),
         })
     }
 
@@ -2688,9 +2698,10 @@ impl<'a> Proof<'a> {
         }
         if matches!(node.notation(), APPLICATION | APPLICATION_TO_SEVERAL) {
             if let Some((f, args)) = node.children().split_first() {
-                if f.is_name()
-                    && f.text() == d.name.text()
-                    && args.len() == d.params.len()
+                let args = matching::values_given(d.on_pairs, args)
+                    .filter(|args| args.len() == d.params.len());
+                if let (true, Some(args)) =
+                    (f.is_name() && f.text() == d.name.text(), args)
                 {
                     let put: Binding = d
                         .params

@@ -16,7 +16,7 @@ use crate::methods::inequalities::{self, Source};
 use crate::methods::membership::{self, Shown, UsedBare};
 use crate::methods::terms::term_of_node;
 use crate::notations::{
-    AT_MOST, DOMAIN, DOMAIN_OF, INTEGER_RANGE, MAP, MATRIX_SIGMA, PRODUCT,
+    AT_MOST, DOMAIN, DOMAIN_OF, INTEGER_RANGE, MAP, MATRIX_SIGMA, PAIR, PRODUCT,
     PRODUCT_OVER, SUM, SUM_OVER, THERE_IS,
 };
 use crate::term::{FloatLabels, Term};
@@ -28,12 +28,40 @@ pub(in crate::checker) struct Defined {
     pub(super) name: String,
     /// The label a line cites it by; None for an import that gives none.
     pub(super) label: Option<String>,
-    /// Each argument's domain, as the define writes it.
+    /// Each argument's domain, as the define writes it; of a function on
+    /// pairs, each coordinate's.
     pub(super) domains: Vec<Written>,
+    /// The product a function on pairs takes its one argument from, X × Y of
+    /// `for (x, y) ∈ X × Y` (`Define::pairs`).
+    pub(super) pairs: Option<Written>,
     /// Defined by recursion, whose domain is its step clause's index: the
     /// clause at k + 1 holds for k in the domain, and the base clause for
     /// its one argument.
     pub(super) recursive: bool,
+}
+
+impl Defined {
+    /// The set each argument the function takes is from: of a function on
+    /// pairs the one product, whose members are its arguments.
+    fn takes(&self) -> &[Written] {
+        match &self.pairs {
+            Some(product) => slice::from_ref(product),
+            None => &self.domains,
+        }
+    }
+
+    /// What an application to `args` asks, each value with the set it is to
+    /// be in: at a written pair (a, b) each coordinate is asked its own set.
+    /// None where the function takes another number of arguments.
+    fn asks<'a>(&'a self, args: &'a [Node]) -> Option<Vec<(&'a Node, &'a Written)>> {
+        let (values, sets) = match args {
+            [pair] if self.pairs.is_some() && pair.notation() == PAIR => {
+                (pair.children(), self.domains.as_slice())
+            }
+            _ => (args, self.takes()),
+        };
+        (values.len() == sets.len()).then(|| values.iter().zip(sets).collect())
+    }
 }
 
 /// A cited item's `let f : D → E` asks nothing of a function the citing
@@ -239,7 +267,7 @@ impl PageDefines {
             // A define whose domain does not read is said where it is
             // written (`check_formulas`).
             .filter_map(|d| {
-                let [domain] = d.domains.as_slice() else {
+                let [domain] = d.takes() else {
                     return None;
                 };
                 let own = DefineOwn {
@@ -2867,6 +2895,7 @@ pub(in crate::checker) fn defined_functions(
                             .iter()
                             .map(|a| d.formula(&a.domain))
                             .collect(),
+                        pairs: None,
                         recursive: true,
                     });
                 }
@@ -2876,6 +2905,7 @@ pub(in crate::checker) fn defined_functions(
                     name: s.name.clone(),
                     label: s.label.clone(),
                     domains: one.params.iter().map(|p| d.domain(p)).collect(),
+                    pairs: one.pairs.as_ref().map(|product| d.formula(product)),
                     recursive: false,
                 });
             }
@@ -2922,12 +2952,12 @@ pub(super) fn function_on_unshown(
     };
     // A sequence by recursion is a map of one argument, its index, on the
     // set the index runs over.
-    let [domain] = given.domains.as_slice() else {
+    let [domain] = given.takes() else {
         return Some(format!(
             "{} gives {} of {} arguments, and a function on one domain is a map of one argument",
             label,
             known.print(function),
-            given.domains.len()
+            given.takes().len()
         ));
     };
     let domain = known.read_as_written(&domain.formula().ok()?)?;
@@ -3093,15 +3123,9 @@ pub(super) fn applied(
     let read = |w: &Written| known.read_as_written(&w.formula().ok()?);
     let (g, sorts) = (known.env.g, &known.sorts);
     let mut out = Vec::new();
-    for Defined {
-        name,
-        label,
-        domains,
-        recursive,
-    } in functions
-    {
+    for defined in functions {
         // An import that gives no label is one no line cites.
-        let Some(label) = label else {
+        let Some(label) = &defined.label else {
             continue;
         };
         for node in &nodes {
@@ -3110,15 +3134,14 @@ pub(super) fn applied(
             };
             if !matching::applies(node)
                 || !function.is_name()
-                || &function.text() != name
-                || args.len() != domains.len()
+                || function.text() != defined.name
             {
                 continue;
             }
-            for (arg, domain) in args.iter().zip(domains) {
+            for (arg, domain) in defined.asks(args).into_iter().flatten() {
                 // A recursion's step at m asks m; any other argument is its
                 // value at 0, which asks nothing.
-                let member = if *recursive {
+                let member = if defined.recursive {
                     match (arg.spelling(), arg.children()) {
                         (PLUS, [index, one])
                             if one.notation() == NUMERAL && one.text() == "1" =>

@@ -1955,6 +1955,17 @@ fn curried(taken: Vec<SortTerm>, gives: SortTerm) -> SortTerm {
         .fold(gives, |inner, one| SortTerm::function(one, inner))
 }
 
+/// The sort of a define's function giving `gives`: one on pairs
+/// (`Define::pairs`) takes the pair of its two coordinates, and any other
+/// its arguments one at a time (`curried`).
+fn defined_sort(taken: Vec<SortTerm>, on_pairs: bool, gives: SortTerm) -> SortTerm {
+    match <[SortTerm; 2]>::try_from(taken) {
+        Ok([x, y]) if on_pairs => SortTerm::function(SortTerm::pair(x, y), gives),
+        Ok(two) => curried(two.into(), gives),
+        Err(taken) => curried(taken, gives),
+    }
+}
+
 /// The sorts of the functions a define by recursion gives: each takes its
 /// arguments one at a time, an index a number and a parameter a member of
 /// its domain, and gives what its first rule gives, which every other rule
@@ -2068,7 +2079,7 @@ pub fn read_theorem(
                     taken.push(one);
                 }
                 let gives = reader.sort_of(&rule.body, thm.line.into(), &local, store);
-                curried(taken, gives)
+                defined_sort(taken, rule.on_pairs, gives)
             }
             Defined::Term(t) => {
                 reader.sort_of(&t, thm.line.into(), &IndexMap::new(), store)
@@ -2207,13 +2218,14 @@ pub fn read_theorem(
                 // read as one (`Rule::matrix_size`).
                 let over: Vec<&Node> = domains.iter().collect();
                 let size = matching::matrix_domains(&over)
+                    .filter(|_| said.pairs.is_none())
                     .filter(|_| !store.unify(&gives, &NUMBER).is_declined());
                 let named = match size {
                     Some(size) => SortTerm::matrix(
                         side_term(Side::of_size(&size.rows), store),
                         side_term(Side::of_size(&size.columns), store),
                     ),
-                    None => curried(taken, gives),
+                    None => defined_sort(taken, said.pairs.is_some(), gives),
                 };
                 reader.env.insert(Symbol::of(&said.name), named);
             }
